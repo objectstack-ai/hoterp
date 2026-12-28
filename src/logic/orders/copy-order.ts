@@ -1,4 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
+import { blanketForLines } from '../blanket/on-order.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { COPIED_WITH_ORDER, taxOnCopy, type OnOrder } from '../money/tax-on-orders.js';
@@ -27,7 +28,8 @@ interface OnlyPurchase {
 
 /**
  * Rule 30: a new draft with the lines above zero and their prices, numbered from 1, without line dates, quantities moved or links to other
- * documents. A line without a price gets the one of today, if there is one (rule 28). It refuses nothing that Confirm would refuse, because a copy is
+ * documents. A line without a price gets the one of today, if there is one (rule 28). A line that finds a blanket order gets the agreed price, and one whose original named one and that finds
+ * none that of rule 28, without a discount (rules 324 and 327 of docs/stages/07/design.md). It refuses nothing that Confirm would refuse, because a copy is
  * there to be corrected. It takes the payment terms, the tax rates and the deposit too (`taxOnCopy`).
  *
  * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total, and
@@ -59,11 +61,14 @@ const copy = async (ctx: OrderButton, side: OrderSide, capability: string, purch
         warehouse: warehouse || (kind === 'service' ? null : original.warehouse),
       } as unknown as Copied;
     });
+    const units = await unitsOf(ctx, copies.filter((line) => line.unit !== line.base_unit).map((line) => line.item));
+    const inUnits = (line: Copied) => ({ ...line, base_units_per_unit: baseUnitsOf(line, items.get(line.item)!, units.get(line.item + '|' + line.unit)) });
+    const today = { customer: header.customer, supplier: header.supplier, currency: made.currency, order_date: original.today };
+    for (const [i, { blanket_order_line, blanket_order, price, discount }] of (await blanketForLines(ctx, object, today, copies.map(inUnits), items)).entries())
+      Object.assign(copies[i], { blanket_order_line, blanket_order }, blanket_order_line || lines[i].blanket_order_line ? { price, discount } : {});
     const unpriced = copies.filter((line) => line.price == null);
     if (unpriced.length) {
-      const units = await unitsOf(ctx, unpriced.map((line) => line.item));
-      const toPrice = unpriced.map((line) => ({ ...line, base_units_per_unit: baseUnitsOf(line, items.get(line.item)!, units.get(line.item + '|' + line.unit)) }));
-      const prices = await findPrices(ctx, object, { customer: header.customer, supplier: header.supplier, currency: made.currency, order_date: original.today }, toPrice);
+      const prices = await findPrices(ctx, object, today, unpriced.map(inUnits));
       for (const [i, line] of unpriced.entries()) line.price = prices[i];
     }
     for (const line of copies) line.amount = amountOf(line, made.currency);

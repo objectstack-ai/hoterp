@@ -63,3 +63,5 @@ export {
   SayApprovalWithSupplierPaymentLine,
 } from './money-approval.hook.js';
 export { ShowLeftOverOfCustomerPayment, ShowLeftOverOfSupplierPayment, ShowSupplierPaymentLineAboveOrder } from './approval-in-advance.hook.js';
+// Blanket orders (stage 7, part 7B)
+export { KeepBlanketPurchaseOrderLineWithDraft, KeepBlanketPurchaseOrderWithDraft, KeepBlanketSalesOrderLineWithDraft, KeepBlanketSalesOrderWithDraft, TakePurchaseOrderLineFromBlanket, TakeSalesOrderLineFromBlanket } from './blanket-order.hook.js';

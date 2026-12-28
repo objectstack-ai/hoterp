@@ -18,6 +18,8 @@ import { amountOf, findPrices, totalOf } from './pricing.js';
  * - What the platform refuses after this counts for nothing, because the rows of an import that are refused leave their write to the order behind.
  * - A deleted line leaves the total too.
  *
+ * - The price of a blanket order comes first: the hook before this one has put it on the line, or has emptied the price where there is none (../blanket/on-order-line.ts).
+ *
  * ⛔ It does not write the order. `taxOnOrderLine` (../money/tax-on-orders.ts) gets what this answers, and writes the total and the tax at once.
  */
 type Item = Awaited<ReturnType<typeof itemOfLine>>;
@@ -35,10 +37,9 @@ export const priceOnLine = async (ctx: LineHook, { line, byPerson, before }: Lin
   if (!line[field] || (ctx.previous && !byPerson) || (!item && ctx.event !== 'beforeDelete')) return undefined;
   const order = (await rowsOf(ctx, object).findOne({ where: { id: line[field] } })) as any;
   if (!order) return undefined;
-  const lines = await rowsOf(ctx, `${object}_line`).find({ where: { [field]: order.id }, fields: ['id', 'amount', 'tax_rate', 'line_number'], limit: 5000 });
   if (item) {
     const none = line.price == null || line.price === '';
-    const ofAnother = before?.price != null && (line.item !== before.item || line.unit !== before.unit) && Number(line.price) === Number(before.price);
+    const ofAnother = before?.price != null && (line.item !== before.item || line.unit !== before.unit) && Number(line.price) === Number(before.price) && !line.blanket_order_line;
     if (none || ofAnother) {
       const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
       const base_units_per_unit = baseUnitsOf(line, item, unit);
@@ -48,10 +49,20 @@ export const priceOnLine = async (ctx: LineHook, { line, byPerson, before }: Lin
     ctx.input.amount = amountOf(line, order.currency);
   }
   const amount = item && String(line.description ?? '').length <= LONGEST_DESCRIPTION ? ctx.input.amount : null;
-  const last = (order.last_line_number || 0) - (ctx.previous ? 0 : 1); // the newest line but this one
+  return { order, amount, ...(await totalWithLine(ctx, { object, field }, order, before, amount, ['tax_rate'])) };
+};
+/**
+ * The total of a document that is held, with the line that is saved, and its other lines where they can be read: see above. `before` is the line as it is, undefined for a new one, and `more` what else is
+ * wanted of the others.
+ */
+export const totalWithLine = async (
+  ctx: LineHook, { object, field }: { object: string; field: string }, document: Row, before: { id: string; amount?: number | null } | undefined, amount: number | null, more: string[] = [],
+): Promise<Pick<PricedLine, 'total' | 'others'>> => {
+  const lines = await rowsOf(ctx, `${object}_line`).find({ where: { [field]: document.id }, fields: ['id', 'amount', 'line_number', ...more], limit: 5000 });
+  const last = (document.last_line_number || 0) - (ctx.previous ? 0 : 1); // the newest line but this one
   const others = !last || lines.some(({ line_number }) => line_number === last)
     ? (lines.filter(({ id }) => id !== before?.id) as unknown as PricedLine['others'])
     : undefined;
-  const amounts = others ? others.map((other) => other.amount) : [order.total, before?.amount == null ? null : -before.amount];
-  return { order, others, amount, total: totalOf([...amounts, amount], order.currency) };
+  const amounts = others ? others.map((other) => other.amount) : [document.total, before?.amount == null ? null : -before.amount];
+  return { others, total: totalOf([...amounts, amount], document.currency) };
 };

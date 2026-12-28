@@ -1,4 +1,5 @@
 import type { HookContext } from '@objectstack/spec/data';
+import { blanketOnOrder } from '../blanket/on-order.js';
 import type { LineHook, Saves } from '../context.js';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER, type LineOfDraft } from '../drafts.js';
 import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
@@ -17,6 +18,7 @@ const orderSaved = async (ctx: LineHook, order: typeof SALES_ORDER | typeof PURC
   // In this order: a form that fills in the currency of the customer who was there already has changed nothing, also on an order that was confirmed (rule 94).
   const party = await partyOnOrder(ctx, taken.before, order);
   keptOnOrder(ctx, taken.before, order);
+  await blanketOnOrder(ctx, taken, order);
   return { ...taken, party };
 };
 export const salesOrderSaved = async (ctx: HookContext<'erp_sales_order', Saves>) => {

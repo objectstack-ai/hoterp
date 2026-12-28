@@ -59,3 +59,4 @@ export { HoldViews } from './hold.view.js';
 export { CostEntryLineViews, CostEntryViews, GoodsWithoutCostViews, ItemCostViews, PurchaseOrderCostViews, SalesMarginViews, ValueLedgerViews } from './costs.view.js';
 export { AccountsClosingViews } from './accounts-closing.view.js';
 export { AccountingExportViews, ExportFileViews, ExportInvoiceRowViews, ExportMatchViews, ExportRowViews } from './accounting-export.view.js';
+export { BlanketPurchaseOrderLineViews, BlanketPurchaseOrderViews, BlanketSalesOrderLineViews, BlanketSalesOrderViews } from './blanket-order.view.js';

@@ -9,7 +9,7 @@ import { SupplierItem } from '../objects/supplier-item.object.js';
 import { WorkOrderOperation } from '../objects/work-order-operation.object.js';
 
 // The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/03/design.md, docs/stages/04/design.md, docs/stages/05/design.md,
-// docs/stages/06-equipment/design.md and docs/stages/06-quality/design.md. An object is open to its whole organization (`sharingModel`), so what a set
+// docs/stages/06-equipment/design.md, docs/stages/06-quality/design.md and docs/stages/07/design.md. An object is open to its whole organization (`sharingModel`), so what a set
 // leaves out is what its holder cannot do. `allowDelete` alone removes only what one created: `deletesAll` adds the rest.
 const read = { allowRead: true };
 const enter = { allowRead: true, allowCreate: true, allowEdit: true };
@@ -36,6 +36,8 @@ const masterData = {
   erp_tax_rate: read,
 };
 
+/** Blanket orders (docs/stages/07/design.md, part 7B). Whoever reads orders reads these. ⛔ Their contracts, which have the prices in them, only who sees the prices of that side. */
+const blanketOrders = { erp_blanket_sales_order: read, erp_blanket_sales_order_line: read, erp_blanket_purchase_order: read, erp_blanket_purchase_order_line: read };
 /** What everyone who works with orders and their goods reads. A set that may do more with one of these says so after it. */
 const orders = {
   erp_customer: read,
@@ -51,6 +53,7 @@ const orders = {
   erp_purchase_receipt_line: read,
   erp_reserved_beyond_notice: read,
   erp_settings: read,
+  ...blanketOrders,
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
@@ -109,6 +112,7 @@ const behindMoney = {
   erp_customer: read, erp_customer_address: read, erp_supplier: read, erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
   erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
   erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
+  ...blanketOrders, erp_blanket_sales_order_contract: read, erp_blanket_purchase_order_contract: read,
   // The platform's own object: how much of another currency one unit of the company's buys, from a day on.
   sys_exchange_rate: read,
 };
@@ -315,6 +319,7 @@ export const StockManagerPermissions = defineSet({
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
     ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality, ...costs, ...costEntries }),
     ...thePlan,
+    erp_blanket_purchase_order_contract: read,
   },
   fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_LIMITS, ...READS_BILLS },
   systemPermissions: [
@@ -390,6 +395,9 @@ export const SalesPermissions = defineSet({
     ...deliveries,
     erp_sales_order: { ...enter, ...remove, ...exportable },
     erp_sales_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order_contract: { ...enter, ...remove },
     ...workOrders,
     erp_production_report: read,
     ...moneyMasterData,
@@ -400,7 +408,7 @@ export const SalesPermissions = defineSet({
   fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_LIMITS, ...READS_NO_BILLS },
   systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_see_credit', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_customer_hold', 'erp_see_approval_limits'],
   // `closedStates` and the hook of the order keep every order that was confirmed once.
-  rowLevelSecurity: deletesAll('erp_sales_order'),
+  rowLevelSecurity: deletesAll('erp_sales_order', 'erp_blanket_sales_order', 'erp_blanket_sales_order_contract'),
 });
 
 export const PurchasingPermissions = defineSet({
@@ -418,6 +426,9 @@ export const PurchasingPermissions = defineSet({
     ...receipts,
     erp_purchase_order: { ...enter, ...remove, ...exportable },
     erp_purchase_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order_contract: { ...enter, ...remove },
     ...workOrders,
     erp_production_report: read,
     ...reportCosts,
@@ -432,7 +443,7 @@ export const PurchasingPermissions = defineSet({
   systemPermissions: [
     'erp_keep_purchase_orders', 'erp_accept_differences', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan', 'erp_see_customer_hold', 'erp_see_approval_limits',
   ],
-  rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
+  rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item', 'erp_blanket_purchase_order', 'erp_blanket_purchase_order_contract'),
 });
 
 export const ProductionPermissions = defineSet({

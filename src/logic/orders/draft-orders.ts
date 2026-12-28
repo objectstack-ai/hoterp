@@ -1,8 +1,9 @@
 import type { AppRecord } from '@objectstack/spec/data';
+import { blanketForLines } from '../blanket/on-order.js';
 import type { Ctx } from '../context.js';
 import { taxOnMadeOrder, type OnOrder } from '../money/tax-on-orders.js';
 import { fromWhole, whole } from '../quantities.js';
-import { compare, inChunks } from '../records.js';
+import { byId, compare, inChunks } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { openTheOnly } from '../only-draft.js';
 import { amountOf, findPrices, totalOf } from './pricing.js';
@@ -19,6 +20,8 @@ import { supplierCodes } from './supplier-codes.js';
  *   `by_the_box` a line in base units is ordered in the unit of the supplier's price: rule 263 of docs/stages/05/design.md.
  *
  * `draftOrders` is the same and gives their ids too, for whoever writes them on what was ordered.
+ *
+ * A line finds a blanket order as one that is typed: rule 329 of docs/stages/07/design.md.
  *
  * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount and what the supplier calls the item, and the order
  * its total and last line number. The order itself goes through its hook, which fills in the currency.
@@ -74,12 +77,14 @@ export const draftOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[
       const { id } = await Order.insert({ supplier, last_line_number: some.length });
       const order = (await Order.findOne({ where: { id } }))!;
       const lines = by_the_box ? await byTheBox(ctx, order, some) : some;
-      const prices = await findPrices(ctx, 'erp_purchase_order', order, lines);
+      const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
+      const blankets = await blanketForLines(ctx, 'erp_purchase_order', order, lines.map((line, i) => ({ ...line, line_number: i + 1 })), items);
+      const unpriced = lines.filter((_, i) => blankets[i].price == null);
+      const found = new Map(unpriced.length ? (await findPrices(ctx, 'erp_purchase_order', order, unpriced)).map((price, i) => [unpriced[i], price]) : []);
       const codes = await supplierCodes(ctx, supplier, lines.map((line) => line.item));
       const priced = lines.map(({ base_units_per_unit, ...line }, i) => ({
-        ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, discount: 0,
-        price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
-      }));
+        ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, ...blankets[i], price: blankets[i].price ?? found.get(lines[i]) ?? null,
+      })).map((line) => ({ ...line, amount: amountOf(line, order.currency) }));
       const total = totalOf(priced.map(({ amount }) => amount), order.currency);
       // What the function of ../money/ writes to the order as well.
       const onOrder: OnOrder = {};

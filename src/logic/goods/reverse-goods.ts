@@ -1,3 +1,4 @@
+import { takeAtMove } from '../blanket/taken.js';
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Row } from '../context.js';
 import { dayText } from '../days.js';
@@ -75,6 +76,8 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       return { line_number, order_line: named.get(order_line)!, order: orders.get(named.get(order_line)![DOC.order_field])!, item: items.get(item)!, ...change };
     }), warehouse);
 
+    const blankets = await takeAtMove(ctx, DOC.order, orders, moved);
+
     if (kind === 'delivery') await billedAtReversal(ctx, { lines, named, moved, items, date, today, document, isReturn });
 
     // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
@@ -107,6 +110,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     let reversal!: Row;
     const write = async () => {
       await writeOrderLines(ctx, linesOfOrders, moved);
+      await blankets.write();
       if (requested) await writeRequested(ctx, requested);
       if (reports) await outside.writeReportsBack(ctx, reports);
       await writeReservations(ctx, isReturn ? toReserve(meant) : afterRelease(meant, given));

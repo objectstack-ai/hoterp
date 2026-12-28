@@ -38,6 +38,7 @@ export const wrongOnTabsOfOrders = async (rows: Rows, documents = ['erp_delivery
  * - no document in force names a line of an order that is cancelled or was never confirmed;
  * - what is ordered of a line of a submitted, rejected or closed request is the sum of rule 46 over the purchase order lines that name it, and open
  *   the rest, or nothing when the request is not submitted;
+ * - what is taken of blanket orders is what `blanketsOutOfBalance` says;
  * - no line of a purchase order that is not cancelled names a line of a draft request;
  * - the lines of receipts and deliveries say what the tabs of the order show: `wrongOnTabsOfOrders`.
  */
@@ -89,7 +90,45 @@ export const ordersOutOfBalance = async (rows: Rows) => {
       if (status === 'confirmed' && delivered !== progress) wrong.push(`${order_number}: ${delivered} is delivered instead of ${progress}`);
     }
   }
-  return [...wrong, ...(await requestsOutOfBalance(rows))];
+  return [...wrong, ...(await requestsOutOfBalance(rows)), ...(await blanketsOutOfBalance(rows))];
+};
+
+/**
+ * docs/stages/07/design.md, part 7B, *For the test kit*: taken is the sum of what the order lines take, and each takes what its order is. ⚠ On a confirmed order it is *ordered* less what had come back for good at the last Confirm,
+ * which no row says, so here it is only between that of now and *ordered*. The examples say the number.
+ */
+const blanketsOutOfBalance = async (rows: Rows) => {
+  const wrong: string[] = [];
+  for (const side of ['sales', 'purchase']) {
+    const orders = new Map((await rows(`erp_${side}_order`)).map((row) => [row.id, row]));
+    const blankets = new Map((await rows(`erp_blanket_${side}_order`)).map((row) => [row.id, row]));
+    const own = new Map((await rows(`erp_blanket_${side}_order_line`)).map((row) => [row.id, row]));
+    const taken = new Map<string, number>();
+    for (const line of await rows(`erp_${side}_order_line`)) {
+      const [takes, named, order] = [whole(line.takes_quantity), line.blanket_order_line, orders.get(line[`${side}_order`])!];
+      const say = (what: string) => wrong.push(`${order.order_number} line ${line.line_number}: ${what}`);
+      if (!named && takes) say(`it takes ${line.takes_quantity} of nothing`);
+      if (!named) continue;
+      taken.set(named, (taken.get(named) ?? 0) + takes);
+      const from = own.get(named)!;
+      if (line.blanket_order !== from[`blanket_${side}_order`]) say('it names another blanket order than its line');
+      const counted = line.confirmed && line.confirmed_blanket_order_line;
+      const ordered = whole(line.ordered_quantity);
+      const least = Math.max(0, ordered - whole(line.returned_quantity) + whole(line.to_replace_quantity));
+      const [low, high] = !counted || order.status === 'cancelled' ? [0, 0] : order.status === 'closed' ? [0, 1].map(() => whole(line.delivered_quantity) - whole(line.returned_quantity)) : [order.status === 'draft' ? 0 : least, order.status === 'draft' ? Infinity : ordered];
+      if (takes < low || takes > high) say(`it takes ${line.takes_quantity}, the order is ${order.status}, and it can be ${low / 1e5} to ${high / 1e5}`);
+      if (order.status === 'confirmed' && from.item !== line.item) say('its blanket order line has another item');
+      if (order.status === 'confirmed' && line.confirmed_blanket_order_line !== named) say('it was not confirmed with the one it names');
+    }
+    for (const line of own.values()) {
+      const { order_number, status } = blankets.get(line[`blanket_${side}_order`])!;
+      const left = status === 'confirmed' ? Math.max(0, whole(line.agreed_quantity) - whole(line.taken_quantity)) : 0;
+      if (whole(line.taken_quantity) !== (taken.get(line.id) ?? 0)) wrong.push(`${order_number} line ${line.line_number}: taken is ${line.taken_quantity}, and orders take ${(taken.get(line.id) ?? 0) / 1e5}`);
+      if (whole(line.left_quantity) !== left) wrong.push(`${order_number} line ${line.line_number}: left is ${line.left_quantity} instead of ${left / 1e5}`);
+      if (line.document_status !== status && !(line.document_status == null && status === 'draft')) wrong.push(`${order_number} line ${line.line_number}: it says ${line.document_status} and is ${status}`);
+    }
+  }
+  return wrong;
 };
 
 /** How many pieces of each receipt line were scrapped by a decision that nobody took back, by its id. */

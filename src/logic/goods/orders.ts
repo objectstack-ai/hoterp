@@ -46,6 +46,10 @@ export type OrderLine = Row & {
   returned_quantity: number;
   to_replace_quantity: number;
   open_quantity: number;
+  /** The line of a blanket order that it is taken from, the one it named when its order was last confirmed, and what it takes (rule 325 of docs/stages/07/design.md). */
+  blanket_order_line?: string | null;
+  confirmed_blanket_order_line?: string | null;
+  takes_quantity?: number | null;
   /** On a sales order only. */
   reserved_quantity?: number;
   /** On a purchase order only: what it was bought for. */
@@ -61,6 +65,23 @@ export const takeDocument = async (ctx: Ctx, object: string, id: string, from: s
   (await rowsOf(ctx, object).update({ status: to }, { multi: true, where: { id, status: from } })) === 1;
 
 /**
+ * Holds one document until the transaction ends, by a write that changes nothing, and answers it as it is then. One that has none of these `states` is not held, and `ready` is false on it. Without `states` it
+ * is held in any.
+ */
+export const holdDocument = async (ctx: Ctx, object: string, id: string, states?: string[]): Promise<Row & { ready: boolean }> => {
+  for (let tries = 1; ; tries++) {
+    const document = (await rowsOf(ctx, object).findOne({ where: { id } })) as Row | null;
+    if (!document) throw { code: 'DOCUMENT_NOT_FOUND' };
+    const ready = !states || states.includes(document.status);
+    if (!ready) return { ...document, ready };
+    // Read again: another action may have changed it, and not its status, while this one waited.
+    if (await takeDocument(ctx, object, id, document.status, document.status)) return { ...((await rowsOf(ctx, object).findOne({ where: { id } })) as Row), ready };
+    // Someone else was faster and changed its status.
+    if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: document.order_number } };
+  }
+};
+
+/**
  * Step 2: holds orders until the transaction ends, purchase orders, then sales orders, then work orders, each kind by id. Answers them by id as they are now.
  * `states` is what the action needs. An order in another state is not held, and `ready` is false on it: the action refuses, with the line that
  * names it. Without `states` it is held in any state, as rule 45 needs it.
@@ -71,25 +92,7 @@ export const takeOrders = async (ctx: Ctx, wanted: { object: OrderObject; ids: s
     const needed = new Map<string, OrderStatus[] | undefined>();
     for (const { ids, states } of wanted.filter((orders) => orders.object === object))
       for (const id of ids) needed.set(id, needed.get(id) || states);
-    for (const id of [...needed.keys()].sort()) {
-      for (let tries = 1; ; tries++) {
-        const order = (await rowsOf(ctx, object).findOne({ where: { id } })) as AnyOrder | null;
-        if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
-        const states = needed.get(id);
-        const ready = !states || states.includes(order.status);
-        if (!ready) {
-          taken.set(id, { ...order, ready });
-          break;
-        }
-        if (await takeDocument(ctx, object, id, order.status, order.status)) {
-          // Read again: another action may have changed it, and not its status, while this one waited.
-          taken.set(id, { ...((await rowsOf(ctx, object).findOne({ where: { id } })) as AnyOrder), ready });
-          break;
-        }
-        // Someone else was faster and changed its status.
-        if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order.order_number } };
-      }
-    }
+    for (const id of [...needed.keys()].sort()) taken.set(id, (await holdDocument(ctx, object, id, needed.get(id))) as TakenOrder);
   }
   return taken;
 };

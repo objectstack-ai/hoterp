@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { takenFromBlanket, WITH_SUPPLIER } from './blanket.js';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { billedBy } from './money.js';
 import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
@@ -92,6 +93,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
       inlineHelpText: 'The work order, the operation, the product and the instructions. Confirm takes them as they are then. Printed for the supplier.',
     },
+    ...takenFromBlanket(WITH_SUPPLIER),
     ...orderQuantities('Received'),
   },
   validations: [...pricedLineValidations, namesOneOfThem('Line {{ record.line_number }}: it is bought')],
@@ -106,5 +108,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['to_credit_quantity'] },
     { fields: ['work_order_operation'] }, // what is on order for an outside operation
     { fields: ['not_here_quantity'] },
+    { fields: ['blanket_order_line'] }, // what is taken of a blanket order
+    { fields: ['blanket_order'] },
   ],
 });

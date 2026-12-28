@@ -1,4 +1,5 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { BLANKET_REFUSALS } from './blanket-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
@@ -72,6 +73,7 @@ const REFUSALS: Translated = {
       issue: { message: '这一行没有领料单或退料单。如果是在导入文件，说明这一行的“领料单或退料单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       sales_bill: { message: '这一行没有账单。如果是在导入文件，说明这一行的“账单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       payment: { message: '这一行没有收付款单。如果是在导入文件，说明这一行的“收付款单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
+      blanket_order: { message: '这一行没有框架订单。如果是在导入文件，说明这一行的“框架订单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       cost_entry: { message: '这一行没有成本单。如果是在导入文件，说明这一行的“成本单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
     },
   },
@@ -208,6 +210,7 @@ const REFUSALS: Translated = {
       sales_bill: { message: '明细行不能移到另一张账单。请在这里删除，再到那张账单添加。' },
       payment: { message: '明细行不能移到另一张收付款单。请在这里删除，再到那张单据添加。' },
       cost_entry: { message: '明细行不能移到另一张成本单。请在这里删除，再到那张成本单添加。' },
+      blanket_order: { message: '明细行不能移到另一张框架订单。请在这里删除，再到那张框架订单添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
       inspection: { message: '检验项目不能移到另一张检验单。' },
@@ -260,6 +263,7 @@ const REFUSALS: Translated = {
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
   ...WORKSHOP_REFUSALS,
+  ...BLANKET_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

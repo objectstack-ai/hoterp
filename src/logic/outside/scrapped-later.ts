@@ -1,4 +1,5 @@
 import type { AppRecord } from '@objectstack/spec/data';
+import { holdForMove, takeAtMove } from '../blanket/taken.js';
 import type { Ctx } from '../context.js';
 import { moveOrderLines, writeOrderLines, writeProgress } from '../goods/moving.js';
 import { orderLines, takeOrders } from '../goods/orders.js';
@@ -23,6 +24,8 @@ import { writeOnOrder } from './ordering.js';
 export interface Received {
   /** Whether *delivered* follows. Where scrapped pieces are paid it stays, and so it does on any day. */
   counts: boolean;
+  /** Holds the blanket order whose *taken* follows, after the work order and before the hold: *Order of writes*. */
+  holdBlanket(): Promise<void>;
   /** Refuses more than the order allows (rule 35), before anything is written. `delivered` is a whole number, below zero when pieces are scrapped. */
   check(delivered: number): void;
   /** With the numbers of the operation as they are by then, *delivered* and *open* of the line and what follows from them, and *on order* (rule 278). */
@@ -41,11 +44,12 @@ export const takeReceived = async (ctx: Ctx, { source_record }: Pick<AppRecord<'
   if (!order.ready) throw { code: 'ORDER_NOT_READY', reason: 'pieces', params: { order: order.order_number } };
   const named = await read();
   const [line] = named.values();
-  if (line.scrapped_is_paid) return { counts: false, check() {}, async write() {} };
+  if (line.scrapped_is_paid) return { counts: false, async holdBlanket() {}, check() {}, async write() {} };
   const requested = await requestedOfClosed(ctx, named, orders);
   const item = (await ctx.api.object('erp_item').findOne({ where: { id: line.item } }))!;
   return {
     counts: true,
+    holdBlanket: () => holdForMove(ctx, 'erp_purchase_order', order, line),
     check(delivered) {
       const most = mostFor(whole(line.ordered_quantity), item);
       const then = whole(line.delivered_quantity) - whole(line.to_replace_quantity) + delivered;
@@ -53,7 +57,10 @@ export const takeReceived = async (ctx: Ctx, { source_record }: Pick<AppRecord<'
       if (delivered > 0 && then > most) throw { code: 'MORE_THAN_ORDERED', reason: 'taken_back', params: { order: order.order_number, item: item.code, delivered: inWords(then), rest: inWords(most) } };
     },
     async write(delivered, { order: work, operations }) {
-      await writeOrderLines(ctx, 'erp_purchase_order_line', moveOrderLines([{ line_number: line.line_number, order_line: line, order, item, delivered, returned: 0, to_replace: 0 }], null));
+      const moved = moveOrderLines([{ line_number: line.line_number, order_line: line, order, item, delivered, returned: 0, to_replace: 0 }], null);
+      const blankets = await takeAtMove(ctx, 'erp_purchase_order', orders, moved);
+      await writeOrderLines(ctx, 'erp_purchase_order_line', moved);
+      await blankets.write();
       await writeRequested(ctx, requested);
       await writeProgress(ctx, 'erp_purchase_order', [order]);
       await writeOnOrder(ctx, { named: new Set([report.operation]), orders: new Map([[work.id, work]]), operations: new Map(operations.map((one) => [one.id, one])) });

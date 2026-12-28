@@ -2,6 +2,7 @@ import { P } from '@objectstack/spec';
 
 export {
   SALES_ORDER, PURCHASE_ORDER, DELIVERY, PURCHASE_RECEIPT, PURCHASE_REQUEST, BILL, BILL_OPERATIONS, WORK_ORDER, WORK_ORDER_MATERIALS, WORK_ORDER_OPERATIONS, MATERIAL_ISSUE, PRODUCTION_REPORT,
+  BLANKET_SALES_ORDER, BLANKET_PURCHASE_ORDER,
 } from '../logic/drafts.js';
 
 /**
@@ -13,6 +14,8 @@ export {
  * another supplier and confirmed it.
  */
 export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.total_with_tax == previous.total_with_tax && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
+/** The same for a blanket order, which has no tax. */
+export const blanketWrittenByHand = P`previous == null || (record.total == previous.total && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it
@@ -26,6 +29,8 @@ export const orderLineWrittenByHand = (...quantities: string[]) =>
   `previous == null ? record.line_number == null : (${quantities.map((field) => `record.${field} == previous.${field}`).join(' && ')})`;
 /** What Confirm keeps of a line for its bills (`lastConfirmed` in src/logic/money/to-bill.ts). After a change of the price alone it writes nothing else. */
 export const KEPT_AT_CONFIRM = ['confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate'];
+/** What only actions write of the blanket order that an order line is taken from (rule 325 of docs/stages/07/design.md). */
+export const TAKEN_OF_BLANKET = ['takes_quantity', 'confirmed_blanket_order_line'];
 /** The same for the line of an issue, of which an action writes the base quantity. */
 export const MOVED_LINE_WRITTEN_BY_HAND =
   'previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';

@@ -1,4 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
+import { takeAtEnd } from '../blanket/taken.js';
 import { rowsOf } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { openOn, writeHowFarBilled, type OrderLine } from '../goods/orders.js';
@@ -21,7 +22,10 @@ const close = async (ctx: OrderButton, side: OrderSide, capability: string) => {
   return ctx.api.transaction(async () => {
     const order = await takeOwn(ctx, side.object, id, [['confirmed', 'closed'], ['draft', 'closed']]);
     if (!order.first_confirmed_at) refuseState({ ...order, status: 'draft' }, 'close');
-    await countingRequests(ctx, side, id, () => endLines(ctx, side, id));
+    await countingRequests(ctx, side, id, async () => {
+      await takeAtEnd(ctx, side.object, id, 'closed');
+      await endLines(ctx, side, id);
+    });
   }, { require: true });
 };
 export const closeSalesOrder = (_input: unknown, ctx: SalesButton) => close(ctx, SALES_ORDER, SALES);
@@ -42,7 +46,10 @@ const cancel = async (ctx: OrderButton, side: OrderSide, capability: string, rea
       await billedAtCancel(ctx, id, document);
       await refuseReceived(ctx, id);
     }
-    await countingRequests(ctx, side, id, () => endLines(ctx, side, id));
+    await countingRequests(ctx, side, id, async () => {
+      await takeAtEnd(ctx, side.object, id, 'cancelled');
+      await endLines(ctx, side, id);
+    });
   }, { require: true });
 };
 export const cancelSalesOrder = (_input: unknown, ctx: SalesButton) => cancel(ctx, SALES_ORDER, SALES);

@@ -47,6 +47,7 @@ export const SalesOrder = ObjectSchema.create({
         { name: 'wanted_on', width: 130 },
         { name: 'promised_on', width: 130 },
         { name: 'warehouse', width: 140 },
+        { name: 'blanket_order_line', width: 160, autofill: false },
         { name: 'description', width: 200 },
         { name: 'tax_rate', width: 120, autofill: false },
       ],

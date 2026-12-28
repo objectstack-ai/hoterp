@@ -100,3 +100,10 @@ export { ExportFile } from './export-file.object.js';
 export { ExportMatch } from './export-match.object.js';
 export { ExportInvoiceRow } from './export-invoice-row.object.js';
 export { ExportRow } from './export-row.object.js';
+// Blanket orders (docs/stages/07/design.md, part 7B).
+export { BlanketSalesOrder } from './blanket-sales-order.object.js';
+export { BlanketSalesOrderLine } from './blanket-sales-order-line.object.js';
+export { BlanketSalesOrderContract } from './blanket-sales-order-contract.object.js';
+export { BlanketPurchaseOrder } from './blanket-purchase-order.object.js';
+export { BlanketPurchaseOrderLine } from './blanket-purchase-order-line.object.js';
+export { BlanketPurchaseOrderContract } from './blanket-purchase-order-contract.object.js';
