@@ -109,6 +109,33 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await shot(page, 'closed');
     });
 
+    test('Purchasing says where goods go whose lines have no warehouse', async ({ page }) => {
+      const item = `LAMP-${screen}`.toUpperCase();
+      room.know(item, (await room.create('masterData', 'erp_item', { code: item, name: item, base_unit: 'H87', decimals: 0, preferred_supplier: room.idOf('MILL') })).id);
+      const { lines } = await room.requested([[item, 5, { warehouse: null }]]);
+      const [{ name: warehouse }] = await room.rows('erp_warehouse', { code: 'SHOP' });
+      await openAs(page, room.app, room.users.purchasing, 'erp_purchase_request_line/view/to_order');
+      if (screen === 'desktop') {
+        await page.getByRole('row').filter({ hasText: item }).getByRole('checkbox').click();
+        await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Order', exact: true }).click();
+      } else {
+        await page.getByRole('button', { name: 'More actions' }).first().click();
+        await page.getByRole('menuitem', { name: 'Select' }).click();
+        await page.getByRole('main').getByText(item).first().click();
+        await page.getByRole('button', { name: 'Order', exact: true }).click();
+      }
+      const dialog = page.getByRole('dialog').first();
+      await expect(dialog.getByText('Warehouse for Lines without One', { exact: true })).toBeVisible();
+      await dialog.getByText(/^Select/).last().click(); // below the supplier
+      await page.getByRole('option', { name: warehouse }).first().click();
+      await shot(page, 'warehouse');
+      await dialog.getByRole('button', { name: 'Order', exact: true }).click();
+      await expect(page).toHaveURL(/erp_purchase_order\/record\//);
+      expect(await room.placesOf(lines)).toEqual(['SHOP']);
+      expect((await room.rows('erp_purchase_order_line', { purchase_request_line: lines[0] })).map((line) => room.codeOf(line.warehouse))).toEqual(['SHOP']);
+      await shot(page, 'ordered-with-warehouse');
+    });
+
     test('Sales requests what an order is missing, and is on the draft then', async ({ page }) => {
       const { id } = await room.sold(3, { lines: [{ item: 'SCREW', quantity: 300, promised_on: '2031-03-01' }] });
       await openAs(page, room.app, room.users.sales, `erp_sales_order/record/${id}`);

@@ -246,7 +246,12 @@ export const QUALITY_REFUSALS = {
       decided_movement: {
         message: '{{document}} can no longer be reversed: goods that {{other}} took from {{hold}} came back, and somebody has decided about them since. To send the goods back to the supplier, issue them with the reason Returned to Supplier.',
       },
-      decided_customer: { message: '{{document}} can no longer be reversed: goods that {{other}} took from {{hold}} came back, and somebody has decided about them since.' },
+      decided_customer: {
+        message: '{{document}} can no longer be reversed: goods that {{other}} took from {{hold}} came back, and somebody has decided about them since. It stays. To send the goods to the customer again, deliver them for the order: where no replacement was wanted, Sales first raises the line of the order by as much.',
+      },
+      decided_customer_movement: {
+        message: '{{document}} can no longer be reversed: goods that {{other}} took from {{hold}} came back, and somebody has decided about them since. It stays. To send the goods to the customer again, issue them with the reason Sale.',
+      },
       more: MORE,
     },
   },

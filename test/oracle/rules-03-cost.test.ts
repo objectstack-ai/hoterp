@@ -787,18 +787,48 @@ describe('the month and the journal', () => {
     expect(model.costs.creditedShort()).toEqual([]);
   });
 
-  it('rule 91: after a reopening only the journals through that day or an earlier one are taken off', () => {
+  it('rules 87 and 91: a closing through a day in between has a second entry, and the later day is closed before any other', () => {
     received('R', [['DESK', 10, 10]], { date: T(-9) });
-    const exported = () => (model.costs.export() as Journal[]).map(({ through, lines }) => [through, lines.stock, lines['own use']]);
+    const exported = () => (model.costs.export() as Journal[]).map(({ through, date, lines }) => [through, date, lines.stock, lines['own use']]);
     closeThrough(-5);
-    expect(exported()).toEqual([[T(-5), '100', undefined]]);
+    expect(exported()).toEqual([[T(-5), undefined, '100', undefined]]);
     done(model.closeAccounts(T(-7)));
     done(model.close(T(-7)));
     issued('I', [['DESK', 1]], { date: T(-6) });
     closeThrough(-6);
-    expect(exported()).toEqual([[T(-6), '90', '10']]);
-    closeThrough(-4);
-    expect(exported()).toEqual([[T(-4), '-100', undefined]]);
+    // The journal of the later day has the 100 already, and was made before the issue.
+    expect(exported()).toEqual([[T(-6), undefined, '90', '10'], [T(-6), T(-5), '-90', '-10']]);
+    done(model.close(T(-4)));
+    expect(model.closeAccounts(T(-4))).toMatchObject({ ok: false, rule: 87, says: expect.stringContaining(T(-5)) });
+    done(model.closeAccounts(T(-5)));
+    expect(exported()).toEqual([[T(-5), undefined, '-10', '10']]);
+    done(model.closeAccounts(T(-4)));
+    expect(exported()).toEqual([[T(-4), undefined, undefined, undefined]]);
+  });
+
+  it('rule 87: the earliest open day that had a journal is named', () => {
+    for (const day of [-6, -5, -4]) closeThrough(day);
+    expect(model.costs.export()).toHaveLength(3);
+    done(model.closeAccounts(T(-7)));
+    expect(model.closeAccounts(T(-4))).toMatchObject({ rule: 87, says: expect.stringContaining(T(-6)) });
+    done(model.closeAccounts(T(-6)));
+    expect(model.closeAccounts(T(-4))).toMatchObject({ rule: 87, says: expect.stringContaining(T(-5)) });
+  });
+
+  it('rule 87: a journal counts from the moment it is made until its export is taken back', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-9) });
+    closeThrough(-5);
+    done(model.money.beginExport('E', T()));
+    done(model.closeAccounts(T(-7)));
+    done(model.close(T(-3)));
+    const later = () => model.closeAccounts(T(-3));
+    expect(later()).toEqual(refusedBy(87));
+    done(model.money.finishExport());
+    expect(later()).toEqual(refusedBy(87));
+    done(model.money.beginToTakeBackExport('E'));
+    expect(later()).toEqual(refusedBy(87));
+    done(model.money.finishExport());
+    done(later());
   });
 
   it('rules 90 and 91: an export that is taken back frees its journals', () => {
@@ -864,10 +894,12 @@ describe('the month and the journal', () => {
     expect(first).toMatchObject({ '6000': '-22', 'own use': expect.stringMatching(/^-/) });
     freight('6100');
     model.costs.accountForBroughtBack(true);
+    billed('G', [{ category: 'Freight', amount: 33 }], { date: T(-6) });
     done(addCost('E2', ['R'], { bill: { bill: 'F', line: 2 }, date: T(-6) }));
+    done(addCost('E3', ['R'], { bill: { bill: 'G', line: 1 }, date: T(-6) }));
     closeThrough(-5);
-    // What was brought back is worth the average, and that has risen by 1.10.
-    expect(exported()).toEqual([{ stock: '12.1', '6100': '-11', 'brought back': '-1.1' }]);
+    // The second line of F was exported on 6000. What was brought back is worth the average, and that has risen by 4.40.
+    expect(exported()).toEqual([{ stock: '48.4', '6000': '-11', '6100': '-33', 'brought back': '-4.4' }]);
   });
 
   it('rules 60 and 90: a payment that settled an opening item says so', () => {

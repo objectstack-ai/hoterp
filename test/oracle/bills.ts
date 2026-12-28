@@ -4,6 +4,7 @@
  *
  * *Billed* is added up from the posted documents when it is asked for, as *delivered* is in `trade.ts`.
  */
+import type { Approval, ApprovalAmounts, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { addDays, cent, type Exchange, type MoneyData } from './money-data';
 import type { Owed, Side } from './money';
@@ -105,6 +106,9 @@ interface StoredBill extends Required<Omit<Bill, 'lines' | 'amount' | 'taxes' | 
   lastLine: number;
   /** The differences that *Accept difference* was given for (rule 71), or `null` when nobody pressed it since the draft was saved. */
   accepted: Difference[] | null;
+  /** Rule 95. */
+  approval: Approval | null;
+  approvalState: ApprovalState;
   status: 'draft' | 'posted' | 'reversed' | 'reversal';
   reverses: string | null;
   /** From here on written by posting. */
@@ -160,7 +164,7 @@ export interface BillFigures {
 
 export type Bills = ReturnType<typeof createBills>;
 
-export function createBills(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], money: Owed['inside'], { set, act }: Undo, homeCurrency: string) {
+export function createBills(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], money: Owed['inside'], approvals: Approvals['inside'], { set, act }: Undo, homeCurrency: string) {
   const { allow, known, convert, itemOf, movements, billing } = stock;
   const { orderOf, lineOf, partnerOf } = trade;
   const { today, amountIn } = money;
@@ -372,7 +376,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         taxRate,
       };
     });
-    put({
+    const draft: StoredBill = {
       id, side, kind, partner, date, currency, terms, due, lines, lastLine,
       useDeposits: given.useDeposits ?? before?.useDeposits ?? true,
       reference: given.reference?.trim() || null, number: numberOn(given),
@@ -380,8 +384,13 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       anotherPaper: before !== undefined && before.partner === partner && before.number === numberOn(given) && (given.anotherPaper ?? before.anotherPaper),
       opening: given.amount === undefined ? 0n : amountIn(currency, given.amount, 60),
       typedTaxes: { ...given.taxes },
-      accepted: null, status: 'draft', reverses: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
-    });
+      accepted: null, approval: null, approvalState: 'not needed',
+      status: 'draft', reverses: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
+    };
+    // Rule 95: the save takes the approval off that makes the amount higher, or the supplier or the currency another.
+    if (before?.approval && before.partner === partner && before.currency === currency && withoutGoods(draft) <= before.approval.amount) draft.approval = before.approval;
+    draft.approvalState = approvals.stateOf(draft.approval, askedOf(draft));
+    put(draft);
   };
 
   // ---- What a document comes to ----
@@ -496,10 +505,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         const expected = 'order' in goods ? { ...agreedOn(goods), holds: holdsOn(agreedOn(goods)) } : byBill;
         if (line.price === null || expected.price === null) differs.push({ what: `line ${line.line} without a price`, over: [0n, 1n] });
         else {
-          const over = line.price * (HUNDRED - line.discount) * expected.holds - expected.price * (HUNDRED - expected.discount) * perUnit;
-          // One that only the rounding of *Bill* to the bill's unit made higher needs nobody.
-          const isAboveBill = line.price * (HUNDRED - line.discount) > byBill.price! * (HUNDRED - byBill.discount);
-          if (over > 0n && isAboveBill) differs.push({ what: `the price of line ${line.line}`, over: [over, perUnit * expected.holds] });
+          const isAboveOrder = line.price * (HUNDRED - line.discount) * expected.holds > expected.price * (HUNDRED - expected.discount) * perUnit;
+          // One that only the rounding of *Bill* to the bill's unit made higher needs nobody. What is accepted is measured from there too.
+          const over = line.price * (HUNDRED - line.discount) - byBill.price! * (HUNDRED - byBill.discount);
+          if (isAboveOrder && over > 0n) differs.push({ what: `the price of line ${line.line}`, over: [over, 1n] });
         }
       }
       return { ...line, base, perUnit, amount };
@@ -646,6 +655,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const open = [...differs, ...beyond].filter((one) => !holds(one));
       if (open.length > 0) refuse(71, `Somebody has to accept ${open.map(({ what }) => what).join(', ')}`);
     }
+    approvals.check(bill.approval, askedOf(bill));
     for (const { rate } of taxes) set(data.taxRateOf(rate), { used: true });
     finish(bill, {
       posted: lines.map((line, index) => ({ ...line, tax: shares[index], taken: line.tax ?? 0n, company: data.toCompany(line.amount, exchange) })),
@@ -731,7 +741,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       refuse(59, `${id} has the rate ${bill.exchange!.buys} of ${bill.date}, which no day has any more: enter it again from ${bill.date} on, reverse, and correct it after that`);
     }
     set(books, { turn: books.turn + 1 });
-    put({ ...bill, id: as, date, due: null, status: 'reversal', reverses: id, turn: books.turn });
+    put({ ...bill, id: as, date, due: null, approval: null, status: 'reversal', reverses: id, turn: books.turn });
     set(bill, { status: 'reversed' });
     if (money.books.items.has(id)) money.takeBack([id], id, as, date);
   };
@@ -1084,16 +1094,15 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     ...Object.fromEntries(Object.entries({ base, amount, tax, company }).flatMap(([name, value]) => (value === undefined ? [] : [[name, formatDecimal(sign * value)]]))) as
       { base?: string; amount?: string; tax?: string; company?: string },
   });
-  /** What a draft comes to as it stands, as far as that can be said. */
-  const comesTo = (bill: StoredBill) => {
+  /** What a draft and its lines come to as they stand, as far as that can be said. A line whose amount cannot be said is left out. */
+  const workedSoFar = (bill: StoredBill) => {
     const { currency } = bill;
-    if (bill.kind === 'opening') return bill.opening;
     const lefts = new Map<string, ReturnType<typeof leftOf>>();
-    const lines = bill.lines.flatMap(({ credits: of, item, quantity, unit, price, discount, typed, taxRate }) => {
+    const lines = bill.lines.flatMap(({ goods, credits: of, item, quantity, unit, price, discount, typed, taxRate }) => {
       const typedAmount = typed === null ? null : parseDecimal(typed);
       if (of === null) {
         const amount = typedAmount ?? (quantity === null ? null : trade.amountOf({ quantity, price, discount }, currency));
-        return amount === null ? [] : [{ amount, taxRate }];
+        return amount === null ? [] : [{ goods, amount, taxRate }];
       }
       const named = billOf(of.bill);
       const key = keyOf(of.bill, String(of.line));
@@ -1103,10 +1112,37 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (amount === null) return [];
       const tax = taxPart(left, amount, currency);
       lefts.set(key, { amount: left.amount - amount, base: left.base - base, tax: left.tax - tax });
-      return [{ amount, taxRate, tax }];
+      return [{ goods, amount, taxRate, tax }];
     });
-    return taxed(lines, bill.currency, bill.typedTaxes).total;
+    return { lines, ...taxed(lines, currency, bill.typedTaxes) };
   };
+  const comesTo = (bill: StoredBill) => (bill.kind === 'opening' ? bill.opening : workedSoFar(bill).total);
+
+  // ---- Rule 95 ----
+
+  /** What the lines without goods come to, with their share of the tax. */
+  const withoutGoods = (bill: StoredBill) => {
+    const { lines, shares } = workedSoFar(bill);
+    return sum(lines.map(({ goods, amount }, index) => (goods === null ? amount + shares[index] : 0n)));
+  };
+  /** What a supplier's bill asks to be let through. `null` for what nobody has to approve. */
+  const askedOf = (bill: StoredBill): Asked | null => {
+    const { id, side, kind, currency, date } = bill;
+    if (side !== 'purchase' || kind !== 'bill' || approvals.amounts.bills === null) return null;
+    return { id, against: 'bills', currency, date, amount: withoutGoods(bill), leftOver: 0n, advances: [] };
+  };
+  /** What is to bill and what is open, less what is billed and not here, at the order's price with one tax for all, less the open deposits. */
+  money.advance.leftOn = (id) => {
+    const order = orderOf(id);
+    const { total } = worth(order, (line) => {
+      const goods = { order: id, line: line.line };
+      const open = trade.openOf(order, line);
+      return toBill(goods) + open - smaller(notBelowZero(billed(goods) - net(goods)), open);
+    });
+    const deposits = [...money.books.items.values()].filter((item) => item.kind === 'deposit' && item.order === id && !item.reversed);
+    return notBelowZero(total + sum(deposits.map((item) => money.open(item.id))));
+  };
+  const { approve, takeBack: takeBillApprovalBack } = approvals.buttons(billOf, askedOf);
 
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
@@ -1159,6 +1195,16 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (bill.status !== 'draft') refuse(8, `${id} is already ${bill.status}`);
       set(bill, { accepted: differencesOf(bill) });
     }),
+    /** Rule 95: the two amounts in Settings. */
+    setApprovalAmounts: ({ payments, bills }: ApprovalAmounts, by = ADMINISTRATOR) => act(() => {
+      allow(by, 'set the amounts for approvals');
+      const [ofPayments, ofBills] = [payments, bills].map((value) => (value === null ? null : amountIn(homeCurrency, value, 95)));
+      if ((ofPayments ?? 0n) < 0n || (ofBills ?? 0n) < 0n) refuse(95, 'The amounts are not below zero');
+      set(approvals.amounts, { payments: ofPayments, bills: ofBills });
+    }),
+    /** Rule 95: *Approve* on a draft, which says `needsNone` where nobody has to, and *Take Approval Back*. */
+    approveBill: approve,
+    takeBillApprovalBack,
     /** Rule 54, on a posted bill. */
     changeDue: (id: string, due: Day, by = ADMINISTRATOR) => act(() => {
       allow(by, 'change a due date');
@@ -1197,9 +1243,12 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
      */
     showBill: (id: string) => {
       const sign = billOf(id).status === 'reversal' ? -1n : 1n;
-      const { lines, posted, lastLine: _, typedTaxes: _typed, exchange, accepted, opening: _opening, net: before, total, company, taxes, turn: _turn, ...head } = billOf(id);
+      const { lines, posted, lastLine: _, typedTaxes: _typed, exchange, accepted, opening: _opening, net: before, total, company, taxes, turn: _turn, approval, approvalState, ...head } = billOf(id);
       return {
-        ...head, accepted: accepted !== null, net: formatDecimal(sign * before), total: formatDecimal(head.status === 'draft' ? comesTo(billOf(id)) : sign * total), company: formatDecimal(sign * company),
+        ...head, approval: approvals.show(approval),
+        /** As of the last save of the draft. */
+        approvalState: head.status === 'draft' ? approvalState : null,
+        accepted: accepted !== null, net: formatDecimal(sign * before), total: formatDecimal(head.status === 'draft' ? comesTo(billOf(id)) : sign * total), company: formatDecimal(sign * company),
         /** The rate that it was posted with, exactly and as it was entered. */
         exchange: exchange === null ? null : `${exchange.digits}/${exchange.scale}`,
         rate: exchange === null ? null : String(exchange.buys),

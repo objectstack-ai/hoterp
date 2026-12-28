@@ -77,5 +77,7 @@ A stock manager presses **Reverse** on a return that should not have been posted
 
 - **When the replacement has gone out already**, the return cannot be reversed: the order would have more than it asks for. Reverse the delivery of the
   replacement first. The same message comes when the order was lowered since.
+- **When the goods were rejected, reworked and decided about since**, the return stays. To send them to the customer again, deliver them for the order. If no replacement was wanted, nothing is open on it:
+  Sales presses **Reopen**, raises the line by as much and confirms the order. Goods that came back with a stock movement and no order are issued with the reason **Sale**.
 - **When others have reserved what came back**, release one of those orders first.
 - A delivery can only be reversed when its returns are reversed.
