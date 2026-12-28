@@ -124,6 +124,14 @@ const acceptBoth = async ({ room }: Pick<Stage, 'room'>, model: Model, places: W
     params: { ...(supplier ? { supplier: room.idOf(supplier) } : {}), _selectedIds: ticked.map(({ name }) => inApp.get(name)!.id) },
   });
   if (!answer.ok) expect(answer).toMatchObject({ code: 'SUGGESTIONS_NOT_ACCEPTED' });
+  if (supplier && !(await room.rows('erp_supplier', { id: room.idOf(supplier) }))[0].active) {
+    // Rule 263: one that the story has made inactive since is refused, and nothing is made. The second calculation begins its answer in the same words.
+    expect(answer).toMatchObject({ ok: false, message: expect.stringContaining(`${supplier} is inactive`) });
+    expect(model.planning.accept(way, ticked.map(({ id }) => id), as, { supplier })).toMatchObject({ ok: false, says: `${supplier} is inactive` });
+    const open = new Map((await room.rows('erp_suggestion')).map(({ id, status }) => [id, status]));
+    expect(ticked.filter(({ name }) => open.get(inApp.get(name)!.id) !== 'open')).toEqual([]);
+    return { way, accepted: 0, left: { 'inactive supplier': ticked.length } };
+  }
   const expected = model.planning.accept(way, ticked.map(({ id }) => id), as, { supplier });
   if (!expected.ok) throw new Error(`The second calculation refuses: ${JSON.stringify(expected)}`);
   const after = new Map((await room.rows('erp_suggestion')).map((row) => [row.id, row]));

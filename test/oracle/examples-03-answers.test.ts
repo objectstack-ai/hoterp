@@ -299,7 +299,9 @@ describe('tax rates', () => {
     expect(write({ side: 'purchase', kind: 'bill', partner: 'MILL', ...paper('IN', 107.25), lines: [{ category: 'Freight', ...taxed }] })).toEqual(OK);
     expect(write({ id: 'OUT', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', ...taxed }] })).toEqual(OK);
     expect(model.money.makeExport('E', T())).toEqual(OK);
-    const { lines, taxes } = model.money.exported('E');
+    const { bills, lines, taxes } = model.money.exported('E');
+    // The row of the bill says what its lines and taxes say (rule 91).
+    expect(bills.map(({ id, net, tax, total }) => [id, net, tax, total])).toEqual([['IN', '107.25', '0', '107.25'], ['OUT', '100', '7.25', '107.25']]);
     expect(lines.map(({ bill, amount }) => [bill, amount])).toEqual([['IN', '107.25'], ['OUT', '100']]);
     expect(taxes.map(({ bill, tax }) => [bill, tax])).toEqual([['OUT', '7.25']]);
   });

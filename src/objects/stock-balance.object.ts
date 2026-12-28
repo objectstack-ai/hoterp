@@ -16,6 +16,7 @@ export const StockBalance = ObjectSchema.create({
   pluralLabel: 'On Hand',
   description: 'What is in stock, by item, warehouse and batch.',
   icon: 'boxes',
+  color: 'teal',
   managedBy: 'engine-owned',
   sharingModel: 'public_read',
   ownership: 'none',

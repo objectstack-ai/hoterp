@@ -13,6 +13,7 @@ export const ItemUnit = ObjectSchema.create({
   pluralLabel: 'Item Units',
   description: 'Other units an item is received, issued and counted in, and how many base units each holds.',
   icon: 'box',
+  color: 'teal',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'unit',

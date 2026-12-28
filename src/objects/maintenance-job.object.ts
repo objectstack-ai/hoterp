@@ -17,6 +17,7 @@ export const MaintenanceJob = ObjectSchema.create({
   pluralLabel: 'Maintenance Jobs',
   description: 'Planned work or a repair on a machine, with its steps, its parts and what was done.',
   icon: 'wrench',
+  color: 'blue',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'job_number',

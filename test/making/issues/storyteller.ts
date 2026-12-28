@@ -355,6 +355,18 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
 };
 
 /**
+ * The batches are those that the story began with and those that a report posted into, also where nothing of one is in stock. `mayBeEmpty` are those of reports
+ * that were refused after their batch was made, for missing materials or a closed period, which may leave an empty batch (docs/stages/04/design.md, EX-04-81).
+ */
+const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, places: ReturnType<typeof world>, mayBeEmpty: Set<string>) => {
+  const reported = making.reports().map((name) => making.reportOf(name))
+    .flatMap((report) => ('into' in report && report.into ? [`${making.order(report.order).product} ${batchInApp(report.into)}`] : []));
+  const inModel = new Set([...places.batches.map(({ item, number }) => `${item} ${number}`), ...reported]);
+  const inApp = (await room.rows('erp_batch')).map(({ item, batch_number }) => `${room.codeOf(item)} ${batch_number}`);
+  expect(inApp.filter((batch) => inModel.has(batch) || !mayBeEmpty.has(batch)).sort()).toEqual([...inModel].sort());
+};
+
+/**
  * Random stories with work orders, issues and returns, told as `tellStories` of test/movements/storyteller.ts tells those of stage 1. Beyond that, after every
  * step that was accepted every order and every issue is compared too. With `trade` sales and purchase orders go on in the same company, and with `reports` in
  * `making` pieces are reported. New bills are another card.
@@ -480,6 +492,7 @@ export const tellMakingStories = (
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     /** Numbers of the orders that were accepted out of a plan, the lowest first: the story knows nothing of them. */
     const accepted: number[] = [];
+    const mayBeEmpty = new Set<string>();
     for (const [i, asTold] of steps.entries()) {
       const step = accepted.length ? withBatches(asTold, accepted) : asTold;
       const first = between?.before.get(i);
@@ -529,6 +542,10 @@ export const tellMakingStories = (
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });
         }
         if (did.ok) posted[step.do] = (posted[step.do] ?? 0) + 1;
+        if (did.answer?.code === 'MATERIALS_MISSING' || (did.answer?.code === 'PERIOD_CLOSED' && (step.do === 'post report' || step.do === 'report work'))) {
+          const { order, batch } = 'work' in step ? step.work : model.making.reportOf((step as { report: string }).report);
+          mayBeEmpty.add(`${model.making.order(order).product} ${batch === undefined ? numbers.get(order) : shop.batchInApp(batch)}`);
+        }
       }
       if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) {
         const before = new Set(workOrders.keys());
@@ -539,6 +556,7 @@ export const tellMakingStories = (
       vi.setSystemTime(Date.now() + 1000);
     }
     await expectSameStock(store as Stage['room'], model, shop.documents);
+    await expectSameBatches(shop, model, places, mayBeEmpty);
     await room.workAddsUp();
     if (process.env.STORIES) console.log(seed, posted);
     // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.

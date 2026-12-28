@@ -18,7 +18,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
-| `export.ts`, `month.ts` | what an export holds (rules 90 to 92 without the cost journal), and bills and money of the *month in figures* (rule 89) |
+| `export.ts`, `month.ts` | what an export holds (rules 90 to 92; what a cost journal books is in `cost.ts`), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
 | `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
 | `missing.ts` | what is missing on orders and reorder levels: `requestMissing`, `making.makeLow`, `making.makeMissing` (rules 49 and 128) |
@@ -37,6 +37,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `quality-story.ts` | its inspections, holds, decisions and blocked batches |
 | `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
 | `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
+| `export-holds.ts` | what must hold for exports: `brokenExports`, `inNoExport` |
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `planning.ts` | working out a plan: `workOut(books)`, a function of plain data (rules 251 to 261) |
 | `planner.ts` | runs of the plan and accepting suggestions: everything under `model.planning` (rules 251, 252 and 262 to 265) |
@@ -233,9 +234,15 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
-currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, what
-`make export` writes into files, and who downloads them. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
-`matches` the matches, write-offs and their Undo.
+currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, and what
+`make export` writes into files. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
+`matches` the matches, write-offs and their Undo. The cost journal is on neither: it has its own file.
+
+An export has the documents, the matches and the cost journals (`exported(id).journals`), and `takeBackExport` frees all of them. `exports()` says
+which closings the journals took and whether the export is empty. `makeExport` and `takeBackExport` do their work at once. `beginExport`,
+`beginToTakeBackExport` and `finishExport` are for what happens beside them: an export holds what there was when it was begun.
+`downloadExport` answers whether the files can be had. Call `brokenExports` and `inNoExport` of `export-holds.ts` with the app's rows: the
+second one right after an export, or after the next one for what was posted while it was being made.
 
 ## Checking costs
 
@@ -263,11 +270,11 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
 - `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
   over the warehouses in the order of their codes.
-- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` only the cost
-  journals of an export through a day, without a number for it. A closing after that day waits for a later one, and a journal without lines
-  says that nothing has changed. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
+- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` makes an
+  export through a day as `model.money.makeExport` does, and gives its journals. A closing after that day waits for a later one, and a journal without lines
+  says that nothing has changed. The bills and money of a month are `model.money.monthOfMoney`.
 - A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
-  account of an added cost by that of its category.
+  account of an added cost by that of its category or item, as it is when the export is made. What an earlier journal booked stays on its account.
 - `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.

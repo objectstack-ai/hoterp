@@ -66,8 +66,8 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
 ```
 
 - **Group** must be there already, or stay empty.
-- **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. The code of the unit works too, such as `H87` for a piece,
-  and units of your own are always written with their code: see [Codes of Units](./erp_setup_master_data.md#codes-of-units).
+- **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. The code of the unit works too, such as `H87` for a piece.
+  A unit of your own is written with its name or its code: see [Codes of Units](./erp_setup_master_data.md#codes-of-units).
 - **When HotERP does not know a unit**, the row is refused, and the reason names the column as `base_unit` and the word: *'base_unit' holds
   'wagon', which is not a unit code …* Write another word, or the code.
 - Four more columns are there if you need them. **Kind** is *Stock* or *Service*, and left empty it is stock. **Preferred Supplier** is the
