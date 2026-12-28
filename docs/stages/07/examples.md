@@ -175,8 +175,8 @@ Role table of part 7A.
 DESK: 20 as opening stock at 100.00 on 10 October. 6 delivered to NORTH on 10 November. 5 moved from MAIN to SHOP on 20 November. The delivery is
 reversed on 2 December and the transfer on 3 December. *Stock Summary* and *at Cost* for December, and *by Warehouse* for December.
 
-**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5,
-at end 20. SHOP: at start 5, moved in −5, at end 0.
+**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5, at
+end 20. SHOP: at start 5, moved in −5, at end 0.
 
 Rules 302 to 304.
 
@@ -549,9 +549,27 @@ Rules 322, 325, 326.
 ### EX-07-60 Given a blanket order, and closed without Confirm
 
 As EX-07-53, but after BA's line is chosen the order is closed instead of confirmed. The 10 are billed. In a second case the order is reopened
-after that, and confirmed.
+after the bill, and confirmed.
 
 **Answer.** Taken 0, left 100: nobody confirmed the link. The bill has the 10 at 120.00. In the second case the price is 90.00 from Confirm on,
-taken 30, left 70.
+taken 30, left 70; the bill keeps 120.00.
 
 Rules 325, 32, 51.
+
+### EX-07-181 A return is reversed on a confirmed order
+
+An order for 100 DESK is confirmed and delivered. 20 come back without a replacement, and it is reopened and confirmed as it is. An order for 20
+is confirmed. The return is reversed. The first order is reopened and confirmed as it is.
+
+**Answer.** Taken 100, 80, 100, 120. Nothing is refused; left 0; the first order takes 100 as before.
+
+Rules 325, 326.
+
+### EX-07-182 A wrong link is taken back
+
+BA is not there yet. An order for 30 DESK is confirmed at 120.00 and 12 are delivered. BA is confirmed. The order is reopened, BA's line is
+chosen, the field is emptied again, and the order is confirmed.
+
+**Answer.** Accepted. The line names none and has 120.00 by rule 28. Taken 0, left 100.
+
+Rules 324, 325, 327.
