@@ -447,7 +447,8 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
   A supplier has one address in the model: give it the one that rule 274 chooses, the delivery address or else the billing address.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
   work order has cost, `onNoOrder(day)` what reversed returns came in at less what their reversals left at (rule 132), `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
-  `worth(report, day)` and `rows(order)` what its pieces are worth, and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
+  `worth(report, day)` and `rows(order)` what its pieces are worth, `rows` with the pieces that each row is for (rule 130; the row *average* on a reversed
+  report is not among them), and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
   received*) and `production(day)` the figures of rule 293. These depend on when `model.costs.run()` was called: run it when the
   app's job runs.
 - They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
