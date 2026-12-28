@@ -1,6 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { JobContext } from '@objectstack/spec/system';
-import { rowsOf, type Ctx } from '../context.js';
+import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { inPages, mixed } from '../pages.js';
@@ -10,6 +10,7 @@ import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
 import { moment, rowsBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
+import { isDue, lastPosted, lastRate, STILL_NEW } from './waiting.js';
 
 /**
  * The costing job: rule 80 and *How it is posted* of docs/stages/03/design.md.
@@ -26,7 +27,6 @@ import { valueMovementLines, valueOrderLines } from './value-rows.js';
  */
 const MINUTE = 60_000;
 type ItemCost = AppRecord<'erp_item_cost'>;
-type Newest = Map<string, number>;
 interface Run {
   value: ValueItem;
   /** By how much what was posted before an item was valued counts as new, in milliseconds. */
@@ -44,7 +44,7 @@ export const workOutCosts = (ctx: JobContext) => workOutCostsWith(ctx, valueItem
 export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, valueItem, { before: 24 * 60 * MINUTE, again: true });
 
 /** With a calculation of their own for the tests of this file. */
-export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { before = 2 * MINUTE, again = false } = {}) => {
+export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { before = STILL_NEW, again = false } = {}) => {
   const until = Date.now() + 8 * MINUTE;
   // With very many credits it takes several runs, and leaves each of them time for the items.
   const filled = await fillInCreditedShort(ctx, Date.now() + 2 * MINUTE).then(() => undefined, (error) => {
@@ -54,24 +54,6 @@ export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { befo
   const failure = await valueItems(ctx, { value, before, again, until });
   const other = await workOutMargins(ctx, until, before);
   if (failure ?? other ?? filled) throw failure ?? other ?? filled;
-};
-
-/** When something about each of these items was posted last: a movement, or what a price, a bill or an added cost changed. What the job itself wrote does not count. */
-const lastPosted = async (ctx: Ctx, items: string[]): Promise<Newest> => {
-  const newest: Newest = new Map();
-  const about = async (object: 'erp_stock_ledger' | 'erp_value_ledger', where: object) => {
-    const rows = await rowsOf(ctx, object).aggregate({ where: { item: { $in: items }, ...where }, groupBy: ['item'], aggregations: [{ function: 'max', field: 'posted_at', alias: 'last' }] });
-    for (const { item, last } of rows) newest.set(item, Math.max(newest.get(item) ?? 0, moment(last)));
-  };
-  await about('erp_stock_ledger', {});
-  await about('erp_value_ledger', { kind: { $ne: 'average' } });
-  return newest;
-};
-
-/** When somebody entered or changed an exchange rate last. */
-const lastRate = async (ctx: Ctx) => {
-  const [rate] = await ctx.api.object('sys_exchange_rate').find({ orderBy: [{ field: 'updated_at', order: 'desc' }], fields: ['id', 'updated_at'], limit: 1 });
-  return rate ? moment(rate.updated_at) : 0;
 };
 
 /** Of these items, those of which goods have no cost and the first of them is not listed. By the item: the day on which it came in. */
@@ -93,15 +75,10 @@ const valueItems = async (ctx: JobContext, { value, before, again, until }: Run)
   const rated = await lastRate(ctx);
   await inPages(ctx, 'erp_item', {}, ['code', 'base_unit', 'organization_id'], async (items) => {
     if (Date.now() > until) return;
-    const newest = await lastPosted(ctx, items.map(({ id }) => id));
+    const newest = await lastPosted(ctx, { item: { $in: items.map(({ id }) => id) } });
     const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'updated_at'])).map((cost) => [cost.item, cost]));
     const unlisted = await notListed(ctx, [...costs.values()]);
-    const isNew = (item: string, last: number) => {
-      const cost = costs.get(item);
-      // One that waits for a rate was worked out when its row was written last.
-      const through = cost?.valued_through ?? (cost?.cost_missing ? cost.updated_at : null);
-      return !(through && moment(through) - before >= last);
-    };
+    const isNew = (item: string, last: number) => isDue(costs.get(item), last, before);
     const waitsForRate = (item: string) => costs.get(item)?.cost_missing && !costs.get(item)!.valued_through && isNew(item, rated);
     const due = items.filter(({ id }) => newest.has(id) && (isNew(id, newest.get(id)!) || unlisted.has(id) || waitsForRate(id) || (again && costs.get(id)?.cost_missing)));
     for (const { id, code, base_unit, organization_id } of mixed(due)) {
@@ -115,7 +92,7 @@ const valueItems = async (ctx: JobContext, { value, before, again, until }: Run)
         const cost = costs.get(id) ?? (await Costs.findOne({ where: { item: id }, fields: ['id', 'item', 'valued_through', 'organization_id'] }))!;
         if (!cost.valued_through || (again && cost.cost_missing)) {
           if (!(await valueOldDocuments(ctx, id, Boolean(cost.valued_through), organization_id, seen, until))) return;
-          if (!unlisted.has(id) && !isNew(id, newest.get(id)!) && !isNew(id, (await lastPosted(ctx, [id])).get(id)!)) {
+          if (!unlisted.has(id) && !isNew(id, newest.get(id)!) && !isNew(id, (await lastPosted(ctx, { item: id })).get(id)!)) {
             // There is still no rate for it. It has been looked at now, so that it is not until another one is entered.
             if (!cost.valued_through) await Costs.update({ item: id }, { multi: true, where: { id: cost.id, valued_through: null } });
             continue;

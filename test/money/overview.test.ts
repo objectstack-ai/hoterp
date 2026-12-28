@@ -158,16 +158,10 @@ describe('Accounts Overview', () => {
   });
 });
 
-it('nothing in the menu and no number leads to closing or the export, which are not finished (hoterp#411)', () => {
-  const LATER = /erp_(accounts_closing|accounting_export|export_)/;
-  expect(config.objects!.filter(({ name }) => LATER.test(name)).length).toBeGreaterThan(1);
-  type Entry = { visible?: string | { source: string }; children?: Entry[] };
+it('costs, closings and exports are in the menu, and nothing hides them from everybody (hoterp#411)', () => {
+  type Entry = { id?: string; visible?: string | { source: string }; children?: Entry[] };
   /** The entries that somebody can see. One in a hidden group is hidden with it. */
-  const shown = (entries: Entry[]): Entry[] =>
-    entries.filter(({ visible }) => (typeof visible === 'object' ? visible.source : visible) !== 'false').map((entry) => ({ ...entry, ...(entry.children ? { children: shown(entry.children) } : {}) }));
-  const menu = JSON.stringify(config.apps!.map(({ navigation }) => shown(navigation as Entry[])));
-  expect(menu).toContain('erp_receivable');
-  expect(menu).not.toMatch(LATER);
-  expect(menu).toContain('nav_costs');
-  expect(JSON.stringify(AccountsHome)).not.toMatch(LATER);
+  const shown = (entries: Entry[]): (string | undefined)[] =>
+    entries.filter(({ visible }) => (typeof visible === 'object' ? visible.source : visible) !== 'false').flatMap(({ id, children }) => [id, ...shown(children ?? [])]);
+  expect(shown(config.apps!.flatMap(({ navigation }) => navigation as Entry[]))).toEqual(expect.arrayContaining(['nav_costs', 'nav_accounts_closings', 'nav_accounting_exports']));
 });

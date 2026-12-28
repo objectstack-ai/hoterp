@@ -204,6 +204,20 @@ Read on 2026-12-25: the [guide to importing invoices](https://digitalasset.intui
 | 500 items from 100 days ago in an action instead of a job | stopped by the 30 seconds an action may take. Valuing belongs in the job |
 | Stock value on a past day by item | 12 to 52 ms, over 66,000 value rows of 1,410 items. **Not measured over a million** |
 
+## Closing the accounts
+
+On 4 processors with PostgreSQL 16, not on the acceptance machine: 1,000,000 ledger rows with their values, 100,000 bills, 200,000 entries, 3,000 delivered lines to bill, 10,000 lines of issues to bill that name a customer and no order, and 7,000 lines of purchase orders: 2,000 came and are not billed, 4,000 were billed before they came or have not come, and 1,000 came without a price. `test/postgres/closing-speed.test.ts` measures it again.
+
+| Tried | Answer |
+|---|---|
+| *Close Accounts* for the first time, all but the last 35 days | 13.0 s. The 30 seconds an action may take are enough, and no job is needed. When something is posted meanwhile it works the figures out once more, if there is time for it |
+| The running month in figures, 35 days | 8.4 s; 10 are the target |
+| *Close Accounts* for 30 of these days | 13.5 s |
+| The same two, when 92,000 more lines of orders say that something is to bill | 12.7 s, over the target, and 16.1 s. When something is posted meanwhile, such a closing is refused at once and not worked out again |
+| Reading all lines to bill at once | the function fails at its 32 MB. It reads 2,000 at a time, those of orders and those of movements |
+| Prices of the 10,000 lines of issues, searched for by customer and day | 2.9 s. By customer, with the day of each line: 1.3 s |
+| *Close Accounts* while the costing job works out the margins of 80,000 older bills, as after an upgrade | stopped at 30 s, three times of three. The job is then busy for eight of every ten minutes until all have theirs |
+
 ## Files
 
 | Tried | Answer |

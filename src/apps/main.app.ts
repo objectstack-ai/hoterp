@@ -30,18 +30,6 @@ const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 /** Accounts, its manager and Purchasing: what a supplier billed and has not sent is for them. Others read the lines of orders and movements too. */
 const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 
-type Entry = NonNullable<UI.App['navigation']>[number];
-/**
- * Closing the accounts and the export are not finished: their pages, objects and rights are there, and the menu shows none of them to anybody. Whoever finishes one takes it off this list. They stay entries
- * of the menu, because the build refuses the Chinese of one that is not there.
- */
-const NOT_IN_THIS_VERSION = ['nav_accounts_closings', 'nav_accounting_exports'];
-const inThisVersion = (entries: Entry[]): Entry[] =>
-  entries.map((entry) => {
-    if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };
-    return 'children' in entry && entry.children ? { ...entry, children: inThisVersion(entry.children) } : entry;
-  });
-
 const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
@@ -60,7 +48,7 @@ const mainApp: UI.App = {
     { item: 'nav_quality_home', visible: P`'erp_quality_manager' in current_user.positions` },
     { item: 'nav_to_inspect', visible: P`'erp_inspector' in current_user.positions` },
   ],
-  navigation: inThisVersion([
+  navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
     {
       id: 'nav_sales',
@@ -351,7 +339,7 @@ const mainApp: UI.App = {
     { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
     { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
     { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
-  ]),
+  ],
 };
 
 export default mainApp;

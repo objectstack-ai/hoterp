@@ -12,11 +12,9 @@ import { maintenanceParts } from './maintenance/parts.js';
 import { maintenancePlans } from './maintenance/plans.js';
 import { standstills } from './maintenance/standstills.js';
 import { masterData } from './master-data.js';
-import { closings } from './money/closings.js';
 import { costEntries } from './money/cost-entries.js';
 import { billForRepairs, withApprovals } from './money/approvals.js';
 import { withCredit } from './money/credit.js';
-import { accountingExports } from './money/exports.js';
 import { moneyMasterData } from './money/master-data.js';
 import { payments } from './money/payments.js';
 import { purchaseBills } from './money/purchase-bills.js';
@@ -95,9 +93,6 @@ export const demoCompany: Seed[] = withApprovals([
   ...blockedBatches,
   ...qualityOfTheCompany,
   ...planningOfTheCompany,
-  // An export and a closed month come after everything that they count.
-  ...accountingExports,
-  ...closings,
 ]);
 
 /** What every installation has, a customer's too. */
