@@ -109,6 +109,7 @@ of your goods in the background, so that the next version can show it, but no me
 
 This takes the place of *Good to know* under 0.2.0.
 
+- **Do not update to 0.3.0 from an older version.** See [Update](https://hoterp.ai/docs/run/update).
 - **The currency of the company** is final once it is chosen, under **Setup › Company Settings › Language & Region**.
 - **Buying in another currency** needs its exchange rate first, under **Money › Exchange Rates**. Without a rate for that day or an earlier one, *Confirm*
   refuses the purchase order.
