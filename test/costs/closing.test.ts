@@ -295,10 +295,27 @@ describe('Closing the accounts', () => {
   });
 
   it('closings from a version that did not count them are older than those that are counted', async () => {
-    await room.stack.seed('erp_stock_closing', [{ closed_through: day(-3) }]);
+    // A hook gives a seeded closing its turn too, so it is taken away here. Its server was an hour ahead of this one.
+    const [{ id }] = await room.stack.seed('erp_stock_closing', [{ closed_through: day(-3) }]);
+    await room.write('erp_stock_closing', { id, turn: null, created_at: new Date(Date.now() + 3_600_000).toISOString() });
     await expect(room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-4) })).rejects.toThrow();
     await room.closeThrough(day(-6));
     await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-4) });
+  });
+
+  it('and so are those of the accounts, which keep their order among themselves', async () => {
+    await room.closeThrough(day(-1));
+    for (const on of [-20, -10, -30, -15]) expect(await room.closeAccounts(day(on))).toMatchObject({ ok: true });
+    const old = (await room.rows('erp_accounts_closing')).sort((a, b) => a.turn - b.turn);
+    for (const [i, { id }] of old.entries()) await room.write('erp_accounts_closing', { id, turn: null, created_at: new Date(Date.now() + 3_600_000 + i * 1_000).toISOString() });
+    // The third opened them again, and the fourth is in force.
+    expect((await room.closeAccounts(day(-15))).data).toEqual({ already: day(-15) });
+    expect((await room.running()).from).toBe(day(-14));
+    expect((await room.closeAccounts(day(-18))).data).toEqual({ reopened: day(-18) });
+    expect(await room.rows('erp_accounts_closing', { turn: 1 })).toMatchObject([{ reopens: true }]);
+    expect((await room.running()).from).toBeNull();
+    expect((await room.closeAccounts(day(-16))).data).toMatchObject({ closed: day(-16) });
+    expect((await room.running()).from).toBe(day(-15));
   });
 
   it('refuses what is no day', async () => {
