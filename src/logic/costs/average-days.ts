@@ -1,4 +1,5 @@
 import { divided, shared, sum } from '../amounts.js';
+import { grouped } from './reading.js';
 
 /**
  * The average of an item, day by day: rules 73 and 77 to 79 of docs/stages/03/design.md. It works with what average.ts has read, and reads nothing itself.
@@ -20,6 +21,8 @@ export interface Moved {
   reverses: string | null;
   /** Of what a customer brings back, the row with which it was delivered; of what goes back to a supplier, the row with which it came in. */
   returns: string | null;
+  /** Of what left for a work order from which some came back, and of what came back: the order and the batch (rule 129 of docs/stages/04/design.md). Not of a reversal. */
+  made_for?: string;
   /** Whether it is listed under *Costs missing* whenever it has no cost of its own, or only when there was nothing to take a cost from. */
   listed: 'always' | 'when_nothing_there';
 }
@@ -71,6 +74,8 @@ interface Row extends Moved {
   reversed: string | null;
   /** What brings back what this row took out, and what sends back what it brought in, in order. */
   back: Row[];
+  /** What moved for the same work order, in order. */
+  order: Row[] | null;
   /** How much of what came in is listed under *Costs missing*, and at how much it came in. */
   missing: Pool;
 }
@@ -94,7 +99,9 @@ const size = (value: bigint) => (value < 0n ? -value : value);
 const part = (quantity: bigint, of: Pool) => divided(quantity * of.amount, of.quantity);
 
 export const valueDays = ({ rows: moved, written, first, opening, last_known, from, open }: Known): Valued => {
-  const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], missing: none() }]));
+  const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], order: null, missing: none() }]));
+  const orders = grouped([...rows.values()].filter(({ made_for }) => made_for), (row) => row.made_for!);
+  for (const order of orders.values()) for (const row of order) row.order = order;
   const days: Day[] = [];
   const later = (day: string) => (day < open ? open : day);
   /** The days on which something is dated, each with the days that it changes. */
@@ -118,6 +125,8 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
     // What it undoes counts in another way on its own day: goods that go back, or a return that is taken back. And so does the receipt whose return is taken back.
     const undone = row.quantity < 0n ? rows.get(row.returns ?? row.reverses ?? '') : rows.get(rows.get(row.reverses ?? '')?.returns ?? '');
     if (undone && undone.quantity > 0n) changes(later(row.day), undone.day);
+    // What had left for a work order, and is reversed, counts for nothing in what came back from it.
+    for (const back of cameBackSince(rows.get(row.reverses ?? ''))) changes(later(row.day), back.day);
   }
 
   /** What is written, by the day from which it counts. */
@@ -165,9 +174,9 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
     let before_it: { closing: Pool; known: Pool | null } = { closing: opening, known: last_known };
     for (const day of days) {
       if (day.day > on) break;
-      if (dated.get(on)!.has(day.day) || !same(day.opening, before_it.closing) || !same(day.known, before_it.known) || day.rows.some((row) => moved.has(goesBackTo(row) ?? ''))) {
+      if (dated.get(on)!.has(day.day) || !same(day.opening, before_it.closing) || !same(day.known, before_it.known) || day.rows.some((row) => moved.has(goesBackTo(row) ?? '') || moved.has(cameBack(row) ? row.made_for! : ''))) {
         Object.assign(day, { opening: before_it.closing, known: before_it.known });
-        for (const row of workOut(day, on, rows)) moved.add(row.id).add(goesBackTo(row) ?? row.id);
+        for (const row of workOut(day, on, rows)) moved.add(row.id).add(goesBackTo(row) ?? row.id).add(row.made_for ?? row.id);
         for (const row of day.rows) touched.add(row);
       }
       before_it = { closing: day.closing, known: day.whole.quantity > 0n ? day.whole : day.known };
@@ -195,6 +204,11 @@ const take = (row: Row, { kind, quantity, amount }: Written) => {
 /** The row with which these goods had left, or nothing. */
 const goesBackTo = (row: Row) => (row.quantity > 0n ? (row.returns ?? row.reverses) : null);
 
+/** Whether it brings material back from a work order. */
+const cameBack = (row: Row) => row.order !== null && row.quantity > 0n;
+/** What came back from the work order for which this had left, on that day or later. */
+const cameBackSince = (left: Row | undefined) => (left?.order && left.quantity < 0n ? left.order.filter((row) => cameBack(row) && row.day >= left.day) : []);
+
 /** Works out one day with everything that is dated through `on`. Answers the rows whose value changed. */
 const workOut = (day: Day, on: string, all: Map<string, Row>) => {
   const holds = (row: Row) => row.day <= on && !(row.reversed && row.reversed <= on);
@@ -214,7 +228,13 @@ const workOut = (day: Day, on: string, all: Map<string, Row>) => {
     const open = row.quantity - row.price.quantity;
     if (row.reversed && row.reversed <= on) undone.push({ row, quantity: open });
     else if (left && left.day === row.day) undone.push({ row, quantity: open });
-    else if (left) {
+    else if (cameBack(row)) {
+      const back = backFromOrder(row, holds);
+      worth.set(row, back);
+      add(own, back);
+      add(whole, back);
+      undone.push({ row, quantity: open - back.quantity });
+    } else if (left) {
       const back = { quantity: open, amount: backAt(left, row, holds) };
       worth.set(row, back);
       add(own, back);
@@ -271,3 +291,30 @@ const backAt = (left: Row, row: Row, holds: (row: Row) => boolean) => {
   const parts = shared(amount > 0n ? amount : 0n, [...later.map(({ quantity }) => quantity), stays > 0n ? stays : 0n]);
   return parts[later.indexOf(row)] ?? 0n;
 };
+
+/**
+ * Rule 129 of docs/stages/04/design.md: how much of this return had left for its work order on earlier days, and at what that comes back. What left on the day of a return comes back first, and at the average of
+ * that day; so does what is more than had left by then, because the return is dated before it or because it was reversed since.
+ *
+ * All that left on earlier days is one amount for one quantity, whatever the document, and each return shares it with what is still out (*Sharing an amount*).
+ */
+const backFromOrder = (row: Row, holds: (row: Row) => boolean): Pool => {
+  const out = none();
+  for (const on of grouped(row.order!.filter((some) => some.day <= row.day && holds(some)), ({ day }) => day).values()) {
+    const left = none();
+    for (const { quantity, average } of on.filter(({ quantity }) => quantity < 0n)) add(left, { quantity: -quantity, amount: size(average.amount) });
+    for (const back of on.filter(cameBack)) {
+      const at_once = least(back.quantity, left.quantity);
+      const quantity = least(back.quantity - at_once, out.quantity);
+      const earlier = { quantity, amount: quantity ? part(quantity, out) : 0n };
+      if (back === row) return earlier;
+      add(out, earlier, -1n);
+      left.quantity -= at_once;
+      left.amount -= back.average.amount - earlier.amount;
+    }
+    // When all of it is back on its day, nothing of its value is left for later either.
+    if (left.quantity > 0n) add(out, { quantity: left.quantity, amount: left.amount > 0n ? left.amount : 0n });
+  }
+  return none();
+};
+const least = (a: bigint, b: bigint) => (a < b ? a : b);

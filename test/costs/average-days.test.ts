@@ -310,21 +310,122 @@ describe('The average of an item', () => {
   });
 });
 
-/** Documents by chance, such that there is never less than nothing on any day. */
-const story = (seed: number) => {
+/** Rule 129 of docs/stages/04/design.md. */
+describe('What comes back from a work order', () => {
+  const W = { made_for: 'order' };
+
+  it('EX-04-108: comes back at what it left at', () => {
+    const b = books();
+    b.receive(-1, 10, 40);
+    const issue = b.issue(-1, 2.5, W);
+    b.receive(0, 10, 57.5); // (30.00 + 57.50) ÷ 17.5 = 5.00
+    const back = b.moved(0, 2.5, W);
+    expect(left(b.run().closing)).toEqual([20, 97.5]);
+    expect([b.worth(issue), b.worth(back)]).toEqual([-10, 10]);
+  });
+
+  it('EX-04-131: what left today comes back first, at the average of today', () => {
+    for (const returns of [[7], [5, 2]]) {
+      const b = books();
+      b.receive(-1, 20, 40);
+      b.issue(-1, 6, W);
+      b.receive(0, 17, 68);
+      const today = b.issue(0, 4, W);
+      const back = returns.map((quantity) => b.moved(0, quantity, W));
+      expect(left(b.run().closing)).toEqual([34, 102]);
+      expect([b.worth(today), ...back.map((row) => b.worth(row))]).toEqual([-12, ...(returns.length === 1 ? [18] : [14, 4])]);
+    }
+  });
+
+  it('takes its share of all that left on earlier days and is still out, and another order has none of it', () => {
+    const b = books();
+    b.receive(-9, 10, 20);
+    b.issue(-9, 6, W); // 12.00
+    b.issue(-9, 4, { made_for: 'other' });
+    const first = b.moved(-8, 2, W); // 4.00 of them, 8.00 for 4 are out
+    b.receive(-7, 10, 80);
+    b.issue(-7, 4, W); // 84.00 for 12: 28.00, so 36.00 for 8 are out
+    const second = b.moved(-5, 3, W);
+    const third = b.moved(-4, 5, W);
+    b.run();
+    expect([first, second, third].map((row) => b.worth(row))).toEqual([4, 13.5, 22.5]);
+  });
+
+  it('follows a price that changes later, and the last piece takes what rounding left', () => {
+    const b = books();
+    const receipt = b.receive(-9, 3, 10);
+    b.issue(-9, 3, W);
+    const back = [-8, -7, -6].map((at) => b.moved(at, 1, W));
+    b.run();
+    b.price(-3, receipt, 0, 10);
+    b.run(day(-3));
+    expect(back.map((row) => [b.worth(row, -4), b.worth(row)])).toEqual([[3.33, 6.67], [3.34, 6.67], [3.33, 6.66]]);
+  });
+
+  // The proposal on objectstack-ai/hoterp#422, comment 8136466792.
+  it('counts an issue no more once it is reversed, so an order that used nothing cost nothing', () => {
+    const b = books();
+    b.receive(-9, 10, 20);
+    const wrong = b.issue(-9, 10, W);
+    b.receive(-8, 10, 40);
+    const right = b.issue(-8, 10, W);
+    const back = b.moved(-5, 10, W);
+    b.run();
+    expect(b.worth(back)).toBe(30);
+    const reversal = b.moved(-2, 10, { reverses: wrong });
+    expect(left(b.run(day(-2)).closing)).toEqual([20, 60]);
+    expect([b.worth(back, -3), b.worth(back), b.worth(reversal), b.worth(wrong), b.worth(right)]).toEqual([30, 40, 20, -20, -40]);
+  });
+
+  it('comes in at the average of its day for what had not left by then, and is never listed', () => {
+    const b = books();
+    b.receive(-9, 10, 20);
+    b.issue(-8, 2, W);
+    b.receive(-7, 8, 48); // 64.00 ÷ 16
+    const back = b.moved(-7, 5, W); // 4.00 for 2, and 3 at (64.00 + 4.00) ÷ 18
+    b.issue(-3, 4, W);
+    expect(b.run().missing_since).toBeNull();
+    expect(b.worth(back)).toBe(15.33);
+
+    const never = books();
+    never.moved(-7, 5, W);
+    never.receive(-6, 5, 10);
+    never.issue(-6, 5, W);
+    expect(never.run().missing).toEqual([]);
+  });
+
+  it('takes nothing any more once it is reversed', () => {
+    const b = books();
+    b.receive(-9, 10, 20);
+    b.issue(-9, 4, W);
+    const wrong = b.moved(-8, 4, W);
+    b.receive(-7, 10, 60);
+    b.issue(-7, 6, W); // 80.00 ÷ 20: 24.00
+    const back = b.moved(-6, 5, W); // without the 4: 24.00 for 6
+    b.run();
+    expect(b.worth(back)).toBe(20);
+    b.issue(-4, 4, { reverses: wrong });
+    b.run(day(-4));
+    expect([b.worth(back, -5), b.worth(back)]).toEqual([20, 16]); // 32.00 for 10
+  });
+});
+
+/** Documents by chance, such that there is never less than nothing on any day. `making`: also what leaves for two work orders and comes back from them. */
+const story = (seed: number, making = false) => {
   let state = seed;
   const pick = (below: number) => (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) % below;
   const b: Books = books();
   const came: { id: string; quantity: number; priced: number; at: number; supplier: number; off: boolean; delivery?: boolean }[] = [];
   const went: { id: string; quantity: number; at: number; back: number; off: boolean; receipt?: (typeof came)[number] }[] = [];
   const returned: { id: string; quantity: number; at: number; of: (typeof went)[number]; off: boolean }[] = [];
+  const orders = [0, 1].map((order) => ({ made_for: `order ${order}`, used: 0, moved: [] as { id: string; quantity: number; at: number; off: boolean }[] }));
   const stock = Array.from({ length: 21 }, () => 0);
   const least = (at: number) => Math.min(...stock.slice(at + 20));
   const moves = (at: number, quantity: number) => { for (let i = at + 20; i <= 20; i++) stock[i] += quantity; };
   for (let step = 0; step < 14; step++) {
     const at = pick(21) - 20;
     const after = (first: number) => first + pick(1 - first);
-    switch (pick(9)) {
+    switch (pick(making ? 15 : 9)) {
       case 0: case 1: {
         const quantity = 1 + pick(9);
         const priced = pick(3) ? quantity : 0;
@@ -386,6 +487,35 @@ const story = (seed: number) => {
         moves(on, one.quantity);
         break;
       }
+      case 9: case 10: { // some is issued for a work order
+        const [order, most] = [orders[pick(2)], least(at)];
+        if (most < 1) break;
+        const quantity = 1 + pick(most);
+        order.moved.push({ id: b.issue(at, quantity, { made_for: order.made_for }), quantity: -quantity, at, off: false });
+        order.used += quantity;
+        moves(at, -quantity);
+        break;
+      }
+      case 11: case 12: { // some comes back from it, on whatever day
+        const order = orders[pick(2)];
+        if (!order.used) break;
+        const quantity = 1 + pick(order.used);
+        order.moved.push({ id: b.moved(at, quantity, { made_for: order.made_for }), quantity, at, off: false });
+        order.used -= quantity;
+        moves(at, quantity);
+        break;
+      }
+      case 13: { // either is reversed
+        const order = orders[pick(2)];
+        const one = order.moved[pick(order.moved.length || 1)];
+        const on = one && after(one.at);
+        if (!one || one.off || (one.quantity > 0 ? least(on) < one.quantity : order.used < -one.quantity)) break;
+        b.moved(on, -one.quantity, { reverses: one.id });
+        one.off = true;
+        order.used += one.quantity;
+        moves(on, -one.quantity);
+        break;
+      }
       default: { // a price, a bill or freight
         const one = came[pick(came.length || 1)];
         if (!one || one.off || one.supplier === one.quantity) break;
@@ -404,22 +534,22 @@ describe('Whatever comes, in whatever order', () => {
   const dated = ({ row, written }: Doc) => [...(row ? [row.day] : []), ...written.map((some) => some.day)].sort()[0];
   const sums = (b: Books) => DAYS.map((at) => Object.fromEntries(b.docs.flatMap(({ row }) => (row && row.day <= day(at) ? [[row.id, b.worth(row.id, at)]] : []))));
 
-  it.each([1, 2, 3, 4])('every day is as if nothing had been posted since, and it does not matter when the job ran (%i)', (part) => {
+  it.each([[1], [2], [3], [4], [5, 'with work orders'], [6, 'with work orders'], [7, 'with work orders']] as [number, string?][])('every day is as if nothing had been posted since, and it does not matter when the job ran (%i %s)', (part, making) => {
     for (let seed = part * 1000; seed < part * 1000 + 250; seed++) {
-      const once = story(seed);
+      const once = story(seed, Boolean(making));
       if (!once.docs.some(({ row }) => row)) continue;
       const all = once.run();
       const expected = sums(once);
 
       // On each day it stands as if nothing dated later existed.
       for (const at of DAYS) {
-        const through = story(seed);
+        const through = story(seed, Boolean(making));
         const docs = through.docs.filter((doc) => dated(doc) <= day(at));
         if (docs.some(({ row }) => row)) through.run(null, docs);
         expect(through.said.length ? sums(through)[at + 20] : expected[at + 20], `seed ${seed}, T${at}`).toEqual(expected[at + 20]);
       }
       // After every document, from its day on.
-      const often = story(seed);
+      const often = story(seed, Boolean(making));
       let last;
       often.docs.forEach((doc, i) => { last = often.run(i ? dated(doc) : null, often.docs.slice(0, i + 1)); });
       expect(sums(often), `seed ${seed}, valued after each`).toEqual(expected);
