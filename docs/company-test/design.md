@@ -25,7 +25,7 @@ books, with every step done by the person whose work it is, and does everything 
 
 Each layer is a pull request of its own, in this order. The first two run as jobs of their own in `ci.yml`, `tests-company` and
 `tests-company-update`, which *On PostgreSQL* needs: a red one holds the merge, and a pull request of documents alone leaves them out. `vitest.config.ts`
-leaves `test/company/` out, and `pnpm test:company` runs it. The other two layers run in `nightly.yml`.
+leaves `test/company/` out; `pnpm test:company` runs the first layer, and `pnpm test:company:update` the second. The other two layers run in `nightly.yml`.
 
 `test/company` has a starter of its own beside `test/kit/app.ts`: it starts a given build on a given database at a given time, stops it, and signs the same
 people in again.
@@ -58,15 +58,15 @@ people in again.
 - The month begins on the version of the newest `v*` tag, built from its own sources with its own lock file, and **stops on 17 March after CT-28**.
   Then there are posted deliveries and receipts of orders with several items and units, a finished and a released work order, an inspection that
   is open, bills, a deposit that is not used yet, and goods from outside.
-- Before the update, every row of every posted document, of the ledgers and of the open items is read and kept. This version then starts on
+- Before the update, every row of every table of the app is read and kept, so every posted document, the ledgers and the open items are among them. This version then starts on
   the database. Its clock is an hour after the
   old one stopped. When its jobs have run twice, none of these rows is gone and all are the same, but for a list of fields that this version adds or is meant to
-  fill in, each with its reason. Of a field on that list only an empty value may change. The costing job may add rows to the value ledger (rule 80).
+  fill in, each with its reason. Of a field on that list only an empty value may change, but *valued through* of an item's cost moves on with each run of the
+  costing job. That job may add rows to the value ledger (rule 80).
 - Then the month goes on from CT-29. **The end is the same as in the main line, to the cent**, also where the published version did not work out costs yet.
 - When a version is published, its tag becomes the start by itself. The job fetches the tags and takes the highest version. Where a step has to be done
   otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.3.0 these are *Approve payments
-  above* and the account of production, which the accounts manager fills in after the update, and the value on a day, margins, closing accounts and the export,
-  which it does not have.
+  above*, which the accounts manager fills in after the update, and the value on a day, margins, closing accounts and the export, which it does not have.
 - The build of the old version is kept in a cache by its tag. If it cannot be installed any more, because a preview of the platform was taken back, the
   test fails and says so; it is not left out.
 

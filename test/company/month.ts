@@ -1,7 +1,7 @@
 import { expect, vi } from 'vitest';
 import type { Answer } from '../kit/app';
 import { PEOPLE, type Person } from './company-data';
-import { openCompany, type Company, type Day } from './company';
+import { openCompany, type Built, type Company, type Day } from './company';
 
 export type Row = Record<string, any>;
 type Values = Record<string, unknown>;
@@ -44,10 +44,10 @@ export const month = (company: Company<Person>) => {
     know: (name: string, id: string) => (ids[name] = id),
 
     /** Starts the server at a moment and signs everybody in. The server of the day before is stopped. */
-    async begin(artifact: string, moment: string) {
+    async begin(built: Built, moment: string) {
       await company.stop();
       began = new Date(moment).toISOString();
-      day = await company.start(artifact, began);
+      day = await company.start(built, began);
     },
     /** The plan of the night of today. It is asked for once an item is planned by need, and soon after every start, because it is past two. */
     async planOfTheNight() {
