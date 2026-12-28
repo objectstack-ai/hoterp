@@ -86,7 +86,7 @@ has to name the fields, otherwise they stay hidden:
 | Production reports | On the line of a receipt: **Production Report**. For editing if the set enters receipts. On the cost of a report: **Production Report**, for reading |
 | Work orders | On the line of a purchase order: **For Material of Work Order**. For editing if the set enters purchase orders |
 | Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills. No screen shows **Line of the Movement** of a job part, but a program that reads it over the API needs it named too, for reading |
-| Stock ledger | On goods without a cost: **Ledger Row**. For reading |
+| Stock ledger | On goods without a cost: **Ledger Row** and **Source Record**. On a row of the value ledger: **Source Record** and **Source Line**. For reading |
 | Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
