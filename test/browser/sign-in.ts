@@ -30,6 +30,8 @@ export const openModule = async (page: Page, name: string) => {
   const computer = page.getByTestId('sidebar-app-menu-trigger');
   const phone = page.getByTestId('app-switcher-trigger').filter({ visible: true });
   await expect(computer.or(phone).first()).toBeVisible();
+  // On a computer HotERP opens a page of its own at once. A module picked before that would be left again.
+  if (await computer.isVisible()) await expect(page).not.toHaveURL(/\/_console\/apps\/[^/]+\/?$/);
   const list = page.getByTestId('sidebar-app-menu').or(page.getByTestId('app-switcher-sheet'));
   const before = page.url();
   // It closes again when the page behind it is drawn anew.
@@ -38,7 +40,7 @@ export const openModule = async (page: Page, name: string) => {
     await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await expect(list).toBeHidden();
-  if (await computer.isVisible()) return;
+  if (await computer.isVisible()) return expect(computer).toContainText(name);
   // On a phone the page that opens covers the menu of the module, and going back is a step or two. The browser first has to remember the page as the last one.
   await expect(page).not.toHaveURL(before);
   const [, app, opened] = /^(.*\/_console\/apps\/[^/]+)(\/[^?]+)/.exec(page.url())!;
