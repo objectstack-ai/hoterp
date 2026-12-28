@@ -1,0 +1,59 @@
+import type { ActionContext } from '@objectstack/spec/ui';
+import { rowsOf, type Ctx, type Row } from '../context.js';
+import { takeDocument } from '../goods/orders.js';
+import { pressedBy } from '../pressed.js';
+import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
+import { sayApproval } from './approval-of-drafts.js';
+import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
+import { stateOf, type Approved, type Asked } from './approval.js';
+import { isApproved, nothingApproved } from './approved.js';
+
+/** **Approve** and **Take Approval Back** on a payment and on a supplier's bill: rule 95 of docs/stages/03/design.md. */
+type OnDraft = ActionContext<'erp_customer_payment' | 'erp_supplier_payment' | 'erp_purchase_bill', unknown>;
+
+/** What of the draft the approval is about. Whoever changes one of these after it was read is not overtaken. */
+const seen = (document: Row, lines: Row[], { object }: Approved) => {
+  const kept = object === 'erp_purchase_bill'
+    ? { head: ['kind', 'supplier', 'currency', 'bill_date', 'net', 'tax', 'total'], line: ['id', 'order_line', 'movement_line', 'amount', 'tax_rate'] }
+    : { head: ['kind', 'customer', 'supplier', 'currency', 'payment_date', 'amount'], line: ['id', 'receivable', 'payable', 'order', 'amount'] };
+  const of = (row: Row, fields: string[]) => fields.map((field) => String(row[field] ?? ''));
+  return JSON.stringify([of(document, [...kept.head, 'approved_by', 'approved_at', 'approved_amount', 'approved_left_over']), ...lines.map((line) => of(line, kept.line))]);
+};
+
+/** The draft, held, as it was read before that. Nobody changes it from here on. */
+const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, asked: Asked) => Promise<void>) => {
+  pressedBy(ctx, 'erp_manage_money');
+  const id = ctx.recordId!;
+  const read = async (within: Ctx) => {
+    const document = (await rowsOf(within, of.object).findOne({ where: { id } })) as Row | null;
+    if (!document) throw { code: 'DOCUMENT_NOT_FOUND' };
+    if (document.status !== 'draft') throw { code: 'ALREADY_POSTED', params: { document: document[of.number] } };
+    return { document, ...(await of.read(within, document)) };
+  };
+  const first = await read(ctx);
+  await ctx.api.transaction(async () => {
+    await takeDocument(ctx, of.object, id, 'draft', 'draft');
+    const now = await read(ctx);
+    if (seen(now.document, now.lines, of) !== seen(first.document, first.lines, of)) throw { code: 'DRAFT_JUST_CHANGED', params: { document: now.document[of.number] } };
+    await work(now.document, now.asked);
+  }, { require: true });
+};
+
+/** It is for the amount and for what is left over as they are now, also when somebody has approved it for others before. */
+const approve = (ctx: OnDraft, of: Approved) => onHeldDraft(ctx, of, async (document, asked) => {
+  if (!asked.why?.length) throw { code: 'NO_APPROVAL_NEEDED', params: { document: document[of.number] } };
+  const approved = { approved_by: ctx.user!.id, approved_at: new Date().toISOString(), approved_amount: asked.amount, ...(of.object === 'erp_purchase_bill' ? {} : { approved_left_over: asked.left_over }) };
+  await rowsOf(ctx, of.object).update({ id: document.id, ...approved, approval: stateOf({ ...document, ...approved }, asked) });
+});
+const takeBack = (ctx: OnDraft, of: Approved) => onHeldDraft(ctx, of, async (document) => {
+  if (!isApproved(document)) throw { code: 'NOT_APPROVED', params: { document: document[of.number] } };
+  await rowsOf(ctx, of.object).update({ id: document.id, ...nothingApproved(of.object) });
+  await sayApproval(ctx, of, document.id);
+});
+
+export const approveCustomerPayment = (_input: object, ctx: ActionContext<'erp_customer_payment', unknown>) => approve(ctx as OnDraft, APPROVED_CUSTOMER_PAYMENT);
+export const approveSupplierPayment = (_input: object, ctx: ActionContext<'erp_supplier_payment', unknown>) => approve(ctx as OnDraft, APPROVED_SUPPLIER_PAYMENT);
+export const approvePurchaseBill = (_input: object, ctx: ActionContext<'erp_purchase_bill', unknown>) => approve(ctx as OnDraft, APPROVED_PURCHASE_BILL);
+export const takeCustomerPaymentBack = (_input: object, ctx: ActionContext<'erp_customer_payment', unknown>) => takeBack(ctx as OnDraft, APPROVED_CUSTOMER_PAYMENT);
+export const takeSupplierPaymentBack = (_input: object, ctx: ActionContext<'erp_supplier_payment', unknown>) => takeBack(ctx as OnDraft, APPROVED_SUPPLIER_PAYMENT);
+export const takePurchaseBillBack = (_input: object, ctx: ActionContext<'erp_purchase_bill', unknown>) => takeBack(ctx as OnDraft, APPROVED_PURCHASE_BILL);

@@ -70,6 +70,13 @@ export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' |
   erp_supplier_to_match: { on: 'erp_supplier', may: ACCOUNTS },
   erp_print_sales_bill: { on: 'erp_sales_bill', status: 'posted', may: ['sales', ...ACCOUNTS] },
   erp_print_payment_receipt: { on: 'erp_customer_payment', status: 'posted', may: ['sales', ...ACCOUNTS] },
+  // Rule 95
+  erp_approve_customer_payment: { on: 'erp_customer_payment', status: 'draft', may: MANAGER },
+  erp_take_customer_payment_approval_back: { on: 'erp_customer_payment', status: 'draft', may: MANAGER },
+  erp_approve_supplier_payment: { on: 'erp_supplier_payment', status: 'draft', may: MANAGER },
+  erp_take_supplier_payment_approval_back: { on: 'erp_supplier_payment', status: 'draft', may: MANAGER },
+  erp_approve_purchase_bill: { on: 'erp_purchase_bill', status: 'draft', may: MANAGER },
+  erp_take_purchase_bill_approval_back: { on: 'erp_purchase_bill', status: 'draft', may: MANAGER },
 };
 /** What is asked for in the dialog before the button does anything. */
 export const ASKED: Record<string, Record<string, unknown>> = {

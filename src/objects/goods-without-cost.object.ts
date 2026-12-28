@@ -12,6 +12,7 @@ export const GoodsWithoutCost = ObjectSchema.create({
   pluralLabel: 'Goods Without a Cost',
   description: 'Goods that came in and have no cost yet.',
   icon: 'circle-help',
+  color: 'blue',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'source_document_number',
