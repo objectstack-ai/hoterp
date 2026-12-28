@@ -18,6 +18,15 @@ describe('Bills to customers, refused and allowed', () => {
 
   const { sold, given, at, refused } = stepsOf(() => office);
 
+  it('a draft may name a line in another unit that was added to a reopened order: it has no price before the order is confirmed again', async () => {
+    const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 100, price: 1 }] });
+    expect(await office.press('erp_sales_order', 'erp_reopen_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+    const added = await office.create('sales', 'erp_sales_order_line', { sales_order: order.id, item: office.idOf('SCREW'), warehouse: office.idOf('MAIN'), quantity: 2, unit: 'XBX', price: 40 });
+    const bill = await office.draftSalesBill({ lines: [{ order_line: added.id, quantity: 1 }, { order_line: added.id, quantity: 1, unit: 'XBX' }, { order_line: added.id, quantity: 1, unit: 'H87' }] });
+    const lines = (await office.rows('erp_sales_bill_line', { sales_bill: bill.id })).sort((one, other) => Number(one.line_number) - Number(other.line_number));
+    expect(lines.map(({ unit, base_quantity, price }) => [unit, base_quantity, price ?? null])).toEqual([['XBX', 200, null], ['XBX', 200, null], ['H87', 1, null]]);
+  });
+
   describe('Post', () => {
     it('names every line that is wrong, and why', async () => {
       const [order, south, draft] = [await sold(), await sold(2, { with: 'SOUTH' }), await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 180 }] })];
