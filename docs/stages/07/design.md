@@ -712,9 +712,11 @@ a cost.
 | Dynamics 365, [co-products](https://learn.microsoft.com/en-us/training/modules/configure-formulas-process-manufacturing/06-co-products) | several items come out of one formula. The percentage of the cost is typed for each, or taken from their cost prices |
 | Oracle, [co-products and by-products](https://docs.oracle.com/en/cloud/saas/supply-chain-and-manufacturing/26b/fapma/co-products-and-by-products-in-discrete-manufacturing.html) | each further product takes a percentage of the cost or a fixed cost, the main product takes the rest |
 
-For rule 372, which came later, a file of Business Central's open source was opened too ([BCApps](https://github.com/microsoft/BCApps), MIT,
-`main` on 2026-12-28: `AssemblyOrderStatistics.Page.al`): its statistics of an assembly order show how far the cost is from the standard, in
-percent. Nothing was copied.
+For rule 372, which came later: JD Edwards has a report, [Unit Cost
+Warnings](https://docs.oracle.com/en/applications/jd-edwards/supply-chain-manufacturing/9.2/eoaim/reviewing-the-unit-cost-warnings-report.html),
+of items whose cost on a transaction differs from their average cost, to be printed at least once a month. A file of Business Central's open
+source was opened too ([BCApps](https://github.com/microsoft/BCApps), MIT, `main` on 2026-12-28: `AssemblyOrderStatistics.Page.al`): its
+statistics of an assembly order show how far the cost is from the standard, in percent. Nothing was copied.
 
 ### Words used here
 
@@ -730,7 +732,7 @@ Names carry `erp_`. "Unique" means within one organization.
 | Object | What it holds |
 |---|---|
 | `erp_conversion` | number (`CV-000001`), date, warehouse, *share cost by* (*quantity* or *typed shares*), *compare in* (a unit, optional), note, attachments, status, the conversion it reverses. Written by the app: *out*, *in* and *loss* in the unit of *compare in*; the codes of the items that went out, and of those that came in: every code once, in line order, joined by `, `, not cut (499 codes of 50 characters); empty on a draft and a copy; on a reversal those of its conversion. Only Post writes them |
-| `erp_conversion_line` | conversion, line number, side (*out* or *in*), item, `scanned_barcode` as on a stock movement, batch, quantity, unit, base units per unit as they were at posting, base quantity. On an in line also: *new batch* (a number), *expires on*, *share*; written by the costing job: *came in at*, *worth before*, *cost far from before* (rule 372) |
+| `erp_conversion_line` | conversion, line number, side (*out* or *in*), item, `scanned_barcode` as on a stock movement, batch, quantity, unit, base units per unit as they were at posting, base quantity. On an in line also: *new batch* (a number), *expires on*, *share* |
 
 Lines are numbered, saved and copied as those of a stock movement. The stock ledger gets the reason *converted*. A cost entry of the kind
 *added cost* (stage 3) gets the field *conversion*.
@@ -840,15 +842,20 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      It is 0 but for reversals, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost of goods*. In the stock
      summary (part 7A) *converted* is *other in* and *other out*, by its sign, that of a reversal the other way round. A conversion needs no
      approval of part 7C.
-372. **A cost far from before.** Nothing is refused for what a conversion costs, but it is shown to whoever sees costs. The costing job
-     keeps on each in line what one base unit of it *came in at*: all value rows of the line's row in the stock ledger, of every kind and
-     date, so with added costs (rule 368) and later bills, ÷ its base quantity; and what one of the item was *worth before*: its value ÷ its
-     quantity at the end of the day before the conversion, by the value rows dated through that day, else its last known cost then (rule
-     78). Both are kept with 5 decimals, as an item's average is shown, and compared before rounding. The line is marked *cost far from
-     before* when the first is more than twice the second or less than half of it, also where its share is 0. An item that had no cost
-     before, or one of zero, is not marked, and the line says *no cost before*. All three are empty on a draft, on a copy and until the job
-     has valued the day, and a later change of a cost moves them, in a closed month too. On a conversion that was reversed, and on its
-     reversal, all three are empty.
+372. **The report *Conversion Costs*.** For a period, the current month unless another is chosen, and an item if one is named, it compares
+     what goods came in at with what they were worth before. A conversion refuses nothing for its cost and carries no mark. The report has a
+     line for each in line of a conversion that is dated in the period and valued; those of a conversion that was reversed, and of a
+     reversal, are left out. *Came in at* is the sum of all value rows of the line's row in the stock ledger, of every kind and date, so
+     with added costs (rule 368) and later bills, ÷ its base quantity. *Worth before* is the item's value ÷ its quantity at the end of the
+     day before the conversion, by the value rows dated through that day, else its last known cost then (rule 78). Both are shown with 5
+     decimals, as an item's average is. *Times before* is the first ÷ the second, worked out before rounding and shown with 2 decimals.
+
+     It has two tables. The first has the lines whose item had a cost above zero before, the furthest off first: what came in at nothing,
+     then by *times before* or, where that is below 1, by 1 ÷ it, the largest first. The second has those whose item had none, or one of
+     zero, by what the line is worth, the largest first. Lines that are equal in this follow by conversion number and line number. Each
+     table shows its first 200 lines and says how many more there are; with an item named it shows all. The report says how many in lines of
+     the period are not valued yet. Nothing of it is stored: opened again after a bill or an added cost, it shows the new figures, for a
+     closed month too.
 
 ### Who may do what
 
@@ -856,21 +863,20 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 |---|---|---|---|---|
 | Conversions | | read, create, edit drafts, delete own drafts, post | the same, delete any draft, reverse | read |
 | Shares and percentages | | read, write | read, write | read |
-| What it is worth, by line; what rule 372 shows | | | | read |
+| What it is worth, by line; the report *Conversion Costs* | | | | read |
 | Add Cost | | | | as for cost entries (stage 3) |
 
 - An issue of a batch dated back before its expiry is for managers (rule 16), and so is a conversion of it.
-- The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion but the
-  three fields of rule 372. Whoever may not see costs gets them nowhere: not on the page, in a list, by a filter or a sort, in an export or
-  over the API. *Sees costs* is the capability of stage 3: a stock manager holds it too. So does Purchasing: somebody who is also Stock
-  clerk reads *worth before*, an average that stage 3 gives to neither.
+- The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion.
+  *Conversion Costs* is worked out in the same way, for whoever may read the value ledger, and its action asks for that right itself.
 - Batches typed on in lines are made with the right to post; the clerk may make batches already.
 
 ### Screens
 
 - **Menu:** *Stock* gets *Conversions* after *Movements*. Views: *Drafts*, *Posted this month*, *All*, with the loss as a column, and two
-  with the items that went out and that came in, as texts that Post writes. Whoever sees costs has a view more, *Cost far from before*: the
-  in lines that are marked, with the two costs (rule 372).
+  with the items that went out and that came in, as texts that Post writes. **Conversion Costs**, a button above the list for whoever may
+  read the value ledger, asks for the period and shows the report of rule 372 in a window, as *Ageing* does (stage 3). A line names the
+  conversion, its date, the item, the quantity, *worth before*, *came in at* and *times before*.
 - The page shows the lines as two tables, *Out* and *In*, with *out*, *in*, *loss* and the choice how to share above them. They are entered
   in the form of the document, in one table with the column *Side*, because the platform's grid does not give a new row the values of its
   filter. Two tables to enter them are asked of the platform and not waited for.
@@ -886,11 +892,12 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 ### Built from metadata
 
 Objects, views, permissions, validations and the print are declared. The posting routine of stage 1 posts it: it takes rows for one document
-and does not ask from which object they come. Action bodies: Post, Reverse, Fill in Batches, Copy, Convert, Add Cost and the window. But for
-the costs (below), nothing of this part has been tried on the platform. The one gap known is the grid named under *Screens*. The field
-*compare in* offers every unit, because the platform cannot narrow it to those of the items on the lines; one that no line has shows *not
-compared*. EX-07-132 and *A work order in the circle* wait for part 4C of production: until it is there, what is made comes in by rule 78,
-and no circle goes over a work order.
+and does not ask from which object they come. Action bodies: Post, Reverse, Fill in Batches, Copy, Convert, Add Cost, the window and the
+report of rule 372, because the platform has no report that compares a row with what was there the day before. But for the costs (below),
+nothing of this part has been tried on the platform. The one gap known is the grid named under *Screens*. The field *compare in* offers
+every unit, because the platform cannot narrow it to those of the items on the lines; one that no line has shows *not compared*. EX-07-132
+and *A work order in the circle* wait for part 4C of production: until it is there, what is made comes in by rule 78, and no circle goes
+over a work order.
 
 **Order of writes,** as for a stock movement of stage 1: the status first, on condition that it is a draft; the batches in order of id;
 whether one is new is read after its row is taken, and only then it is dated or refused (rule 366); the balance rows of both sides in one
@@ -902,9 +909,8 @@ matter.
 are valued in one transaction, their rows of `erp_item_cost` taken in order of id: day by day from the earliest day that is new for one of
 them, and on each day in the order of rule 365. What an in line is worth is a value row of the kind *converted*, written with the quantity
 of the line (rule 309 of part 7A) and never *expected*; out lines have rows of the kind *average*. Where the valuation of an item writes
-such a row for another item, that item is due by it (rule 80), and *Close Accounts* waits for it (rule 88). The job writes the fields of
-rule 372 in the same transaction; the line's hook lets them through, as *billed* on a movement line. The equations use whole numbers and
-fractions (BigInt), never floating point.
+such a row for another item, that item is due by it (rule 80), and *Close Accounts* waits for it (rule 88). The equations use whole numbers
+and fractions (BigInt), never floating point.
 
 Measured with a trial version ([hoterp#764](https://github.com/objectstack-ai/hoterp/issues/764)): 5 joined items with 1,000 conversions
 over 100 days are valued in one transaction in 13.5 to 17.9 seconds, well under the two minutes after which the job no longer looks back for
@@ -934,8 +940,8 @@ No number in the examples of stages 1 to 6 changes.
 ### Speed the part is held to
 
 Post of 100 lines takes as long as Post of a stock movement of 100 lines, with 40 people at once too. A run of the costing job values 1,000
-conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial version took 90.5 seconds, with little else in the database,
-and without the fields of rule 372. The others are targets, not measurements.
+conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial version took 90.5 seconds, with little else in the database.
+*Conversion Costs* for a month with 10,000 in lines shows within 5 seconds. The others are targets, not measurements.
 
 ### Left out of this part
 
@@ -968,6 +974,6 @@ and without the fields of rule 372. The others are targets, not measurements.
    keeps for managers: 100 DESK → 1 SCREW takes desks off the books, 1 SCREW → 100 DESK makes desks at no cost. The value of the stock as a
    whole stays; that of each item, and every margin after it, does not. Against it stand the loss and *not compared* in the manager's list,
    and a role without conversions. The loss compares quantities, not values, and a conversion needs no approval (rule 371); so the list
-   names the items of both sides, and whoever sees costs finds the lines whose cost is far from what the item cost before (rule 372, asked
-   for by Yibo Wang, 2026-12-28). An item that is new has nothing to compare with. **The other answer:** only a manager posts a conversion
-   that compares nothing, or that loses or gains more than a percentage in Settings.
+   names the items of both sides, and a report compares what came in with what the item cost before (rule 372; asked for by Yibo Wang, and
+   as a report and not as a mark by Elon, 2026-12-28). It finds slips; it is no control. **The other answer:** only a manager posts a
+   conversion that compares nothing, or that loses or gains more than a percentage in Settings.

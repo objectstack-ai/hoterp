@@ -1336,21 +1336,24 @@ Rule 370.
 
 Rules 363 to 365.
 
-### EX-07-227 A cost far from before
+### EX-07-227 What conversions cost
 
-On T−1 10 DESK are received at 100.00 and 10 CHAIR at 40.00; NEW was never there. On T: 1 DESK → 1 CHAIR; 2 DESK → 4 CHAIR; 4 DESK → 5 CHAIR;
-1 DESK → 6 CHAIR; 1 DESK → 1 NEW. Then the supplier's bill for the DESK, dated T−1, says 130.00.
+On T−1 10 DESK are received at 100.00 and 10 CHAIR at 40.00; NEW and OLD were never there. On T: 1 DESK → 1 CHAIR; 2 DESK → 4 CHAIR; 4 DESK → 5
+CHAIR; 1 DESK → 6 CHAIR; 1 DESK → 1 NEW; 1 DESK → 2 CHAIR with the share 0 and 1 OLD with the share 1. The report is opened for T. Then the
+supplier's bill for the DESK, dated T−1, says 130.00, and it is opened again. Then the first conversion is reversed on T+1.
 
 **Answer.** CHAIR was worth 40.00 before.
 
-| Conversion | Came in at | Marked | After the bill | Marked |
-|---|---|---|---|---|
-| 1 DESK → 1 CHAIR | 100.00 | yes | 130.00 | yes |
-| 2 DESK → 4 CHAIR | 50.00 | no | 65.00 | no |
-| 4 DESK → 5 CHAIR | 80.00, just twice | no | 104.00 | yes |
-| 1 DESK → 6 CHAIR | 16.66667 | yes | 21.66667 | no |
-| 1 DESK → 1 NEW | 100.00 | no, *no cost before* | 130.00 | no, *no cost before* |
+| Conversion | Came in at | Times before | Place | After the bill | Times before | Place |
+|---|---|---|---|---|---|---|
+| 1 DESK → 2 CHAIR, share 0 | 0.00000 | 0.00 | 1 | 0.00000 | 0.00 | 1 |
+| 1 DESK → 1 CHAIR | 100.00000 | 2.50 | 2 | 130.00000 | 3.25 | 2 |
+| 1 DESK → 6 CHAIR | 16.66667 | 0.42 | 3 | 21.66667 | 0.54 | 4 |
+| 4 DESK → 5 CHAIR | 80.00000 | 2.00 | 4 | 104.00000 | 2.60 | 3 |
+| 2 DESK → 4 CHAIR | 50.00000 | 1.25 | 5 | 65.00000 | 1.63 | 5 |
 
-Before the costing job has run, all of it is empty. A stock clerk sees none of it.
+NEW and OLD stand in the second table, each at 100.00000, then at 130.00000. Before the costing job has run, both tables are empty and the
+report says that 7 in lines are not valued yet. After the reversal the line of 1 DESK → 1 CHAIR is gone, for T and for T+1. A stock clerk who
+does not see costs has no button, and is refused when calling the action.
 
 Rule 372.
