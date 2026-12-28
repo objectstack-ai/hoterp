@@ -9,6 +9,7 @@ const texts = say({
   period: '从 {{ from }} 到 {{ through }}，金额单位为 {{ currency }}',
   from_the_beginning: '从第一张单据到 {{ through }}，金额单位为 {{ currency }}',
   start_differs: '上一次关账时的期末为 {{ ended_before }}，现在为 {{ start }}。',
+  counts_no_more: '这次关账之后，财务又重新打开到 {{ opened }}。这些日期的数字已计入之后的关账，或将计入下一次关账。',
   start: '期初库存价值',
   bought: '采购',
   sent_back: '退回供应商',
@@ -37,7 +38,7 @@ const texts = say({
 const amounts = { what: '项目', amount: '金额' };
 const sides = { customers: '客户', suppliers: '供应商' };
 const fields = {
-  period: '期间', start_differs: '期初有变化', stock: '库存价值', goods: '未开账单的货物，未到货的账单', billed: '已开账单，不含税', taxes: '税额', money: '收付款', written_off: '冲减', open: '期末未结',
+  period: '期间', counts_no_more: '这次关账已不再有效', start_differs: '期初有变化', stock: '库存价值', goods: '未开账单的货物，未到货的账单', billed: '已开账单，不含税', taxes: '税额', money: '收付款', written_off: '冲减', open: '期末未结',
 };
 const columns = {
   stock: amounts, goods: amounts, billed: { what: '项目', ...sides }, taxes: { tax: '税率', ...sides }, money: { account: '资金账户', currency: '币种', received: '收款', paid: '付款' },
@@ -53,6 +54,7 @@ export const erp_accounts_closing: ObjectTranslationData = {
     closed_through: { label: '关账截止日', help: '日期在这一天及以前的单据不能过账。' },
     from_day: { label: '数字起始日', help: '月度数字的第一天。从第一张单据算起时为空；重新打开时没有月度数字，也为空。' },
     reopens: { label: '重新打开', help: '这条记录重新打开了之后的日期，没有月度数字。' },
+    turn: { label: '顺序' },
     note: { label: '备注' },
     figures: { label: '月度数字' },
   },
@@ -67,7 +69,7 @@ export const erp_accounts_closing: ObjectTranslationData = {
         description: '日期在已关账期间的草稿，要改成更晚的日期才能过账。',
         acknowledge: '关闭',
         fields: {
-          closed: '财务已关账至', reopened: '已重新打开，现在只关账至',
+          closed: '财务已关账至', already: '没有变化，财务之前已关账至', reopened: '已重新打开，现在只关账至',
           sales_bills: '仍是草稿：客户账单', purchase_bills: '仍是草稿：供应商账单', customer_payments: '仍是草稿：收款单', supplier_payments: '仍是草稿：付款单',
         },
         columns: { sales_bills: drafts('客户'), purchase_bills: drafts('供应商'), customer_payments: drafts('客户'), supplier_payments: drafts('供应商') },

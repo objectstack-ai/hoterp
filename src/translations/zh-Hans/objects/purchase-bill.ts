@@ -22,7 +22,8 @@ export const erp_purchase_bill: ObjectTranslationData = {
   },
   _actions: {
     erp_approve_purchase_bill: {
-      ...approve('bill_number', '账单'), confirmText: '确定批准 {{ record.bill_number }} 中不含货物的部分？批准只对现在的金额有效，改成更高的金额后需要重新批准。', refusals: refusalsOf(ApprovePurchaseBill),
+      ...approve('bill_number', '账单'), confirmText: '确定批准 {{ record.bill_number }} 中不含货物的部分？批准只对现在的金额有效，改成更高的金额后需要重新批准。',
+      successMessage: '{{ record.bill_number }} 中不含货物的部分已批准，含税共 {{ result.amount }}。', refusals: refusalsOf(ApprovePurchaseBill),
     },
     erp_take_purchase_bill_approval_back: { ...takeApprovalBack('bill_number'), refusals: refusalsOf(TakePurchaseBillBack) },
     erp_post_purchase_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostPurchaseBill) },

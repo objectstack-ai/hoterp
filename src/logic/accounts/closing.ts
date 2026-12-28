@@ -2,8 +2,9 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { jobIsOff, waitingItems } from '../costs/waiting.js';
 import { decimalsOf } from '../currencies.js';
-import { dayOf, dayText } from '../days.js';
+import { dayOf, dayText, isDay } from '../days.js';
 import { organizationOf, type Organization } from '../exchange-rates.js';
+import { newestClosing, nextTurn } from '../newest-closing.js';
 import { mayPress } from '../not-built-yet.js';
 import { allOf, byId, compare, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
@@ -24,15 +25,29 @@ export const takeTurn = (ctx: Ctx, organization: Organization) =>
   ctx.api.object('erp_settings').update({ key: 'settings' }, { multi: true, where: { key: 'settings', ...(organization && { organization_id: organization }) } });
 
 /**
- * After which closing the figures go on: the newest one with figures whose last day is still closed. A reopening has none. Null when they begin with the first document.
+ * Rule 89: every closing, the oldest first. One counts no more once the accounts were opened after it to a day before its own; `opened` is that day. Opened to its own day, it still counts. So the days of those
+ * that count go up, each one goes on where the one before it ends, and a document stands in one of them only.
  */
-export const closingBefore = async (ctx: Ctx, closed_through: string | null, organization: Organization): Promise<Closing | null> => {
-  if (!closed_through) return null;
-  const [found] = await ctx.api.object('erp_accounts_closing').find({
-    where: { reopens: false, closed_through: { $lte: closed_through }, ...(organization && { organization_id: organization }) },
-    orderBy: [{ field: 'created_at', order: 'desc' }, { field: 'id', order: 'desc' }], fields: ['id', 'closed_through', 'figures'], limit: 1,
-  });
-  return found ? { id: found.id, closed_through: dayText(found.closed_through), figures: found.figures as unknown as MonthInFigures } : null;
+export const closingsOf = async (ctx: Ctx, organization: Organization): Promise<{ id: string; day: string; opened: string | null }[]> => {
+  const rows = (await allOf(ctx, 'erp_accounts_closing', organization ? { organization_id: organization } : {}, ['closed_through', 'reopens', 'turn', 'created_at']))
+    .map(({ id, closed_through, reopens, turn, created_at }) => ({ id, day: dayText(closed_through), reopens, turn: turn ?? 0, at: new Date(created_at as string).getTime() })).sort((a, b) => a.turn - b.turn || a.at - b.at || compare(a.id, b.id));
+  return rows.flatMap(({ id, day, reopens }, i) => (reopens ? [] : [{ id, day, opened: rows.slice(i + 1).find((later) => later.reopens && later.day < day)?.day ?? null }]));
+};
+
+/** After which closing the figures go on: the newest one that counts. Null when they begin with the first document. */
+export const closingBefore = async (ctx: Ctx, organization: Organization): Promise<Closing | null> => {
+  const last = (await closingsOf(ctx, organization)).filter(({ opened }) => opened == null).at(-1);
+  if (!last) return null;
+  const { figures } = (await ctx.api.object('erp_accounts_closing').findOne({ where: { id: last.id }, fields: ['figures'] }))!;
+  return { id: last.id, closed_through: last.day, figures: figures as unknown as MonthInFigures };
+};
+
+/** Rule 87: a day that has a cost journal and is open is closed before a later one is. Otherwise the journal of the later day would book what was changed on the earlier one, and that of the earlier day once more. */
+const refuseSkipped = async (ctx: Ctx, closed_through: string, now: string | null, organization: Organization) => {
+  const exports = await allOf(ctx, 'erp_accounting_export', { status: { $ne: 'taken_back' }, ...(organization && { organization_id: organization }) }, ['closings']);
+  const closings = await byId(ctx, 'erp_accounts_closing', exports.flatMap(({ closings: its }) => (its as string[] | null) ?? []), ['closed_through']);
+  const [first] = [...closings.values()].map((closing) => dayText(closing.closed_through)).filter((day) => (!now || day > now) && day < closed_through).sort();
+  if (first) throw { code: 'ACCOUNTS_NOT_CLOSED', reason: 'exported', params: { closed_through, exported: first } };
 };
 
 /** The figures from the day after that closing through a day, with what it had at its end where the start is another. */
@@ -111,41 +126,44 @@ export const closeAccounts = async ({ closed_through, note }: { closed_through: 
   const through = dayText(closed_through);
   return ctx.api.transaction(async () => {
     await takeTurn(ctx, organization);
+    // It came as text, and need not be a day.
+    if (!isDay(through)) throw { code: 'ACCOUNTS_NOT_CLOSED', reason: 'no_day', params: { closed_through: through } };
     if (through >= dayOf(ctx, Date.now())) throw { code: 'ACCOUNTS_NOT_CLOSED', reason: 'today', params: { closed_through: through } };
     const stock = await stockClosedThrough(ctx, organization);
     if (!stock || stock < through) throw { code: 'ACCOUNTS_NOT_CLOSED', reason: stock ? 'stock' : 'stock_open', params: { closed_through: through, stock_through: stock ?? '' } };
     const now = await accountsClosedThrough(ctx, organization);
     const Closings = ctx.api.object('erp_accounts_closing');
+    const turn = await nextTurn(ctx, 'erp_accounts_closing', organization);
 
     if (now && through < now) {
-      await Closings.insert({ closed_through: through, reopens: true, ...(note && { note }) });
+      await Closings.insert({ turn, closed_through: through, reopens: true, ...(note && { note }) });
       return { reopened: through };
     }
-    const before = await closingBefore(ctx, now, organization);
     // Whoever closes a day that is closed already changes nothing.
-    if (through === now) return { closed: through };
+    if (through === now) return { already: through };
+    await refuseSkipped(ctx, through, now, organization);
+    const before = await closingBefore(ctx, organization);
     const figures = await whileNothingIsPosted(ctx, through, organization, async () => {
       await refuseWaiting(ctx, through, organization);
       return figuresSince(ctx, before, through, organization);
     });
-    await Closings.insert({ closed_through: through, reopens: false, from_day: figures.from, figures: figures as never, ...(note && { note }) });
+    await Closings.insert({ turn, closed_through: through, reopens: false, from_day: figures.from, figures: figures as never, ...(note && { note }) });
     return { closed: through, ...(await draftsOf(ctx, figures.from, through, organization)) };
   }, { require: true });
 };
 
 /** Rule 13: the newest entry is in force, whatever its day. */
 const stockClosedThrough = async (ctx: Ctx, organization: Organization) => {
-  const [closing] = await ctx.api.object('erp_stock_closing').find({
-    where: organization ? { organization_id: organization } : {}, orderBy: [{ field: 'created_at', order: 'desc' }, { field: 'id', order: 'desc' }], fields: ['closed_through'], limit: 1,
-  });
+  const closing = await newestClosing(ctx, 'erp_stock_closing', organization);
   return closing ? dayText(closing.closed_through) : null;
 };
 
-/** Rule 87: before an entry of `erp_stock_closing` is added, by whomever. Stock is not reopened to a day before the accounts are. */
-export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unknown; organization_id?: string } }) => {
+/** Before an entry of `erp_stock_closing` is added, by whomever: rule 87, stock is not reopened to a day before the accounts are. And it gets its turn. */
+export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unknown; organization_id?: string; turn?: number } }) => {
   const organization = ctx.input.organization_id ?? organizationOf(ctx as Parameters<typeof organizationOf>[0]);
   if (ctx.input.closed_through == null) return;
   await takeTurn(ctx, organization);
   const closed_through = await accountsClosedThrough(ctx, organization);
   if (closed_through && dayText(ctx.input.closed_through) < closed_through) throw { code: 'STOCK_STAYS_CLOSED', params: { closed_through } };
+  ctx.input.turn = await nextTurn(ctx, 'erp_stock_closing', organization);
 };

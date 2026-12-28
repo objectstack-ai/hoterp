@@ -195,7 +195,7 @@ describe('random stories with bills and payments', () => {
         [books, approved] = [now, new Set(drafts.filter(({ status, approval }) => status === 'draft' && approval).map(({ id }) => id))];
         if (answer.ok && (APPROVAL_STEPS as readonly string[]).includes(step.do)) meet(step.do);
         // Rules 64 and 66: what a payment took out is undone and written off by the accounts manager.
-        const touched = step.do === 'undo' ? money.matches().filter(({ number, reason }) => number === step.match && reason === null).flatMap(({ items }) => items)
+        const touched = step.do === 'undo' ? money.matches().filter(({ number, reason }) => (number === step.match || step.also?.includes(number)) && reason === null).flatMap(({ items }) => items)
           : step.do === 'write off' ? step.items.map(({ item }) => item)
           : step.do === 'post payment' ? money.payment(step.payment).lines.flatMap(({ item, writeOff }) => (item !== undefined && writeOff !== undefined ? [item] : [])) : [];
         if (touched.some((id) => money.payments().includes(money.item(id).document) && ['paid', 'paid back'].includes(money.payment(money.item(id).document).kind))) {
@@ -205,18 +205,32 @@ describe('random stories with bills and payments', () => {
           if (answer.ok && amounts.payments !== null) expect('by' in step && step.by, title).toBe('accounts manager');
         }
         if (!answer.ok) {
-          expect(now, `${title} was refused`).toBe(before.books);
+          // A Post that is refused for want of an approval leaves *needed* on the draft, and nothing else.
+          const waiting = answer.rule === 95 && (step.do === 'post payment' ? step.payment : step.do === 'post money bill' && step.bill);
+          const wanted = waiting ? JSON.stringify(JSON.parse(before.books).map((one: { id: string }) => (one.id === waiting ? { ...one, approvalState: 'needed' } : one))) : before.books;
+          expect(now, `${title} was refused`).toBe(wanted);
+          if (waiting && wanted !== before.books) meet('needed since a Post was refused');
+          if (step.do === 'undo' && step.also && !step.also.includes(step.match)) meet(`several to undo, ${answer.notUndone!.length > 1 ? 'more than one' : 'one'} refused`);
           if (answer.rule === 95 && (step.do === 'post payment' || step.do === 'post money bill')) {
             expect(most, title).not.toBeNull();
             for (const why of ['above', 'no exchange rate', 'in advance on', 'are left over']) if (answer.says.includes(why)) meet(`${step.do}: ${why}`);
             if (answer.says.includes('were approved')) meet('refused with an approval');
+            if (answer.says.includes('when it was approved')) meet('more above the order than was approved');
           }
+        } else if (step.do === 'undo' && step.also) {
+          meet(step.also.includes(step.match) ? 'a match ticked twice' : 'several undone');
+          for (const number of [step.match, ...step.also]) expect(money.matches().find((one) => one.number === number)!.undone, title).not.toBeNull();
         } else if (step.do === 'set approval amounts') {
           amounts = { payments: step.payments, bills: step.bills };
           for (const [name, value] of Object.entries(amounts)) meet(`${name} ${value === null ? 'empty' : value === '0' ? 'zero' : 'filled in'}`);
         } else if (answer.needsNone) {
           meet('needs none');
           expect(now, title).toBe(before.books);
+        } else if (step.do === 'approve payment') {
+          // The page showed the same just before, and still does.
+          const { amount: _, ...shown } = answer.approved!;
+          expect(money.toApprove(step.payment), title).toEqual(shown);
+          if (shown.orders.some(({ above }) => above !== '0')) meet('a line above its order is approved');
         } else if (step.do === 'save payment' || step.do === 'save money bill') {
           const [id, state] = step.do === 'save payment' ? [step.payment.id, money.payment(step.payment.id)] : [step.bill.id, money.showBill(step.bill.id)];
           if (before.approved.has(id)) meet(state.approval ? 'an approval stays with a save' : 'an approval goes with a save');
@@ -251,6 +265,7 @@ describe('random stories with bills and payments', () => {
     const all = [
       ...APPROVAL_STEPS, 'payments empty', 'payments zero', 'payments filled in', 'bills empty', 'bills zero', 'bills filled in', 'needs none', 'money that comes in',
       'post payment: above', 'post payment: no exchange rate', 'post payment: in advance on', 'post payment: are left over', 'post money bill: above', 'refused with an approval',
+      'more above the order than was approved', 'needed since a Post was refused', 'a line above its order is approved', 'several undone', 'a match ticked twice', 'several to undo, one refused', 'several to undo, more than one refused',
       'an approval stays with a save', 'an approval goes with a save', 'a payment with an approval', 'a bill with an approval',
       ...['undo', 'write off', 'post payment'].flatMap((what) => [`${what} of money out by accounts is refused`, `${what} of money out by accounts manager`]), 'money out while the amount is empty',
     ];
@@ -413,6 +428,15 @@ describe('the checks', () => {
     });
 
     const balanced = { stock: '1', scrap: '-1' };
+    // The story ends in December of 2026. A journal of 2027 comes after all of its own, and the days in between are before that.
+    const [between, later, last] = ['2027-01-10', '2027-01-20', '2027-01-31'];
+    const first = [{ through: later, lines: balanced }, { through: last, lines: balanced }];
+    const second = { through: between, date: later, lines: { stock: '-1', scrap: '1' } };
+    const again = (journals: Sheet['journals']) => (sheets: Sheet[]) => void sheets.push({ ...structuredClone(sheets[0]), customers: [], suppliers: [], bills: [], lines: [], taxes: [], payments: [], matches: [], journals });
+    const closedBetween = (journals: Sheet['journals']) => (sheets: Sheet[]) => [first, journals].forEach((one) => again(one)(sheets));
+    it('nothing in a closing through a day in between', () => {
+      expect(brokenExports(spoilt(closedBetween([{ through: between, lines: balanced }, second, { through: later, lines: balanced }])), now)).toEqual([]);
+    });
     const mistakes: [string, RegExp, (sheets: Sheet[]) => void][] = [
       ['a document twice', /^\S+ is exported twice/, (sheets) => sheets[0].payments.push(having(sheets, 'payments').row)],
       ['a match twice', /match \d+ is exported twice/, (sheets) => having(sheets, 'matches').sheet.matches.push(having(sheets, 'matches').row)],
@@ -441,7 +465,13 @@ describe('the checks', () => {
         sheet.matches.push({ ...row, isUndo: true });
       }],
       ['a journal out of balance', /out of balance by 1$/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', lines: { stock: '1' } })],
-      ['a second entry of a journal before its first', /are not in order/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', date: '2026-12-02', lines: balanced }, { through: '2026-12-01', lines: balanced })],
+      ['a second entry that is missing', /^there are journals of 2027-01-10, and not of 2027-01-10, 2027-01-10 on 2027-01-20$/, closedBetween([{ through: between, lines: balanced }])],
+      ['a second entry before its first', /^there are journals of/, closedBetween([second, { through: between, lines: balanced }])],
+      ['a second entry without a first', /^there are journals of/, closedBetween([second])],
+      ['two second entries', /^there are journals of/, closedBetween([{ through: between, lines: balanced }, second, second])],
+      ['a second entry on a later day than the next', /^there are journals of/, closedBetween([{ through: between, lines: balanced }, { ...second, date: last }])],
+      ['a second entry for a day that had a journal', /^there are journals of/, closedBetween([{ through: later, lines: balanced }, { ...second, through: later, date: last }])],
+      ['a second entry that is not the opposite', /the second entry of 2027-01-10 is not the opposite/, closedBetween([{ through: between, lines: balanced }, { ...second, lines: balanced }])],
       ['a write-off with the other sign', /has the wrong sign/, (sheets) => {
         const { row } = having(sheets, 'matches', ({ reason }) => reason !== null);
         row.amount = row.amount.startsWith('-') ? row.amount.slice(1) : `-${row.amount}`;

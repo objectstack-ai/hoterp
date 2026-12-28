@@ -292,7 +292,6 @@ export function story(options: StoryOptions): AnyStep[] {
   if (warehouseForLines && !requests) throw new Error('A story of a warehouse for lines of requests needs requests');
   if (workOrderReservations && !making) throw new Error('A story of reservations for work orders needs them: making');
   if (makeMissing && !workOrderReservations) throw new Error('A story of what is missing needs reservations: workOrderReservations');
-  if (costs && making) throw new Error('The model does not know yet what made goods cost');
   const { between, chance, pick } = dice(seed);
   const on = (kind: Kind) => kinds[kind] !== false;
   /** Now and then something goes wrong, if the story may hold refusals. */
@@ -666,6 +665,30 @@ export function story(options: StoryOptions): AnyStep[] {
     tell({ do: 'post count', count, by: 'manager' });
   };
 
+  /** Rule 129: what left for an order comes back after the same goods were bought at another price, now and then to be reversed. */
+  const tellLateReturn = () => {
+    const ledger = model.ledger();
+    const undone = new Set(ledger.map(({ reverses }) => reverses));
+    const orderOf = (document: string) => (model.making.issues().includes(document) ? model.making.issue(document) : model.making.reportOf(document)).order;
+    const left = ledger.filter(({ row, reason, reverses, date, document }) => reason === 'used in making' && reverses === null && !undone.has(row) && date < day
+      && (model.making.issues().includes(document) || model.making.reports().includes(document)) && model.making.order(orderOf(document)).status === 'released');
+    if (left.length === 0) return;
+    const { document, item, batch, warehouse, date, quantity } = pick(left);
+    const later = (than: Day) => addDays(than, between(0, Math.max(0, (Date.parse(day) - Date.parse(than)) / DAY)));
+    const first = [addDays(date, 1), addDays(closedThrough, 1)].sort()[1];
+    if (first > day) return;
+    const bought = later(first);
+    const goods = { item, ...(batch === null ? {} : { batch }) };
+    const { decimals } = itemOf(item);
+    const some = (most: number) => decimal(between(1, most), decimals);
+    const unitCost = decimal(between(1, 99_999), 2);
+    saveAndPost({ id: newId('M'), type: 'receipt', reason: 'purchase', date: bought, to: warehouse, lines: [{ ...goods, quantity: some(20 * 10 ** decimals), unitCost }] });
+    const id = newId('I');
+    const issue = { id, kind: 'return' as const, order: orderOf(document), warehouse, date: later(bought), lines: [{ ...goods, quantity: some(Math.round(-Number(quantity) * 10 ** decimals)) }] };
+    if (!tell({ do: 'save material issue', issue, by: 'manager' }).ok || !tell({ do: 'post material issue', issue: id, by: 'manager' }).ok) return;
+    if (on('reversal') && chance(0.5)) tell({ do: 'reverse made', document: id, as: newId('R'), date: later(issue.date), by: 'manager' });
+  };
+
   const tellers: [weight: number, teller: () => void, ...needs: Kind[]][] = [
     [12, () => tellMovement('receipt'), 'receipt'],
     [12, () => tellMovement('issue'), 'issue'],
@@ -715,6 +738,7 @@ export function story(options: StoryOptions): AnyStep[] {
       today: () => day, someDate, addDays, decimal, inSteps, room,
       items: places.items.filter((item) => on('batches') || !item.batches), warehouses: places.warehouses,
     }));
+    if (costs && switches['material returns'] !== false) tellers.push([8, tellLateReturn, 'dates in the past', 'receipt']);
   }
   if (money) {
     const switches = money === true ? {} : money;

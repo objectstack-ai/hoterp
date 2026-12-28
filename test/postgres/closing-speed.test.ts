@@ -1,11 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { GOODS_TO_BILL, loadGoodsToBill, loadMoney, loadOrders, loadVolume } from '../fixtures/volume';
 import { onThisMachine } from '../kit/in-time';
 import { runAccountsOffice } from '../money/accounts-office';
 import { billing } from '../money/bills/acts';
+import { exporting } from '../money/export/acts';
 
-/** docs/stages/03/design.md, *Speed*: with 1,000,000 ledger rows, 100,000 bills and 200,000 entries the running month in figures is there within 10 seconds, and a closing stays within the 30 that a button has. */
+/** docs/stages/03/design.md, *Speed*: with 1,000,000 ledger rows, 100,000 bills and 200,000 entries the running month in figures is there within 10 seconds, and a closing, or an export that has only its cost journals to make and leaves the rest to its job after eight seconds, stays within the 30 that a button has. */
 describe('The month in figures, beside 100,000 bills and 10,000 lines of issues to bill', () => {
   let office: Awaited<ReturnType<typeof runAccountsOffice>>;
   beforeAll(async () => {
@@ -66,4 +67,29 @@ describe('The month in figures, beside 100,000 bills and 10,000 lines of issues 
     }
     expect(meanwhile).toBeGreaterThan(1);
   }, 200_000);
+
+  it('and the cost journals of both months are made in time', async () => {
+    // The bills and payments have gone out before, so that the button comes to the cost journals at once.
+    await office.app.database.query(`insert into erp_accounting_export (id, organization_id, export_number, through, status, created_at) select 'volume-e', organization_id, 'AE-000000', '${day(-1)}', 'made', now() from erp_warehouse where id = 'volume-w1'`);
+    await Promise.all(['sales_bill', 'purchase_bill', 'customer_payment', 'supplier_payment'].map((table) => office.app.database.query(`update erp_${table} set accounting_export = 'volume-e'`)));
+    const begun = performance.now();
+    const made = await exporting(office).make(day(-1));
+    const took = Math.round(performance.now() - begun);
+    expect(made, made.message).toMatchObject({ ok: true });
+    // The button works for eight seconds. On a slow machine the job does the rest.
+    await vi.waitFor(async () => expect(await office.rows('erp_accounting_export', { id: made.data.id })).toMatchObject([{ status: 'made' }]), { timeout: 150_000, interval: 500 });
+    console.log(`in milliseconds: ${JSON.stringify({ 'an export with the cost journals of both closings': took, 'until it is made': Math.round(performance.now() - begun) })}`);
+    const [{ booked, closed }] = await office.app.database.query<Record<'booked' | 'closed', string>>(`select (select sum(coalesce(debit, 0) - coalesce(credit, 0)) from erp_export_row where booked_for = 'stock') as booked,
+      (select sum(amount) from erp_value_ledger where value_date <= '${day(-5)}') as closed`);
+    expect(Number(booked)).toBe(Number(closed));
+    expect(took).toBeLessThan(onThisMachine(30_000));
+  }, 200_000);
+
+  it('and so does a company that begins late: its first closing is of a day 195 days back', async () => {
+    // After this no closing counts any more, so the next one is a first one again. Everything of 194 days is then dated after it.
+    expect((await press('erp_close_accounts', { closed_through: day(-196) })).data).toMatchObject({ reopened: day(-196) });
+    const { took } = await press('erp_close_accounts', { closed_through: day(-195) });
+    console.log(`in milliseconds: ${took}`);
+    expect(took).toBeLessThan(onThisMachine(30_000));
+  }, 100_000);
 });

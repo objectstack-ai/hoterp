@@ -84,8 +84,12 @@ export interface Costs {
   prepare: (room: Stage['room'], places: World) => Promise<void>;
   /** After every run of the costing job, and after the one with which the story ends. */
   valued: (stage: Stage, model: Model) => Promise<void>;
+  /** After every step that closed the accounts or opened them again. */
+  closed?: (stage: Stage, model: Model) => void;
   /** For a company that comes from a version with bills and without costs. The second calculation keeps none until the story ends: then this is done in the app, and the job runs for the first time. */
   upgrade?: (stage: Stage) => Promise<void>;
+  /** After the story: more steps, which are told in the app and in the second calculation as those of the story are. */
+  more?: (tell: (step: AnyStep) => Promise<void>) => Promise<void>;
 }
 
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
@@ -273,6 +277,7 @@ export const tellStories = (
         await same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       }
       if (ok) await trade?.said?.(step, stage, expected).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
+      if (ok && step.do === 'close accounts') costs!.closed?.(stage, model);
       if (step.do === 'value' && !costs!.upgrade) await costs!.valued(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
@@ -290,6 +295,14 @@ export const tellStories = (
       await does.value!({ do: 'value' }, stage);
       play(model, { do: 'value' }, moments, places);
       await costs.valued(stage, model);
+      await costs.more?.(async (step) => {
+        vi.setSystemTime(Date.now() + 600_000);
+        const { ok, message } = await (does[step.do] as Act<any>)(step, stage);
+        moments.push(Date.now());
+        const expected = play(model, step, moments, places);
+        expect(ok, `after the story, ${JSON.stringify(step)}: ${message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
+        await trade?.same(stage, model);
+      });
     }
     // Three minutes on a free machine and five on a busy one. Only a story that hangs shall fail by the clock: how fast HotERP is, test/postgres says.
   }, 600_000);

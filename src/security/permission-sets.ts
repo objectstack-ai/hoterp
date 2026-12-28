@@ -115,7 +115,7 @@ const behindMoney = {
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
 const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
-const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_invoice_row: read };
+const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
  * What the accounts manager alone writes on records that master data keeps: the credit of a customer (rule 85), from what amount an approval is needed (rule 95), and the accounts in the accounting
  * software. Whoever reads the record reads these too, but for the credit limit, which asks for `erp_see_credit`. The amounts of rule 95 ask for `erp_see_approval_limits`, which each set that reads Settings has. *On Hold* asks for `erp_see_customer_hold`, which each set that reads customers has. Each
@@ -222,9 +222,12 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_work_center: { supplier: 'erp_supplier' },
   erp_equipment: { supplier: 'erp_supplier' },
   erp_maintenance_job: { supplier: 'erp_supplier' },
+  erp_maintenance_job_part: { movement_line: 'erp_stock_movement_line' }, // on no screen, but its id was answered
   erp_sales_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_purchase_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
+  erp_production_report_cost: { report: 'erp_production_report' },
+  erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;

@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { dayAfter } from '../../src/logic/accounts/closed';
 import { deliveredNotBilled } from '../../src/logic/accounts/not-billed';
 import type { Ctx } from '../../src/logic/context';
 import { day } from '../fixtures/stock-company';
@@ -166,6 +167,164 @@ describe('Closing the accounts', () => {
     expect(await worth()).toBe(530);
   });
 
+  describe('EX-03-242: opened after it was closed', () => {
+    /** Days of the month before the last, so that all lie in the past. */
+    const january = (n: number) => day(n - 45);
+    const through = async (n: number) => expect(await room.closeAccounts(january(n))).toMatchObject({ ok: true });
+    const posted = async () => room.posted(await room.draftSalesBill({ bill_date: january(8), lines: [{ quantity: 1, price: 100 }] }));
+    const billed = async () => (await room.months()).map(({ from, through: last, customers }) => [from, last, Number(customers.billed)]);
+    beforeEach(() => room.closeThrough(january(30)));
+
+    it('rows 1 and 2: one that ends on a closed day again still counts no more', async () => {
+      await through(10);
+      await through(5);
+      await posted();
+      for (const n of [30, 10, 30]) await through(n);
+      expect(await billed()).toEqual([[null, january(10), 0], [null, january(30), 100], [null, january(30), 100]]);
+      expect((await room.closeAccounts(january(30))).data).toEqual({ already: january(30) });
+      expect(await room.rows('erp_accounts_closing')).toHaveLength(5);
+      expect((await room.running()).from).toBe(january(31));
+      // Only the page of the last one says nothing.
+      const closings = (await room.rows('erp_accounts_closing', { reopens: false })).sort((a, b) => Number(new Date(a.created_at)) - Number(new Date(b.created_at)));
+      const said = [];
+      for (const { id } of closings) said.push((await room.press('erp_accounts_closing', 'erp_month_of_closing', id, 'accounts')).data.counts_no_more);
+      expect(said).toEqual([
+        expect.stringMatching(`^Accounts were opened again after this closing, to ${january(5)}\\.`), expect.stringMatching(`^Accounts were opened again after this closing, to ${january(10)}\\.`), undefined,
+      ]);
+    });
+
+    it('row 3: closed through the same day again, and then through a later one', async () => {
+      await through(10);
+      await through(5);
+      await posted();
+      for (const n of [10, 30]) await through(n);
+      expect(await billed()).toEqual([[null, january(10), 0], [null, january(10), 100], [january(11), january(30), 0]]);
+    });
+
+    it('row 4: one whose last day it was opened to still counts', async () => {
+      await through(5);
+      await posted();
+      for (const n of [30, 5, 30]) await through(n);
+      expect(await billed()).toEqual([[null, january(5), 0], [january(6), january(30), 100], [january(6), january(30), 100]]);
+    });
+  });
+
+  it('a story of closings, reopenings and bills alone: each bill is in one month that counts, beside those of another company', async () => {
+    // The stories with goods never close a day between the one that was opened to and the one before it: rule 89.
+    let seed = 7;
+    const upTo = (n: number) => (seed = (seed * 16_807) % 2_147_483_647) % n;
+    await room.closeThrough(day(-1));
+    /** Written from rule 89 alone: opening to a day takes away the months that end after it. */
+    const months: string[] = [];
+    const bills: { date: string; amount: number }[] = [];
+    const between = (from: string | null, through: string) => bills.filter(({ date }) => (!from || date > from) && date <= through).reduce((sum, { amount }) => sum + amount, 0);
+    let now: string | null = null;
+    let closedInBetween = 0;
+    for (let step = 1; step <= 36; step++) {
+      const on = day(-1 - upTo(12));
+      const before = months.at(-1) ?? null;
+      if (upTo(3) === 0) {
+        const bill = await room.postBill(await room.draftSalesBill({ bill_date: on, lines: [{ quantity: 1, price: step }] }));
+        if (now && on <= now) expect(bill).toMatchObject({ code: 'ACCOUNTS_CLOSED' });
+        else expect(bills.push({ date: on, amount: step }) && bill).toMatchObject({ ok: true });
+      } else {
+        const { data } = await room.closeAccounts(on);
+        if (on === now) expect(data).toEqual({ already: on });
+        else if (now && on < now) {
+          expect(data).toEqual({ reopened: on });
+          while (months.length && months.at(-1)! > on) months.pop();
+        } else {
+          expect(data).toMatchObject({ closed: on });
+          const { from, customers } = (await room.months()).at(-1)!;
+          expect([from, Number(customers.billed)]).toEqual([before && dayAfter(before), between(before, on)]);
+          if (now && before !== now) closedInBetween++;
+          months.push(on);
+        }
+        now = on;
+        // Another company closes its accounts too, with a higher number and later days.
+        await room.stack.seed('erp_accounts_closing', [{ organization_id: 'another', turn: 1_000 + step, closed_through: day(-upTo(3)), reopens: false }]);
+      }
+      const { from, customers } = await room.running();
+      expect([from, Number(customers.billed)]).toEqual([months.length ? dayAfter(months.at(-1)!) : null, between(months.at(-1) ?? null, day())]);
+    }
+    expect(closedInBetween).toBeGreaterThan(2);
+    // It has no figures to look at.
+    for (const { id } of await room.rows('erp_accounts_closing', { organization_id: 'another' })) await room.stack.kernel.getService<any>('objectql').delete('erp_accounts_closing', { where: { id }, context: { isSystem: true } });
+  });
+
+  it('EX-03-240, row 3 of the second case: what was exported and is open again is closed first, the earliest day before the others', async () => {
+    const exported = async (status = 'made') => {
+      const taken = new Set((await room.rows('erp_accounting_export')).flatMap(({ closings }) => closings));
+      const closings = (await room.rows('erp_accounts_closing', { reopens: false })).map(({ id }) => id).filter((id) => !taken.has(id));
+      await room.stack.seed('erp_accounting_export', [{ through: day(-1), status, closings }]);
+    };
+    const refused = (first: number, then: number) => ({ code: 'ACCOUNTS_NOT_CLOSED', message: `The costs through ${day(first)} were exported, and that day is open again. Close the accounts through ${day(first)} first, then through ${day(then)}.` });
+    try {
+      await room.closeThrough(day(-5));
+      for (const on of [-30, -20]) {
+        expect(await room.closeAccounts(day(on))).toMatchObject({ ok: true });
+        await exported();
+      }
+      // This one was taken back, and nothing holds the journal of it.
+      expect(await room.closeAccounts(day(-10))).toMatchObject({ ok: true });
+      await exported('taken_back');
+      expect(await room.closeAccounts(day(-40))).toMatchObject({ ok: true, data: { reopened: day(-40) } });
+      for (const on of [-20, -5]) expect(await room.closeAccounts(day(on))).toMatchObject(refused(-30, on));
+      // A day before it, and it itself.
+      for (const on of [-35, -30]) expect(await room.closeAccounts(day(on))).toMatchObject({ ok: true, data: { closed: day(on) } });
+      expect(await room.closeAccounts(day(-5))).toMatchObject(refused(-20, -5));
+      for (const on of [-20, -5]) expect(await room.closeAccounts(day(on))).toMatchObject({ ok: true, data: { closed: day(on) } });
+    } finally {
+      await room.remove('erp_accounting_export');
+    }
+  });
+
+  it('the one that was entered last is in force, whatever the clock of its server said, of stock too', async () => {
+    await room.closeThrough(day(-5));
+    expect(await room.closeAccounts(day(-9))).toMatchObject({ ok: true });
+    // The server that wrote these two was an hour ahead.
+    for (const object of ['erp_accounts_closing', 'erp_stock_closing'])
+      for (const { id } of await room.rows(object)) await room.write(object, { id, created_at: new Date(Date.now() + 3_600_000).toISOString() });
+    expect(await room.closeAccounts(day(-20))).toMatchObject({ ok: true, data: { reopened: day(-20) } });
+    const bill = await room.draftSalesBill({ bill_date: day(-12), lines: [{ quantity: 1, price: 30 }] });
+    expect(await room.postBill(bill)).toMatchObject({ ok: true });
+    expect((await room.running()).from).toBeNull();
+    await room.closeThrough(day(-15));
+    expect(await room.closeAccounts(day(-9))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringContaining(`Stock is closed only through ${day(-15)}.`) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-10) });
+  });
+
+  it('closings from a version that did not count them are older than those that are counted', async () => {
+    // A hook gives a seeded closing its turn too, so it is taken away here. Its server was an hour ahead of this one.
+    const [{ id }] = await room.stack.seed('erp_stock_closing', [{ closed_through: day(-3) }]);
+    await room.write('erp_stock_closing', { id, turn: null, created_at: new Date(Date.now() + 3_600_000).toISOString() });
+    await expect(room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-4) })).rejects.toThrow();
+    await room.closeThrough(day(-6));
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-4) });
+  });
+
+  it('and so are those of the accounts, which keep their order among themselves', async () => {
+    await room.closeThrough(day(-1));
+    for (const on of [-20, -10, -30, -15]) expect(await room.closeAccounts(day(on))).toMatchObject({ ok: true });
+    const old = (await room.rows('erp_accounts_closing')).sort((a, b) => a.turn - b.turn);
+    for (const [i, { id }] of old.entries()) await room.write('erp_accounts_closing', { id, turn: null, created_at: new Date(Date.now() + 3_600_000 + i * 1_000).toISOString() });
+    // The third opened them again, and the fourth is in force.
+    expect((await room.closeAccounts(day(-15))).data).toEqual({ already: day(-15) });
+    expect((await room.running()).from).toBe(day(-14));
+    expect((await room.closeAccounts(day(-18))).data).toEqual({ reopened: day(-18) });
+    expect(await room.rows('erp_accounts_closing', { turn: 1 })).toMatchObject([{ reopens: true }]);
+    expect((await room.running()).from).toBeNull();
+    expect((await room.closeAccounts(day(-16))).data).toMatchObject({ closed: day(-16) });
+    expect((await room.running()).from).toBe(day(-15));
+  });
+
+  it('refuses what is no day', async () => {
+    await room.closeThrough(day(-1));
+    for (const no of ['2026-02-30', '2026-13-01'])
+      expect(await room.closeAccounts(no)).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `${no} is not a day in the calendar. Enter the day as year-month-day, such as 2027-01-31.` });
+    expect(await room.rows('erp_accounts_closing')).toEqual([]);
+  });
+
   it('refuses today, and a day that stock was never closed through', async () => {
     expect(await room.closeAccounts(T)).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: 'Accounts are closed through yesterday at the latest.' });
     expect(await room.closeAccounts(day(-1))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Stock is not closed yet. Ask a stock manager to close it through ${day(-1)} first.` });
@@ -200,7 +359,7 @@ describe('Closing the accounts', () => {
     const closed = await room.closeAccounts(day(-5));
     expect(closed.data).toMatchObject({ closed: day(-5), sales_bills: [{ party: 'North', date: day(-8), amount: '30.00', currency: 'USD' }] });
     expect(closed.data).not.toHaveProperty('purchase_bills');
-    expect(await room.closeAccounts(day(-5))).toMatchObject({ ok: true, data: { closed: day(-5) } });
+    expect((await room.closeAccounts(day(-5))).data).toEqual({ already: day(-5) });
     expect(await room.rows('erp_accounts_closing')).toHaveLength(2);
     for (const { id } of [before, during]) expect(await room.postBill({ id })).toMatchObject({ code: 'ACCOUNTS_CLOSED' });
     expect(await room.postBill(after)).toMatchObject({ ok: true });

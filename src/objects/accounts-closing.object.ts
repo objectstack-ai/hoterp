@@ -20,9 +20,11 @@ export const AccountsClosing = ObjectSchema.create({
     closed_through: { type: 'date', label: 'Closed Through', required: true, inlineHelpText: 'Nothing dated on or before this day is posted.' },
     from_day: { type: 'date', label: 'Figures From', inlineHelpText: 'The first day of the figures. Empty when they begin with the first document, and for a reopening, which has none.' },
     reopens: { type: 'boolean', label: 'Reopening', required: true, defaultValue: false, inlineHelpText: 'It opened the days after it again. It has no figures.' },
+    // Counted for each company: the highest is in force (src/logic/newest-closing.ts).
+    turn: { type: 'number', label: 'Turn', scale: 0, readonly: true, hidden: true },
     note: { type: 'text', label: 'Note', maxLength: 500 },
     // `MonthInFigures` of src/logic/accounts/month-in-figures.ts. A document and no columns, because it has a row for each tax rate, money account and currency.
     figures: { type: 'json', label: 'Month in Figures', hidden: true },
   },
-  indexes: [{ fields: ['created_at'] }, { fields: ['closed_through'] }],
+  indexes: [{ fields: ['created_at'] }, { fields: ['turn'] }, { fields: ['closed_through'] }],
 });

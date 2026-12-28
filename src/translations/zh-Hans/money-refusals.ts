@@ -228,6 +228,18 @@ export const MONEY_REFUSALS = {
       reversal: { message: '{{document}} 与它的冲销单据必须保持核销。' },
     },
   },
+  NONE_UNDONE: {
+    message: '所以勾选的记录一条也没有撤销。',
+    reasons: {
+      posted: { message: '{{entry}} 既不是核销也不是冲减，没有可以撤销的内容。' },
+      already: { message: '{{entry}} 已经撤销过。' },
+      is_undo: { message: '{{entry}}：这条记录本身就是撤销。' },
+      reversal: { message: '{{entry}}：{{document}} 与它的冲销单据必须保持核销。' },
+      undoing: { message: '{{entry}}：冲减原因为“小额差异”或“不再收付”时，只有财务主管可以撤销冲减。' },
+      undoing_payment: { message: '{{entry}}：公司规定大额付款要先批准，所以付出去的款项只有财务主管可以撤销核销。' },
+      more: MORE,
+    },
+  },
   TAX_RATE_IN_USE: {
     message: '{{tax_rate}} 已用在过账的账单或确认的订单上，税率百分比和“计入成本”不能再修改。请新建一个税率。',
   },
@@ -261,6 +273,7 @@ export const MONEY_REFUSALS = {
       left_over: { message: '明细之外还剩 {{left_over}} {{currency}}，没有对应的账单或订单。' },
       approved_for_less: { message: '现在金额为 {{amount}} {{currency}}，而批准的是 {{approved}}。' },
       more_left_over: { message: '明细之外现在还剩 {{left_over}} {{currency}}，而批准时剩余 {{approved}}。' },
+      more_in_advance: { message: '第 {{line}} 行：{{order}} 现在还可以预付 {{left}} {{currency}}，该行超出 {{above}}；批准时超出 {{approved}}。' },
       more: MORE,
     },
   },
@@ -288,9 +301,11 @@ export const MONEY_REFUSALS = {
   ACCOUNTS_NOT_CLOSED: {
     message: '财务没有关账至 {{closed_through}}。',
     reasons: {
+      no_day: { message: '{{closed_through}} 不是日历上的日期。请按“年-月-日”填写，例如 2027-01-31。' },
       today: { message: '财务最多只能关账至昨天。' },
       stock: { message: '库存只关账至 {{stock_through}}。请先由库存主管关账至 {{closed_through}}。' },
       stock_open: { message: '库存还没有关账。请先由库存主管关账至 {{closed_through}}。' },
+      exported: { message: '截至 {{exported}} 的成本已导出，而这一天又重新打开了。请先关账至 {{exported}}，再关账至 {{closed_through}}。' },
       waiting: { message: '这些物料的成本仍在计算：{{items}}。请在 {{minutes}} 分钟后重试。' },
       no_rate: { message: '这些物料来自外币订单，但没有该货币的汇率：{{items}}。请录入汇率，十分钟后重试。' },
       meanwhile: { message: '计算数字时，又有日期在 {{closed_through}} 或之前的内容过账。请重试。' },

@@ -24,6 +24,7 @@ The dialog then says through which day the accounts are closed, and lists the bi
 |---|---|
 | Accounts are closed through yesterday at the latest | Choose an earlier day |
 | Stock is closed only through an earlier day, or not at all | Ask the stock manager to close it |
+| The costs through an earlier day were exported, and that day is open again | Close the accounts through the day that the message names, then through the later one. Months that were exported are closed again one after the other |
 | The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing |
 | Something was posted while the figures were worked out | It has a date on or before that day, so the figures would not be whole. Press **Close Accounts** again |
 | Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
@@ -33,7 +34,10 @@ The dialog then says through which day the accounts are closed, and lists the bi
 
 Press **Close Accounts** and enter an **earlier** day than the one in force. Everything after that day is open again. Nothing has to wait for this, and the list shows the entry as **Reopening**.
 
-Then correct what was wrong and close the month again. It gets new figures. The ones it had before stay in the list with the older closing.
+Then correct what was wrong and close the month again. It gets new figures. The ones it had before stay in the list with the older closing. That one counts no more, and its **Month in Figures** says so. A closing
+whose last day is the day you opened to, or lies before it, still counts.
+
+When you enter the day that is in force already, nothing changes, and the dialog says so.
 
 Stock is always closed at least as far as the accounts. So to open stock to an earlier day, open the accounts first.
 
@@ -43,10 +47,10 @@ A bill for goods that came in a closed month still changes what they cost. HotER
 
 ## The Figures of a Month
 
-- **Money › Closings › Running Month** shows the figures from the day after the last closing through today.
+- **Money › Closings › Running Month** shows the figures from the day after the last closing that still counts through today.
 - **Month in Figures** on a closing shows them as they were when it was closed.
 
-A month begins on the day after the closing before it. The first one begins with the first document in HotERP. Print and export are at the foot of the dialog.
+A month begins on the day after the last closing before it that still counts. The first one begins with the first document in HotERP. Print and export are at the foot of the dialog.
 
 | Table | What is in it |
 |---|---|

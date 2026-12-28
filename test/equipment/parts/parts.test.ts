@@ -38,6 +38,13 @@ describe('Parts of a maintenance job', () => {
     expect(await parts.draftsOf(job.id)).toEqual([[['FILTER', 2], ['BELT', 1]]]);
     const [draft] = await room.rows('erp_stock_movement', { maintenance_job: job.id });
     expect((await room.partsOf('erp_maintenance_job', job.id)).map(({ asked_document }) => asked_document)).toEqual([draft.movement_number, draft.movement_number]);
+    // No screen shows which line it is, and over the API only who may open the movement gets its id.
+    const [{ id: part, movement_line }] = await room.partsOf('erp_maintenance_job', job.id);
+    const seenBy = async (role: 'technician' | 'employee') => (await room.call(role, 'GET', `/data/erp_maintenance_job_part/${part}`)).data.record;
+    expect(movement_line).toEqual(expect.any(String));
+    expect(await seenBy('technician')).toMatchObject({ movement_line });
+    expect(await seenBy('employee')).toMatchObject({ asked_document: draft.movement_number });
+    expect(await seenBy('employee')).not.toHaveProperty('movement_line');
     expect(draft).toMatchObject({ movement_type: 'issue', reason: 'own_use', status: 'draft', from_warehouse: room.idOf('MAIN'), equipment: room.idOf('SAW') });
     expect(await parts.onJob(job.id)).toEqual({ taken: {}, broughtBack: {}, used: {} });
     expect(await room.onHand()).toEqual({ 'BELT MAIN': 2, 'FILTER MAIN': 10 });

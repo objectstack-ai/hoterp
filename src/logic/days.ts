@@ -17,6 +17,8 @@ export const later = (day: string, days: number) => new Date(Date.parse(day) + d
 
 /** YYYY-MM-DD of a date, which a read may answer with a time behind it. */
 export const dayText = (day: unknown) => String(day).slice(0, 10);
+/** Whether a text is a day there is, as YYYY-MM-DD: 2026-02-30 is none. */
+export const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T00:00:00Z`)) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
 
 const clocks = new Map<string, Intl.DateTimeFormat>();
 /** How messages name a moment: '2026-12-23T23:30:00Z' is '2026-12-24 00:30' in Berlin. */
