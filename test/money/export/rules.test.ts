@@ -279,6 +279,17 @@ describe('Exports for the accounting software, refused and allowed', () => {
       const second = await office.exported();
       expect(await office.column(second, 'purchase_bill_lines', 'amount')).toEqual([-lines[0], ...lines.slice(0, 4).map((amount) => -amount)]);
     });
+
+    it('a reversal has, line by line, the accounts that its bill was exported with', async () => {
+      const delivery = (await office.create('accountsManager', 'erp_bill_category', { name: 'Delivery' })).id as string;
+      const accounts = (freight: string, other: string) => Promise.all([change('accountsManager', 'erp_bill_category', office.idOf('Freight'), { account: freight }), change('accountsManager', 'erp_bill_category', delivery, { account: other })]);
+      await accounts('4000', '4200');
+      const bill = await office.posted(await office.draftSalesBill({ bill_date: '2026-01-10', lines: [{ price: 100 }, { price: 40, category: delivery }] }), 'accountsManager');
+      await office.exported('2026-01-31');
+      await accounts('4100', '4300');
+      await office.reversed(bill, '2026-02-03');
+      expect(await office.column(await office.exported('2026-02-28'), 'sales_bill_lines', 'line_number', 'account', 'amount')).toEqual([[1, 4000, -100], [2, 4200, -40]]);
+    });
   });
 
   describe('The files that are downloaded', () => {
