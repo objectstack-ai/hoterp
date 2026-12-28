@@ -111,8 +111,10 @@ This takes the place of *Good to know* under 0.2.0.
   refuses the purchase order.
 - **The currency of a money account:** do not change it once a payment names the account; make a new account instead. Otherwise a draft payment can keep the amount of the
   old currency, or carry the same number over into the new one, and it is posted like that ([#684](https://github.com/objectstack-ai/hoterp/issues/684)). *Reverse* of a payment
-  from before the change names the new currency too. **The same number is carried over when you choose another account**, in another currency, on a draft: enter the amount
-  in the money of the account anew, and look at it before you post.
+  from before the change is wrong in the same way: it names the new currency, or loses the amount on the account when that currency is the payment's own, and it is
+  refused when the amount has cents and the new currency has none, such as the yen. Set the old currency again before you reverse. **The same number is carried over when
+  you choose another account**, in another currency, on a draft ([#686](https://github.com/objectstack-ai/hoterp/issues/686)): enter the amount in the money of the account
+  anew, and look at it before you post.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
 - **Export** writes every record of a list into the file, up to 1,000,000. A file above 150 MB is refused: filter the list and export it in parts.
@@ -121,6 +123,9 @@ This takes the place of *Good to know* under 0.2.0.
 - **An item that goes into thousands of products**, such as a common screw: **Plan** on its page can end in *Internal server error*. So can **Order** on
   its suggestions, although the draft was made. Look among the draft purchase orders before you go on.
 - **Codes of units.** A refusal can name a unit by its international code: `H87` is a piece, `XBX` a box.
+- **Two people order the same line of a purchase request.** When one writes a purchase order line by hand and names the request in **For Request Line**, while another
+  presses **Order** on that line of the request, both drafts order all of it ([#687](https://github.com/objectstack-ai/hoterp/issues/687)). Look among the draft purchase orders
+  before you confirm.
 - **A purchase request for something that is no item yet** refuses a unit that you added yourself. Choose one of the units that HotERP brings.
 - **A button that takes longer than 30 seconds** is stopped. Now and then the whole server stops with it, and you have to start it again
   ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.
