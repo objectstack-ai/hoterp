@@ -5,7 +5,7 @@ import { heldGoods } from '../../src/data/quality/holds';
 import { inspectedMasterData, inspectionsOfTheCompany } from '../../src/data/quality/inspections';
 import { day } from '../fixtures/stock-company';
 import { openCompany, playInspections, type Company } from '../mixed/maple-lane-quality';
-import { allRows, changedRows, savedRows } from '../mixed/saved-rows';
+import { allRows, beforeTheClosing, changedRows, savedRows } from '../mixed/saved-rows';
 import { ordersOutOfBalance } from '../orders/balance-of-orders';
 import { openShop } from './workshop/shop';
 
@@ -20,8 +20,9 @@ describe('The inspections of Maple Lane Furniture', () => {
     const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
     const start = new Set(inspectedMasterData);
     const saved = new Set([...inspectionsOfTheCompany, ...heldGoods, ...qualityOfTheCompany].filter((seed) => !start.has(seed)).map((seed) => JSON.stringify(seed)));
-    const without = config.data!.filter((seed) => !saved.has(JSON.stringify(seed))); // the config holds copies
-    expect(config.data!.length - without.length).toBe(saved.size);
+    const all = beforeTheClosing(config.data!);
+    const without = all.filter((seed) => !saved.has(JSON.stringify(seed))); // the config holds copies
+    expect(all.length - without.length).toBe(saved.size);
     company = openCompany(await openShop({ ...config, data: [staff, ...without] } as typeof config));
     for (const object of ['erp_item', 'erp_warehouse', 'erp_supplier', 'erp_customer', 'erp_work_center', 'erp_equipment', 'erp_batch', 'erp_inspection_plan'])
       for (const { id, code, batch_number, name } of await company.rows(object)) company.know(code ?? batch_number ?? name, id);
@@ -44,7 +45,7 @@ describe('The inspections of Maple Lane Furniture', () => {
     expect(await ordersOutOfBalance(company.rows)).toEqual([]);
 
     const rows = await savedRows(company, before, after, midnight, { called: 'quality' });
-    // What things cost is not saved: no document of the demo company has such rows, as none has that was posted before there were any.
+    // What things cost is saved in the last step: test/money/demo-saved.test.ts.
     const COSTS = ['erp_value_ledger', 'erp_purchase_order_cost', 'erp_item_cost'];
     await expect(`${JSON.stringify(Object.fromEntries(Object.entries(rows).filter(([name]) => !COSTS.includes(name))), null, 1)}\n`).toMatchFileSnapshot(SAVED);
   }, 300_000);

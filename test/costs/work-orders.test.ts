@@ -145,14 +145,17 @@ describe('What material costs that comes back from a work order', () => {
     expect(await value('LEG')).toEqual([20, 60, false]);
   });
 
-  it('EX-04-146: brought back before it was issued', async () => {
+  it('EX-04-146: brought back before it was issued, posted before that was refused', async () => {
     const order = await released();
     await receive(day(-4), 'LEG', 10, 2);
     await room.issued(order, [{ item: 'LEG', quantity: 4 }], { date: day(-3) });
     await receive(day(-2), 'LEG', 6, 4);
     const issue = await room.issued(order, [{ item: 'LEG', quantity: 9 }], { date: day(-1) });
     await ran();
-    const early = await room.returned(order, [{ item: 'LEG', quantity: 6 }], { date: day(-2) });
+    // Today it is refused with that day (test/making/issues/return.test.ts). It was not, so it is posted a day later here and dated back.
+    const early = await room.returned(order, [{ item: 'LEG', quantity: 6 }], { date: day(-1) });
+    await room.write('erp_material_issue', { id: early, issue_date: day(-2) });
+    for (const { id } of await room.rows('erp_stock_ledger', { source_record: early })) await room.write('erp_stock_ledger', { id, ledger_date: day(-2) });
     await ran();
     expect([await room.worth(early, T), await room.worth(issue, T), await value('LEG')]).toEqual([13.5, -24.75, [9, 24.75, false]]);
     const rest = await room.returned(order, [{ item: 'LEG', quantity: 7 }], { date: T });
@@ -177,6 +180,69 @@ describe('What material costs that comes back from a work order', () => {
     await run();
     expect([await room.worth(back, T), await room.worth(undone[0], T), await room.worth(undone[1], T)]).toEqual([20, -26.67, 20]);
     expect(await value('LEG')).toEqual([20, 53.33, false]);
+  });
+
+  it('EX-04-147: the same where more of it came in on the day of the return', async () => {
+    const order = await released();
+    await receive(day(-4), 'LEG', 10, 2);
+    const issue = await room.issued(order, [{ item: 'LEG', quantity: 10 }], { date: day(-4) });
+    await receive(day(-3), 'LEG', 10, 4);
+    const back = await room.returned(order, [{ item: 'LEG', quantity: 10 }], { date: day(-3) });
+    await ran();
+    expect(await room.worth(back, T)).toBe(20);
+    const undone = [];
+    for (const document of [back, issue]) {
+      const reversal = await room.reverse(document, 'manager', { issue_date: T });
+      expect(reversal.code, reversal.message).toBeUndefined();
+      undone.push(reversal.id);
+    }
+    await run();
+    expect([await room.worth(back, day(-1)), await room.worth(back, T), await room.worth(undone[0], T), await room.worth(undone[1], T)]).toEqual([20, 40, -33.33, 20]);
+    expect(await value('LEG')).toEqual([20, 66.67, false]);
+  });
+
+  it('what a report made of the same item had not left for the order, and did not come back from it', async () => {
+    await receive(day(-6), 'LEG', 10, 2);
+    await receive(day(-6), 'DESK', 10, 5);
+    const { order, take } = await takenByReports();
+    await room.issued(order, [{ item: 'DESK', quantity: 4 }], { date: day(-5) }); // 20.00, to be worked on again
+    await take(10, day(-4)); // makes 2 DESK, at the average of 5.00
+    await receive(day(-3), 'DESK', 10, 8);
+    const back = await room.returned(order, [{ item: 'DESK', quantity: 4 }], { date: day(-3) });
+    await run();
+    expect(await room.worth(back, T)).toBe(20);
+    expect(await value('DESK')).toEqual([22, 140, true]); // 30.00 + 10.00 + 80.00 + 20.00
+  });
+
+  // The two reasons for working an item out once more, and what is new: it begins on the first of the three days.
+  it.each([
+    ['with something newer', true, [-7, -5]],
+    ['with goods without a cost from before', false, [-8, -7]],
+    ['with goods without a cost from after', false, [-6, -7]],
+  ] as const)('after an update: put right from the first day that was wrong, %s', async (_what, newer, [without, returned]) => {
+    const order = await released();
+    await receive(day(-9), 'LEG', 10, 2);
+    await room.issued(order, [{ item: 'LEG', quantity: 5 }], { date: day(-9) });
+    await receive(day(-8), 'LEG', 5, 6);
+    await room.receive('MAIN', [{ item: 'LEG', quantity: 1 }], { date: day(without) });
+    const back = await room.returned(order, [{ item: 'LEG', quantity: 5 }], { date: day(returned) });
+    await run();
+    const listed = async () => (await room.rows('erp_goods_without_cost')).map(({ item, ledger_date }) => [room.codeOf(item), String(new Date(ledger_date).toISOString()).slice(0, 10)]);
+    expect([await room.worth(back, T), await listed()]).toEqual([10, [['LEG', day(without)]]]);
+    const right = await averages();
+    // Valued again well after all of it was posted, so that nothing of it is new.
+    await room.earlier(60);
+    await run();
+    // As an earlier version left it: the return at another value, and in two cases no list of what has no cost.
+    const [{ id, amount }] = await room.rows('erp_value_ledger', { source_record: back, kind: 'average' });
+    await room.write('erp_value_ledger', { id, amount: Number(amount) + 10 });
+    await room.write('erp_item_cost', { id: (await room.itemCosts()).get('LEG')!.id, orders_counted: null });
+    if (!newer) await room.remove('erp_goods_without_cost');
+    await room.earlier(60);
+    if (newer) await room.stock.issue('MAIN', [{ item: 'LEG', quantity: 1 }], { date: day(-1) });
+    await run();
+    expect(await averages()).toMatchObject(right);
+    expect([await room.worth(back, T), await listed()]).toEqual([10, [['LEG', day(without)]]]);
   });
 
   it('after an update: what an earlier version valued at the average of the day is put right by the next run, once', async () => {

@@ -2727,3 +2727,28 @@ As EX-03-239 after row 2: the draft of 12,000.00 for order A was approved, and t
 | 3 | *Approve payments above* is emptied, and the accounts manager opens it again | the page says nothing of all this |
 
 Rule 95.
+
+### EX-03-251 The mark on what is not goods
+
+In one month MILL credits three amounts, all *price only*, and the bookkeeper ticks *for goods sent back* on each: 100.00 on a bill line of 5
+DESK, 40.00 on a bill line of TRANSPORT, a service, and 30.00 on a line that names no bill line, with the category freight.
+
+**Answer.** After saving only the line of DESK has the mark. Credited by suppliers 170.00, of that for goods 100.00.
+
+Rules 72, 89.
+
+### EX-03-252 The total of the order, in advance
+
+*Approve payments above* is 10,000.00. All in USD, no tax. A roll of cable holds 30.455 m, and the item is kept in m with 2 decimals. Two purchase
+orders of 0.8 roll at 1,000.00 are confirmed: 800.00 each, for 24.36 m. Of the second, 12.18 m have come and are billed, 399.93, and the bill is
+open.
+
+| | What | Answer |
+|---|---|---|
+| 1 | 800.01 for the first order | refused: 800.00 are left on it, so the line is above by 0.01 |
+| 2 | 800.00 for the first order | posted |
+| 3 | 400.00 for the second order | posted: 800.00 × 12.18 ÷ 24.36 are left on it |
+
+In another case a roll holds 30.457 m, so the first order is for 24.37 m. 800.00 are left on it, not 800.14.
+
+Rule 95.

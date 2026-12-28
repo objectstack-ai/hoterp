@@ -733,7 +733,7 @@ export function story(options: StoryOptions): AnyStep[] {
   if (making) {
     const switches = making === true ? {} : making;
     tellers.push(...makingTellers({
-      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, reserves: workOrderReservations, newId,
+      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, isAskedFor: (kind) => switches[kind] === true, reserves: workOrderReservations, newId,
       ...(makeMissing ? { makes: { levels: places.levels, orders: trade !== false, requests } } : {}),
       today: () => day, someDate, addDays, decimal, inSteps, room,
       items: places.items.filter((item) => on('batches') || !item.batches), warehouses: places.warehouses,

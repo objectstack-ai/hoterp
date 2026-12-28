@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
@@ -115,4 +116,46 @@ describe('What is missing is made once, whoever presses', () => {
       expect(await askedFor(item)).toEqual([5, 40]);
     }
   }, 120_000);
+
+  it('a draft order that is confirmed after the drafts were read, and before what is on its way is, is not taken off twice', async () => {
+    const item = await newItem();
+    const ticked = [await level(item)];
+    const { id } = await shop.draftOrder('purchase', { with: 'MILL', lines: [{ item, quantity: 3 }] });
+    const [holder, watcher] = [0, 1].map(() => new Client({ connectionString: shop.app.database.url }));
+    for (const client of [holder, watcher]) await client.connect();
+    try {
+      // The drafts of orders are read, then those of requests, which has to wait here, and only then what is ordered.
+      await holder.query('begin');
+      await holder.query('lock table erp_purchase_request_line in access exclusive mode');
+      const pressed = shop.makeLow(ticked, planners[2]);
+      await expect.poll(async () => (await watcher.query("select 1 from pg_locks where relation = 'erp_purchase_request_line'::regclass and not granted")).rowCount, { timeout: 10_000 }).toBe(1);
+      await shop.did('purchase', 'confirm', { id });
+      await holder.query('commit');
+      expect(await pressed).toMatchObject({ ok: true });
+      expect(await askedFor(item)).toEqual([3, 37]);
+    } finally {
+      for (const client of [holder, watcher]) await client.end();
+    }
+  }, 60_000);
+
+  it('a request that is withdrawn after the drafts were read, and before what is requested is, is taken off all the same', async () => {
+    const item = await newItem();
+    const ticked = [await level(item)];
+    const { id } = await shop.asking.requested([[item, 3]]);
+    const [holder, watcher] = [0, 1].map(() => new Client({ connectionString: shop.app.database.url }));
+    for (const client of [holder, watcher]) await client.connect();
+    try {
+      // The drafts of work orders are the last of the drafts that are read.
+      await holder.query('begin');
+      await holder.query('lock table erp_work_order in access exclusive mode');
+      const pressed = shop.makeLow(ticked, planners[2]);
+      await expect.poll(async () => (await watcher.query("select 1 from pg_locks where relation = 'erp_work_order'::regclass and not granted")).rowCount, { timeout: 10_000 }).toBe(1);
+      await shop.asking.asks('withdraw', id);
+      await holder.query('commit');
+      expect(await pressed).toMatchObject({ ok: true });
+      expect(await askedFor(item)).toEqual([3, 37]);
+    } finally {
+      for (const client of [holder, watcher]) await client.end();
+    }
+  }, 60_000);
 });

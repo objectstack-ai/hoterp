@@ -5,8 +5,8 @@ import { fillBatches } from '../../batches/acts';
 import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
-import { stockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
+import { stockroom, type openStockroom, type Stockroom } from '../../movements/stockroom';
+import { ACTS, expectSameStock, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
@@ -17,7 +17,9 @@ import { reverse } from '../../reverse/reversing';
 import { reserveAhead } from '../../orders/reserving/settings';
 import { shareOut } from '../../orders/reserving/share-out';
 import { linksTo, workOrders } from '../../orders/storyteller';
-import { openIssues, type Issues } from './issues';
+import { workshop } from '../workshop';
+import { jobsIn } from '../work-orders/jobs';
+import { issuesIn, openIssues, type Issues } from './issues';
 
 type Row = Record<string, any>;
 type AnyStep = Step | MakingStep;
@@ -291,6 +293,19 @@ export const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { ans
   if (!drafts.some(holds)) for (const { item } of missing) expect(said).toContain(item);
 };
 
+/** Where more would have come back than had left, both name the same goods, the same day, the same return and the same quantities. */
+const sameBackTooEarly = async ({ room, documents, batchInApp }: Shop, { answer }: Did, expected: ReturnType<typeof play>) => {
+  if (answer?.code !== 'CAME_BACK_TOO_EARLY') return;
+  const said = answer.message!;
+  const [, item, batch, day, left, back, last] = /^(\S+)(?: of batch (\S+))? cannot come back like this: through (\S+), (\S+) had left for \S+, and (\S+) would have come back, the last of it with (\S+)\. /.exec(said) ?? [];
+  const [, less, goods, of, on, more, first] = /: without it, (\S+) (\S+)(?: of batch (\S+))? had left for \S+ through (\S+), but (\S+) had come back\. Reverse (\S+) first\.$/.exec(said) ?? [];
+  const { cameBack } = expected as { cameBack?: { item: string; batch?: string | null; day: string; last: string; left: unknown; back: unknown } };
+  expect(cameBack, said).toBeDefined();
+  const [{ issue_number }] = await room.rows('erp_material_issue', { id: documents.get(cameBack!.last)!.id }) as [Row];
+  expect({ item: item ?? goods, batch: batch ?? of, day: day ?? on, left: Number(left ?? less), back: Number(back ?? more), last: last ?? first }, said)
+    .toEqual({ item: cameBack!.item, batch: cameBack!.batch ? batchInApp(cameBack!.batch) : undefined, day: cameBack!.day, left: Number(cameBack!.left), back: Number(cameBack!.back), last: issue_number });
+};
+
 const QUANTITIES = {
   planned: 'planned_quantity', required: 'required_quantity', issued: 'issued_quantity', returned: 'returned_quantity', taken: 'taken_quantity', used: 'used_quantity', owed: 'owed_quantity',
   stillNeeded: 'still_needed_quantity', reserved: 'reserved_quantity', moreThanPlanned: 'more_than_planned_quantity',
@@ -373,21 +388,27 @@ const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, meanwhile, ahead = null }: {
-    seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
+  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, costs, meanwhile, ahead = null }: {
+    seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade;
+    /** Reversals of issues are asked for too that would leave a day with more back than had left. */
+    backTooEarly?: boolean;
+    acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
     /** Goods are inspected and held, and with `reports` what these make too (test/quality/workshop/finishing.ts). */
     quality?: Quality;
     /** With `quality`: between the steps pieces that are held are decided about, what was scrapped is taken back, and reports of inspected pieces are reversed. */
     decisions?: boolean;
+    /** With `trade`: goods have costs, and the costing job runs (test/costs/story-acts.ts). */
+    costs?: Costs;
     meanwhile?: Meanwhile;
     /** Stock is reserved at most so many days ahead. */
     ahead?: number | null;
   },
 ) => describe(title, () => {
   const today = day();
-  const places = world(today, trade !== undefined, true, false, quality !== undefined);
+  const billing = trade?.money !== undefined || costs !== undefined;
+  const places = world(today, trade !== undefined, true, billing, quality !== undefined);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
   const stock: Acts = {
     ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse, ...acts, ...(makeMissing?.acts as Acts),
@@ -403,8 +424,14 @@ export const tellMakingStories = (
   const know = (code: string, id: string) => [room, store].forEach((one) => one.know(code, id));
 
   beforeAll(async () => {
-    room = await openIssues();
-    store = { ...stockroom(room.company, room.call, room.rows), stack: room.stack, tokens: room.tokens } as unknown as Stockroom;
+    if (costs) {
+      const open = (await costs.open()) as Awaited<ReturnType<typeof openStockroom>>;
+      store = open;
+      room = issuesIn(jobsIn({ ...open, ...workshop(open) }));
+    } else {
+      room = await openIssues();
+      store = { ...stockroom(room.company, room.call, room.rows), stack: room.stack, tokens: room.tokens } as unknown as Stockroom;
+    }
     const admin = await room.stack.signIn();
     const keeper = (await room.rows('sys_user', { email: 'manager@example.com' }))[0].id;
     for (const name of new Set(places.items.flatMap(({ unit, units = {} }) => [unit, ...Object.keys(units)])))
@@ -432,6 +459,7 @@ export const tellMakingStories = (
   afterEach(() => vi.useRealTimers());
 
   beforeEach(async () => {
+    await trade?.empty?.(store as Stage['room']);
     await room.empty();
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(today) + 12 * 3_600_000 });
     for (const code of ['LAMP', 'FRAM']) await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, { active: true });
@@ -441,6 +469,7 @@ export const tellMakingStories = (
       room.know(number, store.idOf(number));
     }
     await trade?.prepare(store as Stage['room'], places, unitOf);
+    await costs?.prepare(store as Stage['room'], places);
     await quality?.prepare(store as Stage['room'], places, { room: store as Stage['room'], documents: new Map(), moments: [], unitOf });
     const { centers, bills } = places.workshop!;
     for (const { code, active = true } of centers) know(code, (await room.create('production', 'erp_work_center', { code, name: code, active })).id);
@@ -462,7 +491,7 @@ export const tellMakingStories = (
     const moments: number[] = [];
     /** Set while something is done between two steps, which has a moment of its own. */
     let between_steps: number | undefined;
-    const model = createModel({ now: () => between_steps ?? moments.at(-1) ?? Date.now(), workOrderReservations: true });
+    const model = createModel({ now: () => between_steps ?? moments.at(-1) ?? Date.now(), workOrderReservations: true, costs: costs !== undefined, billing });
     settle(model, places);
     await reserveAhead(room, ahead);
     model.planning.saveSettings({ reserveAhead: ahead });
@@ -485,8 +514,8 @@ export const tellMakingStories = (
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
     const steps = story({
-      seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
-      quality: quality?.switches ?? false,
+      seed, today, length, kinds, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
+      quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false,
     }) as AnyStep[];
     const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
@@ -520,6 +549,18 @@ export const tellMakingStories = (
       const name = `step ${i}, ${JSON.stringify(step)}`;
       const act = (stock[step.do as Step['do']] ?? MAKING_ACTS[step.do as MakingStep['do']]) as ((step: AnyStep, shop: Shop | Stage) => Promise<Did>) | undefined;
       const follows = step.do === 'save work order' ? step.order.id : step.do === 'load bill' ? step.order : undefined;
+      if (trade?.skip?.(step as Step, stage, model)) {
+        moments.push(Date.now());
+        vi.setSystemTime(Date.now() + 1000);
+        continue;
+      }
+      const follow = act ? undefined : (trade?.follow?.[step.do as Step['do']] as ((step: AnyStep, stage: Stage, model: Model) => Promise<void>) | undefined);
+      if (follow) {
+        moments.push(Date.now());
+        if (play(model, step, moments, places).ok) await follow(step, stage, model);
+        vi.setSystemTime(Date.now() + 1000);
+        continue;
+      }
       // As in the stories of stage 1: a warehouse is closed only while it holds stock, which is refused.
       if (!act && !follows && step.do !== 'close warehouse') throw new Error(`No such step here: ${step.do}`);
       const did = act ? await act(step, step.do in stock ? stage : shop) : undefined;
@@ -534,10 +575,13 @@ export const tellMakingStories = (
         expect(again, name).toEqual(named);
         try {
           await nameDrafts(step, shop, did, expected, model);
+          await sameBackTooEarly(shop, did, expected);
           await makeMissing?.same(step, stage, did, expected, model);
           if (did.ok && (trade || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
           if (did.ok) await trade?.same(stage, model);
           if (did.ok) await quality?.same(stage, model);
+          if (did.ok && (step.do as string) === 'close accounts') costs?.closed?.(stage, model);
+          if (costs && (step.do as string) === 'value') await costs.valued(stage, model);
         } catch (error) {
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });
         }
@@ -558,6 +602,11 @@ export const tellMakingStories = (
     await expectSameStock(store as Stage['room'], model, shop.documents);
     await expectSameBatches(shop, model, places, mayBeEmpty);
     await room.workAddsUp();
+    if (costs) {
+      await (stock.value as (step: { do: 'value' }, stage: Stage) => Promise<Did>)({ do: 'value' }, stage);
+      play(model, { do: 'value' }, moments, places);
+      await costs.valued(stage, model);
+    }
     if (process.env.STORIES) console.log(seed, posted);
     // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.
     const work = ['post material issue', 'post report', 'report work', ...Object.keys(makeMissing?.acts ?? {})].reduce((sum, what) => sum + (posted[what] ?? 0), 0);

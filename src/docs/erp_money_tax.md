@@ -11,8 +11,8 @@ Prices in HotERP are without tax. Each line of an order says which **Tax Rate** 
 
 | What | Where | Who keeps it |
 |---|---|---|
-| Tax rates | **Money › Tax Rates** | *Accounts Manager* |
-| Payment terms | **Money › Payment Terms** | *Accounts Manager* |
+| Tax rates | **Money › Settings › Tax Rates** | *Accounts Manager* |
+| Payment terms | **Money › Settings › Payment Terms** | *Accounts Manager* |
 | Which rate and terms a customer or supplier has | their page, under **Bills and Payments** | *Master Data Keeper* |
 | Which rate an item has | its page, under **Buying and Selling** | *Master Data Keeper* |
 

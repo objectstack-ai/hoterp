@@ -49,5 +49,5 @@ choose another work center or service, the supplier is looked up again, unless y
 
 ## Where You Find It
 
-**Outside Work** is in the menu under **Purchasing** and under **Production**. It shows the outside operations of released work orders. The work that a supplier does is not in **To Do**. **Supplier's Name** on an operation is
+**Outside Work** is in the menu under **Purchasing** for whoever holds that position and not *Production*, and for everybody else under **Production**. It shows the outside operations of released work orders. The work that a supplier does is not in **To Do**. **Supplier's Name** on an operation is
 for everybody who sees work orders, also without seeing suppliers. A supplier that is renamed keeps the old name there until the order is released again.

@@ -32,7 +32,7 @@ Whoever keeps the master data chooses the main warehouse and how a warehouse is 
 
 The plan is calculated every night at two o'clock, in the time zone of your company. If the server was off at two, that is made up for when it runs again.
 
-**Calculate** does it at once, for example after a large order has come in. It is above the lists **Suggestions to Order**, **Suggestions to Make** and **Runs**, for Purchasing and Production.
+**Calculate** does it at once, for example after a large order has come in. It is above the lists **Suggestions** and **Runs**, for Purchasing and Production.
 It begins within a minute, and you can go on working. Until it is done the old plan stands, complete and with its time. What is entered or posted while it is calculated may not be in
 it.
 

@@ -78,7 +78,7 @@ Sales and stock managers can do both for a sales order.
 
 - **Reserve**, on a confirmed order, takes what is free now, and sets the order to *When Confirmed*.
 - **Release**, on the order, gives back everything it holds and sets it to *By Hand*, so that it does not take the stock again by itself.
-- To release only some lines, tick them under **To Deliver** or **Reserved** and press **Release**. The order is set to *By Hand* then too. Its
+- To release only some lines, tick them under **To Deliver** or in its view **Reserved** and press **Release**. The order is set to *By Hand* then too. Its
   other lines keep what they have.
 
 **On a released work order**, Production and stock managers do it. **Reserve** takes what is free for the materials that it still needs, and sets the order to *When Released*. **Free Materials** gives back
@@ -103,7 +103,7 @@ say what is already so: **Scrap**, and a count that finds less. More may then be
 
 ## Who Holds What
 
-**Reserved** in the menu lists the lines that hold stock, with the order, the customer and the date promised. Filter it by item to see who has the
+**Reserved**, a view of **To Deliver**, lists the lines that hold stock, with the order, the customer and the date promised. Filter it by item to see who has the
 desks. **Reserved Materials** under **Production** does the same for the materials of work orders.
 
 ## When More Is Reserved Than Can Be Used

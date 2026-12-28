@@ -105,7 +105,7 @@ export interface Left {
 /** A line of a purchase request: the request's id and the line's number. */
 export interface RequestRef { request: string; line: number }
 /** A ticked line of a request that *Order* left alone, and why. */
-export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' | 'nothing left to order' | 'no warehouse' | 'no supplier' }
+export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' | 'nothing left to order' | 'inactive' | 'no warehouse' | 'no supplier' }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
