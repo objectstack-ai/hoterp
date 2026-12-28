@@ -48,6 +48,7 @@ export const erp_export_row: ObjectTranslationData = {
     other_is: { label: '对方单据类型', options: DOCUMENTS },
     other_before: { label: '对方原单号' },
     reason: { label: '原因', options: WRITE_OFF_REASONS },
+    closed_through: { label: '关账截止日' },
     booked_for: {
       label: '用途',
       options: {
