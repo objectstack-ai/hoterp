@@ -9,7 +9,7 @@
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, NOTHING_ASKED, refuse, type Again, type Asked, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
+  compare, keyOf, NOTHING_ASKED, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
   type RequestRef, type Reserver, type Stock, type Waiting,
 } from './stock';
 
@@ -55,6 +55,11 @@ export interface OrderLine {
   operation?: { order: string; number: number };
   /** *Scrapped pieces are paid*. */
   paysScrap?: boolean;
+  /**
+   * Rule 324, *From Blanket Order*: the blanket order and the number of its line. Left out, a new line looks for one and another keeps the one it
+   * has; `null` empties it on a line that is there. Its `discount` is entered when it is another than the line had (rule 327).
+   */
+  blanket?: LineRef | null;
 }
 export interface Order {
   id: string;
@@ -125,6 +130,11 @@ export interface StoredLine {
   /** The operation's own `line`. */
   operation: { order: string; line: number } | null;
   paysScrap: boolean;
+  /** Part 7B: the blanket order line it is taken from, and the one it named at its last Confirm. */
+  blanket: LineRef | null;
+  confirmedFrom: LineRef | null;
+  /** Rule 325, as Confirm left it. What a closed order takes is worked out when it is asked for: `takes`. */
+  taken: bigint;
 }
 export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 'deposit' | 'terms'>> {
   /** Counts the orders, so that those of one kind have the sequence of their order numbers. */
@@ -194,6 +204,26 @@ export interface RequestSide {
   unlink: (isGone: (ref: ForRef) => boolean) => void;
 }
 
+/** What a saved order line is to be looked at for (rules 324 and 327). */
+export interface Finding {
+  order: Pick<StoredOrder, 'kind' | 'partner' | 'currency' | 'date'>;
+  line: Pick<StoredLine, 'item' | 'unit' | 'perUnit'>;
+}
+/** What blanket orders say to orders. Without any: nothing. `blanket.ts` puts its own here. */
+export interface BlanketSide {
+  /** Rule 324: the line that a line of an order finds by itself. `others` are the lines of the same order whose link was never confirmed. */
+  find: (finding: Finding, others: StoredLine[]) => LineRef | null;
+  /** Rule 324: refuses one that a person may not choose. */
+  checkChosen: (ref: LineRef, finding: Finding) => void;
+  /** Rule 327: the agreed price for the unit of the line, and the discount. `null` where the blanket order does not run on the order date. */
+  priceFor: (ref: LineRef, finding: Finding) => { price: bigint; discount: bigint } | null;
+  /** Rule 326: `more` is what the order would take of it beyond what it takes so far. */
+  checkLeft: (ref: LineRef, order: StoredOrder, item: string, more: bigint) => void;
+  /** Rule 329: the lines of blanket orders of which a draft asks for more than is left. */
+  beyondLeft: (order: StoredOrder) => BeyondLeft[];
+  names: (item: string) => boolean;
+}
+
 export type Trade = ReturnType<typeof createTrade>;
 
 export function createTrade(stock: Stock['inside'], homeCurrency: string) {
@@ -211,6 +241,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const requests: RequestSide = {
     checkNamed: ({ request }) => { throw new Error(`The model does not know request ${request}`); },
     itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
+  };
+  const blankets: BlanketSide = {
+    find: () => null, checkChosen: ({ order }) => { throw new Error(`The model does not know blanket order ${order}`); }, priceFor: () => null, checkLeft: () => {}, beyondLeft: () => [],
+    names: () => false,
   };
   const { set, put, act, onRefusal } = stock.undo;
 
@@ -330,8 +364,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- Orders ----
 
-  /** `isCopy`: nobody enters the lines, so a unit that an item has lost comes along, and Confirm refuses it. */
-  const saveOrder = (given: Order, by: PermissionSet[], isCopy = false) => {
+  const isSameLine = (a: LineRef | null | undefined, b: LineRef | null | undefined) => (a?.order === b?.order && a?.line === b?.line);
+  /**
+   * `copyOf`: the lines that Copy brings along. Nobody enters them, so a unit that an item has lost comes along, and Confirm refuses it.
+   * `isImport`: its new lines do not count each other (rule 324).
+   */
+  const saveOrder = (given: Order, by: PermissionSet[], { copyOf, isImport = false }: { copyOf?: StoredLine[]; isImport?: boolean } = {}) => {
+    const isCopy = copyOf !== undefined;
     allow(by, WRITES[given.kind].order);
     const before = orders.get(given.id);
     if (!before) notTaken(given.id);
@@ -358,7 +397,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     } as const;
 
     const { lines: numberedLines, lastLine } = stock.numbered(given.lines, before);
-    const lines = numberedLines.map((line): StoredLine => {
+    const goesToAnother = before !== undefined && before.partner !== given.partner;
+    /** The lines of the order as they stand while they are saved, one after the other. Another customer or supplier takes every link off first. */
+    const standing = new Map(before?.lines.filter((old) => !goesToAnother && numberedLines.some(({ line }) => line === old.line)).map((old) => [old.line, old]));
+    const lines = numberedLines.map((line, index): StoredLine => {
       const old = before?.lines.find((one) => one.line === line.line);
       const item = itemOf(line.item);
       const { unit = item.unit } = line;
@@ -394,6 +436,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         price: sameGoods ? old.price : null,
         entered: old?.entered ?? dayOf(now()), confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null, agreed: old?.agreed ?? null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
+        blanket: null, confirmedFrom: old?.confirmedFrom ?? null, taken: old?.taken ?? 0n,
         taxRate: !billing.installed || (isCopy && line.taxRate === null) ? null
           : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
       };
@@ -403,14 +446,29 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (old && !before!.isBeforeTax && saved.taxRate !== old.taxRate && saved.taxRate !== old.agreed?.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) {
         refuse(31, `Line ${line.line} is billed: its tax rate stays ${old.agreed?.taxRate ?? 'empty'}`);
       }
-      if (line.price === undefined || line.price === null) {
+      // Rule 324. A new line cannot be told to take from none: it finds one, and the field is emptied afterwards.
+      const finding: Finding = { order: head, line: saved };
+      const looks = old === undefined || old.item !== line.item || goesToAnother;
+      const others = [...standing.values()].filter((one) => one.line !== line.line && (!isImport || (before?.lines.some((there) => there.line === one.line) ?? false)));
+      if (line.blanket && !(isSameLine(line.blanket, old?.blanket) && !looks)) blankets.checkChosen(line.blanket, finding);
+      saved.blanket = line.blanket ?? (looks ? blankets.find(finding, others.filter(({ confirmedFrom }) => confirmedFrom === null)) : line.blanket === null ? null : old.blanket);
+      if (saved.confirmedFrom !== null && !isSameLine(saved.confirmedFrom, saved.blanket)) refuse(324, `Line ${line.line} was confirmed for a line of ${saved.confirmedFrom.order}: it goes on naming it`);
+
+      const namedOne = (old ?? copyOf?.[index])?.blanket ?? null;
+      const isEntered = !isCopy && line.price !== undefined && line.price !== null;
+      const concernsBlanket = saved.blanket !== null || namedOne !== null;
+      if (concernsBlanket && line.discount === undefined && old) saved.discount = old.discount;
+      if (isEntered || (isCopy && !concernsBlanket && line.price !== undefined && line.price !== null)) {
+        saved.price = limitDecimals(line.price!, 27, 'The price');
+        if (saved.price < 0n) refuse(27, `The price is below zero: ${line.price}`);
+      } else {
         const untouched = line.price === undefined && old !== undefined && JSON.stringify(saved, plain) === JSON.stringify(old, plain);
         if (line.price === null) saved.price = null;
-        if (!untouched) saved.price ??= findPrice(head, saved);
-      } else {
-        saved.price = limitDecimals(line.price, 27, 'The price');
-        if (saved.price < 0n) refuse(27, `The price is below zero: ${line.price}`);
+        if (untouched) saved.price = old.price;
+        else if (!concernsBlanket) saved.price ??= findPrice(head, saved);
+        else priceFromBlanket(finding, saved, { old, namedOne, hasDiscount: line.discount !== undefined && !isCopy && saved.discount !== old?.discount });
       }
+      standing.set(saved.line, saved);
       return saved;
     });
     if (!isCopy) stock.checkUnits(given.lines, before?.lines);
@@ -427,9 +485,25 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return order;
   };
   const plain = (_key: string, value: unknown) => (typeof value === 'bigint' ? value.toString() : value);
+  /** Rule 327, for a line without an entered price that names a blanket order line or named one. `hasDiscount`: one is entered in the same save. */
+  const priceFromBlanket = ({ order }: Finding, line: StoredLine, { old, namedOne, hasDiscount }: { old: StoredLine | undefined; namedOne: LineRef | null; hasDiscount: boolean }) => {
+    if (line.blanket === null) {
+      if (namedOne !== null) Object.assign(line, { price: findPrice(order, line), discount: 0n });
+      return;
+    }
+    const unitChanged = old !== undefined && old.unit !== line.unit;
+    const agreed = blankets.priceFor(line.blanket, { order, line });
+    if (agreed !== null) {
+      if (!isSameLine(namedOne, line.blanket) || old === undefined || unitChanged || line.price === null) Object.assign(line, agreed);
+    } else if (unitChanged || line.price === null) {
+      Object.assign(line, { price: findPrice(order, line), ...(hasDiscount ? {} : { discount: 0n }) });
+    }
+  };
 
   /** Rule 31: lines that a receipt or delivery names stay; who was for the others goes on without the link. */
   const dropLines = (id: string, gone: StoredLine[]) => {
+    const taking = gone.find(({ taken }) => taken > 0n);
+    if (taking) refuse(325, `Line ${taking.line} takes ${formatDecimal(taking.taken)} of ${taking.blanket!.order}: set it to 0 and confirm first`);
     const isGone = (ref: ForRef) => !ref.isMaterial && ref.order === id && gone.some(({ line }) => line === ref.line);
     for (const document of documents.values()) {
       if (document.lines.some((line) => isGone(refOf(line)))) refuse(31, `${document.id} names a line that would be deleted`);
@@ -475,6 +549,33 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return day === null || through === null || day <= through;
   };
 
+  // ---- What orders take of blanket orders ----
+
+  /** Rule 325: *ordered* less what came back for good, never below zero. */
+  const takesWhenConfirmed = (order: StoredOrder, line: StoredLine, ordered = line.ordered) => {
+    const { returned, toBeReplaced } = moved({ order: order.id, line: line.line });
+    return notBelowZero(ordered - (returned - toBeReplaced));
+  };
+  /** Rule 325: what an order line takes of the blanket order line it names. */
+  const takes = (order: StoredOrder, line: StoredLine): bigint => {
+    if (line.confirmedFrom === null) return 0n;
+    if (order.status !== 'closed') return line.taken;
+    const { delivered, returned } = moved({ order: order.id, line: line.line });
+    return notBelowZero(delivered - returned);
+  };
+  /** Rule 326. */
+  const checkBlankets = (order: StoredOrder, worked: { line: StoredLine; base: bigint }[]) => {
+    const named = new Map<string, { ref: LineRef; item: string; more: bigint }>();
+    for (const { line, base } of worked) {
+      if (line.blanket === null) continue;
+      const key = keyOf(line.blanket.order, String(line.blanket.line));
+      const one = named.get(key) ?? { ref: line.blanket, item: line.item, more: 0n };
+      one.more += takesWhenConfirmed(order, line, base) - takes(order, line);
+      named.set(key, one);
+    }
+    for (const { ref, item, more } of named.values()) if (more > 0n) blankets.checkLeft(ref, order, item, more);
+  };
+
   const confirm = (id: string, by: PermissionSet[]) => {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
@@ -515,8 +616,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       return { line, perUnit, base };
     });
     if (worked.every(({ base }) => base === 0n)) refuse(29, 'Nothing is ordered');
+    checkBlankets(order, worked);
 
-    for (const { line, perUnit, base } of worked) set(line, { ordered: base, perUnit, confirmed: true });
+    for (const { line, perUnit, base } of worked) set(line, { ordered: base, perUnit, confirmed: true, confirmedFrom: line.blanket, taken: line.blanket === null ? 0n : takesWhenConfirmed(order, line, base) });
     if (billing.installed && order.isBeforeTax) {
       // *Upgrading*: also a line of which something is settled outside, and an order that was never confirmed.
       for (const line of order.lines) if (line.taxRate === null) set(line, { taxRate: findTaxRate(order.kind, order.partner, line.item) });
@@ -539,6 +641,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
     if (order.status !== 'confirmed' && order.status !== 'closed') refuse(30, `${id} is ${order.status}`);
+    // Rule 325: what a closed order takes stays as it is now until the next Confirm.
+    for (const line of order.lines) set(line, { taken: takes(order, line) });
     set(order, { status: 'draft' });
   };
 
@@ -552,7 +656,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (status === 'cancelled' && report) refuse(278, `${report.id} has reported work for ${id}`);
     if (status === 'cancelled' && order.kind === 'purchase' && order.lines.some(({ line }) => billing.billed({ order: id, line }) > 0n)) refuse(32, `${id} has something billed`);
     set(order, { status });
-    for (const line of order.lines) set(line, { reserved: 0n });
+    for (const line of order.lines) set(line, { reserved: 0n, ...(status === 'cancelled' ? { taken: 0n } : {}) });
   };
 
   /** Rule 30: an empty day empties the date. */
@@ -571,12 +675,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const lines = all.filter(({ operation }) => operation === null);
     const leftOut = all.length - lines.length;
     if (leftOut > 0 && lines.length === 0) refuse(272, `${id} has nothing but work done outside: that is ordered with *Order Outside Work*`);
+    const copied = lines.filter((line) => parseDecimal(line.quantity)! > 0n);
     saveOrder({
       id: as, kind, partner, currency, address, reserve, deposit: deposit ?? undefined, terms: isBeforeTax ? undefined : terms,
-      lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount, taxRate }) => ({
+      lines: copied.map(({ item, quantity, unit, warehouse, price, discount, taxRate }) => ({
         taxRate: (taxRate === null ? isBeforeTax : !billing.isTaxRateActive(taxRate)) ? undefined : taxRate, item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
       })),
-    }, by, true);
+    }, by, { copyOf: copied });
     return leftOut > 0 ? { leftOutLines: leftOut } : {};
   };
 
@@ -905,6 +1010,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       }
     }
     set(original, { status: 'reversed' });
+    if (original.kind === 'return') {
+      // Rule 325: up to what has come back for good by then.
+      for (const one of original.posted) {
+        const [order, line] = [orderOf(one.order), lineOf(refOf(one))];
+        const most = takesWhenConfirmed(order, line);
+        if (order.status === 'confirmed' && line.confirmedFrom !== null && most > line.taken) set(line, { taken: most });
+      }
+    }
     // Only a wanted replacement lowers *to be replaced*.
     if (original.kind === 'return') checkFits(original.posted.filter((line) => line.replacement), 35);
     const own = settle(original, original.posted, false);
@@ -1083,6 +1196,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const supplier = chosen ?? itemOf(item).supplier;
     return supplier === undefined || partnerOf('purchase', supplier).active === false ? undefined : supplier;
   };
+  /** Rule 329: what the answer says of the drafts that ask for more than is left of a blanket order. */
+  const saysBeyondLeft = (ids: string[]): { beyondLeft?: BeyondLeft[] } => {
+    const beyond = ids.flatMap((id) => blankets.beyondLeft(orderOf(id)));
+    return beyond.length > 0 ? { beyondLeft: beyond } : {};
+  };
   /** Rule 47: a draft for each supplier, and a further one after 500 lines. They are named `as-1`, `as-2` and so on. */
   const saveDrafts = (wanted: { supplier: string; line: OrderLine }[], as: string, by: PermissionSet[]) => {
     const bySupplier = new Map<string, OrderLine[]>();
@@ -1119,7 +1237,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       else wanted.push({ supplier, line: { item, warehouse, quantity: formatDecimal(quantity) } });
     }
     const made = saveDrafts(wanted, as, by);
-    return { made, ...named({ drafts, partly }), ...(left.length > 0 ? { left } : {}) };
+    return { made, ...named({ drafts, partly }), ...(left.length > 0 ? { left } : {}), ...saysBeyondLeft(made) };
   };
 
   // ---- What stage 1's rules ask ----
@@ -1134,7 +1252,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       return order.kind === 'purchase' ? sum + openOf(order, line) : sum - openOf(order, line);
     }, requests.coming(item, warehouse)),
     reserved: reservedIn,
-    names: (item: string) => allLines().some(({ line }) => line.item === item) || requests.names(item),
+    names: (item: string) => allLines().some(({ line }) => line.item === item) || requests.names(item) || blankets.names(item),
     hasOpenLines: (warehouse: string) => allLines().some(({ order, line }) => line.warehouse === warehouse && openOf(order, line) > 0n) || requests.hasOpenLines(warehouse),
   } satisfies typeof stock.orders);
 
@@ -1207,6 +1325,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
     /** Creates an order as a draft, or replaces it with all its lines: one that is no longer given is deleted. */
     saveOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by)),
+    /** An import: its new lines do not count each other when they look for a blanket order (rule 324). */
+    importOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by, { isImport: true })),
     deleteOrder: (id: string, by = ADMINISTRATOR) => act(() => deleteOrder(id, by)),
     confirm: (id: string, by = ADMINISTRATOR) => act(() => confirm(id, by)),
     reopen: (id: string, by = ADMINISTRATOR) => act(() => reopen(id, by)),
@@ -1255,6 +1375,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         lines: order.lines.map((line, index) => ({
           line: line.line, item: line.item, quantity: line.quantity, unit: line.unit, warehouse: line.warehouse, due: line.due, for: line.for, request: line.request,
           confirmed: line.confirmed,
+          ...(line.blanket ? { blanket: line.blanket, confirmedFor: line.confirmedFrom !== null, takes: formatDecimal(takes(order, line)) } : {}),
           ...(line.operation ? { operation: { order: line.operation.order, number: stock.outside.numberOf(line.operation) }, paysScrap: line.paysScrap } : {}),
           ...(billing.installed ? { billed: formatDecimal(billing.billed({ order: id, line: line.line })), ...(seesPrices ? { taxRate: line.taxRate } : {}) } : {}),
           ...(seesPrices ? {
@@ -1304,7 +1425,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     calls,
     /** For `requests.ts`, `missing.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
-      requests, free, saveDrafts, checkChosen, supplierFor, lowQuantity, named,
+      requests, blankets, takes, saysBeyondLeft, free, saveDrafts, checkChosen, supplierFor, lowQuantity, named,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, asConfirmed, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
       reserveReceived, saveReturn, leftToReturn, refuseNothingLeft, reserverOf, addedBy, paysScrapOn, checkFits,
     },
