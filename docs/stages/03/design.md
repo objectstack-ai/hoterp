@@ -839,7 +839,7 @@ without them for everybody else.
 - **Menu:** Money (overview; to bill, bills to customers, payments received, receivables; received and not billed, bills
   from suppliers, payments made, payables; goods without an order; closing, export; *Ledgers*: receivable entries, payable
   entries; *Settings*: payment terms, tax rates, categories, money accounts, exchange rates), Costs (item costs, cost
-  entries, added to goods that are gone, margins; *Ledgers*: value ledger). *To credit* is a view beside *To bill*, *To be
+  entries, added to goods that are gone, margins, credited short; *Ledgers*: value ledger). *To credit* is a view beside *To bill*, *To be
   credited by suppliers* and *Billed, not here* are views beside *Received, not billed*; whoever has no such entry finds
   *Billed, not here* in the views above *To Receive*, which lists the same lines. And *Costs missing* is one of the item
   costs. *Goods without an order* has what was sold so, what was bought so and what is billed and not here, as views.
