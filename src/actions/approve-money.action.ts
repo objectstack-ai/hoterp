@@ -17,7 +17,22 @@ const takeBack = {
 };
 const ofPayment = {
   approve: {
-    ...approve, successMessage: '{{ record.payment_number }} is approved.',
+    ...approve,
+    // A dialog and no message: what is approved is to be read, and a message goes away by itself.
+    resultDialog: {
+      title: 'Approved',
+      description: 'If this is not what you meant to approve, press Take Approval Back.',
+      acknowledge: 'Close',
+      fields: [
+        { path: 'document', label: 'Payment', format: 'text' as const },
+        { path: 'amount', label: 'Amount', format: 'text' as const },
+        { path: 'left_over', label: 'Left Over, for No Bill and No Order', format: 'text' as const },
+        {
+          path: 'orders', label: 'Paid in Advance', format: 'table' as const,
+          columns: [{ path: 'line', label: 'Line' }, { path: 'order', label: 'Order' }, { path: 'amount', label: 'Amount' }, { path: 'left', label: 'Left to Pay in Advance' }, { path: 'above', label: 'Above It By' }],
+        },
+      ],
+    },
     confirmText: 'Approve {{ record.payment_number }}? The approval holds for its amount as it is now, and goes when somebody makes it higher.',
   },
   takeBack: {
@@ -37,7 +52,7 @@ export const ApprovePurchaseBill = defineAction({
   ...approve, name: 'erp_approve_purchase_bill', objectName: 'erp_purchase_bill', handler: approvePurchaseBill,
   visible: P`record.status == 'draft' && record.kind == 'bill' && has(record.approval) && record.approval in ['needed', 'not_needed']`,
   confirmText: 'Approve the lines without goods of {{ record.bill_number }}? The approval holds for what they come to now with tax, and goes when somebody makes it higher.',
-  successMessage: '{{ record.bill_number }} is approved.',
+  successMessage: 'The lines without goods of {{ record.bill_number }} are approved: {{ result.amount }} with tax.',
 });
 export const TakeCustomerPaymentBack = defineAction({ ...ofPayment.takeBack, name: 'erp_take_customer_payment_approval_back', objectName: 'erp_customer_payment', handler: takeCustomerPaymentBack });
 export const TakeSupplierPaymentBack = defineAction({ ...ofPayment.takeBack, name: 'erp_take_supplier_payment_approval_back', objectName: 'erp_supplier_payment', handler: takeSupplierPaymentBack });

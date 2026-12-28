@@ -2,6 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { takeDocument } from '../goods/orders.js';
 import { pressedBy } from '../pressed.js';
+import { inWords } from './amounts.js';
 import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
 import { sayApproval } from './approval-of-drafts.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
@@ -39,14 +40,28 @@ const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, ask
   }, { require: true });
 };
 
+/** What the button says it has approved. A payment to a supplier may be above an order by more than when it was entered, so whoever approves it reads that here. */
+const answered = (of: Approved, document: Row, { amount, left_over, in_advance = [] }: Asked) => {
+  const text = (value: number) => `${inWords(value, document.currency)} ${document.currency}`;
+  return {
+    document: document[of.number] as string, amount: text(amount), left_over: text(left_over),
+    orders: in_advance.map(({ line, order, left, above }) => ({ line: line.line_number, order, amount: text(Number(line.amount ?? 0)), left: text(left), above: text(above) })),
+  };
+};
+
 /** It is for the amount, for what is left over and for what each line is above its order as they are now, also when somebody has approved it for others before. */
-const approve = (ctx: OnDraft, of: Approved) => onHeldDraft(ctx, of, async (document, asked, lines) => {
-  if (!asked.why?.length) throw { code: 'NO_APPROVAL_NEEDED', params: { document: document[of.number] } };
-  const approved = { approved_by: ctx.user!.id, approved_at: new Date().toISOString(), approved_amount: asked.amount, ...(of.object === 'erp_purchase_bill' ? {} : { approved_left_over: asked.left_over }) };
-  const in_advance = (asked.in_advance ?? []).map((one) => ({ ...one, approved: one.above }));
-  await keepAboveOrders(ctx, of, lines, new Map(in_advance.map(({ line, above }) => [line.id, above])));
-  await rowsOf(ctx, of.object).update({ id: document.id, ...approved, approval: stateOf({ ...document, ...approved }, { ...asked, in_advance }) });
-});
+const approve = async (ctx: OnDraft, of: Approved) => {
+  let answer: ReturnType<typeof answered>;
+  await onHeldDraft(ctx, of, async (document, asked, lines) => {
+    if (!asked.why?.length) throw { code: 'NO_APPROVAL_NEEDED', params: { document: document[of.number] } };
+    const approved = { approved_by: ctx.user!.id, approved_at: new Date().toISOString(), approved_amount: asked.amount, ...(of.object === 'erp_purchase_bill' ? {} : { approved_left_over: asked.left_over }) };
+    const in_advance = (asked.in_advance ?? []).map((one) => ({ ...one, approved: one.above }));
+    await keepAboveOrders(ctx, of, lines, new Map(in_advance.map(({ line, above }) => [line.id, above])));
+    await rowsOf(ctx, of.object).update({ id: document.id, ...approved, approval: stateOf({ ...document, ...approved }, { ...asked, in_advance }) });
+    answer = answered(of, document, asked);
+  });
+  return answer!;
+};
 const takeBack = (ctx: OnDraft, of: Approved) => onHeldDraft(ctx, of, async (document, _asked, lines) => {
   if (!isApproved(document)) throw { code: 'NOT_APPROVED', params: { document: document[of.number] } };
   await rowsOf(ctx, of.object).update({ id: document.id, ...nothingApproved(of.object) });

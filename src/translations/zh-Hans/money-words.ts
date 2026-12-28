@@ -37,8 +37,17 @@ export const approvalFields = (help: string) => ({
 export const TO_APPROVE = { label: '待批准' };
 /** The two buttons, on a document that is called `document`. */
 export const approve = (number: string, document: string) => ({
-  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`, successMessage: `{{ record.${number} }} 已批准。`,
+  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`,
 });
+export const APPROVED_PAYMENT = {
+  resultDialog: {
+    title: '已批准',
+    description: '如果与您想批准的不符，请点“撤回批准”。',
+    acknowledge: '关闭',
+    fields: { document: '单号', amount: '金额', left_over: '剩余金额（没有对应的账单或订单）', orders: '预付订单' },
+    columns: { orders: { line: '行号', order: '订单', amount: '金额', left: '还可以预付', above: '超出' } },
+  },
+};
 export const takeApprovalBack = (number: string) => ({
   label: '撤回批准', confirmText: `确定撤回 {{ record.${number} }} 的批准？重新批准后才能过账。`, successMessage: `{{ record.${number} }} 的批准已撤回。`,
 });

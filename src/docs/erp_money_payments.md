@@ -81,7 +81,7 @@ Money that comes in needs none. Each payment is looked at by itself.
 The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Given*. The view **To Approve** of **Payments Made** and **Payments Received** lists the drafts that wait, and the
 [overview](./erp_money_lists.md#the-overview) counts them.
 
-1. An accounts manager opens the draft, compares it with the bills or the order, and presses **Approve**. The draft keeps who approved, when, and for what amount, and each line for an order by how much it is more than was left to pay in advance.
+1. An accounts manager opens the draft, compares it with the bills or the order, and presses **Approve**. The draft keeps who approved, when, and for what amount, and each line for an order by how much it is more than was left to pay in advance. A dialog then says what was approved: the amount, what is left over, and for each line for an order what is left to pay in advance on it and by how much the line is above that. If that is not what you meant, press **Take Approval Back**.
 2. Accounts presses **Post**.
 
 - **A lower amount** is still approved. **A higher one**, another supplier or customer, currency or kind, a line for one more order, or more for an order needs a new approval, also when you change it back.
