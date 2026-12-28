@@ -1535,11 +1535,11 @@ LEG has no stock on T−5. An order takes it by hand. No other LEG moves. The re
 | T−4 | 10 LEG are received at 2.00 | 20.00 |
 | T−3 | 4 are issued for the order | 8.00 |
 | T−2 | 6 are received at 4.00 | 24.00 |
-| T−2 | 6 are brought back | 4 of them at what they left at, 8.00; 2 at the day's average without them, (12.00 + 24.00) ÷ 12 = 3.00, so 6.00; together 14.00 |
-| T−1 | 9 are issued for the order | 50.00 × 9 ÷ 18 = 25.00 |
-| T | 7 are brought back | all that is still out: 8.00 + 25.00 − 14.00 = 19.00 |
+| T−2 | 6 are brought back | 4 of them at what they left at, 8.00; 2 at the day's average without these two, (12.00 + 24.00 + 8.00) ÷ (6 + 6 + 4) = 2.75, so 5.50; together 13.50 |
+| T−1 | 9 are issued for the order | 49.50 × 9 ÷ 18 = 24.75 |
+| T | 7 are brought back | all that is still out: 8.00 + 24.75 − 13.50 = 19.25 |
 
-**Answer.** On T−1 the order's legs have cost 19.00, and 9 are on hand, worth 25.00. On T they have cost 0.00, and 16 are on hand, worth 44.00,
+**Answer.** On T−1 the order's legs have cost 19.25, and 9 are on hand, worth 24.75. On T they have cost 0.00, and 16 are on hand, worth 44.00,
 which is what was paid for them.
 
 Rules 113, 129; 77, 78, 79 of stage 3.
