@@ -891,8 +891,8 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes. These are 
 6. A ring is worked out exactly. The simpler ways are worse: at the average of the day before, goods bought and converted today go out at
    nothing; in the order of posting, a document entered late changes the result of others; refusing it keeps people from writing down what
    they did.
-7. A stock clerk may convert. With free quantities a conversion does what *scrap* and *found* do together, which stage 1 keeps for managers:
-   100 DESK → 1 SCREW takes desks off the books, 1 SCREW → 100 DESK makes desks at no cost. The value of the stock as a whole stays; that of
-   each item, and every margin after it, does not. Against it stand the loss and *not compared* in the manager's list, and a role without
-   conversions. **The other answer:** only a manager posts a conversion that compares nothing, or that loses or gains more than a percentage
-   in Settings.
+7. A stock clerk may convert (Elon, 2026-12-28). With free quantities a conversion does what *scrap* and *found* do together, which stage 1
+   keeps for managers: 100 DESK → 1 SCREW takes desks off the books, 1 SCREW → 100 DESK makes desks at no cost. The value of the stock as a
+   whole stays; that of each item, and every margin after it, does not. Against it stand the loss and *not compared* in the manager's list,
+   and a role without conversions. **The other answer:** only a manager posts a conversion that compares nothing, or that loses or gains
+   more than a percentage in Settings.
