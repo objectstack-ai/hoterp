@@ -837,11 +837,14 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      summary (part 7A) *converted* is *other in* and *other out*, by its sign, that of a reversal the other way round. A conversion needs no
      approval of part 7C.
 372. **A cost far from before.** Nothing is refused for what a conversion costs, but it is shown to whoever sees costs. The costing job
-     keeps on each in line what one base unit of it *came in at*, and what one of the item was *worth before*: its average at the end of the
-     day before, else its last known cost. The line is marked *cost far from before* when the first is more than twice the second or less
-     than half of it, also where its share is 0. An item that had no cost before, or one of zero, is not marked, and the line says *no cost
-     before*. All of it is empty until the job has valued the day, and a later change of a cost moves it. A conversion that was reversed,
-     and its reversal, have no mark.
+     keeps on each in line what one base unit of it *came in at*: all value rows of the line's row in the stock ledger, of every kind and
+     date, so with added costs (rule 368) and later bills, ÷ its base quantity; and what one of the item was *worth before*: its value ÷ its
+     quantity at the end of the day before the conversion, by the value rows dated through that day, else its last known cost then (rule
+     78). Both are kept with 5 decimals, as an item's average is shown, and compared before rounding. The line is marked *cost far from
+     before* when the first is more than twice the second or less than half of it, also where its share is 0. An item that had no cost
+     before, or one of zero, is not marked, and the line says *no cost before*. All three are empty on a draft, on a copy and until the job
+     has valued the day, and a later change of a cost moves it, in a closed month too. On a conversion that was reversed, and on its
+     reversal, all three are empty.
 
 ### Who may do what
 
@@ -855,7 +858,8 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 - An issue of a batch dated back before its expiry is for managers (rule 16), and so is a conversion of it.
 - The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion but the
   three fields of rule 372. Whoever may not see costs gets them nowhere: not on the page, in a list, by a filter or a sort, in an export or
-  over the API.
+  over the API. *Sees costs* is the capability of stage 3: a stock manager holds it too. So does Purchasing: somebody who is also Stock
+  clerk reads *worth before*, an average that stage 3 gives to neither.
 - Batches typed on in lines are made with the right to post; the clerk may make batches already.
 
 ### Screens
@@ -894,8 +898,9 @@ matter.
 are valued in one transaction, their rows of `erp_item_cost` taken in order of id: day by day from the earliest day that is new for one of
 them, and on each day in the order of rule 365. What an in line is worth is a value row of the kind *converted*, written with the quantity
 of the line (rule 309 of part 7A) and never *expected*; out lines have rows of the kind *average*. Where the valuation of an item writes
-such a row for another item, that item is due by it (rule 80), and *Close Accounts* waits for it (rule 88). The equations use whole numbers
-and fractions (BigInt), never floating point.
+such a row for another item, that item is due by it (rule 80), and *Close Accounts* waits for it (rule 88). The job writes the fields of
+rule 372 in the same transaction; the line's hook lets them through, as *billed* on a movement line. The equations use whole numbers and
+fractions (BigInt), never floating point.
 
 Measured with a trial version ([hoterp#764](https://github.com/objectstack-ai/hoterp/issues/764)): 5 joined items with 1,000 conversions
 over 100 days are valued in one transaction in 13.5 to 17.9 seconds, well under the two minutes after which the job no longer looks back for
@@ -925,8 +930,8 @@ No number in the examples of stages 1 to 6 changes.
 ### Speed the part is held to
 
 Post of 100 lines takes as long as Post of a stock movement of 100 lines, with 40 people at once too. A run of the costing job values 1,000
-conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial version took 90.5 seconds, with little else in the database.
-The others are targets, not measurements.
+conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial version took 90.5 seconds, with little else in the database,
+and without these fields. The others are targets, not measurements.
 
 ### Left out of this part
 

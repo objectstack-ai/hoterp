@@ -1348,7 +1348,7 @@ On T−1 10 DESK are received at 100.00 and 10 CHAIR at 40.00; NEW was never the
 | 1 DESK → 1 CHAIR | 100.00 | yes | 130.00 | yes |
 | 2 DESK → 4 CHAIR | 50.00 | no | 65.00 | no |
 | 4 DESK → 5 CHAIR | 80.00, just twice | no | 104.00 | yes |
-| 1 DESK → 6 CHAIR | 16.67 | yes | 21.67 | no |
+| 1 DESK → 6 CHAIR | 16.66667 | yes | 21.66667 | no |
 | 1 DESK → 1 NEW | 100.00 | no, *no cost before* | 130.00 | no, *no cost before* |
 
 Before the costing job has run, all of it is empty. A stock clerk sees none of it.
