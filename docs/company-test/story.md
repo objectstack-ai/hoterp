@@ -26,7 +26,7 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 
 - **Bill of FRAME**, makes 1: 2.4 m TUBE with 5 % waste, by hand, for *Weld*. Operations: 10 *Weld*, reported, setup 10 minutes and 6 for a
   frame, on the welding place at 60.00 an hour; 20 *Coat*, outside, service COATING, at a work center whose supplier is COATCO.
-- **Bill of DESK**, makes 1: 1 FRAME, 1 TOP, 8 SCREW with 5 % waste, all when reported. Operation: 10 *Assemble*, reported, setup 20 minutes
+- **Bill of DESK**, makes 1: 1 FRAME, 1 TOP and 8 SCREW, the screws with 5 % waste, all when reported. Operation: 10 *Assemble*, reported, setup 20 minutes
   and 30 for a desk, on the bench at 45.00 an hour, with an inspection plan.
 - **Inspection plans.** Tops: *thickness* 24.5 to 25.5 mm on 3 pieces, and *no scratches*, yes or no. Desks at *Assemble*, and desks that a
   customer returns: a plan without checks.
@@ -92,8 +92,8 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 | CT-21 | Production, then stock clerk | *Return*, lowered to 1.8 m TUBE, batch T1 | 4.0 on hand; the order used 36.0 |
 | CT-22 | Production | Finish of the FRAME order | made 14; the answer names COATCO's order |
 | CT-23 | Purchasing | Close of COATCO's order | nothing open |
-| CT-24 | Stock clerk, then inspector | MILL brings the 2 TOP. *Receive*, post; Finish with nothing rejected, both pieces measured OK | 15 on hand, all usable; MILL's order has nothing open |
-| CT-25 | Accounts | MILL bills 13 TOP at 20.00 and 13.00 freight: 273.00 + 27.30 = 300.30. A cost entry of the same day spreads the freight over both receipts, by value | due on 14 April; 11.00 on the first receipt, 2.00 on the second |
+| CT-24 | Stock clerk, then inspector | MILL brings the 2 TOP. *Receive*, post; Finish with nothing rejected, both pieces measured OK, *no scratches* OK | 15 on hand, all usable; MILL's order has nothing open |
+| CT-25 | Accounts | MILL bills 13 TOP at 20.00 and 13.00 freight: 273.00 + 27.30 = 300.30. A cost entry of the same day, which names the freight line of this bill, spreads it over both receipts, by value | due on 14 April; 11.00 on the first receipt, 2.00 on the second |
 | CT-26 | Production | The 15th frame is not made again: the DESK draft is set to 14. *Calculate* | no suggestion, no message |
 | CT-27 | Production | Release of the 14 DESK | requires 14 FRAME, 14 TOP, 118 SCREW, all there; 440 minutes planned |
 
@@ -157,8 +157,9 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 
 What is made carries its material, work and outside work only when parts 4C and 5C are built. Until then it comes in at zero and is listed under
 *Costs missing* ([stage 4](../stages/04/design.md)). So three tables below have a second set of figures, headed **until 4C and 5C**. The
-test checks that set today. The pull request that builds the last of the two parts moves the test to the first set and deletes the second here. If 4C
-comes alone, its card brings the figures in between. Everything else is the same in both.
+test checks that set today. The pull request that builds the last of the two parts moves the test to the first set; a pull request of its own then takes
+the second set out here. If 4C comes alone, the figures in between are worked out by hand and a second time in a pull request of their own, before its
+code. Everything else is the same in both.
 
 ## What the goods are worth
 

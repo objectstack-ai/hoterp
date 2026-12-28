@@ -42,10 +42,11 @@ people in again.
   by a file that Node loads first. So a restart in the middle of the work is tested too. Everybody signs in again. A first, small pull
   request proves the clock, with the real date before the month and after it: for `Date.now()` and `new Date()` in the server and in a job's thread, for each
   column that the database dates by itself, and for signing in. It also measures one start and one day. If something does not hold, the design comes back here.
-- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets six jobs look every few seconds: `erp_share_out_free_stock`,
-  `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_work_planning_run` and `erp_work_on_exports`. Nothing else differs from what is
-  published. The plan of the night is asked for soon after each start, because it is past two: the test waits for it before the first step of the day.
-  What runs only at a fixed hour of the night, or every hour, does not run in this test.
+- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets seven jobs look every few seconds:
+  `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run` and
+  `erp_work_on_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of each start, because it is
+  past two: the test waits for it before the first step of the day, on 1 March after the company is loaded, because the job asks only once an item is
+  planned by need. What runs only at a fixed hour of the night, or every hour, does not run in this test.
 - **After every step** the numbers of its row and the reconciliation below; **after every day** also the table *What the goods are worth*, for
   that day and all days before it.
 
@@ -61,7 +62,8 @@ people in again.
 - Then the month goes on from CT-29. **The end is the same as in the main line, to the cent**, also where the published version did not work out costs yet.
 - When a version is published, its tag becomes the start by itself. The job fetches the tags and takes the highest version. Where a step has to be done
   otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.3.0 these are *Approve payments
-  above* and the account of production, which the accounts manager fills in after the update, and the values, margins, closing and export, which it does not have.
+  above* and the account of production, which the accounts manager fills in after the update, and the value on a day, margins, closing accounts and the export,
+  which it does not have.
 - The build of the old version is kept in a cache by its tag. If it cannot be installed any more, because a preview of the platform was taken back, the
   test fails and says so; it is not left out.
 
@@ -113,11 +115,11 @@ nothing of `src/`. All four layers call it.
 9. **The books.** Start + causes = end in the month in figures. The cost journal balances. The export holds once each document, match and write-off that rule
    90 gives it, and none that rule 90 leaves out; its sums are those of the documents.
 10. **Nothing posted changes.** Each posted row is as it was when it was first seen, but for a list of fields that a later document may change, each with that
-    document. Nothing is dated in a period closed for accounts after its closing. In a period closed for stock alone no row of the stock ledger is.
+    document. Nothing dated in a period closed for accounts was posted after the closing that closed it last. In a period closed for stock alone no row of the stock ledger is.
 
 The checks 8 and 9 wait until the costing job has run. Each check is tried once against a database in which the test itself has spoiled a number, in
 `test/company/reconciliation.test.ts`, so that none of them passes because it looks at nothing. That is the one place where the test writes
-to the database.
+to the database, and the pull request that brings it adds it to the exceptions in `test/kit/README.md`.
 
 ## Who writes what
 
