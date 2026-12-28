@@ -531,8 +531,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     return from a customer that is reversed, and neither it nor its reversal counts in what the order has cost. So an order
     whose issued and taken materials are all reversed or brought back has cost nothing for them, as long as nothing came
     back beyond what had left up to then; only where goods come in on the day they left can some cents remain, because each
-    line is rounded by itself (rule 78). Rule 113 refuses what would bring back more than had left up to then. Where that
-    was posted before the rule was there, what comes back beyond it comes in at the average of its own day, by the second
+    line is rounded by itself (rule 78). Rule 113 refuses what would bring back more than had left up to then. Where more
+    has come back all the same, because it was posted before that rule was there or because a return that was reversed
+    counts until the date of its reversal, what comes back beyond it comes in at the average of its own day, by the second
     step of rule 78, on one line together with what left on that day (rule 129) and rounded once with it; it counts as come
     back, with its value, for every later return, whose share is never less than nothing. When it comes in at zero, because
     there was neither stock nor a last known cost, it is not listed under *Costs missing*.

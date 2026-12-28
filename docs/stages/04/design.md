@@ -260,11 +260,14 @@ stage 1. A reversal cannot be reversed.
      batch is out), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it, or that nothing is out. An
      order that names no warehouse for materials gets one draft for each warehouse its materials name, as in rule 112, in the order in
      which the materials first name them. Taken materials can be returned too, on lines added by hand. After every posting, no material and
-     no batch of it is ever used less than zero, and no return in force has brought back more of an item and batch than had left for the
-     order up to its day, that whole day counted, less what other returns up to then brought back. What was reversed counts as never having
-     left or come back, whatever the date of the reversal. So Post refuses a return, and the reversal of an issue or of a report, that
-     makes such a return of itself or of another one. The message names that return, its day, and how much had left up to then: a return
-     gets the right date or quantity, and before such a reversal the return is reversed.
+     no batch of it is ever used less than zero, and through no day has more of an item and batch come back for the order than had left for
+     it, both counted from the start to the end of that day. What was reversed counts as never having left or come back, whatever the date
+     of the reversal. Post refuses what would break the first. It also refuses a return, and the reversal of an issue or of a report, after
+     which through some day more has come back than had left, and by a larger quantity than before. So what was posted before this rule was
+     there stays, and stops neither a posting that does not make it worse nor the reversal of a return. The message names the first such
+     day, the last return in force of that item and batch that is dated up to it (of several on one day the one posted last), how much had
+     left up to then and how much would have come back: a return gets the right date or quantity, and before such a reversal the return is
+     reversed.
 
 ### Reporting
 
@@ -317,11 +320,11 @@ stage 1. A reversal cannot be reversed.
 ### Reversing and dates
 
 120. Reversing follows rule 18: a new document of the same kind with opposite ledger rows, each naming the row it reverses. A report's
-     reversal takes good, scrapped, taken and minutes off the order again, an issue's or return's its quantities. It is refused if rule
-     113 or the first half of rule 115 does not hold afterwards, or if the goods are gone or reserved for somebody else (rules 6, 42 and
-     126). It gives back what the report took, not what its pieces needed. So a material can be owed afterwards, by rounding alone too, or
-     be taken beyond the sum of rule 116: then the next report of the operation takes that much less, and until then the order shows it as
-     *more than planned*.
+     reversal takes good, scrapped, taken and minutes off the order again, an issue's or return's its quantities. It is refused if rule 113
+     refuses it, if the first half of rule 115 does not hold afterwards, or if the goods are gone or reserved for somebody else (rules 6,
+     42 and 126). It gives back what the report took, not what its pieces needed. So a material can be owed afterwards, by rounding alone
+     too, or be taken beyond the sum of rule 116: then the next report of the operation takes that much less, and until then the order
+     shows it as *more than planned*.
 121. For rules 22 and 22a, an issue, a return and a report are movements, and their reversals are reversals.
 
 ### Finding a batch
