@@ -318,9 +318,12 @@ expect(brokenInMaking(books)).toEqual([]);                // after every step; t
   (rule 118). A report refused by rule 116 has `short` and `allows`.
 - Rule 112 takes an order's drafts by their numbers. The model has none for issues and takes them in the order they were saved first.
 - The clock of Start and Report is `now` of `createModel`: play each on the moment the app wrote down, or the minutes differ.
+- A refusal because more would have come back through a day than had left (rule 113) has `cameBack`: the day, the last return up to it, and both
+  quantities. `making.beforeRule113(work)` posts as before the rule was there. Stories meet it on Post of a return; with
+  `making: { 'back too early': true }` also on the reversal of an issue.
 - `making.whereDidItGo` and `making.whatIsInIt` give orders level by level. Within a level they stand by number.
 
-`making-holds.ts` sees the sums of rules 107 to 118 on orders, not the batches chosen, the dates, the warnings or the trail. Those
+`making-holds.ts` sees the sums of rules 107 to 118 on orders and the days of rule 113, not the batches chosen, the warnings or the trail. Those
 rest on the examples and `rules-04.test.ts`: compare them with the model's.
 
 **Orders connected with production** (part 4B, rules 124 to 128) are there once asked for: `createModel({ workOrderReservations: true })` has them
