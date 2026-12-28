@@ -59,7 +59,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, and `examples-03-money-out.test.ts` EX-03-237 and 238. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -191,7 +191,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   names the bills whose goods are not all here. Of an item below zero that is ticked, *Pay* takes off what is open.
 - `settleOutside(side, what, as)` is *Settled Outside* on ticked orders, `printReceipt(payment)` answers whether a receipt can be printed, and
   `exchangeRates()` gives the rates as they stand.
-- **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
+- **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number, or several, which are
+  undone together or not at all. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
   have them proposed, or to keep what the line has. `amount` is typed over, except for a credit without a quantity, which is *price only*.
@@ -229,13 +230,17 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   empty in a new model. `approvePayment`, `takePaymentApprovalBack`, `approveBill` and `takeBillApprovalBack` are the buttons. On a draft that needs none *Approve*
   answers `needsNone`, also where the app refuses, and writes nothing. On a draft whose approval holds, *Approve* writes a new one with the amount of now.
   A line of an order of which everything is left counts with its quantity × price as on the order, a part of it with its base quantity. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
-  of the document, and on a draft `approvalState`, as of its last save. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
+  of the document, and in `above` of each line for a purchase order by how much it was above what was left to pay in advance. On a draft they have `approvalState`, as of its last save;
+  a Post that is refused for want of an approval leaves *needed* there, the only thing that a refusal leaves. `toApprove(payment, by)` is what the page of a draft shows before *Approve*:
+  what is left over, and of each line for an order what is left on it and by how much the line is above; `null` when nobody has to approve. *Approve* answers the same in `approved`, with the amount. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
 - While the amount for payments is filled in, zero too, only the accounts manager undoes a match with an open item of a payment that took money out, and writes off on such an
   item, on the line of any payment too (rules 64 and 66). A write-off is undone by its reason. The story does all of it with both roles.
+- `undo` takes one number or several, which are undone all or none; the same number twice is one match. Refused with several, the answer has each of the refused ones in `notUndone`, and names at most five.
+  Only a story with `approvals` tells it, in `also` of the step, and always of one side.
 - **A line of a payment has a number**, `line`, as a line of a bill has. Give each line that stays its number when a draft is saved again: one without is new, and a new
   line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
 - `story({ …, money: { approvals: true } })` fills in, empties and sets to zero the two amounts, and approves, changes and posts payments and bills, some in dinars on a day without a
-  rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` only after a save or a button on that draft.
+  rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` after every step.
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
@@ -291,8 +296,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
-It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
-`making`, not both; who sees which cost on which screen, and how far a run of the job came.
+What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no
+value yet: the kinds *material* and *work* are left out, and no cost entry of a story names it. A story with `trade: true, costs: true,
+making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
+the job came.
 
 ## Checking work orders, issues and reports
 
@@ -344,6 +351,9 @@ workOrderReservations: true })` tells of reservations. Without that the model an
 - `story({ …, workOrderReservations: true, makeMissing: true })` presses them. Its steps are `save level`, `make low`, `make missing`, and with
   `requests` also `request materials` and what becomes of such a request, which belongs to the person `PLANNER` with the set *Production*. It
   presses *Order* and *Request* on levels of what is made, too. The quantities are not in the checks: compare them with the model's.
+
+Of rule 113 the model has only the totals. It does not yet refuse a return, or the reversal of an issue or report (rule 120), after
+which through some day more has come back than had left (EX-04-146, first case, and EX-04-148). That comes with #735.
 
 It leaves out part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
 in the trail, printing, and whose draft it is.
@@ -406,14 +416,14 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
   for outside work it left out. `sentTo` of an issue has the texts for the shipping note: supplier, address and numbers of the orders.
   A supplier has one address in the model: give it the one that rule 274 chooses, the delivery address or else the billing address.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
-  work order has cost, `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
+  work order has cost, `onNoOrder(day)` what reversed returns came in at less what their reversals left at (rule 132), `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
   `worth(report, day)` and `rows(order)` what its pieces are worth, and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
   received*) and `production(day)` the figures of rule 293. These depend on when `model.costs.run()` was called: run it when the
   app's job runs.
 - They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
   its cost journal nor its month in figures knows outside work. An order that uses what another one made counts it at nothing.
 
-It leaves out the kind *work* and the rest of part 4C, material that a return brings back on a later day (rule 79 for work orders), the
+It leaves out the kind *work* and the rest of part 4C, the
 date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since
 when something is at the supplier, and who may see what outside work costs.
 

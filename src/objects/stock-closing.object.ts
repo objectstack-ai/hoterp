@@ -25,6 +25,8 @@ export const StockClosing = ObjectSchema.create({
       required: true,
       inlineHelpText: 'Documents dated on or before this day are refused. To reopen, add an entry with an earlier day.',
     },
+    // Counted for each company: the highest is in force (src/logic/newest-closing.ts).
+    turn: { type: 'number', label: 'Turn', scale: 0, readonly: true, hidden: true },
     note: { type: 'text', label: 'Note', maxLength: 500 },
   },
   validations: [
@@ -35,5 +37,5 @@ export const StockClosing = ObjectSchema.create({
       message: 'Stock can be closed through today at the latest.',
     },
   ],
-  indexes: [{ fields: ['created_at'] }],
+  indexes: [{ fields: ['created_at'] }, { fields: ['turn'] }],
 });

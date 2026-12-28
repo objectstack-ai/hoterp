@@ -7,7 +7,7 @@ order: 9
 # What Goods Cost
 
 Every item has one cost for the whole company: the **average** of what its goods cost when they came in. Whatever leaves takes that average with it. Nobody has to do
-anything for it: HotERP works it out every ten minutes. What was earned on a sale is on the page [Margins](./erp_money_margins.md).
+anything for it: HotERP works it out every ten minutes. So a new cost usually shows within twelve minutes, and later while very much is waiting, such as after an update or an import. What was earned on a sale is on the page [Margins](./erp_money_margins.md).
 
 Costs are for the stock manager, Accounts, the accounts manager and whoever holds **Sees Costs**. A stock clerk posts receipts as before and
 sees nothing of them.
@@ -45,6 +45,8 @@ the warehouse and the batch.
   average that is known.
 - What comes back by a **return** or because something is **reversed** is worth what it was worth when it left. So a mistyped receipt that you reverse does not stay in the
   average.
+- Material that you **return from a work order** comes back at what that item, or that batch, was worth when it was taken for the order. When it was taken at different
+  costs, each return takes its share of them.
 - When nothing is left in stock, its value is zero.
 
 **Costs › Item Costs** shows the average, the quantity and the value of every item, and until when it was worked out. **Costs › Value Ledger** lists each amount with its

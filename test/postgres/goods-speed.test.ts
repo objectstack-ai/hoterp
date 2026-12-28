@@ -8,6 +8,8 @@ const LINES = 500;
 /**
  * docs/stages/02/design.md, *Speed*: a delivery of 500 lines posts within 15 seconds, and an issue of 500 for a machine within 6 with the check of rule 42. Beside the costing job and the
  * signature of the audit log a posting takes twice as long and is stopped after 30 seconds (#694), so here, with nothing beside it, goods get 10.
+ *
+ * Lines that get the same values are written together, so the receipt has another quantity on every line, which takes longest, and the delivery the same on all.
  */
 describe(`A document of ${LINES} lines, each of another item`, () => {
   let room: Awaited<ReturnType<typeof runGoods>>;
@@ -37,29 +39,30 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
     return performance.now() - start;
   };
 
+  const received = (i: number) => 5 + i;
   /** Saving the lines of two orders takes longer than what is measured, so it has a time of its own. */
   const ordered = {} as Record<'sales' | 'purchase', { id: string; lines: string[] }>;
   beforeAll(async () => {
     const warehouse = room.idOf('MAIN');
-    for (const [side, quantity] of [['purchase', 5], ['sales', 2]] as const) {
+    for (const [side, quantity] of [['purchase', received], ['sales', () => 2]] as const) {
       const { id } = await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [] });
-      const lines = await many(side === 'sales' ? 'sales' : 'purchasing', `erp_${side}_order_line`, items.map((item) => ({ [`${side}_order`]: id, item, warehouse, quantity, price: 1 })));
+      const lines = await many(side === 'sales' ? 'sales' : 'purchasing', `erp_${side}_order_line`, items.map((item, i) => ({ [`${side}_order`]: id, item, warehouse, quantity: quantity(i), price: 1 })));
       ordered[side] = { id, lines };
     }
   }, 300_000);
 
   it('is received, delivered and issued in time', async () => {
-    const goods = async (side: 'sales' | 'purchase', quantity: number) => {
+    const goods = async (side: 'sales' | 'purchase', quantity: (i: number) => number) => {
       // The sales order once the goods are there: then all its lines hold a reservation, and the delivery has to work those off too.
       await room.did(side, 'confirm', { id: ordered[side].id });
       const saved = await room.draftGoods(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [] });
       const [object, field] = side === 'sales' ? ['erp_delivery_line', 'delivery'] : ['erp_purchase_receipt_line', 'purchase_receipt'];
-      await many('clerk', object, ordered[side].lines.map((order_line) => ({ [field]: saved.id, order_line, quantity })));
+      await many('clerk', object, ordered[side].lines.map((order_line, i) => ({ [field]: saved.id, order_line, quantity: quantity(i) })));
       return saved;
     };
-    const receipt = await goods('purchase', 5);
+    const receipt = await goods('purchase', received);
     const took = { receipt: await timed(() => room.postGoods('purchase', receipt)), delivery: 0, reversal: 0, issue: 0 };
-    const delivery = await goods('sales', 2);
+    const delivery = await goods('sales', () => 2);
     expect(await room.rows('erp_sales_order_line', { sales_order: ordered.sales.id, reserved_quantity: 2 })).toHaveLength(LINES);
     took.delivery = await timed(() => room.postGoods('sales', delivery));
     // For a machine, because posting then also writes the date on every line, and the hook of a line has to stay out of that. Any other issue does less.

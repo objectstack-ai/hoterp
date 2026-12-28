@@ -2,7 +2,7 @@ import type { HookContext } from '@objectstack/spec/data';
 import { isByPerson, rowsOf, type Ctx, type Row } from '../context.js';
 import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
-import { limitOf, stateOf, type Approved } from './approval.js';
+import { keepAboveOrders, limitOf, stateOf, type Approved } from './approval.js';
 import { isApproved, nothingApproved } from './approved.js';
 
 /**
@@ -17,10 +17,12 @@ export const sayApproval = async (ctx: Ctx, of: Approved, id: string) => {
   if (!document || document.status !== 'draft') return;
   // Nobody asks and the draft says nothing: its lines are not read, because somebody may be saving hundreds of them.
   if (document.approval == null && !isApproved(document) && (await limitOf(ctx, of.asks)) === null) return;
-  const { asked } = await of.read(ctx, document);
+  const { lines, asked } = await of.read(ctx, document);
   const goes = isApproved(document) && asked.amount > Number(document.approved_amount) ? nothingApproved(of.object) : {};
   const approval = stateOf({ ...document, ...goes }, asked);
   if (approval !== (document.approval ?? null) || Object.keys(goes).length) await Document.update({ id, approval, ...goes });
+  // The hooks that take an approval off run before a save and write the document only.
+  if (!isApproved({ ...document, ...goes })) await keepAboveOrders(ctx, of, lines);
 };
 
 type After = 'afterInsert' | 'afterUpdate' | 'afterDelete';
@@ -37,9 +39,7 @@ const lineSaved = async (ctx: Ctx & Hook, of: Approved) => {
   const line = ctx.event === 'afterDelete' ? (ctx.previous as Row) : recordOf(ctx);
   const id = line[of.field] as string;
   if (ctx.event === 'afterInsert') {
-    // On a bill the hook runs only for new lines without goods (src/hooks/money-approval.hook.ts), so the last of those says it.
-    const without_goods = of.object === 'erp_purchase_bill' ? { order_line: null, movement_line: null } : {};
-    if (await rowsOf(ctx, `${of.object}_line`).findOne({ where: { [of.field]: id, line_number: { $gt: line.line_number }, ...without_goods }, fields: ['id'] })) return;
+    if (await rowsOf(ctx, `${of.object}_line`).findOne({ where: { [of.field]: id, line_number: { $gt: line.line_number } }, fields: ['id'] })) return;
   }
   await sayApproval(ctx, of, id);
 };

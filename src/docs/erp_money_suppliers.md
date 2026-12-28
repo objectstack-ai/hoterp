@@ -57,7 +57,7 @@ What goods may cost is compared with the order. For rent, repairs or freight the
 What counts is what the lines without goods come to with tax. Lines below zero are taken off, and goods do not count. A credit or an opening bill needs no approval.
 
 The draft says under **Approval** whether one is needed, and the view **To Approve** lists those that wait. An accounts manager presses **Approve**, and then the bill can be posted. The approval holds as long as those lines come to
-no more than they did, and the supplier, the currency and the kind stay as they are. It works as for [large payments](./erp_money_payments.md#large-payments-wait-for-an-approval). **Accept Difference** is something else: it is about
+no more than they did, and the supplier, the currency and the kind stay as they are. A cent of tax counts too: it can move between the lines of one tax rate when a line for goods is added or deleted. It works as for [large payments](./erp_money_payments.md#large-payments-wait-for-an-approval). **Accept Difference** is something else: it is about
 goods, and a bill may need both.
 
 ## Billed, Not Here

@@ -308,6 +308,21 @@ export const MONEY_REFUSALS = {
       reversal: { message: '{{document}} and its reversal stay matched.' },
     },
   },
+  // 66: Undo of several that are ticked. A match goes by its number, which names both documents. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
+  NONE_UNDONE: {
+    message: 'So none of the ticked ones was undone.',
+    status: 409,
+    params: ['entry', 'document', 'count'],
+    reasons: {
+      posted: { message: '{{entry}} is neither a match nor a write-off, so there is nothing to undo.' },
+      already: { message: '{{entry}} has been undone already.' },
+      is_undo: { message: '{{entry}}: this entry undoes another one.' },
+      reversal: { message: '{{entry}}: {{document}} and its reversal stay matched.' },
+      undoing: { message: '{{entry}}: only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid.' },
+      undoing_payment: { message: '{{entry}}: only the accounts manager undoes the match of money that was paid out, because the company has large payments approved.' },
+      more: MORE,
+    },
+  },
   // 52, 85: what an old tax rate keeps
   TAX_RATE_IN_USE: {
     message: '{{tax_rate}} is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate.',
@@ -351,7 +366,7 @@ export const MONEY_REFUSALS = {
   APPROVAL_NEEDED: {
     message: '{{document}} was not posted. The accounts manager can press Approve on it.',
     status: 409,
-    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'approved', 'currency', 'date', 'count'],
+    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'count'],
     reasons: {
       payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
       every_payment: { message: 'Every payment that takes money out needs an approval, whatever its amount.' },
@@ -361,6 +376,7 @@ export const MONEY_REFUSALS = {
       left_over: { message: 'Its lines leave {{left_over}} {{currency}} over, for no bill and no order.' },
       approved_for_less: { message: 'It comes to {{amount}} {{currency}} now, and was approved for {{approved}}.' },
       more_left_over: { message: 'Its lines leave {{left_over}} {{currency}} over now, and it was approved with {{approved}} left over.' },
+      more_in_advance: { message: 'Line {{line}}: {{left}} {{currency}} is left to pay in advance on {{order}} now, so the line is above it by {{above}}. It was above it by {{approved}} when it was approved.' },
       more: MORE,
     },
   },
@@ -400,6 +416,7 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['closed_through', 'stock_through', 'exported', 'items', 'minutes', 'count'],
     reasons: {
+      no_day: { message: '{{closed_through}} is not a day in the calendar. Enter the day as year-month-day, such as 2027-01-31.' },
       today: { message: 'Accounts are closed through yesterday at the latest.' },
       stock: { message: 'Stock is closed only through {{stock_through}}. Ask a stock manager to close it through {{closed_through}} first.' },
       stock_open: { message: 'Stock is not closed yet. Ask a stock manager to close it through {{closed_through}} first.' },
