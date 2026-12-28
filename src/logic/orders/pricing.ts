@@ -28,6 +28,8 @@ interface LineToPrice {
   base_unit: string;
   /** What `baseUnitsOf` answers. Undefined when the item has no such unit any more: then only a price for the unit itself counts. */
   base_units_per_unit?: number;
+  /** For lines of several days at once: the day whose price it gets, instead of the order's. */
+  on?: string;
 }
 
 /** Half goes away from zero, and nothing here is below zero. */
@@ -40,29 +42,34 @@ const roundedTo = (step: bigint, product: bigint) => (product + step / 2n) / ste
 export const findPrices = async (ctx: Ctx, object: 'erp_sales_order' | 'erp_purchase_order', order: PricedOrder, lines: LineToPrice[]): Promise<(number | null)[]> => {
   const sales = object === 'erp_sales_order';
   const items = [...new Set(lines.map((line) => line.item))];
-  // The best price of an item, a unit and a customer, or '-' for everybody: of several the latest.
-  const best = new Map<string, { from: string; price: number }>();
+  const dayOfLine = ({ on }: LineToPrice) => on ?? dayText(order.order_date);
+  const newest = lines.map(dayOfLine).reduce((last, day) => (day > last ? day : last), '');
+  // The prices of an item, a unit and a customer, or '-' for everybody.
+  const prices = new Map<string, { from: string; price: number }[]>();
   for (let i = 0; i < items.length; i += 50) {
     const where = { item: { $in: items.slice(i, i + 50) }, currency: order.currency };
-    if (sales) Object.assign(where, { customer_key: { $in: [order.customer, '-'] }, valid_from: { $lte: dayText(order.order_date) } });
+    if (sales) Object.assign(where, { customer_key: { $in: [order.customer, '-'] }, valid_from: { $lte: newest } });
     else Object.assign(where, { supplier: order.supplier });
     for (let last = ''; ; ) {
       const found = await rowsOf(ctx, sales ? 'erp_sales_price' : 'erp_supplier_item')
-        .find({ where: { ...where, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
+        .find({ where: { ...where, id: { $gt: last } }, fields: ['id', 'item', 'unit', 'price', ...(sales ? ['customer_key', 'valid_from'] : [])], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
       for (const { item, unit, customer_key = '-', valid_from = '', price } of found) {
         const key = item + '|' + unit + '|' + customer_key;
-        const from = dayText(valid_from);
-        if (price != null && (!best.has(key) || best.get(key)!.from < from)) best.set(key, { from, price });
+        if (price != null) prices.set(key, [...(prices.get(key) ?? []), { from: dayText(valid_from), price }]);
       }
       if (found.length < 1000) break;
       last = found[found.length - 1].id;
     }
   }
-  return lines.map(({ item, unit, base_unit, base_units_per_unit }) => {
+  /** Of several the latest that is valid on that day. */
+  const best = (key: string, day: string) => (prices.get(key) ?? []).reduce<{ from: string; price: number } | undefined>((found, one) => (one.from <= day && !(found && found.from >= one.from) ? one : found), undefined);
+  return lines.map((line) => {
+    const { item, unit, base_unit, base_units_per_unit } = line;
+    const day = dayOfLine(line);
     for (const whose of sales ? [order.customer, '-'] : ['-']) {
-      const own = best.get(item + '|' + unit + '|' + whose);
+      const own = best(item + '|' + unit + '|' + whose, day);
       if (own) return fromWhole(whole(own.price));
-      const base = base_units_per_unit == null ? undefined : best.get(item + '|' + base_unit + '|' + whose);
+      const base = base_units_per_unit == null ? undefined : best(item + '|' + base_unit + '|' + whose, day);
       if (base) return fromWhole(Number(roundedTo(100000n, BigInt(whole(base.price)) * BigInt(whole(base_units_per_unit)))));
     }
     return null;

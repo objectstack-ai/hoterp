@@ -21,7 +21,8 @@ export interface Terms { code: string; days: number; fromMonthEnd?: boolean }
 export interface Category { code: string; account?: string }
 /** Accounts in the accounting software for the items of a group. Left out, those of the nearest group above hold. */
 export interface GroupAccounts { sales?: string; purchases?: string }
-export interface MoneyAccount { code: string; kind?: 'bank' | 'cash' | 'card' | 'other'; currency: string }
+/** `account`: that in the accounting software. */
+export interface MoneyAccount { code: string; kind?: 'bank' | 'cash' | 'card' | 'other'; currency: string; account?: string }
 
 /** An exchange rate exactly: `digits` ÷ `scale` of the currency for one unit of the company currency. `buys` is the same as it was entered. */
 export interface Exchange { digits: bigint; scale: bigint; buys: Decimal }
@@ -40,6 +41,7 @@ export function createMoneyData({ allow, known, answer, items, itemOf, parentGro
   const categories = new Map<string, Category>();
   const moneyAccounts = new Map<string, MoneyAccount>();
   const groupAccounts = new Map<string, GroupAccounts>();
+  const settingsAccounts = new Map<string, string>();
 
   const exactly = (value: Decimal): Exchange => {
     const match = known(/^(\d+)(?:\.(\d+))?$/.exec(String(value)) ?? undefined, `an exchange rate of ${value}`);
@@ -64,6 +66,8 @@ export function createMoneyData({ allow, known, answer, items, itemOf, parentGro
     termsOf: (code: string) => known(terms.get(code), `the terms ${code}`),
     categoryOf: (code: string) => known(categories.get(code), `the category ${code}`),
     moneyAccountOf: (code: string) => known(moneyAccounts.get(code), `the money account ${code}`),
+    /** An account of Settings, by the name of its field, which stands for it while the field is empty. */
+    inSettings: (field: string) => settingsAccounts.get(field) ?? field,
     /** The account of a goods line in an export. Stock items are bought to *cost of goods*. */
     accountOf: (side: 'sales' | 'purchase', code: string): string | null => {
       const { kind, group } = itemOf(code);
@@ -104,6 +108,9 @@ export function createMoneyData({ allow, known, answer, items, itemOf, parentGro
       allow(by, 'write terms, rates and accounts');
       categories.set(category.code, { ...category });
     }),
+    saveSettingsAccounts: (accounts: Record<string, string>) => {
+      for (const [field, account] of Object.entries(accounts)) settingsAccounts.set(field, account);
+    },
     saveGroupAccounts: (group: string, accounts: GroupAccounts) => void groupAccounts.set(group, { ...accounts }),
     saveMoneyAccount: (account: MoneyAccount, by: PermissionSet[] = ADMINISTRATOR) => answer(() => {
       allow(by, 'write terms, rates and accounts');

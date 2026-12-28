@@ -49,6 +49,17 @@ the same place. More about it: [Pictures and Attachments](./erp_basics_files.md)
 **Accept Difference** counts for the bill as it stands. When it is changed afterwards, it has to be accepted again. The same holds when something new
 has come up before it is posted: another bill has taken the quantity meanwhile, for example.
 
+## Large Bills for Something Else Than Goods
+
+What goods may cost is compared with the order. For rent, repairs or freight there is no order, so your company can say that an accounts manager looks at such bills when they are large. An accounts manager opens
+**Master Data › HotERP Settings** and enters **Approve Bills Without Goods Above**, in your own currency. While it is empty, nobody has to approve a bill.
+
+What counts is what the lines without goods come to with tax. Lines below zero are taken off, and goods do not count. A credit or an opening bill needs no approval.
+
+The draft says under **Approval** whether one is needed, and the view **To Approve** lists those that wait. An accounts manager presses **Approve**, and then the bill can be posted. The approval holds as long as those lines come to
+no more than they did, and the supplier, the currency and the kind stay as they are. It works as for [large payments](./erp_money_payments.md#large-payments-wait-for-an-approval). **Accept Difference** is something else: it is about
+goods, and a bill may need both.
+
 ## Billed, Not Here
 
 Some suppliers bill before they deliver. That is no difference as long as the goods are still to come: post the bill. **Billed, Not Here**, a view of **Money › Received, Not Billed**, lists what you were billed for and have not received, with what is
@@ -86,7 +97,8 @@ Goods that the supplier will replace are not credited.
 - **Billed, Not Here** in the answer names the goods on these bills that you have not received, or that went back. The drafts are made all the same. Post one only if you want to pay for them now.
 - **When the credits cover the bills**, there is nothing to pay and no draft is made. The message asks you to press **Match**, which sets the credits off against the bills.
 
-What was paid in advance for an order is taken off its bill when the bill is posted. If you do not want that, turn off **Use Deposits** on the draft.
+What was paid in advance for an order is taken off its bill when the bill is posted. If you do not want that, turn off **Use Deposits** on the draft. What was paid in advance then stays open. While [large payments wait for an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), only an
+accounts manager can write it off.
 
 **One bill** can also be paid from its own page: press **Pay** there. The draft payment opens, for what is still open on the bill.
 
@@ -144,6 +156,7 @@ The message names the line and what to do. The most frequent ones:
 | **… Only spaces, hyphens or other signs differ** | A bill with almost the same number is posted. If it is this paper, delete the draft. If not, tick **Another Paper** and post it. |
 | **… on a draft that is not an opening bill** | Comes from an import. Somebody has entered this paper by hand, as a bill or a credit. Keep one of the two: delete that draft, or leave the row out. |
 | **… can press Accept Difference** | The bill asks for a higher price than the order, or for more than came and is still to come. Purchasing or an accounts manager looks at it and accepts it. |
+| **… The accounts manager can press Approve on it** | The lines without goods come to more than your company lets through without an approval. Ask an accounts manager. |
 | **… is being changed** | Somebody has reopened the order. Ask Purchasing to confirm it. |
 | **At most … can be credited** | The others are here, and have to go back first: with **Return** on the receipt of an order. Goods bought without an order have no **Return**: they go back with a stock movement, and are credited with **Price Only**. |
 | **No exchange rate** | Ask an accounts manager to enter the rate of the currency for the day of the bill. |

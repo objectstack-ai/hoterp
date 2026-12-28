@@ -1,4 +1,5 @@
 /** The whole model: the stock rules and, on top of them, buying and selling, purchase requests, what they are worth in money, making, and inspecting. */
+import { createApprovals } from './approvals';
 import { createBills } from './bills';
 import { createCosts } from './cost';
 import { createExports } from './export';
@@ -46,12 +47,13 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const making = createMaking(stock.inside, workOrderReservations);
   const missing = createMissing(stock.inside, trade.inside, requests.inside, making.inside);
   const data = createMoneyData(stock.inside, trade.inside, currency);
-  const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
-  const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
+  const approvals = createApprovals(stock.inside, data.inside, undo, currency);
+  const owed = createOwed(stock.inside, trade.inside, data.inside, approvals.inside, undo, currency);
+  const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, approvals.inside, undo, currency);
   const month = createMonth(stock.inside, trade.inside, data.inside, owed.inside, bills.inside, currency);
   stock.inside.billing.installed = billing;
-  const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures);
-  const exports = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
+  const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures, () => exports.journalDays());
+  const exports: ReturnType<typeof createExports> = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
   if (withCosts) costs.install();
   const { inside: valuations, run, ...costCalls } = costs;
   const outsideCosts = createOutsideCosts(stock.inside, trade.inside, making.inside, data.inside, valuations, currency);

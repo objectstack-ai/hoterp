@@ -88,6 +88,64 @@ describe('random stories with purchase requests', () => {
     expect(retell({ seed: 1, halfPieces: true, kinds: { refusals: false } }).filter(({ ok }) => !ok)).toEqual([]);
   });
 
+  it('with a warehouse for lines without one write it where rules 46 and 47 say, and nowhere else', () => {
+    expect(story({ seed: 7, today: TODAY, trade: true, requests: true, warehouseForLines: false })).toEqual(story({ seed: 7, today: TODAY, trade: true, requests: true }));
+    const met = new Set<string>();
+    for (const seed of SEEDS) {
+      let before: { requests: ReturnType<Model['request']>[]; orders: ReturnType<Model['order']>[]; state: string } | undefined;
+      retell({ seed, warehouseForLines: true }, (model, step, answer) => {
+        const told = JSON.stringify(step);
+        const requests = model.requests().map((id) => model.request(id));
+        const orders = model.orders().map((id) => model.order(id));
+        const now = state(model);
+        if (!answer.ok && before) expect(now, told).toBe(before.state);
+        if (step.do === 'submit' && answer.ok) {
+          for (const { item, warehouse, open } of model.request(step.request).lines) {
+            if (item === null || warehouse !== null || model.item(item).kind === 'service') continue;
+            expect(Number(open), told).toBeGreaterThan(0);
+            met.add('submitted without a warehouse');
+          }
+        }
+        if (step.do === 'order requested' && step.warehouse === 'WH9') {
+          expect(answer.ok, told).toBe(false);
+          if (!answer.ok) met.add(`inactive: ${answer.rule}`);
+        } else if (step.do === 'order requested' && answer.ok) {
+          const made = answer.made!.flatMap((id) => model.order(id).lines);
+          for (const ref of step.lines) {
+            const isIt = (one: { request: { request: string; line: number } | null }) => one.request?.request === ref.request && one.request.line === ref.line;
+            const [was, is] = [before!.requests, requests].map((list) => list.find(({ id }) => id === ref.request)!.lines.find(({ line }) => line === ref.line)!);
+            const drafted = made.find(isIt);
+            const naming = before!.orders.filter(({ lines }) => lines.some(isIt)).map(({ status }) => status);
+            const gets = step.warehouse !== undefined && drafted !== undefined && was.warehouse === null && model.item(was.item!).kind !== 'service';
+            expect({ ...is, ordered: was.ordered, open: was.open }, told).toEqual({ ...was, warehouse: gets ? step.warehouse : was.warehouse });
+            if (drafted) expect(drafted.warehouse, told).toBe(is.warehouse);
+            if (step.warehouse === undefined || was.item === null) continue;
+            const why = answer.leftLines?.find(({ request, line }) => request === ref.request && line === ref.line)?.why;
+            const isBlank = was.warehouse === null && model.item(was.item).kind !== 'service';
+            if (gets) {
+              expect(naming.filter((status) => status !== 'cancelled'), told).toEqual([]);
+              met.add(naming.length > 0 ? 'gets it, named by a cancelled order' : 'gets it');
+            } else if (drafted) met.add(was.warehouse === null ? 'a service gets none' : 'keeps its own');
+            else if (isBlank) {
+              if (why === 'no warehouse') {
+                expect(naming.some((status) => status !== 'cancelled'), told).toBe(true);
+                for (const status of naming) met.add(`gets none, named by an order: ${status}`);
+              } else met.add(`gets none: ${why}`);
+            }
+          }
+        }
+        expect(broken(booksOf(model)), told).toEqual([]);
+        before = { requests, orders, state: now };
+      });
+    }
+    const wanted = [
+      'submitted without a warehouse', 'inactive: 29', 'gets it', 'gets it, named by a cancelled order', 'a service gets none', 'keeps its own',
+      'gets none, named by an order: draft', 'gets none, named by an order: confirmed', 'gets none: no supplier', 'gets none: nothing left to order',
+    ];
+    expect(wanted.filter((name) => !met.has(name))).toEqual([]);
+    for (const seed of SEEDS.slice(0, 5)) expect(retell({ seed, warehouseForLines: true, kinds: { refusals: false } }).filter(({ ok }) => !ok)).toEqual([]);
+  });
+
   it('hold nothing that is refused when refusals are off', () => {
     for (const seed of SEEDS.slice(0, 10)) expect(retell({ seed, kinds: { refusals: false } }).filter((answer) => !answer.ok)).toEqual([]);
   });

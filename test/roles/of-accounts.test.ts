@@ -13,7 +13,12 @@ import { EVERYBODY, withAdministrators, type Person } from './orders-people';
 const ownSet = (name: string, systemPermissions: string[] = []) => definePermissionSet({ name, label: name, objects: { erp_customer: { allowRead: true, allowCreate: true, allowEdit: true } }, systemPermissions });
 /** *Orders* of EX-03-217: reads orders and customers, and sees neither credit nor what customers owe. */
 const ORDERS = definePermissionSet({ name: 'test_reads_orders', label: 'Orders', objects: Object.fromEntries(['erp_customer', 'erp_sales_order', 'erp_sales_order_line'].map((object) => [object, { allowRead: true, viewAllRecords: true }])) });
-const OWN = [ownSet('test_edits_customers'), ownSet('test_edits_customers_and_holds', ['erp_see_customer_hold']), ORDERS];
+/** *Payer* of a customer's own making: enters and posts payments to suppliers, and does not see what Settings says of an approval. */
+const PAYER = definePermissionSet({
+  name: 'test_pays', label: 'Payer', systemPermissions: ['erp_enter_money'],
+  objects: Object.fromEntries(['erp_supplier', 'erp_money_account', 'erp_supplier_payment', 'erp_supplier_payment_line', 'erp_settings'].map((object) => [object, { allowRead: true, viewAllRecords: true, allowCreate: true, allowEdit: true }])),
+});
+const OWN = [PAYER, ownSet('test_edits_customers'), ownSet('test_edits_customers_and_holds', ['erp_see_customer_hold']), ORDERS];
 
 /** The fields of the three records that master data and the accounts manager share. A new one is added here, to whoever writes it. */
 const WRITTEN_BY = {
@@ -25,7 +30,7 @@ const WRITTEN_BY = {
   erp_settings: {
     masterData: ['key', 'main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'],
     accountsManager: [
-      'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'production_account', 'opening_stock_account', 'count_differences_account',
+      'approve_payments_above', 'approve_bills_above', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'production_account', 'opening_stock_account', 'count_differences_account',
       'scrap_account', 'own_use_account', 'samples_account', 'brought_back_account',
     ],
   },
@@ -196,6 +201,29 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
     const table = { clerk: [false, false], manager: [false, false], masterData: [false, false], purchasing: [false, false], sales: [true, false], accounts: [true, false], accountsManager: [true, true] };
     for (const [person, answer] of Object.entries(table) as [Role, boolean[]][])
       expect([person, await reads(person, at.north, 'credit_limit'), await writes(person, at.north, 'credit_limit', 900)]).toEqual([person, ...answer]);
+  });
+
+  it('whoever reads Settings reads from what amount an approval is needed, and only the accounts manager writes it: not whoever administers the installation', async () => {
+    await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: 5000, approve_bills_above: 5000 });
+    for (const field of ['approve_payments_above', 'approve_bills_above']) {
+      for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts'] as const)
+        expect([person, field, await reads(person, at.settings, field), await writes(person, at.settings, field, 900)]).toEqual([person, field, true, false]);
+      expect([field, await reads('installer', at.settings, field), await writes('installer', at.settings, field, 900)]).toEqual([field, false, false]);
+      expect([field, await reads('accountsManager', at.settings, field), await writes('accountsManager', at.settings, field, 900)]).toEqual([field, true, true]);
+    }
+  });
+
+  it('a set of a customer that does not see that amount is held by it all the same', async () => {
+    await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: 100 });
+    const [{ id: money_account }] = await office.stack.seed('erp_money_account', [{ name: 'Bank', kind: 'bank', currency: 'USD' }]);
+    const payer = await newcomer('test_pays');
+    expect(await reads(payer, at.settings, 'approve_payments_above')).toBe(false);
+    const { data } = await office.ask(payer, 'POST', 'erp_supplier_payment', { supplier: office.idOf('MILL'), money_account, amount: 500 });
+    const { id } = data.record ?? data;
+    expect(await office.press('erp_supplier_payment', 'erp_post_supplier_payment', id, office.as(payer))).toMatchObject({ ok: false, status: 409, code: 'APPROVAL_NEEDED' });
+    expect(await office.press('erp_supplier_payment', 'erp_approve_supplier_payment', id, office.as(payer))).toMatchObject({ ok: false, status: 403 });
+    await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: null });
+    expect(await office.press('erp_supplier_payment', 'erp_post_supplier_payment', id, office.as(payer))).toMatchObject({ ok: true });
   });
 
   it('master data makes a customer, who is not on hold, and does not say so', async () => {

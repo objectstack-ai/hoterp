@@ -1,5 +1,6 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Side } from '../../objects/money.js';
+import { refuseClosedAccounts } from '../accounts/closed.js';
 import { fromCoins, inCoins } from '../amounts.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
@@ -8,9 +9,12 @@ import { pressedBy } from '../pressed.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { refuseFuture } from '../stock/posting.js';
+import { sayApproval } from './approval-of-drafts.js';
+import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT, askedOfPayment } from './approval-of-payments.js';
+import { approvalAtPost, sayNeeded } from './approval-at-post.js';
 import { takeBehind } from './behind.js';
-import { booksOfDocument, itemsReversed, openBooks, refuseClosedAccounts, settle, type Item } from './matching.js';
-import { asText, inTurnToPay, isForManager } from './settling.js';
+import { booksOfDocument, itemsReversed, openBooks, settle, type Item } from './matching.js';
+import { asText, inTurnToPay, isForManager, leaveToManager } from './settling.js';
 
 /** Post, Reverse and Propose of a payment: rules 61 to 63 and 68 of docs/stages/03/design.md, in the order of *How it is posted*. One function for both sides. */
 const SIDES = {
@@ -36,7 +40,7 @@ interface Settling {
  *
  * What the payment settles comes in line order, each first from what is used, in line order too, and then from the payment itself.
  */
-const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }) => settle(ctx, number, async () => {
+const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }) => sayNeeded(ctx, SIDES[side].payment, id, () => settle(ctx, number, async () => {
   const of = SIDES[side];
   const Payment = rowsOf(ctx, of.payment);
   // 1. The document's own status.
@@ -50,12 +54,13 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   await refuseClosedAccounts(ctx, date);
   const lines = await linesOf(ctx, of, id);
   if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(lines.length) } };
-  if (lines.some((line) => Number(line.written_off) > 0 && line[of.open_item] && isForManager(line.write_off_reason)) && !callerMay(ctx, 'erp_manage_money'))
-    throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
 
   // 2. and 3. The orders, then the open items.
   const { orders } = await takeBehind(ctx, { orders: [{ object: of.order, ids: lines.map((line) => line.order).filter(Boolean) }] });
   const books = await openBooks(ctx, of.item, lines.map((line) => line[of.open_item]));
+  const writing_off = lines.filter((line) => Number(line.written_off) > 0 && line[of.open_item]);
+  await leaveToManager(ctx, side, writing_off.flatMap((line) => books.items.get(line[of.open_item]) ?? []), 'writing_off_payment');
+  if (writing_off.some((line) => isForManager(line.write_off_reason)) && !callerMay(ctx, 'erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
   const reversed = await itemsReversed(ctx, books.items.values());
   const parties = await rowsById(ctx, `erp_${of.party}`, [party, ...[...books.items.values(), ...orders.values()].map((one) => (one as Item)[of.party])], ['name']);
   const account = await ctx.api.object('erp_money_account').findOne({ where: { id: payment.money_account } });
@@ -111,6 +116,9 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   }
   if (found.length) refuseAll('PAYMENT_NOT_POSTED', found, { document });
 
+  // Rule 95, with Settings and the orders as they are now.
+  const approval = approvalAtPost(payment, document, await askedOfPayment(ctx, side, payment, lines));
+
   // Rule 63: one open item for each order, and one for everything else.
   const rest = amount - inAdvance;
   const own = rest === 0n ? undefined : books.add({ kind: 'payment', party, currency, date, amount: -way * fromCoins(rest, currency) });
@@ -139,9 +147,9 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   const source = { source_object: of.payment, source_record: id, source_document_number: document, reference: payment.reference };
   await books.writeItems(source);
   await books.writeEntries(source);
-  await Payment.update({ id, posted_at: new Date().toISOString() });
+  await Payment.update({ id, approval, posted_at: new Date().toISOString() });
   return {};
-});
+}));
 
 /**
  * Rule 68. The new payment has the amount and the kind of the original, and its status says that it takes it back, as the quantities of a movement that reverses another one.
@@ -154,7 +162,7 @@ const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; numb
   const taken = await takeDocument(ctx, of.payment, id, 'posted', 'reversed');
   const original = (await Payment.findOne({ where: { id } })) as Row | null;
   if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const { payment_number: document, status, kind, money_account, method, reference, currency, amount, account_amount, note, [of.party]: party } = original;
+  const { payment_number: document, status, kind, money_account, method, reference, currency, amount, account_currency, account_amount, note, [of.party]: party } = original;
   if (!taken) {
     if (status === 'reversal') throw { code: 'IS_A_REVERSAL', reason: 'money', params: { document } };
     throw { code: status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
@@ -168,7 +176,7 @@ const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; numb
   const books = await booksOfDocument(ctx, of.item, { source_object: of.payment, source_record: id }, startAgain);
   // After what it waits for: from its number on nobody else can save a new payment until this is done.
   const reversal = (await Payment.insert({
-    status: 'reversal', reverses: id, kind, [of.party]: party, payment_date: date, money_account, method, reference, currency, amount, account_amount, note, posted_at: new Date().toISOString(),
+    status: 'reversal', reverses: id, kind, [of.party]: party, payment_date: date, money_account, method, reference, currency, amount, account_currency, account_amount, note, posted_at: new Date().toISOString(),
   })) as Row;
   books.reverse({ date, today });
   const source = { source_object: of.payment, source_record: reversal.id, source_document_number: reversal.payment_number, reference };
@@ -227,16 +235,18 @@ const propose = (ctx: Ctx, side: Side, id: string): Promise<{ outcome?: 'used_up
     if (lines.length + added.length >= 500) { full = true; break; }
     const coins = free < left ? free : left;
     left -= coins;
-    added.push({ [of.field]: id, [of.party]: party, line_number: ++line_number, [of.open_item]: item.id, amount: fromCoins(coins, currency) });
+    added.push({ [of.field]: id, line_number: ++line_number, [of.open_item]: item.id, amount: fromCoins(coins, currency) });
   }
   if (!added.length && !full) {
     const params = { party: (await rowsById(ctx, `erp_${of.party}`, [party], ['name'])).get(party)?.name ?? '', currency };
     if (drafts.size) refuseAll('NOTHING_TO_PAY', [{ reason: 'drafts', params: { drafts: [...drafts].sort().join(', ') } }], params, null);
     throw { code: 'NOTHING_TO_PAY', params };
   }
-  // Numbered, so that the hook of the line has nothing to do for them.
+  // Numbered, and whose they are only afterwards, so that the hooks of the line have nothing to do for them.
   for (const some of inChunks(added, 100)) await Line.insert(some);
+  if (added.length) await Line.update({ [of.party]: party }, { multi: true, where: { [of.field]: id, [of.party]: null } });
   await Payment.update({ last_line_number: line_number }, { multi: true, where: { id } });
+  await sayApproval(ctx, side === 'sales' ? APPROVED_CUSTOMER_PAYMENT : APPROVED_SUPPLIER_PAYMENT, id);
   return full ? { outcome: 'full' as const } : {};
 }, { require: true });
 

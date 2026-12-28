@@ -22,7 +22,8 @@ export const KeepCustomerPaymentLineWithDraft = defineHook({
   label: 'A line changes only while its payment is a draft',
   object: 'erp_customer_payment_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous != null || record.line_number == null`,
+  // A button numbers its lines, and gives them their customer afterwards. Neither needs this hook.
+  condition: P`previous == null ? record.line_number == null : record.customer == previous.customer`,
   refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'AMOUNT_DECIMALS'),
   runAs: 'system',
   handler: customerPaymentLineSaved,

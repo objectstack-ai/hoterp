@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Side } from '../../objects/money.js';
+import { refuseClosedAccounts } from '../accounts/closed.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
@@ -11,10 +12,12 @@ import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { refuseFuture } from '../stock/posting.js';
 import { amountOnBill, asNumber, priceInUnit, refuseDecimals, sumOf } from './amounts.js';
+import { approvalAtPost, sayNeeded } from './approval-at-post.js';
+import { askedOfBill } from './approval-of-bills.js';
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
 import { differencesOn, notAccepted } from './differences.js';
-import { booksOfDocument, depositsFor, openBooks, refuseClosedAccounts, settle, type Books, type Item } from './matching.js';
+import { booksOfDocument, depositsFor, openBooks, settle, type Books, type Item } from './matching.js';
 import { taxesOn, typedTaxes, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
 
@@ -260,7 +263,7 @@ const itemsOfBills = async (ctx: Ctx, { object, item }: Of, ids: Iterable<string
   (await rowsNaming(ctx, item, 'source_record', ids, ['source_object'])).filter(({ source_object }) => source_object === object).map(({ id }) => id);
 
 /** Posts a draft in a transaction of its own. The caller may post, and whether they may post this kind is checked here. */
-export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps): Promise<Answer> => inOwnTransaction(ctx, async () => {
+export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps): Promise<Answer> => sayNeeded(ctx, POSTED[side].object, id, () => inOwnTransaction(ctx, async () => {
   const of = POSTED[side];
   const [Bill, BillLine] = [rowsOf(ctx, of.object), rowsOf(ctx, `${of.object}_line`)];
   await needCompanyCurrency(ctx);
@@ -312,6 +315,9 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     }
   }
 
+  // Rule 95, with Settings as they are now.
+  const approval = side === 'purchase' ? approvalAtPost(bill, document, await askedOfBill(ctx, bill, lines, amounts, taxes.ofLines)) : undefined;
+
   // 3. The open items. What was settled outside, and what comes to nothing, is owed by nobody.
   const source = { source_object: of.object, source_record: id, source_document_number: document, reference: bill[of.number] };
   let books: Books | undefined;
@@ -330,7 +336,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   if (goods) await writeAllBilled(ctx, of, lines, kind === 'credit' ? -1 : 1);
   if (kind !== 'opening') await writeTaxRows(ctx, of, id, taxes.rows);
   // The total is written also when it is as it was: with that the platform converts it at the rate that is in force now (rule 55).
-  await converted(() => Bill.update({ id, ...taxes.totals, [of.item.slice('erp_'.length)]: owed?.id ?? null, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}) }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
+  await converted(() => Bill.update({ id, ...taxes.totals, ...(approval === undefined ? {} : { approval }), [of.item.slice('erp_'.length)]: owed?.id ?? null, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}) }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
   const { exchange_rate } = (await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] }))!;
   for (const [i, line] of lines.entries()) {
     const written = { amount: amounts[i], ...(kind === 'credit' ? { tax: taxes.ofLines[i] } : {}) };
@@ -342,7 +348,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   // ⛔ The last write: with it the hooks of src/hooks/costs.hook.ts work out what the goods cost, from the lines as they are now.
   await Bill.update({ id, posted_at: new Date().toISOString() });
   return { id, bill_number: document };
-});
+}));
 
 /** The credits that name a line of this bill: those in force, and the last day on which one of the others was reversed. */
 const creditsOf = async (ctx: Ctx, { object, field }: Of, lines: Row[]) => {

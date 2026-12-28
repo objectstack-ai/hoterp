@@ -181,7 +181,7 @@ export const zhHans: TranslationData = {
     },
     erp_accounts_home: {
       label: '财务概览',
-      description: '需要开账单的内容、逾期的款项、等待处理的草稿、剩余的定金，以及需要留意的成本。',
+      description: '需要开账单的内容、逾期的款项、等待处理的草稿、需要批准的草稿、剩余的定金，以及需要留意的成本。',
       widgets: {
         sales_lines_to_bill: { title: '已发货待开账单的订单行' },
         receivables_overdue: { title: '客户逾期未付' },
@@ -191,6 +191,9 @@ export const zhHans: TranslationData = {
         payables_overdue: { title: '逾期未付供应商' },
         purchase_bills_drafts: { title: '供应商账单草稿' },
         supplier_payments_drafts: { title: '付款单草稿' },
+        supplier_payments_to_approve: { title: '待批准的付款单' },
+        customer_payments_to_approve: { title: '待批准的客户退款' },
+        purchase_bills_to_approve: { title: '待批准的供应商账单' },
         sold_lines_to_bill: { title: '无订单销售，待开账单' },
         bought_lines_to_bill: { title: '无订单采购，未开账单' },
         deposits_to_give_back: { title: '应退还客户的定金' },

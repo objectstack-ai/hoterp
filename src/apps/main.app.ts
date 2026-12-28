@@ -37,10 +37,10 @@ const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('er
 type Module = NonNullable<UI.App['areas']>[number];
 type Entry = Module['navigation'][number];
 /**
- * Closing the accounts and the export are not finished: their pages, objects and rights are there, and the menu shows none of them to anybody. Whoever finishes one takes it off this list. They stay entries
- * of the menu, because the build refuses the Chinese of one that is not there.
+ * The export is not finished: its pages, objects and rights are there, and the menu shows none of them to anybody. Whoever finishes it takes it off this list. It stays an entry of the menu, because the build
+ * refuses the Chinese of one that is not there.
  */
-const NOT_IN_THIS_VERSION = ['nav_accounts_closings', 'nav_accounting_exports'];
+const NOT_IN_THIS_VERSION = ['nav_accounting_exports'];
 /**
  * Objects that the page of another record lists without being children of it: a stock count shows what is held in its warehouse, a bill what is open of it. The platform draws such a list only when it has
  * read the object, and in a menu of modules it reads the objects of the open module and those that an entry of any module requires. test/menu-and-pages.test.ts finds one that is missing here.

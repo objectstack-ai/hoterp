@@ -4,10 +4,11 @@
  *
  * Only the entries are kept. What is open is added up from them when it is asked for.
  */
+import type { Approval, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { compare, refuse, type Broken, type Day, type Decimal, type Stock } from './stock';
+import { compare, refuse, Refusal, type Broken, type Day, type Decimal, type Stock } from './stock';
 import type { Order, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -18,8 +19,11 @@ export const REASONS_FOR_ACCOUNTS = ['early payment discount', 'bank charge', 'w
 export const WRITE_OFF_REASONS = [...REASONS_FOR_ACCOUNTS, 'small difference', 'will not be paid'] as const;
 export type WriteOffReason = (typeof WRITE_OFF_REASONS)[number];
 
-/** Names an open item or an order. An amount is above zero, whatever the sign of the item. */
-export interface PaymentLine { item?: string; order?: string; amount: Decimal; writeOff?: Decimal; reason?: WriteOffReason }
+/**
+ * Names an open item or an order. An amount is above zero, whatever the sign of the item. `line` is its number, which the system gives: when a
+ * draft is saved again it says which line this is, and without one the line is new.
+ */
+export interface PaymentLine { line?: number; item?: string; order?: string; amount: Decimal; writeOff?: Decimal; reason?: WriteOffReason }
 export interface Payment {
   id: string;
   /** The first two are of a customer, the others of a supplier. */
@@ -38,6 +42,8 @@ export interface Payment {
   lines?: PaymentLine[];
 }
 export const sideOf = (kind: Payment['kind']): Side => (kind === 'received' || kind === 'paid back' ? 'sales' : 'purchase');
+/** Money that a payment takes out: to a supplier, or back to a customer (rule 95). */
+export const takesOut = (kind: Payment['kind']) => kind === 'paid' || kind === 'paid back';
 /** Money that goes the usual way: from a customer, or to a supplier. */
 export const isUsual = (kind: Payment['kind']) => kind === 'received' || kind === 'paid';
 
@@ -88,7 +94,11 @@ export interface StoredPayment extends Required<Omit<Payment, 'inAccount' | 'lin
   reference: string | null;
   amount: bigint;
   inAccount: bigint | null;
-  lines: PaymentLine[];
+  lines: (PaymentLine & { line: number })[];
+  lastLine: number;
+  /** Rule 95. */
+  approval: Approval | null;
+  approvalState: ApprovalState;
   status: 'draft' | 'posted' | 'reversed' | 'reversal';
   reverses: string | null;
 }
@@ -99,7 +109,7 @@ const smallest = (...values: bigint[]) => values.reduce((least, one) => (one < l
 
 export type Owed = ReturnType<typeof createOwed>;
 
-export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], { set, act }: Undo, homeCurrency: string) {
+export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], approvals: Approvals['inside'], { set, act }: Undo, homeCurrency: string) {
   const { allow, known, now, dayOf } = stock;
   const books = {
     items: new Map<string, OpenItem>(),
@@ -204,7 +214,41 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     return reason;
   };
 
+  /**
+   * Rules 64 and 66: while *approve payments above* is filled in, an open item of a payment that took money out is written off, and a match
+   * with it undone, by the accounts manager alone. A write-off is undone by its reason, as ever.
+   */
+  const checkMoneyOut = (ids: string[], rule: 64 | 66, by: PermissionSet[]) => {
+    if (approvals.amounts.payments === null || may(by, 'undo and write off money that a payment took out')) return;
+    const out = ids.map((id) => ({ id, payment: books.payments.get(itemOf(id).document) })).find(({ payment }) => payment !== undefined && takesOut(payment.kind));
+    if (out) refuse(rule, `A payment took out the money of ${out.id}: the accounts manager ${rule === 64 ? 'writes this off' : 'undoes this match'}`);
+  };
+
   // ---- Payments ----
+
+  /** Rule 95: what is left to pay in advance on a purchase order. `bills.ts` says it. */
+  const advance = { leftOn: (_order: string): bigint => 0n };
+  /** What the lines of a payment for something come to. A draft may hold what Post refuses, so nothing is refused here. */
+  const partsOf = ({ lines }: StoredPayment, which: (line: PaymentLine) => boolean) =>
+    lines.filter(which).reduce((all, { amount }) => all + (parseDecimal(amount) ?? 0n), 0n);
+  /** Rule 95: what a payment asks to be let through. `null` for money that comes in. */
+  const askedOf = (payment: StoredPayment): Asked | null => {
+    const { id, kind, currency, date, amount, lines } = payment;
+    if (!takesOut(kind)) return null;
+    // The sign of an open item never changes, so its amount says what it is for.
+    const isPaying = ({ item }: PaymentLine) => item === undefined || itemOf(item).amount > 0n === isUsual(kind);
+    const leftOver = amount - partsOf(payment, isPaying) + partsOf(payment, (line) => !isPaying(line));
+    const advances = kind === 'paid' ? lines.flatMap(({ order, amount: part }) => (order === undefined ? [] : [{ order, amount: parseDecimal(part) ?? 0n, left: advance.leftOn(order) }])) : [];
+    return { id, against: 'payments', currency, date, amount, leftOver: leftOver > 0n ? leftOver : 0n, advances };
+  };
+  /** Rule 95: whether a save leaves the approval on the draft. */
+  const keepsApproval = (before: StoredPayment, after: StoredPayment) =>
+    before.approval !== null && after.amount <= before.approval.amount && after.partner === before.partner && after.currency === before.currency && after.kind === before.kind
+    && after.lines.every(({ line, order, amount }) => {
+      if (order === undefined) return true;
+      const old = before.lines.find((one) => one.line === line);
+      return old?.order === order && (parseDecimal(amount) ?? 0n) <= (parseDecimal(old.amount) ?? 0n);
+    });
 
   const savePayment = (given: Payment, by: PermissionSet[]) => {
     allow(by, 'write a payment');
@@ -219,11 +263,14 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       if (item !== undefined) itemOf(item);
       else trade.orderOf(order!);
     }
+    const { lines, lastLine } = stock.numbered(given.lines ?? [], before);
     const payment: StoredPayment = {
       ...given, currency, date: given.date ?? before?.date ?? today(), reference: given.reference?.trim() || null, amount: amountIn(currency, given.amount, 62),
       inAccount: given.inAccount === undefined ? null : amountIn(ofAccount, given.inAccount, 63),
-      lines: structuredClone(given.lines ?? []), status: 'draft', reverses: null,
+      lines, lastLine, approval: null, approvalState: 'not needed', status: 'draft', reverses: null,
     };
+    if (before && keepsApproval(before, payment)) payment.approval = before.approval;
+    payment.approvalState = approvals.stateOf(payment.approval, askedOf(payment));
     set(books, { payments: new Map(books.payments).set(given.id, payment) });
   };
 
@@ -261,6 +308,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       const there = open(item.id);
       if (part > size(there)) refuse(62, `${formatDecimal(part)} asked of ${item.id}, ${formatDecimal(size(there))} open`);
       if (part + off > size(there)) refuse(64, `${item.id} has only ${formatDecimal(size(there))} open`);
+      if (off > 0n) checkMoneyOut([item.id], 64, by);
       return { order: null, item: item.id, part, off, reason: off > 0n ? checkReason(line.reason, by) : null, isPaying: there > 0n === isUsual(kind) };
     });
     const sum = (list: typeof worked) => list.reduce((all, { part }) => all + part, 0n);
@@ -269,6 +317,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     const used = worked.filter((line) => !line.isPaying);
     if (sum(used) > sum(paying)) refuse(62, 'More is used than is paid');
     if (sum(paying) + sum(orders) - sum(used) > amount) refuse(62, `The lines come to more than ${formatDecimal(amount)}`);
+    approvals.check(payment.approval, askedOf(payment));
 
     set(payment, { status: 'posted' });
     const common = { side, partner, currency, document: id, date, reference: payment.reference, reversed: false };
@@ -310,7 +359,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     checkDay(date);
     takeBack([...books.items.values()].filter(({ document }) => document === id).map((item) => item.id), id, as, date);
     set(payment, { status: 'reversed' });
-    set(books, { payments: new Map(books.payments).set(as, { ...payment, id: as, date, lines: [], status: 'reversal', reverses: id }) });
+    set(books, { payments: new Map(books.payments).set(as, { ...payment, id: as, date, lines: [], approval: null, status: 'reversal', reverses: id }) });
   };
 
   // ---- Matching by hand ----
@@ -337,6 +386,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     for (const { item: id, amount } of ticked) {
       const item = itemOf(id);
       checkUsable(item);
+      checkMoneyOut([id], 64, by);
       const there = size(open(id));
       const off = amount === undefined ? there : amountIn(item.currency, amount, 64);
       if (off <= 0n || off > there) refuse(64, `${formatDecimal(off)} asked of ${id}, ${formatDecimal(there)} open`);
@@ -347,9 +397,23 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     allow(by, 'match and undo');
     const one = matchOf(number);
     if (one.reason !== null) checkReason(one.reason, by);
+    else checkMoneyOut(one.items, 66, by);
     if (one.undone !== null) refuse(66, `The match ${number} is undone already`);
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);
+  };
+  /** All that are ticked or none. A match has two entries, and may be named by both. The first refusal gives the rule, and the message names at most five and how many more there are. */
+  const undoSeveral = (numbers: number[], by: PermissionSet[]) => {
+    const refused = [...new Set(numbers)].flatMap((number) => {
+      try {
+        undoTicked(number, by);
+        return [];
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        return [{ number, error }];
+      }
+    });
+    if (refused.length > 0) refuse(refused[0].error.rule, [...refused.slice(0, 5).map(({ number, error }) => `Match ${number}: ${error.message}`), ...(refused.length > 5 ? [`and ${refused.length - 5} more`] : [])].join('; '));
   };
 
   /** `bills.ts` adds its own. */
@@ -438,6 +502,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     };
   };
 
+  const { approve, takeBack: takeApprovalBack } = approvals.buttons(paymentOf, askedOf);
+
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
     savePayment: (payment: Payment, by = ADMINISTRATOR) => act(() => savePayment(payment, by)),
@@ -449,10 +515,14 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       if (paymentOf(id).status !== 'draft') refuse(8, `${id} is already ${paymentOf(id).status}`);
       books.payments.delete(id);
     }),
+    /** Rule 95: *Approve* on a draft, which says `needsNone` where nobody has to, and *Take Approval Back*. */
+    approvePayment: approve,
+    takePaymentApprovalBack: takeApprovalBack,
     /** Rule 65, on ticked open items. */
     match: (items: string[], by = ADMINISTRATOR) => act(() => matchTicked(items, by)),
     /** Rule 66, of a match or a write-off by its number. */
-    undo: (match: number, by = ADMINISTRATOR) => act(() => undoTicked(match, by)),
+    /** One match or write-off, or several that are ticked. */
+    undo: (match: number | number[], by = ADMINISTRATOR) => act(() => (Array.isArray(match) ? undoSeveral(match, by) : undoTicked(match, by))),
     /** Rule 64, on ticked open items: of all that is open, or of a part. */
     writeOff: (items: { item: string; amount?: Decimal }[], reason: WriteOffReason, by = ADMINISTRATOR) => act(() => writeOffTicked(items, reason, by)),
 
@@ -463,8 +533,13 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     }),
 
     payment: (id: string) => {
-      const { amount, inAccount, lines, ...head } = paymentOf(id);
-      return { ...head, side: sideOf(head.kind), amount: formatDecimal(amount), inAccount: inAccount === null ? null : formatDecimal(inAccount), lines: structuredClone(lines) };
+      const { amount, inAccount, lines, lastLine: _, approval, approvalState, ...head } = paymentOf(id);
+      return {
+        ...head, side: sideOf(head.kind), approval: approvals.show(approval),
+        /** As of the last save of the draft. */
+        approvalState: head.status === 'draft' ? approvalState : null,
+        amount: formatDecimal(amount), inAccount: inAccount === null ? null : formatDecimal(inAccount), lines: structuredClone(lines),
+      };
     },
     payments: () => [...books.payments.keys()],
     /** The open items of one side, those that are used up too. Empty for whoever may not read them. */
@@ -479,5 +554,5 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     ageing,
     statement: (side: Side, partner: string, { currency = homeCurrency, from, to }: { currency?: string; from: Day; to: Day }) => statement(side, partner, currency, from, to),
   };
-  return { calls, inside: { books, itemOf, open, today, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
+  return { calls, inside: { books, itemOf, open, today, advance, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
 }

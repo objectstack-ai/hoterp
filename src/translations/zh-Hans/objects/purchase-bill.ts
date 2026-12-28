@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { AcceptDifference, ChangePurchaseBillDueDate, CreditPurchaseBill, PayPurchaseBill, PostPurchaseBill, ReversePurchaseBill } from '../../../actions/index.js';
-import { billFields, billLists, billSections, CHANGE_DUE_DATE, ENTER_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
+import { AcceptDifference, ApprovePurchaseBill, ChangePurchaseBillDueDate, CreditPurchaseBill, PayPurchaseBill, PostPurchaseBill, ReversePurchaseBill, TakePurchaseBillBack } from '../../../actions/index.js';
+import { approvalFields, approve, billFields, billLists, billSections, CHANGE_DUE_DATE, ENTER_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL, takeApprovalBack, TO_APPROVE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_bill: ObjectTranslationData = {
@@ -13,6 +13,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
     supplier_bill_number: { label: '对方账单号', help: '供应商单据上的号码。同一供应商的同一号码只能过账一次。' },
     total_on_paper: { label: '纸质单据合计', help: '含税。只有与这张账单的合计一致时才能过账。' },
     another_paper: { label: '另一张单据', help: '过账时提示已有号码几乎相同的单据，而这一张不是同一张时，请勾选。修改号码或供应商后，需要重新勾选。' },
+    ...approvalFields('过账前，不含货物的明细行是否需要财务主管批准。'),
     from_spreadsheet: { label: '来自电子表格' },
     spreadsheet_date: { label: '电子表格中的账单日期' },
     difference_accepted_by: { label: '接受差异的人' },
@@ -20,6 +21,10 @@ export const erp_purchase_bill: ObjectTranslationData = {
     accepted_differences: { label: '接受的差异' },
   },
   _actions: {
+    erp_approve_purchase_bill: {
+      ...approve('bill_number', '账单'), confirmText: '确定批准 {{ record.bill_number }} 中不含货物的部分？批准只对现在的金额有效，改成更高的金额后需要重新批准。', refusals: refusalsOf(ApprovePurchaseBill),
+    },
+    erp_take_purchase_bill_approval_back: { ...takeApprovalBack('bill_number'), refusals: refusalsOf(TakePurchaseBillBack) },
     erp_post_purchase_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostPurchaseBill) },
     erp_reverse_purchase_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReversePurchaseBill) },
     erp_pay_purchase_bill: {
@@ -51,7 +56,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
     erp_only_openings_from_spreadsheet: { message: '只能导入期初账单，每一行的 Kind 都要写 Opening。' },
     erp_number_from_spreadsheet: { message: '缺少对方账单号，每一行都要写。' },
   },
-  _views: { default: { label: '全部供应商账单' }, drafts: { label: '草稿', bulkActions: { erp_post_purchase_bill: POST_TICKED } } },
+  _views: { default: { label: '全部供应商账单' }, drafts: { label: '草稿', bulkActions: { erp_post_purchase_bill: POST_TICKED } }, to_approve: TO_APPROVE },
   _sections: billSections('purchase'),
   _relatedLists: billLists('purchase'),
 };
