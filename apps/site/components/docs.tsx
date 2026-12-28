@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
+import Link from 'next/link';
+import { released, version } from '@/.collected/version.json';
 import { baseOptions } from '@/lib/layout';
 import { chineseSource, isInChinese, source } from '@/lib/source';
 
@@ -13,9 +15,12 @@ export function documentation(language: 'en' | 'zh') {
   const pages = language === 'zh' ? chineseSource : source;
   const home = language === 'zh' ? '/zh-Hans' : '/';
 
+  const base = language === 'zh' ? '/zh-Hans/docs' : '/docs';
+  const described = language === 'zh' ? (released ? `HotERP ${version} 的文档` : `${version} 之后的版本，尚未发布`) : released ? `Documentation of HotERP ${version}` : `What comes after ${version}, not released yet`;
+
   function Layout({ children }: { children: React.ReactNode }) {
     return (
-      <DocsLayout tree={pages.getPageTree()} tabMode="top" {...baseOptions} nav={{ ...baseOptions.nav, url: home }}>
+      <DocsLayout tree={pages.getPageTree()} tabMode="top" {...baseOptions} nav={{ ...baseOptions.nav, url: home }} sidebar={{ footer: <Link href={`${base}/release-notes`} className="block pt-2 text-sm text-fd-muted-foreground hover:text-fd-foreground">{described}</Link> }}>
         {children}
       </DocsLayout>
     );
