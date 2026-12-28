@@ -220,9 +220,13 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_work_center: { supplier: 'erp_supplier' },
   erp_equipment: { supplier: 'erp_supplier' },
   erp_maintenance_job: { supplier: 'erp_supplier' },
+  erp_maintenance_job_part: { movement_line: 'erp_stock_movement_line' }, // on no screen, but its id was answered
   erp_sales_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_purchase_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
+  erp_production_report_cost: { report: 'erp_production_report' },
+  erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
+  erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**
