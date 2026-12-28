@@ -210,7 +210,7 @@ describe('random stories with bills and payments', () => {
           const wanted = waiting ? JSON.stringify(JSON.parse(before.books).map((one: { id: string }) => (one.id === waiting ? { ...one, approvalState: 'needed' } : one))) : before.books;
           expect(now, `${title} was refused`).toBe(wanted);
           if (waiting && wanted !== before.books) meet('needed since a Post was refused');
-          if (step.do === 'undo' && answer.notUndone) meet(`several to undo, ${answer.notUndone.length > 1 ? 'more than one' : 'one'} refused`);
+          if (step.do === 'undo' && step.also && !step.also.includes(step.match)) meet(`several to undo, ${answer.notUndone!.length > 1 ? 'more than one' : 'one'} refused`);
           if (answer.rule === 95 && (step.do === 'post payment' || step.do === 'post money bill')) {
             expect(most, title).not.toBeNull();
             for (const why of ['above', 'no exchange rate', 'in advance on', 'are left over']) if (answer.says.includes(why)) meet(`${step.do}: ${why}`);
