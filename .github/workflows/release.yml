@@ -51,8 +51,11 @@ jobs:
           fi
           # The links of the changelog start at the root of the repository, and a page under Releases stands elsewhere.
           sed -i -E "s#\]\((docs|src|apps)/#](https://github.com/$GITHUB_REPOSITORY/blob/v$NEW/\1/#g" /tmp/notes.md
+          # A preview is one by its number, 1.0.0-preview.1, or because its section begins with the words "**A preview". GitHub does not
+          # show a preview as the latest release.
           preview=()
-          if [[ "$NEW" == *-* ]]; then preview=(--prerelease); fi
+          first=$(grep -m 1 '[^[:space:]]' /tmp/notes.md)
+          if [[ "$NEW" == *-* || "$first" == '**A preview'* ]]; then preview=(--prerelease); fi
           if ! git log -1 --format=%s | grep -q '^chore: release '; then
             echo "::warning::This commit does not start with \"chore: release \", so CI on main may have left it out. Run CI on it again, and see it green."
           fi

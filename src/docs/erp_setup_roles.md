@@ -80,6 +80,19 @@ has to name the fields, otherwise they stay hidden:
 |---|---|
 | Inspection plans | On the item: **Inspect When Received**, **Inspect When a Customer Returns It** and **Inspect When Made**. For reading. If the set is also for choosing the plans of items, for editing: without that, saving a plan on an item is refused |
 | Bills of materials | On the operation of a work order: **Copied From**. For reading |
+| Orders | On the lines of receipts and deliveries: **Order** and **Order Line**. For editing if the set enters receipts or deliveries: without that, a line of theirs cannot be entered |
+| Suppliers | On a machine and a work center: **Supplier**. On a maintenance job: **Outside Firm**. For editing if the set keeps these |
+| Held goods | On the lines of receipts and stock movements: **Held Goods**. For editing if the set enters these |
+| Production reports | On the line of a receipt: **Production Report**. For editing if the set enters receipts |
+| Work orders | On the line of a purchase order: **For Material of Work Order**. For editing if the set enters purchase orders |
+| Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills |
+| Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
+
+This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine and the outside firm of a maintenance job concern everybody, because the set *Employee* hides them.
+
+A set of your own cannot hide one of these fields from somebody who also holds a position that shows it, and cannot keep them from entering it if a position of theirs lets them: where several sets name a field, the one that allows the most decides.
+
+Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it. The position *HotERP Administrator* is enough for that.
 
 A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens HotERP Settings shows from what amount an approval is needed only with
 **See from what amount an approval is needed**. Payments and bills wait for the approval either way.

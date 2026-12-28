@@ -71,6 +71,8 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   // The account may have got another currency since the payment was saved.
   if (account && account.currency !== currency && !(payment.account_currency === account.currency && Number(payment.account_amount) > 0))
     found.push({ reason: 'account_amount', params: { currency: account.currency! } });
+  // By now it is the payment's own: there is no other amount (rule 63).
+  if (account?.currency === currency && payment.account_currency) await Payment.update({ id, account_currency: null, account_amount: null });
   const seen = new Set<string>();
   const [paying, used]: [Settling[], Settling[]] = [[], []];
   let inAdvance = 0n;
