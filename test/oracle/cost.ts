@@ -90,7 +90,9 @@ export type Costs = ReturnType<typeof createCosts>;
 
 export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], homeCurrency: string, bills: () => BillFigures[],
   /** The days that a cost journal was made for, in exports that are not taken back. */
-  journalDays: () => Day[]) {
+  journalDays: () => Day[],
+  /** Stage 4: the work order that an issue, a return, a report or the reversal of one is for. */
+  workOrderOf: (document: string) => string | undefined) {
   const { ledger, movements, answer, allow, known, now, dayOf, itemOf } = stock;
   const { orders, documents } = trade;
   const step = cent(homeCurrency);
@@ -104,7 +106,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const lastClosings: MonthInFigures[] = [];
   let ownAccountForBroughtBack = true;
 
-  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency });
+  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf });
   const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
   const today = () => dayOf(now());
 
@@ -167,7 +169,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** The stock ledger row of a line that brought goods in and is in force. */
   const receiptRow = ({ document, line }: CostLine, rule: number) => {
     const index = rowOf(document, line);
-    if (index === undefined || ledger[index].quantity < 0n || documents.get(document)?.kind === 'return') {
+    if (index === undefined || ledger[index].quantity < 0n || documents.get(document)?.kind === 'return' || workOrderOf(document) !== undefined) {
       return refuse(rule, `Line ${line} of ${document} received no goods`);
     }
     if (isReversed(index, LAST_DAY)) refuse(rule, `${document} is reversed`);
@@ -329,7 +331,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     let [receivedNotBilled, sentBackAndReversed] = [0n, 0n];
     for (const [index, value] of valuation.rows) {
       const row = ledger[index];
-      const cause = CAUSES[row.reason as keyof typeof CAUSES];
+      const cause = workOrderOf(row.document) === undefined ? CAUSES[row.reason as keyof typeof CAUSES] : 'production';
       count('added cost', value.added);
       count(cause, worthOf(value) - value.added);
       if (cause === 'bought') {
