@@ -210,7 +210,7 @@ describe('random stories with bills and payments', () => {
           const wanted = waiting ? JSON.stringify(JSON.parse(before.books).map((one: { id: string }) => (one.id === waiting ? { ...one, approvalState: 'needed' } : one))) : before.books;
           expect(now, `${title} was refused`).toBe(wanted);
           if (waiting && wanted !== before.books) meet('needed since a Post was refused');
-          if (step.do === 'undo' && answer.notUndone) meet(`several to undo, ${answer.notUndone.length > 1 ? 'more than one' : 'one'} refused`);
+          if (step.do === 'undo' && step.also && !step.also.includes(step.match)) meet(`several to undo, ${answer.notUndone!.length > 1 ? 'more than one' : 'one'} refused`);
           if (answer.rule === 95 && (step.do === 'post payment' || step.do === 'post money bill')) {
             expect(most, title).not.toBeNull();
             for (const why of ['above', 'no exchange rate', 'in advance on', 'are left over']) if (answer.says.includes(why)) meet(`${step.do}: ${why}`);
@@ -428,6 +428,15 @@ describe('the checks', () => {
     });
 
     const balanced = { stock: '1', scrap: '-1' };
+    // The story ends in December of 2026. A journal of 2027 comes after all of its own, and the days in between are before that.
+    const [between, later, last] = ['2027-01-10', '2027-01-20', '2027-01-31'];
+    const first = [{ through: later, lines: balanced }, { through: last, lines: balanced }];
+    const second = { through: between, date: later, lines: { stock: '-1', scrap: '1' } };
+    const again = (journals: Sheet['journals']) => (sheets: Sheet[]) => void sheets.push({ ...structuredClone(sheets[0]), customers: [], suppliers: [], bills: [], lines: [], taxes: [], payments: [], matches: [], journals });
+    const closedBetween = (journals: Sheet['journals']) => (sheets: Sheet[]) => [first, journals].forEach((one) => again(one)(sheets));
+    it('nothing in a closing through a day in between', () => {
+      expect(brokenExports(spoilt(closedBetween([{ through: between, lines: balanced }, second, { through: later, lines: balanced }])), now)).toEqual([]);
+    });
     const mistakes: [string, RegExp, (sheets: Sheet[]) => void][] = [
       ['a document twice', /^\S+ is exported twice/, (sheets) => sheets[0].payments.push(having(sheets, 'payments').row)],
       ['a match twice', /match \d+ is exported twice/, (sheets) => having(sheets, 'matches').sheet.matches.push(having(sheets, 'matches').row)],
@@ -456,7 +465,13 @@ describe('the checks', () => {
         sheet.matches.push({ ...row, isUndo: true });
       }],
       ['a journal out of balance', /out of balance by 1$/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', lines: { stock: '1' } })],
-      ['a second entry of a journal before its first', /are not in order/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', date: '2026-12-02', lines: balanced }, { through: '2026-12-01', lines: balanced })],
+      ['a second entry that is missing', /^there are journals of 2027-01-10, and not of 2027-01-10, 2027-01-10 on 2027-01-20$/, closedBetween([{ through: between, lines: balanced }])],
+      ['a second entry before its first', /^there are journals of/, closedBetween([second, { through: between, lines: balanced }])],
+      ['a second entry without a first', /^there are journals of/, closedBetween([second])],
+      ['two second entries', /^there are journals of/, closedBetween([{ through: between, lines: balanced }, second, second])],
+      ['a second entry on a later day than the next', /^there are journals of/, closedBetween([{ through: between, lines: balanced }, { ...second, date: last }])],
+      ['a second entry for a day that had a journal', /^there are journals of/, closedBetween([{ through: later, lines: balanced }, { ...second, through: later, date: last }])],
+      ['a second entry that is not the opposite', /the second entry of 2027-01-10 is not the opposite/, closedBetween([{ through: between, lines: balanced }, { ...second, lines: balanced }])],
       ['a write-off with the other sign', /has the wrong sign/, (sheets) => {
         const { row } = having(sheets, 'matches', ({ reason }) => reason !== null);
         row.amount = row.amount.startsWith('-') ? row.amount.slice(1) : `-${row.amount}`;

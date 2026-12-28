@@ -1,6 +1,7 @@
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { organizationOf, type Organization } from '../exchange-rates.js';
+import { newestClosing } from '../newest-closing.js';
 
 /**
  * Through which day the accounts are closed: rule 86 of docs/stages/03/design.md. ⛔ The one place that knows it. Whatever posts or reverses a bill, a payment or a cost entry, matches, writes off or values goods
@@ -9,9 +10,7 @@ import { organizationOf, type Organization } from '../exchange-rates.js';
 
 /** The newest closing is in force, whatever its day, as for stock. Null while the accounts were never closed. */
 export const accountsClosedThrough = async (ctx: Ctx, organization: Organization = organizationOf(ctx as Parameters<typeof organizationOf>[0])): Promise<string | null> => {
-  const [closing] = await ctx.api.object('erp_accounts_closing').find({
-    where: organization ? { organization_id: organization } : {}, orderBy: [{ field: 'created_at', order: 'desc' }, { field: 'id', order: 'desc' }], fields: ['closed_through'], limit: 1,
-  });
+  const closing = await newestClosing(ctx, 'erp_accounts_closing', organization);
   return closing ? dayText(closing.closed_through) : null;
 };
 
