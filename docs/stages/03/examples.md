@@ -2831,7 +2831,7 @@ Rules 77, 78, 79.
 
 ### EX-03-260 Sent back after it was billed
 
-SOUTH orders 10 DESK, item cost 106.00. In January 10 are delivered and billed, 1,800.00. On 30 January 2 come back. SOUTH is credited for them on
+10 DESK were received at 106.00 and billed in December, which is closed and exported. SOUTH orders 10 DESK. In January 10 are delivered and billed, 1,800.00. On 30 January 2 come back. SOUTH is credited for them on
 5 February. January and February are closed and exported. Nothing else moves.
 
 **Answer.** On 31 January *came back, still billed* is 212.00. January has debit cost of goods 1,060.00, credit stock 848.00 and *delivered, not
@@ -2842,18 +2842,17 @@ Rules 82, 89, 91.
 
 ### EX-03-261 Billed and not billed at two costs
 
-An order of NORTH for 10 DESK. In January 4 are delivered, at 100.00 each, and billed. In February the other 6 are delivered, at 110.00 each, and not
-billed. Both months are closed and exported.
+4 DESK were received at 100.00 and billed in December, which is closed and exported. In January the 4 are delivered to NORTH for an order of 10 and
+billed. In February 6 are received at 110.00, billed by MILL and delivered; NORTH is not billed for them. Both months are closed and exported.
 
-**Answer.** January: credit stock 400.00, debit cost of goods 400.00. On 28 February the 10 have left at 1,060.00, one at 106.00: *delivered, not
-billed* is 636.00. February: credit stock 660.00, debit *delivered, not billed* 636.00 and cost of goods 24.00. The part that was billed costs 424.00
-now, as in the margin of NORTH's bill.
+**Answer.** January: credit stock 400.00, debit cost of goods 400.00. February: debit *delivered, not billed* 636.00, credit cost of goods 636.00; with
+MILL's bill of 660.00 cost of goods has 24.00 more. The part that was billed costs 424.00 now, as in the margin of NORTH's bill.
 
 Rules 82, 89, 91.
 
 ### EX-03-262 Delivered and never billed
 
-In January 4 DESK are delivered to NORTH at 100.00, and the order is closed. Nobody bills them. In March the accounts manager posts
+4 DESK were received at 100.00 and billed in December, which is closed and exported. In January they are delivered to NORTH, and the order is closed. Nobody bills them. In March the accounts manager posts
 a document *settled outside* for the 4.
 
 **Answer.** January: credit stock 400.00, debit *delivered, not billed* 400.00. February has no rows: Close of an order takes nothing off. March:
@@ -2887,6 +2886,6 @@ Rules 77, 78.
 
 EX-03-90, and on T−3 the other 25 DESK are delivered. On T−1 a count finds 1.
 
-**Answer.** The return −66.67, the delivery −600.00. The DESK that was found comes in at 24.00.
+**Answer.** The return −66.67, the delivery −600.00. The DESK that was found comes in at 24.00. Found on T−3 instead, it comes in at 22.22.
 
 Rules 77, 78.
