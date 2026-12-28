@@ -1,0 +1,227 @@
+######## same.mjs: 0.2.0 and the frozen commit
+erp_batch                        17 the same | only before: - | new: blocked_because,blocked_by,blocked_since
+erp_customer                      0 the same | only before: - | new: credit_limit,on_hold,payment_terms,tax_rate
+erp_item                         65 the same | only before: - | new: days_to_get_it,days_together,get_it_by,in_multiples_of,inspect_when_made,inspect_when_received,inspect_when_returned,kind,may_exceed_percent,planned_by,preferred_supplier,shelf_life_days,smallest_order,tax_rate
+erp_item_group                    0 the same | only before: - | new: purchase_account,sales_account
+erp_item_unit                    17 the same | only before: - | new: -
+erp_low_stock_notice              0 the same | only before: - | new: -
+erp_reorder_level                 0 the same | only before: - | new: held_quantity,projected_quantity
+erp_stock_balance                86 the same | only before: - | new: held,usable_here,waiting
+erp_stock_closing                 0 the same | only before: - | new: -
+erp_stock_count                  27 the same | only before: - | new: -
+erp_stock_count_line             32 the same | only before: - | new: -
+erp_stock_ledger                737 the same | only before: - | new: -
+erp_stock_movement              229 the same | only before: - | new: equipment,maintenance_job,posted_at
+erp_stock_movement_line         762 the same | only before: - | new: billed_quantity,customer,hold,machine_date,not_here_quantity,supplier,to_bill_quantity
+erp_supplier                      0 the same | only before: - | new: payment_terms,tax_rate
+erp_warehouse                    50 the same | only before: - | new: planned,planned_with
+different tables: 0
+
+######## runs/rec-oo.sh: open orders from a spreadsheet
+c6 on 8146 answers after 25 s, en_US.utf8
+30 sales orders 20 purchase orders 201 lines, 21 rows wrong on purpose, 2 that go in and are wrong
+=== so orders
+MAP Import Sales Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales orders from a spreadsheet | Mapping “Sales orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Customer	Customer	— | Their Order Number	Their Order Number	— | Order Date	Order Date	— | Deliver To	Deliver To	— | Currency	Currency	— | Warehouse	Warehouse	— | Reserve Stock	Reserve Stock	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales orders from a spreadsheet” applies rename, transforms and type coercion on the server. | 1 row with errors | — click a highlighted cell to fix it inline. | #	Customer	Their Order Number	Order Date	Deliver To	Currency	Warehouse	Reserve Stock	Note | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 30 rows | Row 20: Order Date: "24/12/2026" is not a valid date | Check every row against the server before importing. | buttons Validate data / Cancel / Back / Import 29 Rows / Close
+RESULT after 2 s Import Sales Order | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 26 created | 4 skipped | Row 4: Customer: No matching record for "ALDR" | Row 12: Customer: No matching record for "birch" | Row 20: Order Date: "24/12/2026" is not a valid date | Row 26: Warehouse: No matching record for "WORK" | Download failed rows | Close | Close
+   row 5 (unknown customer) -> Customer: Customer: no record matches "ALDR"
+   row 13 (customer in small letters) -> Customer: Customer: no record matches "birch"
+   row 21 (day before month) -> Order Date: Order Date: "24/12/2026" is not a valid date
+   row 27 (unknown warehouse) -> Warehouse: Warehouse: no record matches "WORK"
+MAP Import Sales Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales orders from a spreadsheet | Mapping “Sales orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Customer	Customer	— | Their Order Number	Their Order Number	— | Order Date	Order Date	— | Deliver To	Deliver To	— | Currency	Currency	— | Warehouse	Warehouse	— | Reserve Stock	Reserve Stock	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales orders from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Customer	Their Order Number	Order Date	Deliver To	Currency	Warehouse	Reserve Stock	Note | 1 | 2 | 3 | 4 | Showing 4 of 4 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 4 Rows | Close | buttons Validate data / Cancel / Back / Import 4 Rows / Close
+RESULT after 2 s Import Sales Order | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 4 created | Close | Close
+orders in the database { n: 30, d: 30 }
+=== po orders
+MAP Import Purchase Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase orders from a spreadsheet | Mapping “Purchase orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Supplier	Supplier	— | Order Date	Order Date	— | Currency	Currency	— | Warehouse	Warehouse	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase orders from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Supplier	Order Date	Currency	Warehouse	Note | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 20 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 20 Rows | Close | buttons Validate data / Cancel / Back / Import 20 Rows / Close
+RESULT after 2 s Import Purchase Order | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 18 created | 2 skipped | Row 3: Supplier: No matching record for "SAWMIL" | Row 10: Currency: Currency must be a valid ISO 4217 currency code, e.g. CHF (got "usd") | Download failed rows | Close | Close
+   row 4 (unknown supplier) -> Supplier: Supplier: no record matches "SAWMIL"
+   row 11 (currency in small letters) -> Currency: Currency must be a valid ISO 4217 currency code, e.g. CHF (got "usd")
+MAP Import Purchase Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase orders from a spreadsheet | Mapping “Purchase orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Supplier	Supplier	— | Order Date	Order Date	— | Currency	Currency	— | Warehouse	Warehouse	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase orders from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Supplier	Order Date	Currency	Warehouse	Note | 1 | 2 | Showing 2 of 2 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 2 Rows | Close | buttons Validate data / Cancel / Back / Import 2 Rows / Close
+RESULT after 2 s Import Purchase Order | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 2 created | Close | Close
+orders in the database { n: 20, d: 20 }
+=== so lines
+MENU Import / Export as CSV / Export as JSON
+EXPORT 30 rows, columns Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total
+column A Number , column F Their Order Number
+MAP Import Sales Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales order lines from a spreadsheet | Mapping “Sales order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Wanted On	Wanted On	— | Promised On	Promised On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | 4 rows with errors | — click a highlighted cell to fix it inline. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Wanted On	Promised On	Warehouse | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 121 rows | Row 59: Quantity: "1,05" is not a valid number | Row 71: Pro | buttons Validate data / Cancel / Back / Import 117 Rows / Close
+RESULT after 12 s Import Sales Order Line | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 111 created | 10 skipped | Row 41: Item: No matching record for "PINE-25" | Row 48: Item: No matching record for "rug-160" | Row 54: Line 3: XPX is not a unit of WAX. Under Unit, choose one of these: KGM. If the unit is missing, ask whoever keeps the items to add it. | Row 59: Quantity: "1,05" is not a valid number | Row 64: Order: No matching record for "#N/A" | Row 71: Promised On: "24.12.2026" is not a valid date | Row 78: Quantity: This field is required | Row 91: Quantity: Quantity must be ≥ 0 | Row 97: Price: "eight" is not a valid number | Row 102: Discount: Discount must be ≤ 100 | Download failed rows | Close | Close
+   row 42 (unknown item) -> Item: Item: no record matches "PINE-25"
+   row 49 (item in small letters) -> Item: Item: no record matches "rug-160"
+   row 55 (unit the item does not have) -> Line 3: XPX is not a unit of WAX. Under Unit, choose one of these: KGM. If the unit is missing, ask whoever keeps the items to add it.
+   row 60 (decimal comma) -> Quantity: Quantity: "1,05" is not a number
+   row 65 (order that is not there) -> Order: Order: no record matches "#N/A"
+   row 72 (date with points) -> Promised On: Promised On: "24.12.2026" is not a valid date
+   row 79 (no quantity) -> Quantity: Quantity is required
+   row 92 (negative quantity) -> Quantity: Quantity must be ≥ 0
+   row 98 (text as price) -> Price: Price: "eight" is not a number
+   row 103 (discount of 120 %) -> Discount: Discount must be ≤ 100
+   NOT REFUSED: row 86 quantity 0 ["K-723","RUG-160","",0,"","120.50","2.5","","2027-01-31",""]
+MAP Import Sales Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales order lines from a spreadsheet | Mapping “Sales order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Wanted On	Wanted On	— | Promised On	Promised On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Wanted On	Promised On	Warehouse | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 10 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 10 Rows | Close | buttons Validate data / Cancel / Back / Import 10 Rows / Close
+RESULT after 2 s Import Sales Order Line | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 10 created | Close | Close
+lines in the database { n: 121 } in the file 121
+=== po lines
+MENU Import / Export as CSV / Export as JSON
+EXPORT 20 rows, columns Number | Supplier | Status | Received | Order Date | Warehouse | Total | Note
+column A Number , column H Note
+MAP Import Purchase Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase order lines from a spreadsheet | Mapping “Purchase order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Expected On	Expected On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Expected On	Warehouse | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 80 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 80 Rows | Close | buttons Validate data / Cancel / Back / Import 80 Rows / Close
+RESULT after 10 s Import Purchase Order Line | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 76 created | 4 skipped | Row 31: Item: No matching record for "LAMPT" | Row 37: Order: No matching record for "#N/A" | Row 45: Line 4: barrel is not a unit of PINE-40. Under Unit, choose one of these: MTR. If the unit is missing, ask whoever keeps the items to add it. | Row 52: Warehouse: No matching record for "NOWHERE" | Download failed rows | Close | Close
+   row 32 (unknown item) -> Item: Item: no record matches "LAMPT"
+   row 38 (order that is not there) -> Order: Order: no record matches "#N/A"
+   row 46 (unit the item does not have) -> Line 4: barrel is not a unit of PINE-40. Under Unit, choose one of these: MTR. If the unit is missing, ask whoever keeps the items to add it.
+   row 53 (unknown warehouse) -> Warehouse: Warehouse: no record matches "NOWHERE"
+MAP Import Purchase Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase order lines from a spreadsheet | Mapping “Purchase order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Expected On	Expected On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Expected On	Warehouse | 1 | 2 | 3 | 4 | Showing 4 of 4 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 4 Rows | Close | buttons Validate data / Cancel / Back / Import 4 Rows / Close
+RESULT after 2 s Import Purchase Order Line | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 4 created | Close | Close
+lines in the database { n: 80 } in the file 80
+  ok   sales lines, 121 saved 
+  ok   purchase lines, 80 saved 
+0 differences
+=== so confirm
+BAR 30 selected
+ASKS Confirm | Confirm 30 orders? The one promised earliest takes its stock first. To change an order afterwards, reopen it. | Affected records (30): | • SO-000030 | • SO-000029 | • SO-000028 | • SO-000027 | • SO-000026 | … and 25 more | Cancel | Run | Close
+SAYS after 7 s Confirm | Succeeded 28 / 30 · Failed 2 | • SO-000030 | • SO-000029 | • SO-000028 | • SO-000027 | • SO-000025 | … and 23 more | SO-000026: Not confirmed. Open the order and press Confirm there: it says what to correct. | SO-000020: Not confirmed. Open the order and press Confirm there: it says what to correct. | Download error CSV | Done | Close
+[ { status: 'confirmed', n: 28 }, { status: 'draft', n: 2 } ]
+=== po confirm
+BAR 20 selected
+ASKS Confirm | Confirm 20 orders? To change an order afterwards, reopen it. | Affected records (20): | • PO-000020 | • PO-000019 | • PO-000018 | • PO-000017 | • PO-000016 | … and 15 more | Cancel | Run | Close
+SAYS after 7 s Confirm | Succeeded 20 / 20 | • PO-000020 | • PO-000019 | • PO-000018 | • PO-000017 | • PO-000016 | … and 15 more | Done | Close
+[ { status: 'confirmed', n: 20 } ]
+Sun Dec 27 11:28:31 UTC 2026
+  ok   opening stock WORKS 
+  ok   opening stock STORE 
+0 differences
+Sun Dec 27 11:31:00 UTC 2026
+  DIFF 81 of 121 lines hold what they should [["SO-000008","1.000000000000000000000000000000","NAIL-60","WORKS","2026-12-28","open",4000,"reserved",0,"by hand",64],["SO-000014","4.000000000000000000000000000000","LATEX-W","WORKS","2026-12-28","open",60,"reserved",0,"by hand",12.23],["SO-000001","2.000000000000000000000000000000","PINE-20","WORKS","2027-01-01","open",25,"reserved",0,"by hand",22.78],["SO-000012","2.000000000000000000000000000000","HOOK","WORKS","2027-01-02","open",3,"reserved",0,"by hand",3],["SO-000003","3.000000000000000000000000000000","PINE-40","WORKS","2027-01-03","open",13.26,"reserved",0,"by hand",13.26],["SO-00001 WANT []
+1 differences
+
+######## oo-check.mjs share: after the next sharing out. In the part before, the server had been stopped before it
+Sun Dec 27 12:11:15 UTC 2026
+  ok   121 of 121 lines hold what they should 
+0 differences
+
+######## same.mjs: the company of the two weeks and its restored copy
+NOTICE:  database "c3back" does not exist, skipping
+restored 0
+erp_accounting_export             0 the same | only before: - | new: -
+erp_accounts_closing              0 the same | only before: - | new: -
+erp_batch                         2 the same | only before: - | new: -
+erp_bill_category                 0 the same | only before: - | new: -
+erp_bill_of_materials             0 the same | only before: - | new: -
+erp_bill_of_materials_line        0 the same | only before: - | new: -
+erp_bill_of_materials_operation        0 the same | only before: - | new: -
+erp_cost_entry                    0 the same | only before: - | new: -
+erp_cost_entry_line               0 the same | only before: - | new: -
+erp_customer                      2 the same | only before: - | new: -
+erp_customer_address              0 the same | only before: - | new: -
+erp_customer_payment              0 the same | only before: - | new: -
+erp_customer_payment_line         0 the same | only before: - | new: -
+erp_delivery                      6 the same | only before: - | new: -
+erp_delivery_line                11 the same | only before: - | new: -
+erp_equipment                     0 the same | only before: - | new: -
+erp_equipment_group               0 the same | only before: - | new: -
+erp_equipment_standstill          0 the same | only before: - | new: -
+erp_export_invoice_row            0 the same | only before: - | new: -
+erp_export_match                  0 the same | only before: - | new: -
+erp_hold                          0 the same | only before: - | new: -
+erp_hold_decision                 0 the same | only before: - | new: -
+erp_inspection                    0 the same | only before: - | new: -
+erp_inspection_check              0 the same | only before: - | new: -
+erp_inspection_plan               0 the same | only before: - | new: -
+erp_inspection_plan_check         0 the same | only before: - | new: -
+erp_item                          4 the same | only before: - | new: -
+erp_item_cost                     3 the same | only before: - | new: -
+erp_item_group                    0 the same | only before: - | new: -
+erp_item_unit                     1 the same | only before: - | new: -
+erp_low_stock_notice              0 the same | only before: - | new: -
+erp_maintenance_job               0 the same | only before: - | new: -
+erp_maintenance_job_part          0 the same | only before: - | new: -
+erp_maintenance_job_step          0 the same | only before: - | new: -
+erp_maintenance_notice            0 the same | only before: - | new: -
+erp_maintenance_plan              0 the same | only before: - | new: -
+erp_maintenance_plan_part         0 the same | only before: - | new: -
+erp_maintenance_plan_step         0 the same | only before: - | new: -
+erp_material_issue                0 the same | only before: - | new: -
+erp_material_issue_line           0 the same | only before: - | new: -
+erp_meter_reading                 0 the same | only before: - | new: -
+erp_money_account                 0 the same | only before: - | new: -
+erp_payable                       0 the same | only before: - | new: -
+erp_payable_entry                 0 the same | only before: - | new: -
+erp_payment_terms                 0 the same | only before: - | new: -
+erp_plan                          1 the same | only before: - | new: -
+erp_plan_item                     0 the same | only before: - | new: -
+erp_plan_late_line                0 the same | only before: - | new: -
+erp_plan_message                  0 the same | only before: - | new: -
+erp_planning_run                  0 the same | only before: - | new: -
+erp_production_report             0 the same | only before: - | new: -
+erp_production_report_cost        0 the same | only before: - | new: -
+erp_purchase_bill                 0 the same | only before: - | new: -
+erp_purchase_bill_line            0 the same | only before: - | new: -
+erp_purchase_bill_tax             0 the same | only before: - | new: -
+erp_purchase_order                3 the same | only before: - | new: -
+erp_purchase_order_cost           3 the same | only before: - | new: -
+erp_purchase_order_line           3 the same | only before: - | new: -
+erp_purchase_receipt              4 the same | only before: - | new: -
+erp_purchase_receipt_line         4 the same | only before: - | new: -
+erp_purchase_request              0 the same | only before: - | new: -
+erp_purchase_request_line         0 the same | only before: - | new: -
+erp_receivable                    0 the same | only before: - | new: -
+erp_receivable_entry              0 the same | only before: - | new: -
+erp_reorder_level                 1 the same | only before: - | new: -
+erp_reserved_beyond_notice        0 the same | only before: - | new: -
+erp_sales_bill                    0 the same | only before: - | new: -
+erp_sales_bill_line               0 the same | only before: - | new: -
+erp_sales_bill_tax                0 the same | only before: - | new: -
+erp_sales_margin                  0 the same | only before: - | new: -
+erp_sales_order                   7 the same | only before: - | new: -
+erp_sales_order_line             16 the same | only before: - | new: -
+erp_sales_price                   1 the same | only before: - | new: -
+erp_settings                      1 the same | only before: - | new: -
+erp_statement                     0 the same | only before: - | new: -
+erp_statement_line                0 the same | only before: - | new: -
+erp_stock_balance                 6 the same | only before: - | new: -
+erp_stock_closing                 0 the same | only before: - | new: -
+erp_stock_count                   0 the same | only before: - | new: -
+erp_stock_count_line              0 the same | only before: - | new: -
+erp_stock_ledger                 20 the same | only before: - | new: -
+erp_stock_movement                3 the same | only before: - | new: -
+erp_stock_movement_line           6 the same | only before: - | new: -
+erp_suggestion                    0 the same | only before: - | new: -
+erp_supplier                      2 the same | only before: - | new: -
+erp_supplier_item                 1 the same | only before: - | new: -
+erp_supplier_payment              0 the same | only before: - | new: -
+erp_supplier_payment_line         0 the same | only before: - | new: -
+erp_tax_rate                      0 the same | only before: - | new: -
+erp_value_ledger                 27 the same | only before: - | new: -
+erp_warehouse                     2 the same | only before: - | new: -
+erp_work_center                   0 the same | only before: - | new: -
+erp_work_order                    0 the same | only before: - | new: -
+erp_work_order_material           0 the same | only before: - | new: -
+erp_work_order_operation          0 the same | only before: - | new: -
+different tables: 0
+
+######## updated.mjs: work goes on in the restored copy
+old goods BOLT-8 on hand 3000
+  ok   order of 12 confirmed true
+  ok   reserved [12,12]
+  ok   deliver true
+  ok   post true
+  ok   on hand 2988
+  ok   40 ordered true
+  ok   receive true
+  ok   post true
+  ok   on hand 3028
+  ok   order line [40,0]
+  ok   count, 3 fewer true
+  ok   on hand 3025
+  ok   issue of 5 true
+  ok   on hand 3020
+  ok   reversed true
+  ok   on hand 3025
+0 differences
+

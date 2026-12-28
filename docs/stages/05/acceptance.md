@@ -121,6 +121,7 @@ who pause only 1 to 3 seconds, beside such a run, half of the answers came withi
 
 - **An update from a release.** None has been published. What was tried in its place is check 1.
 - **The installation in Docker, by the README.** The product owner decided on 2026-12-26 that it is tried once, when all of the version is built.
+  Since 2026-12-27 it is no part of 0.3.0 and is tried in a later version ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 - **The examples on the screens one by one**, see [above](#on-the-screens).
 - **Roles, servers that die and the rules without an example after `2fe02376`**, and a week of nights, the speed and the demo company after `e4d2c4cd`.
 - **A real phone and a real printer.** The phone is a browser of that size; the printed pages were looked at on the screen.

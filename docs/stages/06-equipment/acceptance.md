@@ -1,6 +1,6 @@
 # Stage 6, equipment: acceptance
 
-In two parts, as it was built: [6E-1, by time](#part-6e-1-by-time) and [6E-2, by meter](#part-6e-2-by-meter).
+In two parts, as it was built: [6E-1, by time](#part-6e-1-by-time) and [6E-2, by meter](#part-6e-2-by-meter). Both had a [short round on the commit that is frozen for 0.3.0](#the-short-round-on-the-frozen-commit).
 
 ## Part 6E-1, by time
 
@@ -75,8 +75,8 @@ Without a target, but slow: an import saves about five steps of plans a second.
 
 | Issue | What is left | Waits for |
 |---|---|---|
-| [objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072) | `1.05` typed into a table of lines is stored as `15`. **Holds a release on 19.0.0.** Repaired in the next version: check 10 passed there | an official version of the platform |
-| [objectstack#44936](https://github.com/objectstack-ai/objectstack/issues/44936) | A line that is added in **Edit** before the saved lines have loaded disappears. Seen here on the steps of a plan ([output](acceptance/output/12-line-entered-early.txt)). Closed there, not in 19.0.0. In the next version **Add line** waits for the saved lines, and the new one stays | an official version of the platform |
+| [objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072) | `1.05` typed into a table of lines is stored as `15`. **Holds a release on 19.0.0.** Repaired in the next version: check 10 passed there | nothing more: 0.3.0 is built on a `next` that has it |
+| [objectstack#44936](https://github.com/objectstack-ai/objectstack/issues/44936) | A line that is added in **Edit** before the saved lines have loaded disappears. Seen here on the steps of a plan ([output](acceptance/output/12-line-entered-early.txt)). Closed there, not in 19.0.0. In the next version **Add line** waits for the saved lines, and the new one stays | nothing more: 0.3.0 is built on a `next` that has it |
 | [#264](https://github.com/objectstack-ai/hoterp/issues/264) | 200 jobs in one check take 63 to 65 seconds on one server in Docker, and 78 to 85 when they are overdue at once | HotERP |
 | [#265](https://github.com/objectstack-ai/hoterp/issues/265) | Nobody in the demo company can do maintenance, and four of its reports are empty | HotERP |
 | [#266](https://github.com/objectstack-ai/hoterp/issues/266) | The owner can delete a job that is not finished | HotERP |
@@ -132,8 +132,8 @@ the way.
 year by the meter gives the 14 jobs of the calendar worked out before. One list shows too many machines
 ([objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832)). Two findings can make a wrong number: when the owner of the installation changes
 the reading of a done job, the job and *next due* do not follow ([#441](https://github.com/objectstack-ai/hoterp/issues/441)); and when **Replace Meter** is pressed
-twice with the same numbers on a meter of kilometres, the run is counted twice, about which the design says nothing ([#443](https://github.com/objectstack-ai/hoterp/issues/443)). It is not to be released before the
-platform's next official version, for the reason given for 6E-1.
+twice with the same numbers on a meter of kilometres, the run is counted twice, about which the design says nothing ([#443](https://github.com/objectstack-ai/hoterp/issues/443)). It is not to be released on
+19.0.0, for the reason given for 6E-1. Yibo Wang decided on 2026-12-27 that the first version is released on the platform's `next` ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 
 - **Commit:** `bb2f178389fc33122ac17865fd2afd84481d9295`, on ObjectStack `0.0.0-next-20261225025254`, PostgreSQL 17.12. [Output](acceptance/6e2/output/00-versions.txt)
 - **Day:** 2026-12-26, UTC. After the first review, on the same day and build and on a new database, what it found missing was tried: [output](acceptance/6e2/output/08-after-the-review.txt).
@@ -181,7 +181,7 @@ the readings copied into the database had places that the machines did not know,
 | Issue | What is left | Waits for |
 |---|---|---|
 | [objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832) | The list behind *Meters Not Read for 30 Days* does not apply the condition of the 30 days: 108 machines where the number is 6, so 102 too many | platform |
-| [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner can change a reading, and the job and *next due* do not follow | HotERP |
+| [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner could change a reading, and the job and *next due* did not follow | nothing more: it is refused now, [tried on the frozen commit](#the-short-round-on-the-frozen-commit) |
 | [#443](https://github.com/objectstack-ai/hoterp/issues/443) | **Replace Meter** pressed twice with the same numbers counts the old meter twice, unless the meter counts hours. Whether a second one is refused, or asked about, is for the design | the design |
 | [#443](https://github.com/objectstack-ai/hoterp/issues/443) | Rule 153 does not say what **Replace Meter** does on a meter that was never read. HotERP writes both readings | the design |
 
@@ -195,3 +195,26 @@ volume and the runs after the review. The demo company ran with `pnpm dev`. Hour
 The answers were read from the database, the messages from the answers and the screen. The first run of the examples ended at once, because the script left out the
 code of a machine. The overview is walked through in `walk2.cjs`; the last step of `walk.cjs` looks for it under a wrong name and fails. The
 [scripts](acceptance/6e2/scripts/) are kept as they were used. The new examples join `examples.md` in a pull request of their own.
+
+## The short round on the frozen commit
+
+On `401e89c`, the commit that is frozen for 0.3.0, with ObjectStack `0.0.0-next-20261227041111`, on 2026-12-27, by a session that wrote none of the code. The short round that the
+[roadmap](../../ROADMAP.md#what-has-to-pass-before-it) asks for, over the API, on new databases without Docker. The clock of the server was set, and the hourly checks ran by themselves.
+**Every number is as calculated.**
+
+| What | Result | What was seen |
+|---|---|---|
+| The examples of 6E-1 | passed | 384 answers, as calculated. [Output](acceptance/401e89c/output/01-by-time.txt), as for the next row |
+| More of its rules, and who may do what | passed | 76 answers and 16 about the rights |
+| The examples of 6E-2 | passed | 398 answers. [Output](acceptance/401e89c/output/02-by-meter.txt), as for the next row |
+| What the review of 6E-2 had asked for | passed | 16 and 9 answers. The owner is refused now when they change a reading ([#441](https://github.com/objectstack-ai/hoterp/issues/441)) |
+| Many at once | passed | 39 answers of 6E-1 and 19 of 6E-2. The 200 jobs of one check are made once each, on one server and on three. The check took 58 seconds on one server and 30 to 31 on three; the target is 60. That is one run, on another machine than that of [#264](https://github.com/objectstack-ai/hoterp/issues/264). In the first run of 6E-2, while other tests ran on the machine, one of 120 presses and readings beside the check, a **Make Job Now**, ended after 30 seconds with an error of the server, *timed out*. Its plan had its one job all the same; the output does not say whether that press or the check made it. This is no target of speed, and the exception for 0.3.0 does not cover it: the row rests on the second run, with nothing else on the machine, in which all 120 were answered. [Output](acceptance/401e89c/output/03-many-at-once.txt) |
+| At the end | passed | In five databases with 1,374 jobs and 1,019 readings: no plan with two unfinished jobs, no two standstills that overlap, no run that falls, and every machine shows its newest reading. [Output](acceptance/401e89c/output/04-at-the-end.txt) |
+
+Four lines of the outputs say *DIFF*. None is a new fault:
+
+- EX-06-74 and one line of rule 163: *Cancelled when due* is *no* where the script wants it empty, as [check 6](#checks) says.
+- A part of 1.5 pieces may be written on a job, and **Post** refuses it. Check 6 says that too.
+- **Replace Meter** on a meter that was never read is done, as [6E-2](#still-open-after-6e-2) says.
+
+Not done again: the screens, but for [every menu](../02/acceptance.md#every-menu); a year of plans; the speed with the volume; the import of plans.

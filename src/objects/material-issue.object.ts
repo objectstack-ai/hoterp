@@ -17,7 +17,7 @@ export const MaterialIssue = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: POSTED_CLOSED_STATES,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['issue_number', 'kind', 'status', 'work_order', 'issue_date', 'warehouse', 'reverses'],
   searchableFields: ['issue_number', 'note'],
   enable: { files: true, clone: false },

@@ -1,6 +1,7 @@
 # Taking another version of the platform
 
-HotERP names one exact version of ObjectStack, and everything in the repository belongs to that version. This page says what changes with it, what is
+HotERP names one exact version of ObjectStack, and everything in the repository belongs to that version. It may be a `next`, for a release too
+([roadmap](ROADMAP.md#what-has-to-pass-before-it)). This page says what changes with it, what is
 checked before it is merged, and how a commit of the platform is tried that is not published. [#275](https://github.com/objectstack-ai/hoterp/pull/275)
 did it once and is the example.
 
@@ -12,7 +13,7 @@ One pull request takes one version. When it crosses a major version, the `object
 | Where | What |
 |---|---|
 | `package.json`, `pnpm-lock.yaml` | every `@objectstack/*` package on the same exact version, without `^` |
-| `Dockerfile` | the version of the runtime image. A `next` has no image, so the installation with Docker works on official versions only |
+| `Dockerfile` | the version of the runtime image. A `next` has no image, so while HotERP is on one it is not installed with Docker |
 | `.claude/skills`, `skills-lock.json` | the platform's skills of that version, see below |
 | `README.md`, [`ROADMAP.md`](ROADMAP.md), the designs, the manual | what they say of the version in use and of what the platform lacks. A page of the manual changes in both languages |
 | `apps/site/content/readme`, `apps/site/lib/home/zh.tsx` | the same sentences of the README and the roadmap in Chinese, as the website shows them |
