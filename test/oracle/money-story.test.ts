@@ -326,8 +326,9 @@ describe('random stories with bills and payments', () => {
           ...payments.flatMap(({ settled }) => settled.filter(({ opening }) => opening === undefined).map(({ item }) => documentOf(item))),
         ];
         expect(named.filter((document) => !there.has(document)), `seed ${seed}`).toEqual([]);
-        for (const { items: both, amount } of matches) {
-          for (const item of both) stands.set(item, (stands.get(item) ?? 0) - Math.sign(Number(items.get(item)!.amount)) * Number(amount));
+        for (const { items: both, amount, reason } of matches) {
+          // A write-off has the sign of its item already.
+          for (const item of both) stands.set(item, (stands.get(item) ?? 0) - (reason === null ? Math.sign(Number(items.get(item)!.amount)) : 1) * Number(amount));
         }
       }
       for (const { id, document, amount, open } of items.values()) {
@@ -440,6 +441,12 @@ describe('the checks', () => {
         sheet.matches.push({ ...row, isUndo: true });
       }],
       ['a journal out of balance', /out of balance by 1$/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', lines: { stock: '1' } })],
+      ['a second entry of a journal before its first', /are not in order/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', date: '2026-12-02', lines: balanced }, { through: '2026-12-01', lines: balanced })],
+      ['a write-off with the other sign', /has the wrong sign/, (sheets) => {
+        const { row } = having(sheets, 'matches', ({ reason }) => reason !== null);
+        row.amount = row.amount.startsWith('-') ? row.amount.slice(1) : `-${row.amount}`;
+      }],
+      ['the amount that a payment settled', /what it settled is not/, (sheets) => (having(sheets, 'payments', ({ settled }) => settled.length > 0).row.settled[0].amount = '0.01')],
       ['journals out of order', /are not in order/, (sheets) => sheets[0].journals.push({ through: '2026-12-02', lines: balanced }, { through: '2026-12-01', lines: balanced })],
     ];
     it.each(mistakes)('%s', (_, says, spoil) => expect(brokenExports(spoilt(spoil), now)).toContainEqual(expect.stringMatching(says)));
