@@ -195,7 +195,7 @@ describe('random stories with bills and payments', () => {
         [books, approved] = [now, new Set(drafts.filter(({ status, approval }) => status === 'draft' && approval).map(({ id }) => id))];
         if (answer.ok && (APPROVAL_STEPS as readonly string[]).includes(step.do)) meet(step.do);
         // Rules 64 and 66: what a payment took out is undone and written off by the accounts manager.
-        const touched = step.do === 'undo' ? money.matches().filter(({ number, reason }) => number === step.match && reason === null).flatMap(({ items }) => items)
+        const touched = step.do === 'undo' ? money.matches().filter(({ number, reason }) => (number === step.match || step.also?.includes(number)) && reason === null).flatMap(({ items }) => items)
           : step.do === 'write off' ? step.items.map(({ item }) => item)
           : step.do === 'post payment' ? money.payment(step.payment).lines.flatMap(({ item, writeOff }) => (item !== undefined && writeOff !== undefined ? [item] : [])) : [];
         if (touched.some((id) => money.payments().includes(money.item(id).document) && ['paid', 'paid back'].includes(money.payment(money.item(id).document).kind))) {
@@ -205,18 +205,32 @@ describe('random stories with bills and payments', () => {
           if (answer.ok && amounts.payments !== null) expect('by' in step && step.by, title).toBe('accounts manager');
         }
         if (!answer.ok) {
-          expect(now, `${title} was refused`).toBe(before.books);
+          // A Post that is refused for want of an approval leaves *needed* on the draft, and nothing else.
+          const waiting = answer.rule === 95 && (step.do === 'post payment' ? step.payment : step.do === 'post money bill' && step.bill);
+          const wanted = waiting ? JSON.stringify(JSON.parse(before.books).map((one: { id: string }) => (one.id === waiting ? { ...one, approvalState: 'needed' } : one))) : before.books;
+          expect(now, `${title} was refused`).toBe(wanted);
+          if (waiting && wanted !== before.books) meet('needed since a Post was refused');
+          if (step.do === 'undo' && answer.notUndone) meet(`several to undo, ${answer.notUndone.length > 1 ? 'more than one' : 'one'} refused`);
           if (answer.rule === 95 && (step.do === 'post payment' || step.do === 'post money bill')) {
             expect(most, title).not.toBeNull();
             for (const why of ['above', 'no exchange rate', 'in advance on', 'are left over']) if (answer.says.includes(why)) meet(`${step.do}: ${why}`);
             if (answer.says.includes('were approved')) meet('refused with an approval');
+            if (answer.says.includes('when it was approved')) meet('more above the order than was approved');
           }
+        } else if (step.do === 'undo' && step.also) {
+          meet(step.also.includes(step.match) ? 'a match ticked twice' : 'several undone');
+          for (const number of [step.match, ...step.also]) expect(money.matches().find((one) => one.number === number)!.undone, title).not.toBeNull();
         } else if (step.do === 'set approval amounts') {
           amounts = { payments: step.payments, bills: step.bills };
           for (const [name, value] of Object.entries(amounts)) meet(`${name} ${value === null ? 'empty' : value === '0' ? 'zero' : 'filled in'}`);
         } else if (answer.needsNone) {
           meet('needs none');
           expect(now, title).toBe(before.books);
+        } else if (step.do === 'approve payment') {
+          // The page showed the same just before, and still does.
+          const { amount: _, ...shown } = answer.approved!;
+          expect(money.toApprove(step.payment), title).toEqual(shown);
+          if (shown.orders.some(({ above }) => above !== '0')) meet('a line above its order is approved');
         } else if (step.do === 'save payment' || step.do === 'save money bill') {
           const [id, state] = step.do === 'save payment' ? [step.payment.id, money.payment(step.payment.id)] : [step.bill.id, money.showBill(step.bill.id)];
           if (before.approved.has(id)) meet(state.approval ? 'an approval stays with a save' : 'an approval goes with a save');
@@ -251,6 +265,7 @@ describe('random stories with bills and payments', () => {
     const all = [
       ...APPROVAL_STEPS, 'payments empty', 'payments zero', 'payments filled in', 'bills empty', 'bills zero', 'bills filled in', 'needs none', 'money that comes in',
       'post payment: above', 'post payment: no exchange rate', 'post payment: in advance on', 'post payment: are left over', 'post money bill: above', 'refused with an approval',
+      'more above the order than was approved', 'needed since a Post was refused', 'a line above its order is approved', 'several undone', 'a match ticked twice', 'several to undo, one refused', 'several to undo, more than one refused',
       'an approval stays with a save', 'an approval goes with a save', 'a payment with an approval', 'a bill with an approval',
       ...['undo', 'write off', 'post payment'].flatMap((what) => [`${what} of money out by accounts is refused`, `${what} of money out by accounts manager`]), 'money out while the amount is empty',
     ];

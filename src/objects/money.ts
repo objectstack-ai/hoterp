@@ -79,6 +79,16 @@ export const approval = (inlineHelpText: string, more: Record<string, unknown> =
 });
 export const APPROVAL = ['approval', 'approved_by', 'approved_at', 'approved_amount'];
 
+/**
+ * Rule 95: what a draft of a payment that takes money out asks to be approved for, worked out when its page is opened. Nothing is stored: a formula answers nothing by itself, and the hooks *Shows…* of
+ * src/hooks/approval-in-advance.hook.ts fill it in where somebody reads it.
+ */
+const amountAsRead = (currencyField: string, label: string) => ({
+  type: 'formula' as const, label, returnType: 'currency' as const, hidden: true, currencyConfig: { currencyMode: 'record' as const, currencyField }, expression: { dialect: 'cel' as const, source: 'null' },
+});
+/** How many lines of a payment its page reads for that. By this number the hook tells that read from those that have no use for it: the platform names no fields there. */
+export const LINES_READ = 500;
+
 const cond = (source: string) => ({ dialect: 'cel' as const, source });
 /** What a line is called where another record names it. */
 const numbered = (document: string, number: string) =>
@@ -354,6 +364,7 @@ export const paymentFields = (side: Side) => {
     ...approval('Whether the accounts manager has to approve it before it is posted.', {
       approved_left_over: amountIn('currency', 'Left Over When Approved', { readonly: true, visibleWhen: P`has(record.approved_left_over) && record.approved_left_over != null && record.approved_left_over > 0`, inlineHelpText: 'What its lines left over then, for no bill and no order.' }),
     }),
+    left_over_now: { ...amountAsRead('currency', 'Left Over'), inlineHelpText: 'What its lines leave over, for no bill and no order.' },
     reverses: reversal(payment),
     ...accountingExport,
     ...forBodies,
@@ -432,6 +443,16 @@ export const paymentLineFields = (side: Side) => {
     },
     // For the lookups: only what this customer or supplier owes, or ordered.
     [party]: { ...lookup(SIDES[side].Party, `erp_${party}`), readonly: true, hidden: true, relatedList: false as const },
+    // Rule 95: written by Approve.
+    ...(side === 'sales' ? {} : {
+      // From each of these three, with the amount of the line, somebody could tell what the order costs.
+      approved_above_order: amountIn(`${document}.currency`, 'Above the Order When Approved', {
+        readonly: true, requiredPermissions: ['erp_see_costs'], visibleWhen: P`has(record.order) && record.order != null && has(record.approved_above_order) && record.approved_above_order != null && record.approved_above_order > 0`,
+        inlineHelpText: 'By how much the line was more than was left to pay in advance on its order then.',
+      }),
+      left_in_advance: { ...amountAsRead(`${document}.currency`, 'Left to Pay in Advance'), requiredPermissions: ['erp_see_costs'] },
+      above_order_now: { ...amountAsRead(`${document}.currency`, 'Above It By'), requiredPermissions: ['erp_see_costs'] },
+    }),
   };
 };
 
