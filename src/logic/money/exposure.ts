@@ -92,6 +92,8 @@ const byDocument = async <Line extends OrderLine | MovedLine>(read: (after: stri
     // The rest of its last document may be on the next page, which begins with it again.
     const last = page[page.length - 1][of];
     const complete = page.filter((line) => line[of] !== last);
+    // Without this the next page would be the same one again.
+    if (!complete.length) throw new Error(`${String(of)} ${String(last)} has ${PAGE} lines or more that count, and no document has more than 500`);
     await each(complete);
     after = complete[complete.length - 1][of] as string;
   }

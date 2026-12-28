@@ -8,6 +8,7 @@ import { dayOf, dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
 import { refuseAll, type Finding } from '../refusals.js';
+import { writeAlike } from '../write-each.js';
 import { billedLines, leftOf } from './billed.js';
 import { NAMES, type Goods } from './cost-entries.js';
 import { entriesWith } from './entries-of-bills.js';
@@ -203,7 +204,7 @@ export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cos
     if (amount !== null) {
       const goodsOf = new Map(named.map((one) => [one.line.id, came.get(one.id)!]));
       const shares = await sharesOf(ctx, entry, amount, lines.map((line) => goodsOf.get(line.id)!), currency!);
-      for (const [i, line] of lines.entries()) await ctx.api.object('erp_cost_entry_line').update({ id: line.id, share: fromCoins(shares[i], currency!) });
+      await writeAlike(ctx, 'erp_cost_entry_line', lines.map(({ id: line }, i) => ({ id: line, values: { share: fromCoins(shares[i], currency!) } })));
     }
     const posted_at = new Date().toISOString();
     // What only an added cost has is not shown on the other kind, and somebody may have entered it before they chose that.
