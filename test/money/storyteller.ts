@@ -20,6 +20,8 @@ const SIDES = {
 
 /** The bills of the story that is told now, by the name it gives them. */
 const bills = new Map<string, { id: string; side: Side }>();
+/** The name that the story gives a bill, by its id. */
+export const namesOfBills = () => new Map([...bills].map(([name, { id }]) => [id, name]));
 /** Drafts that *Bill* or *Credit* has just made, until `nameDrafts` finds which is which. */
 let unnamed: { as: string; side: Side; ids: string[] } | undefined;
 

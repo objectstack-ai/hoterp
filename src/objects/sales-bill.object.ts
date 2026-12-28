@@ -31,5 +31,5 @@ export const SalesBill = ObjectSchema.create({
     name: 'erp_number_from_spreadsheet', type: 'script' as const, condition: P`record.from_spreadsheet == true && isBlank(record.reference)`,
     message: 'Reference is missing. It is needed in every row.',
   }],
-  indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }],
+  indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }, { fields: ['posted_at'] }],
 });
