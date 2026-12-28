@@ -1,0 +1,6 @@
+// one transfer of 500 lines and its reversal after another, each time printed at once. O, DB, R, FROM as for speed.mjs
+import {site} from './lib.mjs'; const s=site(process.env.O,process.env.DB),c=await s.as('cody.marsh'),m=await s.as('martin.voss'); let n=Number(process.env.FROM);
+const act=async(u,a,id)=>{const t=performance.now(); const r=await u.act('erp_stock_movement',a,id); if(!r.ok) console.log('NOT OK',r.message); return Math.round(performance.now()-t);};
+for(let r=1;r<=Number(process.env.R||3);r++){ const h=await c.create('erp_stock_movement',{movement_type:'transfer',from_warehouse:'volume-w2',to_warehouse:'volume-w3'}); for(const k of [0,1,2]) { const rows=Array.from({length:k<2?200:100},()=>({stock_movement:h.id,item:'volume-i'+(1+(n++%5000)+5000),quantity:1,unit:'H87'})); const x=await c.call('POST','/data/erp_stock_movement_line/createMany',{records:rows}); if(!x.ok){const y=await c.call('POST','/data/erp_stock_movement_line/import',{format:'json',writeMode:'insert',rows}); if(!y.ok) console.log('NOT OK',y.raw?.slice(0,200));} }
+ const a=await act(c,'erp_post_movement',h.id),b=await act(m,'erp_reverse_movement',h.id); console.log(new Date().toISOString().slice(11,19),'transfer',a,'reversal',b); }
+process.exit(0);

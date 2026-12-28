@@ -1,0 +1,4 @@
+#!/bin/bash
+# stoppar.sh <serve script> <name> <share> <rounds> <db> <port> : as stoprun.sh, several at once; what is looked at is the data and not the time
+cd /home/claude/acc; P="psql -h localhost -p 5433 -U postgres"; until mkdir tmp/copying 2>/dev/null; do sleep 1; done; $P -qc "drop database if exists $5 with (force)" -c "create database $5 owner objectstack template vn strategy file_copy"; rmdir tmp/copying; rm -f tmp/r24-$5.json; cp out/tokens-vn.json out/tokens-$5.json
+(setsid ./$1 $5 $6 > out/serve-$6.log 2>&1 &); until curl -sf localhost:$6/api/v1/health >/dev/null; do sleep 0.5; done; sleep 20; cd q24; echo "==== $2"; PID=$(for p in $(pgrep -f "run.js serve"); do tr '\0' '\n' < /proc/$p/environ | grep -q "OS_PORT=$6" && echo $p; done) ; echo "server $PID"; PID=$PID PORT_=$6 DB=$5 node stop.mjs $3 $4 2>&1; kill $PID

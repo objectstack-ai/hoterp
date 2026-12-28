@@ -3,9 +3,7 @@ title: 更新
 description: 把 HotERP 换成新版本，不丢失任何数据。
 ---
 
-⚠️ **预览版不适用。** 预览版只供试用，用 `pnpm dev` 启动，做法见[试用演示公司](/zh-Hans/docs/try)。本页的步骤用于 Docker 安装，以后的版本才会提供。
-
-从第一个正式版开始，更新后数据会保留。在那之前没有人作这个保证。
+⚠️ **预览版 0.3.0 不适用。** 预览版只供试用，用 `pnpm dev` 启动，做法见[试用演示公司](/zh-Hans/docs/try)。本页的步骤用于 Docker 安装，以后的版本才会提供。目前还没有受支持的公司安装方式，也没有人保证更新后数据还在。
 
 **更新到带账单和收付款的版本。** 更新之前，请先在**系统设置 › 公司设置 › 语言与区域**里查看币种。从那个版本开始，币种选定后就不能再改，因为账单的金额都用它记录。如果那里的币种不是你公司的本币，请先在旧版本里改正。如果还没有选择币种，请在更新之后、开第一张账单之前选择。
 
@@ -13,7 +11,7 @@ description: 把 HotERP 换成新版本，不丢失任何数据。
 
 请在没有人使用 HotERP 的时候更新，它会停用几分钟。
 
-1. 在[更新日志](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md)（英文）里查看新版本需要你做什么。如果你现在用的是第一个正式版之前的某次提交，请按其中 0.2.0 下面的步骤做：附件需要多做一步。
+1. 在[更新日志](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md)（英文）里查看新版本需要你做什么。
 2. 做一次[备份](/zh-Hans/docs/run/backup)并检查：如果你有附件，`tar -tf backup-files.tar` 必须列出它们。
 3. 在 HotERP 的目录里运行下面的命令，把 `vX.Y.Z` 换成[发布页](https://github.com/objectstack-ai/hoterp/releases)上的新版本：
 

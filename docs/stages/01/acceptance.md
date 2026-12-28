@@ -14,7 +14,8 @@ and of the website, and tests with their settings. On `1c8c090` the installation
 as `15`, without an error ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)). The browser tests fill a field in
 one step and cannot show it. So 0.2.0 was not published. Before the preview, on a platform with the repair, the numbers 1.05, 0.05 and
 10.005 are typed into the lines of a movement and of a count and read back; before the first
-full version the checks of this record are repeated too.
+full version the checks of this record are repeated too. The numbers were typed on the commit that is frozen for 0.3.0. Of the checks a short round was done there, as the roadmap asks, and not all of them:
+[the short round](#the-short-round-on-the-frozen-commit).
 
 In the first pass, on `fa64f5f6`, stock itself was right, but checks 1, 3 and 11 failed. What could lose something or put a wrong number
 into the ledger has been repaired, and all checks but the two weeks of work were done again. Nothing was left then that held the release. What was
@@ -56,8 +57,9 @@ this one, so it meets only those who tried an earlier commit.
 
 ## What is still open
 
-**One holds the release**, found after this record: `1.05` typed into a table of lines is stored as `15`
-([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)).
+**One held the release**, found after this record: `1.05` typed into a table of lines was stored as `15`
+([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)). 0.3.0 is built on a `next` that has the repair, and the numbers were
+[typed there](#the-short-round-on-the-frozen-commit).
 
 Two others can still end in a wrong number if nobody looks: [#61](https://github.com/objectstack-ai/hoterp/issues/61) and
 [#76](https://github.com/objectstack-ai/hoterp/issues/76). Only the platform can refuse them. The manual warns at the place where it happens.
@@ -83,6 +85,29 @@ tried again, in small.
 **Never verified:** Docker with more than a few rows; a real phone, scanner or printer; the camera button that the ObjectStack mobile app
 brings on a barcode field, which belongs to the platform, as the design and the manual say; Chinese as manager and as keeper of the master
 data on a phone; what [the first pass](#not-verified) names.
+
+## The short round on the frozen commit
+
+On `401e89c`, the commit that is frozen for 0.3.0, with ObjectStack `0.0.0-next-20261227041111`, on 2026-12-27, by a session that wrote none of the code. It is the short round that the
+[roadmap](../../ROADMAP.md#what-has-to-pass-before-it) asks for, on new installations without Docker. **Every number is as calculated.**
+
+| What | Result | What was seen |
+|---|---|---|
+| Examples and rules | passed | 324 answers, all as calculated. [Output](acceptance/401e89c/output/01-examples-and-rules.txt) |
+| What needs a full hour, a next day, a night or another time zone | passed | With the server's clock set, as in the last pass. The first run was broken off in the part *day3*, because the server had been stopped from outside; the whole was run again on a new installation, without a difference. [Output](acceptance/401e89c/output/02-by-the-clock.txt) |
+| Who may do what | passed | The table of the last pass again: every cell that could be tried is the same. The exports of items, customers and lines have new columns of the later stages; *Unit Cost* is in the export of the same people as before. [Output](acceptance/401e89c/output/03-rights.txt) |
+| Many at once | passed | [Output](acceptance/401e89c/output/04-many-at-once.txt) |
+| 1.05, 0.05, 10.005 and 100.007 typed key by key into a movement and a count | passed | On a computer and on a phone, in *New* and in *Edit*: the database and the API hold what was typed. [Output](../02/acceptance/output/27-frozen-commit-checks.txt), first part |
+| An update from 0.2.0 | passed | Every row of the sixteen tables is as before. [Output](../02/acceptance/output/30-frozen-commit-update-import-restore.txt), first part |
+| At the end | passed | On hand is the sum of the ledger in every database of the round. [Output](../02/acceptance/output/32-frozen-commit-ledger-and-orders.txt) |
+
+**Speed** was measured with the orders of [stage 2](../02/acceptance.md#on-the-commit-that-is-frozen-for-the-release): an issue, a receipt and a transfer of 500 lines and its reversal are within their targets.
+
+Not done again: Docker, the imports of master data and of opening stock, the screens of checks 3 and 11 but for the typed numbers and [every menu](../02/acceptance.md#every-menu), a movement of 20 lines and a first receipt of 500 new items on the volume, a new item code, reports and counts of 500 lines on the volume, a customer's own field, and the manual beside the screens.
+
+*edit no(0 none)* in the table of rights means that the database held no such row to try it on. In the first lines of the notices of low stock it is that; they were tried apart, at the end of the first part.
+Two *RESOURCE_CONFLICT* on lines of a count are the script, which counts the same item twice when it runs a second time in one database. *ERROR column "barcode" does not exist* is the last query of a script, which asks for the old name of the field.
+What was changed in the scripts is in [the scripts of this round](../02/acceptance/scripts/frozen/README.md).
 
 # The first pass, on fa64f5f6
 
