@@ -44,7 +44,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 
 | Object | What it holds |
 |---|---|
-| `erp_item`, new fields | kind (stock or service; stock by default, and an item from before the upgrade without a kind counts as stock), *may exceed the order by* (a percentage from 0 to 100 with at most 2 decimals, 0 by default), preferred supplier (optional) |
+| `erp_item`, new fields | kind (stock or service; stock by default, and an item from before the upgrade without a kind counts as stock), *may exceed the order by*, for what is received, and *may be delivered above the order by*, for what is delivered (each a percentage from 0 to 100 with at most 2 decimals, 0 by default), preferred supplier (optional) |
 | `erp_customer_address` | customer, name, address, contact person, phone, active. Further places to deliver to; the address on the customer stays the default |
 | `erp_sales_price` | item, the item's code (a copy, as in stage 1), unit, currency, customer (optional), valid from, price. One row for each combination of item, unit, currency, customer and valid from: unique on a `customer_key` that holds the customer's id, or `-` for everybody, because an empty value does not collide in a unique index |
 | `erp_supplier_item` | item, the item's code (a copy, as in stage 1), supplier, the supplier's own code for it, unit, currency (required with a price), price today (optional). One row per item and supplier; earlier prices are in the audit log |
@@ -203,11 +203,12 @@ a line that breaks rule 1 or 2 counts for nothing.
     and rules 12 and 13 apply to it all the same.
 34. Every line's order belongs to the document's supplier or customer, and its item is the order line's. On a receipt or delivery
     every order is confirmed.
-35. For each order line, delivered − to be replaced is at most ordered × (100 + *may exceed the order by*) ÷ 100, rounded down to
-    the item's decimals. Lines of one document for the same order line count together. This is checked whenever *delivered* rises
-    or *to be replaced* falls, with the percentage the item has at that moment; a percentage lowered later makes nothing wrong that
-    was posted before. A refused receipt says what can be done: receive the rest as a stock movement, or ask Purchasing to change
-    the order.
+35. For each order line, delivered − to be replaced is at most ordered × (100 + the item's percentage) ÷ 100, rounded down to
+    the item's decimals. The percentage of a purchase order line is *may exceed the order by*, that of a sales order line *may
+    be delivered above the order by*. Lines of one document for the same order line count together. This is checked whenever
+    *delivered* rises or *to be replaced* falls, with the percentage the item has at that moment; a percentage lowered later
+    makes nothing wrong that was posted before. A refused receipt says what can be done: receive the rest as a stock movement,
+    or ask Purchasing to change the order.
 36. **Deliver** on an order makes one draft delivery for each warehouse from which something can leave now, and **Receive**
     makes one draft receipt for each warehouse with something open. A line's quantity is what is open, less what other drafts
     already hold for it; when delivering a stock item, also not more than its reservation plus what is free (if above zero),
@@ -298,9 +299,9 @@ a line that breaks rule 1 or 2 counts for nothing.
     line. For that, Confirm keeps on each line which request line it was confirmed for; Reopen of a closed order empties it, and
     so does saving the line with another request line or with none. When the app is updated, lines confirmed before get the
     request line they name. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in
-    this way stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close and a
-    reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base unit
-    is asked about like any other.
+    this way stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close of an order
+    and a reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base
+    unit is asked about like any other.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
     supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a
     further one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it
@@ -447,10 +448,14 @@ reserved for the next customer; the manual advises it.
 | Rule 24 | what is low and the suggestion are worked out from *projected* (rule 48) instead of *usable*; the rest stays |
 | Running low page and notice | show projected beside usable |
 | Movement lines, count lines, reorder levels, batches | refuse a service, and an item is not both a service and tracked in batches, nor a service with reorder levels |
-| Import of items, its template and manual page | take kind, *may exceed the order by* and preferred supplier |
+| Import of items, its template and manual page | take kind, *may exceed the order by*, *may be delivered above the order by* and preferred supplier |
 | Role table | *Sees costs* covers purchase prices; Sales and Purchasing read customers and suppliers |
 
 None of it changes a number in stage 1's examples.
+
+**One percentage becomes two.** *May exceed the order by* held for receipts and deliveries both. From the version on that has *may be
+delivered above the order by*, it holds for receipts alone, and the new one is 0 for every item. So a company that lets an item be delivered
+above its orders enters the new percentage after the update; until then a delivery above the order is refused. The notes of the version say so.
 
 ## Left out of this stage
 
@@ -587,7 +592,7 @@ for it; two people saving lines of one draft order, for its total.
 
 **For the test kit.** After every test: *delivered*, *returned* and *to be replaced* of an order line equal the sums over the
 documents in force that name it; on a confirmed order *progress* is what its lines give; reserved is between zero and open, and
-zero on an order that is not live; rule 35 holds with the highest percentage the item has had; to be replaced is between zero
+zero on an order that is not live; rule 35 holds with the highest percentage of its side that the item has had; to be replaced is between zero
 and returned, and returned at most delivered; no document in force names a line of an order that is cancelled or was never
 confirmed; no line of a purchase order that is not cancelled names a line of a draft request; no action but a count, scrap or an
 expiring batch takes free below zero or further below it. *Ordered* on a request line is written in eight places, and leaving

@@ -409,7 +409,7 @@ Rule 326.
 
 ### EX-07-44 Delivered above the order
 
-DESK may exceed its order by 10 percent. An order for 100 is confirmed and 104 are delivered. It is closed.
+DESK may be delivered above its order by 10 percent. An order for 100 is confirmed and 104 are delivered. It is closed.
 
 **Answer.** Taken 100, then 104 after Close. Left 0. Nothing is refused.
 
@@ -531,7 +531,7 @@ Rule 327.
 
 ### EX-07-58 Everything comes back
 
-DESK may exceed its order by 10 percent. An order for 100 is confirmed and 104 are delivered. All 104 come back without a replacement. The order
+DESK may be delivered above its order by 10 percent. An order for 100 is confirmed and 104 are delivered. All 104 come back without a replacement. The order
 is reopened and confirmed as it is.
 
 **Answer.** Taken 100, and 0 after the last Confirm: 100 less 104, never below zero. Left 100.

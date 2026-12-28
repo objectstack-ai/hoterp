@@ -674,8 +674,9 @@ item within 2; a receipt for 10 outside operations with 5 materials each within 
    suggested comes into the main warehouse. Transfers are not suggested, and stock in the wrong warehouse is not pointed out.
 7. The plan is calculated every night and on demand, in the background; the old one stands until the new one is complete. While it is being
    written, seconds on an ordinary day and up to ten minutes at a time when the server stopped in the middle, nothing can be accepted.
-8. When less is needed than at the time of the plan, a suggestion is accepted only if it would still be the same; otherwise it is refused
-   until the plan is calculated again. What goes into a part that is no longer needed can still be ordered until then (rule 264).
+8. When less is needed than at the time of the plan, a suggestion is accepted only if it would still be the same; otherwise it
+   is refused until the plan is calculated again. What goes into a part that is no longer needed can still be ordered or made
+   until then (rule 264).
 9. A company can choose to reserve stock only for orders of the next days, so that an order due in three months does not hold what
    is needed next week. It is off until somebody sets it.
 10. Outside work is an operation of a work order and a service on a purchase order, one for each piece. So an item made outside altogether
