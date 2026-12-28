@@ -395,7 +395,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       writeOff(id, off, reason, today());
     }
   };
-  const undoOne = (number: number, by: PermissionSet[]) => {
+  const undoTicked = (number: number, by: PermissionSet[]) => {
+    allow(by, 'match and undo');
     const one = matchOf(number);
     if (one.reason !== null) checkReason(one.reason, by);
     else checkMoneyOut(one.items, 66, by);
@@ -403,19 +404,19 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);
   };
-  /** All of them or none, and whoever pressed is told of each that is refused. A match that is ticked twice, by both its entries, is one. */
-  const undoTicked = (numbers: number[], by: PermissionSet[]) => {
-    allow(by, 'match and undo');
+  /** All that are ticked or none. A match has two entries, and may be named by both. The first refusal gives the rule, the message names at most five and how many more there are, and `notUndone` has all of them. */
+  const undoSeveral = (numbers: number[], by: PermissionSet[]) => {
     const refused = [...new Set(numbers)].flatMap((number) => {
       try {
-        undoOne(number, by);
+        undoTicked(number, by);
         return [];
       } catch (error) {
         if (!(error instanceof Refusal)) throw error;
-        return [{ match: number, rule: error.rule, says: error.message }];
+        return [{ number, error }];
       }
     });
-    if (refused.length > 0) refuse(refused[0].rule, refused.slice(0, MOST_NAMED).map(({ says }) => says).join('; ') + (refused.length > MOST_NAMED ? `; and ${refused.length - MOST_NAMED} more` : ''), numbers.length > 1 ? { notUndone: refused } : {});
+    if (refused.length > 0) refuse(refused[0].error.rule, [...refused.slice(0, MOST_NAMED).map(({ number, error }) => `Match ${number}: ${error.message}`), ...(refused.length > MOST_NAMED ? [`and ${refused.length - MOST_NAMED} more`] : [])].join('; '),
+      { notUndone: refused.map(({ number, error }) => ({ match: number, rule: error.rule, says: error.message })) });
   };
 
   /** `bills.ts` adds its own. */
@@ -523,7 +524,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     /** Rule 65, on ticked open items. */
     match: (items: string[], by = ADMINISTRATOR) => act(() => matchTicked(items, by)),
     /** Rule 66, of a match or a write-off by its number, or of several that are ticked. */
-    undo: (matches: number | number[], by = ADMINISTRATOR) => act(() => undoTicked([matches].flat(), by)),
+    undo: (match: number | number[], by = ADMINISTRATOR) => act(() => (Array.isArray(match) ? undoSeveral(match, by) : undoTicked(match, by))),
     /** Rule 64, on ticked open items: of all that is open, or of a part. */
     writeOff: (items: { item: string; amount?: Decimal }[], reason: WriteOffReason, by = ADMINISTRATOR) => act(() => writeOffTicked(items, reason, by)),
 

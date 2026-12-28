@@ -85,6 +85,8 @@ test.describe('in Chinese', () => {
   test.use({ locale: 'zh-CN' });
 
   test('a refusal and what was posted are said in Chinese', async ({ page }) => {
+    // Enough for the orders above too: when the job that shares out free stock runs between two tests, they take what they wait for.
+    await room.receive('MAIN', [{ item: 'TOP', quantity: 20 }, { item: 'LEG', quantity: 100 }]);
     const order = await released();
     await page.goto(`${room.app.origin}/_console/`);
     await page.locator('input[type=email]').fill(room.users.shopFloor.email);

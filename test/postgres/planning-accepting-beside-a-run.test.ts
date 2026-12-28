@@ -4,6 +4,10 @@ import { outcomes } from '../kit/concurrency';
 import { later, twentyBuyers } from '../planning/twenty-buyers';
 
 const ROUNDS = 20;
+/** How far a run is, from its rows: it waits to be worked, it reads and calculates, it has the plan to itself and writes, it is over. */
+const STATES = ['waiting', 'reading', 'writing', 'over'] as const;
+/** When each of the ten presses. The first five have ten suggestions each, and the other five the same ones, so each two press in different states. */
+const PRESSES_WHEN = ['waiting', 'waiting', 'reading', 'reading', 'reading', 'reading', 'writing', 'writing', 'writing', 'writing'] as const;
 
 describe('accepting what the plan suggests while a run writes', () => {
   let company: Awaited<ReturnType<typeof twentyBuyers>>;
@@ -13,6 +17,20 @@ describe('accepting what the plan suggests while a run writes', () => {
   it(`EX-05-74 beside a run nothing is ordered twice and nothing is forgotten, ${ROUNDS} rounds`, async () => {
     const { room, buyers, run, daysLater, suggested, order, linesOf, ordered, everything, asNeeded } = company;
     const count: Record<string, number> = {};
+    const lastRun = async () =>
+      (await room.app.database.query<{ run_number: string; slot: string | null; writes: boolean }>(
+        `select run_number, slot, exists (select 1 from erp_plan where writing_run = r.id) as writes from erp_planning_run r order by run_number desc limit 1`,
+      ))[0];
+    /** Waits until the run after `before` is so far, or further. By the clock a fast machine would be done before the run writes, and a slow one before it begins. */
+    const runIs = async (state: (typeof STATES)[number], before: string) => {
+      for (const until = Date.now() + 60_000; Date.now() < until; await later(5)) {
+        const { run_number, slot, writes } = await lastRun();
+        if (run_number === before) continue;
+        const now = slot === 'waiting' ? 'waiting' : !slot ? 'over' : writes ? 'writing' : 'reading';
+        if (STATES.indexOf(now) >= STATES.indexOf(state)) return;
+      }
+      throw new Error(`The run was never ${state}`);
+    };
     for (let round = 1; round <= ROUNDS; round++) {
       const ids = await suggested(round);
       await daysLater(round);
@@ -23,11 +41,12 @@ describe('accepting what the plan suggests while a run writes', () => {
         const there = answer.code === 'RECORD_NOT_FOUND' ? await room.app.database.query(`select id, status from erp_suggestion where id in (${ticked.map((id) => `'${id}'`).join(', ')})`) : [];
         presses.push({ ids: ticked, answer, there });
       };
+      const { run_number } = await lastRun();
       await Promise.all([
         run(),
-        // Two have the same ten each.
-        ...buyers.slice(0, 10).map(async (buyer, i) => {
-          await later(Math.random() * 1_800);
+        ...PRESSES_WHEN.map(async (state, i) => {
+          const buyer = buyers[i];
+          await runIs(state, run_number);
           await press(buyer, ids.slice((i % 5) * 10, (i % 5) * 10 + 10));
         }),
       ]);
@@ -56,5 +75,6 @@ describe('accepting what the plan suggests while a run writes', () => {
     console.log(`${ROUNDS} rounds of ten who order beside a run: ${JSON.stringify(count)}`);
     expect(count.ok).toBeGreaterThan(ROUNDS);
     expect(count.RECORD_NOT_FOUND).toBeGreaterThan(0);
+    expect(count.PLAN_IS_BEING_WRITTEN, 'pressed while the run wrote').toBeGreaterThan(0);
   }, 600_000);
 });
