@@ -292,7 +292,6 @@ export function story(options: StoryOptions): AnyStep[] {
   if (warehouseForLines && !requests) throw new Error('A story of a warehouse for lines of requests needs requests');
   if (workOrderReservations && !making) throw new Error('A story of reservations for work orders needs them: making');
   if (makeMissing && !workOrderReservations) throw new Error('A story of what is missing needs reservations: workOrderReservations');
-  if (costs && making) throw new Error('The model does not know yet what made goods cost');
   const { between, chance, pick } = dice(seed);
   const on = (kind: Kind) => kinds[kind] !== false;
   /** Now and then something goes wrong, if the story may hold refusals. */

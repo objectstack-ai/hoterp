@@ -66,12 +66,14 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
     const left = some.map(({ document, line }) => ({ document, line }));
     return Array.from({ length: Math.min(left.length, between(1, most)) }, () => left.splice(between(0, left.length - 1), 1)[0]);
   };
+  /** What was made has no cost before part 4C, and none can be set for it. Of material that is back a cost is not asked either. */
+  const isOfMaking = ({ document }: { document: string }) => model.making.reports().includes(document) || model.making.issues().includes(document);
   /** What came in, reversed or not. Mostly not what no cost can be given to. */
-  const cameIn = () => model.ledger().filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && (row.reverses === null || slip(0.02))
+  const cameIn = () => model.ledger().filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && !isOfMaking(row) && (row.reverses === null || slip(0.02))
     && (!row.document.startsWith('D') || model.document(row.document).kind !== 'return' || slip(0.1)));
 
   const tellSetCost = () => {
-    const missing = model.costs.missing();
+    const missing = model.costs.missing().filter((row) => !isOfMaking(row));
     const rows = missing.length > 0 && chance(0.6) ? missing : cameIn();
     if (rows.length === 0) return;
     const cost = () => (slip(0.03) ? '-1' : decimal(between(0, chance(0.5) ? 1_000 : 99_999_999), 5));

@@ -191,7 +191,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   names the bills whose goods are not all here. Of an item below zero that is ticked, *Pay* takes off what is open.
 - `settleOutside(side, what, as)` is *Settled Outside* on ticked orders, `printReceipt(payment)` answers whether a receipt can be printed, and
   `exchangeRates()` gives the rates as they stand.
-- **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
+- **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number, or several, which are
+  undone together or not at all. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
   have them proposed, or to keep what the line has. `amount` is typed over, except for a credit without a quantity, which is *price only*.
@@ -291,9 +292,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
-What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no value yet:
-the kinds *material* and *work* are left out. So a story
-has either `costs` or `making`, not both. Left out are also who sees which cost on which screen, and how far a run of the job came.
+What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no
+value yet: the kinds *material* and *work* are left out, and no cost entry of a story names it. A story with `trade: true, costs: true,
+making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
+the job came.
 
 ## Checking work orders, issues and reports
 
