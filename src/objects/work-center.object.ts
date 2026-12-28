@@ -7,6 +7,7 @@ export const WorkCenter = ObjectSchema.create({
   pluralLabel: 'Work Centers',
   description: 'A place, a machine or a group of people where an operation is done.',
   icon: 'hammer',
+  color: 'purple',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

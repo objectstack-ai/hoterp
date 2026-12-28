@@ -8,6 +8,7 @@ export const PayableEntry = ObjectSchema.create({
   pluralLabel: 'Payable Entries',
   description: 'Every change of what suppliers are owed, in the order it was posted.',
   icon: 'scroll-text',
+  color: 'green',
   managedBy: 'append-only',
   sharingModel: 'public_read',
   ownership: 'none',

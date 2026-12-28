@@ -115,7 +115,7 @@ export const en = {
       'Planning and subcontracting': ['Every night: what to order, what to make, and by which day. Work that a supplier does for you is ordered like anything else.', '/planning/start'],
       'Quality and equipment': ['Goods that failed inspection stay where they are until somebody decides. Machines get their maintenance when it is due, and everybody can report a fault.', '/quality/start'],
     }),
-    later: 'What goods cost, what a sale earns, closing a month and the export to accounting software come in the version after the first.',
+    later: 'What goods cost, what a sale earns, closing a month and the export to accounting software come in the version after 0.3.0.',
     leftOut: 'General ledger, tax filing and payroll are left out on purpose. They stay in the software you already use for them.',
     full: 'The full roadmap',
   },

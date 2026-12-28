@@ -60,11 +60,15 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
     groups: { Maintenance: ['Overview', 'Maintenance Jobs', 'Plans', 'Equipment', 'Equipment Groups', 'Standstills', `Reports: ${REPORTS.maintenance.join(', ')}`] },
   },
   {
-    who: 'an accounts manager', positions: ['erp_accounts_manager'], without: ['Costs', 'Planning', 'Late for Customers'],
+    who: 'an accounts manager', positions: ['erp_accounts_manager'], without: ['Planning', 'Late for Customers'],
     groups: {
       Money: [
         'Overview', 'To Bill', 'Bills to Customers', 'Payments Received', 'Receivables', 'Received, Not Billed', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order',
         'Ledgers: Receivable Entries, Payable Entries', 'Settings: Payment Terms, Tax Rates, Bill Categories, Money Accounts, Exchange Rates',
+      ],
+      Costs: [
+        'Item Costs', 'Cost Entries', 'Added to Goods That Are Gone', 'Credited Short', 'Margins',
+        'Reports: Stock Value on a Day, Received, Not Billed on a Day, Billed, Not Here on a Day, Margins by Customer, Margins by Item, Margins by Month', 'Ledgers: Value Ledger',
       ],
     },
   },

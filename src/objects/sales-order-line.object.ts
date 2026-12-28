@@ -9,6 +9,7 @@ export const SalesOrderLine = ObjectSchema.create({
   pluralLabel: 'Sales Order Lines',
   description: 'One item on a sales order, with what is delivered, reserved and still open.',
   icon: 'list',
+  color: 'teal',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

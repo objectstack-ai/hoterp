@@ -92,6 +92,28 @@ describe('Payments', () => {
       expect(await desk.open(draft.id)).toBe(-1000);
     });
 
+    it.each([['received', 'sales'], ['paid_back', 'sales'], ['paid', 'purchase'], ['received_back', 'purchase']] as const)(
+      'money %s has no other amount when its account got the currency of the payment after it was saved (rule 63)', async (kind, side) => {
+        const [counter, payment] = [till(office, side), side === 'sales' ? 'erp_customer_payment' : 'erp_supplier_payment'];
+        await office.exchange('EUR', 0.8, day(-10));
+        const { id: account } = await office.create('accountsManager', 'erp_money_account', { name: `Changed, ${kind}`, kind: 'bank', currency: 'USD' });
+        const { id } = await counter.draftPayment({ kind, money_account: account, currency: 'EUR', amount: 30, account_amount: 37 });
+        const change = async (currency: string) => expect(await office.call('accountsManager', 'PATCH', `/data/erp_money_account/${account}`, { currency })).toMatchObject({ ok: true });
+        // A third currency: what was entered is in another one.
+        await change('JPY');
+        expect(await counter.postPayment(id)).toMatchObject({ code: 'PAYMENT_NOT_POSTED', message: 'Enter the amount in JPY, as the bank shows it.' });
+        const now = async () => {
+          const [{ status, amount, currency, account_amount, account_currency }] = await office.rows(payment, { id });
+          return [status, Number(amount), currency, account_amount == null ? null : Number(account_amount), account_currency];
+        };
+        expect(await now()).toEqual(['draft', 30, 'EUR', 37, 'USD']);
+        await change('EUR');
+        expect(await counter.postPayment(id)).toMatchObject({ ok: true });
+        expect(await now()).toEqual(['posted', 30, 'EUR', null, null]);
+        expect(Math.abs(await counter.open(id) as number)).toBe(30);
+        await counter.addsUp();
+      });
+
     it('a payment is refused for everything that is wrong with it at once', async () => {
       const [north, south, order] = [await desk.owes({ amount: 100 }), await desk.owes({ with: 'SOUTH', amount: 100 }), await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1 }] })];
       const { id, number } = await desk.draftPayment({

@@ -100,14 +100,13 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
         .map((why) => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
       refuseAll('NOTHING_TO_ORDER', found, {}, null);
     }
-    return {
-      made: await makeOrders(ctx, bySupplier, suppliers),
+    return makeOrders(ctx, bySupplier, suppliers, {
       on_drafts: withDrafts(left.drafts),
       partly: withDrafts(partly),
       no_supplier: lineNames(left.no_supplier),
       no_warehouse: lineNames(left.no_warehouse),
       no_item: lineNames(left.no_item),
       not_open: lineNames(left.not_open),
-    };
+    });
   }, { require: true });
 };

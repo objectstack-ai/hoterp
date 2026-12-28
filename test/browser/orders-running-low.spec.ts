@@ -38,6 +38,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       const [lamp, shade] = ['LAMP', 'SHADE'].map((item) => `${item}-${screen}`.toUpperCase());
       await runningLow(lamp, shade);
       await openList(page, lamp);
+      const list = page.url();
       const press = async () => {
         if (screen === 'desktop') {
           const box = page.getByRole('row').filter({ hasText: lamp }).getByRole('checkbox');
@@ -53,10 +54,11 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
         await page.getByRole('dialog').getByRole('button', { name: 'Order' }).click();
       };
       await press();
-      await expect(page.getByText('Draft Purchase Orders')).toBeVisible();
+      await expect(page).toHaveURL(/erp_purchase_order\/record\//); // the draft, because it is the only one
+      await expect(page.getByRole('heading', { name: /^PO-\d+$/ }).first()).toBeVisible();
       await shot(page, 'made');
-      await expect(page.getByRole('dialog').or(page.getByRole('alertdialog')).getByText(/^PO-\d+$/)).toBeVisible();
-      await page.getByRole('button', { name: 'Close', exact: true }).filter({ hasText: 'Close' }).first().click();
+      await page.goto(list);
+      await expect(page.getByText(lamp).first()).toBeVisible();
       await press();
       await expect(page.getByText(new RegExp(`These drafts already ask for ${lamp} @ MAIN: PO-`)).first()).toBeVisible();
       await shot(page, 'again');

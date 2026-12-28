@@ -160,7 +160,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
     });
   });
 
-/** Ticks the open items of these documents in *Payables* and presses *Pay*, which makes one payment. */
+/** Ticks the open items of these documents in *Payables* and presses *Pay*, which makes one payment and opens it. */
 const payTicked = async (page: Page, numbers: string[]) => {
   const before = (await office.rows('erp_supplier_payment')).length;
   await openAs(page, office.app, office.users.accounts, 'erp_payable/view/open');
@@ -170,10 +170,14 @@ const payTicked = async (page: Page, numbers: string[]) => {
   await pay.getByRole('button', { name: /Money Account|Select/ }).first().click();
   await page.getByText('Bank', { exact: true }).last().click();
   await pay.getByRole('button', { name: 'Next' }).click();
+  await expect(pay.getByRole('button', { name: 'Run' })).toBeVisible();
+  await expect(pay.getByText(/not eligible/)).toHaveCount(0); // what the list would leave out, credits too
   await pay.getByRole('button', { name: 'Run' }).click();
-  await expect(pay.getByText(/^[A-Z]+-\d+$/).first()).toBeVisible();
+  await expect(page).toHaveURL(/erp_supplier_payment\/record\//);
   expect(await office.rows('erp_supplier_payment')).toHaveLength(before + 1);
-  return pay;
+  const { id, payment_number } = await newestPayment();
+  expect(page.url()).toContain(id);
+  await expect(page.getByRole('heading', { name: payment_number, exact: true }).first()).toBeVisible();
 };
 const newestPayment = async () => (await office.rows('erp_supplier_payment')).sort((a, b) => b.payment_number.localeCompare(a.payment_number))[0];
 const numberOf = async (bill: { id: string }) => (await office.head(bill)).bill_number as string;
@@ -188,9 +192,8 @@ test('what is owed is ticked and paid from one account', async ({ page }) => {
 test('a credit that is ticked with a bill is used, and that much less is paid', async ({ page }, info) => {
   const bill = await office.billed(await received(10));
   const credit = await office.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ quantity: 1, price: 150 }] }));
-  const pay = await payTicked(page, [await numberOf(bill), await numberOf(credit)]);
+  await payTicked(page, [await numberOf(bill), await numberOf(credit)]);
   await info.attach('paid with a credit', { body: await page.screenshot(), contentType: 'image/png' });
-  await expect(pay.getByText(/not eligible/)).toHaveCount(0);
   expect(await newestPayment()).toMatchObject({ status: 'draft' });
   expect(Number((await newestPayment()).amount)).toBe(1050);
 });

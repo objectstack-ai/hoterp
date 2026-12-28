@@ -10,6 +10,7 @@ export const Batch = ObjectSchema.create({
   pluralLabel: 'Batches',
   description: 'Goods of one item that were made or delivered together.',
   icon: 'layers',
+  color: 'purple',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'batch_number',

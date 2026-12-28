@@ -3,7 +3,7 @@
   "namespace": "erp",
   "manifestId": "app.objectstack.hoterp",
   "displayName": "HotERP",
-  "description": "An open-source ERP for small and mid-size manufacturers and traders. Stock is released; purchasing and sales come next.",
+  "description": "An open-source ERP for small and mid-size manufacturers and traders. Stock, purchasing and sales, bills and payments, production, planning, quality and maintenance.",
   "license": "Apache-2.0",
   "readmePath": "README.md",
   "engines": { "protocol": "^19" }

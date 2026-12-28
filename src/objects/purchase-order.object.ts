@@ -10,6 +10,7 @@ export const PurchaseOrder = ObjectSchema.create({
   pluralLabel: 'Purchase Orders',
   description: 'What was ordered from a supplier, and how much of it has come.',
   icon: 'clipboard-list',
+  color: 'blue',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'order_number',

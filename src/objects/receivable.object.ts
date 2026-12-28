@@ -10,6 +10,7 @@ export const Receivable = ObjectSchema.create({
   pluralLabel: 'Receivables',
   description: 'What each customer owes, or is owed, bill by bill.',
   icon: 'wallet',
+  color: 'blue',
   managedBy: 'engine-owned',
   sharingModel: 'public_read',
   ownership: 'none',

@@ -16,6 +16,7 @@ export const Statement = ObjectSchema.create({
   pluralLabel: 'Statements',
   description: 'What was billed, credited and paid in a period, and what is open. Press the button again for a new one: this one stays as it was, and goes after a month.',
   icon: 'file-text',
+  color: 'green',
   managedBy: 'engine-owned',
   sharingModel: 'private',
   ownership: 'user',

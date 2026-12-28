@@ -6,7 +6,7 @@
 
 **An open-source ERP for small and mid-size manufacturers and traders who run on spreadsheets today.**
 
-> **This is a preview version.** HotERP is still being developed, and no version is released yet. Try it, but do not run your business on it before
+> **This is a preview version.** HotERP is still being developed. Try it, but do not run your business on it before
 > it has passed its final acceptance: nobody promises until then that your data survives an update.
 
 You host it yourself, on PostgreSQL. The whole application is readable definitions, so you, or your AI agent, can change it.
@@ -106,7 +106,7 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-⚠️ **The preview version is not installed with Docker, and the first version, 0.3.0, will not be either.** The commands below stop at
+⚠️ **The preview version, 0.3.0, is not installed with Docker.** The commands below stop at
 `docker compose up`: HotERP runs on a preview version of the platform, of which there is no Docker image. To try HotERP, start it from its source, as
 under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
@@ -165,8 +165,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Part | When |
 |---|---|
-| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, comes with the first version |
-| Purchasing and sales, quality | being accepted, comes with the first version |
+| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.3.0 |
+| Purchasing and sales, quality | being accepted, in 0.3.0 |
 | What goods cost, what a sale earns, closing a month, and the export to accounting software | in the version after it |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
