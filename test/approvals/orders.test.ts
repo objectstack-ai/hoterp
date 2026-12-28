@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Role } from '../fixtures/stock-company';
 import { day } from '../fixtures/stock-company';
+import { billing } from '../money/bills/acts';
 import { openApprovalRoom, type ApprovalRoom } from './approval-room';
 
 /** Rules 341 to 351 of docs/stages/07/design.md for orders, with the numbers of docs/stages/07/examples.md. */
@@ -376,6 +377,41 @@ describe('Approval of orders', () => {
         .map(async (path) => (await room.stack.apiAs((room.tokens as Record<string, string>)[by]!, 'GET', path)).text()))).map((text) => /77\.77|1555\.4|"asked_version"/.test(text));
     expect(await found('CARL')).toEqual([false, false, false, false, false]);
     expect(await found('BOSS')).toEqual([true, true, true, true, true]);
+  });
+
+  it('goes on waiting when goods reserved for it go back to their supplier; its bill cannot be reversed then', async () => {
+    await room.changeRule({ kind: 'sales_order' }, { active: false } as any);
+    const { id, lines } = await sell([desks(60)]);
+    expect(await confirmSale(id)).toBe('went on');
+    const bought = await buy([{ ...desks(60, 10), sales_order_line: lines[0] } as any]);
+    expect(await confirm(bought.id)).toBe('went on');
+    const receipt = await room.received({ with: 'MILL', lines: [{ for: bought.lines[0]!, quantity: 60 }] });
+    await room.delivered({ with: 'NORTH', lines: [{ for: lines[0], quantity: 10 }] });
+    const bills = billing({ ...room, moved: undefined } as any);
+    const bill = await bills.billed([lines[0]!]);
+    await saved(room.press('erp_sales_order', 'erp_reopen_sales_order', id, 'SAM' as Role));
+    await line(lines[0], { quantity: 70 }, 'SAM', 'sales');
+    await room.changeRule({ kind: 'sales_order' }, { active: true } as any);
+    expect(await confirmSale(id)).toBe('asks BOSS');
+    const kept = async () => (await room.rows('erp_sales_order_line', { id: lines[0] }))[0];
+    expect(Number((await kept()).reserved_quantity)).toBe(50);
+
+    await room.desks(10);
+    expect(await room.reverseGoods('purchase', receipt)).toMatchObject({ ok: true });
+    expect(Number((await kept()).reserved_quantity)).toBe(0);
+    expect(await bills.reverseBill(bill)).toMatchObject({ ok: false, code: 'BILL_NOT_REVERSED' });
+    expect(await room.head('sales_order', id)).toMatchObject({ approval: 'pending', billed: 'partly', status: 'draft' });
+
+    await room.approve('sales_order', id);
+    expect(await confirmSale(id)).toBe('went on');
+    expect(await room.head('sales_order', id)).toMatchObject({ status: 'confirmed', billed: 'partly' });
+  });
+
+  it('a purchase request that is given to somebody else keeps who wrote it', async () => {
+    await room.rules({ purchase_request: [{ approvers: ['BOSS', 'CHIEF'] }] });
+    const { id } = await room.wanted([['DESK', 1]], 'ANNA' as Role);
+    await room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_request/${id}`, { owner_id: room.personId('BOSS'), created_by: room.personId('BOSS') });
+    expect(await room.head('purchase_request', id)).toMatchObject({ created_by: room.personId('ANNA') });
   });
 
   it('EX-07-86: a copy needs an approval of its own', async () => {

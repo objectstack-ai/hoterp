@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { runApprovalRoom } from '../approvals/approval-room';
 import type { Role } from '../fixtures/stock-company';
 import { User } from '../kit/app';
+import { askOverMcp } from '../reverse/reversing';
 
 /** Part 7C of docs/stages/07/design.md, *Order of writes*: what several people do at once with an order that needs an approval, and a server that stops in between. */
 let room: Awaited<ReturnType<typeof runApprovalRoom>>;
@@ -35,6 +36,22 @@ it('is asked about once, answered once and confirmed once', async () => {
     const { status, revision } = await order(id);
     if (approved) expect([status, Number(revision)]).toEqual(['confirmed', 1]);
   }
+});
+
+it('an assistant of somebody who sees no prices finds none, and one of an approver does', async () => {
+  await room.person('CARL', ['erp_stock_clerk'], false);
+  const { id } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 77.77 }] }, 'ANNA' as Role);
+  expect(await confirm(id)).toBe('asks BOSS, CHIEF');
+  const found = async (by: string) => {
+    const user = (room.users as Record<string, User>)[by]!;
+    const answers = [];
+    for (const [objectName, where] of [['erp_purchase_order', { id }], ['erp_purchase_order_line', { purchase_order: id }], ['sys_approval_request', { record_id: id }]] as const)
+      answers.push(await askOverMcp(room.app.origin, user, 'query_records', { objectName, where }));
+    expect(answers[0]).toContain('PO-');
+    return answers.map((answer) => /77\.77|1555\.4/.test(answer));
+  };
+  expect(await found('CARL')).toEqual([false, false, false]);
+  expect((await found('BOSS')).slice(0, 2)).toEqual([true, true]);
 });
 
 it('a change in the moment of the press is in what is asked for, or refused', async () => {
