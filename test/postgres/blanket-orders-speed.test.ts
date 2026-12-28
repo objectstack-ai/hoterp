@@ -57,4 +57,22 @@ describe('Blanket orders of 500 lines', () => {
     }
     await room.ordersAddUp();
   }, 300_000);
+
+  // The target is 2 s for 5,000 order lines. Making those takes ten minutes, so here is a fifth of both.
+  it('What Has Come of It opens in time for 100 lines that 1,000 order lines are taken from', async () => {
+    const blanket = await room.blanket('sales', { with: 'SOUTH', confirm: false, lines: [] });
+    const some = await many('masterData', 'erp_item', Array.from({ length: 100 }, (_, i) => ({ code: `COME-${i}`, name: `Come ${i}`, base_unit: 'H87', decimals: 0 })));
+    await many('sales', 'erp_blanket_sales_order_line', some.map((item) => ({ blanket_sales_order: blanket.id, item, quantity: 1000, price: 6 })));
+    await room.didBlanket('sales', 'confirm', blanket);
+    for (let order = 0; order < 2; order++) {
+      const { id } = await room.draftOrder('sales', { with: 'SOUTH', lines: [] });
+      await many('sales', 'erp_sales_order_line', Array.from({ length: 500 }, (_, i) => ({ sales_order: id, item: some[i % 100], warehouse: room.idOf('MAIN'), quantity: 2 })));
+      expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', id, 'sales')).toMatchObject({ ok: true });
+    }
+    let told: any;
+    const took = await timed(async () => (told = await room.press('erp_blanket_sales_order', 'erp_what_has_come_of_blanket_sales_order', blanket.id, 'sales')));
+    expect(told.data.lines).toHaveLength(100);
+    expect(new Set(told.data.lines.map(({ taken, left }: { taken: string; left: string }) => `${taken} ${left}`))).toEqual(new Set(['20 980']));
+    expect(took).toBeLessThan(onThisMachine(400));
+  }, 300_000);
 });
