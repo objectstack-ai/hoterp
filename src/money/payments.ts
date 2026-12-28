@@ -11,4 +11,4 @@ export const REVERSE_PAYMENT_REFUSALS = [...SHARED, 'ALREADY_REVERSED', 'NOT_POS
 export const PROPOSE_REFUSALS = [...SHARED, 'ALREADY_POSTED', 'NOTHING_TO_PAY', 'COMPANY_CURRENCY_MISSING'] satisfies RefusalCode[];
 export const MATCH_REFUSALS = [...SHARED, 'NOT_MATCHED'] satisfies RefusalCode[];
 export const WRITE_OFF_REFUSALS = [...SHARED, 'MONEY_FOR_MANAGER', 'AMOUNT_DECIMALS', 'NOT_WRITTEN_OFF'] satisfies RefusalCode[];
-export const UNDO_REFUSALS = [...SHARED, 'MONEY_FOR_MANAGER', 'NOT_UNDONE'] satisfies RefusalCode[];
+export const UNDO_REFUSALS = [...SHARED, 'MONEY_FOR_MANAGER', 'NOT_UNDONE', 'NONE_UNDONE'] satisfies RefusalCode[];
