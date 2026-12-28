@@ -594,7 +594,7 @@ const WEDNESDAY_17: Step[] = [
       await expectStock(m, 'TOP', 5);
       await expectStock(m, 'SCREW', 715);
       await expectStock(m, 'DESK', 0);
-      expectOf(await m.one('shopFloor', 'erp_work_order_operation', 'Assemble'), { good_quantity: 10, to_inspect_quantity: 10, held_quantity: 0 });
+      expectOf(await m.one('shopFloor', 'erp_work_order_operation', 'Assemble'), { good_quantity: 10, minutes_reported: 320, to_inspect_quantity: 10, held_quantity: 0 });
     },
   },
   {
@@ -618,6 +618,7 @@ const WEDNESDAY_17: Step[] = [
   {
     id: 'CT-31', what: 'four more desks', async does(m) {
       await m.press('shopFloor', 'erp_work_order_operation', 'erp_report_operation', 'Assemble', { good_quantity: 4, minutes: 115 });
+      expectOf(await m.one('shopFloor', 'erp_work_order_operation', 'Assemble'), { good_quantity: 14, minutes_reported: 435 });
       await startInspection(m, 'DESK', 'inspection of four desks', 4);
       await finishInspection(m, 'inspection of four desks');
       await expectTaken(m, { FRAME: 14, TOP: 14, SCREW: 118 });

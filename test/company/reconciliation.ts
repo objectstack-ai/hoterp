@@ -614,14 +614,15 @@ const totals = (company: Company, say: Say) => {
     const lineOf = company.byId(lines);
     const rate = company.byId(company.tables.erp_tax_rate);
     const amounts = (rows: Row[]) => sum(rows, (one) => number(one.amount));
-    /** The tax of one line of a bill: its share of the tax of its rate, lines below zero apart (rule 53). */
+    /** The tax of one line of a bill: its share of the tax of its rate, lines below zero apart (rule 53). Tax typed over to match a paper changes what is owed, not this (rule 72). */
     const taxOfLine = (line: Row, decimals: number) => {
       const row = taxesOf.of(line[`${side}_bill`]).find((one) => one.tax_rate === line.tax_rate);
       if (!line.tax_rate || !row) return 0n;
       const ofRate = linesOf.of(line[`${side}_bill`]).filter((one) => one.tax_rate === line.tax_rate);
       const [below, above] = [ofRate.filter((one) => number(one.amount) < 0n), ofRate.filter((one) => number(one.amount) >= 0n)];
-      const ofBelow = above.length ? rounded(amounts(below) * number(row.percentage), HUNDRED, decimals) : number(row.tax);
-      const [own, tax] = number(line.amount) < 0n ? [below, ofBelow] : [above, number(row.tax) - ofBelow];
+      const ofAll = yes(row.tax_typed) ? rounded(amounts(ofRate) * number(row.percentage), HUNDRED, decimals) : number(row.tax);
+      const ofBelow = above.length ? rounded(amounts(below) * number(row.percentage), HUNDRED, decimals) : ofAll;
+      const [own, tax] = number(line.amount) < 0n ? [below, ofBelow] : [above, ofAll - ofBelow];
       return shared(tax, own.map((one) => number(one.amount)), decimals)[own.findIndex((one) => one.id === line.id)];
     };
     const credits = grouped(lines.filter((one) => one.credited_line && wasPosted(billOf(one[`${side}_bill`]) ?? {}) && billOf(one[`${side}_bill`])?.status !== 'reversal'), (one) => one.credited_line);
@@ -683,7 +684,8 @@ const totals = (company: Company, say: Say) => {
             const share = rest.quantity ? rounded(rest.amount * number(line.base_quantity), rest.quantity, decimals) : 0n;
             // On a supplier's credit it may be typed over, up to what is left, which is compared below.
             compare(`amount of ${of}`, line.amount, share, 'its part of what is left on the bill line is', yes(line.amount_typed) ? null : 0n);
-          } else compare(`amount of ${of}`, line.amount, price, 'quantity and price give', typedOver(line.amount_typed, fiveUnits));
+            // What a credit takes off a line is free up to what is left, which is compared below (rule 57), and so is what was billed outside (rule 60).
+          } else compare(`amount of ${of}`, line.amount, price, 'quantity and price give', yes(line.amount_typed) && (line.credited_line || bill.kind === 'settled_outside') ? null : typedOver(line.amount_typed, fiveUnits));
           compare(`company amount of ${of}`, line.company_amount, inCompanyCurrency(number(line.amount)), 'its exchange rate gives');
           if (!line.credited_line) continue;
           const rest = left(line, bill, decimals);
@@ -733,7 +735,8 @@ const value = ({ tables, item, currency, decimalsOf }: Company, say: Say) => {
       onDay += quantities(movedOn.of(day));
       valueOnDay += amounts(valuedOn.of(day));
       if (!onDay && valueOnDay) say(`${name}: nothing in stock at the end of ${day}, and that is worth ${shown(valueOnDay)}`);
-      // Rule 77: what leaves on a day shares what the day has, with all that is known of it by now.
+      // ⚠ Rule 77 as it was before #780, which the app follows until #796: what leaves on a day shares what the day has, with all that is known of it by now.
+      // By the rule as it is now, what goes back leaves at what it came in at, and is taken off first (EX-03-90). The pull request of #796 changes this check with the app.
       const inside = movedOn.of(day).filter((one) => number(one.quantity) > 0n);
       let [has, hasValue] = [start + quantities(inside), startValue + sum(inside, worth)];
       let leaving = inOrder(movedOn.of(day).filter((one) => number(one.quantity) < 0n), (one) => one.posted_at, (one) => one.source_document_number, (one) => number(one.source_line_number), (one) => one.id);

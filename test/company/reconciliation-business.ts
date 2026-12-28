@@ -374,6 +374,30 @@ export const doBusiness = async (day: Day<Person>, tomorrow: () => Promise<Day<P
   await press(people.accounts, 'erp_sales_bill', 'erp_change_sales_bill_due_date', secondBill, { due_date: '2027-05-01' });
   await seen('with goods that are all gone');
 
+  // Amounts that quantity and price do not give, and need not: a supplier's bill credited *price only*, in two parts (rule 57), and what was billed outside (rule 60).
+  // A cent of the tax of that bill was typed, and the credits do not give it back (rule 72).
+  const [ofBill, ofOld] = [
+    await moved(people.manager, { movement_type: 'receipt', reason: 'purchase', to_warehouse: ids.MAIN, supplier: ids.MILL }, [{ item: ids.SCREW, quantity: 8, unit_cost: 0.5 }]),
+    await moved(people.manager, { movement_type: 'receipt', reason: 'purchase', to_warehouse: ids.MAIN, supplier: ids.MILL }, [{ item: ids.SCREW, quantity: 4, unit_cost: 0.7 }]),
+  ];
+  const onPaper = async (bill: string) => change(people.accounts, 'erp_purchase_bill', bill, { total_on_paper: Number((await only(`select total from erp_purchase_bill where id = '${bill}'`)).total) });
+  const partly = await billed('purchase', 'erp_stock_movement', 'erp_bill_bought_goods', [ofBill], { supplier_bill_number: 'B-4' }, [{ tax_rate: ids['10 percent'] }]);
+  await change(people.accounts, 'erp_purchase_bill_tax', (await only(`select id from erp_purchase_bill_tax where purchase_bill = '${partly}'`)).id, { tax: 0.41 });
+  await onPaper(partly);
+  await postBill('purchase', partly);
+  for (const [number, amount] of [['BC-4', 1.1], ['BC-5', 2.9]] as const) {
+    const allowance = (await press(people.accounts, 'erp_purchase_bill', 'erp_credit_purchase_bill', partly, { price_only: true })).drafts[0].id as string;
+    await change(people.accounts, 'erp_purchase_bill_line', (await only(`select id from erp_purchase_bill_line where purchase_bill = '${allowance}'`)).id, { amount });
+    await change(people.accounts, 'erp_purchase_bill', allowance, { supplier_bill_number: number });
+    await onPaper(allowance);
+    await postBill('purchase', allowance);
+  }
+  const oldLine = (await only(`select id from erp_stock_movement_line where stock_movement = '${ofOld}'`)).id;
+  const outsideBill = (await ticked(people.accountsManager, 'erp_stock_movement_line', 'erp_settle_bought_lines', [oldLine], { note: 'Billed in the old books' })).drafts[0].id as string;
+  await change(people.accountsManager, 'erp_purchase_bill_line', (await only(`select id from erp_purchase_bill_line where purchase_bill = '${outsideBill}'`)).id, { amount: 3 });
+  await postBill('purchase', outsideBill, people.accountsManager);
+  await seen('with amounts that were typed');
+
   // Orders that are closed, reopened, cancelled and finished.
   await press(people.sales, 'erp_sales_order', 'erp_reopen_sales_order', third.id);
   await change(people.sales, 'erp_sales_order_line', third.lines[0], { quantity: 25 });
