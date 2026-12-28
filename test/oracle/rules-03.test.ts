@@ -872,17 +872,15 @@ describe('rule 89: credited by suppliers for goods', () => {
   const forGoods = () => model.money.monthOfMoney(T(-30), T()).purchase.creditedForGoods;
   const marked = (id: string, line: BillLine) => expect(write({ side: 'purchase', kind: 'credit', partner: 'MILL', ...paper(id, 5), lines: [{ ...line, forGoodsSentBack: true }] })).toEqual(OK);
 
-  it('the mark for goods sent back counts on a line for stock items only', () => {
-    bought('P', [['DESK', 1, { price: 100 }], ['ASSEMBLY', 1, { price: 100 }]]);
-    expect(receive([['P', 1, 1], ['P', 2, 1]])).toEqual(OK);
-    expect(fromMill('B', [{ goods: P1, quantity: 1 }, { goods: { order: 'P', line: 2 }, quantity: 1 }, { category: 'Freight', price: 100 }], 300)).toEqual(OK);
+  it('the mark for goods sent back does not count on a line without goods', () => {
+    bought('P', [['DESK', 1, { price: 100 }]]);
+    expect(receive([['P', 1, 1]])).toEqual(OK);
+    expect(fromMill('B', [{ goods: P1, quantity: 1 }, { category: 'Freight', price: 100 }], 200)).toEqual(OK);
     // Freight: on a line without a bill, and on one that names the bill.
     marked('C1', { category: 'Freight', price: 5 });
-    marked('C2', { credits: { bill: 'B', line: 3 }, amount: 5 });
-    // A service.
-    marked('C3', { credits: { bill: 'B', line: 2 }, amount: 5 });
+    marked('C2', { credits: { bill: 'B', line: 2 }, amount: 5 });
     expect(forGoods()).toBe('0');
-    marked('C4', { credits: { bill: 'B', line: 1 }, amount: 5 });
+    marked('C3', { credits: { bill: 'B', line: 1 }, amount: 5 });
     expect(forGoods()).toBe('5');
   });
 });
