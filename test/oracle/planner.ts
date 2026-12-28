@@ -281,10 +281,13 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     trade.inside.checkChosen(chosen);
     if (ids.length > MOST_TICKED) refuse(263, `At most ${MOST_TICKED} suggestions at once, not ${ids.length}`);
     const left: { id: number; why: Why }[] = [];
-    const ticked = [...new Set(ids)].flatMap((id) => {
-      const row = rows.find((one) => one.id === id);
-      if (row?.status === 'open') return [row];
-      left.push({ id, why: 'taken' });
+    const there = [...new Set(ids)].map((id) => rows.find((one) => one.id === id));
+    // A run has taken it away, and with it one that was accepted before that run.
+    const gone = there.filter((row) => row === undefined).length;
+    if (gone > 0) refuse(263, `${gone} of ${there.length} suggestions are not there any more`);
+    const ticked = there.flatMap((row) => {
+      if (row!.status === 'open') return [row!];
+      left.push({ id: row!.id, why: 'taken' });
       return [];
     }).sort((a, b) => compare(a.item, b.item) || compare(a.neededOn, b.neededOn));
 
