@@ -59,6 +59,7 @@ export const MONEY_REFUSALS = {
       not_delivered: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多：已发 {{delivered}}，其中已开账单 {{billed}}。' },
       not_delivered_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的账单日期。' },
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
+      other_unit: { message: '第 {{line}} 行：{{goods}} 的单位在这一行上含 {{held}} 个基本单位，在 {{order}} 上含 {{holds}} 个。请删除这一行，再重新填写。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
       credited_below_zero: { message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。' },
@@ -95,7 +96,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而已收下的和还会到的最多 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
-      no_price: { message: '第 {{line}} 行：{{goods}} 订购时没有价格。' },
+      no_price: { message: '第 {{line}} 行：{{goods}} 在订单上没有已确认的价格。' },
       amount_typed: { message: '第 {{line}} 行：金额 {{amount}} 与按数量和价格算出的 {{expected}} 相差过大。' },
       tax_typed: { message: '税额 {{amount}} 与按明细行算出的 {{expected}} 相差过大。' },
       more: MORE,
