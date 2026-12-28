@@ -85,6 +85,7 @@ has to name the fields, otherwise they stay hidden:
 | Work orders | On the line of a purchase order: **For Material of Work Order**. For editing if the set enters purchase orders |
 | Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills |
 | Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
+| The stock ledger | On goods without a cost: **Ledger Row**. For reading |
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine and the outside firm of a maintenance job concern everybody, because the set *Employee* hides them.
 
