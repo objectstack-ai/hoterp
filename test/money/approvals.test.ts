@@ -1,0 +1,662 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Role } from '../fixtures/stock-company';
+import { day } from '../fixtures/stock-company';
+import { goods } from '../orders/goods/acts';
+import { openAccountsOffice, type AccountsOffice } from './accounts-office';
+import { billing } from './bills/acts';
+import { billingFromSuppliers } from './bills/supplier-acts';
+import { till } from './till';
+
+/** Rule 95 of docs/stages/03/design.md: large payments, and large bills without goods, wait for the accounts manager. */
+describe('Approvals', () => {
+  let office: AccountsOffice;
+  let bills: ReturnType<typeof billingFromSuppliers>;
+  let out: ReturnType<typeof till>;
+  let back: ReturnType<typeof till>;
+  let settings: string;
+  beforeAll(async () => {
+    office = await openAccountsOffice();
+    bills = billingFromSuppliers(office);
+    [out, back] = [till(office, 'purchase'), till(office, 'sales')];
+    settings = (await office.stack.seed('erp_settings', [{ key: 'settings' }]))[0].id as string;
+  });
+  afterAll(() => office?.close());
+  beforeEach(async () => {
+    await office.empty();
+    await above({ payments: null, bills: null });
+  });
+  afterEach(async () => {
+    await out.addsUp();
+    await back.addsUp();
+    await billing(office).billsAddUp();
+  });
+
+  const above = ({ payments, bills }: { payments?: number | null; bills?: number | null }) =>
+    office.write('erp_settings', { id: settings, ...(payments === undefined ? {} : { approve_payments_above: payments }), ...(bills === undefined ? {} : { approve_bills_above: bills }) });
+  const PAYMENT = 'erp_supplier_payment';
+  const BILL = 'erp_purchase_bill';
+  type Document = { id: string };
+  const approve = ({ id }: Document, by: Role = 'accountsManager', object = PAYMENT) => office.press(object, `erp_approve_${object.slice(4)}`, id, by);
+  const takeBack = ({ id }: Document, by: Role = 'accountsManager', object = PAYMENT) => office.press(object, `erp_take_${object.slice(4)}_approval_back`, id, by);
+  const head = async ({ id }: Document, object = PAYMENT) => (await office.rows(object, { id }))[0];
+  const says = async (document: Document, object = PAYMENT) => (await head(document, object)).approval ?? null;
+  const ask = (by: Role, method: string, path: string, values?: Record<string, unknown>) => office.call(by, method, `/data/${path}`, values);
+  const change = async (object: string, id: string, values: Record<string, unknown>, by: Role = 'accounts') => {
+    const { ok, message } = await ask(by, 'PATCH', `${object}/${id}`, values);
+    expect(ok, message).toBe(true);
+  };
+  const manager = async () => (await office.rows('sys_user', { email: 'accountsmanager@example.com' }))[0].id as string;
+  /** A bill of a supplier for freight, posted, so that a payment has something to pay. */
+  const owed = async (price: number, others: Record<string, unknown> = {}) => bills.posted(await office.draftPurchaseBill({ ...others, lines: [{ price }] }));
+  /** A draft that pays a bill for the whole amount. */
+  const paying = async (amount: number, others: Record<string, unknown> = {}, by: Role = 'accounts') =>
+    out.draftPayment({ amount, ...others, lines: [{ for: (await owed(amount, others.currency ? { currency: others.currency } : {})).id, amount }] }, by);
+  const POSTED = { ok: true };
+  const REFUSED = { ok: false, status: 409, code: 'APPROVAL_NEEDED' };
+
+  it('EX-03-231 a payment above the amount', async () => {
+    await office.exchange('EUR', 0.92, '2020-01-01');
+    await above({ payments: 10000 });
+    const euros = (amount: number) => paying(amount, { currency: 'EUR', account_amount: amount });
+    const pounds = await back.draftPayment({ amount: 5, currency: 'GBP', account_amount: 6 });
+    expect(await back.postPayment(pounds.id)).toMatchObject(POSTED);
+    // A credit for the customer, that is paid back.
+    const credit = await back.owes({ amount: -12000 });
+
+    const drafts = {
+      1: await paying(10000), 2: await paying(10000.01), 3: await euros(9200), 4: await euros(9200.01),
+      5: await back.draftPayment({ kind: 'paid_back', amount: 5, currency: 'GBP', account_amount: 6, lines: [{ for: pounds.id, amount: 5 }] }),
+      6: await back.draftPayment({ kind: 'paid_back', amount: 12000, lines: [{ for: credit, amount: 12000 }] }),
+      7: await back.draftPayment({ amount: 50000 }),
+      8: await paying(6000), 9: await paying(6000),
+    };
+    const CUSTOMER = 'erp_customer_payment';
+    // What each draft says is what Post does then.
+    const states = await Promise.all(Object.entries(drafts).map(([row, draft]) => says(draft, ['5', '6', '7'].includes(row) ? CUSTOMER : PAYMENT)));
+    expect(states).toEqual(['not_needed', 'needed', 'not_needed', 'needed', 'needed', 'needed', 'not_needed', 'not_needed', 'not_needed']);
+
+    expect(await out.postPayment(drafts[1].id)).toMatchObject(POSTED);
+    const second = await out.postPayment(drafts[2].id);
+    expect(second).toMatchObject(REFUSED);
+    expect(second.message).toMatch(/10,?000\.01.*10,?000\.00/s);
+    expect(second.message).toContain('accounts manager');
+    expect(await out.postPayment(drafts[3].id)).toMatchObject(POSTED);
+    const fourth = await out.postPayment(drafts[4].id);
+    expect(fourth).toMatchObject(REFUSED);
+    expect(fourth.message).toMatch(/10,?000\.01/);
+    const fifth = await back.postPayment(drafts[5].id);
+    expect(fifth).toMatchObject(REFUSED);
+    expect(fifth.message).toMatch(new RegExp(`no exchange rate for GBP on ${day()}`));
+    expect(await back.postPayment(drafts[6].id)).toMatchObject(REFUSED);
+    expect(await back.postPayment(drafts[7].id)).toMatchObject(POSTED);
+    for (const row of [8, 9] as const) expect(await out.postPayment(drafts[row].id)).toMatchObject(POSTED);
+
+    await above({ payments: null });
+    for (const { id } of [drafts[2], drafts[4]]) expect(await out.postPayment(id)).toMatchObject(POSTED);
+    for (const { id } of [drafts[5], drafts[6]]) expect(await back.postPayment(id)).toMatchObject(POSTED);
+  });
+
+  // The company of the tests has desks for the chairs of the example.
+  it('EX-03-232 in advance, and more than the order', async () => {
+    const tax = await office.rate(10);
+    const order = () => bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 59, tax }] });
+    const [first, second, third] = [await order(), await order(), await order()];
+    await bills.came(second.lines[0], 4);
+    const four = await bills.billed(second);
+    expect((await office.amounts(BILL, four.id)).total).toBe(259.6);
+    await above({ payments: 10000 });
+    const inAdvance = (order: { id: string }, amount: number) => out.draftPayment({ amount, lines: [{ order: order.id, amount }] });
+
+    expect(await out.postPayment((await inAdvance(first, 649)).id)).toMatchObject(POSTED);
+    const more = await inAdvance(first, 0.01);
+    const nothingLeft = await out.postPayment(more.id);
+    expect(nothingLeft).toMatchObject(REFUSED);
+    expect(nothingLeft.message).toMatch(/0\.01.*0\.00.*left to pay in advance on PO-/s);
+    const cent = await out.postPayment((await inAdvance(second, 389.41)).id);
+    expect(cent).toMatchObject(REFUSED);
+    expect(cent.message).toMatch(/389\.41.*389\.40/s);
+    const both = await out.draftPayment({ amount: 649, lines: [{ for: four.id, amount: 259.6 }, { order: second.id, amount: 389.4 }] });
+    expect(await out.postPayment(both.id)).toMatchObject(POSTED);
+    const unnamed = await out.draftPayment({ amount: 200 });
+    const left = await out.postPayment(unnamed.id);
+    expect(left).toMatchObject(REFUSED);
+    expect(left.message).toMatch(/200\.00 USD over/);
+
+    // Billed in full, and nothing has come.
+    const paper = await office.draftPurchaseBill({ lines: [{ order_line: third.lines[0], quantity: 10, unit: 'H87' }] });
+    await bills.posted(paper);
+    const billed = await inAdvance(third, 0.01);
+    expect(await out.postPayment(billed.id)).toMatchObject(REFUSED);
+
+    await above({ payments: null });
+    for (const { id } of [more, unnamed, billed]) expect(await out.postPayment(id)).toMatchObject(POSTED);
+  });
+
+  it('EX-03-233 a bill for something else than goods', async () => {
+    const tax = await office.rate(10);
+    await above({ bills: 1000 });
+    const freight = async (price: number) => {
+      const bill = await office.draftPurchaseBill({ lines: [{ price, tax }] });
+      await bills.withPaper(bill);
+      return { ...bill, to: async (other: number) => { await change(`${BILL}_line`, bill.lines[0], { price: other }); await bills.withPaper(bill, { number: null }); } };
+    };
+    const totalOf = async (bill: Document) => (await office.amounts(BILL, bill.id)).total;
+
+    const first = await freight(909.09);
+    expect(await says(first, BILL)).toBe('not_needed');
+    expect(await bills.postBill(first)).toMatchObject(POSTED);
+    expect(await totalOf(first)).toBe(1000);
+
+    const second = await freight(910);
+    expect(await says(second, BILL)).toBe('needed');
+    const refused = await bills.postBill(second);
+    expect(refused).toMatchObject(REFUSED);
+    expect(refused.message).toMatch(/1,?001\.00.*1,?000\.00/s);
+
+    expect(await approve(second, 'accountsManager', BILL)).toMatchObject(POSTED);
+    expect(await says(second, BILL)).toBe('given');
+    await second.to(909.5);
+    expect(await bills.postBill(second)).toMatchObject(POSTED);
+    expect([await totalOf(second), Number((await head(second, BILL)).approved_amount)]).toEqual([1000.45, 1001]);
+
+    const another = await freight(910);
+    expect(await approve(another, 'accountsManager', BILL)).toMatchObject(POSTED);
+    await another.to(920);
+    expect(await head(another, BILL)).toMatchObject({ approval: 'needed', approved_by: null, approved_amount: null });
+    await another.to(909.5);
+    expect(await bills.postBill(another)).toMatchObject(REFUSED);
+
+    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 50, price: 100 }] });
+    await bills.came(order.lines[0], 50);
+    const [withGoods] = await bills.made(bills.bill(order));
+    expect(await bills.addBillLine(withGoods, { category: office.idOf('Freight'), quantity: 1, price: 100 })).toMatchObject(POSTED);
+    await bills.posted(withGoods);
+    expect(await totalOf(withGoods)).toBe(5100);
+
+    const rent = await office.draftPurchaseBill({ lines: [{ price: 2000 }, { quantity: -1, price: 1200 }] });
+    await bills.posted(rent);
+    expect(await totalOf(rent)).toBe(800);
+
+    await bills.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ price: 2000 }] }));
+    expect(await bills.postBill(await office.draftPurchaseBill({ kind: 'opening', opening_amount: 8000, supplier_bill_number: 'OLD-1' }), 'accountsManager')).toMatchObject(POSTED);
+  });
+
+  it('EX-03-237 who undoes the match of a payment', async () => {
+    await above({ payments: 10000 });
+    const NOT_THEIRS = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER', message: expect.stringMatching(/^Only the accounts manager undoes the match of money that was paid out/) };
+    /** The latest match of a document that nobody has undone. */
+    const matchOf = async (desk: typeof out, document: string, kind = 'matched') => {
+      const entries = await desk.settledOn(document);
+      return entries.filter((entry) => entry.kind === kind && !entry.reverses && !entries.some(({ reverses }) => reverses === entry.id)).at(-1)!.id as string;
+    };
+
+    const bill = await owed(9000);
+    const paid = await out.paid({ amount: 9000, lines: [{ for: bill.id, amount: 9000 }] });
+    const both = async () => [await out.open(bill.id), await out.open(paid.id)];
+    expect(await out.undo(await matchOf(out, bill.id))).toMatchObject(NOT_THEIRS);
+    // From the entry of the payment it is the same match.
+    expect(await out.undo(await matchOf(out, paid.id))).toMatchObject(NOT_THEIRS);
+    expect(await both()).toEqual([0, 0]);
+    expect(await out.undo(await matchOf(out, bill.id), 'accountsManager')).toMatchObject(POSTED);
+    expect(await both()).toEqual([9000, -9000]);
+    expect(await out.match([bill.id, paid.id])).toMatchObject(POSTED);
+    expect(await out.undo(await matchOf(out, bill.id))).toMatchObject(NOT_THEIRS);
+    expect(await both()).toEqual([0, 0]);
+
+    const credit = await back.owes({ amount: -9000 });
+    await back.paid({ kind: 'paid_back', amount: 9000, lines: [{ for: credit, amount: 9000 }] });
+    expect(await back.undo(await matchOf(back, credit))).toMatchObject(NOT_THEIRS);
+    expect(await back.open(credit)).toBe(0);
+
+    const sold = await back.owes({ amount: 9000 });
+    const received = await back.paid({ amount: 9000, lines: [{ for: sold, amount: 9000 }] });
+    expect(await back.undo(await matchOf(back, sold))).toMatchObject(POSTED);
+    expect([await back.open(sold), await back.open(received.id)]).toEqual([9000, -9000]);
+
+    // The desks of the test company stand for the chairs of the example.
+    const { bill: withDeposit, deposit } = await inAdvance();
+    expect([await out.open(withDeposit.id), await out.open(deposit.id)]).toEqual([0, 0]);
+    expect(await out.undo(await matchOf(out, withDeposit.id))).toMatchObject(NOT_THEIRS);
+    expect(await out.open(withDeposit.id)).toBe(0);
+
+    const short = await owed(1000);
+    await out.paid({ amount: 995, lines: [{ for: short.id, amount: 995, written_off: 5, write_off_reason: 'bank_charge' }] });
+    expect(await out.undo(await matchOf(out, short.id, 'written_off'))).toMatchObject(POSTED);
+    expect(await out.open(short.id)).toBe(5);
+
+    const larger = await owed(500);
+    const theirs = await bills.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ price: 120 }] }));
+    const less = await out.paid({ amount: 380, lines: [{ for: larger.id, amount: 500 }, { for: theirs.id, amount: 120 }] });
+    expect([await out.open(larger.id), await out.open(theirs.id), await out.open(less.id)]).toEqual([0, 0, 0]);
+    expect(await out.undo(await matchOf(out, theirs.id))).toMatchObject(POSTED);
+    expect([await out.open(larger.id), await out.open(theirs.id)]).toEqual([120, -120]);
+    expect(await out.undo(await matchOf(out, less.id))).toMatchObject(NOT_THEIRS);
+
+    await above({ payments: null });
+    expect(await out.undo(await matchOf(out, bill.id))).toMatchObject(POSTED);
+    expect(await both()).toEqual([9000, -9000]);
+    await above({ payments: 0 });
+    expect(await back.undo(await matchOf(back, credit))).toMatchObject(NOT_THEIRS);
+  });
+
+  /** An order over 649.00 that is paid in advance, received and billed. */
+  const inAdvance = async (values: Record<string, unknown> = {}) => {
+    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 59, tax: await office.rate(10, `10 percent ${++rates}`) }] });
+    const deposit = await out.paid({ amount: 649, lines: [{ order: order.id, amount: 649 }] });
+    await bills.came(order.lines[0], 10);
+    const [bill] = await bills.made(bills.bill(order));
+    if (Object.keys(values).length) await change(BILL, bill.id, values);
+    await bills.posted(bill);
+    return { bill, deposit };
+  };
+  let rates = 0;
+
+  it('EX-03-238 who writes off money that a payment took out', async () => {
+    await above({ payments: 10000 });
+    const NOT_THEIRS = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER', message: expect.stringMatching(/^Only the accounts manager writes off money that was paid out/) };
+    const { bill, deposit } = await inAdvance({ use_deposits: false });
+    await out.paid({ amount: 649, lines: [{ for: bill.id, amount: 649 }] });
+    expect([await out.open(bill.id), await out.open(deposit.id)]).toEqual([0, -649]);
+    expect(await out.writeOff([deposit.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    // Another reason would not help, so this is what is said with it too.
+    expect(await out.writeOff([deposit.id], 'small_difference')).toMatchObject(NOT_THEIRS);
+    expect(await out.open(deposit.id)).toBe(-649);
+
+    const next = await owed(700);
+    expect(await out.writeOff([next.id, deposit.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    expect([await out.open(next.id), await out.open(deposit.id)]).toEqual([700, -649]);
+    const uses = await out.draftPayment({ amount: 100, lines: [{ for: next.id, amount: 700 }, { for: deposit.id, amount: 600, written_off: 49, write_off_reason: 'bank_charge' }] });
+    expect(await out.postPayment(uses.id)).toMatchObject(NOT_THEIRS);
+    expect([await out.open(next.id), await out.open(deposit.id)]).toEqual([700, -649]);
+
+    expect(await out.writeOff([deposit.id], 'bank_charge', 'accountsManager')).toMatchObject(POSTED);
+    expect(await out.open(deposit.id)).toBe(0);
+    expect(await out.undo((await out.settledOn(deposit.id)).find(({ kind }) => kind === 'written_off')!.id as string)).toMatchObject(POSTED);
+    expect(await out.open(deposit.id)).toBe(-649);
+
+    const returned = await out.draftPayment({ kind: 'received_back', amount: 634, lines: [{ for: deposit.id, amount: 634, written_off: 15, write_off_reason: 'bank_charge' }] });
+    expect(await out.postPayment(returned.id)).toMatchObject(NOT_THEIRS);
+    expect(await out.open(deposit.id)).toBe(-649);
+    expect(await out.postPayment(returned.id, 'accountsManager')).toMatchObject(POSTED);
+    expect([await out.open(deposit.id), await out.open(returned.id)]).toEqual([0, 0]);
+
+    const short = await owed(1000);
+    await out.paid({ amount: 995, lines: [{ for: short.id, amount: 995, written_off: 5, write_off_reason: 'bank_charge' }] });
+    expect(await out.open(short.id)).toBe(0);
+
+    const loose = await out.draftPayment({ amount: 500 });
+    expect(await approve(loose)).toMatchObject(POSTED);
+    expect(await out.postPayment(loose.id)).toMatchObject(POSTED);
+    expect(await out.writeOff([loose.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    expect(await out.open(loose.id)).toBe(-500);
+
+    const credit = await back.owes({ amount: -100 });
+    const paidBack = await back.draftPayment({ kind: 'paid_back', amount: 105, lines: [{ for: credit, amount: 100 }] });
+    expect(await approve(paidBack, 'accountsManager', 'erp_customer_payment')).toMatchObject(POSTED);
+    expect(await back.postPayment(paidBack.id)).toMatchObject(POSTED);
+    expect([await back.open(credit), await back.open(paidBack.id)]).toEqual([0, 5]);
+    expect(await back.writeOff([paidBack.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+
+    const sold = await back.owes({ amount: 100 });
+    const received = await back.paid({ amount: 105, lines: [{ for: sold, amount: 100 }] });
+    expect(await back.writeOff([received.id], 'bank_charge')).toMatchObject(POSTED);
+    expect(await back.open(received.id)).toBe(0);
+
+    await above({ payments: 0 });
+    expect(await out.writeOff([loose.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    await above({ payments: null });
+    expect(await out.writeOff([loose.id], 'bank_charge')).toMatchObject(POSTED);
+    expect(await out.open(loose.id)).toBe(0);
+  });
+
+  it('a bill and a credit without money are for Accounts to undo, and money that a supplier paid back too', async () => {
+    await above({ payments: 0 });
+    const [bill, credit] = [await owed(400), await bills.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ price: 400 }] }))];
+    expect(await out.match([bill.id, credit.id])).toMatchObject(POSTED);
+    const undo = async (document: string) => out.undo((await out.settledOn(document)).at(-1)!.id as string);
+    expect(await undo(bill.id)).toMatchObject(POSTED);
+    const money = await out.paid({ kind: 'received_back', amount: 400, lines: [{ for: credit.id, amount: 400 }] });
+    expect(await undo(credit.id)).toMatchObject(POSTED);
+    expect([await out.open(bill.id), await out.open(credit.id), await out.open(money.id)]).toEqual([400, -400, 400]);
+  });
+
+  describe('EX-03-234 what an approval is for', () => {
+    beforeEach(() => above({ payments: 10000 }));
+    const large = (by?: Role) => paying(12000, {}, by);
+    const LINE = `${PAYMENT}_line`;
+
+    it('rows 1 to 8, but for Copy, which payments do not have', async () => {
+      const draft = await large('accountsManager');
+      expect(await approve(draft, 'accounts')).toMatchObject({ ok: false, status: 403 });
+      expect(await head(draft)).toMatchObject({ approval: 'needed', approved_by: null });
+      expect(await approve(draft)).toMatchObject(POSTED);
+      const approved = await head(draft);
+      expect([approved.approval, Number(approved.approved_amount), approved.approved_by, approved.approved_at != null]).toEqual(['given', 12000, await manager(), true]);
+
+      // Another payment like it needs one of its own.
+      expect(await says(await large())).toBe('needed');
+
+      await change(PAYMENT, draft.id, { amount: 11000 });
+      await change(LINE, draft.lines[0], { amount: 11000 });
+      expect(await says(draft)).toBe('given');
+      await change(PAYMENT, draft.id, { amount: 12000.01 });
+      expect(await head(draft)).toMatchObject({ approval: 'needed', approved_by: null, approved_at: null, approved_amount: null });
+      await change(PAYMENT, draft.id, { amount: 12000 });
+      expect(await says(draft)).toBe('needed');
+
+      await change(LINE, draft.lines[0], { amount: 12000 });
+      expect(await approve(draft)).toMatchObject(POSTED);
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      await change(LINE, draft.lines[0], { amount: 11500 });
+      expect(await ask('accounts', 'POST', LINE, { supplier_payment: draft.id, order: order.id, amount: 500 })).toMatchObject(POSTED);
+      expect(await head(draft)).toMatchObject({ approval: 'needed', approved_by: null });
+
+      expect(await approve(draft)).toMatchObject(POSTED);
+      expect(await takeBack(draft)).toMatchObject(POSTED);
+      expect(await out.postPayment(draft.id)).toMatchObject(REFUSED);
+
+      expect(await approve(draft)).toMatchObject(POSTED);
+      expect(await out.postPayment(draft.id)).toMatchObject(POSTED);
+      expect(await head(draft)).toMatchObject({ status: 'posted', approval: 'given', approved_by: await manager() });
+      // Posted, it keeps the approval.
+      expect(await takeBack(draft)).toMatchObject({ ok: false, code: 'ALREADY_POSTED' });
+      // Reversing needs none.
+      expect(await out.reversePayment(draft.id)).toMatchObject(POSTED);
+    });
+
+    it('row 9: none is needed', async () => {
+      const draft = await paying(100);
+      expect(await approve(draft)).toMatchObject({ ok: false, status: 409, code: 'NO_APPROVAL_NEEDED' });
+      expect(await head(draft)).toMatchObject({ approval: 'not_needed', approved_by: null, approved_at: null, approved_amount: null });
+    });
+
+    it('rows 10 and 11: more is left over than when it was approved', async () => {
+      const draft = await large();
+      expect(await approve(draft)).toMatchObject(POSTED);
+      await change(LINE, draft.lines[0], { amount: 11000 });
+      expect(await says(draft)).toBe('needed');
+      const refused = await out.postPayment(draft.id);
+      expect(refused).toMatchObject(REFUSED);
+      expect(refused.message).toMatch(/1,?000\.00.*0\.00 left over/s);
+      await change(PAYMENT, draft.id, { amount: 11000 });
+      expect(await head(draft)).toMatchObject({ approval: 'given', approved_at: expect.anything() });
+      expect(await out.postPayment(draft.id)).toMatchObject(POSTED);
+    });
+
+    it('row 12: a credit that is used leaves something over', async () => {
+      const [bill, credit] = [await owed(100), await bills.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ price: 50 }] }))];
+      const draft = await out.draftPayment({ amount: 100, lines: [{ for: bill.id, amount: 100 }, { for: credit.id, amount: 50 }] });
+      expect(await says(draft)).toBe('needed');
+      const refused = await out.postPayment(draft.id);
+      expect(refused).toMatchObject(REFUSED);
+      expect(refused.message).toMatch(/50\.00 USD over/);
+    });
+  });
+
+  describe('Rule 95', () => {
+    it('a company that asks for no approval sees nothing of it', async () => {
+      const [draft, bill] = [await out.draftPayment({ amount: 1e6 }), await office.draftPurchaseBill({ lines: [{ price: 1e6 }] })];
+      expect([await says(draft), await says(bill, BILL)]).toEqual([null, null]);
+      expect(await approve(draft)).toMatchObject({ ok: false, code: 'NO_APPROVAL_NEEDED' });
+      expect(await out.postPayment(draft.id)).toMatchObject(POSTED);
+      await bills.posted(bill);
+      expect([await says(draft), await says(bill, BILL)]).toEqual([null, null]);
+    });
+
+    it('zero means that everything of the kind needs one, and nothing that comes in', async () => {
+      await above({ payments: 0, bills: 0 });
+      const [draft, bill] = [await out.draftPayment({ amount: 0.01, lines: [] }), await office.draftPurchaseBill({ lines: [{ price: 0.01 }] })];
+      expect([await says(draft), await says(bill, BILL)]).toEqual(['needed', 'needed']);
+      await bills.withPaper(bill);
+      expect([await out.postPayment(draft.id), await bills.postBill(bill)]).toMatchObject([REFUSED, REFUSED]);
+      expect(await out.postPayment((await out.draftPayment({ kind: 'received_back', amount: 9e5 })).id)).toMatchObject(POSTED);
+    });
+
+    it('Post uses Settings as they are then, and a refused draft says from then on that it needs one', async () => {
+      const draft = await paying(500);
+      expect(await says(draft)).toBe(null);
+      await above({ payments: 400 });
+      expect(await out.postPayment(draft.id)).toMatchObject(REFUSED);
+      expect(await head(draft)).toMatchObject({ status: 'draft', approval: 'needed' });
+      await above({ payments: 500 });
+      expect(await out.postPayment(draft.id)).toMatchObject(POSTED);
+      expect(await says(draft)).toBe('not_needed');
+    });
+
+    it('another supplier or kind takes the approval off, and another note does not', async () => {
+      await above({ payments: 100 });
+      const drafts = [await out.draftPayment({ amount: 500 }), await out.draftPayment({ amount: 500 })];
+      for (const draft of drafts) expect(await approve(draft)).toMatchObject(POSTED);
+      for (const draft of drafts) await change(PAYMENT, draft.id, { note: 'By Friday', amount: 499 });
+      expect(await Promise.all(drafts.map((draft) => says(draft)))).toEqual(['given', 'given']);
+      await change(PAYMENT, drafts[0].id, { supplier: office.idOf('PAINTCO') });
+      expect(await head(drafts[0])).toMatchObject({ approval: 'needed', approved_by: null, approved_left_over: null });
+      await change(PAYMENT, drafts[1].id, { kind: 'received_back' });
+      expect(await head(drafts[1])).toMatchObject({ approval: 'not_needed', approved_by: null });
+      await change(PAYMENT, drafts[1].id, { kind: 'paid' });
+      expect(await says(drafts[1])).toBe('needed');
+    });
+
+    it('a line that names an order takes it off with a higher amount only', async () => {
+      await above({ payments: 100 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      const draft = await out.draftPayment({ amount: 600, lines: [{ order: order.id, amount: 600 }] });
+      expect(await approve(draft)).toMatchObject(POSTED);
+      await change(PAYMENT, draft.id, { amount: 500 });
+      await change(`${PAYMENT}_line`, draft.lines[0], { amount: 500 });
+      expect(await says(draft)).toBe('given');
+      await change(`${PAYMENT}_line`, draft.lines[0], { amount: 500.01 });
+      expect(await head(draft)).toMatchObject({ approval: 'needed', approved_by: null });
+    });
+
+    it('another order on the same line takes it off, for the same amount too', async () => {
+      await above({ payments: 100 });
+      const order = () => bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      const [first, second] = [await order(), await order()];
+      const draft = await out.draftPayment({ amount: 600, lines: [{ order: first.id, amount: 600 }] });
+      expect(await approve(draft)).toMatchObject(POSTED);
+      await change(`${PAYMENT}_line`, draft.lines[0], { order: second.id });
+      expect(await head(draft)).toMatchObject({ approval: 'needed', approved_by: null, approved_amount: null });
+    });
+
+    it('goods that are billed before they come are not to pay in advance as well', async () => {
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 59, tax: await office.rate(10) }] });
+      await bills.came(order.lines[0], 2);
+      const [bill] = await bills.made(bills.bill(order));
+      const [line] = await bills.billLines(bill);
+      expect(await bills.editBillLine(line.id, { quantity: 5 })).toMatchObject(POSTED);
+      await bills.posted(bill);
+      await above({ payments: 10000 });
+      const pays = async (amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      expect(await pays(324.51)).toMatchObject(REFUSED);
+      expect(await pays(324.5)).toMatchObject(POSTED);
+    });
+
+    it('a deleted line changes what the draft says', async () => {
+      await above({ payments: 1000, bills: 1000 });
+      const draft = await paying(100);
+      expect(await says(draft)).toBe('not_needed');
+      expect(await ask('accounts', 'DELETE', `${PAYMENT}_line/${draft.lines[0]}`)).toMatchObject(POSTED);
+      expect(await says(draft)).toBe('needed');
+      const bill = await office.draftPurchaseBill({ lines: [{ price: 700 }, { price: 700 }] });
+      expect(await says(bill, BILL)).toBe('needed');
+      expect(await ask('accounts', 'DELETE', `${BILL}_line/${bill.lines[1]}`)).toMatchObject(POSTED);
+      expect(await says(bill, BILL)).toBe('not_needed');
+      const credit = await back.owes({ amount: -100 });
+      const back_to = await back.draftPayment({ kind: 'paid_back', amount: 100, lines: [{ for: credit, amount: 100 }] });
+      expect(await says(back_to, 'erp_customer_payment')).toBe('not_needed');
+      expect(await ask('accounts', 'DELETE', `erp_customer_payment_line/${back_to.lines[0]}`)).toMatchObject(POSTED);
+      expect(await says(back_to, 'erp_customer_payment')).toBe('needed');
+      // And with all of it gone nothing is in the way.
+      expect(await ask('accounts', 'DELETE', `${BILL}/${bill.id}`)).toMatchObject(POSTED);
+    });
+
+    it('lines that come at once, the last of them for goods', async () => {
+      await above({ bills: 1000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 5, price: 100 }] });
+      await bills.came(order.lines[0], 5);
+      const [bill] = await bills.made(bills.bill(order));
+      expect(await says(bill, BILL)).toBe('not_needed');
+      const [goodsLine] = await bills.billLines(bill);
+      await change(`${BILL}_line`, goodsLine.id, { quantity: 2 });
+      const freight = { purchase_bill: bill.id, category: office.idOf('Freight'), quantity: 1, price: 600 };
+      const more = { purchase_bill: bill.id, order_line: order.lines[0], quantity: 3, price: 100 };
+      const operations = [freight, freight, more].map((data) => ({ object: `${BILL}_line`, action: 'create', data }));
+      expect(await office.call('accounts', 'POST', '/batch', { operations, atomic: true })).toMatchObject({ ok: true });
+      expect(await bills.billLines(bill)).toHaveLength(4);
+      expect(await says(bill, BILL)).toBe('needed');
+    });
+
+    it('Pay and Propose say it on what they made', async () => {
+      const bill = await owed(1500);
+      await above({ payments: 1000 });
+      const answer = await bills.pay([await out.itemOf(bill.id)]);
+      expect(answer).toMatchObject(POSTED);
+      const [made] = await office.rows(PAYMENT);
+      expect(made.approval).toBe('needed');
+      expect(await ask('accounts', 'DELETE', `${PAYMENT}/${made.id}`)).toMatchObject(POSTED);
+      const small = await out.draftPayment({ amount: 900 });
+      expect(await says(small)).toBe('needed');
+      expect(await out.propose(small.id)).toMatchObject(POSTED);
+      expect(await says(small)).toBe('not_needed');
+    });
+
+    it('tax that is typed over counts', async () => {
+      const tax = await office.rate(10);
+      await above({ bills: 1000 });
+      const bill = await office.draftPurchaseBill({ lines: [{ price: 909.09, tax }] });
+      expect(await says(bill, BILL)).toBe('not_needed');
+      expect(await bills.typeTax(bill, 90.92)).toMatchObject(POSTED);
+      expect(await says(bill, BILL)).toBe('needed');
+      await bills.withPaper(bill);
+      expect(await bills.postBill(bill)).toMatchObject(REFUSED);
+    });
+
+    it('Accept Difference and Approve do not take each other away', async () => {
+      await above({ bills: 1000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+      await bills.came(order.lines[0], 1);
+      const bill = await office.draftPurchaseBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: 'H87', price: 120 }, { price: 1500 }] });
+      await bills.withPaper(bill);
+      expect(await approve(bill, 'accountsManager', BILL)).toMatchObject(POSTED);
+      expect(await bills.accept(bill)).toMatchObject(POSTED);
+      expect(await says(bill, BILL)).toBe('given');
+      expect(await bills.postBill(bill)).toMatchObject(POSTED);
+    });
+
+    it('another currency on a payment without lines, and another customer, take the approval off', async () => {
+      await office.exchange('EUR', 0.92, '2020-01-01');
+      await above({ payments: 100 });
+      const TAKEN = { approval: 'needed', approved_by: null, approved_at: null, approved_amount: null, approved_left_over: null };
+      const dollars = await out.draftPayment({ amount: 500 });
+      expect(await approve(dollars)).toMatchObject(POSTED);
+      await change(PAYMENT, dollars.id, { currency: 'EUR', account_amount: 500 });
+      expect(await head(dollars)).toMatchObject(TAKEN);
+
+      const object = 'erp_customer_payment';
+      const back_to = await back.draftPayment({ kind: 'paid_back', amount: 500 });
+      expect(await approve(back_to, 'accountsManager', object)).toMatchObject(POSTED);
+      await change(object, back_to.id, { customer: office.idOf('SOUTH') });
+      expect(await head(back_to, object)).toMatchObject(TAKEN);
+    });
+
+    it('the rate is that of the date of the payment', async () => {
+      await office.exchange('EUR', 0.5, '2020-01-01');
+      await office.exchange('EUR', 2, day(-1));
+      await above({ payments: 1000 });
+      const [earlier, today] = [await out.draftPayment({ amount: 600, currency: 'EUR', account_amount: 600, date: day(-5) }), await out.draftPayment({ amount: 600, currency: 'EUR', account_amount: 600 })];
+      for (const [draft, reasons] of [[earlier, /1,?200\.00 USD/], [today, /^(?!.*300\.00)/s]] as const) expect(await out.postPayment(draft.id)).toMatchObject({ ...REFUSED, message: expect.stringMatching(reasons) });
+    });
+
+    it('what is written off is not paid, so it does not count', async () => {
+      await above({ payments: 995 });
+      const bill = await owed(1000);
+      const draft = await out.draftPayment({ amount: 995, lines: [{ for: bill.id, amount: 995, written_off: 5, write_off_reason: 'bank_charge' }] });
+      expect(await says(draft)).toBe('not_needed');
+      expect(await out.postPayment(draft.id)).toMatchObject(POSTED);
+    });
+
+    it('with zero, also less than a cent of the company needs one', async () => {
+      await office.exchange('KRW', 1400, '2020-01-01');
+      await above({ payments: 0 });
+      const draft = await paying(1, { currency: 'KRW', account_amount: 0.01 });
+      expect(await says(draft)).toBe('needed');
+      expect(await out.postPayment(draft.id)).toMatchObject({ ...REFUSED, message: expect.stringMatching(/^Every payment that takes money out needs an approval, whatever its amount\./) });
+    });
+
+    it('goods without an order are goods too', async () => {
+      await above({ bills: 100 });
+      const movement = await office.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 90 }], { supplier: office.idOf('MILL') });
+      const [bill] = await bills.made(bills.billGoods(movement));
+      expect(await bills.addBillLine(bill, { category: office.idOf('Freight'), quantity: 1, price: 100 })).toMatchObject(POSTED);
+      expect(await says(bill, BILL)).toBe('not_needed');
+      await bills.posted(bill);
+    });
+
+    it('a line that is billed far beyond its order leaves nothing, and takes nothing from the next one', async () => {
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }, { item: 'OIL', quantity: 5, price: 100 }] });
+      await bills.came(order.lines[0], 4);
+      const [bill] = await bills.made(bills.bill(order));
+      const [line] = await bills.billLines(bill);
+      expect(await bills.editBillLine(line.id, { quantity: 30 })).toMatchObject(POSTED);
+      await bills.withPaper(bill);
+      expect(await bills.accept(bill)).toMatchObject(POSTED);
+      expect(await bills.postBill(bill)).toMatchObject(POSTED);
+      await above({ payments: 10000 });
+      const pays = async (amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      expect(await pays(500.01)).toMatchObject(REFUSED);
+      expect(await pays(500)).toMatchObject(POSTED);
+    });
+
+    it('Post compares with what was approved, also where no hook saw the change', async () => {
+      await above({ payments: 100 });
+      const bill = await owed(900);
+      const draft = await out.draftPayment({ amount: 500, lines: [{ for: bill.id, amount: 500 }] });
+      expect(await approve(draft)).toMatchObject(POSTED);
+      // As a program of the installation writes, past the hooks that take the approval off.
+      await office.write(PAYMENT, { id: draft.id, amount: 900 });
+      await office.write(`${PAYMENT}_line`, { id: draft.lines[0], amount: 900 });
+      expect(await head(draft)).toMatchObject({ approval: 'given', approved_amount: 500 });
+      const refused = await out.postPayment(draft.id);
+      expect(refused).toMatchObject(REFUSED);
+      expect(refused.message).toMatch(/900\.00.*500\.00/s);
+    });
+
+    it('nobody writes an approval but with the buttons', async () => {
+      await above({ payments: 100 });
+      const draft = await out.draftPayment({ amount: 500 });
+      for (const by of ['accounts', 'accountsManager'] as const) await ask(by, 'PATCH', `${PAYMENT}/${draft.id}`, { approval: 'given', approved_amount: 500, approved_left_over: 500, approved_at: new Date().toISOString() });
+      expect(await head(draft)).toMatchObject({ approval: 'needed', approved_amount: null });
+      const own = await out.draftPayment({ amount: 500, approval: 'not_needed', approved_amount: 500 });
+      expect(await head(own)).toMatchObject({ approval: 'needed', approved_amount: null });
+    });
+
+    it('there is nothing to take back from what nobody approved', async () => {
+      await above({ payments: 100 });
+      expect(await takeBack(await out.draftPayment({ amount: 500 }))).toMatchObject({ ok: false, status: 409, code: 'NOT_APPROVED' });
+    });
+
+    it('what is left to pay in advance: goods that a reversed receipt brought, less a discount, and nothing for a line without a price', async () => {
+      await above({ payments: 10000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100, discount: 5 }, { item: 'OIL', quantity: 7, price: null }] });
+      const received = await bills.came(order.lines[0], 10);
+      const pays = async (amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      expect(await pays(950.01)).toMatchObject(REFUSED);
+      await goods(office).reversed('purchase', received);
+      expect(await pays(950.01)).toMatchObject(REFUSED);
+      expect(await pays(950)).toMatchObject(POSTED);
+    });
+
+    it('a deposit that is paid back can be paid once more, and a closed order leaves what came', async () => {
+      await above({ payments: 10000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      const pays = async (amount: number) => { const draft = await out.draftPayment({ amount, lines: [{ order: order.id, amount }] }); return { draft, answer: await out.postPayment(draft.id) }; };
+      const first = await pays(1000);
+      expect([first.answer, (await pays(1)).answer]).toMatchObject([POSTED, REFUSED]);
+      expect(await out.reversePayment(first.draft.id)).toMatchObject(POSTED);
+      await bills.came(order.lines[0], 3);
+      expect(await office.press('erp_purchase_order', 'erp_close_purchase_order', order.id, 'purchasing')).toMatchObject(POSTED);
+      expect([(await pays(300.01)).answer, (await pays(300)).answer]).toMatchObject([REFUSED, POSTED]);
+    });
+  });
+});

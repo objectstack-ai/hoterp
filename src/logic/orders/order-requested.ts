@@ -3,15 +3,17 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { askedQuantity, fromWhole, leftBeside, whole } from '../quantities.js';
 import { byId, compare, inChunks } from '../records.js';
-import { refuseAll } from '../refusals.js';
-import { takeRequestLines, unitsOf } from '../requests/requests.js';
+import { refuseAll, type Finding } from '../refusals.js';
+import { namedByOrders, takeRequestLines, unitsOf } from '../requests/requests.js';
 import { allDrafts, listed, withDrafts } from '../stock/low-levels.js';
-import { chosenSupplier, isActive, makeOrders, type LineToOrder } from './draft-orders.js';
+import { chosenSupplier, chosenWarehouse, isActive, makeOrders, type LineToOrder } from './draft-orders.js';
 
 type RequestLine = AppRecord<'erp_purchase_request_line'>;
 
 interface Chosen extends Ticked {
   supplier?: string | null;
+  /** For the lines that have none. */
+  warehouse?: string | null;
 }
 /**
  * *Order* on ticked lines of requests, rule 47: draft purchase orders for what is open, one for each supplier.
@@ -19,6 +21,8 @@ interface Chosen extends Ticked {
  * The requests are taken first. So of two who order the same line the second waits and finds the draft of the first, and *Withdraw* finds the draft or is
  * found by it. What a draft holds is `askedQuantity` of its line, and what is left beside half a piece is rounded up. A line that was confirmed, also on an
  * order that was reopened, is in *ordered* already.
+ *
+ * The warehouse that was chosen is written on a line of a stock item that has none, when it gets onto a draft. One that an order names already stays as it is, as with *Set Item*.
  */
 export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purchase_request_line', unknown>) => {
   const ticked = tickedOf(input, ctx);
@@ -29,6 +33,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
     const requestOf = (line: RequestLine) => requests.get(line.purchase_request)!;
     const picked = [...lines.values()].sort((a, b) => compare(requestOf(a).request_number!, requestOf(b).request_number!) || a.line_number! - b.line_number!);
     const chosen = await chosenSupplier(ctx, input.supplier, requestOf(picked[0]).organization_id);
+    const place = await chosenWarehouse(ctx, input.warehouse, requestOf(picked[0]).organization_id);
     const items = await byId(ctx, 'erp_item', picked.map((line) => line.item));
     const units = await unitsOf(ctx, [...items.keys()]);
     const suppliers = chosen ? new Map([[chosen.id, chosen]]) : await byId(ctx, 'erp_supplier', [...items.values()].map((item) => item.preferred_supplier));
@@ -43,6 +48,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
           orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
           fields: ['id', 'line_number', 'item', 'quantity', 'unit', 'purchase_order', 'purchase_request_line'],
         });
+    const named = await namedByOrders(ctx, picked.filter((line) => !line.warehouse).map(({ id }) => id));
     const orders = await byId(ctx, 'erp_purchase_order', naming.map((line) => line.purchase_order));
     const held = new Map<string, { quantity: bigint; drafts: string[] }>();
     for (const line of naming) {
@@ -71,42 +77,56 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       line: string;
       drafts: string[];
     }
-    const left = { not_open: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], no_warehouse: [] as Left[], no_supplier: [] as Left[] };
+    const left = { not_open: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], no_warehouse: [] as Left[], named: [] as Left[], no_supplier: [] as Left[] };
     const partly: Left[] = [];
     const bySupplier = new Map<string, LineToOrder[]>();
+    /** Lines that get the warehouse, by their units. */
+    const placed = new Map<string, string[]>();
     for (const line of picked) {
       const item = items.get(line.item!);
       const { request_number, status } = requestOf(line);
       const line_name = request_number + ' · ' + line.line_number + (item ? ' ' + item.code : '');
-      const leave = (why: keyof typeof left, drafts: string[] = []) => left[why].push({ line: line_name, drafts: [...new Set(drafts)].sort(compare) });
+      const { quantity: there, drafts: numbers } = held.get(line.id) ?? { quantity: 0n, drafts: [] };
+      const one = { line: line_name, drafts: [...new Set(numbers)].sort(compare) };
+      const leave = (why: keyof typeof left) => left[why].push(one);
       if (status !== 'submitted') { leave('not_open'); continue; }
       if (!item || line.base_quantity == null) { leave('no_item'); continue; }
-      const { quantity: there, drafts } = held.get(line.id) ?? { quantity: 0n, drafts: [] };
       const quantity = leftBeside(whole(line.open_quantity), there, item);
-      if (quantity <= 0) { leave(drafts.length ? 'drafts' : 'not_open', drafts); continue; }
-      if (item.kind !== 'service' && !line.warehouse) { leave('no_warehouse'); continue; }
+      if (quantity <= 0) { leave(one.drafts.length ? 'drafts' : 'not_open'); continue; }
+      const without = item.kind !== 'service' && !line.warehouse;
+      if (without && named.has(line.id)) { leave('named'); continue; }
+      if (without && !place) { leave('no_warehouse'); continue; }
       const supplier = chosen ? chosen.id : item.preferred_supplier;
       if (!supplier || !isActive(suppliers.get(supplier))) { leave('no_supplier'); continue; }
-      if (drafts.length) partly.push({ line: line_name, drafts: [...new Set(drafts)].sort(compare) });
+      if (one.drafts.length) partly.push(one);
+      if (without) placed.set(line.base_unit + '|' + line.unit, [...(placed.get(line.base_unit + '|' + line.unit) ?? []), line.id]);
       bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
-        item: item.id, warehouse: line.warehouse || null, base_unit: item.base_unit, purchase_request_line: line.id, sales_order_line: line.sales_order_line || null,
+        item: item.id, warehouse: without ? place!.id : line.warehouse || null, base_unit: item.base_unit, purchase_request_line: line.id, sales_order_line: line.sales_order_line || null,
         work_order_material: line.work_order_material || null,
         ...inUnitOfLine(line, item, quantity),
       }]);
     }
+    /** Left alone for another reason, and drafts ask for a part of them. */
+    const besides = [...left.no_item, ...left.no_warehouse, ...left.named, ...left.no_supplier].filter(({ drafts }) => drafts.length);
     const lineNames = (some: Left[]) => (some.length ? listed(some.map(({ line }) => line)) : undefined);
     if (!bySupplier.size) {
       const found = (Object.keys(left) as (keyof typeof left)[]).filter((why) => left[why].length)
-        .map((why) => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
-      refuseAll('NOTHING_TO_ORDER', found, {}, null);
+        .map((why): Finding => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
+      if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: lineNames(besides)!, drafts: allDrafts(besides) } });
+      refuseAll('NOTHING_TO_ORDER', found, {}, null, 7); // all there are: each of them names lines or drafts that the reader has to know
     }
+    // ⛔ Only lines with the same units at once: the hook of the line writes its units into what is saved, and all lines of one write get those of one of them.
+    for (const ids of placed.values())
+      for (const some of inChunks(ids, 100)) await ctx.api.object('erp_purchase_request_line').update({ warehouse: place!.id }, { multi: true, where: { id: { $in: some } } });
     return makeOrders(ctx, bySupplier, suppliers, {
       on_drafts: withDrafts(left.drafts),
       partly: withDrafts(partly),
       no_supplier: lineNames(left.no_supplier),
       no_warehouse: lineNames(left.no_warehouse),
+      named: lineNames(left.named),
       no_item: lineNames(left.no_item),
       not_open: lineNames(left.not_open),
+      part_on_drafts: withDrafts(besides),
     });
   }, { require: true });
 };

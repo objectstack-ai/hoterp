@@ -20,7 +20,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Adds freight and duty to [what goods cost](./erp_money_costs.md). Sees costs, the prices of orders, and exchange rates |
-| Accounts Manager | also reverses bills and payments, writes off for every reason, keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, sees and sets what goods cost, reverses cost entries, and sees what was counted |
+| Accounts Manager | also reverses bills and payments, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
@@ -36,6 +36,8 @@ In the same way these are the accounts manager's, and everything else beside the
 - The **Credit Limit** of a customer, and **On Hold**. Every position that sees customers sees who is on hold, and only Sales and Accounts the limit.
 - The accounts in your accounting software: in **HotERP Settings**, and **Account for Sales** and **Account for Purchases** of an item group. A
   new group does not have to wait for them: it takes those of the group above.
+- From what amount [payments](./erp_money_payments.md#large-payments-wait-for-an-approval) and [bills without goods](./erp_money_suppliers.md#large-bills-for-something-else-than-goods) need an approval, in **HotERP Settings**.
+  Every position that sees the settings sees these amounts, and an administrator of the installation does not.
 
 ## Giving Someone an Account
 
@@ -92,8 +94,9 @@ A set of your own cannot hide one of these fields from somebody who also holds a
 
 Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it. The position *HotERP Administrator* is enough for that.
 
-A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**.
+A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens HotERP Settings shows from what amount an approval is needed only with
+**See from what amount an approval is needed**. Payments and bills wait for the approval either way.
 
 ⚠️ A set that opens these for editing and names no field lets its holders write what is the accounts manager's: the accounts of item groups and
-**HotERP Settings**, **On Hold** if it has that capability, and the **Credit Limit** if it has **See the credit of customers**. An administrator of
-the installation can write the accounts too, but neither the limit nor the hold.
+**HotERP Settings**, **On Hold** if it has that capability, the **Credit Limit** if it has **See the credit of customers**, and the amounts for approvals if it
+has **See from what amount an approval is needed**. An administrator of the installation can write the accounts too, but none of the others.

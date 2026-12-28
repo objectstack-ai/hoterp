@@ -62,14 +62,40 @@ What will not be paid any more is written off with a reason. Then the bill is cl
 - **Later:** tick it under **Receivables** and press **Write Off**. This writes off all that is open on it, or the **Amount** that you type. With several ticked, leave the amount
   empty: all that is open on each is written off.
 
-*Small Difference* and *Will Not Be Paid* are for an accounts manager.
+*Small Difference* and *Will Not Be Paid* are for an accounts manager. While [large payments wait for an approval](#large-payments-wait-for-an-approval), so is money that was paid out and is still open, a deposit to a supplier for example, whatever the reason.
+
+## Large Payments Wait for an Approval
+
+Your company can say that an accounts manager looks at large payments before they are posted. An accounts manager opens **Master Data › HotERP Settings** and enters **Approve Payments Above**, in your own currency.
+While it is empty, nobody has to approve a payment, and you see nothing of what stands here. With zero, every payment that takes money out needs an approval.
+
+A payment to a supplier, or back to a customer, needs an approval when
+
+- it is above that amount, converted at the exchange rate of its day,
+- it is in a currency that has no exchange rate for its day,
+- a line pays more in advance for a purchase order than is left to pay in advance on it. What is billed already, and what you have paid in advance and not used, is taken off,
+- its lines leave something over, for no bill and no order.
+
+Money that comes in needs none. Each payment is looked at by itself.
+
+The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Given*. The view **To Approve** of **Payments Made** and **Payments Received** lists the drafts that wait, and the
+[overview](./erp_money_lists.md#the-overview) counts them.
+
+1. An accounts manager opens the draft, compares it with the bills or the order, and presses **Approve**. The draft keeps who approved, when, and for what amount.
+2. Accounts presses **Post**.
+
+- **A lower amount** is still approved. **A higher one**, another supplier or customer, currency or kind, a line for one more order, or more for an order needs a new approval, also when you change it back.
+- **Lowering a line** leaves more over than was approved. Lower the amount of the payment too, and the approval holds again.
+- **Take Approval Back** on the draft makes it wait again. A posted payment keeps its approval: if it was wrong, reverse it.
+- An accounts manager may approve what they entered themselves. If a second person is to look at every large payment, let somebody with the position **Accounts** enter it.
+- After a change in **HotERP Settings**, a draft shows the old state until somebody saves it. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings as they are now.
 
 ## When Something Was Wrong
 
 | | |
 |---|---|
-| **The money was for another bill** | Open **Money › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. |
-| **It should not have been written off** | The same, with the entry that says **Written Off**. Where only an accounts manager may write off, only one may undo it. |
+| **The money was for another bill** | Open **Money › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. While [large payments wait for an approval](#large-payments-wait-for-an-approval), only an accounts manager can undo it for money that was paid out: to a supplier, a deposit too, or back to a customer. |
+| **It should not have been written off** | The same, with the entry that says **Written Off**. With the reasons *Small Difference* and *Will Not Be Paid*, only an accounts manager can undo it. |
 | **A cheque came back, or the payment never arrived** | An accounts manager opens the payment and presses **Reverse**. All bills it paid are open again. |
 
 Nothing is deleted. What is undone is open again from today, so what was open last month stays as you reported it. Only the reversal of a payment can have an
@@ -87,4 +113,5 @@ The message names every line that has to change. The most frequent ones:
 | **The lines come to …, and the payment to only …** | The lines are for more than was paid. Lower them, or correct the amount. |
 | **… has been reversed** | Delete the line. |
 | **… has not been confirmed, or is cancelled** | No money is taken in advance for such an order. Post it without the line, or confirm the order. |
+| **… The accounts manager can press Approve on it** | The message says why: the payment is large, or it pays more in advance than the order has left, for example. Correct it, or ask an accounts manager to press **Approve**. |
 | **Enter the amount in …** | The money account has another currency. Enter what the bank shows. |

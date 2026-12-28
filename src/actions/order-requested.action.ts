@@ -19,6 +19,10 @@ export const OrderRequested = defineAction({
   submitText: 'Order',
   params: [
     { name: 'supplier', label: 'Supplier', type: 'lookup', reference: 'erp_supplier', helpText: 'Leave empty to order each item from its preferred supplier.' },
+    {
+      name: 'warehouse', label: 'Warehouse for Lines without One', type: 'lookup', reference: 'erp_warehouse',
+      helpText: 'Written on the request too. A line that has a warehouse keeps it, and a service gets none.',
+    },
   ],
   // A dialog and no message, as on reorder levels: order-low-stock.action.ts.
   resultDialog: {
@@ -40,9 +44,16 @@ export const OrderRequested = defineAction({
         columns: [{ path: 'line', label: 'Request Line' }, { path: 'drafts', label: 'Drafts' }],
       },
       { path: 'no_supplier', label: 'Not Ordered: No Active Preferred Supplier', format: 'text' },
-      { path: 'no_warehouse', label: 'Not Ordered: No Warehouse. Set One on the Line', format: 'text' },
+      { path: 'no_warehouse', label: 'Not Ordered: No Warehouse. Choose One When You Press Order, or Set One on the Line', format: 'text' },
+      { path: 'named', label: 'Not Ordered: No Warehouse, and on an Order Already. Order the Rest by Hand', format: 'text' },
       { path: 'no_item', label: 'Not Ordered: No Item Yet. Set One on the Line', format: 'text' },
       { path: 'not_open', label: 'Not Ordered: Nothing Open', format: 'text' },
+      {
+        path: 'part_on_drafts',
+        label: 'Not Ordered, but Drafts Already Ask for a Part',
+        format: 'table',
+        columns: [{ path: 'line', label: 'Request Line' }, { path: 'drafts', label: 'Drafts' }],
+      },
     ],
   },
   refreshAfter: true,

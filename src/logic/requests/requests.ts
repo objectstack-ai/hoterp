@@ -3,7 +3,7 @@ import type { Ctx, LineHook, Row } from '../context.js';
 import type { LineOfDraft } from '../drafts.js';
 import { searchTextOf } from '../orders/search-text.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
-import { byId, inChunks, rowsById } from '../records.js';
+import { allOf, byId, inChunks, rowsById } from '../records.js';
 
 /**
  * What orders and requests share: rule 46 of docs/stages/02/design.md.
@@ -13,6 +13,7 @@ import { byId, inChunks, rowsById } from '../records.js';
  * - `requestedBy`: the same for the request lines that the lines of an order name.
  * - `writeRequested`: step 5, after the order lines. *Ordered* and *open* of these lines, from all purchase order lines that name them.
  *   `saved` is a line of a draft order that its hook has not written yet, as it will be: with the link it will have, or none.
+ * - `namedByOrders`: those of the request lines that a purchase order names which is not cancelled.
  * - `orderNaming`: the number of a purchase order that is not cancelled and names one of the request lines, or undefined.
  */
 
@@ -96,6 +97,14 @@ export const orderNaming = async (ctx: Ctx, request_line: string | { $in: string
   const where = { purchase_request_line: request_line, purchase_order: { status: { $ne: 'cancelled' as const } } };
   const naming = await ctx.api.object('erp_purchase_order_line').findOne({ where });
   return naming && (await ctx.api.object('erp_purchase_order').findOne({ where: { id: naming.purchase_order } }))!.order_number;
+};
+
+export const namedByOrders = async (ctx: Ctx, request_lines: string[]) => {
+  const named = new Set<string>();
+  for (const some of inChunks(request_lines, 100))
+    for (const { purchase_request_line } of await allOf(ctx, 'erp_purchase_order_line', { purchase_request_line: { $in: some }, purchase_order: { status: { $ne: 'cancelled' } } }, ['purchase_request_line']))
+      named.add(purchase_request_line!);
+  return named;
 };
 
 /**
