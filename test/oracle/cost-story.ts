@@ -69,7 +69,7 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
   /** What was made has no cost before part 4C, and none can be set for it. Of material that is back a cost is not asked either. */
   const isOfMaking = ({ document }: { document: string }) => model.making.reports().includes(document) || model.making.issues().includes(document);
   /** What came in, reversed or not. Mostly not what no cost can be given to. */
-  const cameIn = () => model.ledger().filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && !isOfMaking(row) && (row.reverses === null || slip(0.02))
+  const cameIn = () => model.ledger().filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && (!isOfMaking(row) || slip(0.05)) && (row.reverses === null || slip(0.02))
     && (!row.document.startsWith('D') || model.document(row.document).kind !== 'return' || slip(0.1)));
 
   const tellSetCost = () => {

@@ -136,6 +136,7 @@ it('EX-04-147 in another case the 10 at 4.00 are received on the day of the retu
   expect(cost()).toBe('0');
   expect(left('LEG')).toEqual({ quantity: '20', value: '66.67' });
   expect(model.costs.outside.onNoOrder()).toBe('6.67');
+  expect(model.costs.outside.production().used).toBe('-6.67');
 });
 
 describe('rule 129, beside the examples', () => {
@@ -157,6 +158,25 @@ describe('rule 129, beside the examples', () => {
     back('B2', 20, -5);
     expect(Number(worth('B2')[0])).toBe(45 + third);
     expect(cost()).toBe('0');
+  });
+  it('what comes back on the day it left is worth the average with what has no cost of its own and with added costs', () => {
+    received('R1', [['LEG', 10, 2]], day(-9));
+    done(model.save({ id: 'R2', type: 'receipt', reason: 'purchase', to: 'MAIN', ...day(-8), lines: [{ item: 'LEG', quantity: 10 }] }));
+    done(model.post('R2'));
+    done(model.costs.post({ id: 'E', kind: 'added cost', date: T(-8), spread: 'by quantity', amount: 30, lines: [{ document: 'R2', line: 1 }] }));
+    issue('I', 5, -8);
+    back('B', 5, -8);
+    // 10 and 10 at 2.00, and 30.00 on top: 70.00 for 20.
+    expect([worth('B'), [cost()]]).toEqual([['17.5'], ['0']]);
+  });
+  it('no cost entry names a line that came back from a work order', () => {
+    received('R1', [['LEG', 10, 2]], day(-9));
+    issue('I', 10, -8);
+    back('B', 10, -7);
+    const lines = [{ document: 'B', line: 1 }];
+    expect(model.costs.post({ id: 'E1', kind: 'added cost', date: T(-7), spread: 'by quantity', amount: 30, lines })).toMatchObject({ ok: false, rule: 76 });
+    expect(model.costs.post({ id: 'E2', kind: 'set cost', date: T(-7), lines: [{ ...lines[0], cost: 3 }] })).toMatchObject({ ok: false, rule: 75 });
+    expect(left('LEG')).toEqual({ quantity: '10', value: '20' });
   });
   it('what came back on the day it left is not there for a later day', () => {
     received('R1', [['LEG', 10, 2]], day(-9));

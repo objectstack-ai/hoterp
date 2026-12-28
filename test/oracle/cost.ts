@@ -169,7 +169,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** The stock ledger row of a line that brought goods in and is in force. */
   const receiptRow = ({ document, line }: CostLine, rule: number) => {
     const index = rowOf(document, line);
-    if (index === undefined || ledger[index].quantity < 0n || documents.get(document)?.kind === 'return') {
+    if (index === undefined || ledger[index].quantity < 0n || documents.get(document)?.kind === 'return' || workOrderOf(document) !== undefined) {
       return refuse(rule, `Line ${line} of ${document} received no goods`);
     }
     if (isReversed(index, LAST_DAY)) refuse(rule, `${document} is reversed`);
