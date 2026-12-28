@@ -712,6 +712,9 @@ a cost.
 | Dynamics 365, [co-products](https://learn.microsoft.com/en-us/training/modules/configure-formulas-process-manufacturing/06-co-products) | several items come out of one formula. The percentage of the cost is typed for each, or taken from their cost prices |
 | Oracle, [co-products and by-products](https://docs.oracle.com/en/cloud/saas/supply-chain-and-manufacturing/26b/fapma/co-products-and-by-products-in-discrete-manufacturing.html) | each further product takes a percentage of the cost or a fixed cost, the main product takes the rest |
 
+For rule 372, which came later, files of Business Central's open source were opened too ([BCApps](https://github.com/microsoft/BCApps),
+MIT): its statistics of an assembly order show how far the cost is from the standard, in percent. Nothing was copied.
+
 ### Words used here
 
 | Word | Meaning |
