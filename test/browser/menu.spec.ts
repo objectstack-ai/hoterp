@@ -128,7 +128,8 @@ for (const { who, positions, groups, without = [] } of MENUS)
   test(`the menu of ${who}`, async ({ page }) => {
     await openAs(page, app, people[who], positions.length ? 'dashboard/erp_stock_home' : '');
     await expect(menuOf(page).getByRole('link', { name: 'User Manual' })).toBeVisible();
-    expect(await readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual']);
+    // Tasks and Notes are the platform's, and show their names a moment after the rest.
+    await expect.poll(() => readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual']);
     const modules = await modulesOf(page);
     expect(modules[0]).toBe('Home');
     expect(modules).toEqual(MODULES.filter((name) => modules.includes(name)));
