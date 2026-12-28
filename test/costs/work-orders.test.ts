@@ -145,14 +145,17 @@ describe('What material costs that comes back from a work order', () => {
     expect(await value('LEG')).toEqual([20, 60, false]);
   });
 
-  it('EX-04-146: brought back before it was issued', async () => {
+  it('EX-04-146: brought back before it was issued, posted before that was refused', async () => {
     const order = await released();
     await receive(day(-4), 'LEG', 10, 2);
     await room.issued(order, [{ item: 'LEG', quantity: 4 }], { date: day(-3) });
     await receive(day(-2), 'LEG', 6, 4);
     const issue = await room.issued(order, [{ item: 'LEG', quantity: 9 }], { date: day(-1) });
     await ran();
-    const early = await room.returned(order, [{ item: 'LEG', quantity: 6 }], { date: day(-2) });
+    // Today it is refused with that day (test/making/issues/return.test.ts). It was not, so it is posted a day later here and dated back.
+    const early = await room.returned(order, [{ item: 'LEG', quantity: 6 }], { date: day(-1) });
+    await room.write('erp_material_issue', { id: early, issue_date: day(-2) });
+    for (const { id } of await room.rows('erp_stock_ledger', { source_record: early })) await room.write('erp_stock_ledger', { id, ledger_date: day(-2) });
     await ran();
     expect([await room.worth(early, T), await room.worth(issue, T), await value('LEG')]).toEqual([13.5, -24.75, [9, 24.75, false]]);
     const rest = await room.returned(order, [{ item: 'LEG', quantity: 7 }], { date: T });

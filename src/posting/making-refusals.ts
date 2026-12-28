@@ -287,6 +287,23 @@ export const MAKING_REFUSALS = {
     },
   },
 
+  // 113, 120: through no day more has come back than had left
+  CAME_BACK_TOO_EARLY: {
+    message: '{{item}} cannot come back like this: through {{day}}, {{left}} had left for {{order}}, and {{back}} would have come back, the last of it with {{return}}. Correct the date or the quantity.',
+    status: 409,
+    params: ['document', 'item', 'batch', 'order', 'day', 'left', 'back', 'return'],
+    reasons: {
+      batch: {
+        message:
+          '{{item}} of batch {{batch}} cannot come back like this: through {{day}}, {{left}} had left for {{order}}, and {{back}} would have come back, the last of it with {{return}}. Correct the date or the quantity.',
+      },
+      reversing: { message: '{{document}} cannot be reversed: without it, {{left}} {{item}} had left for {{order}} through {{day}}, but {{back}} had come back. Reverse {{return}} first.' },
+      reversing_batch: {
+        message: '{{document}} cannot be reversed: without it, {{left}} {{item}} of batch {{batch}} had left for {{order}} through {{day}}, but {{back}} had come back. Reverse {{return}} first.',
+      },
+    },
+  },
+
   // 112, 113: Issue and Return when no draft comes out
   NOTHING_TO_ISSUE: {
     message: 'Nothing was issued for {{document}}.',

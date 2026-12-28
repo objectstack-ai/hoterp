@@ -93,3 +93,4 @@ leaves the stock again, and what still waits or is held is cancelled. So the rev
 | **… cannot be reversed, because … has already processed …** | Reverse the reports of that operation first. |
 | **Pieces of … came into stock on …** | Choose that day or a later one, or leave **Date** empty. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return of the material first. |
+| **… cannot be reversed: without it, … had left for … through …** | Material that the report took came back on that day or before. Reverse the return that is named first. |
