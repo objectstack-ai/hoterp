@@ -1,6 +1,6 @@
 import { defineReport } from '@objectstack/spec/ui';
 
-/** Rule 82 of docs/stages/03/design.md. They open without a period, as Stock on a Past Date does, and both ends have to be entered. */
+/** Rule 82 of docs/stages/03/design.md. They open without a period, as Stock on a Past Date does. */
 const margins = {
   type: 'summary' as const,
   dataset: 'erp_sales_margin',
