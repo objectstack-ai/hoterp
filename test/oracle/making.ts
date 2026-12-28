@@ -201,7 +201,7 @@ interface StoredOrder {
   for: ForRef | null;
 }
 /** What a document in force took for an order of one item and batch, or brought back. */
-interface Flow { item: string; batch: string | null; document: string; date: Day; at: number; left: bigint; back: bigint }
+interface Flow { item: string; batch: string | null; document: string; place: number; date: Day; at: number; left: bigint; back: bigint }
 type Status = 'draft' | 'posted' | 'reversed' | 'reversal';
 interface StoredIssueLine extends IssueLine { line: number; item: string; hold?: string }
 interface PostedIssueLine { line: number; material: number; item: string; batch: string | null; base: bigint; hold?: string }
@@ -1085,7 +1085,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const outFromHolds = (material: StoredMaterial) => sum(outWith(order, material).filter((one) => one.batch === batch).map(({ out }) => out));
     return mine.find((material) => (moved(order, material).byBatch.get(batch)?.used ?? 0n) - outFromHolds(material) - already(material) >= base);
   };
-  /** Rule 113, its totals only, not yet day by day: no material, and no batch of it, is used less than zero, nor by rule 214 less than holds have out with it. */
+  /** Rule 113: no material, and no batch of it, is used less than zero, nor by rule 214 less than holds have out with it. */
   const checkUsed = (order: StoredOrder) => {
     for (const material of order.materials) {
       const { byBatch } = moved(order, material);
@@ -1108,13 +1108,13 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const add = (item: string, batch: string | null, flow: Flow) => void flows.set(keyOf(item, batch), [...(flows.get(keyOf(item, batch)) ?? []), flow]);
     for (const { id, status, kind, date, at, posted } of issuesOf(order)) {
       if (status !== 'posted') continue;
-      for (const { item, batch, base } of posted) add(item, batch, { item, batch, document: id, date, at: at!, left: kind === 'issue' ? base : 0n, back: kind === 'issue' ? 0n : base });
+      for (const [place, { item, batch, base }] of posted.entries()) add(item, batch, { item, batch, document: id, place, date, at: at!, left: kind === 'issue' ? base : 0n, back: kind === 'issue' ? 0n : base });
     }
     for (const { id, status, date, at, posted } of reportsOf(order)) {
       if (status !== 'posted') continue;
-      for (const { material, quantity } of posted!.takes) {
+      for (const [place, { material, quantity }] of posted!.takes.entries()) {
         const { item } = order.materials.find(({ line }) => line === material)!;
-        add(item, null, { item, batch: null, document: id, date, at: at!, left: quantity, back: 0n });
+        add(item, null, { item, batch: null, document: id, place, date, at: at!, left: quantity, back: 0n });
       }
     }
     return flows;
@@ -1123,10 +1123,13 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const until = flows.filter(({ date }) => date <= day);
     return { left: sum(until.map(({ left }) => left)), back: sum(until.map(({ back }) => back)) };
   };
-  /** Rule 113: through no day has more come back than had left, unless it was so before and by no less. */
-  const checkBackAfterLeft = (order: StoredOrder, before: Map<string, Flow[]>) => {
+  /** Rule 113: through no day has more come back than had left, unless it was so before and by no less. Of several goods the first line of `document` is named. */
+  const checkBackAfterLeft = (order: StoredOrder, before: Map<string, Flow[]>, document: string) => {
     if (isBeforeRule113) return;
-    for (const [key, flows] of flowsOf(order)) {
+    const now = flowsOf(order);
+    const moved = [now, before].flatMap((all) => [...all].flatMap(([key, flows]) => flows.filter((one) => one.document === document).map(({ place }) => ({ key, place }))));
+    for (const { key } of moved.sort((a, b) => a.place - b.place)) {
+      const flows = now.get(key) ?? [];
       const was = before.get(key) ?? [];
       const beyond = (some: Flow[], day: Day) => {
         const { left, back } = throughDay(some, day);
@@ -1196,7 +1199,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const before = flowsOf(order);
     set(issue, { status: 'posted', posted, at: ++lastPosted, ...(operation === undefined ? {} : { sentTo: sentTo(order, byLine(order, operation)) }) });
     checkUsed(order);
-    checkBackAfterLeft(order, before);
+    checkBackAfterLeft(order, before, id);
     checkSent(order);
     const changes = posted.map(({ line, item, batch, base }): Change => (
       { date, item, warehouse, batch, quantity: kind === 'issue' ? -base : base, reason, line, reverses: null }
@@ -1568,7 +1571,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const before = flowsOf(order);
     set(original, { status: 'reversed' });
     checkUsed(order);
-    checkBackAfterLeft(order, before);
+    checkBackAfterLeft(order, before, id);
     checkPassedOn(order);
     checkSent(order);
     const own = settle(order);
@@ -1837,8 +1840,11 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     /** Does `work` as before rule 113 looked at days: for what was posted then. */
     beforeRule113: (work: () => void) => {
       isBeforeRule113 = true;
-      work();
-      isBeforeRule113 = false;
+      try {
+        work();
+      } finally {
+        isBeforeRule113 = false;
+      }
     },
     /** Of an issue, a return or a report. */
     reverse: (id: string, as: string, { date, by = ADMINISTRATOR }: { date?: Day; by?: PermissionSet[] } = {}) => act(() => reverse(id, as, date ?? dayOf(now()), by)),
