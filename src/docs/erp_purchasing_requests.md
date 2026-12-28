@@ -72,7 +72,7 @@ What is left out is listed with the reason:
 | **Drafts already ask for it** | Confirm that draft, or take the line off it and press **Order** again. If a draft has a part, also one like 2.5 pieces that cannot be confirmed, only the rest is ordered, in whole pieces, and the window names that draft. |
 | **No active preferred supplier** | Press **Order** again and choose a supplier. |
 | **No item yet** | Press **Set Item** on the line. Enter the item in the item list first if it is new. |
-| **The item is inactive** | Somebody made it inactive after it was asked for, and an order for it could not be confirmed. If no purchase order names the line yet, press **Set Item** on it and choose another one. Otherwise close the request. Or make the item active again and press **Order** again. |
+| **The item is inactive** | Somebody made it inactive after it was asked for, and an order for it could not be confirmed. If no purchase order names the line yet, press **Set Item** on it and choose another one. A line that is for a sales order or a work order keeps its item: close the request, or make the item active again. Otherwise close the request. Or make the item active again and press **Order** again. |
 | **No warehouse** | Press **Order** again and choose a **Warehouse for Lines without One**, or press **Set Item** on the line. |
 | **No warehouse, and on an order already** | A purchase order names the line, so its warehouse stays empty. Order the rest by hand, as below, and enter the warehouse on the purchase order. |
 | **Nothing open** | Somebody has ordered it, or the request is closed. |

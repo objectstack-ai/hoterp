@@ -366,6 +366,13 @@ describe('Purchase requests, the rules', () => {
         expect((await room.line('sales', sold.lines[0])).reserved).toBe(reserved);
       });
 
+      it('one whose item is inactive stays without, beside one that is ordered', async () => {
+        const { lines } = await room.requested([['SCREW', 5, { warehouse: null }], ['DESK', 2, { warehouse: null }]]);
+        await during('SCREW', 'erp_item', { active: false }, { active: true }, async () => expect(await room.order(lines, 'MILL', 'purchasing', 'SHOP')).toMatchObject({ ok: true }));
+        expect(await room.placesOf(lines)).toEqual([null, 'SHOP']);
+        expect((await room.purchaseOrders()).map((order) => order.lines)).toEqual([[['DESK', 'SHOP', 2, piece]]]);
+      });
+
       it('one that only a cancelled order names gets it', async () => {
         const line = await without();
         await room.did('purchase', 'cancel', await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 4, warehouse: 'MAIN', purchase_request_line: line }] } as never));
