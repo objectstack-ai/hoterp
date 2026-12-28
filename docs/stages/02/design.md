@@ -290,24 +290,30 @@ a line that breaks rule 1 or 2 counts for nothing.
     cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering more than
     was requested is allowed.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
-    supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a further
-    one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it is for. From
-    a reorder level the quantity is the suggestion of rule 48, worked out when the button is pressed and never taken from the
-    last hourly check, less what drafts already ask for that item and warehouse, and what remains is in the base unit and
-    rounded up to the item's decimals. Drafts are here draft requests, and purchase order lines never confirmed that name no
-    request line, because what is requested is in *projected* already. A new line on a reopened order was never confirmed, the
-    lines beside it were. A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that
-    quantity: somebody is asking for the goods already. From a request line it is what is open, less what purchase order lines
-    never confirmed hold for it, rounded up to the item's decimals as on a reorder level, in the unit rule 36 would use, with
-    Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with nothing left are not on the draft.
-    The answer names every draft that asks for a part of what was ticked, whatever its quantity, also when something was made
-    beside it; of drafts that the caller may not read it gives only the number. Lines without an item, without an active
+    supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a
+    further one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it
+    is for. From a reorder level the quantity is the suggestion of rule 48, worked out when the button is pressed and never
+    taken from the last hourly check, less what drafts already ask for that item and warehouse, and what remains is in the
+    base unit and rounded up to the item's decimals. Drafts are here draft requests, and purchase order lines never
+    confirmed that name no request line, because what is requested is in *projected* already. A new line on a reopened order
+    was never confirmed, the lines beside it were. A line that Submit or Confirm would refuse for its quantity, such as 2.5
+    pieces, counts with that quantity: somebody is asking for the goods already. From a request line it is what is open,
+    less what purchase order lines never confirmed hold for it, rounded up to the item's decimals as on a reorder level, in
+    the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines
+    with nothing left are not on the draft. The answer names every draft that asks for a part of what was ticked, whatever
+    its quantity, also when something was made beside it; of drafts that the caller may not read it gives only the number.
+    Lines without an item, with an item that has been made inactive since (Confirm would refuse it), without an active
     supplier, or of a stock item without a warehouse are left alone and named in the answer, and so is every draft that asks
     for a part of them already. On lines of requests the dialog also asks for a *warehouse for lines without one*, which may
     stay empty. A chosen one counts only for ticked lines of stock items that have no warehouse and that no purchase order
     line names (rule 46): it is written on the line of the request, as *Set Item* writes it, and on the draft, and only when
-    the line gets onto a draft. A line that has a warehouse keeps it, and a line of a service gets none. A supplier or a
-    warehouse that was chosen for all of them and is inactive is refused, and nothing is made or written.
+    the line gets onto a draft. A line that has a warehouse keeps it, and a line of a service gets none. A line that is for
+    a line of a sales order takes the chosen one like the others; where that is not the warehouse of that sales order line,
+    a receipt reserves nothing for it (rule 45). It is written on the line of the request for everybody who may press
+    *Order*, also for somebody whose own set of rights has no *Set Item*. No draft is named beside what is not to be ordered
+    at all: a request that is closed, a level that is not low, also because its item is inactive (rule 48), the level of an
+    item that is planned by need (rule 251). A supplier or a warehouse that was chosen for all of them and is inactive is
+    refused, and nothing is made or written.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and
