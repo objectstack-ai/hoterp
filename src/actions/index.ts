@@ -57,6 +57,9 @@ export { ReopenMaintenance } from './reopen-maintenance.action.js';
 export { ReportMaintenanceFault } from './report-maintenance-fault.action.js';
 export { StartMaintenance } from './start-maintenance.action.js';
 export { BillSalesLines, BillSalesOrders, BillSoldGoods, BillSoldLines, SettleSalesLines, SettleSoldLines } from './bill-customers.action.js';
+export {
+  ApproveCustomerPayment, ApprovePurchaseBill, ApproveSupplierPayment, TakeCustomerPaymentBack, TakePurchaseBillBack, TakeSupplierPaymentBack,
+} from './approve-money.action.js';
 export { CreditSalesBill, CreditSalesLines, CreditSalesOrders } from './credit-customers.action.js';
 export { AgeingOfPayables, AgeingOfReceivables, ApproveCredit, CreditLimits, CustomerStatement, PrintStatement, SupplierStatement, TakeApprovalBack } from './customer-credit.action.js';
 export { MatchPayables, MatchReceivables, UndoPayableEntry, UndoReceivableEntry, WriteOffPayables, WriteOffReceivables } from './matching.action.js';
@@ -87,5 +90,6 @@ export { BlockBatch, UnblockBatch } from './blocked-batches.action.js';
 export { PrintComplaint, PrintHeldLabel, PrintInspection, PrintWaitingLabel } from './print-quality.action.js';
 export { PostCostEntry, ReverseCostEntry } from './cost-entries.action.js';
 export { CloseAccounts } from './close-accounts.action.js';
+export { ShowClosedMonth, ShowRunningMonth } from './month-in-figures.action.js';
 export { MakeAccountingExport, TakeExportBack } from './accounting-export.action.js';
 export { BilledNotHereOnADay, ReceivedNotBilledOnADay } from './on-a-day.action.js';

@@ -8,6 +8,8 @@ export const MONEY_REFUSALS = {
     reasons: {
       writing_off: { message: '冲减原因为“小额差异”或“不再收付”时，只有财务主管可以冲减。' },
       undoing: { message: '冲减原因为“小额差异”或“不再收付”时，只有财务主管可以撤销冲减。' },
+      writing_off_payment: { message: '公司规定大额付款要先批准，所以付出去的款项只有财务主管可以冲减，否则多付的钱就查不到了。' },
+      undoing_payment: { message: '公司规定大额付款要先批准，所以付出去的款项只有财务主管可以撤销核销，否则同一张账单可能再付一次。' },
     },
   },
   MONEY_BUSY: {
@@ -248,6 +250,23 @@ export const MONEY_REFUSALS = {
       confirm_without: { message: '{{document}} 没有确认。第 {{line}} 行已按无税率开票过账：请清空税率，或先退账。' },
     },
   },
+  APPROVAL_NEEDED: {
+    message: '{{document}} 没有过账。财务主管可以在该单据上点击“批准”。',
+    reasons: {
+      payment_above: { message: '金额为 {{amount}} {{currency}}。超过 {{limit}} {{currency}} 的付款需要批准。' },
+      every_payment: { message: '所有付出去的款项都需要批准，不论金额大小。' },
+      bill_above: { message: '不含货物的部分含税共 {{amount}} {{currency}}，超过 {{limit}} {{currency}} 时需要批准。' },
+      no_rate: { message: '{{currency}} 在 {{date}} 没有汇率，无法判断这笔付款的大小。' },
+      in_advance: { message: '第 {{line}} 行：{{amount}} {{currency}} 超过了 {{order}} 还可以预付的 {{left}}。' },
+      left_over: { message: '明细之外还剩 {{left_over}} {{currency}}，没有对应的账单或订单。' },
+      approved_for_less: { message: '现在金额为 {{amount}} {{currency}}，而批准的是 {{approved}}。' },
+      more_left_over: { message: '明细之外现在还剩 {{left_over}} {{currency}}，而批准时剩余 {{approved}}。' },
+      more: MORE,
+    },
+  },
+  NO_APPROVAL_NEEDED: { message: '{{document}} 不需要批准。' },
+  NOT_APPROVED: { message: '{{document}} 没有被批准过，没有可以撤回的批准。' },
+  DRAFT_JUST_CHANGED: { message: '刚刚有人修改了 {{document}}。请重新查看，然后再点击一次。' },
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
     reasons: {
@@ -273,10 +292,13 @@ export const MONEY_REFUSALS = {
       stock: { message: '库存只关账至 {{stock_through}}。请先由库存主管关账至 {{closed_through}}。' },
       stock_open: { message: '库存还没有关账。请先由库存主管关账至 {{closed_through}}。' },
       waiting: { message: '这些物料的成本仍在计算：{{items}}。请在 {{minutes}} 分钟后重试。' },
+      no_rate: { message: '这些物料来自外币订单，但没有该货币的汇率：{{items}}。请录入汇率，十分钟后重试。' },
+      meanwhile: { message: '计算数字时，又有日期在 {{closed_through}} 或之前的内容过账。请重试。' },
       job_off: { message: '计划任务已关闭，这些物料的成本没有计算：{{items}}。请找管理员开启计划任务。' },
       more: MORE,
     },
   },
+  REOPENING_WITHOUT_FIGURES: { message: '这条记录是重新打开，没有月度数字。只有关账才有。' },
   STOCK_STAYS_CLOSED: {
     message: '财务已关账至 {{closed_through}}，库存不能重新打开到更早的日期。请先由财务主管重新打开财务期间。',
   },

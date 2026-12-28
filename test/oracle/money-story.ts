@@ -1,7 +1,7 @@
 /** Random bills, credits, payments, matches and exports: the part of `story.ts` that parts 3A and 3B of stage 3 add. */
 import type { Bill, BillLine } from './bills';
 import { formatDecimal, parseDecimal } from './decimal';
-import type { Answer, Category, Day, ExchangeRate, Goods, Model, MoneyAccount, Payment, PaymentLine, Side, TaxRate, Terms, WriteOffReason } from './model';
+import type { Answer, Category, Day, Decimal, ExchangeRate, Goods, Model, MoneyAccount, Payment, PaymentLine, Side, TaxRate, Terms, WriteOffReason } from './model';
 import type { PermissionSet } from './roles';
 import type { CostStep } from './cost-story';
 import { currencyDecimals } from './trade';
@@ -27,6 +27,10 @@ export type MoneyStep =
   | { do: 'write off'; items: { item: string; amount?: string }[]; reason: WriteOffReason; by: MoneyWho }
   | { do: 'set credit'; customer: string; limit: string | null; onHold: boolean; by: MoneyWho }
   | { do: 'approve credit' | 'take approval back'; order: string; by: MoneyWho }
+  /** Rule 95, told only where `approvals` is asked for: the two amounts in Settings, and the buttons on the drafts. */
+  | { do: 'set approval amounts'; payments: string | null; bills: string | null; by: MoneyWho }
+  | { do: 'approve payment' | 'take payment approval back'; payment: string; by: MoneyWho }
+  | { do: 'approve money bill' | 'take bill approval back'; bill: string; by: MoneyWho }
   | { do: 'close accounts'; through: Day; by: MoneyWho }
   | { do: 'make export'; as: string; through: Day; by: MoneyWho }
   | { do: 'take back money export'; export: string; by: MoneyWho };
@@ -96,12 +100,22 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
     case 'set credit': return money.setCredit(step.customer, step, by);
     case 'approve credit': return money.approveCredit(step.order, by);
     case 'take approval back': return money.takeApprovalBack(step.order, by);
+    case 'set approval amounts': return money.setApprovalAmounts(step, by);
+    case 'approve payment': return money.approvePayment(step.payment, by);
+    case 'take payment approval back': return money.takePaymentApprovalBack(step.payment, by);
+    case 'approve money bill': return money.approveBill(step.bill, by);
+    case 'take bill approval back': return money.takeBillApprovalBack(step.bill, by);
     case 'close accounts': return model.closeAccounts(step.through, by);
     case 'make export': return money.makeExport(step.as, step.through, by);
     case 'take back money export': return money.takeBackExport(step.export, by);
   }
 }
+/** The steps that only a story with `approvals` has. */
+export const APPROVAL_STEPS = [
+  'set approval amounts', 'approve payment', 'take payment approval back', 'approve money bill', 'take bill approval back',
+] as const satisfies MoneyStep['do'][];
 export const MONEY_STEPS = new Set<string>([
+  ...APPROVAL_STEPS,
   'bill', 'credit', 'save money bill', 'post money bill', 'delete money bill', 'accept difference', 'reverse money bill', 'change due', 'save payment', 'post payment',
   'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'take approval back', 'close accounts', 'make export', 'take back money export',
 ] satisfies MoneyStep['do'][]);
@@ -112,7 +126,7 @@ export const MONEY_KINDS = [
 ] as const;
 export type MoneyKind = (typeof MONEY_KINDS)[number];
 /** What a story tells only where it is asked for: without, a seed tells what it told before. */
-export const MONEY_EXTRAS = ['alike numbers'] as const;
+export const MONEY_EXTRAS = ['alike numbers', 'approvals'] as const;
 export type MoneyExtra = (typeof MONEY_EXTRAS)[number];
 
 /** What `story()` lends to the tellers below. */
@@ -196,7 +210,10 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       if (slip(0.03)) tell({ do: 'post money bill', bill: id, by });
       return;
     }
-    if (answer.rule === 71 && chance(0.8)) {
+    if (answer.rule === 95 && chance(0.8)) {
+      tell({ do: 'approve money bill', bill: id, by: chief() });
+      if (chance(0.9)) tell({ do: 'post money bill', bill: id, by });
+    } else if (answer.rule === 71 && chance(0.8)) {
       tell({ do: 'accept difference', bill: id, by: slip(0.1) ? 'accounts' : pick(['purchasing', 'accounts manager']) });
       if (chance(0.9)) tell({ do: 'post money bill', bill: id, by });
     } else if (answer.alike !== undefined && chance(0.8)) {
@@ -428,15 +445,26 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     const mine = all.filter((item) => item.partner === partner && item.currency === currency);
     return { side, partner, currency, above: mine.filter(({ open }) => isAbove(open)), below: mine.filter(({ open }) => !isAbove(open)) };
   };
-  const pays = (payment: Omit<Payment, 'account'> & { date: Day }) => {
-    const account = payment.currency === 'JPY' && chance(0.7) ? 'YENS' : 'BANK';
+  /** Money of the bank's own currency comes from it as it is. Of another, somebody enters what the bank shows. */
+  const throughBank = (currency?: string) => {
+    const account = currency === 'JPY' && chance(0.7) ? 'YENS' : 'BANK';
     const accountCurrency = account === 'YENS' ? 'JPY' : 'USD';
     const by = accountant();
-    const inAccount = accountCurrency === payment.currency || slip(0.05) ? {} : { inAccount: decimal(between(1, 1_000_000), 2) };
-    if (!tell({ do: 'save payment', payment: { ...payment, account, ...inAccount }, by }).ok || chance(0.05)) return false;
+    return { by, from: { account, ...(accountCurrency === currency || slip(0.05) ? {} : { inAccount: decimal(between(1, 1_000_000), 2) }) } };
+  };
+  const pays = (payment: Omit<Payment, 'account'> & { date: Day }) => {
+    const { by, from } = throughBank(payment.currency);
+    if (!tell({ do: 'save payment', payment: { ...payment, ...from }, by }).ok || chance(0.05)) return false;
     const answer = tell({ do: 'post payment', payment: payment.id, by });
+    if (!answer.ok && answer.rule === 95 && chance(0.8)) return approveAndPost(payment.id);
+    // The accounts manager posts what only they may write off.
+    if (!answer.ok && answer.rule === 64 && isAskedFor('approvals') && chance(0.7)) return tell({ do: 'post payment', payment: payment.id, by: 'accounts manager' }).ok;
     if (!answer.ok && chance(0.7)) tell({ do: 'delete payment', payment: payment.id, by });
     return answer.ok;
+  };
+  const approveAndPost = (id: string) => {
+    tell({ do: 'approve payment', payment: id, by: chief() });
+    return tell({ do: 'post payment', payment: id, by: accountant() }).ok;
   };
   const tellPayment = () => {
     const found = party();
@@ -489,6 +517,118 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       id: newId('Y'), kind: side === 'sales' ? 'received' : 'paid', partner, currency, date: someDate(),
       amount: chance(0.7) ? part : formatDecimal(parseDecimal(part)! + parseDecimal(amount(100, currency))!), lines: chance(0.85) ? [{ order: id, amount: part }] : [],
     });
+  };
+
+  // ---- Approvals of money that goes out ----
+
+  /** `low`: so that most of what goes out is above it. */
+  const tellAmounts = (low = false) => {
+    const one = () => pick(low ? ['0', decimal(between(1, 50_000), 2)] : [null, '0', ...[100_000, 5_000_000, 100_000_000].map((most) => decimal(between(1, most), 2))]);
+    tell({ do: 'set approval amounts', payments: one(), bills: one(), by: chief() });
+  };
+  /** Saves a draft payment again with something changed. A line keeps its number. */
+  const changePayment = (id: string) => {
+    const draft = money.payment(id);
+    const { kind, partner, date, account, reference } = draft;
+    const payment: Payment & { date: Day } = {
+      id, kind, partner, date, account, currency: draft.currency, amount: draft.amount, inAccount: draft.inAccount ?? undefined, reference: reference ?? undefined, lines: draft.lines,
+    };
+    const [first, ...rest] = draft.lines;
+    const { currency } = draft;
+    const lower = (value: Decimal) => amount(Math.max(1, Math.floor(inCents(String(value), currency) * pick([0.5, 0.9]))), currency);
+    const higher = (value: Decimal) => amount(inCents(String(value), currency) + between(1, 5_000), currency);
+    const ofParty = orders(draft.side).filter((order) => order.partner === draft.partner && order.currency === currency && order.revision > 0 && order.status !== 'cancelled' && !draft.lines.some((line) => line.order === order.id));
+    const changes: (() => void)[] = [
+      () => (payment.amount = lower(draft.amount)),
+      () => (payment.amount = higher(draft.amount)),
+      () => (payment.date = someDate()),
+      ...(first ? [
+        // The line first and then the amount, or the line alone.
+        () => (payment.lines = [{ ...first, amount: lower(first.amount) }, ...rest]),
+        () => {
+          const less = lower(first.amount);
+          payment.lines = [{ ...first, amount: less }, ...rest];
+          payment.amount = formatDecimal(parseDecimal(draft.amount)! - parseDecimal(first.amount)! + parseDecimal(less)!);
+        },
+        () => (payment.lines = [{ ...first, amount: higher(first.amount) }, ...rest]),
+      ] : []),
+      ...(ofParty.length > 0 && draft.kind === 'paid' ? [() => (payment.lines = [...draft.lines, { order: pick(ofParty).id, amount: amount(between(1, 5_000), currency) }])] : []),
+    ];
+    pick(changes)();
+    if (Number(payment.amount) > 0) tell({ do: 'save payment', payment, by: accountant() });
+  };
+  /** Money that goes out, approved before it is posted, and changed in between. */
+  const tellApprovedPayment = () => {
+    const dinars = openItems('purchase').filter(({ currency, open }) => currency === 'KWD' && isAbove(open));
+    // The dinar has no rate on some of the days that a payment may have.
+    const inDinars = dinars.length > 0 && chance(0.5) ? pick(dinars) : undefined;
+    const found = inDinars ? { side: inDinars.side, partner: inDinars.partner, currency: inDinars.currency, above: [inDinars], below: [] } : party();
+    const ordered = !inDinars && chance(0.5) ? orders('purchase').filter(({ status, revision }) => revision > 0 && status !== 'cancelled') : [];
+    if (!found && ordered.length === 0) return;
+    const id = newId('Y');
+    let payment: Omit<Payment, 'account'> & { date: Day };
+    if (ordered.length > 0) {
+      const { id: order, partner, currency } = pick(ordered);
+      // Around what the order comes to, so that some are above it.
+      const part = amount(Math.max(1, Math.round(inCents(money.orderTotals(order).total, currency) * pick([0.3, 0.6, 1, 1.1, 1.5]))), currency);
+      payment = { id, kind: 'paid', partner, currency, date: today(), amount: part, lines: [{ order, amount: part }] };
+    } else {
+      const { side, partner, currency, above, below } = found!;
+      const settled = side === 'purchase' ? above : below;
+      if (settled.length === 0) return;
+      const lines = someOf(settled, 2).map(({ id: item, open }) => ({ item, amount: size(open) }));
+      const date = on('dates in the past') && chance(inDinars ? 0.7 : 0.2) ? addDays(today(), -between(9, 12)) : today();
+      payment = { id, kind: side === 'purchase' ? 'paid' : 'paid back', partner, currency, date: isOpen(date) ? date : today(), amount: formatDecimal(lines.reduce((sum, line) => sum + parseDecimal(line.amount)!, 0n)), lines };
+    }
+    const { by, from } = throughBank(payment.currency);
+    if (chance(0.25)) tellAmounts(true);
+    if (!tell({ do: 'save payment', payment: { ...payment, ...from }, by }).ok) return;
+    if (chance(0.7)) tell({ do: 'approve payment', payment: id, by: chief() });
+    for (let times = between(0, 2); times > 0; times--) changePayment(id);
+    if (money.payment(id).approval ? chance(0.3) : slip(0.1)) tell({ do: 'take payment approval back', payment: id, by: chief() });
+    if (chance(0.1)) tellAmounts();
+    const answer = tell({ do: 'post payment', payment: id, by });
+    if (answer.ok) return;
+    if (!(answer.rule === 95 && chance(0.7) && approveAndPost(id)) && chance(0.7)) tell({ do: 'delete payment', payment: id, by });
+  };
+  /** Rules 64 and 66: Accounts and the accounts manager undo and write off, on money that a payment took out. */
+  const tellMoneyOut = () => {
+    const isOut = (id: string) => {
+      const { kind, document, reversed } = money.item(id);
+      return !reversed && (kind === 'payment' || kind === 'deposit') && ['paid', 'paid back'].includes(money.payment(document).kind);
+    };
+    const matches = money.matches().filter(({ undone, forGood, items }) => undone === null && !forGood && items.some(isOut));
+    const items = SIDES.flatMap((side) => money.items(side)).filter(({ id, open }) => open !== '0' && isOut(id));
+    if (matches.length > 0 && (items.length === 0 || chance(0.4))) return void tell({ do: 'undo', match: pick(matches).number, by: accountant() });
+    if (items.length === 0) return;
+    const { id, side, partner, currency, open } = pick(items);
+    const reason = pick(['bank charge', 'early payment discount'] as const);
+    const whole = inCents(size(open), currency);
+    if (whole < 2 || chance(0.6)) return void tell({ do: 'write off', items: [{ item: id }], reason, by: accountant() });
+    // It comes back, but for a part that the line writes off.
+    const back = amount(between(1, whole - 1), currency);
+    pays({
+      id: newId('Y'), kind: side === 'purchase' ? 'received back' : 'received', partner, currency, date: today(), amount: back,
+      lines: [{ item: id, amount: back, writeOff: formatDecimal(parseDecimal(size(open))! - parseDecimal(back)!), reason }],
+    });
+  };
+  /** A supplier's bill for freight or repairs, approved before it is posted, and changed in between. */
+  const tellApprovedBill = () => {
+    const id = newId('N');
+    const by = accountant();
+    const currency = pick(['USD', 'USD', 'JPY', 'KWD', 'KWD']);
+    if (chance(0.4)) tellAmounts(true);
+    const lines = [extraLine(currency, false), ...(chance(0.4) ? [extraLine(currency)] : [])];
+    if (!tell({ do: 'save money bill', bill: { id, side: 'purchase', kind: 'bill', partner: pick(['SU1', 'SU2']), currency, date: someDate(), lines }, by }).ok) return;
+    if (chance(0.7)) tell({ do: 'approve money bill', bill: id, by: chief() });
+    for (let times = between(0, 2); times > 0; times--) {
+      const bill = savedAgain(model, id);
+      const [first, ...rest] = bill.lines!;
+      const price = amount(Math.max(1, Math.round(inCents(first.price as string, currency) * pick([0.5, 0.9, 1.1]))), currency);
+      if (!tell({ do: 'save money bill', bill: { ...bill, lines: [{ ...first, price }, ...rest] }, by: accountant() }).ok) return;
+    }
+    if (money.showBill(id).approval ? chance(0.6) : slip(0.1)) tell({ do: 'take bill approval back', bill: id, by: chief() });
+    if (savePaper(id)) postIt(id);
   };
 
   // ---- The rest ----
@@ -631,5 +771,6 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     ...(does('brought over') ? [[2, tellBroughtOver]] satisfies [number, () => void][] : []),
     ...(does('closed accounts') ? [[1, tellClosing]] satisfies [number, () => void][] : []),
     ...(does('exports') ? [[3, tellExport]] satisfies [number, () => void][] : []),
+    ...(isAskedFor('approvals') ? [[3, () => tellAmounts()], [12, tellApprovedPayment], [6, tellApprovedBill], [4, tellMoneyOut]] satisfies [number, () => void][] : []),
   ];
 }
