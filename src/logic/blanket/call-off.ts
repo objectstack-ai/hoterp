@@ -53,26 +53,36 @@ export const onDrafts = async (ctx: Ctx, side: BlanketSide, ids: string[], items
   return asked;
 };
 
-/** Rule 36: in the agreed unit if that comes out exactly and still holds what it held, else in the base unit. */
-const written = (line: BlanketLine, item: Item, units: Units, count: number) => {
+/**
+ * Rule 36: in the agreed unit if that still holds what it held and the quantity is all that is agreed or comes out exactly, else in the base unit. All that is agreed is written as
+ * agreed, and what somebody types as typed: rounded to the decimals of the item, neither may be a number of units any more.
+ */
+const written = (line: BlanketLine, item: Item, units: Units, { count, typed }: { count: number; typed?: number }) => {
   const each = whole(line.base_units_per_unit);
   const unit = units.get(item.id + '|' + line.unit);
+  const inBaseUnit = { unit: item.base_unit, quantity: fromWhole(count), holds: 1 };
+  if (line.unit === item.base_unit || !unit || whole(unit.base_units_per_unit) !== each) return inBaseUnit;
+  const inUnit = (quantity: number) => ({ unit: line.unit, quantity, holds: Number(line.base_units_per_unit) });
+  if (typed !== undefined) return inUnit(typed);
+  if (count === whole(line.agreed_quantity)) return inUnit(Number(line.quantity));
   const exact = BigInt(count) * 100000n;
-  return line.unit !== item.base_unit && unit && whole(unit.base_units_per_unit) === each && exact % BigInt(each) === 0n
-    ? { unit: line.unit, quantity: fromWhole(Number(exact / BigInt(each))), holds: Number(line.base_units_per_unit) }
-    : { unit: item.base_unit, quantity: fromWhole(count), holds: 1 };
+  return exact % BigInt(each) === 0n ? inUnit(fromWhole(Number(exact / BigInt(each)))) : inBaseUnit;
 };
 
+/** What goes on a draft: `count` in the base unit, and `typed` in the agreed unit where somebody typed it. */
+interface Goes { line: BlanketLine; item: Item; count: number; typed?: number }
+
 /** The draft of one blanket order. Its hook gives it what an order gets that is typed today. */
-const draftOf = async (ctx: Ctx, side: BlanketSide, blanket: Blanket, whose: Row, lines: { line: BlanketLine; item: Item; count: number }[], units: Units) => {
+const draftOf = async (ctx: Ctx, side: BlanketSide, blanket: Blanket, whose: Row, lines: Goes[], units: Units) => {
   const kind = partyOf(side);
   const field = kind === 'customer' ? 'sales_order' : 'purchase_order';
   const Order = rowsOf(ctx, `erp_${field}`);
   const { id } = (await Order.insert({ [kind]: blanket[kind], currency: blanket.currency, last_line_number: lines.length, ...(blanket.warehouse ? { warehouse: blanket.warehouse } : {}) })) as Row;
   const order = (await Order.findOne({ where: { id } })) as Row;
   const codes = kind === 'supplier' ? await supplierCodes(ctx, blanket[kind], lines.map(({ item }) => item.id)) : undefined;
-  const priced = lines.map(({ line, item, count }, i) => {
-    const { holds, ...quantity } = written(line, item, units, count);
+  const priced = lines.map((goes, i) => {
+    const { line, item } = goes;
+    const { holds, ...quantity } = written(line, item, units, goes);
     const made = {
       [field]: id, line_number: i + 1, item: item.id, description: line.description, ...quantity, base_unit: item.base_unit, price: agreedPrice(line, holds), discount: Number(line.discount ?? 0),
       warehouse: item.kind === 'service' ? null : order.warehouse || null, blanket_order_line: line.id, blanket_order: blanket.id, ...(codes ? { supplier_code: codes.get(item.id) ?? null } : {}),
@@ -89,12 +99,12 @@ const draftOf = async (ctx: Ctx, side: BlanketSide, blanket: Blanket, whose: Row
 };
 
 /** What somebody types in the agreed unit, for one line of which `rest` is left beside the drafts with these numbers. */
-type Typed = (one: { line: BlanketLine; item: Item; blanket: Blanket; rest: number; numbers: Set<string> }) => number;
+type Typed = (one: { line: BlanketLine; item: Item; blanket: Blanket; rest: number; numbers: Set<string> }) => { count: number; typed: number };
 const typedQuantity = (quantity: number): Typed => ({ line, item, blanket, rest, numbers }) => {
   const { refusal, base_quantity } = baseQuantity({ line_number: line.line_number, quantity, unit: line.unit }, item, { base_units_per_unit: line.base_units_per_unit });
   if (refusal) throw refusal;
   const count = whole(base_quantity);
-  if (count <= rest) return count;
+  if (count <= rest) return { count, typed: quantity };
   const inWords = (some: number) => inDecimals(some, Number(item.decimals));
   const params = { line: String(line.line_number), blanket: blanket.order_number, item: item.code, quantity: inWords(count), left: inWords(rest) };
   if (numbers.size) throw { code: 'MORE_THAN_LEFT', reason: 'drafts', params: { ...params, drafts: listed([...numbers].sort(compare)) } };
@@ -127,7 +137,7 @@ const callOff = async (ctx: Ctx, side: BlanketSide, wanted: { blanket: string } 
 
   const left = { not_confirmed: [] as string[], not_running: [] as string[], party_inactive: [] as string[], warehouse_inactive: [] as string[], nothing_left: [] as string[], item_inactive: [] as string[] };
   const drafts: { line: string; drafts: string[] }[] = [];
-  const goes = new Map<string, { line: BlanketLine; item: Item; count: number }[]>();
+  const goes = new Map<string, Goes[]>();
   for (const blanket of [...held.values()].sort((a, b) => compare(a.order_number, b.order_number))) {
     const today = dayText(blanket.today);
     const why = blanket.status !== 'confirmed' ? 'not_confirmed' : today < dayText(blanket.valid_from) || today > dayText(blanket.valid_through) ? 'not_running'
@@ -143,8 +153,7 @@ const callOff = async (ctx: Ctx, side: BlanketSide, wanted: { blanket: string } 
       const step = 10 ** (5 - Number(item.decimals));
       const rest = Math.floor((whole(line.left_quantity) - Number((exact + 99999n) / 100000n)) / step) * step;
       if (rest <= 0) { left.nothing_left.push(name); continue; }
-      const count = typed?.({ line, item, blanket, rest, numbers }) ?? rest;
-      goes.set(blanket.id, [...(goes.get(blanket.id) ?? []), { line, item, count }]);
+      goes.set(blanket.id, [...(goes.get(blanket.id) ?? []), { line, item, ...(typed?.({ line, item, blanket, rest, numbers }) ?? { count: rest }) }]);
     }
   }
   if (!goes.size) {

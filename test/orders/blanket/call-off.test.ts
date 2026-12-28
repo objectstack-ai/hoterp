@@ -51,6 +51,21 @@ describe('Call Off', () => {
     expect(await room.state('sales', blanket, 2)).toEqual({ agreed: 2000, taken: 1700, left: 300 });
   });
 
+  it('all that is agreed is written as agreed, and what is typed as typed, also where the item has fewer decimals', async () => {
+    // 1.5 pails of 2.3333 kg are 3.49995, so 3.500 kg, and that is no number of pails any more. Rule 36: the quantity that is ordered stays in its unit.
+    await room.unitHolds('GLUE', UNITS.pail, 2.3333);
+    const blanket = await room.blanket('sales', { with: 'NORTH', lines: [{ item: 'GLUE', quantity: 1.5, unit: UNITS.pail, price: 10 }] });
+    const madeBy = async (pressed: { data?: any }) => {
+      expect(pressed, JSON.stringify(pressed)).toMatchObject({ ok: true });
+      const order = await orderCalled(answerOf(pressed).made[0].order);
+      return { order, line: order.lines.map((line: any) => [Number(line.quantity), line.unit, Number(line.price), Number(line.amount)]) };
+    };
+    const typed = await madeBy(await callOffLines(blanket.lines, { quantity: 0.5 }));
+    expect(typed.line).toEqual([[0.5, UNITS.pail, 10, 5]]);
+    expect(await room.call('sales', 'DELETE', `/data/erp_sales_order/${typed.order.id}`)).toMatchObject({ ok: true });
+    expect((await madeBy(await callOff(blanket))).line).toEqual([[1.5, UNITS.pail, 10, 15]]);
+  });
+
   it('EX-07-39 with a quantity', async () => {
     const ba = await room.ba();
     await room.ordered(55);
