@@ -1,52 +1,144 @@
 ---
 title: Back Up and Restore
-description: Three files that hold everything, how to make them, and how to come back from them.
+description: One folder that holds everything, how it is made every night, and how to come back from it.
 ---
 
-⚠️ **Not for the preview version.** It is for trying only, and is started with `pnpm dev`, as under [Try the Demo Company](/docs/try). The steps on this page belong
-to an installation with Docker, which comes in a later version.
+⚠️ HotERP is a preview version until its final acceptance. The steps on this page were tried with version 0.3.0, installed as under [Install](/docs/install).
 
-A backup is three files, and a copy of `.env`. Its secrets belong to them: without it nobody can use the backup fully.
-
-## Back Up
-
-In the directory of HotERP. HotERP keeps running. A file that cannot be written leaves the one before it as it was; when that happens, do both
-again, so that all three are from the same day.
-
-```bash
-(
-  umask 077 # the files hold your data and the hashes of passwords: only you may read them
-  set -e    # a file that cannot be written ends this with an error
-  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new
-  mv backup.new backup.sql
-  git rev-parse HEAD > backup-version.txt
-  docker compose exec -T app sh -c 'mkdir -p .objectstack/data/uploads && tar -cC .objectstack/data uploads' > backup.new
-  mv backup.new backup-files.tar
-)
-```
+A backup is one folder with four files:
 
 | File | Holds |
 |---|---|
-| `backup.sql` | the database: everything you entered |
-| `backup-files.tar` | attached files and pictures |
-| `backup-version.txt` | the version of HotERP that made them |
+| `database.dump` | the database: everything you entered |
+| `files.tar.gz` | attached files and pictures |
+| `env` | the settings and secrets of HotERP. Without them nobody can use the backup fully |
+| `version.txt` | the version of HotERP that made it |
 
-- **Copy the files and `.env` to another machine.** A backup on the same disk is lost with it.
-- **Do it every day**, by itself if you can, and keep more than the last one: each run replaces the files. A program that runs it at night sees
-  from the exit code whether all three were written, so let it tell you when they were not.
+## Back Up
+
+Do this once, after the installation. The first command writes a small program that makes a backup, while HotERP keeps running, and then deletes those that
+are older than 14 days:
+
+```bash
+sudo tee /usr/local/bin/hoterp-backup > /dev/null <<'END'
+#!/bin/bash
+set -euo pipefail   # what cannot be written ends this with an error, and no older backup is deleted
+umask 077           # the files hold your data and secrets: only the user hoterp may read them
+cd /opt/hoterp/app
+to=/opt/hoterp/backup/$(date +%F-%H%M%S)
+mkdir -p "$to.part" .objectstack/data/uploads
+git rev-parse HEAD > "$to.part/version.txt"
+cp .env "$to.part/env"
+pg_dump --format=custom --file="$to.part/database.dump" hoterp
+tar -czf "$to.part/files.tar.gz" -C .objectstack/data uploads
+mv "$to.part" "$to"
+find /opt/hoterp/backup -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +
+echo "Backup written: $to"
+END
+sudo chmod 755 /usr/local/bin/hoterp-backup
+```
+
+The next one starts it every night at half past three:
+
+```bash
+sudo tee /etc/systemd/system/hoterp-backup.service > /dev/null <<'END'
+[Unit]
+Description=Backup of HotERP
+
+[Service]
+Type=oneshot
+User=hoterp
+ExecStart=/usr/local/bin/hoterp-backup
+END
+sudo tee /etc/systemd/system/hoterp-backup.timer > /dev/null <<'END'
+[Unit]
+Description=Backup of HotERP every night
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+END
+sudo systemctl daemon-reload
+sudo systemctl enable --now hoterp-backup.timer
+```
+
+Make the first backup now, and look at it:
+
+```bash
+sudo systemctl start hoterp-backup
+sudo journalctl -u hoterp-backup -n 5 --no-pager   # Backup written: /opt/hoterp/backup/…
+sudo ls -l /opt/hoterp/backup
+```
+
+- **Copy the folders to another machine**, every day. A backup on the same disk is lost with it. Keep the copy where only you can read it: it holds your
+  data and the secrets.
+- **Look now and then whether last night's is there.** A name that ends in `.part` is a backup that was not finished; the second command above says why.
 - **Try a restore once**, on another machine, before you rely on it.
 
 ## Restore
 
-Clone HotERP on the new machine and put the old `.env` and the three files into the directory. Do not create new secrets. The database must be
-empty. ⚠️ Where HotERP has run already, `docker compose down -v` comes first, and deletes what is there.
-
-Restore with the version that made the backup, and update afterwards. Without a `backup-files.tar`, leave out its line.
+On a new machine, do steps 1 and 2 of [Install](/docs/install): PostgreSQL, Node.js, the user and the empty database. Do not create new secrets. Then copy the folder
+of the backup to the new machine, into the home of your own user for example, and hand it to HotERP as `/opt/hoterp/restore`:
 
 ```bash
-git checkout "$(cat backup-version.txt)"
-docker compose up -d --wait db
-docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
-docker compose up -d --build
-docker compose exec -T app sh -c 'mkdir -p .objectstack/data && tar -xC .objectstack/data' < backup-files.tar
+sudo mv ~/2026-12-28-033000 /opt/hoterp/restore   # the name of your folder
+sudo chown -R hoterp: /opt/hoterp/restore
+sudo -iu hoterp
 ```
+
+Get HotERP in the version that made the backup. Update afterwards, not now:
+
+```bash
+git clone https://github.com/objectstack-ai/hoterp.git app
+cd app
+git checkout "$(cat ~/restore/version.txt)"
+```
+
+Bring back the settings, the data and the files, and build:
+
+```bash
+(umask 077; cp ~/restore/env .env)
+pg_restore --no-owner --exit-on-error --single-transaction --dbname=hoterp ~/restore/database.dump
+mkdir -p .objectstack/data
+tar -xzf ~/restore/files.tar.gz -C .objectstack/data
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+```bash
+exit
+```
+
+If the new machine has another address, [change it](/docs/run/address#the-address) in `.env`. Then do step 4 of [Install](/docs/install), sign in with your old
+password, and look at **On Hand**, at one or two documents and at a picture. Set up the backup of the new machine too, and delete `/opt/hoterp/restore`.
+
+⚠️ **When you only try a restore**, the copy works like the original: it runs its jobs, and sends mail if yours does. Stop it when you have seen enough, with
+`sudo systemctl disable --now hoterp`.
+
+### Go Back on the Same Machine
+
+This throws away everything that was entered since the backup. When an update went wrong, for example:
+
+```bash
+sudo systemctl stop hoterp
+sudo ls /opt/hoterp/backup   # choose one
+```
+
+```bash
+sudo rm -rf /opt/hoterp/restore
+sudo cp -a /opt/hoterp/backup/2026-12-28-033000 /opt/hoterp/restore   # the name of your folder
+sudo -u postgres dropdb hoterp   # ⚠️ deletes the database of HotERP
+sudo -u postgres createdb --owner=hoterp --encoding=UTF8 --locale=en_US.UTF-8 --template=template0 hoterp
+sudo -iu hoterp
+```
+
+```bash
+cd app
+mv .objectstack/data/uploads ".objectstack/data/uploads-$(date +%F-%H%M%S)"
+git checkout "$(cat ~/restore/version.txt)"
+```
+
+Go on above with *Bring back the settings, the data and the files, and build*, and after `exit` start HotERP: `sudo systemctl start hoterp`.

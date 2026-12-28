@@ -1,48 +1,139 @@
 ---
 title: 备份和恢复
-description: 三个文件包含全部数据：怎样生成，以及怎样用它们恢复。
+description: 一个文件夹包含全部数据：怎样每晚自动生成，以及怎样用它恢复。
 ---
 
-⚠️ **预览版不适用。** 预览版只供试用，用 `pnpm dev` 启动，做法见[试用演示公司](/zh-Hans/docs/try)。本页的步骤用于 Docker 安装，以后的版本才会提供。
+⚠️ 在通过最终验收之前，HotERP 是预览版。本页的步骤用 0.3.0 版试过，安装方式见[安装](/zh-Hans/docs/install)。
 
-一份备份是三个文件，再加上 `.env` 的副本。`.env` 里的密钥与数据是一套的：没有它，备份就不能完整使用。
-
-## 备份
-
-在 HotERP 的目录里运行，HotERP 不用停下来。如果某个文件写入失败，上一次的那个文件会保持原样。遇到这种情况，请把整段命令重新运行一次，让三个文件都是同一天的。
-
-```bash
-(
-  umask 077 # 这些文件里有你的数据和密码的哈希值：只有你自己能读取
-  set -e    # 有文件写入失败时，以错误结束
-  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new
-  mv backup.new backup.sql
-  git rev-parse HEAD > backup-version.txt
-  docker compose exec -T app sh -c 'mkdir -p .objectstack/data/uploads && tar -cC .objectstack/data uploads' > backup.new
-  mv backup.new backup-files.tar
-)
-```
+一份备份是一个文件夹，里面有四个文件：
 
 | 文件 | 内容 |
 |---|---|
-| `backup.sql` | 数据库：你录入的全部内容 |
-| `backup-files.tar` | 附件和图片 |
-| `backup-version.txt` | 生成备份的 HotERP 是哪个版本 |
+| `database.dump` | 数据库：你录入的全部内容 |
+| `files.tar.gz` | 附件和图片 |
+| `env` | HotERP 的设置和密钥。没有它们，备份就不能完整使用 |
+| `version.txt` | 生成备份的 HotERP 是哪个版本 |
 
-- **把这些文件和 `.env` 复制到另一台机器上。** 放在同一块硬盘上，硬盘坏了，备份也就没了。
-- **每天备份**，最好自动进行，并且不要只留最近一份：每次运行都会覆盖这些文件。每晚自动运行的程序，可以从退出码知道三个文件是不是都写好了；请让它在没有写好时通知你。
+## 备份
+
+安装之后做一次下面的设置。第一条命令写入一个小程序，它在 HotERP 运行的同时做备份，然后删除 14 天以前的备份：
+
+```bash
+sudo tee /usr/local/bin/hoterp-backup > /dev/null <<'END'
+#!/bin/bash
+set -euo pipefail   # 有内容写入失败时，以错误结束，也不删除旧备份
+umask 077           # 文件里有你的数据和密钥：只有用户 hoterp 能读取
+cd /opt/hoterp/app
+to=/opt/hoterp/backup/$(date +%F-%H%M%S)
+mkdir -p "$to.part" .objectstack/data/uploads
+git rev-parse HEAD > "$to.part/version.txt"
+cp .env "$to.part/env"
+pg_dump --format=custom --file="$to.part/database.dump" hoterp
+tar -czf "$to.part/files.tar.gz" -C .objectstack/data uploads
+mv "$to.part" "$to"
+find /opt/hoterp/backup -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +
+echo "Backup written: $to"
+END
+sudo chmod 755 /usr/local/bin/hoterp-backup
+```
+
+下面的命令让它每天夜里三点半自动运行：
+
+```bash
+sudo tee /etc/systemd/system/hoterp-backup.service > /dev/null <<'END'
+[Unit]
+Description=Backup of HotERP
+
+[Service]
+Type=oneshot
+User=hoterp
+ExecStart=/usr/local/bin/hoterp-backup
+END
+sudo tee /etc/systemd/system/hoterp-backup.timer > /dev/null <<'END'
+[Unit]
+Description=Backup of HotERP every night
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+END
+sudo systemctl daemon-reload
+sudo systemctl enable --now hoterp-backup.timer
+```
+
+现在就做第一份备份，并看一看：
+
+```bash
+sudo systemctl start hoterp-backup
+sudo journalctl -u hoterp-backup -n 5 --no-pager   # Backup written: /opt/hoterp/backup/…
+sudo ls -l /opt/hoterp/backup
+```
+
+- **每天把这些文件夹复制到另一台机器上。** 放在同一块硬盘上，硬盘坏了，备份也就没了。副本要放在只有你能读取的地方：里面有你的数据和密钥。
+- **经常看看昨晚的备份在不在。** 名字以 `.part` 结尾的，是没有完成的备份；上面的第二条命令会显示原因。
 - **先试着恢复一次**，在另一台机器上做，然后才能放心依靠它。
 
 ## 恢复
 
-在新机器上克隆 HotERP，把原来的 `.env` 和那三个文件放进它的目录。不要生成新的密钥。数据库必须是空的。⚠️ 如果 HotERP 已经在这里运行过，要先运行 `docker compose down -v`，它会删除已有的数据。
-
-请用生成备份的那个版本来恢复，之后再更新。如果没有 `backup-files.tar`，就去掉它那一行。
+在新机器上，先做[安装](/zh-Hans/docs/install)的第 1 步和第 2 步：PostgreSQL、Node.js、用户和空的数据库。不要生成新的密钥。然后把备份的文件夹复制到新机器上，例如放进你自己用户的主目录，再把它交给 HotERP，放在 `/opt/hoterp/restore`：
 
 ```bash
-git checkout "$(cat backup-version.txt)"
-docker compose up -d --wait db
-docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
-docker compose up -d --build
-docker compose exec -T app sh -c 'mkdir -p .objectstack/data && tar -xC .objectstack/data' < backup-files.tar
+sudo mv ~/2026-12-28-033000 /opt/hoterp/restore   # 换成你的文件夹名
+sudo chown -R hoterp: /opt/hoterp/restore
+sudo -iu hoterp
 ```
+
+下载生成备份的那个版本的 HotERP。先恢复，以后再更新：
+
+```bash
+git clone https://github.com/objectstack-ai/hoterp.git app
+cd app
+git checkout "$(cat ~/restore/version.txt)"
+```
+
+放回设置、数据和文件，然后构建：
+
+```bash
+(umask 077; cp ~/restore/env .env)
+pg_restore --no-owner --exit-on-error --single-transaction --dbname=hoterp ~/restore/database.dump
+mkdir -p .objectstack/data
+tar -xzf ~/restore/files.tar.gz -C .objectstack/data
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+```bash
+exit
+```
+
+如果新机器用别的网址，请在 `.env` 里[修改](/zh-Hans/docs/run/address#网址)。然后做[安装](/zh-Hans/docs/install)的第 4 步，用原来的密码登录，看看**现有库存**、一两张单据和一张图片。新机器上也要设置备份，并删除 `/opt/hoterp/restore`。
+
+⚠️ **如果只是试着恢复**，这个副本会像原来的系统一样工作：它会运行后台任务；如果原来的系统能发邮件，它也会发。看够了就停掉它：`sudo systemctl disable --now hoterp`。
+
+### 在同一台机器上退回
+
+这会丢掉备份之后录入的所有内容。例如更新出了问题时：
+
+```bash
+sudo systemctl stop hoterp
+sudo ls /opt/hoterp/backup   # 选一个
+```
+
+```bash
+sudo rm -rf /opt/hoterp/restore
+sudo cp -a /opt/hoterp/backup/2026-12-28-033000 /opt/hoterp/restore   # 换成你的文件夹名
+sudo -u postgres dropdb hoterp   # ⚠️ 删除 HotERP 的数据库
+sudo -u postgres createdb --owner=hoterp --encoding=UTF8 --locale=en_US.UTF-8 --template=template0 hoterp
+sudo -iu hoterp
+```
+
+```bash
+cd app
+mv .objectstack/data/uploads ".objectstack/data/uploads-$(date +%F-%H%M%S)"
+git checkout "$(cat ~/restore/version.txt)"
+```
+
+接着做上面“放回设置、数据和文件，然后构建”那一步，运行 `exit` 之后启动 HotERP：`sudo systemctl start hoterp`。

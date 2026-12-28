@@ -1,27 +1,127 @@
 ---
 title: 安装
-description: 预览版不能用 Docker 安装。这里写的是以后的版本怎样安装。
+description: 把 HotERP 装在自己的服务器上，用自己的 PostgreSQL，并随服务器自动启动。
 ---
 
-⚠️ **预览版 0.3.0 不能用 Docker 安装。** 下面的命令会停在 `docker compose up` 这一步：HotERP 使用的是平台的预览版，它没有 Docker 镜像。想试用 HotERP，请从源码启动，做法见[试用演示公司](/zh-Hans/docs/try)。用 `OS_DATABASE_URL=postgres://… pnpm dev` 启动时，数据保存在你自己的 PostgreSQL 里。
+HotERP 运行在你自己的服务器上，使用自己的 PostgreSQL，并随服务器自动启动。⚠️ 它目前还是预览版：可以安装、试用、熟悉，但在 HotERP 通过最终验收之前，公司的业务请继续放在现在的地方。
 
-以下内容适用于以后的版本。你需要 Docker：先下载 HotERP，生成密钥，再连同它自带的 PostgreSQL 一起启动。
+你需要一台带 systemd 的 Linux 服务器、4 GB 内存、5 GB 可用磁盘空间，以及管理员权限（`sudo`）。下面每一步都在 Ubuntu 24.04 上用 0.3.0 版试过。0.3.0 的更新说明写在这些步骤之前，所以里面还写着没有办法安装。用其他 Linux 时，安装软件包的命令不同。⛔ 不要使用仓库里的 `Dockerfile` 和 `docker-compose.yml`：平台的预览版没有 Docker 镜像，这个版本用不了它们。
+
+### 1. PostgreSQL 和 Node.js
 
 ```bash
-git clone https://github.com/objectstack-ai/hoterp.git
-cd hoterp
-(umask 077; printf 'POSTGRES_PASSWORD=%s\nOS_AUTH_SECRET=%s\nOS_SECRET_KEY=%s\n' \
-  "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
-docker compose up -d      # http://localhost:8080/_console/
+sudo apt update
+sudo apt install -y git curl xz-utils openssl locales nano postgresql
+sudo locale-gen en_US.UTF-8
+sudo systemctl restart postgresql
 ```
 
-- **密钥只生成一次**，并保管好 `.env` 文件。不要再次运行生成它的命令：新的密钥打不开已有的数据库。
-- **使用其他网址。** 如果大家要用别的网址打开 HotERP，请把它写进 `.env`，再运行一次 `docker compose up -d`，例如 `OS_BASE_URL=http://erp.example.lan:8080`。不写的话，只能在 `http://localhost:8080` 登录。
-- **从空白开始。** 你自己安装的 HotERP 里没有演示公司。镜像设置了 `NODE_ENV=production`，请不要改：换成任何别的值，都会把演示公司装进空的数据库。
-- **使用多台服务器。** 可以让几台服务器使用同一个数据库。它们的时钟相差不能超过 60 秒，最好每台都用 NTP 对时：货物的成本是根据每次过账的时间计算的。
-- **备份和更新。** 请每天[备份](/zh-Hans/docs/run/backup)，每次[更新](/zh-Hans/docs/run/update)之前也要备份。新版本需要你做什么，写在[更新日志](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md)里（英文）。⚠️ `docker compose down -v` 会删除所有数据。
+Ubuntu 自带的 Node.js 太旧，所以 Node.js 24 从 [nodejs.org](https://nodejs.org) 下载。带 `sha256sum` 的那一行必须显示 `OK`：
 
-然后，在给任何单据过账之前：
+```bash
+cd /tmp
+curl -fsSLO https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt
+node_file=$(grep -o "node-v.*-linux-$(dpkg --print-architecture | sed s/amd64/x64/).tar.xz" SHASUMS256.txt)
+curl -fsSLO "https://nodejs.org/dist/latest-v24.x/$node_file"
+sha256sum --check --ignore-missing SHASUMS256.txt
+```
+
+```bash
+sudo tar -xJf "$node_file" -C /usr/local --strip-components=1
+sudo npm install -g pnpm@10
+node -v   # 显示 v24 开头的版本号
+```
+
+### 2. 用户和空的数据库
+
+HotERP 在服务器上有自己的用户 `hoterp`，主目录是 `/opt/hoterp`。PostgreSQL 直接认这个 Linux 用户，所以数据库没有需要你保管的密码。
+
+```bash
+sudo useradd --create-home --home-dir /opt/hoterp --shell /bin/bash hoterp
+sudo -u postgres createuser hoterp
+sudo -u postgres createdb --owner=hoterp --encoding=UTF8 --locale=en_US.UTF-8 --template=template0 hoterp
+```
+
+### 3. HotERP
+
+切换到这个用户：
+
+```bash
+sudo -iu hoterp
+```
+
+下载 HotERP。请把 `v0.3.0` 换成[发布页](https://github.com/objectstack-ai/hoterp/releases)上最新的版本：
+
+```bash
+git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git app
+cd app
+```
+
+生成设置和密钥：
+
+```bash
+(umask 077; cat > .env <<END
+NODE_ENV=production
+OS_DATABASE_URL=postgres://hoterp@localhost/hoterp?host=/var/run/postgresql
+OS_AUTH_SECRET=$(openssl rand -hex 32)
+OS_SECRET_KEY=$(openssl rand -hex 32)
+OS_BASE_URL=http://localhost:4002
+OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true
+END
+)
+```
+
+- **密钥只生成一次**，并保管好 `.env` 文件。不要再次运行这条命令：新的密钥打不开已有数据库里加密保存的内容。
+- **网址。** 大家只能在 `OS_BASE_URL` 写的网址登录。如果不用 `http://localhost:4002`，而是用别的网址，例如 `http://erp.example.lan:4002`，现在就用 `nano .env` 写进去。详见[网址和 HTTPS](/zh-Hans/docs/run/address)。
+- **从空白开始。** 有 `NODE_ENV=production`，就不会装入演示公司。⚠️ 不要改它，也绝不要在这个目录里运行 `pnpm dev`：两者都会把演示公司装进你的数据库。
+
+构建 HotERP，大约需要一分钟，然后回到你自己的用户。最后会显示 *Build complete*；在它之前的警告是给开发者看的。
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+```bash
+exit
+```
+
+### 4. 随服务器启动
+
+```bash
+sudo tee /etc/systemd/system/hoterp.service > /dev/null <<'END'
+[Unit]
+Description=HotERP
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=hoterp
+WorkingDirectory=/opt/hoterp/app
+ExecStart=/opt/hoterp/app/node_modules/.bin/objectstack start -p 4002
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+END
+sudo systemctl daemon-reload
+sudo systemctl enable --now hoterp
+```
+
+服务器重启之后，或者 HotERP 因为任何原因退出之后，它都会自动重新启动。大约半分钟后，下面的命令会返回 `"status":"ready"`：
+
+```bash
+curl http://localhost:4002/api/v1/ready
+```
+
+然后在你的网址后面加上 `/_console/` 打开，例如 <http://localhost:4002/_console/>。如果打不开，见[出问题时](/zh-Hans/docs/run/trouble)。
+
+- **从第一天起就备份。** [备份和恢复](/zh-Hans/docs/run/backup)里有每晚自动备份的设置方法。
+- **换成新版本**的做法见[更新](/zh-Hans/docs/run/update)。新版本需要你做什么，写在[更新日志](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md)里（英文）。
+- **使用多台服务器。** 可以让几台服务器使用同一个数据库。它们的时钟相差不能超过 60 秒，最好每台都用 NTP 对时：货物的成本是根据每次过账的时间计算的。
+
+### 5. 给任何单据过账之前
 
 1. **马上注册。** 第一个注册的人拥有这套系统，但还没有任何 HotERP 岗位。
 2. **给自己分配岗位。** 在工作台首页点**全部应用**，打开**系统设置**。在**访问与共享 › 岗位**里打开 **HotERP 管理员**，选择**成员**标签页，点**添加成员**，勾选你的名字，再点**添加**。
