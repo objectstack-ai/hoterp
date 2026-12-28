@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runCosts } from '../costs/costs-office';
 import { day } from '../fixtures/stock-company';
@@ -102,4 +103,37 @@ describe('Cost journals while others close and reopen the accounts', () => {
     }
     expect(takenBack).toBeGreaterThan(0);
   }, 300_000);
+
+  it('waits for its turn while somebody reopens, so no journal is made for a day that is open and skipped after that', async () => {
+    const [before, exported, later] = [day(-19), day(-18), day(-17)];
+    for (const [on, quantity] of [[before, 1], [exported, 2], [later, 3]] as const) {
+      await used(on, quantity);
+      if (on === later) break;
+      await room.closeThrough(on);
+      await closed(on);
+      if (on === before) await allIsIn();
+    }
+    await room.closeThrough(later);
+    const holder = new Client({ connectionString: room.app.database.url });
+    await holder.connect();
+    try {
+      // The reopening has its turn, and is held where it writes. The export finds the closing, which still counts for it, only when the turn is its own.
+      await holder.query('begin; lock table erp_accounts_closing in share mode');
+      const waiting = (count: number) =>
+        expect.poll(async () => (await room.app.database.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'")).length, { timeout: 7_000, interval: 50 }).toBe(count);
+      const reopening = close(before);
+      await waiting(1);
+      const making = room.make();
+      await waiting(2);
+      await holder.query('commit');
+      const [reopened, made] = await Promise.all([reopening, making]);
+      expect(reopened).toMatchObject({ ok: true, data: { reopened: before } });
+      expect(made).toMatchObject({ ok: true, data: { status: 'made' } });
+      expect((await room.rows('erp_accounting_export', { id: made.data.id }))[0].closings ?? []).toEqual([]);
+    } finally {
+      await holder.end();
+    }
+    expect(await close(later)).toMatchObject({ ok: true, data: { closed: later } });
+    await allIsIn();
+  }, 120_000);
 });
