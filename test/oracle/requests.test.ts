@@ -626,6 +626,7 @@ describe('rule 47: Order on request lines', () => {
     buy('P', [['DESK', 4, named('R', 2)], ['DESK', 2, named('R', 3)]]);
     expect(model.saveItem({ ...ITEMS.DESK, active: false })).toEqual(OK);
     const press = (...numbers: number[]) => model.orderRequested(lines('R', ...numbers), 'Q', { supplier: 'MILL', warehouse: 'SHOP' });
+    expect(model.orderRequested(lines('R', 1), 'Q')).toEqual({ ok: true, made: [], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
     expect(press(1)).toEqual({ ok: true, made: [], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
     expect(asked('R').warehouse).toBeNull();
     expect(press(2)).toEqual({ ok: true, made: [], drafts: ['P'], leftLines: [{ request: 'R', line: 2, why: 'nothing left to order' }] });
