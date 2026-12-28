@@ -4,8 +4,9 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/02/design.md`](../../docs/stages/02/design.md), those of bills, money and costs of
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
-[`docs/stages/05/design.md`](../../docs/stages/05/design.md), and those of inspection of
-[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), written a second time, to check posting against.
+[`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders, part 7B of
+[`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
 
@@ -15,6 +16,8 @@ the design says who is right, and where the design is silent, the question goes 
 | `stock.ts` | the stock rules: `save`, `post`, `reverse`, `fillBatches`, `workOut`, `postCount`, `balances`, `ledger`, `countings` and the rest |
 | `trade.ts` | buying and selling: `saveOrder`, `confirm`, `reserve`, `deliver`, `receive`, `saveDocument`, `saveReturn`, `postDocument`, `reverseDocument`, `orderLow`, `order`, `document`, `available` and the rest |
 | `requests.ts` | purchase requests: `saveRequest`, `submit`, `withdraw`, `reject`, `closeRequest`, `setRequestLine`, `orderRequested`, `requestLow`, `request` |
+| `blanket.ts` | blanket orders and *Call Off*: everything under `model.blanket` (rules 321 to 329). What an order line does with one is in `trade.ts` |
+| `blanket-holds.ts`, `blanket-story.ts` | for blanket orders what `holds.ts` and `trade-story.ts` are for orders |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
@@ -160,6 +163,32 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
   the cover of an item are rounded to five decimals (rule 255).
 - `story({ …, trade: true, requests: true, halfPieces: true })` writes such a draft before *Order*, *Request* and *Request What Is Missing*, and with
   `makeMissing` before *Make* and *Make What Is Missing*; after the button it is put right or deleted. Without the switch a story is as before.
+
+## Checking blanket orders
+
+`model.blanket` has `save`, `confirm`, `reopen`, `close`, `cancel`, `delete`, `callOff`, `addContract`, `removeContract`, `order` (what a reader sees of one),
+`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60 and 181 to 183, and to points of rules 321 to 329 that no example reaches.
+`story({ …, trade: true, blankets: true })` adds blanket orders on both sides, orders that are typed for them, links that are chosen and emptied, *Call Off*, and goods that
+come back after an order was closed. `BlanketStep` lists the steps. Without `blankets` a story is as before.
+
+```ts
+expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksOf(model)` fills in the books from the model
+```
+
+- `order(id)` shows on a line that names one its `blanket`, what it `takes`, and `confirmedFor`: whether it named one at its last Confirm.
+- **A saved order is a save of its lines one after the other**, by number. Each looks for a blanket order with the lines before it as they are by then. `importOrder` is
+  one import, whose lines, new or changed, do not see each other (rule 324).
+- `blanket` on a line of `saveOrder`: a line of a blanket order is chosen, `null` empties the field. Left out, the line keeps the one it has, and looks for one when it is new, has
+  another item, or the order another customer or supplier.
+- A `discount` is *entered* when it is another than the line had. Left out on a line that names a blanket order, or named one, it stays what it was.
+- *Call Off* makes `<as>-1`, `<as>-2` and so on, by the numbers of the blanket orders. It answers `made`, `drafts`, `passedBlankets` and `passedBlanketLines`.
+- `beyondLeft` in what *Order* answers names each blanket order of which a draft asks for more than is left (rule 329).
+- A refusal for want of what is left has `blanket`, with *agreed*, *left* and how much `more` the order would take.
+- **Where the design does not say:** *Call Off* rounds what is left down to the decimals of the item where a draft asks for a part of a piece. *What Has Come of It* counts as
+  delivered and billed only order lines that were confirmed for the blanket order. A blanket order whose period or price is missing is saved, and refused by Confirm; the app may
+  refuse it earlier.
+
+It leaves out the search, the prints, exports, the notes that a page shows, the description that *Call Off* brings along, and what *Reopen* says of orders made meanwhile.
 
 ## Checking bills and payments
 
