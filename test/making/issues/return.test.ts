@@ -127,6 +127,119 @@ describe('Materials come back from a work order, and issues are reversed', () =>
     expect(last.message).not.toContain(first.issues);
   });
 
+  describe('through no day more comes back than had left', () => {
+    const legs = (quantity: number) => [{ item: 'LEG', quantity }];
+    const back = async (id: string, quantity: number, date: string) => shop.post(await shop.draftIssue(id, { kind: 'return', date, lines: legs(quantity) }));
+    const told = (message: string) => ({ code: 'CAME_BACK_TOO_EARLY', message: expect.stringContaining(message) });
+    /** An order for which LEG was issued on these days. */
+    const issuedOn = async (...issues: [number, number][]) => {
+      await shop.receive('MAIN', [{ item: 'LEG', quantity: 100 }], { date: day(-9) });
+      const { id, number: order_number } = await shop.released('DESK', 10);
+      const left: string[] = [];
+      for (const [quantity, ago] of issues) left.push(await shop.issued(id, legs(quantity), { date: day(ago) }));
+      return { id, order_number, left };
+    };
+    const numberOf = async (issue: string) => (await shop.issue(issue)).issue_number as string;
+
+    it('EX-04-146 brought back before it was issued', async () => {
+      const { id, order_number } = await issuedOn([4, -3], [9, -1]);
+      const draft = await shop.draftIssue(id, { kind: 'return', date: day(-2), lines: legs(6) });
+      expect(await shop.post(draft)).toEqual({
+        code: 'CAME_BACK_TOO_EARLY',
+        message: `LEG cannot come back like this: through ${day(-2)}, 4 had left for ${order_number}, and 6 would have come back, the last of it with ${await numberOf(draft)}. Correct the date or the quantity.`,
+      });
+      expect((await shop.issue(draft)).status).toBe('draft');
+      expect(await shop.of(id, 'returned_quantity')).toMatchObject({ LEG: 0 });
+      expect(await back(id, 4, day(-2))).not.toHaveProperty('code');
+      expect(await back(id, 6, day(-1))).not.toHaveProperty('code');
+    });
+
+    it('a return with an early day is counted on the later days too, and the message names the last one up to the first day that is wrong', async () => {
+      const { id } = await issuedOn([5, -6], [5, -1]);
+      const later = await shop.returned(id, legs(4), { date: day(-3) });
+      const draft = await shop.draftIssue(id, { kind: 'return', date: day(-5), lines: legs(3) });
+      const refused = await shop.post(draft);
+      expect(refused).toMatchObject(told(`through ${day(-3)}, 5 had left`));
+      expect(refused.message).toContain(`7 would have come back, the last of it with ${await numberOf(later)}`);
+      expect(await back(id, 1, day(-5))).not.toHaveProperty('code');
+      // The whole day counts, whichever was posted first.
+      expect(await back(id, 5, day(-1))).not.toHaveProperty('code');
+    });
+
+    it('EX-04-148 the return comes first', async () => {
+      const { id, order_number, left: [first] } = await issuedOn([10, -5]);
+      const returned = await shop.returned(id, legs(10), { date: day(-3) });
+      await shop.issued(id, legs(10), { date: day(-1) });
+      expect(await shop.reverse(first)).toEqual({
+        code: 'CAME_BACK_TOO_EARLY',
+        message: `${await numberOf(first)} cannot be reversed: without it, 0 LEG had left for ${order_number} through ${day(-3)}, but 10 had come back. Reverse ${await numberOf(returned)} first.`,
+      });
+      expect((await shop.issue(first)).status).toBe('posted');
+      expect(await shop.reverse(returned)).not.toHaveProperty('code');
+      expect(await shop.reverse(first)).not.toHaveProperty('code');
+      expect(await shop.of(id, 'used_quantity')).toMatchObject({ LEG: 10 });
+    });
+
+    it('each batch by itself', async () => {
+      for (const batch of ['L1', 'L2']) await shop.batch('GLUE', batch, day(30));
+      await shop.receive('MAIN', [...some(5), ...some(5, 'L2')], { date: day(-9) });
+      const { id } = await shop.released('DESK', 10);
+      const first = await shop.issued(id, some(0.5), { date: day(-5) });
+      await shop.issued(id, [...some(0.5), ...some(0.5, 'L2')], { date: day(-1) });
+      const early = async (batch: string) => shop.post(await shop.draftIssue(id, { kind: 'return', date: day(-3), lines: some(0.4, batch) }));
+      expect(await early('L2')).toMatchObject(told('GLUE of batch L2 cannot come back like this'));
+      expect(await early('L1')).not.toHaveProperty('code');
+      expect(await shop.reverse(first)).toMatchObject(told('GLUE of batch L1 had left'));
+    });
+
+    it('what a report took counts, and is not taken back before what came back of it', async () => {
+      await shop.receive('MAIN', Object.entries(FULL).filter(([item]) => item !== 'GLUE').map(([item, quantity]) => ({ item, quantity })), { date: day(-9) });
+      const { id } = await shop.released('DESK', 10);
+      const report = await shop.create('shopFloor', 'erp_production_report', { work_order: id, operation: (await shop.operation(id, 10)).id, good_quantity: 5, report_date: day(-5) });
+      expect(await shop.press('erp_production_report', 'erp_post_production_report', report.id, 'shopFloor')).toMatchObject({ ok: true }); // takes 20 LEG
+      const reverseReport = () => shop.press('erp_production_report', 'erp_reverse_production_report', report.id, 'production');
+      expect(await back(id, 21, day(-4))).toHaveProperty('code');
+      const returned = await shop.returned(id, legs(20), { date: day(-3) });
+      await shop.issued(id, legs(20), { date: day(-1) });
+      expect(await reverseReport()).toMatchObject(told(`Reverse ${await numberOf(returned)} first`));
+      expect(await shop.reverse(returned)).not.toHaveProperty('code');
+      expect(await reverseReport()).toMatchObject({ ok: true });
+    });
+
+    it('what was posted before this rule stays, and stops nothing that does not make it worse', async () => {
+      const { id, left: [first] } = await issuedOn([4, -4], [9, -1]);
+      const old = await shop.returned(id, legs(6), { date: day(-1) });
+      await shop.write('erp_material_issue', { id: old, issue_date: day(-3) });
+      for (const row of await shop.rows('erp_stock_ledger', { source_record: old })) await shop.write('erp_stock_ledger', { id: row.id, ledger_date: day(-3) });
+      expect(await back(id, 1, day(-2))).toMatchObject(told(`through ${day(-2)}, 4 had left`));
+      expect(await back(id, 1, day(-1))).not.toHaveProperty('code');
+      expect(await shop.reverse(first)).toMatchObject(told(`through ${day(-3)}, but 6 had come back`));
+      const third = await shop.issued(id, legs(2), { date: day(-1) });
+      expect(await shop.reverse(third)).not.toHaveProperty('code');
+      expect(await shop.reverse(old)).not.toHaveProperty('code');
+      expect(await shop.reverse(first)).not.toHaveProperty('code');
+    });
+
+    it('of several days that would be wrong the message names the first', async () => {
+      const { id, order_number } = await issuedOn([5, -6], [5, -1]);
+      const first = await shop.returned(id, legs(2), { date: day(-4) });
+      await shop.returned(id, legs(2), { date: day(-2) });
+      // Through T-4 it would be 6 of 5, through T-2 8 of 5.
+      expect(await back(id, 4, day(-5))).toMatchObject(told(`through ${day(-4)}, 5 had left for ${order_number}, and 6 would have come back, the last of it with ${await numberOf(first)}.`));
+    });
+
+    it('of several returns on one day the message names the one posted last', async () => {
+      const { id } = await issuedOn([5, -6], [5, -1]);
+      await shop.returned(id, legs(3), { date: day(-3) });
+      const second = await shop.returned(id, legs(1), { date: day(-3) });
+      // The one that is being posted is the last of its day.
+      const draft = await shop.draftIssue(id, { kind: 'return', date: day(-3), lines: legs(2) });
+      expect(await shop.post(draft)).toMatchObject(told(`6 would have come back, the last of it with ${await numberOf(draft)}.`));
+      expect(await back(id, 2, day(-5))).toMatchObject(told(`through ${day(-3)}, 5 had left`));
+      expect((await back(id, 2, day(-5))).message).toContain(`6 would have come back, the last of it with ${await numberOf(second)}.`);
+    });
+  });
+
   it('rule 113: a draft for each warehouse when the order names none', async () => {
     await shop.holds(FULL);
     await shop.receive('SHOP', [{ item: 'LEG', quantity: 50 }]);

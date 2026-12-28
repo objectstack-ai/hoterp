@@ -64,6 +64,9 @@ Of a material that was taken when reported, you can bring something back too. Ad
 No more can come back than the order has used, and of a batch no more than it used of that batch. Goods of another batch belong to another order, or were never
 issued: look for the order that used them.
 
+**The day counts too.** Through the end of each day, no more of an item, and of a batch, can have come back than had left for the order until then. So when you enter a return late, choose the day on
+which the goods really came back. When that day is right and the return is refused, an issue or a report has too late a date.
+
 ## A Mistake
 
 A posted issue or return is not edited any more. A stock manager opens it and presses **Reverse**. That is for a document that should never have been posted. Materials that
@@ -71,6 +74,9 @@ were issued and really came back are a **Return**.
 
 An issue can be reversed only as long as nothing of it has come back. Reverse the return first, then the issue. A return that brought goods back to held goods is reversed only
 as long as they are still there and nobody has decided about them.
+
+The same goes when the goods were issued again later: an issue of Monday whose goods came back on Wednesday is not reversed before the return of Wednesday, even though more was issued on Friday. The
+message names the return. Afterwards enter the issue again as it should have been, and only then the return: with its own day the return is refused as long as less had left by that day than it brings back.
 
 Issues, returns and their reversals are posted for a released order only. Reopen a finished order and release it again before you correct something.
 
@@ -93,7 +99,9 @@ a scanner that types.
 | **Batch … expired on …** | Expired goods are not used. If they left before that day and you enter it late, a stock manager posts it. |
 | **Batch … is blocked** | Nobody may use it: take another one. The message says why, and who can unblock it. |
 | **… cannot come back, because … has used …** | Less was used than you want to bring back. Correct the quantity or the batch. |
+| **… cannot come back like this: through …, … had left for …** | On the day in the message, more would have come back than had left until then. Correct the date or the quantity. The message names the last return up to that day: it may be another one than yours. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return first. |
+| **… cannot be reversed: without it, … had left for … through …** | Goods of it came back on that day or before. Reverse the return that is named first. |
 | **… are left on …** or **Nothing is left on …** | The line takes held goods, and the quality manager has decided about them otherwise. Lower the quantity, or delete the line. |
 | **… came from … and are held again when they come back** | Your line names no held goods. Lower it to the number in the message or delete it, then press **Return** on the work order for the rest. |
 | **… cannot come back to …** | Less of these held goods is still with the order. Somebody else brought some back, or an issue was reversed. Lower the line. |

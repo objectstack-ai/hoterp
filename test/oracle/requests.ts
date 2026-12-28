@@ -246,6 +246,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
         continue;
       }
       for (const one of holding) partly.add(one.id);
+      if (itemOf(item).active === false) { leave('inactive'); continue; }
       const warehouse = line.warehouse ?? (isService(item) || isNamed(ref) ? null : forLines ?? null);
       if (!isService(item) && warehouse === null) { leave('no warehouse'); continue; }
       const supplier = supplierFor(item, chosen);
