@@ -529,8 +529,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     then remains, and the reversal itself comes in at what the issue left at. So an order whose issues are all reversed or
     brought back has cost nothing for them, as long as nothing came back beyond what had left. What comes back beyond what
     had left up to then, because the return is dated before an issue that is posted already or an issue before it was
-    reversed, comes in at the average of its own day, by the second step of rule 78; it counts as come back, with its value,
-    for every later return, whose share is never less than nothing.
+    reversed, comes in at the average of its own day, by the second step of rule 78, on one line together with what left on
+    that day (rule 129) and rounded once with it; it counts as come back, with its value, for every later return, whose
+    share is never less than nothing.
 80. **The costing job** runs every ten minutes and brings the value rows of kind *average* to what rules 77 to 79 give, by adding
     the difference. For each item it starts at the earliest date of a document posted since the item was last valued, and brings
     every day from there on to the state of rule 73. What it writes depends on the documents alone, not on when it ran or on what
