@@ -4,7 +4,7 @@ import { begin, left, missing, received, valueRows, worth } from './cost-bench';
 import type { Material } from './model';
 import { bringBack, did, issueFor, without } from './making-bench';
 
-// The model against EX-04-108, 131, 145 and 146 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
+// The model against EX-04-108, 131 and 145 to 147 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
 // order. Each number of an example is the example's. What work costs and what was made is worth is not in this model.
 
 const done = (answer: unknown) => expect(answer).toMatchObject(OK);
@@ -75,6 +75,20 @@ describe('EX-04-145 brought back, and then the issue was reversed', () => {
     expect([cost(-1), left('LEG', T(-1))]).toEqual(['30', { quantity: '10', value: '30' }]);
     expect([cost(), left('LEG')]).toEqual(['0', { quantity: '20', value: '60' }]);
   });
+  it('a report that took them', () => {
+    begin();
+    done(model.saveItem({ code: 'LEG', unit: 'piece', decimals: 0 }));
+    without('W', 'DESK', 20, [{ item: 'LEG', quantity: 1, how: 'when reported', operation: 10 }], { operations: [{ number: 10, name: 'Assemble', minutes: 1, reported: true }] });
+    [['P1', 2, -4], ['P2', 4, -3]].forEach(([id, unitCost, n]) => {
+      received(`for ${id}`, [['LEG', 10, Number(unitCost)]], day(Number(n)));
+      done(did('W', 10, 10, 0, { id: String(id), ...day(Number(n)) }));
+    });
+    back('B', 10, -2);
+    expect([worth('B'), [cost(-1)]]).toEqual([['30'], ['30']]);
+    reverse('P1', 0);
+    expect([worth('B'), [cost()]]).toEqual([['40'], ['0']]);
+    expect(left('LEG')).toEqual({ quantity: '20', value: '60' });
+  });
   it('the second issue', () => {
     reverse('I2', 0);
     expect([worth('I2 reversed'), worth('B', T(-1)), worth('B')]).toEqual([['40'], ['30'], ['20']]);
@@ -94,6 +108,19 @@ it('EX-04-146 brought back before it was issued', () => {
   back('B2', 7, 0);
   expect(worth('B2')).toEqual(['19.25']);
   expect([cost(), left('LEG')]).toEqual(['0', { quantity: '16', value: '44' }]);
+});
+
+it('EX-04-147 the return was a mistake too', () => {
+  received('R1', [['LEG', 10, 2]], day(-4));
+  issue('I', 10, -4);
+  back('B', 10, -3);
+  expect(worth('B')).toEqual(['20']);
+  received('R2', [['LEG', 10, 4]], day(-2));
+  reverse('B', 0);
+  reverse('I', 0);
+  expect([worth('B'), worth('B reversed'), worth('I reversed')]).toEqual([['20'], ['-26.67'], ['20']]);
+  expect([cost(-1), cost()]).toEqual(['0', '0']);
+  expect(left('LEG')).toEqual({ quantity: '20', value: '53.33' });
 });
 
 describe('rule 129, beside the examples', () => {
@@ -165,6 +192,18 @@ describe('rule 129, beside the examples', () => {
     expect(worth('B1')).toEqual(['20']);
     expect(worth('B1', T(-6))).toEqual(['15']);
     expect(worth('B2')).toEqual(['30']);
+  });
+  it('a return that is reversed counts for nothing in what the order has cost, whatever it and its reversal are worth', () => {
+    twoIssues();
+    back('B', 5, -7);
+    expect([worth('B'), [cost()]]).toEqual([['15'], ['45']]);
+    received('R3', [['LEG', 20, 10]], day(-6));
+    reverse('B', -5);
+    // Its own day had 20 LEG at 4.00, that of its reversal had 25 worth 100.00 and 20 worth 200.00.
+    expect([worth('B', T(-6)), worth('B'), worth('B reversed')]).toEqual([['15'], ['20'], ['-33.33']]);
+    expect([cost(-6), cost()]).toEqual(['45', '60']);
+    // The difference stays under production, though in the cost of no order.
+    expect(model.costs.figures(null, T()).changes.production).toBe('-73.33');
   });
   it('an issue that is reversed is no longer among what had left, so an order that used nothing has cost nothing', () => {
     twoIssues();

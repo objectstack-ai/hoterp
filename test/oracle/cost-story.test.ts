@@ -154,7 +154,7 @@ describe('random stories with costs', () => {
   });
 
   it('leave what the design promises with work orders besides', () => {
-    const met = { made: 0, 'used in making': 0, 'brought back': 0, closings: 0 };
+    const met = { made: 0, 'used in making': 0, 'brought back': 0, closings: 0, 'back at another price': 0, 'back and reversed': 0 };
     for (const seed of SEEDS) {
       const { model } = retell({ seed, making: true, length: 300, money: seed % 2 === 0 });
       const books = costBooksOf(model);
@@ -171,6 +171,15 @@ describe('random stories with costs', () => {
       expect(sum(books.values.filter(({ row, kind }) => rows.has(row) && kind !== 'added').map(({ amount }) => amount)), `seed ${seed}`).toBe(changes.production ?? '0');
       for (const reason of rows.values()) met[reason as keyof typeof met]++;
       met.closings += model.costs.closings().length;
+      // The same goods were bought at another price after some of them had left for the order.
+      const ledger = model.ledger();
+      const orderOf = (document: string) => (model.making.issues().includes(document) ? model.making.issue(document) : model.making.reportOf(document)).order;
+      for (const back of ledger.filter(({ document, reason, reverses }) => ofMaking.has(document) && reason === 'brought back' && reverses === null)) {
+        const same = ledger.filter(({ item, batch, date }) => item === back.item && batch === back.batch && date <= back.date);
+        const left = same.filter(({ document, reason, date }) => reason === 'used in making' && ofMaking.has(document) && date < back.date && orderOf(document) === orderOf(back.document));
+        if (left.some(({ date }) => same.some((row) => row.reason === 'purchase' && row.date > date))) met['back at another price']++;
+        if (ledger.some(({ reverses }) => reverses === back.row)) met['back and reversed']++;
+      }
     }
     expect(Object.entries(met).filter(([, times]) => times < 10)).toEqual([]);
   });
