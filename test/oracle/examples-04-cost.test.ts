@@ -6,7 +6,6 @@ import { bringBack, did, issueFor, without } from './making-bench';
 
 // The model against EX-04-108, 131 and 145 to 147 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
 // order. Each number of an example is the example's. What work costs and what was made is worth is not in this model.
-// Returns dated before the goods had left stand for those posted before rule 113 refused them (#735).
 
 const done = (answer: unknown) => expect(answer).toMatchObject(OK);
 const day = (n: number) => ({ date: T(n) });
@@ -99,7 +98,7 @@ describe('EX-04-145 brought back, and then the issue was reversed', () => {
   });
 });
 
-it('EX-04-146 in another case: the return was posted before rule 113 refused it', () => {
+it('EX-04-146 brought back before it was issued', () => {
   received('R1', [['LEG', 10, 2]], day(-4));
   issue('I1', 4, -3);
   received('R2', [['LEG', 6, 4]], day(-2));
@@ -111,7 +110,7 @@ it('EX-04-146 in another case: the return was posted before rule 113 refused it'
     reverse(id, n);
   }
 });
-it('EX-04-146 posted before rule 113 refused it', () => {
+it('EX-04-146 in another case: the return was posted before rule 113 refused it', () => {
   received('R1', [['LEG', 10, 2]], day(-4));
   issue('I1', 4, -3);
   received('R2', [['LEG', 6, 4]], day(-2));
