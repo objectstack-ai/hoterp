@@ -13,7 +13,7 @@ export const KeepSalesOrderLineWithDraft = defineHook({
   object: 'erp_sales_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', 'rate_found', 'reopened', 'reserved_quantity', ...KEPT_AT_CONFIRM),
-  refusals: refusals('ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE'),
+  refusals: refusals('ORDER_JUST_CHANGED', 'WAITS_FOR_APPROVAL', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE'),
   runAs: 'system', // the status of the order is read-only for a person
   handler: salesOrderLineSaved,
   capabilities: ['api.read', 'api.write'],

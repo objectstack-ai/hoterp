@@ -1,6 +1,7 @@
 // One file per object, exported under the object's name.
 export { erp_accounting_export } from './accounting-export.js';
 export { erp_accounts_closing } from './accounts-closing.js';
+export { erp_approval_rule } from './approval-rule.js';
 export { erp_batch } from './batch.js';
 export { erp_bill_category } from './bill-category.js';
 export { erp_bill_of_materials } from './bill-of-materials.js';

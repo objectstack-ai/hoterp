@@ -6,13 +6,13 @@ export {
 
 /**
  * When the hook of an order runs: not for what a line writes to its order, because every start costs a sandbox, 10 to 20 ms for each line of a save. A line
- * writes the total, that with tax, the last line number or, to hold the order, `held_by_line` (`lineOfDraft`).
+ * writes the total, that with tax, the last line number or, to hold the order, `held_by_line` (`lineOfDraft`), and who has changed it.
  *
- * ⛔ Only what a person cannot send tells the two apart. The four fields are read-only, and the platform takes them out of what a person writes before it
+ * ⛔ Only what a person cannot send tells the two apart. These fields are read-only, and the platform takes them out of what a person writes before it
  * evaluates the condition. That nothing changes does not: a person saves a form as it was opened, and that write can land after somebody gave the order
  * another supplier and confirmed it.
  */
-export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.total_with_tax == previous.total_with_tax && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
+export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.total_with_tax == previous.total_with_tax && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line && record.changed_by == previous.changed_by)`;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it

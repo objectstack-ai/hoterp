@@ -1,4 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
+import { noteChangedBy, refuseWaiting } from '../approvals/waiting.js';
 import { isByPerson, type Saves } from '../context.js';
 import { partsOfDeletedLine } from '../maintenance/parts.js';
 import { heldLineStays } from '../quality/held-line.js';
@@ -36,10 +37,14 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
       const movement = await Movement.findOne({ where: { id } });
       if (!movement) break; // the platform refuses a line of a movement that does not exist
       const { status, last_line_number } = movement;
+      // The lines of a draft go with it, whether it waits or not.
+      const canWait = byPerson && !ctx.referentialCascadeDelete;
+      if (canWait) await refuseWaiting(ctx, 'erp_stock_movement', movement, 'movement_number');
       const document = movement.movement_number!;
       if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
       const last = (last_line_number || 0) + (joins ? 1 : 0);
-      if ((await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
+      if ((await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number, ...(canWait ? { approval: movement.approval ?? null } : {}) } })) === 1) {
+        if (canWait) await noteChangedBy(ctx, 'erp_stock_movement', movement);
         if (joins) ctx.input.line_number = line.line_number = last;
         break;
       }

@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { CloseRequest, DeleteRequest, RejectRequest, SubmitRequest, WithdrawRequest } from '../../../actions/index.js';
+import { approvalFields, approvalSection, approvalViews, asked, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_request: ObjectTranslationData = {
@@ -7,6 +8,8 @@ export const erp_purchase_request: ObjectTranslationData = {
   pluralLabel: '采购申请',
   description: '同事需要的东西，由采购订购。',
   fields: {
+    ...approvalFields,
+    ...wentOnField,
     request_number: { label: '单号' },
     status: { label: '状态', options: { draft: '草稿', submitted: '已提交', rejected: '已驳回', closed: '已关闭' } },
     owner_id: { label: '申请人' },
@@ -20,6 +23,7 @@ export const erp_purchase_request: ObjectTranslationData = {
       label: '提交',
       confirmText: '要提交 {{ record.request_number }} 吗？提交后采购就可以订购。在采购下单之前，你可以撤回。',
       successMessage: '{{ record.request_number }} 已提交。',
+      outcomeMessages: asked('request_number', '提交'),
       refusals: refusalsOf(SubmitRequest),
     },
     erp_withdraw_request: {
@@ -49,7 +53,7 @@ export const erp_purchase_request: ObjectTranslationData = {
       refusals: refusalsOf(DeleteRequest),
     },
   },
-  _views: { default: { label: '全部采购申请' }, submitted: { label: '已提交' }, mine: { label: '我的申请' } },
+  _views: { ...approvalViews, default: { label: '全部采购申请' }, submitted: { label: '已提交' }, mine: { label: '我的申请' } },
   _relatedLists: { erp_purchase_request_line: { label: '明细' } },
-  _sections: { request: { label: '采购申请' }, lines: { label: '明细' } },
+  _sections: { ...approvalSection, request: { label: '采购申请' }, lines: { label: '明细' } },
 };

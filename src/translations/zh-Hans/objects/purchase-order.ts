@@ -5,6 +5,7 @@ import {
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { ENTER_BILLS, ENTER_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
+import { approvalFields, approvalSection, approvalViews, asked, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const BILL = { erp_bill_purchase_orders: { label: '开账单' }, erp_credit_purchase_orders: { label: ENTER_CREDITS.label } };
@@ -15,6 +16,8 @@ export const erp_purchase_order: ObjectTranslationData = {
   pluralLabel: '采购订单',
   description: '向供应商订购的货物和服务，以及已经收到多少。',
   fields: {
+    ...approvalFields,
+    ...wentOnField,
     ...orderFields,
     ...orderMoney,
     delivered: { label: '收货进度', help: '待补收的数量不计算在内。', options: { nothing: '未收', partly: '部分收货', all: '全部收货' } },
@@ -26,7 +29,7 @@ export const erp_purchase_order: ObjectTranslationData = {
     has_outside_work: { label: '有外协加工', help: '确认订单时，其中有为工单订购的外协加工。' },
   },
   _actions: {
-    erp_confirm_purchase_order: { ...CONFIRM, refusals: refusalsOf(ConfirmPurchaseOrder) },
+    erp_confirm_purchase_order: { ...CONFIRM, outcomeMessages: asked('order_number', '确认'), refusals: refusalsOf(ConfirmPurchaseOrder) },
     erp_confirm_purchase_orders: {
       ...CONFIRM_TICKED,
       description: '确认勾选的草稿。',
@@ -69,7 +72,7 @@ export const erp_purchase_order: ObjectTranslationData = {
     erp_credit_purchase_orders: { ...ENTER_CREDITS, refusals: refusalsOf(CreditPurchaseOrders) },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
-  _views: { default: { label: '全部采购订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
-  _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
+  _views: { ...approvalViews, default: { label: '全部采购订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
+  _sections: { ...approvalSection, order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
   _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase') },
 };

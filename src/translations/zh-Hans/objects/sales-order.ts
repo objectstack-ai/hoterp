@@ -6,6 +6,7 @@ import {
 import { requestOutcomes } from '../../../actions/make-request.action.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, MAKE_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
+import { approvalFields, approvalSection, approvalViews, asked, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
 
@@ -17,6 +18,8 @@ export const erp_sales_order: ObjectTranslationData = {
   pluralLabel: '销售订单',
   description: '客户订购的货物和服务，以及已经发出多少。',
   fields: {
+    ...approvalFields,
+    ...wentOnField,
     ...orderFields,
     ...orderMoney,
     delivered: { label: '发货进度', help: '待补发的数量不计算在内。', options: { nothing: '未发', partly: '部分发货', all: '全部发货' } },
@@ -44,6 +47,7 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_confirm_sales_order: {
       ...CONFIRM,
       outcomeMessages: {
+        ...asked('order_number', '确认'),
         later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
       },
       refusals: refusalsOf(ConfirmSalesOrder),
@@ -136,7 +140,7 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。' },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },
   },
-  _views: { default: { label: '全部销售订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
-  _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
+  _views: { ...approvalViews, default: { label: '全部销售订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
+  _sections: { ...approvalSection, order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
   _relatedLists: { erp_sales_order_line: { label: '明细' }, ...documentsOfOrder('sales'), ...paidInAdvance('sales') },
 };

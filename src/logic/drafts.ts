@@ -1,3 +1,4 @@
+import type { CAN_WAIT } from './approvals/waiting.js';
 import { isByPerson, rowsOf, type LineHook } from './context.js';
 import { refuseUnitEntered } from './units-entered.js';
 
@@ -28,16 +29,24 @@ interface GuardedLines extends GuardedDocument {
   lines?: string;
 }
 
+/** `CAN_WAIT` for a document that can wait for an approval (docs/stages/07/design.md, part 7C). The hooks of the others would have to declare its refusal. */
+type Waits = typeof CAN_WAIT;
+
 /**
  * For the hook of the document itself, before update and delete. Answers `id`: the id of the document, or undefined for a new one. And `before`: the
  * document as it is now. ⛔ Whatever comes after this takes that and not `ctx.previous`, which was read before the wait.
  */
-export const draftOnly = async (ctx: LineHook, { object, number, refusal }: GuardedDocument): Promise<{ id?: string; before: any }> => {
+export const draftOnly = async (ctx: LineHook, { object, number, refusal }: GuardedDocument, waits?: Waits): Promise<{ id?: string; before: any }> => {
   const id = ctx.previous?.id;
   if (!id || !isByPerson(ctx)) return { id, before: ctx.previous };
   const drafts = await rowsOf(ctx, object).update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
   if (drafts !== 1) throw { code: refusal, params: { document: ctx.previous[number] } };
-  return { id, before: (await rowsOf(ctx, object).findOne({ where: { id } })) || ctx.previous };
+  const before = (await rowsOf(ctx, object).findOne({ where: { id } })) || ctx.previous;
+  if (waits && ctx.event !== 'beforeDelete') {
+    await waits.refuse(ctx, object, before, number);
+    Object.assign(ctx.input, waits.changedBy(ctx, before));
+  }
+  return { id, before };
 };
 
 /** What `lineOfDraft` answers. */
@@ -53,7 +62,7 @@ export interface LineOfDraft {
 
 /** What `lineOfDraft` does. `giveNumber` gets the number of a new line. Without it the line has none. */
 const takeLine = async (
-  ctx: LineHook, { object, number, refusal, field, called, lines = `${object}_line` }: GuardedLines, giveNumber?: (line: any, last: number) => void,
+  ctx: LineHook, { object, number, refusal, field, called, lines = `${object}_line` }: GuardedLines, giveNumber?: (line: any, last: number) => void, waits?: Waits,
 ): Promise<LineOfDraft | undefined> => {
   if (ctx.referentialFieldClear) return undefined;
   const line = { ...ctx.previous, ...ctx.input };
@@ -66,10 +75,14 @@ const takeLine = async (
     const found = await rowsOf(ctx, object).findOne({ where: { id } });
     if (!found) break; // the platform refuses a line of a document that does not exist
     const { status, last_line_number, [number]: document } = found;
+    // The lines of a draft go with it, whether it waits or not.
+    const canWait = byPerson && !ctx.referentialCascadeDelete ? waits : undefined;
+    if (canWait) await canWait.refuse(ctx, object, found, number);
     if (byPerson && status !== 'draft') throw { code: refusal, params: { document } };
     const last = (last_line_number || 0) + (giveNumber && joins ? 1 : 0);
     const held = { last_line_number: last, ...(called === 'order' && !joins ? { held_by_line: true } : {}) };
-    if ((await rowsOf(ctx, object).update(held, { multi: true, where: { id, status, last_line_number } })) === 1) {
+    if ((await rowsOf(ctx, object).update(held, { multi: true, where: { id, status, last_line_number, ...(canWait ? { approval: found.approval ?? null } : {}) } })) === 1) {
+      if (canWait) await canWait.noteChangedBy(ctx, object, found);
       if (joins) giveNumber?.(line, last);
       break;
     }
@@ -93,7 +106,7 @@ const takeLine = async (
  * purchase order line. The same holds when the platform empties a link because the record it names is deleted: then the hook does nothing, and this answers
  * undefined (`referentialFieldClear`), or its write to a confirmed order would refuse the delete for everybody (objectstack-ai/objectstack#44797).
  */
-export const lineOfDraft = (ctx: LineHook, document: GuardedLines) => takeLine(ctx, document, (line, last) => { ctx.input.line_number = line.line_number = last; });
+export const lineOfDraft = (ctx: LineHook, document: GuardedLines, waits?: Waits) => takeLine(ctx, document, (line, last) => { ctx.input.line_number = line.line_number = last; }, waits);
 /** The same for lines without a `line_number`: operations, whose number a person enters, and the rows of a tax. */
 export const operationOfDraft = (ctx: LineHook, document: GuardedLines) => takeLine(ctx, document);
 

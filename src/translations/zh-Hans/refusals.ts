@@ -1,4 +1,5 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { APPROVAL_REFUSALS } from './approval-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
@@ -260,6 +261,7 @@ const REFUSALS: Translated = {
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
   ...WORKSHOP_REFUSALS,
+  ...APPROVAL_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

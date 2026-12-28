@@ -104,6 +104,8 @@ export const CONFIRM_TICKED = {
     refused: { message: '没有确认。请打开这张订单，在那里点“确认”，会看到需要更正的地方。' },
     not_a_draft: { message: '无需确认：只有草稿可以确认，而这张订单不是草稿，或已不再是草稿。' },
     unexpected: { message: '没有确认，因为出现了意外错误。请打开这张订单，在那里点“确认”。' },
+    waits: { message: '还没有确认：正在等待 {{people}} 审批。' },
+    waiting: { message: '没有确认：这张订单已经在等待审批。打开订单可以看到审批人。' },
     not_reached: { message: '还没有确认，因为一次勾选的订单太多。请再次勾选。' },
   },
 };

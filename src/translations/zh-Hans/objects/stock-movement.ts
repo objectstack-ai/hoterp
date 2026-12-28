@@ -2,6 +2,7 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
+import { approvalFields, approvalSection, approvalViews, asked } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
 
@@ -10,6 +11,7 @@ export const erp_stock_movement: ObjectTranslationData = {
   pluralLabel: '出入库单',
   description: '一次入库、出库或调拨。',
   fields: {
+    ...approvalFields,
     movement_number: { label: '单号' },
     status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
     movement_type: { label: '类型', options: { receipt: '入库', issue: '出库', transfer: '调拨' } },
@@ -60,6 +62,7 @@ export const erp_stock_movement: ObjectTranslationData = {
       confirmText: '确定过账 {{ record.movement_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.movement_number }} 已过账。',
       outcomeMessages: {
+        ...asked('movement_number', '过账'),
         count_again: '{{ record.movement_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
         ...toInspect('movement_number'),
       },
@@ -76,7 +79,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     erp_reason_of_receipt: { message: '这不是入库的原因，请重新选择。' },
     erp_reason_of_issue: { message: '这不是出库的原因，请重新选择。' },
   },
-  _views: { default: { label: '全部出入库单' }, drafts: { label: '草稿' } },
-  _sections: { movement: { label: '出入库' }, lines: { label: '明细' }, party: { label: '供应商或客户' } },
+  _views: { ...approvalViews, default: { label: '全部出入库单' }, drafts: { label: '草稿' } },
+  _sections: { ...approvalSection, movement: { label: '出入库' }, lines: { label: '明细' }, party: { label: '供应商或客户' } },
   _relatedLists: { erp_stock_movement: { label: '冲销单' }, erp_stock_movement_line: { label: '明细' } },
 };

@@ -1,4 +1,5 @@
 import type { HookContext } from '@objectstack/spec/data';
+import { CAN_WAIT } from '../approvals/waiting.js';
 import type { LineHook, Saves } from '../context.js';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER, type LineOfDraft } from '../drafts.js';
 import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
@@ -13,7 +14,7 @@ import { supplierCodeOnLine } from './supplier-codes.js';
 
 /** Rule 8 for an order itself: a change saved while someone confirms, closes or cancels it is either part of that or refused. */
 const orderSaved = async (ctx: LineHook, order: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
-  const taken = await draftOnly(ctx, order);
+  const taken = await draftOnly(ctx, order, CAN_WAIT);
   // In this order: a form that fills in the currency of the customer who was there already has changed nothing, also on an order that was confirmed (rule 94).
   const party = await partyOnOrder(ctx, taken.before, order);
   keptOnOrder(ctx, taken.before, order);
@@ -44,7 +45,7 @@ export const noteOtherUnit = (ctx: LineHook, { line, before }: Pick<LineOfDraft,
  * ⛔ In this order: the order is taken first, and each step uses what the ones before it leave.
  */
 export const salesOrderLineSaved = async (ctx: HookContext<'erp_sales_order_line', Saves>) => {
-  const taken = await lineOfDraft(ctx, SALES_ORDER);
+  const taken = await lineOfDraft(ctx, SALES_ORDER, CAN_WAIT);
   if (!taken) return;
   const item = await itemOfLine(ctx, taken.line, SALES_ORDER);
   noteOtherUnit(ctx, taken);
@@ -57,7 +58,7 @@ export const salesOrderLineSaved = async (ctx: HookContext<'erp_sales_order_line
  * for both (rule 46).
  */
 export const purchaseOrderLineSaved = async (ctx: HookContext<'erp_purchase_order_line', Saves>) => {
-  const taken = await lineOfDraft(ctx, PURCHASE_ORDER);
+  const taken = await lineOfDraft(ctx, PURCHASE_ORDER, CAN_WAIT);
   if (!taken) return;
   await outsideOnOrderLine(ctx, taken);
   const item = await itemOfLine(ctx, taken.line, PURCHASE_ORDER);

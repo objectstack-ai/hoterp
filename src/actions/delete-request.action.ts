@@ -42,7 +42,7 @@ export const DeleteRequestLine = defineAction({
   confirmText: 'Delete line {{ record.line_number }}?',
   successMessage: 'Line {{ record.line_number }} is deleted.',
   refreshAfter: true,
-  refusals: mayRefuse,
+  refusals: { ...mayRefuse, ...refusals('WAITS_FOR_APPROVAL') },
   handler: deleteRequestLine,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 5_000,

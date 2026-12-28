@@ -1,0 +1,45 @@
+import { rowsOf, type Ctx, type Row } from '../context.js';
+import type { AnyOrder } from '../goods/orders.js';
+import { taxedByRate, taxOfOrder, type OnOrder } from '../money/tax-on-orders.js';
+import type { Confirmed } from '../orders/confirm-order.js';
+import { takeOwn, type OrderSide } from '../orders/order-buttons.js';
+import { amountOf, totalOf } from '../orders/pricing.js';
+import { whole } from '../quantities.js';
+import { approvalAtPress, refuseWaitingAtPress, type Press, type WentOn } from './approve.js';
+import { confirmedLines, coversOrder, versionOfOrder, type Line, type OrderVersion, type Version } from './versions.js';
+
+type PricedLine = Parameters<typeof amountOf>[0];
+/** *Confirm* asks for an approval as its last check: rules 342, 346 and 347 of docs/stages/07/design.md. */
+export const takeToConfirm = (ctx: Ctx, press: Press, of: OrderSide, id: string) =>
+  takeOwn(ctx, of.object, id, [['draft', 'confirmed']], undefined, (order) => refuseWaitingAtPress(ctx, press, of, order));
+
+/** What of an order is asked about. Reservations and what was received or billed can change while somebody decides. */
+const LINE = ['line_number', 'item', 'quantity', 'unit', 'price', 'discount', 'tax_rate'] as const;
+const asText = (party: string, order: Row, lines: Line[]) => JSON.stringify([order[party], order.currency, lines.map((line) => LINE.map((field) => line[field] ?? null))]);
+
+export const approvalOfOrder = async (
+  ctx: Ctx, press: Press, of: OrderSide, { order, confirmed, onOrder, today }: { order: AnyOrder; confirmed: Confirmed[]; onOrder: OnOrder; today: string },
+): Promise<WentOn> => {
+  const [kind, party] = of.object === 'erp_purchase_order' ? (['purchase_order', 'supplier'] as const) : (['sales_order', 'customer'] as const);
+  const total = onOrder.total_with_tax as number;
+  const head = { party: order[party], currency: order.currency };
+  const version = (lines: Line[], total_with_tax: unknown) => versionOfOrder({ ...head, ...(kind === 'purchase_order' ? { total_with_tax } : {}) }, lines);
+  const now = version(confirmed.map(({ line, next }) => ({ ...line, ...next })), total);
+  return approvalAtPress(ctx, press, {
+    kind, of, document: order, version: now,
+    covers: (before: Version) => coversOrder(kind, before as OrderVersion, now),
+    wentOnBefore: async () => {
+      if (!order.first_confirmed_at) return undefined;
+      const lines = confirmedLines(confirmed.map(({ line }) => line));
+      const priced = lines.map((line) => ({ ...line, amount: line.price == null ? null : amountOf(line as PricedLine, order.currency) }));
+      const { total_with_tax } = await taxOfOrder(ctx, taxedByRate(priced, order.currency), totalOf(priced.map(({ amount }) => amount), order.currency), { currency: order.currency });
+      return version(lines, total_with_tax);
+    },
+    amount: confirmed.some(({ line }) => line.price == null && whole(line.quantity) > 0) ? null : { total, currency: order.currency, day: today },
+    as_read: asText(party, order, confirmed.map(({ line }) => line)),
+    read: async () => {
+      const lines = await rowsOf(ctx, `${of.object}_line`).find({ where: { [of.field]: order.id }, fields: ['id', ...LINE], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
+      return asText(party, (await rowsOf(ctx, of.object).findOne({ where: { id: order.id } }))!, lines);
+    },
+  });
+};

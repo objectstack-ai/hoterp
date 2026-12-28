@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { postMovement } from '../logic/stock/post-movement.js';
+import { ASKING_REFUSALS, asked } from '../posting/approvals.js';
 import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
@@ -20,6 +21,7 @@ export const PostMovement = defineAction({
   confirmText: 'Post {{ record.movement_number }}? A posted movement can no longer be changed, only reversed.',
   successMessage: '{{ record.movement_number }} is posted.',
   outcomeMessages: {
+    ...asked('movement_number', 'Post'),
     count_again:
       '{{ record.movement_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
     ...toInspectMessages('movement_number'),
@@ -43,6 +45,7 @@ export const PostMovement = defineAction({
     'CUSTOMER_ON_HOLD',
     'HELD_LINE_STAYS',
     'HELD_GOODS_GONE',
+    ...ASKING_REFUSALS,
     ...LINE_REFUSALS,
     ...POSTING_REFUSALS,
   ),

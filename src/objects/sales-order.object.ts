@@ -1,5 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { approvalFields, approvalGroup, wentOnField } from './approval-fields.js';
 import { documentsOfOrder, paidInAdvance } from './money.js';
 import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
 
@@ -23,7 +24,7 @@ export const SalesOrder = ObjectSchema.create({
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['order_number', 'customer', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'customer_order_number', 'note'],
-  enable: { files: true, clone: false }, // our own Copy brings the lines along
+  enable: { files: true, clone: false, approvalsVisibleToReaders: true }, // our own Copy brings the lines along
   relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'discount', 'amount', 'tax_rate'] }, ...documentsOfOrder('sales'), ...paidInAdvance('sales'), '*'],
   fieldGroups: [
     {
@@ -52,6 +53,7 @@ export const SalesOrder = ObjectSchema.create({
       ],
     },
     { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
+    approvalGroup,
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
@@ -128,6 +130,8 @@ export const SalesOrder = ObjectSchema.create({
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },
     credit_approved_at: { type: 'datetime', label: 'Credit Approved At', readonly: true, requiredPermissions: ['erp_see_credit'] },
     ...forOrderBodies,
+    ...approvalFields('erp_see_sales_prices'),
+    ...wentOnField('erp_see_sales_prices'),
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['customer', 'status'] }],
 });

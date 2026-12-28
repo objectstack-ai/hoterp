@@ -1,0 +1,46 @@
+import { rowsOf, type Ctx, type LineHook, type Row } from '../context.js';
+import { rowsById } from '../records.js';
+
+/**
+ * Rule 344 of docs/stages/07/design.md: while a document waits for an approval nobody changes it. The lock of the platform holds for people and comes only once the request is open, so the hooks that
+ * guard a draft and every action that changes one of the four documents ask here, with the document as it is after they have taken it.
+ */
+
+/** The names of these people, in this order, for a sentence that a person reads. */
+export const namesOf = async (ctx: Ctx, people: readonly (string | null | undefined)[]) => {
+  const users = await rowsById(ctx, 'sys_user', people, ['name', 'email']);
+  return [...users.values()].map(({ name, email }) => name || email).join(', ');
+};
+/** A field for several people as the database answers it. */
+export const peopleOf = (value: unknown): string[] => (Array.isArray(value) ? value : value ? JSON.parse(String(value)) : []).map(String);
+
+/** The request of the platform that is open for this document. `pending_approvers` are the people who can answer it now: somebody can have handed it on, or have a substitute. */
+export const openRequest = (ctx: Ctx, object: string, id: string): Promise<Row | null> =>
+  rowsOf(ctx, 'sys_approval_request').findOne({ where: { object_name: object, record_id: id, status: 'pending' } }) as Promise<Row | null>;
+export const askedNow = (request: Row): string[] => (Array.isArray(request.pending_approvers) ? request.pending_approvers.map(String) : String(request.pending_approvers ?? '').split(',')).map((one) => one.trim()).filter(Boolean);
+
+/** Refuses a document that waits, and names who is asked. */
+export const refuseWaiting = async (ctx: Ctx, object: string, document: Row, number: string) => {
+  if (document.approval !== 'pending') return;
+  const request = await openRequest(ctx, object, document.id);
+  throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: await namesOf(ctx, request ? askedNow(request) : peopleOf(document.asked_of)) } };
+};
+
+/**
+ * Rule 345: who has changed a document since it last went on. Answers what to write for whoever makes this change, or undefined when they are among them already or created it. ⛔ Only once the document is
+ * held: two people who change it at once would each write themselves alone.
+ */
+export const changedBy = (ctx: Pick<LineHook, 'user'>, document: Record<string, any>): { changed_by: string[] } | undefined => {
+  const people = peopleOf(document.changed_by);
+  const person = ctx.user!.id!;
+  return person === document.created_by || people.includes(person) ? undefined : { changed_by: [...people, person] };
+};
+/** The same for a change of a line. `found` is the document as it was read before it was held. */
+export const noteChangedBy = async (ctx: LineHook, object: string, found: Row) => {
+  if (!changedBy(ctx, found)) return;
+  const Document = rowsOf(ctx, object);
+  const values = changedBy(ctx, (await Document.findOne({ where: { id: found.id } }))!);
+  if (values) await Document.update(values, { multi: true, where: { id: found.id } });
+};
+/** What the hooks that guard a draft (../drafts.ts) are given for the documents that can wait. */
+export const CAN_WAIT = { refuse: refuseWaiting, changedBy, noteChangedBy };

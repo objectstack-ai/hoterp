@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { approvalViews } from './approval-views.js';
 
 const data = { provider: 'object' as const, object: 'erp_sales_order' };
 const columns = [
@@ -28,5 +29,6 @@ export const SalesOrderViews = defineView({
   listViews: {
     confirmed: { label: 'Confirmed', type: 'grid', data, columns, sort, bulkActionDefs: [billOrders, creditOrders], filter: [{ field: 'status', operator: 'equals', value: 'confirmed' }] },
     drafts: { label: 'Drafts', type: 'grid', data, columns, sort, bulkActionDefs, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] },
+    ...approvalViews(data, 'order_number', ['customer'], ['status', 'order_date', 'total']),
   },
 });

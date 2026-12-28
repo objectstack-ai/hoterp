@@ -1,0 +1,10 @@
+/** What an asking button can refuse with beside its own refusals: src/logic/approvals/approve.ts. */
+export const ASKING_REFUSALS = ['WAITS_FOR_APPROVAL', 'NO_OTHER_APPROVER', 'APPROVAL_NOT_STARTED', 'DRAFT_JUST_CHANGED'] as const;
+
+/** What an asking button says when it has asked somebody, instead of that the document went on. `number` is the field with the number of the document, and `button` what it is called. */
+export const asked = (number: string, button: string) => ({
+  asked: `{{ record.${number} }} waits for the approval of {{ result.people }}. When it is approved, press ${button} once more.`,
+  asked_again_writer: `The approval of {{ result.person }} does not count, because they wrote {{ record.${number} }} or asked for it. Now it waits for the approval of {{ result.people }}.`,
+  asked_again_no_approver: `The approval of {{ result.person }} does not count, because they do not hold the position Approver. Now {{ record.${number} }} waits for the approval of {{ result.people }}.`,
+  asked_who_cannot: `{{ record.${number} }} waits for the approval of {{ result.people }}. The answer of {{ result.person }} will not count, because they do not hold the position Approver. Have the request handed on to somebody who does.`,
+});

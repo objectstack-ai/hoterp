@@ -1,4 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
+import { changedBy, refuseWaiting } from '../approvals/waiting.js';
 import { isByPerson, type Saves } from '../context.js';
 import { machineOfMovement } from '../maintenance/parts.js';
 import { heldDocumentStays } from '../quality/held-line.js';
@@ -39,6 +40,11 @@ export const movementSaved = async (ctx: HookContext<'erp_stock_movement', Saves
   if (id && isByPerson(ctx)) {
     const drafts = await ctx.api.object('erp_stock_movement').update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
     if (drafts !== 1) throw { code: 'JUST_POSTED', params: { document: ctx.previous!.movement_number } };
+    if (ctx.event !== 'beforeDelete') {
+      const now = (await ctx.api.object('erp_stock_movement').findOne({ where: { id } }))!;
+      await refuseWaiting(ctx, 'erp_stock_movement', now, 'movement_number');
+      Object.assign(ctx.input, changedBy(ctx, now));
+    }
   }
   await heldDocumentStays(ctx, { object: 'erp_stock_movement_line', field: 'stock_movement', stays: ['movement_type', 'reason', 'from_warehouse'] });
   // An action that writes the status alone changes nothing that a field could be unused for.

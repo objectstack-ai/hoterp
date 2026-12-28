@@ -1,4 +1,5 @@
 import type { TranslationData } from '@objectstack/spec/system';
+import { approvalFlow } from './zh-Hans/approval-words.js';
 import { datasets } from './zh-Hans/datasets.js';
 import { hookTexts } from './zh-Hans/hooks.js';
 import * as objects from './zh-Hans/objects/index.js';
@@ -146,6 +147,7 @@ export const zhHans: TranslationData = {
         nav_customers: { label: '客户' },
         nav_suppliers: { label: '供应商' },
         nav_settings: { label: 'HotERP 设置' },
+        nav_approval_rules: { label: '审批规则' },
         nav_manual: { label: '用户手册' },
       },
     },
@@ -284,6 +286,7 @@ export const zhHans: TranslationData = {
     },
   },
   positions: {
+    erp_approver: { label: '审批人', description: '审批订单、采购申请、出库和调拨。哪种单据找谁审批，在“基础资料”的“审批规则”中选择。' },
     erp_accounts: { label: '财务', description: '向客户开账单，录入供应商的账单和收付款。' },
     erp_accounts_manager: { label: '财务主管', description: '可以做财务的全部工作，还可以冲销和冲减，并决定客户的信用。' },
     erp_inspector: { label: '检验员', description: '在货物使用之前进行检验。' },
@@ -302,6 +305,7 @@ export const zhHans: TranslationData = {
     erp_stock_manager: { label: '库存主管', description: '可以做仓管员的全部工作，还可以更正库存、过账盘点单、冲销和关账。' },
   },
   permissions: {
+    erp_approver: { label: '审批人', description: '审批提交给自己的订单、采购申请、出库和调拨，可以看到这些单据和价格。' },
     erp_accounts: { label: '财务', description: '向客户开账单，录入供应商的账单和收付款，并跟进未结款项。' },
     erp_accounts_manager: { label: '财务主管', description: '包含财务的全部权限，还可以冲销，以任何原因冲减，维护付款条件、税率和资金账户，并决定客户的信用。' },
     erp_inspector: { label: '检验员', description: '检验货物，并扣留不合格的货物。' },
@@ -398,6 +402,10 @@ export const zhHans: TranslationData = {
     erp_material_list: { label: '领料清单', components: { erp_materials: { title: '用料' } } },
   },
   flows: {
+    erp_sales_order_approval: approvalFlow('销售订单'),
+    erp_purchase_order_approval: approvalFlow('采购订单'),
+    erp_purchase_request_approval: approvalFlow('采购申请'),
+    erp_stock_movement_approval: approvalFlow('出库和调拨'),
     erp_rejected_request_notice: {
       label: '采购申请驳回通知',
       nodes: { start: { label: '采购申请被驳回' }, tell_writer: { label: '通知申请人' }, end: { label: '结束' } },

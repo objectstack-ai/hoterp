@@ -1,5 +1,6 @@
 // The views in this directory. objectstack.config.ts hands every export of this file to the stack, and a view file this
 // index does not export is never loaded.
+export { ApprovalRuleViews } from './approval-rule.view.js';
 export { BatchViews } from './batch.view.js';
 export { CustomerAddressViews } from './customer-address.view.js';
 export { CustomerViews } from './customer.view.js';

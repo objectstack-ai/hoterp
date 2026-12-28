@@ -1,5 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { approvalFields, approvalGroup } from './approval-fields.js';
 import { QUALITY_LISTS } from './quality-fields.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
@@ -26,7 +27,7 @@ export const StockMovement = ObjectSchema.create({
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['movement_number', 'movement_type', 'status', 'reverses', 'reason', 'movement_date'],
   searchableFields: ['movement_number', 'party_document_number', 'note'],
-  enable: { files: true, clone: false }, // our own Copy brings the lines along,
+  enable: { files: true, clone: false, approvalsVisibleToReaders: true }, // our own Copy brings the lines along,
   fieldGroups: [
     {
       key: 'movement',
@@ -48,6 +49,7 @@ export const StockMovement = ObjectSchema.create({
       ],
     },
     { key: 'party', label: 'Supplier or Customer', fields: ['supplier', 'customer', 'party_document_number', 'note'] },
+    approvalGroup,
   ],
   relatedLists: [
     { list: 'erp_stock_movement_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'] },
@@ -183,6 +185,7 @@ export const StockMovement = ObjectSchema.create({
       deleteBehavior: 'restrict',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
+    ...approvalFields(),
   },
   // The options of `reason` are checked when it is written, not when only the type changes.
   validations: [

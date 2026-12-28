@@ -1,0 +1,70 @@
+import { setTimeout as wait } from 'node:timers/promises';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { runApprovalRoom } from '../approvals/approval-room';
+import type { Role } from '../fixtures/stock-company';
+import { User } from '../kit/app';
+
+/** Part 7C of docs/stages/07/design.md, *Order of writes*: what several people do at once with an order that needs an approval, and a server that stops in between. */
+let room: Awaited<ReturnType<typeof runApprovalRoom>>;
+beforeAll(async () => {
+  room = await runApprovalRoom();
+  for (const name of ['BOSS', 'CHIEF']) await room.person(name, []);
+  for (const name of ['ANNA', 'BEN']) await room.person(name, ['erp_purchasing'], false);
+  expect(await room.rule('purchase_order', { above: 100, approvers: ['BOSS', 'CHIEF'] })).toMatchObject({ ok: true });
+});
+afterAll(() => room?.close());
+afterEach(() => room.approvalsAreInStep());
+
+const buy = () => room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
+const confirm = (id: string, by = 'ANNA') => room.pressed('purchase_order', id, by);
+const order = (id: string) => room.head('purchase_order', id);
+
+it('is asked about once, answered once and confirmed once', async () => {
+  for (let round = 0; round < 5; round++) {
+    const { id } = await buy();
+    expect((await Promise.all([confirm(id), confirm(id, 'BEN'), confirm(id)])).sort()).toEqual(['WAITS_FOR_APPROVAL', 'WAITS_FOR_APPROVAL', 'asks BOSS, CHIEF']);
+    const [request] = await room.requests('purchase_order', id);
+    const answers = await Promise.all([
+      room.call('BOSS' as Role, 'POST', `/approvals/requests/${request.id}/approve`, {}), room.call('CHIEF' as Role, 'POST', `/approvals/requests/${request.id}/reject`, { comment: 'no' }),
+    ]);
+    expect(answers.filter(({ ok }) => ok)).toHaveLength(1);
+    const approved = answers[0].ok;
+    expect(await order(id)).toMatchObject(approved ? { approval: 'approved', approved_by: room.personId('BOSS'), to_go_on: true } : { approval: 'rejected', approved_by: null, to_go_on: false });
+    const again = (await Promise.all([confirm(id), confirm(id, 'BEN')])).sort();
+    expect(again).toEqual(approved ? ['ORDER_ALREADY_CONFIRMED', 'went on'] : ['WAITS_FOR_APPROVAL', 'asks BOSS, CHIEF']);
+    const { status, revision } = await order(id);
+    if (approved) expect([status, Number(revision)]).toEqual(['confirmed', 1]);
+  }
+});
+
+it('a change in the moment of the press is in what is asked for, or refused', async () => {
+  for (let pause = 0; pause < 160; pause += 20) {
+    const { id, lines } = await buy();
+    const [asked, changed] = await Promise.all([confirm(id), wait(pause).then(() => room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { quantity: 30 }))]);
+    const { approval, asked_version } = await order(id);
+    const quantity = Number((await room.rows('erp_purchase_order_line', { id: lines[0] }))[0].quantity);
+    expect(quantity).toBe(changed.ok ? 30 : 20);
+    if (asked === 'DRAFT_JUST_CHANGED') expect(approval).toBeNull();
+    else expect([asked, approval, asked_version.lines[0][2]]).toEqual(['asks BOSS, CHIEF', 'pending', quantity]);
+  }
+});
+
+it('a server that stops before anybody is asked leaves nothing that nobody can move', async () => {
+  const { email, password } = (room.users as Record<string, User>).ANNA!;
+  const { token } = (await (room.users as Record<string, User>).ANNA!.call('POST', '/auth/sign-in/email', { email, password })).data;
+  const { id } = await buy();
+  const other = await room.app.startAnother();
+  const press = new User(other, email, password, token).action('erp_purchase_order', 'erp_confirm_purchase_order', {}, id).catch(() => 'gone');
+  for (const until = Date.now() + 20_000; !(await order(id)).approval && Date.now() < until; );
+  await room.app.kill(other);
+  await press;
+  expect(await order(id)).toMatchObject({ status: 'draft', approval: 'pending' });
+  // The request can have been opened in that moment. Then somebody is asked, and there is nothing to put right.
+  if (!(await room.requests('purchase_order', id)).length) {
+    expect(await confirm(id)).toBe('WAITS_FOR_APPROVAL'); // the request opens a moment after the order says that it waits
+    await wait(11_000);
+    expect(await confirm(id, 'BEN')).toBe('asks BOSS, CHIEF');
+  }
+  await room.approve('purchase_order', id);
+  expect(await confirm(id)).toBe('went on');
+});

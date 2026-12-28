@@ -555,6 +555,7 @@ export const AccountsManagerPermissions = defineSet({
     erp_stock_count: read, erp_stock_count_line: read, // to set the cost of what a count found
     erp_item_group: { ...read, allowEdit: true },
     erp_settings: { ...read, allowEdit: true },
+    erp_approval_rule: ENTERED,
     ...exported({
       erp_payment_terms: ENTERED, erp_tax_rate: ENTERED, erp_bill_category: ENTERED, erp_money_account: ENTERED, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED),
       ...costs, ...costEntries, ...closingAndExport, erp_sales_margin: read,
@@ -564,7 +565,7 @@ export const AccountsManagerPermissions = defineSet({
   fields: { ...READS_NO_PLANS, ...sharedWithAccounts('accounts manager') },
   systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold', 'erp_see_approval_limits'],
   rowLevelSecurity: [
-    ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account'),
+    ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account', 'erp_approval_rule'),
     // The platform's own object, and not open as ours are: without these, a rate is changed and deleted by the one who entered it only.
     { name: 'sys_exchange_rate_edit_all', object: 'sys_exchange_rate', operation: 'update', using: 'id != null' },
     ...deletesAll('sys_exchange_rate'),
@@ -605,6 +606,21 @@ export const QualityManagerPermissions = defineSet({
   // Whoever blocks a batch has to find out who got it. The two lists name customers and suppliers, and no price.
   systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_decide_on_held_goods', 'erp_trace_batches', 'erp_see_customer_hold'],
   rowLevelSecurity: deletesAll('erp_inspection_plan'),
+});
+
+/** Held beside another set, or alone by an owner who only approves (docs/stages/07/design.md, part 7C). Which documents somebody decides about is in the rows of *Approvals*. */
+export const ApproverPermissions = defineSet({
+  name: 'erp_approver',
+  label: 'Approver',
+  description: 'Approves the orders, purchase requests, issues and transfers that they are asked about. Sees these documents with their prices.',
+  objects: {
+    ...masterData, erp_approval_rule: read,
+    erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
+    erp_purchase_request: { ...read, readScope: 'org' as const }, erp_purchase_request_line: read, erp_stock_movement: read, erp_stock_movement_line: read,
+    erp_customer: read, erp_customer_address: read, erp_supplier: read,
+  },
+  fields: { ...READS_NO_PLANS, ...READS_CREDIT },
+  systemPermissions: ['erp_see_costs', 'erp_see_sales_prices', 'erp_see_customer_hold'],
 });
 
 export const SeesCostsPermissions = defineSet({

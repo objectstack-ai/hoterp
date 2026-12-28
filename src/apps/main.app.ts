@@ -318,6 +318,7 @@ const MASTER_DATA: Entry[] = [
   { id: 'nav_item_groups', type: 'object', objectName: 'erp_item_group', label: 'Item Groups', icon: 'folder-tree' },
   { id: 'nav_warehouses', type: 'object', objectName: 'erp_warehouse', label: 'Warehouses', icon: 'warehouse' },
   { id: 'nav_settings', type: 'object', objectName: 'erp_settings', label: 'HotERP Settings', icon: 'settings' },
+  { id: 'nav_approval_rules', type: 'object', objectName: 'erp_approval_rule', label: 'Approvals', icon: 'stamp' },
 ];
 
 /** The platform calls a module an area. It has no right of its own: somebody who is shown none of its entries is not offered it. */

@@ -87,11 +87,17 @@ export const QualityManagerPosition = definePosition({
 export const AdministratorPosition = definePosition({
   name: 'erp_administrator',
   label: 'HotERP Administrator',
-  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, production, the shop floor, a technician, a maintenance manager, an inspector, a quality manager, accounts and the accounts manager do.',
+  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, production, the shop floor, a technician, a maintenance manager, an inspector, a quality manager, accounts and the accounts manager do, and sees what an approver sees. Whoever is to approve holds the position Approver too.',
   permissionSets: [
     'erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_production', 'erp_shop_floor', 'erp_fetches_materials',
-    'erp_technician', 'erp_maintenance_manager', 'erp_inspector', 'erp_quality_manager', 'erp_accounts', 'erp_accounts_manager',
+    'erp_technician', 'erp_maintenance_manager', 'erp_inspector', 'erp_quality_manager', 'erp_accounts', 'erp_accounts_manager', 'erp_approver',
   ],
+});
+export const ApproverPosition = definePosition({
+  name: 'erp_approver',
+  label: 'Approver',
+  description: 'Approves orders, purchase requests, issues and transfers. Under Approvals in Master Data it is chosen who is asked about which.',
+  permissionSets: ['erp_approver'],
 });
 export const SeesCostsPosition = definePosition({
   name: 'erp_sees_costs',
