@@ -43,7 +43,7 @@ describe('Blanket orders on the running app', () => {
         ? room.press('erp_blanket_sales_order_line', 'erp_call_off_blanket_sales_order_lines', ba.lines[0], seller, { _selectedIds: ba.lines })
         : room.press('erp_blanket_sales_order', 'erp_call_off_blanket_sales_order', ba.id, seller)));
       expect(outcomes(answers)).toEqual({ ok: 1, NOTHING_TO_CALL_OFF: 3 });
-      const [line, ...more] = await room.rows('erp_sales_order_line', { blanket_order_line: ba.lines[0], confirmed_blanket_order_line: null });
+      const [line, ...more] = (await room.rows('erp_sales_order_line', { blanket_order_line: ba.lines[0] })).filter(({ confirmed }) => !confirmed);
       expect([Number(line.quantity), Number(line.price), more]).toEqual([45, 90, []]);
       await room.did('sales', 'confirm', { id: line.sales_order });
       expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 100, left: 0 });
