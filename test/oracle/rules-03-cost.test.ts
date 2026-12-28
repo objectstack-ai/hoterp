@@ -806,6 +806,20 @@ describe('the month and the journal', () => {
     expect(exported()).toEqual([[T(-4), undefined, undefined, undefined]]);
   });
 
+  it('rule 91: a later journal without rows is one too', () => {
+    const exported = () => (model.costs.export() as Journal[]).map(({ through, date, lines }) => [through, date, lines.stock]);
+    closeThrough(-5);
+    expect(exported()).toEqual([[T(-5), undefined, undefined]]);
+    received('R1', [['DESK', 10, 10]], { date: T(-4) });
+    closeThrough(-3);
+    expect(exported()).toEqual([[T(-3), undefined, '100']]);
+    done(model.closeAccounts(T(-7)));
+    done(model.close(T(-7)));
+    received('R2', [['DESK', 1, 10]], { date: T(-6) });
+    closeThrough(-6);
+    expect(exported()).toEqual([[T(-6), undefined, '10'], [T(-6), T(-5), '-10']]);
+  });
+
   it('rule 87: the earliest open day that had a journal is named', () => {
     for (const day of [-6, -5, -4]) closeThrough(day);
     expect(model.costs.export()).toHaveLength(3);

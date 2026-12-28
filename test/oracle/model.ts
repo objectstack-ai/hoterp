@@ -52,7 +52,8 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, approvals.inside, undo, currency);
   const month = createMonth(stock.inside, trade.inside, data.inside, owed.inside, bills.inside, currency);
   stock.inside.billing.installed = billing;
-  const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures, () => exports.journalDays());
+  const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures, () => exports.journalDays(),
+    (document) => (making.inside.issues.get(document) ?? making.inside.reports.get(document))?.order);
   const exports: ReturnType<typeof createExports> = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
   if (withCosts) costs.install();
   const { inside: valuations, run, ...costCalls } = costs;
