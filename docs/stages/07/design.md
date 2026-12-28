@@ -83,8 +83,10 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
 307. **At cost, quantities come from the value ledger too.** Its rows carry the quantity they value, so quantity and value of a line always
      speak of the same goods. Whatever the costing job values appears there once the job has valued the item again (rule 80; a run starts
      every ten minutes): everything that went out, and what came in at an average or at what it had left at (rules 78 and 79). Until then
-     *Stock Summary* is ahead of it, and the page says so. Goods whose cost is missing count with their quantity and with what they came in
-     at, which may be nothing (rule 78); *Costs missing* lists them as rule 78 says.
+     the two pages can differ, and the page says so. What went out is still there. Goods that came in without a cost of their own and have
+     got one since, by a set cost, a bill or a price on their order, stand there twice, in quantity and in value. Goods that have lost such
+     a cost are missing. Goods whose cost is missing count with their quantity and with what they came in at, which may be nothing (rule
+     78); *Costs missing* lists them as rule 78 says.
 308. **It agrees with the closing.** For the days of a month in figures that still counts (rule 89), with nothing narrowed, the totals of
      *Stock Summary at Cost* are its stock value at the start and at the end, and *in* − *out* is the sum of all its changes, added cost
      included. Both are sums of the same rows of the value ledger. *In* and *out* by themselves are not in that table: its *production* and
@@ -92,8 +94,8 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
      others.
 309. **What rule 307 rests on.** For every row of the stock ledger that is no transfer, the quantities of its value rows dated through a day
      add up to its quantity, from the day of the movement on, once the item is valued through it. A row that only adds an amount carries 0.
-     It holds for what is built. The kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their rows carries
-     the quantity; one of them has to, and the others 0. That is written on
+     It holds for what is built. Value rows of the kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their
+     rows carries the quantity; one of them has to, and the others 0. That is written on
      [#422](https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8139564771), to be settled before parts 4C and 5C are built.
 
 ### Who may do what
@@ -136,16 +138,17 @@ three pages of quantities wait for the first three, *Stock Summary at Cost* for 
 ### Speed the part is held to
 
 On the acceptance machine with 1,000,000 rows in each ledger and 10,000 items: each of the four pages shows its lines for a month within 3
-seconds, *by Warehouse* and *by Batch* when they are narrowed to a warehouse or an item group. These are targets, not measurements. Only the
-database was [measured](trials.md#part-7a-stock-summary): eight queries one after the other, as the platform sends them, take 0.5 to 0.8
-seconds for *Stock Summary* and 0.8 to 1.0 for *at Cost*. So nothing has to be worked out beforehand and stored.
+seconds, *by Warehouse* when it is narrowed to a warehouse or an item group, and *by Batch* when it is narrowed to an item group. These are
+targets, not measurements. Only the database was [measured](trials.md#part-7a-stock-summary): eight queries one after the other, as the
+platform sends them, take 0.5 to 0.8 seconds for *Stock Summary* and 0.8 to 1.0 for *at Cost*. So nothing has to be worked out beforehand
+and stored.
 
 ### Left out of this part
 
 | Left out | Why |
 |---|---|
 | Value by warehouse or by batch | an item has one cost for the company. *Where and at Which Cost* shares the value of today by quantity |
-| Value by kind for each item | the month in figures has it for the company; 17 columns do not fit a screen. The stock manager can export both pages and lay them beside each other |
+| Value by kind for each item | the month in figures has it for the company; 17 columns do not fit a screen |
 | Quantities in another unit, such as boxes | an item can have several, and a remainder is left. The base unit alone |
 | Several periods side by side | if customers ask |
 
@@ -212,7 +215,7 @@ unit, and a text to search by, as an order line does.
 | draft | Confirm | confirmed | the same |
 | confirmed, closed | Reopen | draft, still a blanket order that was confirmed | the same |
 | confirmed | Call Off | stays; a draft order is made | the same |
-| draft (confirmed before), confirmed | Close: nothing more is taken from it | closed | the same |
+| draft (confirmed before), confirmed | Close: Confirm of an order takes no more of it | closed | the same |
 | draft, confirmed, with nothing taken | Cancel | cancelled, for good | the same |
 | draft that was never confirmed | delete | gone | the same |
 
@@ -227,14 +230,15 @@ The end of the period changes no status and no number. *Left* then says what was
      entered, *through* not before *from*; either may lie in the past. Customer or supplier and items are active; when it is confirmed
      again, only its new lines are checked for this. Confirm raises the revision by one. An agreement that began outside HotERP is entered
      with what has not been delivered of it: open orders that are brought over find it and take from it, so it is confirmed before they are.
-322. A confirmed, closed or cancelled blanket order is not edited, its note included; it is reopened. Contract files are records of their
-     own and can be added and removed in every state. On a line that has been confirmed the item and the unit do not change; customer,
-     supplier and currency do not change either. Confirm refuses a line whose base quantity is lowered to below what is taken of it; a line
-     that is not lowered is confirmed also when more is taken than agreed. A line that no order line names, whatever its state, can be
-     deleted. One that has been confirmed can be set to 0 when nothing is taken of it. A new price or discount holds for order lines made
-     from then on; those that are there keep theirs, also on drafts. While a blanket order is reopened nothing more can be taken from it,
-     and *agreed* and *taken* stay. Order lines made meanwhile find none and are priced by rule 28; nothing puts them right afterwards.
-     Reopen says so in its answer.
+322. A confirmed, closed or cancelled blanket order is not edited, its note included. A confirmed or closed one is reopened for that.
+     Contract files are records of their own and can be added and removed in every state. On a line that has been confirmed the item and the
+     unit do not change; customer, supplier and currency do not change either. Confirm refuses a line whose base quantity is lowered to
+     below what is taken of it; a line that is not lowered is confirmed also when more is taken than agreed. A line that no order line
+     names, whatever its state, can be deleted. One that has been confirmed can be set to 0 when nothing is taken of it. A new price or
+     discount holds for order lines made from then on; those that are there keep theirs, also on drafts. While a blanket order is reopened,
+     Confirm of an order takes no more of it (rule 326), and *agreed* stays as it was last confirmed. *Taken* goes on following its orders:
+     down when one is cancelled, closed or confirmed with less, up only by what rule 326 does not refuse. Order lines made meanwhile find
+     none and are priced by rule 28; nothing puts them right afterwards. Reopen says so in its answer.
 323. **It moves nothing and promises nothing by itself.** It reserves no stock and is neither demand nor supply: no rule of stages 2 and 5
      about reserving, running low or planning reads its quantities. It does not count towards the credit limit, and it can be confirmed for
      a customer on hold. The orders made from it do all of that as any order.
@@ -246,23 +250,29 @@ The end of the period changes no status and no number. *Left* then says what was
      a blanket order that runs on the order date, with something left after what the other lines of the same order that were never confirmed
      ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not matter. The
      app looks again only when the item is changed. A person can choose another one, or empty the field on a line that is saved; it then
-     stays empty. One that a person chooses is refused at the save unless it has the order's customer or supplier, its currency and the
-     line's item. When the customer or supplier of a draft changes, its lines name none any more. A new order date changes no link; Confirm
-     checks it. A line that has been confirmed goes on naming the blanket order line it names. One that names none can be given one on a
-     reopened order; the next Confirm then checks all that it takes.
+     stays empty. One that a person chooses is refused at the save unless its blanket order has been confirmed at some time and it has the
+     order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes, its lines name none
+     any more, and the app looks again for each as for a new line. A new order date changes no link; Confirm checks it. A line that has been
+     confirmed goes on naming the blanket order line it names. One that names none can be given one on a reopened order; the next Confirm
+     then checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
-     return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). Cancel sets it to 0. Reopen changes nothing. A line
-     that was never confirmed takes nothing. Deliveries, returns and bills of an order that is not closed change nothing either. A line that
-     takes something is not deleted: it is set to 0 (rule 26), Confirm gives back what it took, and then it can be deleted.
+     return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). The reversal of a return of a confirmed order raises
+     it to *ordered* less what has come back for good by then, where that is more. Cancel sets it to 0. Reopen changes nothing. A line that
+     was never confirmed takes nothing. Neither does a line that was given its blanket order line on a reopened order, until that order is
+     confirmed: the link is a change that nobody confirmed (rule 32). Close, and what is posted for the closed order, leave it at 0. Confirm
+     keeps on the line which blanket order line it named, as it keeps the price (rule 51). Deliveries, returns and bills of an order that is
+     not closed change nothing either. A line that takes something is not deleted: it is set to 0 (rule 26), Confirm gives back what it
+     took, and then it can be deleted.
 326. **Never more than agreed.** Confirm of an order checks each blanket order line of which the order's lines together would take more than
      they do so far. It refuses unless that blanket order runs on the order date, has the order's customer or supplier, its currency and the
-     line's item, and has as much left as the order would take more. The refusal says which it is: not enough left, with the item, what is
-     agreed, what is left and how much more the order would take; the blanket order is being changed, closed or cancelled; the order date is
-     outside its period; or another customer, supplier, currency or item. When not enough is left there are three ways on: a smaller
-     quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed the order by* does not count here. An
-     order that takes no more than before is confirmed whatever has become of the blanket order. What rule 35 lets through above the order,
-     and what is posted for a closed order, is not refused for this; *taken* can then be above *agreed*, and *left* is 0.
+     line's item, and has as much left as the order would take more. The refusal says which it is: not enough left, with the item, the
+     number of the blanket order, what is agreed, what is left and how much more the order would take; the blanket order is being changed,
+     closed or cancelled; the order date is outside its period; or another customer, supplier, currency or item. When not enough is left
+     there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed the
+     order by* does not count here. An order that takes no more than before is confirmed whatever has become of the blanket order. What rule
+     35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for this; *taken* can
+     then be above *agreed*, and *left* is 0.
 327. **Price.** On a line that names a blanket order line which runs on the order date and fits by rule 326, its quantity aside, the app
      sets the agreed price and the agreed discount together, before any price of rule 28: when the line comes to name it, when its unit is
      changed, and when it is saved with an empty price. It sets neither when a price is entered in the same save: that price stays, with the
@@ -279,10 +289,10 @@ The end of the period changes no status and no number. *Left* then says what was
      the customer or supplier, the currency and the warehouse, and otherwise what an order typed today for them gets. Each line has the
      item, the description, the agreed price and discount, and the link. The quantity is what is left, less what lines that were never
      confirmed, on orders that are a draft or reopened, already ask of it, in the agreed unit or else the base unit, as rule 36 writes it.
-     When one line is ticked a quantity in the agreed unit can be typed; above that amount nothing is made. A blanket order that is not
-     confirmed, or whose period today is not in, is passed over and named in the answer, and the others go on. Lines with nothing left and
-     lines of inactive items are not on the draft and are named in the answer, and so is every draft that asks for a part of what was
-     ticked.
+     When one line is ticked a quantity in the agreed unit can be typed; more than that is refused, and nothing is made. A blanket order
+     that is not confirmed, or whose period today is not in, is passed over and named in the answer, and the others go on. A blanket order
+     whose customer, supplier or warehouse is inactive by now is left alone and named too (rule 47). Lines with nothing left and lines of
+     inactive items are not on the draft and are named in the answer, and so is every draft that asks for a part of what was ticked.
 329. **Order** of rules 47, 263 and 273 chooses the supplier as before and never because of a blanket order. Its lines find one by rule 324.
      Where a line asks for more than is left, it still names it, and the answer says so, because Confirm will refuse it.
 
@@ -339,9 +349,9 @@ its blanket orders in the same way, sorted by id, before it reads what is left a
 the first draft.
 
 **For the test kit.** After every test: *taken* of each blanket order line equals the sum of *takes* over the order lines that name it.
-*Takes* is 0 on a line never confirmed and on a cancelled order, *net delivered* on a closed one, and on a confirmed one *ordered* less what
-had come back for good at its last Confirm, never below zero; a reopened order keeps what it had. No confirmed order line names a line with
-another item.
+*Takes* is 0 on a line never confirmed and on a cancelled order, *net delivered* on a closed one, and 0 there on a line that was given its
+blanket order line after the last Confirm, and on a confirmed one *ordered* less what had come back for good at its last Confirm, never
+below zero; a reopened order keeps what it had. No confirmed order line names a line with another item.
 
 ### What changes in earlier stages
 
@@ -384,7 +394,8 @@ measurements.
 2. The agreed price goes before every other price, as in SAP Business One. When the blanket order changes or ends, orders that are there
    keep theirs. A copy, or a draft that is given to another customer, does not take it along.
 3. An order written by hand finds the blanket order by itself, as in SAP Business One. In Business Central somebody has to enter its number;
-   who forgets it pays the wrong price and *left* is wrong.
+   who forgets it pays the wrong price and *left* is wrong. The price is that a line which found the wrong one of two keeps it after
+   Confirm: what was delivered stays counted there, and only the rest can go on a new line.
 4. An amount instead of quantities is left out at first.
 5. It is neither demand nor supply, reserves nothing and does not count towards the credit limit. A customer with a contract for a year
    would otherwise be over the limit on the first day.
@@ -461,8 +472,9 @@ The states of the four documents stay. Beside them:
      asked when no request is open.
 344. **While it waits** nobody changes the document or its lines, and every action that changes it is refused. Print and Copy stay. **Stop
      Asking**, for whoever asked, takes the request back and leaves the document as it is. A draft that may be deleted can be deleted, which
-     ends the request. An asking button pressed again, by anybody, is refused, and the refusal names who is asked. Until the platform lets a
-     colleague take a request back, an administrator of the organization does it when whoever asked is away, and the page says so.
+     ends the request. An asking button pressed again, by anybody, while the request is open is refused, and the refusal names who is asked.
+     Until the platform lets a colleague take a request back, an administrator of the organization does it when whoever asked is away, and
+     the page says so.
 345. **Who decides.** One of those who were asked approves, and may add words, or rejects and says why; the platform takes no rejection
      without words. Both are done in the platform's inbox. The first answer counts. Rejected, the document can be changed and the button
      pressed again. A request for approval that is rejected or taken back changes nothing of an approval given before it: the document as it
@@ -475,10 +487,14 @@ The states of the four documents stay. Beside them:
      their answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not asked; if nobody is
      left, the button is refused and says that the row needs another approver. When a request reaches one of the two all the same, handed on
      or as a substitute, their answer does not count. Neither does the answer of somebody who is no *Approver*. The next press says so and
-     asks again; the document then has no approval, an older one included. Somebody who is inactive or no longer *Approver* is not asked.
-     The platform's substitute for somebody who is away, and its handing on, stay; the page names who is asked now. Where the platform finds
-     nobody it asks the administrators of the organization, who can also decide any request, and whose answer counts. That is a role of the
-     platform and not the position *HotERP Administrator*.
+     asks again; the document then has no approval, an older one included. This is read at every press, as things are then. An approval
+     counts only as long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a writer
+     of the document, unless the row says *their own documents too* for them. Who is in the row is not read again (rule 350), and what went
+     on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
+     is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
+     answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
+     the organization, who can also decide any request. Their answer counts without the position *Approver*, but not on a document that they
+     wrote. That is a role of the platform and not the position *HotERP Administrator*.
 346. **What an approval covers.** It covers the document as it was last approved, or less of it. It holds as long as all of this is so:
 
      | On | What has to be |
@@ -486,23 +502,24 @@ The states of the four documents stay. Beside them:
      | every document | the customer or supplier and the currency are the same |
      | an order | each line was on it and has the same item. Its base quantity is not higher. Its price after discount per base unit, not rounded, is not higher on a purchase order, and not lower on a sales order. A line approved without a price has none, and one approved with a price has one |
      | a purchase order | its total with tax, in its currency, is not higher |
-     | a purchase request | no item has more in all than was asked for. A line that had no item is compared by itself: the same description and a quantity that is not higher, also when it has an item by now; it is not counted in the sum of that item |
+     | a purchase request | no item has more in all than was asked for. Each line without an item was on it, with the same description and unit and a quantity that is not higher. A line that had no item and has one by now passes only with the item that Purchasing set on the submitted request (rule 46); it is compared in the same way, by itself, and is not counted in the sum of that item |
      | a stock movement | reason and warehouses are the same, and no item has more in all than was asked for |
 
      Everything else can change without a new approval: dates, the warehouse of an order line, addresses, texts, terms, batches, and lines
      left out. This is compared when the button is pressed, so a change that is taken back needs nobody. Who was asked is not looked at
      again: an exchange rate that moves, or a better sales price, needs no second approval.
-347. **What went on counts as approved.** Confirm and Submit keep the document as it went on. On an order that is reopened, or a purchase
-     request that was withdrawn (stage 2), rule 346 is also asked against that, and one of the two is enough. So an order confirmed before
-     the company switched approval on can be reopened to change a date, and one that is made larger needs an approval if a row counts for
-     its new total. For an order confirmed before this part was installed, the values that its lines keep of their last Confirm are used; a
-     purchase request from before it asks again.
+347. **What went on counts as approved.** Confirm and Submit keep the document as it went on, a purchase request with the items that
+     Purchasing has set on it since (rule 46). On an order that is reopened, or a purchase request that was withdrawn (stage 2), rule 346 is
+     also asked against that, and one of the two is enough. So an order confirmed before the company switched approval on can be reopened to
+     change a date, and one that is made larger needs an approval if a row counts for its new total. For an order confirmed before this part
+     was installed, the values that its lines keep of their last Confirm are used; a purchase request from before it asks again.
 348. **After the approval** the document does not go on by itself. Whoever asked gets the platform's notice, and somebody who may press the
      button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile.
 349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer names those
-     that went on and those that wait. *Order*, *Request*, *Make*, *Accept* and Copy make drafts, and a draft needs no approval; the button
-     does later. An order for an approved request needs its own approval, because the request had no price. Close, Cancel, Reverse,
-     deliveries, receipts, returns, counts, work orders with their materials, and *Scrap* of goods on hold need none.
+     that went on and those that wait. *Order*, *Request*, *Request What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
+     Copy make drafts of these kinds, and a draft needs no approval; the button does later. An order for an approved request needs its own
+     approval, because the request had no price. Close, Cancel, Reverse, deliveries, receipts, returns, counts, work orders with their
+     materials, and *Scrap* of goods on hold need none.
 350. **When the settings change.** The button reads them when it is pressed. Documents that are confirmed, submitted or posted are never
      asked about. A document that waits goes on waiting for the people who were asked, also when its row is changed or switched off; whoever
      does not want to wait takes the request back and presses the button again. An approval that was given holds, whoever is in the row now.
@@ -533,6 +550,8 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - Messages name people and no amounts. Who is asked tells somebody who may not see prices roughly how large an order is; that is accepted.
   The words of a request are read by whoever reads the document, so the manual tells approvers to write no amounts there.
 - The new fields are written by the app and the platform only.
+- Whoever is named in one row reads all documents of the four kinds, not only those of that row: *Approver* is one set. The rows keep their
+  history, so that it can be seen who changed one and when.
 
 ### Screens
 
@@ -542,11 +561,13 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
   calls *Recall*, are in the inbox, where the notice leads. The requests of the document, with their words, are on its tab *Approvals*.
 - The lists of orders, requests and movements get two views, *Waiting for Approval* and *Approved, to Go On* (approved, and not gone on
   since). They are always there, and empty where nothing is switched on.
-- The new fields show on a document that has had a request. Who never switches a kind on sees the two empty views and the entry in Settings,
-  and nothing else of this part.
+- The new fields show on a document that has had a request. The page writes the values out, *Approval: refused* and *Approval: no longer
+  asked*, so that nobody takes them for the status of a purchase request. Who never switches a kind on sees the two empty views and the
+  entry in Settings, and nothing else of this part.
 - Print: an order that waits is printed as before it: a sales order as an offer, a purchase order not at all.
-- An AI agent that presses the button asks for the approval. One that works for somebody who is asked can approve or reject with the
-  platform's actions, and the platform asks that person to confirm each time.
+- An AI agent that presses the button asks for the approval and never approves by pressing, also when it works for an approver: that person
+  is then whoever asks. If nobody else is in the row, the press is refused and says that the person has to press. One that works for
+  somebody who is asked can approve or reject with the platform's actions, and the platform asks that person to confirm each time.
 - **Demo data:** none is switched on. **Manual:** a page *Approvals* with one example for each kind, how an owner approves on a phone, that
   open orders from another program are imported and confirmed before a kind is switched on, that a company switches on either requests or
   orders above an amount and seldom both, and that an approval of its own that it has built with the platform on one of these documents is
@@ -566,12 +587,16 @@ is off. So the inbox, the notice, the lock for people, handing on and the record
 **Order of writes.** An asking button runs as today to the end of its checks. Then it looks whether a row counts and whether an approval
 holds. If somebody has to be asked, everything it wrote is undone: status, balance rows, reservations. In a second transaction it takes the
 document by one conditional write, still a draft or reopened and not *pending*, which sets *approval* to *pending* and writes what is asked
-for, of whom, by whom and when. A press that finds the condition false is refused and told who is asked. Still in that transaction it reads
-the document and its lines again; if they are not what it wrote as asked for, the transaction is undone and the press is refused as *just
-changed*, with the refusal that stage 2 has. The hooks that guard a draft take the document on condition that it does not wait, for every
-change by a person but deleting it. So a change made in the moment of the press is in what is asked for, or it is refused; the platform's
-lock comes only once the request is open. After the transaction the button reads the platform's request. If none is open for the document,
-it sets *approval* back to what it was, leaves *asked at* as it is so that no flow starts, and is refused with `APPROVAL_NOT_STARTED`.
+for, of whom, by whom and when. A press that finds the condition false reads the document again: if it waits, the press is refused and told
+who is asked; if it has gone on, rule 8 answers. Still in that transaction it reads the document and its lines again; if they are not what
+it wrote as asked for, the transaction is undone and the press is refused as *just changed*, with the refusal that stage 2 has. The hooks
+that guard a draft take the document on condition that it does not wait, for every change by a person but deleting it. So a change made in
+the moment of the press is in what is asked for, or it is refused; the platform's lock comes only once the request is open. After the
+transaction the button reads the platform's request. If none is open for the document, it sets *approval* back to what it was, leaves *asked
+at* as it is so that no flow starts, and is refused with `APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the
+document is as before, and to press again or tell the administrator. A press that finds the document *pending* and no open request for it
+sets *approval* back in the same way first, and then goes on as any press. So a server that stops between the write and the opening of the
+request leaves nothing that nobody can move.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -580,14 +605,17 @@ written all the same; rule 346 compares nothing of it.
 
 | Missing in the platform | Until then |
 |---|---|
-| A request can be taken back only by whoever asked, or by an administrator of the organization | rule 344 |
-| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute | the button looks at who decided (rule 345) |
+| A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | rule 344 |
+| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided (rule 345) |
 
-To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; a flow that fails to start; *Send back*
-in the inbox, which this part does not offer; the buttons on a phone; that an approver reads nothing beyond the table above over the API and
-MCP; a hook that asks for the position of a person who is chosen in a row; a delivery of another order that cuts the reservation of a
-reopened order that waits, and a bill that writes *billed* on its lines, in the moment after a decision; what the four flows add to every
-save.
+To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; a flow that fails to start; a server that
+stops between the write of *pending* and the opening of the request; that somebody who reads an order without prices finds no total and none
+of the three kept versions in its requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a
+list of orders and to each request; that who created a document cannot be set by an import, the API or a change of owner; how the button
+knows an administrator of the organization; the view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which
+this part does not offer; the buttons on a phone; that an approver reads nothing beyond the table above over the API and MCP; a hook that
+asks for the position of a person who is chosen in a row; a delivery of another order that cuts the reservation of a reopened order that
+waits, and a bill that writes *billed* on its lines, in the moment after a decision; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked
@@ -614,11 +642,13 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 
 | Left out | Why |
 |---|---|
-| Goods bought without an order, and the bills of goods bought or sold without one | this part approves orders. A company that wants every purchase approved receives against orders only. If customers ask |
+| Goods bought without an order, and the bills of goods bought or sold without one | this part approves orders. A company that wants every order approved receives against orders only. If customers ask |
+| A supplier's bill that is dearer than its approved order, or for more of it, and the price of a line that was approved without one | rule 71 stays: Purchasing or the accounts manager accepts the difference, and no approver is asked. If customers ask |
+| Materials issued to a work order, also items that are not among its materials (stage 4, choice 17) | no approval; the work order shows them as materials that nobody planned. If customers ask |
 | Several small orders in the place of a large one | each order is looked at by itself, as in rule 95 |
 | Taking back an approval that was given | whoever approved can say so to the writer; a changed document asks again. If customers ask |
 | Two people one after the other | rule 342 sends a large amount to other people. A second step can follow if customers ask |
-| Approval by department, project or item group, or by discount | a company draws that with the platform's own flows |
+| Approval by department, project or item group, or by discount | not in this part. If customers ask |
 | A deadline with a reminder, and approval by itself after it | the inbox shows what is old. If customers ask |
 | An amount for issues and transfers | the clerk may not see costs, and what an item costs is known within ten minutes only. If customers ask |
 | Customers, suppliers, items, price lists, work orders, blanket orders | begin with what moves money and goods. Blanket orders (part 7B) can become two more kinds by the same rules |
@@ -644,17 +674,12 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 6. The approvers are people, chosen in Settings, as ERPNext allows beside roles: a small company thinks in names, and one position can hold
    people who should not approve.
 7. Confirm itself asks, as in Odoo. There is no second button that somebody has to know of.
-
-**A question for the product owner: does rule 95 become a case of this part?** Rule 95 holds large payments and large bills without goods
-until the accounts manager approves. It compares each payment with what is left to pay in advance on each order, which no amount in a row
-can say.
-
-| | What it means |
-|---|---|
-| Rule 95 stays as it is (recommended) | it is built and tested. Who approves both looks in two places: the list of Accounts and the inbox |
-| Rule 95 keeps its conditions and asks through the inbox | one place for everything that waits, and Settings says who. Its rules, buttons and tests are written again, in a later part |
-
-Business Central has payments in the same workflows as orders. SAP Business One has them in the same approval processes.
+8. Rule 95, large payments and large bills without goods, stays as it is and does not become a case of this part (Elon, 2026-12-28, with the
+   other choices). It is built and tested, and it compares each payment with what is left to pay in advance on each order, which no amount
+   in a row can say. Who approves both looks in two places: the list of Accounts and the inbox. Business Central and SAP Business One have
+   payments in the same approvals as orders.
+9. An approval is judged again at every press. When whoever gave it has left, or has changed the document since, it no longer counts and
+   somebody else is asked.
 
 ## Part 7D: converting an item
 

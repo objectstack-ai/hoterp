@@ -94,7 +94,7 @@ it('EX-03-238 who writes off money that a payment took out', () => {
   owe('B10', 1000);
   expect([pays('P10', 995, [{ item: 'B10', amount: 995, writeOff: 5, reason: 'bank charge' }]), open('B10')]).toEqual([OK, ['0']]);
 
-  const approved = (id: string) => expect([model.money.approvePayment(id, CHIEF), model.money.postPayment(id, ACCOUNTS)]).toMatchObject([OK, OK]);
+  const approved = (id: string) => expect([model.money.approvePayment(id, CHIEF), model.money.postPayment(id, ACCOUNTS)]).toEqual([{ ...OK, approved: expect.anything() }, OK]);
   expect(pays('P11', 500, [])).toMatchObject({ ok: false, rule: 95 });
   approved('P11');
   expect([open('P11'), writesOff(['P11']), open('P11')]).toEqual([['-500'], forTheChief(64), ['-500']]);

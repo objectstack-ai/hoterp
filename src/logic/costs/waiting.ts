@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import { rowsOf, type Ctx } from '../context.js';
+import { dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
 import { allOf } from '../records.js';
 import { moment } from './reading.js';
@@ -31,6 +32,14 @@ export const lastRate = async (ctx: Ctx) => {
   return rate ? moment(rate.updated_at) : 0;
 };
 
+/** By the item, the first day on which material came back from a work order. An item with such a day whose cost does not say *Work Orders Counted* was valued by a version that did not know of it, and is worked out once more. */
+export const firstBack = async (ctx: Ctx, which: object, through?: string) => {
+  const rows = await ctx.api.object('erp_stock_ledger').aggregate({
+    where: { ...which, source_object: 'erp_material_issue', quantity: { $gt: 0 }, reverses: null, ...(through && { ledger_date: { $lte: through } }) }, groupBy: ['item'], aggregations: [{ function: 'min', field: 'ledger_date', alias: 'first' }],
+  });
+  return new Map(rows.map((row) => [row.item as string, dayText(row.first)]));
+};
+
 type Valued = Pick<AppRecord<'erp_item_cost'>, 'valued_through' | 'cost_missing' | 'updated_at'>;
 /** Whether something was posted about it that is not in its cost. */
 export const isBehind = (cost: Valued | undefined, last: number, before = STILL_NEW) => !(cost?.valued_through && moment(cost.valued_through) - before >= last);
@@ -47,11 +56,13 @@ export interface Waiting {
 /** What a closing through that day waits for. What is dated later changes nothing through it (rule 73), and nobody waits for that. */
 export const waitingItems = async (ctx: Ctx, organization: Organization, through: string): Promise<Waiting[]> => {
   const own = organization ? { organization_id: organization } : {};
-  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'updated_at'])).map((cost) => [cost.item, cost]));
+  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'orders_counted', 'updated_at'])).map((cost) => [cost.item, cost]));
   const [now, rated] = [Date.now(), await lastRate(ctx)];
-  return [...(await lastPosted(ctx, own, through))].filter(([item, last]) => isBehind(costs.get(item), last)).map(([item, last]) => {
+  const back = await firstBack(ctx, own, through);
+  const old = (item: string) => back.has(item) && !costs.get(item)?.orders_counted;
+  return [...(await lastPosted(ctx, own, through))].filter(([item, last]) => isBehind(costs.get(item), last) || old(item)).map(([item, last]) => {
     const run = Math.floor(Math.max(now, last + STILL_NEW) / EVERY) * EVERY + EVERY;
-    return { item, minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
+    return { item, minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !old(item) && !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
   });
 };
 
