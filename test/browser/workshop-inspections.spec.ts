@@ -173,5 +173,5 @@ test('the report has no row for a month in which nothing of an operation was ins
   const row = (name: string) => page.getByRole('main').getByRole('row').filter({ hasText: name });
   await expect(row('Pack')).toHaveCount(1);
   await expect(row('Assemble')).toHaveCount(2);
-  await expect(row('Assemble').filter({ hasText: '0.0%' })).toHaveCount(1);
+  await expect(row('Assemble').filter({ has: page.getByRole('cell', { name: '0.0%', exact: true }) })).toHaveCount(1);
 });
