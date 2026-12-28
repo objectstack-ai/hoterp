@@ -514,7 +514,9 @@ The states of the four documents stay. Beside them:
      change a date, and one that is made larger needs an approval if a row counts for its new total. For an order confirmed before this part
      was installed, the values that its lines keep of their last Confirm are used; a purchase request from before it asks again.
 348. **After the approval** the document does not go on by itself. Whoever asked gets the platform's notice, and somebody who may press the
-     button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile.
+     button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile. What a person
+     has to tick to go on (*Confirm anyway*, rule 46) is ticked again then, if it still applies. When it was ticked before somebody was
+     asked, what is asked of the approver says so and names the other orders.
 349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer names those
      that went on and those that wait. *Order*, *Request*, *Request What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
      Copy make drafts of these kinds, and a draft needs no approval; the button does later. An order for an approved request needs its own
@@ -545,8 +547,8 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - *What is asked for*, *what was approved* and *what went on last* are hidden fields without history, like the values a line keeps of its
   last Confirm: on no page, list or export. Those of a purchase order are read over the API and MCP only by whoever sees purchase prices,
   those of a sales order by whoever sees sales prices. Those of a purchase request and a stock movement hold no price and are read by
-  whoever reads the document. Only the asking buttons name them, because the platform hides a button whose code names a field that its
-  caller may not read.
+  whoever reads the document. Only the asking buttons name them, and *Set Item* the one of a purchase request (rule 347), because the
+  platform hides a button whose code names a field that its caller may not read.
 - Messages name people and no amounts. Who is asked tells somebody who may not see prices roughly how large an order is; that is accepted.
   The words of a request are read by whoever reads the document, so the manual tells approvers to write no amounts there.
 - The new fields are written by the app and the platform only.
@@ -555,19 +557,20 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 
 ### Screens
 
-- **Menu:** *Settings* gets *Approvals*, the rows. What waits for somebody is in the platform's inbox of approvals; the Homes of HotERP get
-  no list of their own.
+- **Menu:** *Approvals*, the rows, stands beside *HotERP Settings* under *Master Data*. What waits for somebody is in the platform's inbox
+  of approvals; the Homes of HotERP get no list of their own.
 - The page of a document that waits says at its top who is asked and since when. *Approve*, *Reject* and *Stop Asking*, which the platform
   calls *Recall*, are in the inbox, where the notice leads. The requests of the document, with their words, are on its tab *Approvals*.
 - The lists of orders, requests and movements get two views, *Waiting for Approval* and *Approved, to Go On* (approved, and not gone on
   since). They are always there, and empty where nothing is switched on.
 - The new fields show on a document that has had a request. The page writes the values out, *Approval: refused* and *Approval: no longer
   asked*, so that nobody takes them for the status of a purchase request. Who never switches a kind on sees the two empty views and the
-  entry in Settings, and nothing else of this part.
+  entry in the menu, and nothing else of this part.
 - Print: an order that waits is printed as before it: a sales order as an offer, a purchase order not at all.
 - An AI agent that presses the button asks for the approval and never approves by pressing, also when it works for an approver: that person
-  is then whoever asks. If nobody else is in the row, the press is refused and says that the person has to press. One that works for
-  somebody who is asked can approve or reject with the platform's actions, and the platform asks that person to confirm each time.
+  is then whoever asks. If nobody else is left to ask, the press is refused; where that person's own press would approve, it says that the
+  person has to press. One that works for somebody who is asked can approve or reject with the platform's actions, and the platform asks
+  that person to confirm each time.
 - **Demo data:** none is switched on. **Manual:** a page *Approvals* with one example for each kind, how an owner approves on a phone, that
   open orders from another program are imported and confirmed before a kind is switched on, that a company switches on either requests or
   orders above an amount and seldom both, and that an approval of its own that it has built with the platform on one of these documents is
@@ -609,13 +612,15 @@ written all the same; rule 346 compares nothing of it.
 | Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided (rule 345) |
 
 To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; a flow that fails to start; a server that
-stops between the write of *pending* and the opening of the request; that somebody who reads an order without prices finds no total and none
-of the three kept versions in its requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a
-list of orders and to each request; that who created a document cannot be set by an import, the API or a change of owner; how the button
-knows an administrator of the organization; the view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which
-this part does not offer; the buttons on a phone; that an approver reads nothing beyond the table above over the API and MCP; a hook that
-asks for the position of a person who is chosen in a row; a delivery of another order that cuts the reservation of a reopened order that
-waits, and a bill that writes *billed* on its lines, in the moment after a decision; what the four flows add to every save.
+stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
+the moment after a request is decided: neither takes the document for one that a server left behind; how the button knows that an agent
+pressed for a person; that somebody who reads an order without prices finds no total and none of the three kept versions in its requests, on
+the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a list of orders and to each request; that who
+created a document cannot be set by an import, the API or a change of owner; how the button knows an administrator of the organization; the
+view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone;
+that an approver reads nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is chosen in a
+row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that writes *billed* on its lines, in
+the moment after a decision; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked
@@ -628,6 +633,7 @@ the rows and the kept versions whether somebody has to be asked and who, and the
 |---|---|
 | Stage 1, posting; 29, 46 | Post of a movement, Confirm and Submit ask for an approval as their last check |
 | Stage 1, rule 8, and stage 2, *Order of writes* | a person's change of a document that waits, or of its lines, is refused by the hook that guards a draft, which also keeps *changed by* |
+| 46, *Set Item* | writes the item into *what went on last* of the request too, and keeps on the line that Purchasing set it, until somebody else changes the item. Whoever sets it is a writer of the request (rule 345) |
 | 30, 32 and the other actions that change these documents | refused while the document waits |
 | Stage 2, *There is no approval step* | the sentence goes; choice 8 of stage 2 reads "unless the company switches them on" |
 
@@ -674,9 +680,9 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 6. The approvers are people, chosen in Settings, as ERPNext allows beside roles: a small company thinks in names, and one position can hold
    people who should not approve.
 7. Confirm itself asks, as in Odoo. There is no second button that somebody has to know of.
-8. Rule 95, large payments and large bills without goods, stays as it is and does not become a case of this part (Elon, 2026-12-28, with the
-   other choices). It is built and tested, and it compares each payment with what is left to pay in advance on each order, which no amount
+8. Rule 95, large payments and large bills without goods, stays as it is and does not become a case of this part (Elon, 2026-12-28, with
+   choices 1 to 7). It is built and tested, and it compares each payment with what is left to pay in advance on each order, which no amount
    in a row can say. Who approves both looks in two places: the list of Accounts and the inbox. Business Central and SAP Business One have
    payments in the same approvals as orders.
-9. An approval is judged again at every press. When whoever gave it has left, or has changed the document since, it no longer counts and
-   somebody else is asked.
+9. An approval is judged again at every press. When whoever gave it has left, or has become a writer of the document (rule 345), it no
+   longer counts and somebody else is asked. Where nobody else is left, the button is refused as for one's own document.
