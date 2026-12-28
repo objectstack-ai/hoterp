@@ -259,12 +259,13 @@ describe('closing and export', () => {
     for (const day of ['2027-01-31', '2027-02-28', '2027-03-31']) close(day);
     const documents = (id: string, through: string) => {
       done(model.money.makeExport(id, through));
-      const { bills, payments, matches } = model.money.exported(id);
-      return [bills.map((bill) => [bill.id, bill.total]), payments, matches];
+      const { bills, payments, matches, journals: made } = model.money.exported(id);
+      const { isEmpty, closings } = model.money.exports().at(-1)!;
+      return [bills.map((bill) => [bill.id, bill.total]), payments, matches, made.map((journal) => [journal.through, journal.lines]), isEmpty, closings];
     };
-    expect([documents('E1', '2027-01-31'), journals('2027-01-31')]).toEqual([[[['B', '1000']], [], []], [['2027-01-31', { stock: '600', 'cost of goods': '-600' }]]]);
-    expect([documents('E2', '2027-02-28'), journals('2027-02-28')]).toEqual([[[], [], []], [['2027-02-28', { stock: '-300', 'cost of goods': '300' }]]]);
-    expect([documents('E3', '2027-03-31'), journals('2027-03-31')]).toEqual([[[], [], []], [['2027-03-31', {}]]]);
+    expect(documents('E1', '2027-01-31')).toEqual([[['B', '1000']], [], [], [['2027-01-31', { stock: '600', 'cost of goods': '-600' }]], false, ['2027-01-31']]);
+    expect(documents('E2', '2027-02-28')).toEqual([[], [], [], [['2027-02-28', { stock: '-300', 'cost of goods': '300' }]], false, ['2027-02-28']]);
+    expect(documents('E3', '2027-03-31')).toEqual([[], [], [], [['2027-03-31', {}]], true, ['2027-03-31']]);
     expect([model.money.makeExport('E4', '2027-04-06'), model.costs.export(undefined, '2027-04-06')]).toEqual([refusedBy(90), refusedBy(90)]);
     expect(journals('2027-04-05')).toEqual([]);
   });
