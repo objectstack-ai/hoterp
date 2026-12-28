@@ -641,21 +641,22 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 
 90. **Export** collects every bill, credit and payment that was posted, also one reversed since, dated through a chosen day,
     and every match and write-off through it, that is in no export yet. The day may lie in an open period, but not after
-    today; what is entered later goes into a later export, and so does a closing that is made later. An export with nothing in
-    it is allowed, and its answer says that it is empty. Each goes into one export only. A document and its reversal, or a
-    match and its Undo, that would be in the same export and are dated in the same calendar month are both left out; with the
-    two documents go the match between them and every other match and write-off of either, with its Undo, whatever its date.
-    The match of an *opening* item with its reversal is left out too. Otherwise the reversal goes out as the opposite
-    document, in the same export or a later one. *Opening* and *settled outside* are never exported. A match or write-off of
-    an *opening* item is exported: it names the item by the number it had before (rule 60) and by ours, and says *opening*,
-    because the accounting software has that item from the change-over. So an export names no document that neither it nor an
-    export before it holds, except those it marks *opening* or *settled outside*. The files of an export that is made can be
-    downloaded again at any time. One export at a time is *being made* or *being taken back*. Meanwhile no other is started
-    and no other is taken back, and its own files are not offered. One that stops with an error keeps its state and says what
-    stopped it, and the app goes on with it by itself, every minute, until it is done. One that stopped while it was *being
-    made* can be given up: *Take Back* takes it back as it takes a made one, and it ends as *taken back*; nothing of it was
-    offered. One that is being made and has not stopped is not taken back. Taking back the newest export frees what is in it,
-    and the closings whose journals it had.
+    today. An export collects until nothing is left for it, and that moment decides, not the press of *Make Export*: what was
+    entered before it is in, with every closing made before it, and what is entered or closed after it goes into a later
+    export. An export with nothing in it is allowed, and its answer says that it is empty. Each goes into one export only. A
+    document and its reversal, or a match and its Undo, that would be in the same export and are dated in the same calendar
+    month are both left out; with the two documents go the match between them and every other match and write-off of either,
+    with its Undo, whatever its date. The match of an *opening* item with its reversal is left out too. Otherwise the reversal
+    goes out as the opposite document, in the same export or a later one. *Opening* and *settled outside* are never exported.
+    A match or write-off of an *opening* item is exported: it names the item by the number it had before (rule 60) and by
+    ours, and says *opening*, because the accounting software has that item from the change-over. So an export names no
+    document that neither it nor an export before it holds, except those it marks *opening* or *settled outside*. The files of
+    an export that is made can be downloaded again at any time. One export at a time is *being made* or *being taken back*.
+    Meanwhile no other is started and no other is taken back, and its own files are not offered. One that stops with an error
+    keeps its state and says what stopped it, and the app goes on with it by itself, every minute, until it is done. One that
+    stopped while it was *being made* can be given up: *Take Back* takes it back as it takes a made one, and it ends as *taken
+    back*; nothing of it was offered. One that is being made and has not stopped is not taken back. Taking back the newest
+    export frees what is in it, and the closings whose journals it had.
 91. An export offers standard spreadsheets: the customers and suppliers its documents name, bills and credits with their lines
     and accounts, tax, payments with what they settled by the matches in the same export, and matches and write-offs. A credit
     has its amounts above zero and says that it is a credit; a reversal has a minus. A write-off has the sign of its open
