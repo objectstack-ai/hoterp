@@ -47,7 +47,7 @@ A bill for goods that came in a closed month still changes what they cost. HotER
 
 ## The Figures of a Month
 
-- **Money › Closings › Running Month** shows the figures from the day after the last closing through today.
+- **Money › Closings › Running Month** shows the figures from the day after the last closing that still counts through today.
 - **Month in Figures** on a closing shows them as they were when it was closed.
 
 A month begins on the day after the last closing before it that still counts. The first one begins with the first document in HotERP. Print and export are at the foot of the dialog.

@@ -3,6 +3,7 @@ import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance,
 import { COST_KINDS } from './cost-story';
 import { formatDecimal, parseDecimal } from './decimal';
 import { brokenExports, inNoExport, sheetsOf } from './export-holds';
+import { brokenInMaking, makingBooksOf } from './making-holds';
 import { createModel, type Answer, type Model } from './model';
 import { addDays } from './money-data';
 import { brokenMoney, moneyBooksOf } from './money-holds';
@@ -16,7 +17,7 @@ const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer, at: number) => void = () => {}) {
   const steps = story({ today: TODAY, trade: true, money: true, costs: true, length: 250, ...options });
   const moments: number[] = [];
-  const places = world(TODAY, true, false, true);
+  const places = world(TODAY, true, Boolean(options.making), true);
   let moment = Date.parse(TODAY);
   const model = createModel({ now: () => moment, costs: true });
   settle(model, places);
@@ -105,11 +106,38 @@ describe('random stories with costs', () => {
     expect(sum(['0', ...earned])).toBe(model.money.monthOfMoney('2026-01-01', through).sales.billed);
   });
 
+  it('export what was approved and posted, and nothing that waits for an approval', () => {
+    const met = { waiting: 0, approved: 0, journals: 0 };
+    for (const seed of SEEDS.slice(0, 15)) {
+      const { model } = retell({ seed, money: { approvals: true, exports: false }, costs: { exports: false } });
+      const { money } = model;
+      const day = [...new Set(model.ledger().map(({ date }) => date))].sort().filter((one) => one > model.accountsClosedThrough() && one < TODAY).at(-1);
+      if (day === undefined) continue;
+      expect(model.close(day), `seed ${seed}`).toMatchObject({ ok: true });
+      model.costs.run();
+      expect(model.closeAccounts(day), `seed ${seed}`).toMatchObject({ ok: true });
+      expect(Array.isArray(model.costs.export()), `seed ${seed}`).toBe(true);
+      const [books, sheets] = [moneyBooksOf(model), sheetsOf(model)];
+      expect(brokenExports(sheets, books), `seed ${seed}`).toEqual([]);
+      expect(inNoExport(books, money.matches(), sheets, money.exports().at(-1)!.through), `seed ${seed}`).toEqual([]);
+      expect(brokenMoney(books), `seed ${seed}`).toEqual([]);
+      expect(brokenCosts(costBooksOf(model)), `seed ${seed}`).toEqual([]);
+      const documents = [...money.payments().map((id) => money.payment(id)), ...money.bills().map((id) => money.showBill(id))];
+      const waiting = documents.filter(({ status, approvalState }) => status === 'draft' && approvalState !== 'not needed').map(({ id }) => id);
+      const text = JSON.stringify(sheets);
+      expect(waiting.filter((id) => text.includes(`"${id}"`)), `seed ${seed}`).toEqual([]);
+      met.waiting += waiting.length;
+      met.approved += documents.filter(({ id, status, approval }) => status === 'posted' && approval !== null && text.includes(`"${id}"`)).length;
+      met.journals += sheets.flatMap((one) => one.journals).length;
+    }
+    expect(Object.entries(met).filter(([, count]) => count < 10), JSON.stringify(met)).toEqual([]);
+  });
+
   it('leave exports whose journals, added up, are the figures of each closing, also when accounts are reopened and closed again', () => {
     let added = 0;
     let inBetween = 0;
     for (const seed of SEEDS) {
-      const { model } = retell({ seed, costs: { exports: false } });
+      const { model } = retell({ seed, costs: { exports: false }, money: { exports: false } });
       const done = (answer: unknown) => expect(answer, `seed ${seed}`).toMatchObject({ ok: true });
       const closeAndExport = (day: string) => {
         done(model.close(day));
@@ -150,6 +178,42 @@ describe('random stories with costs', () => {
     }
     expect(added).toBeGreaterThan(50);
     expect(inBetween).toBeGreaterThan(5);
+  });
+
+  it('leave what the design promises with work orders besides', () => {
+    const met = { made: 0, 'used in making': 0, 'brought back': 0, closings: 0, 'back at another price': 0, 'back and reversed': 0 };
+    for (const seed of [...SEEDS, 43, 70]) {
+      const { model } = retell({ seed, making: true, length: 300, money: seed % 2 === 0 });
+      const books = costBooksOf(model);
+      expect(brokenCosts(books), `seed ${seed}`).toEqual([]);
+      expect(brokenInMaking(makingBooksOf(model)), `seed ${seed}`).toEqual([]);
+      for (const month of model.costs.closings()) expect(brokenMonth(month), `seed ${seed}`).toEqual([]);
+      expect(brokenExports(sheetsOf(model), moneyBooksOf(model)), `seed ${seed}`).toEqual([]);
+      const { end, changes } = model.costs.figures(null, '2026-12-31');
+      expect(sum(books.values.map(({ amount }) => amount)), `seed ${seed}`).toBe(end);
+
+      const ledger = model.ledger();
+      const ofMaking = new Set([...model.making.issues(), ...model.making.reports()]);
+      // A stock movement may say that goods were made or used in making, too.
+      const rows = new Map(model.ledger().filter(({ document, reason }) => ofMaking.has(document) || reason === 'made' || reason === 'used in making').map(({ row, reason }) => [row, reason]));
+      expect(sum(books.values.filter(({ row, kind }) => rows.has(row) && kind !== 'added').map(({ amount }) => amount)), `seed ${seed}`).toBe(changes.production ?? '0');
+      for (const reason of rows.values()) met[reason as keyof typeof met]++;
+      met.closings += model.costs.closings().length;
+      // Rules 129 and 132: what left for work orders is in the cost of one of them, but for the difference of reversed returns.
+      const isTakenBack = (document: string) => model.making.reports().includes(document) && model.making.reportOf(document).status !== 'posted';
+      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made' && !isTakenBack(document)).map(({ row }) => row);
+      expect(sum([...model.making.orders().map((id) => model.costs.outside.cost(id).material), minus(model.costs.outside.onNoOrder())]), `seed ${seed}`)
+        .toBe(minus(sum(books.values.filter(({ row, kind }) => used.includes(row!) && kind !== 'added').map(({ amount }) => amount))));
+      // The same goods were bought at another price after some of them had left for the order.
+      const orderOf = (document: string) => (model.making.issues().includes(document) ? model.making.issue(document) : model.making.reportOf(document)).order;
+      for (const back of ledger.filter(({ document, reason, reverses }) => ofMaking.has(document) && reason === 'brought back' && reverses === null)) {
+        const same = ledger.filter(({ item, batch, date }) => item === back.item && batch === back.batch && date <= back.date);
+        const left = same.filter(({ document, reason, date }) => reason === 'used in making' && ofMaking.has(document) && date < back.date && orderOf(document) === orderOf(back.document));
+        if (left.some(({ date }) => same.some((row) => row.reason === 'purchase' && row.date > date))) met['back at another price']++;
+        if (ledger.some(({ reverses }) => reverses === back.row)) met['back and reversed']++;
+      }
+    }
+    expect(Object.entries(met).filter(([, times]) => times < 10)).toEqual([]);
   });
 
   it('between them do everything and meet every reason to refuse', () => {

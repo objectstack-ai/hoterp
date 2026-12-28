@@ -104,6 +104,8 @@ export interface StoredPayment extends Required<Omit<Payment, 'inAccount' | 'lin
 }
 
 const MAX_LINES = 500;
+/** So many refused ones the answer to *Undo* names. */
+const MOST_NAMED = 5;
 const size = (value: bigint) => (value < 0n ? -value : value);
 const smallest = (...values: bigint[]) => values.reduce((least, one) => (one < least ? one : least));
 
@@ -238,7 +240,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     // The sign of an open item never changes, so its amount says what it is for.
     const isPaying = ({ item }: PaymentLine) => item === undefined || itemOf(item).amount > 0n === isUsual(kind);
     const leftOver = amount - partsOf(payment, isPaying) + partsOf(payment, (line) => !isPaying(line));
-    const advances = kind === 'paid' ? lines.flatMap(({ order, amount: part }) => (order === undefined ? [] : [{ order, amount: parseDecimal(part) ?? 0n, left: advance.leftOn(order) }])) : [];
+    const advances = kind === 'paid' ? lines.flatMap(({ line, order, amount: part }) => (order === undefined ? [] : [{ line, order, amount: parseDecimal(part) ?? 0n, left: advance.leftOn(order) }])) : [];
     return { id, against: 'payments', currency, date, amount, leftOver: leftOver > 0n ? leftOver : 0n, advances };
   };
   /** Rule 95: whether a save leaves the approval on the draft. */
@@ -402,7 +404,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);
   };
-  /** All that are ticked or none. A match has two entries, and may be named by both. The first refusal gives the rule, and the message names at most five and how many more there are. */
+  /** All that are ticked or none. A match has two entries, and may be named by both. The first refusal gives the rule, the message names at most five and how many more there are, and `notUndone` has all of them. */
   const undoSeveral = (numbers: number[], by: PermissionSet[]) => {
     const refused = [...new Set(numbers)].flatMap((number) => {
       try {
@@ -413,7 +415,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
         return [{ number, error }];
       }
     });
-    if (refused.length > 0) refuse(refused[0].error.rule, [...refused.slice(0, 5).map(({ number, error }) => `Match ${number}: ${error.message}`), ...(refused.length > 5 ? [`and ${refused.length - 5} more`] : [])].join('; '));
+    if (refused.length > 0) refuse(refused[0].error.rule, [...refused.slice(0, MOST_NAMED).map(({ number, error }) => `Match ${number}: ${error.message}`), ...(refused.length > MOST_NAMED ? [`and ${refused.length - MOST_NAMED} more`] : [])].join('; '),
+      { notUndone: refused.map(({ number, error }) => ({ match: number, rule: error.rule, says: error.message })) });
   };
 
   /** `bills.ts` adds its own. */
@@ -507,7 +510,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
     savePayment: (payment: Payment, by = ADMINISTRATOR) => act(() => savePayment(payment, by)),
-    postPayment: (id: string, by = ADMINISTRATOR) => act(() => postPayment(id, by)),
+    postPayment: (id: string, by = ADMINISTRATOR) => approvals.postingOf(() => paymentOf(id), () => act(() => postPayment(id, by))),
     reversePayment: (id: string, as: string, { date, by = ADMINISTRATOR }: { date?: Day; by?: PermissionSet[] } = {}) =>
       act(() => reversePayment(id, as, date ?? today(), by)),
     deletePayment: (id: string, by = ADMINISTRATOR) => act(() => {
@@ -520,8 +523,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     takePaymentApprovalBack: takeApprovalBack,
     /** Rule 65, on ticked open items. */
     match: (items: string[], by = ADMINISTRATOR) => act(() => matchTicked(items, by)),
-    /** Rule 66, of a match or a write-off by its number. */
-    /** One match or write-off, or several that are ticked. */
+    /** Rule 66, of a match or a write-off by its number, or of several that are ticked. */
     undo: (match: number | number[], by = ADMINISTRATOR) => act(() => (Array.isArray(match) ? undoSeveral(match, by) : undoTicked(match, by))),
     /** Rule 64, on ticked open items: of all that is open, or of a part. */
     writeOff: (items: { item: string; amount?: Decimal }[], reason: WriteOffReason, by = ADMINISTRATOR) => act(() => writeOffTicked(items, reason, by)),
@@ -536,10 +538,15 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       const { amount, inAccount, lines, lastLine: _, approval, approvalState, ...head } = paymentOf(id);
       return {
         ...head, side: sideOf(head.kind), approval: approvals.show(approval),
-        /** As of the last save of the draft. */
+        /** As of the last save of the draft, or of the last Post that was refused for want of an approval. */
         approvalState: head.status === 'draft' ? approvalState : null,
         amount: formatDecimal(amount), inAccount: inAccount === null ? null : formatDecimal(inAccount), lines: structuredClone(lines),
       };
+    },
+    /** Rule 95: what the page of a draft shows before somebody presses *Approve*. `null` for what needs no approval, and for whoever may not read the payment. */
+    toApprove: (id: string, by = ADMINISTRATOR) => {
+      const payment = paymentOf(id);
+      return payment.status === 'draft' && may(by, readable(sideOf(payment.kind))) ? approvals.shown(askedOf(payment), may(by, 'see purchase prices')) : null;
     },
     payments: () => [...books.payments.keys()],
     /** The open items of one side, those that are used up too. Empty for whoever may not read them. */
