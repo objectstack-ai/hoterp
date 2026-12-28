@@ -298,8 +298,8 @@ describe('Machines, plans and maintenance jobs', () => {
   it('a part that names no unit is in the base unit of its item, and one that the item does not have is refused', async () => {
     const job = await room.job({ machine: 'LIFT', parts: [['OIL', 0.5]] });
     expect((await room.partsOf('erp_maintenance_job', job.id))[0]).toMatchObject({ unit: UNITS.litre, position: 0 });
-    expect(await room.call('technician', 'POST', '/data/erp_maintenance_job_part', { maintenance_job: job.id, item: room.idOf('OIL'), quantity: 1, unit: 'gallon' })).toMatchObject({
-      ok: false, message: expect.stringMatching(/^Line 2: gallon is not a unit of OIL\./),
+    expect(await room.call('technician', 'POST', '/data/erp_maintenance_job_part', { maintenance_job: job.id, item: room.idOf('OIL'), quantity: 1, unit: UNITS.kilogram })).toMatchObject({
+      ok: false, message: expect.stringMatching(/^Line 2: kilogram is not a unit of OIL\./),
     });
   });
 });
