@@ -1618,3 +1618,13 @@ has 4 BOLT for MAIN. *Order* on the level, first without a supplier, then with B
 answer names the first draft too.
 
 Rule 47.
+
+### EX-02-149 Made inactive after it was requested
+
+A request with 10 BOLT and 5 SCREW is submitted, both with a preferred supplier and a warehouse. BOLT is made inactive. Purchasing ticks both
+lines and presses *Order*.
+
+**Answer.** One draft with 5 SCREW. The answer names BOLT, which is inactive. The line of BOLT stays open: Purchasing sets
+another item on it or closes the request, or BOLT is made active again and ordered.
+
+Rule 47.

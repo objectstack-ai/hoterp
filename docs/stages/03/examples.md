@@ -2701,3 +2701,29 @@ Rules 90, 91.
 | 5 | A draft of 500.00 without a line, opened by the accounts manager | the page says that 500.00 are left over |
 
 Rule 95.
+
+### EX-03-249 Opened again while an export had stopped
+
+No tax, all in USD. On 5 January 10 DESK are received for an order at 100.00 each. Nothing else happens in January, and nothing was exported
+before. January is closed for stock and accounts.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Accounts makes the export through 31 January. It has collected everything, and stops before its journals are made | *being made*, with what stopped it |
+| 2 | The accounts manager opens accounts and stock again to 15 January. MILL's bill of 1,000.00 for the 10 DESK is posted, dated 20 January | posted |
+| 3 | The app goes on with the export | made. It has neither the bill nor a journal of 31 January: the closing counts no more |
+| 4 | January is closed again, and exported through 31 January | the export has the bill, and a journal of 31 January: stock 1,000.00 debit, cost of goods 1,000.00 credit |
+
+Rules 89, 90, 91.
+
+### EX-03-250 The page says more than the state
+
+As EX-03-239 after row 2: the draft of 12,000.00 for order A was approved, and then 9,000.00 were posted for A.
+
+| | What | Answer |
+|---|---|---|
+| 1 | The accounts manager opens the draft | it still says *given*. Its page says that 3,000.00 are left on order A and that the line is above by 9,000.00 |
+| 2 | Somebody who reads payments and sees no purchase prices opens it | the page says that nothing is left over, and nothing of order A |
+| 3 | *Approve payments above* is emptied, and the accounts manager opens it again | the page says nothing of all this |
+
+Rule 95.

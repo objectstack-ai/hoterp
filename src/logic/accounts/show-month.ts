@@ -4,8 +4,7 @@ import { dayOf } from '../days.js';
 import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
 import { compare } from '../records.js';
-import { accountsClosedThrough } from './closed.js';
-import { closingBefore, figuresSince } from './closing.js';
+import { closingBefore, closingsOf, figuresSince } from './closing.js';
 import { legible, type MonthInFigures, type Traded } from './month-in-figures.js';
 
 /** The month in figures on the screen: rule 89 of docs/stages/03/design.md. Each table has what it says in words first, then its amounts. */
@@ -67,7 +66,7 @@ export const showRunningMonth = async (_input: unknown, ctx: ActionContext<undef
   mayPress(ctx, ['erp_enter_money'], 'list');
   const organization = organizationOf(ctx as Parameters<typeof organizationOf>[0]);
   const through = dayOf(ctx, Date.now());
-  const before = await closingBefore(ctx, await accountsClosedThrough(ctx, organization), organization);
+  const before = await closingBefore(ctx, organization);
   const figures = await figuresSince(ctx, before, through, organization);
   return { ...(await inTables(ctx.text as Say, figures)), figures };
 };
@@ -75,9 +74,10 @@ export const showRunningMonth = async (_input: unknown, ctx: ActionContext<undef
 /** As they were when the accounts were closed. */
 export const showClosedMonth = async (_input: unknown, ctx: ActionContext<'erp_accounts_closing'>) => {
   mayPress(ctx, ['erp_enter_money']);
-  const closing = await ctx.api.object('erp_accounts_closing').findOne({ where: { id: ctx.recordId! }, fields: ['id', 'closed_through', 'figures'] });
+  const closing = await ctx.api.object('erp_accounts_closing').findOne({ where: { id: ctx.recordId! }, fields: ['id', 'organization_id', 'figures'] });
   if (!closing) throw { code: 'DOCUMENT_NOT_FOUND' };
   if (!closing.figures) throw { code: 'REOPENING_WITHOUT_FIGURES' };
   const figures = closing.figures as unknown as MonthInFigures;
-  return { ...(await inTables(ctx.text as Say, figures)), figures };
+  const opened = (await closingsOf(ctx, closing.organization_id)).find(({ id }) => id === closing.id)?.opened;
+  return { ...(await inTables(ctx.text as Say, figures)), ...(opened && { counts_no_more: await (ctx.text as Say)('counts_no_more', { opened }) }), figures };
 };
