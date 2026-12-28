@@ -147,6 +147,17 @@ describe('The costing job', () => {
     expect(await room.rows('erp_goods_without_cost')).toHaveLength(1);
   });
 
+  it('after an update: an item that waits for an exchange rate is not written before it is looked at, or a rate that was just entered would be old for it', async () => {
+    await waiting();
+    const { id } = (await room.itemCosts()).get('DESK')!;
+    await room.write('erp_item_cost', { id, orders_counted: null });
+    await room.earlier(60);
+    const written = async () => (await room.itemCosts()).get('DESK')!.updated_at;
+    const before = await written();
+    await run();
+    expect(await written()).toEqual(before);
+  });
+
   it('after an update: goods that wait for an exchange rate are listed too', async () => {
     await waiting();
     const listed = async () => (await room.rows('erp_goods_without_cost')).map((row) => [row.source_record, room.codeOf(row.item), Number(row.quantity)]).sort();

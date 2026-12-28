@@ -362,6 +362,30 @@ describe('What comes back from a work order', () => {
     expect(back.map((row) => [b.worth(row, -4), b.worth(row)])).toEqual([[3.33, 6.67], [3.34, 6.67], [3.33, 6.66]]);
   });
 
+  it('a reversed issue counts no more for what came back on the day it had left', () => {
+    const b = books();
+    b.receive(-10, 10, 20);
+    b.issue(-10, 5, W); // 10.00
+    b.receive(-9, 10, 80); // 15 for 90.00
+    const wrong = b.issue(-9, 5, W);
+    const back = b.moved(-9, 4, W); // all of it left that day: 4 at 6.00
+    b.moved(-5, 5, { reverses: wrong });
+    b.run();
+    expect([b.worth(back, -6), b.worth(back)]).toEqual([24, 8]); // then 10.00 × 4 ÷ 5
+  });
+
+  it('what comes back at what it left at is in the average of goods that come in without a cost that day', () => {
+    const b = books();
+    b.receive(-9, 10, 20);
+    b.issue(-9, 4, W); // 8.00
+    b.receive(-8, 6, 30); // 12 for 42.00
+    b.issue(-8, 12); // nothing is left, and the last known cost is 3.50
+    const back = b.moved(-7, 4, W); // 8.00
+    const found = b.receive(-7, 2, null); // 8.00 ÷ 4, not 3.50
+    b.run();
+    expect([b.worth(back), b.worth(found)]).toEqual([8, 4]);
+  });
+
   it('EX-04-145: counts an issue no more once it is reversed, so an order that used nothing cost nothing', () => {
     const b = books();
     b.receive(-9, 10, 20);

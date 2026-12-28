@@ -68,13 +68,13 @@ const notListed = async (ctx: Ctx, costs: ItemCost[]) => {
 
 /**
  * Of these items, those that were valued by a version that did not know what comes back from work orders, and of which some came back. By the item: the first day of that. The others are in order as they are, and
- * nobody asks again.
+ * nobody asks again. ⛔ Not marked is one that waits for an exchange rate: it says by when it was last written whether a rate is new for it.
  */
 const cameBackBefore = async (ctx: Ctx, costs: ItemCost[]) => {
   const old = costs.filter((cost) => !cost.orders_counted);
   if (!old.length) return new Map<string, string>();
   const first = await firstBack(ctx, { item: { $in: old.map(({ item }) => item) } });
-  const others = old.filter(({ item }) => !first.has(item));
+  const others = old.filter(({ item, valued_through }) => valued_through && !first.has(item));
   for (const some of inParts(others, 200)) await ctx.api.object('erp_item_cost').update({ orders_counted: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
   return first;
 };
