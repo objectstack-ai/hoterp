@@ -48,11 +48,10 @@ describe('Money at Maple Lane Furniture', () => {
     return answer.data.records.length as number;
   };
 
-  // A new company has closed no month: the job works its costs out after the start, and would date them after a month that is closed already. Asked: https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8117635374. An export comes with it (hoterp#412).
-  it('shows something on every page of the menu and in every list above one, but the closings and the exports', async () => {
+  it('shows something on every page of the menu and in every list above one, a closed month and its export among them', async () => {
     const empty = [];
     for (const { id, objectName, viewName } of pages) if (objectName && !(await listed(objectName, viewName))) empty.push(id);
-    expect(empty).toEqual(['nav_accounts_closings', 'nav_accounting_exports']);
+    expect(empty).toEqual([]);
     expect(pages.length).toBeGreaterThan(20);
   });
 
@@ -64,8 +63,24 @@ describe('Money at Maple Lane Furniture', () => {
       expect(answer, `${id}: ${answer.message}`).toMatchObject({ ok: true });
       if (!Number(answer.data.rows[0]?.[values![0]] ?? 0)) zero.push(id);
     }
-    // *Costs Missing* waits for the costing job, which test/costs/demo.test.ts runs. What belongs to the other two comes with the second part of the demo company's money (hoterp#412).
-    expect(zero).toEqual(['costs_missing', 'added_to_gone', 'credited_short']);
+    expect(zero).toEqual([]);
+  });
+
+  // The closing was saved with its figures, and the costs that they come from are saved beside it. The job finds nothing to do, and after it the figures are still those of the ledgers.
+  it('its closed month says what its ledgers say, and its running month begins where that ended', async () => {
+    const [closing] = await office.rows('erp_accounts_closing');
+    expect([String(closing!.closed_through).slice(0, 10), closing!.figures.through, closing!.figures.money[0]]).toEqual([day(-31), day(-31), expect.objectContaining({ name: 'Checking Account', received: '640.00', paid: '2652.40' })]);
+    const worth = async () => (await office.rows('erp_value_ledger')).filter(({ value_date }) => String(value_date).slice(0, 10) <= day(-31)).reduce((sum, { amount }) => sum + Math.round(Number(amount) * 100), 0) / 100;
+    expect((await worth()).toFixed(2)).toBe(closing!.figures.stock.end);
+    const running = await office.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_running_month', { params: {} });
+    expect(running, running.message).toMatchObject({ ok: true, data: { figures: { from: day(-30), stock: { start: closing!.figures.stock.end } } } });
+    expect(running.data.figures.stock).not.toHaveProperty('ended_before');
+    // The export has the files that Accounts can take, and every bill and payment of the month.
+    const [made] = await office.rows('erp_accounting_export');
+    expect(made).toMatchObject({ export_number: 'AE-000001', status: 'made' });
+    for (const [object, date] of [['erp_sales_bill', 'bill_date'], ['erp_purchase_bill', 'bill_date'], ['erp_customer_payment', 'payment_date'], ['erp_supplier_payment', 'payment_date']] as const)
+      for (const row of await office.rows(object))
+        expect([row.bill_number ?? row.payment_number, row.accounting_export ?? null]).toEqual([row.bill_number ?? row.payment_number, String(row[date]).slice(0, 10) <= day(-31) && row.kind !== 'opening' && row.status !== 'draft' ? made!.id : null]);
   });
 
   it.each(['sales', 'purchase'] as const)('its ageing says what the open items add up to: %s', async (side) => {
