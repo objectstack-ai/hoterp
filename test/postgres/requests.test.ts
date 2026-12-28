@@ -118,6 +118,22 @@ describe('Purchase requests with several people at once', () => {
     }
   });
 
+  it('Order with a warehouse beside Set Item with another one, and beside another Order: request and draft name the same', async () => {
+    for (let round = 0; round < 10; round++) {
+      const item = await newItem();
+      const { lines } = await room.requested([[item, 10, { warehouse: null }]]);
+      const [ordered, other] = await allAtOnce(buyers.slice(0, 2), async (buyer, i) => {
+        if (i === round % 2) await after(Math.floor(round / 2) * 15);
+        if (!i) return room.order(lines, undefined, buyer, 'MAIN');
+        return round % 4 < 2 ? room.ask('set item', lines[0], { item: room.idOf(item), warehouse: room.idOf('SHOP') }, buyer) : room.order(lines, undefined, buyer, 'SHOP');
+      });
+      const said = `round ${round}: ${ordered.message} ${other.message}`;
+      expect(ordered.ok || other.ok, said).toBe(true);
+      const drafts = await room.rows('erp_purchase_order_line', { item: room.idOf(item) });
+      expect(drafts.map(({ quantity, warehouse }) => [Number(quantity), warehouse]), said).toEqual([[10, room.idOf((await room.placesOf(lines))[0]!)]]);
+    }
+  });
+
   it('a request is closed beside the Confirm of an order for it: the order is confirmed before, or refused', async () => {
     for (let round = 0; round < 10; round++) {
       const item = await newItem();

@@ -1,5 +1,8 @@
 import { defineView } from '@objectstack/spec';
 
+/** Rule 95 of docs/stages/03/design.md, as of the last save of the draft. */
+export const TO_APPROVE = { field: 'approval', operator: 'equals' as const, value: 'needed' };
+
 /** Money from customers and to suppliers. Card 5 of stage 3 owns this file. */
 const payments = (object: 'erp_customer_payment' | 'erp_supplier_payment', party: string, label: string) => {
   const data = { provider: 'object' as const, object };
@@ -7,10 +10,15 @@ const payments = (object: 'erp_customer_payment' | 'erp_supplier_payment', party
     { field: 'payment_number', link: true }, { field: party }, { field: 'amount' }, { field: 'status' }, { field: 'kind' }, { field: 'payment_date' }, { field: 'money_account' },
     { field: 'method' }, { field: 'reference' },
   ];
+  const waiting = [...columns, { field: 'approval' }];
+  const draft = { field: 'status', operator: 'equals' as const, value: 'draft' };
   const sort = [{ field: 'payment_number', order: 'desc' as const }];
   return defineView({
     list: { label, type: 'grid', data, columns, sort },
-    listViews: { drafts: { label: 'Drafts', type: 'grid', data, columns, sort, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] } },
+    listViews: {
+      drafts: { label: 'Drafts', type: 'grid', data, columns: waiting, sort, filter: [draft] },
+      to_approve: { label: 'To Approve', type: 'grid', data, columns: waiting, sort, filter: [draft, TO_APPROVE] },
+    },
   });
 };
 /** No menu opens these. The lines on the page of a payment take their order from them. */

@@ -5,6 +5,7 @@ import { organizationOf, rateOn } from '../exchange-rates.js';
 import { addressLines } from '../orders/addresses.js';
 import { isEmpty } from '../orders/parties.js';
 import { amountOnBill, asNumber, dueOn, refuseDecimals, sumOf, taxOf, type Taxed } from './amounts.js';
+import { approvalOfOther } from './approved.js';
 import { creditedOnLine } from './credits-as-saved.js';
 import { ratesOfOtherParty } from './goods-on-line.js';
 import { moneyAndParty } from './party.js';
@@ -118,6 +119,7 @@ export const salesBillSaved = async (ctx: HookContext<'erp_sales_bill', Saves>) 
 export const purchaseBillSaved = async (ctx: HookContext<'erp_purchase_bill', Saves>) => {
   const saved = await billSaved(ctx, PURCHASE_BILL);
   await supplierBillSaved(ctx, saved);
+  approvalOfOther(ctx, PURCHASE_BILL.object, saved.before, saved.next);
   await ratesOfOtherParty(ctx, 'purchase', saved);
 };
 

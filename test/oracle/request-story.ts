@@ -13,8 +13,11 @@ export type RequestStep =
   | { do: 'delete request' | 'submit' | 'withdraw' | 'close request'; request: string; by: Asker }
   | { do: 'reject'; request: string; reason: string; by: Asker }
   | { do: 'set request line'; line: RequestRef; item?: string; warehouse?: string; by: Asker }
-  /** Order on ticked lines of requests. The drafts are known as `as-1`, `as-2` and so on, as those of Order on reorder levels. */
-  | { do: 'order requested'; lines: RequestRef[]; as: string; supplier?: string; by: Asker }
+  /**
+   * Order on ticked lines of requests. The drafts are known as `as-1`, `as-2` and so on, as those of Order on reorder levels. `warehouse` is
+   * the *warehouse for lines without one*, now and then an inactive one: only a story with `warehouseForLines` has it.
+   */
+  | { do: 'order requested'; lines: RequestRef[]; as: string; supplier?: string; warehouse?: string; by: Asker }
   /** Each makes the one draft request `as`, or none. */
   | { do: 'request low'; levels: { item: string; warehouse: string }[]; as: string; by: Asker }
   | { do: 'request missing'; order: string; as: string; by: Asker }
@@ -41,7 +44,7 @@ export function playRequest(model: Model, step: RequestStep): Answer {
       const { item, warehouse } = step;
       return model.setRequestLine(step.line, { ...(item ? { item } : {}), ...(warehouse ? { warehouse } : {}) }, by);
     }
-    case 'order requested': return model.orderRequested(step.lines, step.as, { supplier: step.supplier, by });
+    case 'order requested': return model.orderRequested(step.lines, step.as, { supplier: step.supplier, warehouse: step.warehouse, by });
     case 'request low': return model.requestLow(step.levels, step.as, person);
     case 'request missing': return model.requestMissing(step.order, step.as, person);
     case 'save order for requests': return model.saveOrder(step.order, by);
@@ -65,10 +68,12 @@ export interface RequestTools {
   levels: { item: string; warehouse: string }[];
   /** The active ones. */
   suppliers: Partner[];
+  /** With `warehouseForLines` only: a warehouse that is inactive, for the refusals. */
+  inactiveWarehouse?: string;
 }
 
 export function requestTellers(tools: RequestTools): [weight: number, teller: () => void][] {
-  const { model, tell, between, chance, pick, slip, newId, today, addDays, partOf, items, warehouses, levels, suppliers } = tools;
+  const { model, tell, between, chance, pick, slip, newId, today, addDays, partOf, items, warehouses, levels, suppliers, inactiveWarehouse } = tools;
   type Shown = ReturnType<Model['request']>;
   const requests = (...statuses: Shown['status'][]) => model.requests().map((id) => model.request(id)).filter(({ status }) => statuses.length === 0 || statuses.includes(status));
   const asker = (): Asker => pick(['employee 1', 'employee 1', 'employee 2', 'sales', 'clerk', 'buyer']);
@@ -154,13 +159,38 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
   const confirm = (order: string) => {
     if (chance(0.6)) tell({ do: 'confirm', order, by: 'purchasing' });
   };
+  /** Rule 47: the warehouse for lines without one. Without the switch no die is thrown, so that the story stays as it was. */
+  const forLines = (share: number) => (inactiveWarehouse !== undefined && chance(share) ? { warehouse: slip(0.1) ? inactiveWarehouse : pick(warehouses) } : {});
   const tellOrder = () => {
     const open = waiting().filter(({ line }) => Number(line.open) > 0 || chance(0.1));
     const others = slip(0.1) ? requests('draft', 'closed').flatMap(({ id, lines }) => lines.map((line) => ({ request: id, line }))) : [];
     if (open.length + others.length === 0) return;
     const lines = [...someOf(open, 6), ...others.slice(0, 1)].map(({ request, line }) => ({ request, line: line.line }));
-    const answer = tell({ do: 'order requested', lines, as: newId('P'), ...(chance(0.6) ? { supplier: pick(suppliers).code } : {}), by: decider() });
+    const answer = tell({ do: 'order requested', lines, as: newId('P'), ...(chance(0.6) ? { supplier: pick(suppliers).code } : {}), ...forLines(0.4), by: decider() });
     if (answer.ok) for (const id of answer.made!) confirm(id);
+  };
+  /**
+   * Rules 46 and 47, with `warehouseForLines`: a request is submitted with stock items that name no warehouse. Now and then an order written by
+   * hand names one of them, and stays a draft, is confirmed or is cancelled. Then *Order* on all its lines.
+   */
+  const tellWithoutWarehouse = () => {
+    const id = newId('R');
+    const by = asker();
+    const lines = Array.from({ length: between(2, 5) }, () => (chance(0.7) ? { ...newLine(), warehouse: undefined } : newLine()));
+    if (!tell({ do: 'save request', request: { id, lines }, by }).ok || !tell({ do: 'submit', request: id, by }).ok) return;
+    const blank = model.request(id).lines.filter(({ item, warehouse }) => item !== null && warehouse === null && !isService(item));
+    if (blank.length > 0 && chance(0.5)) {
+      const { line, item } = pick(blank);
+      const order = newId('P');
+      const goods = { item: item!, ...partOf(item!, 60 * 10 ** items.find(({ code }) => code === item)!.decimals), warehouse: pick(warehouses), request: { request: id, line } };
+      const isWritten = tell({ do: 'save order for requests', order: { id: order, kind: 'purchase', partner: pick(suppliers).code, date: today(), lines: [goods] }, by: 'buyer' }).ok;
+      const end = pick(['draft', 'confirm', 'cancel'] as const);
+      if (isWritten && end !== 'draft') tell({ do: 'confirm', order, by: 'purchasing' });
+      if (isWritten && end === 'cancel') tell({ do: 'cancel', order, by: 'purchasing' });
+    }
+    const ticked = model.request(id).lines.map(({ line }) => ({ request: id, line }));
+    const answer = tell({ do: 'order requested', lines: ticked, as: newId('P'), ...(chance(0.7) ? { supplier: pick(suppliers).code } : {}), ...forLines(0.8), by: decider() });
+    if (answer.ok) for (const made of answer.made!) confirm(made);
   };
   /** By hand, for more or less than was asked for, and now and then for two lines of one order. */
   const tellOrderByHand = () => {
@@ -188,5 +218,8 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
     if (sales.length > 0) tell({ do: 'request missing', order: pick(sales).id, as: newId('R'), by: slip(0.05) ? pick(['employee 1', 'clerk', 'buyer']) : 'sales' });
   };
 
-  return [[8, tellRequest], [3, tellDraft], [2, tellDecision], [3, tellSetting], [7, tellOrder], [3, tellOrderByHand], [1, tellLow], [4, tellMissing], [3, tellRestNotComing]];
+  return [
+    [8, tellRequest], [3, tellDraft], [2, tellDecision], [3, tellSetting], [7, tellOrder], [3, tellOrderByHand], [1, tellLow], [4, tellMissing], [3, tellRestNotComing],
+    ...(inactiveWarehouse === undefined ? [] : [[6, tellWithoutWarehouse] as [number, () => void]]),
+  ];
 }

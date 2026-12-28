@@ -20,8 +20,8 @@ export const orderLowStock = async (input: Chosen, ctx: ActionContext<'erp_reord
     const chosen = await chosenSupplier(ctx, input.supplier, levels[0].level.organization_id);
     const suppliers = chosen ? new Map([[chosen.id, chosen]]) : await byId(ctx, 'erp_supplier', levels.map(({ item }) => item.preferred_supplier));
     type AtPlace = (typeof levels)[number]['place'];
-    const [planned, notLow, noSupplier]: AtPlace[][] = [[], [], []];
-    const onDrafts: (AtPlace & { drafts: string[] })[] = [];
+    const [planned, notLow]: AtPlace[][] = [[], []];
+    const [onDrafts, noSupplier]: (AtPlace & { drafts: string[] })[][] = [[], []];
     const ordered: typeof levels = [];
     const bySupplier = new Map<string, LineToOrder[]>();
     for (const one of levels) {
@@ -30,7 +30,7 @@ export const orderLowStock = async (input: Chosen, ctx: ActionContext<'erp_reord
       if (by_need) planned.push(place);
       else if (quantity === null) notLow.push(place);
       else if (quantity <= 0) onDrafts.push({ ...place, drafts });
-      else if (!supplier || !isActive(suppliers.get(supplier))) noSupplier.push(place);
+      else if (!supplier || !isActive(suppliers.get(supplier))) noSupplier.push({ ...place, drafts });
       else {
         ordered.push(one);
         bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
@@ -38,12 +38,14 @@ export const orderLowStock = async (input: Chosen, ctx: ActionContext<'erp_reord
         }]);
       }
     }
+    const besides = noSupplier.filter(({ drafts }) => drafts.length);
     if (!bySupplier.size) {
       const found: Finding[] = [];
       if (planned.length) found.push({ reason: 'planned', params: { items: named(planned)! } });
       if (notLow.length) found.push({ reason: 'not_low', params: { items: named(notLow)! } });
       if (onDrafts.length) found.push({ reason: 'drafts', params: { items: named(onDrafts)!, drafts: allDrafts(onDrafts) } });
       if (noSupplier.length) found.push({ reason: 'no_supplier', params: { items: named(noSupplier)! } });
+      if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: named(besides)!, drafts: allDrafts(besides) } });
       refuseAll('NOTHING_TO_ORDER', found, {}, null);
     }
     return makeOrders(ctx, bySupplier, suppliers, {
@@ -52,6 +54,7 @@ export const orderLowStock = async (input: Chosen, ctx: ActionContext<'erp_reord
       no_supplier: named(noSupplier),
       not_low: named(notLow),
       planned: named(planned),
+      part_on_drafts: withDrafts(besides),
     });
   }, { require: true });
 };

@@ -24,12 +24,14 @@ export const makeLowStock = async (input: Ticked, ctx: ActionContext<'erp_reorde
     const onDrafts = of(levels.filter(({ quantity }) => quantity !== null && quantity <= 0));
     const noBill = of(levels.filter(({ item, quantity }) => quantity! > 0 && !bills.has(item.id)));
     const wanted = levels.filter(({ item, quantity }) => quantity! > 0 && bills.has(item.id));
+    const besides = noBill.filter(({ drafts }) => drafts.length);
     if (!wanted.length) {
       const found: Finding[] = [];
       if (planned.length) found.push({ reason: 'planned', params: { items: named(planned)! } });
       if (notLow.length) found.push({ reason: 'not_low', params: { items: named(notLow)! } });
       if (onDrafts.length) found.push({ reason: 'drafts', params: { items: named(onDrafts)!, drafts: allDrafts(onDrafts) } });
       if (noBill.length) found.push({ reason: 'no_bill', params: { items: named(noBill)! } });
+      if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: named(besides)!, drafts: allDrafts(besides) } });
       refuseAll('NOTHING_TO_MAKE', found, {}, null);
     }
     const made = await makeWorkOrders(ctx, wanted.map(({ item, level, quantity }) => ({ item, warehouse: level.warehouse, quantity: quantity! })), bills);
@@ -40,6 +42,7 @@ export const makeLowStock = async (input: Ticked, ctx: ActionContext<'erp_reorde
       no_bill: named(noBill),
       not_low: named(notLow),
       planned: named(planned),
+      part_on_drafts: withDrafts(besides),
     };
   }, { require: true });
 };
@@ -53,7 +56,9 @@ const makeMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_orde
     const { order, items, link, missing, covered, toPutRight, draftsBeside, planned } = await needsOf(ctx, ctx.recordId);
     const document = order.order_number!;
     const bills = await activeBills(ctx, missing.map(({ item }) => item));
-    const bought = missing.filter(({ item }) => !bills.has(item)).map(({ item, quantity }) => items.get(item)!.code + ' ' + fromWhole(quantity));
+    const withoutBill = missing.filter(({ item }) => !bills.has(item));
+    const besides = await draftsBeside(withoutBill);
+    const bought = withoutBill.map(({ item, quantity }) => items.get(item)!.code + ' ' + fromWhole(quantity));
     const wanted = missing.filter(({ item }) => bills.has(item));
     const partly = await draftsBeside(wanted);
     if (!wanted.length) {
@@ -61,6 +66,7 @@ const makeMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_orde
       if (covered.length) found.push({ reason: 'covered', params: { document, drafts: listed(covered) } });
       if (toPutRight.length) found.push({ reason: 'put_right', params: { drafts: listed(toPutRight) } });
       if (bought.length) found.push({ reason: 'bought', params: { document, items: listed(bought) } });
+      if (besides.length) found.push({ reason: 'bought_in_part', params: { drafts: listed(besides) } });
       if (planned.length) found.push({ reason: 'planned', params: { items: listed(planned) } });
       refuseAll('NOTHING_TO_MAKE', found.length ? found : [{ reason: 'nothing_missing', params: { document } }]);
     }
@@ -70,6 +76,7 @@ const makeMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_orde
       drafts: covered.length ? listed(covered) : undefined,
       partly: partly.length ? listed(partly) : undefined,
       bought: bought.length ? listed(bought) : undefined,
+      bought_in_part: besides.length ? listed(besides) : undefined,
       planned: planned.length ? listed(planned) : undefined,
     };
   }, { require: true });
