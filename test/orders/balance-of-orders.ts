@@ -94,8 +94,8 @@ export const ordersOutOfBalance = async (rows: Rows) => {
 };
 
 /**
- * docs/stages/07/design.md, part 7B, *For the test kit*: taken is the sum of what the order lines take, and each takes what its order is. ⚠ On a confirmed order it is *ordered* less what had come back for good at the last Confirm,
- * which no row says, so here it is only between that of now and *ordered*. The examples say the number.
+ * docs/stages/07/design.md, part 7B, *For the test kit*: taken is the sum of what the order lines take, and each takes what its order is. ⚠ On a confirmed order it is *ordered* less what had come back for good at the last Confirm or right
+ * after a reversal of a return since then, whichever was least, which no row says, so here it is only between that of now and *ordered*. The examples say the number.
  */
 const blanketsOutOfBalance = async (rows: Rows) => {
   const wrong: string[] = [];

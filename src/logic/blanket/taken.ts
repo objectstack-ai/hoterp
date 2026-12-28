@@ -54,14 +54,13 @@ export const takeBlankets = async (ctx: Ctx, object: OrderObject, lines: Takes[]
   await check?.(ids.filter((id) => sums.get(id)!.more > 0).map((id) => ({ from: now.get(id)!, blanket: held.get(now.get(id)![blanket])!, ...sums.get(id)! })));
   return {
     async write() {
-      for (const id of [...ids].sort(compare)) {
-        const { more } = sums.get(id)!;
-        if (!more) continue;
+      // All in one call: one by one, 500 take seconds.
+      await rowsOf(ctx, LINES).updateEach([...ids].sort(compare).filter((id) => sums.get(id)!.more).map((id) => {
         const line = now.get(id)!;
-        const taken = whole(line.taken_quantity) + more;
+        const taken = whole(line.taken_quantity) + sums.get(id)!.more;
         const left = held.get(line[blanket])!.status === 'confirmed' ? Math.max(0, whole(line.agreed_quantity) - taken) : 0;
-        await rowsOf(ctx, LINES).update({ taken_quantity: fromWhole(taken), left_quantity: fromWhole(left) }, { multi: true, where: { id } });
-      }
+        return { where: { id }, data: { taken_quantity: fromWhole(taken), left_quantity: fromWhole(left) } };
+      }));
     },
   };
 };

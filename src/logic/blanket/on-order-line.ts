@@ -91,12 +91,12 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
 export const salesOrderLineFromBlanket = (ctx: HookContext<'erp_sales_order_line', Saves>) => blanketOnLine(ctx, 'erp_sales_order');
 export const purchaseOrderLineFromBlanket = (ctx: HookContext<'erp_purchase_order_line', Saves>) => blanketOnLine(ctx, 'erp_purchase_order');
 
-/** What the other lines of the order that were never confirmed ask of their blanket order lines is not left for this one. While a file is imported they cannot be read yet: Confirm counts them together. */
+/** What the other lines of the order ask of blanket order lines that they were never confirmed with is not left for this one. While a file is imported they cannot be read yet: Confirm counts them together. */
 const findOne = async (ctx: LineHook, order: Row, line: Row, item: Item, object: OrderObject) => {
   const others = await rowsOf(ctx, `${object}_line`).find({
-    where: { [object.slice('erp_'.length)]: order.id, item: item.id, blanket_order_line: { $ne: null } }, fields: ['id', 'item', 'line_number', 'quantity', 'unit', 'confirmed', 'blanket_order_line'], limit: 5000,
+    where: { [object.slice('erp_'.length)]: order.id, item: item.id, blanket_order_line: { $ne: null } }, fields: ['id', 'item', 'line_number', 'quantity', 'unit', 'confirmed_blanket_order_line', 'blanket_order_line'], limit: 5000,
   });
-  const asking = others.filter((other) => !other.confirmed && other.id !== line.id);
+  const asking = others.filter((other) => !other.confirmed_blanket_order_line && other.id !== line.id);
   const units = asking.some((other) => other.unit !== item.base_unit) ? await unitsOf(ctx, [item.id]) : undefined;
   const asked = new Map<string, bigint>();
   for (const other of asking) asked.set(other.blanket_order_line, (asked.get(other.blanket_order_line) ?? 0n) + askedQuantity(other as never, item, units?.get(item.id + '|' + other.unit)));

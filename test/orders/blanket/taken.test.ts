@@ -243,5 +243,45 @@ describe('What is taken of a blanket order', () => {
     await room.did('sales', 'confirm', later.order);
     expect(await room.costs('sales', later.order.lines[0])).toMatchObject({ price: 90 });
     expect(await room.state('sales', later.ba)).toEqual({ agreed: 100, taken: 30, left: 70 });
+    expect(Number((await room.rows('erp_sales_bill_line', { id: lines[0].id }))[0].price)).toBe(120);
+  });
+
+  it('EX-07-181 a return is reversed on a confirmed order', async () => {
+    const ba = await room.ba();
+    const first = await room.ordered(100);
+    const delivery = await deliver(first, 100);
+    expect(await room.state('sales', ba)).toMatchObject({ taken: 100 });
+    const back = await room.cameBack('sales', delivery, room.some(delivery, 20));
+    expect(await room.again('sales', first)).toMatchObject({ ok: true });
+    expect(await room.state('sales', ba)).toMatchObject({ taken: 80 });
+    await room.ordered(20);
+    expect(await room.state('sales', ba)).toMatchObject({ taken: 100 });
+    await room.reversed('sales', back);
+    expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 120, left: 0 });
+    expect(await room.again('sales', first)).toMatchObject({ ok: true });
+    expect(await room.takes('sales', first.lines[0])).toBe(100);
+    expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 120, left: 0 });
+  });
+
+  it('EX-07-182 a wrong link is taken back', async () => {
+    const order = await room.ordered(30);
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 120 });
+    await deliver(order, 12);
+    const ba = await room.ba();
+    await room.did('sales', 'reopen', order);
+    await room.change('sales', order.lines[0], { blanket_order_line: ba.lines[0] });
+    await room.change('sales', order.lines[0], { blanket_order_line: null });
+    await room.did('sales', 'confirm', order);
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 120, from: null });
+    expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 0, left: 100 });
+  });
+
+  it('what a confirmed line asks for since it was given a blanket order is not left for the next line', async () => {
+    const order = await room.ordered(30);
+    const ba = await room.ba({ lines: [{ item: 'DESK', quantity: 30, price: 90 }] });
+    await room.did('sales', 'reopen', order);
+    await room.change('sales', order.lines[0], { blanket_order_line: ba.lines[0] });
+    const added = await room.addOrderLine('sales', order.id, { item: 'DESK', quantity: 1, price: null });
+    expect(await room.costs('sales', (added.data.record ?? added.data).id)).toMatchObject({ price: 120, from: null });
   });
 });

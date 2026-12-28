@@ -142,6 +142,16 @@ describe('Order lines find their blanket order', () => {
     expect(await copied()).toMatchObject({ price: 120, amount: 1200, from: null });
   });
 
+  it('EX-07-183 a draft is given to the customer with the contract', async () => {
+    const ba = await room.ba();
+    const order = await room.typed('sales', DESK(10, { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 10, price: 110 }] }));
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 110, from: null });
+    expect(await room.call('sales', 'PATCH', `/data/erp_sales_order/${order.id}`, { customer: room.idOf('NORTH') })).toMatchObject({ ok: true });
+    await room.did('sales', 'confirm', order);
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 90, amount: 900, from: ba.lines[0] });
+    expect(await room.state('sales', ba)).toMatchObject({ taken: 10, left: 90 });
+  });
+
   it('EX-07-51 another unit and another item on the line', async () => {
     const blanket = await screws(10);
     await room.create('purchasing', 'erp_supplier_item', { item: room.idOf('DESK'), supplier: room.idOf('MILL'), unit: UNITS.piece, price: 70, currency: 'USD' });

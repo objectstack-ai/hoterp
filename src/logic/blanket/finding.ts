@@ -22,7 +22,7 @@ export const partyOf = (object: OrderObject) => (object === 'erp_sales_order' ? 
 
 /**
  * The blanket order line for each of these lines of one order, in their order, or null. Of several that have something left, the one that ends first, then the one with the lower number. What one line
- * asks for is not left for the next. `asked` is what other lines of the order that were never confirmed ask for already, by the id of the blanket order line, and grows with what is found.
+ * asks for is not left for the next. `asked` is what other lines of the order ask for already whose link was never confirmed, by the id of the blanket order line, and grows with what is found.
  */
 export const findBlanketLines = async (ctx: Ctx, object: OrderObject, order: BlanketFor, lines: Wanted[], asked = new Map<string, bigint>()): Promise<(Row | null)[]> => {
   const party = partyOf(object);

@@ -70,7 +70,7 @@ export const PurchaseOrder = ObjectSchema.create({
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
-      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
+      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are, except on lines that are or can be taken from a blanket order. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
     currency: {
