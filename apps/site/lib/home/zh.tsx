@@ -51,8 +51,16 @@ export const zh: HomeText = {
   run: '在你的电脑上试用',
   manual: '阅读用户手册',
   languages: '界面和文档都有简体中文。演示公司的数据只有英文。本页截图里的物料、客户、仓库和人名是为展示而翻译的。',
-  hero: '桦木花坊室内设计的销售订单 SO-000029：12 张橡木办公桌，4,908.00 美元，已确认，全部发货，账单全部已开。',
-  phoneHero: '手机上的同一张订单：已确认，全部发货，账单全部已开。',
+  film: {
+    name: '75 秒看 HotERP：一张订单，从接单到收款',
+    play: '播放视频',
+    poster: '/film/poster-zh.jpg',
+    captions: [
+      { lang: 'zh-Hans', name: '简体中文', shown: true },
+      { lang: 'en', name: 'English', shown: false },
+    ],
+    caption: '75 秒，看 12 张橡木办公桌的订单怎么走完。视频是英文界面、英语配音（AI 合成），配中文字幕。画面里的公司和数据都是虚构的。',
+  },
 
   story: {
     title: '一张订单，从头走到尾',
