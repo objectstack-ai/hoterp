@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as chinese from '../../src/translations/zh-Hans/objects/index';
 import config from '../fixtures/config';
 import type { Role } from '../fixtures/stock-company';
 import { openHeldRoom, type HeldRoom } from '../quality/held-room';
@@ -98,6 +100,19 @@ describe('Fields that name a record which not everybody may open', () => {
       return [...sets.values()].filter((set) => set.objects?.[object]?.allowRead && !set.fields?.[path]).map((set) => `${set.name} says nothing of ${path}, which names a ${reference}`);
     });
     expect(missing).toEqual([]);
+  });
+
+  it('are in the table of *Who May Do What*, in both languages, for who writes a set of their own', () => {
+    const objects = new Map((config.objects as Row[]).map((object) => [object.name as string, object]));
+    const pages: [string, (object: string, field: string) => string][] = [
+      ['erp_setup_roles.md', (object, field) => objects.get(object)!.fields[field].label],
+      ['erp_setup_roles.zh-Hans.md', (object, field) => (chinese as Row)[object].fields[field].label],
+    ];
+    for (const [page, labelOf] of pages) {
+      const named = readFileSync(`src/docs/${page}`, 'utf8').split('\n').filter((line) => line.startsWith('|') && line.split('|').length === 4).join('\n');
+      const missing = [...HIDDEN].filter((path) => !named.includes(`**${labelOf(...(path.split('.') as [string, string]))}**`));
+      expect(missing, page).toEqual([]);
+    }
   });
 
   describe('over REST', () => {
