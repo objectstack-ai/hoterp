@@ -58,6 +58,7 @@ const written = new Map();
 const pinned = (text, docs) =>
   text
     ?.replaceAll(`](${github}blob/main/CHANGELOG.md)`, `](${docs}/release-notes)`)
+    .replace(/(\]\(\/zh-Hans\/docs\/release-notes\)里?)（英文）/g, '$1')
     .replace(/(https:\/\/github\.com\/objectstack-ai\/hoterp\/(?:blob|tree)\/)main\/(?!docs\/ROADMAP\.md)/g, (whole, start) => (released ? `${start}${tag}/` : whole));
 const publish = (path, inEnglish, inChinese) => {
   const english = pinned(inEnglish, '/docs');

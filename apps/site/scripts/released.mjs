@@ -44,7 +44,7 @@ export function documented(repo, { next, corrections, fail }) {
 
   const from = mkdtempSync(join(tmpdir(), 'hoterp-released-'));
   process.on('exit', () => rmSync(from, { recursive: true, force: true }));
-  const unpack = (commit, ...paths) => execFileSync('tar', ['-x', '-C', from], { input: execFileSync('git', ['archive', commit, ...paths], { cwd: repo, maxBuffer: 1 << 28 }) });
+  const unpack = (commit, ...paths) => execFileSync('tar', ['-x', '-C', from], { input: execFileSync('git', ['archive', commit, '--', ...paths], { cwd: repo, maxBuffer: 1 << 28 }) });
   unpack(tag);
   for (const [commit, paths] of Object.entries(corrections[version] ?? {})) {
     if (!has(commit)) git('fetch', ...depth, 'origin', commit);

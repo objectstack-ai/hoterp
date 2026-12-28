@@ -13,7 +13,8 @@ pnpm preview  # http://localhost:4104, the built files as Cloudflare serves them
 
 **The documentation is that of the released version.** `pnpm build` takes every page under `/docs` from the tag of the version in `package.json`, `v0.3.0` for
 example: the manual, the sections of the README, `content/`. So a change of them on `main` goes live with the next release, and nobody reads about
-what they cannot install yet. The home page, the state of the stages, the quotation at the top of the README, the release notes and the code of the site come from `main`,
+what they cannot install yet. The home page, the pictures in `docs/images/`, the state of the stages, the quotation at the top of the README, the release notes in both
+languages, `public/_redirects` and the code of the site come from `main`,
 and go live with the next publication. `pnpm dev`, and the first half of `pnpm build`, show the texts of `main`, so that a mistake in them is found in their own pull request.
 In the pull request of a release the tag is not there yet; both halves then show `main`.
 
@@ -90,7 +91,7 @@ the website or the manual since the last publication.
    ```
 
    The first names the pull requests: each needs its review. A change under `apps/site/content` or in the README goes live only with a release, or when `corrections.json`
-   names it. **When there is a release among them**, look first that its tag exists. The manual since the version before goes live then:
+   names it. Two go live at once: `content/release-notes.zh-Hans.md`, and the quotation at the top of the README. **When there is a release among them**, look first that its tag exists. The manual since the version before goes live then:
    `git log --oneline v0.3.0..v0.4.0 -- :/src/docs :/src/books :/src/translations/zh-Hans.translation.ts :/apps/site/content :/README.md` names those pull requests too. The second has to print nothing. `green` is the newest commit of `main` whose run of
    *CI* succeeded, seldom the newest of all while much is being merged, because GitHub cancels a run that still waits when the next one comes. When
    it prints something, wait until a newer run is green and begin again.
