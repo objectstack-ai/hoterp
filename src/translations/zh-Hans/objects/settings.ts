@@ -13,6 +13,14 @@ export const erp_settings: ObjectTranslationData = {
     too_early_days: { label: '过早到货提醒天数', help: '比需要的日期早到超过这个天数时提醒。留空则不提醒。' },
     less_needed_percent: { label: '需求减少提醒比例', help: '实际需要的数量比已订的少超过这个百分比时提醒。' },
     reserve_days_ahead: { label: '最多提前几天预留', help: '只为这个天数内到期的订单预留库存，更晚的订单等日期临近时再预留。在订单上点“预留”，不管日期多远都会预留。修改后，订单会在十分钟内跟着更新。留空则为所有订单预留。' },
+    approve_payments_above: {
+      label: '付款超过多少需要批准',
+      help: '按公司本币填写。付出的款项超过这个金额时，要先由财务主管批准才能过账；预付金额超过订单还可以预付的部分，或者没有写明用途的付款，也需要批准。留空则付款不需要批准。',
+    },
+    approve_bills_above: {
+      label: '不含货物的账单超过多少需要批准',
+      help: '按公司本币填写。供应商账单中不含货物的明细行（例如租金、运费）的含税金额超过它时，要先由财务主管批准才能过账。留空则账单不需要批准。',
+    },
     stock_account: { label: '库存科目', help: '会计软件中的科目，下面各项相同。' },
     received_not_billed_account: { label: '已收货未开账单科目', help: '供应商已到货、还没有账单的部分。' },
     billed_not_here_account: { label: '已开账单未到货科目', help: '供应商已开账单、货还没有到的部分。' },
@@ -26,5 +34,5 @@ export const erp_settings: ObjectTranslationData = {
     production_account: { label: '生产科目', help: '生产中耗用的和产出的。' },
   },
   _views: { default: { label: '设置' } },
-  _sections: { planning: { label: '计划' }, accounts: { label: '会计软件中的科目' } },
+  _sections: { planning: { label: '计划' }, approvals: { label: '审批' }, accounts: { label: '会计软件中的科目' } },
 };
