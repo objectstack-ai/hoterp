@@ -1421,3 +1421,12 @@ them. FRAM is made inactive. Nobody presses *Calculate*. BOLT is ticked, *Reques
 **Answer.** Refused, and nothing is requested: FRAM asks for nothing any more. After *Calculate* neither is suggested. In the other case the same.
 
 Rules 251, 260, 263, 264.
+
+### EX-05-131 Ticked, and gone
+
+The list of suggestions is open with BOLT and SCREW. Somebody else enters an order for BOLT, and a run ends, after which BOLT needs nothing. Both
+are ticked on the old list, and *Order* is pressed. Then the list is loaded anew, SCREW is ticked, and *Order* is pressed.
+
+**Answer.** First nothing is made, and the message says that one of the two is not there any more. Then there is a draft with SCREW.
+
+Rule 263.

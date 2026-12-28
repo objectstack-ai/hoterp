@@ -1509,3 +1509,37 @@ material. *Issue* is pressed.
 second time a draft with 4 and 6. For the other order nothing is made, and the answer names the draft of 12, though Post would refuse it.
 
 Rules 110, 112, 113.
+
+### EX-04-145 Brought back, and then the issue was reversed (4C)
+
+LEG has no stock on T−5. An order takes it by hand. No other LEG moves.
+
+| Day | What | Worth |
+|---|---|---|
+| T−4 | 10 LEG are received at 2.00 and issued for the order | the issue 20.00 |
+| T−3 | 10 LEG are received at 4.00 and issued for the order | the issue 40.00 |
+| T−2 | 10 LEG are brought back | 60.00 × 10 ÷ 20 = 30.00 |
+| T | the issue of T−4 is reversed | its reversal 20.00; the return 40.00 from T on, by a row of 10.00 dated T |
+
+**Answer.** On T−1 the order's legs have cost 30.00, and 10 are on hand, worth 30.00. On T they have cost 0.00, and 20 are on hand, worth 60.00.
+In another case the issue of T−3 is reversed in place of that of T−4: its reversal is worth 40.00 and the return 20.00 from T on.
+
+Rule 129; 73, 79 of stage 3.
+
+### EX-04-146 Brought back before it was issued (4C)
+
+LEG has no stock on T−5. An order takes it by hand. No other LEG moves. The return of T−2 is entered last but one, after the issue of T−1.
+
+| Day | What | Worth |
+|---|---|---|
+| T−4 | 10 LEG are received at 2.00 | 20.00 |
+| T−3 | 4 are issued for the order | 8.00 |
+| T−2 | 6 are received at 4.00 | 24.00 |
+| T−2 | 6 are brought back | 4 of them at what they left at, 8.00; 2 at the day's average without them, (12.00 + 24.00) ÷ 12 = 3.00, so 6.00; together 14.00 |
+| T−1 | 9 are issued for the order | 50.00 × 9 ÷ 18 = 25.00 |
+| T | 7 are brought back | all that is still out: 8.00 + 25.00 − 14.00 = 19.00 |
+
+**Answer.** On T−1 the order's legs have cost 19.00, and 9 are on hand, worth 25.00. On T they have cost 0.00, and 16 are on hand, worth 44.00,
+which is what was paid for them.
+
+Rules 113, 129; 77, 78, 79 of stage 3.

@@ -518,13 +518,19 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     receipts and lines that miss a cost. The line of a return document or of a reversal is never listed: it follows the row it
     names. Until part 4C of production is installed, goods made by a production report are such receipts, and a cost cannot be
     set for them. A receipt with the reason *found* counts as goods found in a count, here and in rules 89 and 91.
-79. Goods that a customer brings back on a later day by a return that names their delivery, and whatever took goods out and is
-    reversed on a later day (an issue, a delivery, a return to a supplier), come in at what they left at: the value of the
-    original row, less what came back on the day it left (rule 78) and never less than nothing, is shared over what came back on
-    later days, by date and within a day in posting order, with the quantity that was still out at the end of the day it left;
-    also when that value changes later. A return that is reversed takes no part from the date of its reversal on. For material
-    brought back from a work order (stage 4) the original is everything that left for that order on earlier days of that item and
-    batch.
+79. Goods that a customer brings back on a later day by a return that names their delivery, and whatever took goods out and
+    is reversed on a later day (an issue, a delivery, a return to a supplier), come in at what they left at: the value of
+    the original row, less what came back on the day it left (rule 78) and never less than nothing, is shared over what came
+    back on later days, by date and within a day in posting order, with the quantity that was still out at the end of the
+    day it left; also when that value changes later. A return that is reversed takes no part from the date of its reversal
+    on. For material brought back from a work order (stage 4) the original is everything that left for that order on earlier
+    days of that item and batch, less what came back of it before. An issue that is reversed is, from the date of its
+    reversal on, no part of the original: what came back, on the day the issue left or later, is worth its share of what
+    then remains, and the reversal itself comes in at what the issue left at. So an order whose issues are all reversed or
+    brought back has cost nothing for them, as long as nothing came back beyond what had left. What comes back beyond what
+    had left up to then, because the return is dated before an issue that is posted already or an issue before it was
+    reversed, comes in at the average of its own day, by the second step of rule 78; it counts as come back, with its value,
+    for every later return, whose share is never less than nothing.
 80. **The costing job** runs every ten minutes and brings the value rows of kind *average* to what rules 77 to 79 give, by adding
     the difference. For each item it starts at the earliest date of a document posted since the item was last valued, and brings
     every day from there on to the state of rule 73. What it writes depends on the documents alone, not on when it ran or on what
@@ -540,12 +546,14 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 
 82. The margin of a sales bill line = its company amount without tax − its cost. Its cost = base quantity × the value of
     everything delivered on that goods line, less what came back, ÷ the quantity delivered less what came back, reversed
-    deliveries and returns left out, rounded; when all came back, both without taking it off; when nothing is delivered any more,
-    zero. A credit with quantity counts both as minus; *price only* and lines without goods have no cost. A reversed bill keeps
-    its row, and its reversal counts both as minus, dated as the reversal, so that the margins of a month add up to what was
-    billed in it. A service has no cost: its margin is its amount. A line whose item is under *Costs missing*, of a credit too,
-    with or without quantity, says *cost missing* and shows no margin, and totals say how many such lines they leave out. When a
-    cost changes, the margin does too, also of a closed month: it is for managing, not for the accounts.
+    deliveries and returns left out, rounded; when all came back, both without taking it off; when nothing is delivered any
+    more, zero. A credit with quantity counts both as minus; *price only* and lines without goods have no cost. A reversed
+    bill keeps its row, and its reversal counts both as minus, dated as the reversal, so that the margins of a month add up
+    to what was billed in it. A service has no cost: its margin is its amount. A line whose item is under *Costs missing*,
+    of a credit too, with or without quantity, says *cost missing* and shows no margin, and totals say how many such lines
+    they leave out. When a cost changes, the margin does too, also of a closed month: it is for managing, not for the
+    accounts. Each bill line is rounded by itself, so the costs of a delivery that is billed in several bills can differ by
+    some cents from what it left at in the value ledger; nothing is moved between the lines for that.
 
 **Who owes what**
 
@@ -772,6 +780,7 @@ without them for everybody else.
 | Receivables, statements, ageing | read | | | read | read | |
 | A stored statement: whoever asked for it, of those who may ask, and no other position; whoever administers the installation can read it, as below | read | | | read | read | |
 | Payables, *billed, not here* | | read | | read | read | |
+| *Received, not billed* and *billed, not here* on a day, the two windows | | | | open | open | |
 | Credit limit, credit approved on an order | read | | | read | read, write, approve credit, take the approval back | |
 | On hold | read | read | read | read | read, write | read |
 | Cost entries | | | read, create, post *set cost* | read, create, post *added cost* | everything, reverse | |
@@ -866,8 +875,10 @@ without them for everybody else.
 *Maple Lane Furniture* goes on: its orders of stage 2 are billed and paid in every state, among them one bill for two deliveries,
 a part payment, an overpayment, a deposit used by two bills, a credit for a returned desk, one supplier in EUR, freight spread
 over a receipt, goods received and not billed, a bill ahead of its goods, one customer over the limit, a closed month and one
-export. The ledgers are made by running the real actions and the job. The closing stays the last step of the script, so that later
-stages can add documents to the same months.
+export. The ledgers are made by running the real actions and the job when the demo company is built, and are saved with it,
+the value ledger, the costs, the margins, the closing and the export too. So they stand there at the first start: worked out
+only then, they would all be dated on the first open day, because nothing is dated in a closed month (rule 73). The closing
+and the export stay the last steps of the script, so that later stages can add documents to the same months.
 
 ## What changes in stages 1 and 2
 
@@ -1075,7 +1086,8 @@ targets, not measurements.
     Accepted too: money that is entered as received, from a customer or back from a supplier, and never came can be paid out
     again, and nobody is asked: below the amount, and also by a draft that was approved before, because a deposit that is
     entered as received back leaves its order with as much to pay in advance as before. The entry is false, and shows when
-    the bank is compared.
+    the bank is compared. The same holds for a supplier's credit with a quantity that the supplier never gave: its order then
+    has as much more to pay in advance.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.
