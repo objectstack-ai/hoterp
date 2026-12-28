@@ -86,7 +86,8 @@ export const ExportRow = ObjectSchema.create({
     other_before: text('Earlier Number of That', 100),
     reason: { type: 'select', label: 'Reason', options: WRITE_OFF_REASONS },
 
-    // The cost journal
+    // The cost journal. A closing through a day in between has two entries, the second one on a later day.
+    closed_through: { type: 'date', label: 'Closed Through' },
     booked_for: { type: 'select', label: 'For', options: [...JOURNAL_LINES] },
     debit: companyAmount('Debit'),
     credit: companyAmount('Credit'),
@@ -110,5 +111,6 @@ export const ExportRow = ObjectSchema.create({
     settled: long('Settled', 32000),
     settled_opening: long('Settled Opening Items', 32000),
   },
-  indexes: [{ fields: ['export_file', 'row_number'], unique: 'organization' }],
+  // By its document: which account something was exported with (src/logic/accounts/exported-accounts.ts).
+  indexes: [{ fields: ['export_file', 'row_number'], unique: 'organization' }, { fields: ['document'] }],
 });

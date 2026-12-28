@@ -99,6 +99,9 @@ const accept = async <Result>(
     if (Date.now() - began + timeFor(ticked.length) > LONGEST_PRESS) throw { code: 'PLAN_IS_BEING_WRITTEN' };
     const left = new LeftAlone();
     const rows = [...(await byId(ctx, 'erp_suggestion', ticked)).values()];
+    // Rule 263: when one is not there any more, nothing is accepted. One that was gone before the button was pressed does not come here: the platform refuses the whole press then, and says how
+    // many are gone. This is for a run that took it away while this waited for the plan.
+    if (rows.length < ticked.length) throw { code: 'SUGGESTIONS_NOT_ACCEPTED', reason: 'gone', params: { count: String(ticked.length - rows.length), ticked: String(ticked.length) } };
     const items = await byId(ctx, 'erp_item', rows.map((row) => row.item));
     const warehouses = await byId(ctx, 'erp_warehouse', rows.map((row) => row.warehouse));
     const upToToday = (day: unknown) => (dayText(day) < today ? today : dayText(day));
@@ -118,9 +121,6 @@ const accept = async <Result>(
       });
 
     // Rule 263: what is left alone and named.
-    // One that was gone before the button was pressed does not come here: the platform refuses the whole press then, and never drops an id. It says how many are gone, and the others
-    // stay ticked.
-    if (rows.length < ticked.length) left.add('gone', String(ticked.length - rows.length));
     const documents = await documentsOf(ctx, rows);
     const main = (await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' } }))?.main_warehouse;
     // Rule 252: without an active one nothing is planned, for no warehouse.

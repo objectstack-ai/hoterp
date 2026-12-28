@@ -302,6 +302,29 @@ describe('Receiving outside work', () => {
     expect(await room.made(work)).toEqual([0, 0, 12, 20, 20]);
   });
 
+  // Rule 113 of docs/stages/04/design.md.
+  it('a receipt whose material came back is reversed after that return, though more was issued later', async () => {
+    const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    await room.receive('COATER STOCK', [{ item: 'HANGER', quantity: 100 }], { date: day(-9) });
+    const { id: order, line: coat } = await takesAtCoater(12);
+    const receipt = await room.draftReceipt([{ for: coat, good: 10 }], { date: day(-5) });
+    await room.good(room.postReceipt(receipt.id)); // takes 20 HANGER
+    const move = async (kind: 'issue' | 'return', date: string) => {
+      const { code, message, document } = await room.sending.move(order, { kind, date, lines: [{ item: 'HANGER', quantity: 20 }] });
+      expect(code, message).toBeUndefined();
+      return document as string;
+    };
+    await room.receive('MAIN', [{ item: 'HANGER', quantity: 20 }], { date: day(-9) });
+    const back = await move('return', day(-3));
+    await move('issue', day(-1));
+    const [{ issue_number }] = await room.rows('erp_material_issue', { id: back }) as [{ issue_number: string }];
+    expect(await room.tryReverse(receipt.id)).toMatchObject(refused('CAME_BACK_TOO_EARLY', has(receipt.number, day(-3), issue_number)));
+    expect((await room.made(order))[0]).toBe(10);
+    await room.good(room.press('erp_material_issue', 'erp_reverse_material_issue', back, 'manager', {}));
+    await room.reverseReceipt(receipt.id);
+    expect((await room.made(order))[0]).toBe(0);
+  });
+
   it('EX-05-92 nothing but scrap, and the purchase order is not cancelled', async () => {
     const [{ purchase_order }] = await room.rows('erp_purchase_order_line', { id: line }) as [{ purchase_order: string }];
     const { id, number } = await room.receiveWork([{ for: line, scrapped: 1 }]);

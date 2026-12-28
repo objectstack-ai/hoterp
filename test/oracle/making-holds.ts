@@ -31,9 +31,9 @@ export interface MakingBooks {
     }[];
   }[];
   /** Issues and returns. `material` and `baseQuantity` once they are posted. `hold`: whose goods a line took or brought back (rule 214 of docs/stages/06-quality/design.md). */
-  issues: { id: string; kind: string; order: string; status: string; lines: { material?: number; item: string; batch?: string; baseQuantity?: string; hold?: string }[] }[];
+  issues: { id: string; kind: string; order: string; status: string; date: string; lines: { material?: number; item: string; batch?: string; baseQuantity?: string; hold?: string }[] }[];
   /** `operation` is the `line` of an operation, as its number can change. */
-  reports: { id: string; order: string; operation: number; status: string; good: string; scrapped: string; minutes?: number }[];
+  reports: { id: string; order: string; operation: number; status: string; date: string; good: string; scrapped: string; minutes?: number }[];
   /** The ledger rows of reports and of their reversals. */
   rows: { document: string; item: string; line: number; quantity: string; reason: string }[];
   /** Good pieces that a decision on held ones has scrapped (rule 213), without what was taken back. `report` made them. */
@@ -102,6 +102,16 @@ export function brokenInMaking({ orders, issues, reports, rows, decidedScrap, it
         if (passed.has(next.id)) break;
         passed.add(next.id);
       }
+    }
+
+    // Rule 113: through no day has more come back than had left. What was reversed never left or came back.
+    const flows = [
+      ...moved.flatMap(({ kind, date, lines }) => lines.map(({ item, batch = '', baseQuantity }) => ({ date, item, batch, out: kind === 'issue' ? number(baseQuantity!) : -number(baseQuantity!) }))),
+      ...inForce.flatMap(({ id, date }) => itsRows.filter(({ document, reason }) => document === id && reason !== 'made').map(({ item, quantity }) => ({ date, item, batch: '', out: -number(quantity) }))),
+    ];
+    for (const { date, item, batch } of flows.filter(({ out }) => out < 0n)) {
+      const out = flows.filter((one) => one.item === item && one.batch === batch && one.date <= date).reduce((total, one) => total + one.out, 0n);
+      say(out >= 0n, `through ${date} ${formatDecimal(-out)} more ${item} ${batch} came back than had left`);
     }
 
     const takenRows = itsRows.filter(({ reason }) => reason !== 'made');

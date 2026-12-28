@@ -175,6 +175,14 @@ export const MAKING_REFUSALS = {
       reversing_batch: { message: '{{document}} 不能冲销，因为其中批次 {{batch}} 的 {{item}} 已有一部分退回。请先冲销退料单。' },
     },
   },
+  CAME_BACK_TOO_EARLY: {
+    message: '{{item}} 不能这样退回：截至 {{day}}，{{order}} 只领用了 {{left}}，却会退回 {{back}}，最后一张退料单是 {{return}}。请改正日期或数量。',
+    reasons: {
+      batch: { message: '批次 {{batch}} 的 {{item}} 不能这样退回：截至 {{day}}，{{order}} 只领用了 {{left}}，却会退回 {{back}}，最后一张退料单是 {{return}}。请改正日期或数量。' },
+      reversing: { message: '{{document}} 不能冲销：没有它，截至 {{day}}，{{order}} 只领用了 {{left}} {{item}}，却已退回 {{back}}。请先冲销 {{return}}。' },
+      reversing_batch: { message: '{{document}} 不能冲销：没有它，截至 {{day}}，{{order}} 只领用了批次 {{batch}} 的 {{left}} {{item}}，却已退回 {{back}}。请先冲销 {{return}}。' },
+    },
+  },
 
   NOTHING_TO_ISSUE: {
     message: '没有为 {{document}} 领料。',
