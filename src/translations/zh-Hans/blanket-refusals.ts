@@ -16,10 +16,7 @@ export const BLANKET_REFUSALS = {
   BLANKET_IS_CANCELLED: { message: '{{document}} 已取消，不能恢复。请新建一张框架订单。' },
   BLANKET_WAS_CONFIRMED: { message: '{{document}} 曾经确认过，不能删除。请取消它；如果已有订单从中取货，请关闭它。' },
 
-  BLANKET_WITHOUT_LINES: {
-    message: '{{document}} 还没有明细行。请至少添加一行，再确认。',
-    reasons: { zero: { message: '{{document}} 每一行的数量都是零。请至少填写一行的数量，或取消它。' } },
-  },
+  BLANKET_WITHOUT_LINES: { message: '{{document}} 还没有明细行。请至少添加一行，再确认。' },
   BLANKET_TOO_LONG: { message: '{{document}} 有 {{lines}} 行，而一张框架订单最多 500 行。请把其余的行放到另一张。' },
   BLANKET_ITEM_TWICE: { message: '{{document}} 的第 {{line}} 行和第 {{other_line}} 行都是 {{item}}。请把全部数量放在其中一行。' },
 

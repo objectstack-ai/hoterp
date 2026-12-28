@@ -89,7 +89,6 @@ const linesToConfirm = async (ctx: Ctx, side: BlanketSide, blanket: Blanket) => 
       throw { code: 'LESS_THAN_TAKEN', params: { ...params, quantity: inDecimals(agreed, Number(item.decimals)), taken: inDecimals(taken, Number(item.decimals)) } };
     return { line, item, values: { base_units_per_unit, base_quantity, agreed_quantity: base_quantity, left_quantity: fromWhole(Math.max(0, agreed - taken)) } };
   });
-  if (!above.size) throw { code: 'BLANKET_WITHOUT_LINES', reason: 'zero', params: { document } };
   const unpriced = confirmed.filter(({ line }) => line.price == null);
   if (unpriced.length)
     refuseAll('PRICE_MISSING', unpriced.map(({ line, item }) => ({ reason: 'line', params: { line: String(line.line_number), item: item.code } })), { document }, 'only');

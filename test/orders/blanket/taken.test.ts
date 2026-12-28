@@ -166,6 +166,14 @@ describe('What is taken of a blanket order', () => {
     expect(await room.pressBlanket('sales', 'confirm', ba)).toMatchObject({ code: 'LESS_THAN_TAKEN' });
   });
 
+  it('its only line is set to 0 when nothing is taken of it, and it is confirmed so', async () => {
+    const ba = await room.ba();
+    await room.didBlanket('sales', 'reopen', ba);
+    await room.changeBlanket('sales', ba, { line: { quantity: 0 } });
+    await room.didBlanket('sales', 'confirm', ba);
+    expect(await room.state('sales', ba)).toEqual({ agreed: 0, taken: 0, left: 0 });
+  });
+
   it('EX-07-50 closed while orders name it', async () => {
     const ba = await room.ba();
     const first = await room.ordered(30);

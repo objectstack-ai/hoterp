@@ -34,7 +34,6 @@ export const BLANKET_REFUSALS = {
     message: '{{document}} has no lines yet. Add at least one, then confirm it.',
     status: 400,
     params: ['document'],
-    reasons: { zero: { message: 'Every line of {{document}} is zero. Enter a quantity on at least one, or cancel it.' } },
   },
   BLANKET_TOO_LONG: {
     message: '{{document}} has {{lines}} lines, and a blanket order has at most 500. Put the rest on another one.',
