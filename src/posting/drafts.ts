@@ -34,6 +34,11 @@ export const TAKEN_OF_BLANKET = ['takes_quantity', 'confirmed_blanket_order_line
 /** The same for the line of an issue, of which an action writes the base quantity. */
 export const MOVED_LINE_WRITTEN_BY_HAND =
   'previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';
-/** And for the line of a receipt or a delivery, on which Post and Reverse write the status of the document too. */
-export const GOODS_LINE_WRITTEN_BY_HAND =
-  'previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.document_status == previous.document_status)';
+/**
+ * And for the line of a receipt or a delivery, on which Post and Reverse write the status of the document too, and the job of src/logic/orders/fill-in-orders.ts the order of its order line.
+ *
+ * ⛔ That job writes all lines of an order at once, and what the hook adds to one row of such a write goes to every row of it: item and unit of one line went to all of them (#768). So a field that an
+ * action or a job writes to several of these lines stands in this condition.
+ */
+export const goodsLineWrittenByHand = (order: 'purchase_order' | 'sales_order') =>
+  `previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.document_status == previous.document_status && record.${order} == previous.${order})`;

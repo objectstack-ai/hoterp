@@ -1,6 +1,7 @@
-/** The whole model: the stock rules and, on top of them, buying and selling, purchase requests, what they are worth in money, making, and inspecting. */
+/** The whole model: the stock rules and, on top of them, buying and selling, purchase requests, blanket orders, what they are worth in money, making, and inspecting. */
 import { createApprovals } from './approvals';
 import { createBills } from './bills';
+import { createBlankets } from './blanket';
 import { createCosts } from './cost';
 import { createExports } from './export';
 import { createMaking } from './making';
@@ -21,6 +22,7 @@ export * from './stock';
 export type { AddedCost, CostLine, Journal, Margin, MonthInFigures, SetCost, ValueRow } from './cost';
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
+export type { BlanketLine, BlanketOrder } from './blanket';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
 export type { Person, PurchaseRequest, RequestLine } from './requests';
 export type { Decision, Deciding, GoodsHere, InspectionPlan, ItemPlans, PlanCheck, QualityPerson, RowResult } from './quality';
@@ -65,6 +67,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
     requestMissing: missing.requestMissing,
     making: { ...making.calls, makeLow: missing.makeLow, makeMissing: missing.makeMissing },
     outside: createOutside(stock.inside, trade.inside, making.inside, undo),
+    blanket: createBlankets(stock.inside, trade.inside, currency),
     planning: createPlanner(stock.inside, trade, making),
     /** Its machines are those of `createWorkshop`: here there is none to measure with. */
     quality: createQuality(stock.inside, trade.inside, making.inside, (device) => `There is no equipment ${device}`),

@@ -236,7 +236,7 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
   // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },
-  erp_value_ledger: { source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
+  erp_value_ledger: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**

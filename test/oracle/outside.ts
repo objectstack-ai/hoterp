@@ -97,7 +97,7 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
       bySupplier.set(operation.supplier!, [...(bySupplier.get(operation.supplier!) ?? []), line]);
     }
     const made = [...bySupplier].map(([partner, lines], index) => trade.saveOrder({ id: `${as}-${index + 1}`, kind: 'purchase', partner, lines }, by).id);
-    return { made, ...trade.named({ drafts, partly }), ...(left.length > 0 ? { notReleased: left } : {}) };
+    return { made, ...trade.named({ drafts, partly }), ...(left.length > 0 ? { notReleased: left } : {}), ...trade.saysBeyondLeft(made) };
   };
 
   return {
