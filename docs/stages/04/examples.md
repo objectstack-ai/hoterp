@@ -1559,14 +1559,14 @@ LEG has no stock on T−5. An order takes it by hand. No other LEG moves.
 | T−4 | 10 LEG are received at 2.00 and issued for the order | the issue 20.00 |
 | T−3 | the 10 are brought back | 20.00 |
 | T−2 | 10 LEG are received at 4.00 | 40.00 |
-| T | the return is reversed, then the issue | the reversal of the issue 20.00. The reversal of the return leaves at the day's average: (60.00 + 20.00) × 10 ÷ 30 = 26.67 |
+| T | the return is reversed, then the issue | the reversal of the issue 20.00. The reversal of the return leaves at what the return came in at, 20.00 |
 
 **Answer.** On T the return is still worth 20.00: nothing else was there on T−3, so it is the last known cost of 2.00. It and its reversal do not
-count in what the order has cost, which is 0.00. 20 LEG are on hand, worth 53.33. The 6.67 between them is listed beside the losses in
-production.
+count in what the order has cost, which is 0.00. 20 LEG are on hand, worth 60.00, as if none had been issued. Nothing is listed
+beside the losses in production.
 
-In another case the 10 at 4.00 are received on T−3. The return is 20.00, and 40.00 from T on, by a row of 20.00 dated T. Its reversal leaves at
-(80.00 + 20.00) × 10 ÷ 30 = 33.33. The order has cost 0.00, and 20 LEG are on hand, worth 66.67.
+In another case the 10 at 4.00 are received on T−3. The return is 20.00, and 40.00 from T on, by a row of 20.00 dated T. Its reversal leaves at 40.00.
+The order has cost 0.00, and 20 LEG are on hand, worth 60.00.
 
 Rules 129, 132; 77, 78, 79 of stage 3.
 

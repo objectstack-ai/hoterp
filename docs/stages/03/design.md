@@ -41,7 +41,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | `erp_money_account` | name, kind (bank, cash, card, other), currency, account in the accounting software, active |
 | `erp_customer`, new fields | payment terms, tax rate (optional), credit limit (optional, company currency), on hold |
 | `erp_supplier`, new fields | payment terms, tax rate (optional) |
-| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production. Of the positions of HotERP only the accounts manager writes them. And *approve payments above* and *approve bills without goods above* (rule 95), which the accounts manager alone writes |
+| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, *delivered, not billed*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production. Of the positions of HotERP only the accounts manager writes them. And *approve payments above* and *approve bills without goods above* (rule 95), which the accounts manager alone writes |
 | `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty. Of the positions of HotERP only the accounts manager writes the accounts of a group; every member reads them |
 
 Exchange rates are the platform's (`sys_exchange_rate`): how much of the other currency one unit of the company currency buys,
@@ -505,9 +505,22 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 77. **The average.** For one item and one day: average = (value at the start of the day + the cost of what came in that day) ÷
     (quantity at the start + the quantity that came in). It is never rounded; an amount taken from it is quantity × value ÷
     quantity, rounded once. Everything that leaves the company that day leaves at it, whatever the warehouse, batch or time of
-    day: sales, own use, scrap, count differences, returns to suppliers, reversals. In order of posting time, document number and
-    line number, what leaves shares the value by *Sharing an amount*, with the quantity and value of the day. So when the quantity
-    is zero the value is zero.
+    day: sales, own use, scrap, count differences, returns to suppliers that name no receipt. Only *what goes back* does not,
+    see below. In order of posting time, document number and line number, what leaves shares the value by *Sharing an amount*,
+    with the quantity and value of the day. So when the quantity is zero the value is zero.
+
+    **What goes back** leaves at what it came in at: a return to a supplier that names its receipt, as long as that return is
+    not reversed, and the reversal of whatever brought goods in: a receipt, a return from a customer or from a work order, a
+    production report. What it came in at is what the second step of rule 78 gives the goods that it takes back, worked out with
+    what is dated through the same day, and not the price of the receipt. Several returns of one receipt line share the amount
+    of all that went back of it, by date and within a day in posting order (*Sharing an amount*). When a later document changes
+    what they came in at, what they left at changes with it. What goes back is taken off the quantity and the value of the day
+    first; the average at which everything else leaves is that of the rest. In two cases what goes back that day leaves at the
+    average with everything else, as if this paragraph were not there: when it takes all that there is and the value is not
+    exactly what it came in at, so that no value stays without goods; and when it takes less than all, but the value is not
+    above what it came in at, because other goods of that receipt or dearer ones have left in between. Otherwise the goods that
+    stay would be worth nothing. So a cent more or less in stock can decide which of the two amounts a return leaves at; that is
+    meant, and nothing is lost either way.
 78. **What comes in at the average.** These come in at an average of their day, each by itself, in two steps. First what stays
     without a cost of its own: goods found in a count, receipts without a cost, and goods that come back by a stock movement
     without a unit cost (reasons returned by customer and brought back); their average is worked out without anything this rule
@@ -516,16 +529,16 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     of a receipt that was returned to the supplier, and a receipt, or a return from a customer, that was reversed; their average
     is worked out without any of these, but with the first step and every added cost, so they change nothing for what stays. A
     return from a customer that is reversed is worth, from the date of its reversal on, that average of the day it came in; the
-    reversal itself leaves at the average of its own day (rule 77), as with a receipt. A receipt line can have two of these
-    parts, what went back and what it keeps without a cost; each part is rounded by itself.
-    So a mistyped cost or goods sent back do not stay in the average. If a step finds nothing else there that day, its goods
-    come in at the item's last known cost (the average of the last earlier day on which there was any), else at zero. Receipts
-    for orders and with the other reasons that have no cost of their own, and goods found, or returned or brought back by a
-    stock movement, that came in at zero because there was neither stock nor a last known cost, are listed under *Costs missing*
-    until a cost is set or billed or a Confirm gives the order line a price. The list has the items, and an item opens on the
-    receipts and lines that miss a cost. The line of a return document or of a reversal is never listed: it follows the row it
-    names. Until part 4C of production is installed, goods made by a production report are such receipts, and a cost cannot be
-    set for them. A receipt with the reason *found* counts as goods found in a count, here and in rules 89 and 91.
+    reversal itself leaves at that same amount, as with a receipt (rule 77, *What goes back*). A receipt line can have two of
+    these parts, what went back and what it keeps without a cost; each part is rounded by itself. So a mistyped cost or goods
+    sent back do not stay in the average. If a step finds nothing else there that day, its goods come in at the item's last
+    known cost (the average of the last earlier day on which there was any), else at zero. Receipts for orders and with the
+    other reasons that have no cost of their own, and goods found, or returned or brought back by a stock movement, that came in
+    at zero because there was neither stock nor a last known cost, are listed under *Costs missing* until a cost is set or
+    billed or a Confirm gives the order line a price. The list has the items, and an item opens on the receipts and lines that
+    miss a cost. The line of a return document or of a reversal is never listed: it follows the row it names. Until part 4C of
+    production is installed, goods made by a production report are such receipts, and a cost cannot be set for them. A receipt
+    with the reason *found* counts as goods found in a count, here and in rules 89 and 91.
 79. Goods that a customer brings back on a later day by a return that names their delivery, and whatever took goods out and
     is reversed on a later day (an issue, a delivery, a return to a supplier), come in at what they left at: the value of
     the original row, less what came back on the day it left (rule 78) and never less than nothing, is shared over what came
@@ -642,9 +655,14 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     - received, not billed: the *expected* amounts of kind *price* at the end, and, for receipts for orders or with the reason
       purchase that have no cost of their own, what the goods they keep came in at, those that are never *to bill* left out; and
       billed, not here (rule 74);
-    - delivered, not billed, at cost and at price: without tax, at the price the order line was last confirmed with (rule 51) when
-      the figures are worked out, another currency at the rate in force on the last day. Worked out again for a closed period it
-      can differ from what the closing stored, and the page of that period says so;
+    - delivered, not billed, at cost: for each goods line that a customer is billed for, what is delivered (net) and not billed
+      × the cost of one, by rule 82: the value of what was delivered on the line less what came back, ÷ its quantity, both dated
+      through that day, rounded once for the line. Lines that are never *to bill* and services have none;
+    - came back, still billed, at cost: the same for the lines on which more is billed than delivered (net), because goods came
+      back and are neither credited nor replaced yet; when all came back, the cost of one is that of what was delivered;
+    - delivered, not billed, at price: without tax, at the price the order line was last confirmed with (rule 51) when the
+      figures are worked out, another currency at the rate in force on the last day. Worked out again for a closed period this
+      price can differ from what the closing stored, and the page of that period says so;
     - billed to customers and by suppliers, less credits, without tax: the sum of the lines' company amounts (rule 55); tax per
       rate, that of customers and that of suppliers apart, each bill's tax of a rate converted once; of the amounts, credited by
       suppliers for goods: their credit lines for stock items that are *with quantity* or marked *for goods sent back*. *Opening*
@@ -656,7 +674,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     | Cause | What counts |
     |---|---|
     | bought | receipts for orders and with the reason purchase, less their reversals, and what bills changed later |
-    | sent back to suppliers | returns to suppliers, at the average. It differs from what suppliers credit when the average moved |
+    | sent back to suppliers | returns to suppliers, at what they left at (rule 77). It differs from what suppliers credit when the average moved |
     | added cost | cost entries of the kind *added cost*. A *set cost* counts with the line it values |
     | sold | deliveries and issues with the reason sale, less returns from customers and reversals |
     | own use, samples, scrap, opening stock, other | the reasons of stage 1 |
@@ -698,18 +716,27 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     suppliers alike, and an *opening* item either way; its Undo has the opposite sign.
 
     For every closing that no export holds yet, that still counts (rule 89), and whose day is on or before the day chosen for
-    the export, it adds the **cost journal**, one entry that balances (two for a closing through a day in between, and every
-    row says through which day its journal closes) and stands beside the bills, which book purchased goods to *cost of goods*:
-    the change of stock value; the change of *received, not billed*, on the other side; the change of *billed, not here*; own
-    use, samples, scrap, count differences and what was brought back to their accounts; opening stock and the cost of what was
-    *settled outside*, before credits that name it and with plain lines without a supplier left out, to the account of opening
-    stock; what was made and used in making to the account of production; an added cost to the account of the bill line it
-    names, on the other side, and it is the account that the bill line was exported with, or that of now when it is in no
-    export (see below); and *cost of goods* takes the rest. With the bills that is the cost of what was sold, and, each on a
-    line of its own, four things that have no account: goods with the reason *other* and added costs that name no bill; what
-    goods sent back to suppliers and reversed receipts left at, less what they had come in at or, where no receipt is named,
-    less what the supplier credited for them; the difference between a credit's exchange rate and its bill's on goods lines;
-    and what is left on bill lines with nothing billed (rule 74).
+    the export, it adds the **cost journal**, one entry that balances (two for a closing through a day in between, and every row
+    says through which day its journal closes) and stands beside the bills, which book purchased goods to *cost of goods*: the
+    change of stock value; the change of *received, not billed*, on the other side; the change of *billed, not here*; the change
+    of *delivered, not billed* at cost less *came back, still billed*, to the account of *delivered, not billed*, so that goods
+    cost something in the accounts when they are billed and not when they leave; own use, samples, scrap, count differences and
+    what was brought back to their accounts; opening stock and the cost of what was *settled outside*, before credits that name
+    it and with plain lines without a supplier left out, to the account of opening stock; what was made and used in making to
+    the account of production; an added cost to the account of the bill line it names, on the other side, and it is the account
+    that the bill line was exported with, or that of now when it is in no export (see below); and *cost of goods* takes the
+    rest. With the bills that is the cost of what customers were billed for, as rule 82 has it but for cents, and of what was
+    sold to nobody by name; and, each on a line of its own, there are four things that have no account: goods with the reason
+    *other* and added costs that name no bill; what goods sent back to suppliers and reversed receipts left at, less what they
+    had come in at, which is nothing but in the two cases of rule 77, or, where no receipt is named, less what the supplier
+    credited for them; the difference between a credit's exchange rate and its bill's on goods lines; and what is left on bill
+    lines with nothing billed (rule 74).
+
+    **What stands on *delivered, not billed*** leaves it by a bill, by *settled outside*, or when the goods come back; what
+    stands there below zero, by the credit or the replacement. Nothing else takes it off: not Close of an order whose goods
+    nobody bills, and not time. The page of the month in figures opens on the lines behind it. The cost of one is that of the
+    whole goods line, also for what is billed: when a later delivery on the line leaves at another cost, the part that was
+    billed before takes its share of the difference, and cost of goods with it, on the day of that delivery.
 
     On a supplier's bill or credit, tax of a rate that counts as cost stands on its line's account in the spreadsheets, not
     under tax. On a bill or credit to a customer it stands under tax, whatever the rate says. The amount and the tax on the
@@ -934,6 +961,9 @@ then its *valued through* is empty, and rule 88 refuses a closing. What has no c
     says *all* although something of it is to bill, its page does not offer *Bill*, and it is billed from the list *To
     bill*.
 
+A company that has already exported a cost journal by the rule from before *delivered, not billed* stood in it gets the whole
+balance of that line, against cost of goods, in the journal of its next closing. The notes of the version say so.
+
 An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
 a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed
 again afterwards. That Confirm gives each line that has no rate the rate a new line would get (rule 53; a line that shall have no
@@ -1072,8 +1102,8 @@ targets, not measurements.
    follow without entering anything again.
 7. Costs appear within ten minutes, not in the same second. In return posting goods stays as fast as it is.
 8. A cost that becomes known later corrects the goods already sold as well, dated as the document that brought it. A closed month
-   never changes. Goods sent back to a supplier leave at the average, so a difference to the supplier's credit stays with the
-   goods that remain.
+   never changes. Goods sent back to a supplier by a return that names their receipt leave at what they came in at, so that the
+   goods that remain are worth what they are without them. Other goods sent back leave at the average.
 9. Freight and duty can be spread over the goods they belong to.
 10. **Accounting software: files first, for any software, and bills to customers also in the layout of QuickBooks Online.** A live
     connection to QuickBooks Online follows, then Xero. The app then names these products on a button and in the manual, which
