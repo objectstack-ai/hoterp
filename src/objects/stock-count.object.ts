@@ -8,6 +8,7 @@ export const StockCount = ObjectSchema.create({
   pluralLabel: 'Stock Counts',
   description: 'What was counted in a warehouse, and by how much it differs from the system.',
   icon: 'clipboard-check',
+  color: 'green',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'count_number',

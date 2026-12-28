@@ -9,6 +9,7 @@ export const BillOfMaterialsLine = ObjectSchema.create({
   pluralLabel: 'Bill of Materials Lines',
   description: 'One material on a bill of materials.',
   icon: 'list',
+  color: 'teal',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

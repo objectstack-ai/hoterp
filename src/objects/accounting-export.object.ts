@@ -8,6 +8,7 @@ export const AccountingExport = ObjectSchema.create({
   pluralLabel: 'Exports',
   description: 'Bills, payments and costs for the accounting software.',
   icon: 'file-output',
+  color: 'purple',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'export_number',

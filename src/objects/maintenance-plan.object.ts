@@ -19,6 +19,7 @@ export const MaintenancePlan = ObjectSchema.create({
   pluralLabel: 'Maintenance Plans',
   description: 'Work on a machine that comes back after a time or a run, with its steps and parts.',
   icon: 'calendar-sync',
+  color: 'amber',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

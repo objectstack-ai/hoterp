@@ -7,6 +7,7 @@ export const PurchaseBillTax = ObjectSchema.create({
   pluralLabel: "Tax on Suppliers' Bills",
   description: 'The tax of one rate on a bill or a credit.',
   icon: 'percent',
+  color: 'orange',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   // Everything but `delete`: the rows go with their bill, for which whoever deletes it needs the right to delete them too, and otherwise the hooks of its lines keep them.

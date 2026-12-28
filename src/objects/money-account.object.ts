@@ -8,6 +8,7 @@ export const MoneyAccount = ObjectSchema.create({
   pluralLabel: 'Money Accounts',
   description: 'The bank accounts and cash boxes that money comes into and is paid from.',
   icon: 'landmark',
+  color: 'teal',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

@@ -12,6 +12,7 @@ export const ItemCost = ObjectSchema.create({
   pluralLabel: 'Item Costs',
   description: 'What each item costs, and what the stock of it is worth.',
   icon: 'coins',
+  color: 'blue',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'name',

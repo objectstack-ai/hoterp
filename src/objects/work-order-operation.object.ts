@@ -13,6 +13,7 @@ export const WorkOrderOperation = ObjectSchema.create({
   pluralLabel: 'Work Order Operations',
   description: 'One step of a work order, with what lies in front of it and what is done.',
   icon: 'list-checks',
+  color: 'pink',
   sharingModel: 'controlled_by_parent',
   // The quality manager sets the plan of an operation, and changes nothing of the order. Who writes what is in the permission sets.
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },

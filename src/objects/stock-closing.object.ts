@@ -11,6 +11,7 @@ export const StockClosing = ObjectSchema.create({
   pluralLabel: 'Closings',
   description: 'Through which day nothing more is posted. The newest entry is in force.',
   icon: 'lock',
+  color: 'pink',
   managedBy: 'append-only',
   userActions: { create: true },
   sharingModel: 'public_read',

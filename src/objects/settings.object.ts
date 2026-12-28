@@ -27,6 +27,7 @@ export const Settings = ObjectSchema.create({
   pluralLabel: 'HotERP Settings',
   description: 'What the company decides once for HotERP. Its language, time zone and currency are in the settings of the platform.',
   icon: 'settings',
+  color: 'gray',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'key',

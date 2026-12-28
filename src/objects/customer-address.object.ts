@@ -7,6 +7,7 @@ export const CustomerAddress = ObjectSchema.create({
   pluralLabel: 'Customer Addresses',
   description: 'Another place where a customer wants goods delivered.',
   icon: 'map-pin',
+  color: 'green',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

@@ -6,6 +6,7 @@ export const EquipmentGroup = ObjectSchema.create({
   pluralLabel: 'Equipment Groups',
   description: 'Groups machines for lists and reports.',
   icon: 'folder',
+  color: 'orange',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

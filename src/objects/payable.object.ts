@@ -10,6 +10,7 @@ export const Payable = ObjectSchema.create({
   pluralLabel: 'Payables',
   description: 'What each supplier is owed, or owes, bill by bill.',
   icon: 'wallet-cards',
+  color: 'purple',
   managedBy: 'engine-owned',
   sharingModel: 'public_read',
   ownership: 'none',
