@@ -227,7 +227,7 @@ const MONEY: Entry[] = [
   },
   {
     id: 'nav_goods_without_order_not_here', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_not_here', label: 'Goods Without an Order', icon: 'list-checks',
-    visible: `${READS_SUPPLIERS_BILLS} && !current_user.can('erp_purchase_bill', 'create')`,
+    visible: `${READS_SUPPLIERS_BILLS} && !current_user.hasCapability('erp_enter_money')`,
   },
   { id: 'nav_accounts_closings', type: 'object', objectName: 'erp_accounts_closing', label: 'Closings', icon: 'lock' },
   { id: 'nav_accounting_exports', type: 'object', objectName: 'erp_accounting_export', label: 'Exports', icon: 'file-output' },
