@@ -301,6 +301,7 @@ export const MONEY_REFUSALS = {
   ACCOUNTS_NOT_CLOSED: {
     message: '财务没有关账至 {{closed_through}}。',
     reasons: {
+      no_day: { message: '{{closed_through}} 不是日历上的日期。请按“年-月-日”填写，例如 2027-01-31。' },
       today: { message: '财务最多只能关账至昨天。' },
       stock: { message: '库存只关账至 {{stock_through}}。请先由库存主管关账至 {{closed_through}}。' },
       stock_open: { message: '库存还没有关账。请先由库存主管关账至 {{closed_through}}。' },

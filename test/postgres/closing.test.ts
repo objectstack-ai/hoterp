@@ -202,4 +202,16 @@ describe('Closing the accounts at the same moment', () => {
       expect(outcomes([answer, reopened]), JSON.stringify([answer, reopened])).toMatchObject({ ok: 1 });
     }
   });
+
+  it('six people close stock at once, on two servers: each closing has a turn of its own', async () => {
+    const stockManagers = await room.app.users(6, 'erp_stock_manager');
+    const before = (await room.rows('erp_stock_closing')).length;
+    for (let round = 0; round < 10; round++) {
+      const answers = await allAtOnce(stockManagers, (by) => by.call('POST', '/data/erp_stock_closing', { closed_through: day(-1 - (round % 2)) }));
+      expect(outcomes(answers), JSON.stringify(answers)).toEqual({ ok: 6 });
+    }
+    const turns = (await room.rows('erp_stock_closing')).map(({ turn }) => Number(turn));
+    expect(turns).toHaveLength(before + 60);
+    expect(new Set(turns).size).toBe(turns.length);
+  });
 });
