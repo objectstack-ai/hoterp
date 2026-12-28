@@ -42,6 +42,7 @@ const entries = (object: 'erp_receivable_entry' | 'erp_payable_entry', item: str
       { field: 'entry_date' }, { field: item, link: true }, { field: 'kind' }, { field: 'amount' }, { field: 'reason' }, { field: 'match_number' }, { field: 'source_document_number' },
       { field: 'posted_by' }, { field: 'posted_at' }, { field: 'reverses' },
     ],
+    bulkActionDefs: [{ name: `erp_undo_${item}_entry`, operation: 'custom', execution: 'aggregate', label: 'Undo', icon: 'undo-2', confirmText: 'Undo the {{ count }} ticked ones? What was matched or written off is open again from today.' }],
   },
 });
 

@@ -55,6 +55,7 @@ export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
     writeOff: async (documents: string[], reason: string, by: Role | User = 'accounts', amount?: number) =>
       pressTicked(`erp_${item}`, `erp_write_off_${item}s`, await Promise.all(documents.map(itemOf)), by, { reason, ...(amount === undefined ? {} : { amount }) }),
     undo: (entry: string, by: Role | User = 'accounts') => press(`erp_${item}_entry`, `erp_undo_${item}_entry`, entry, by),
+    undoTicked: (entries: string[], by: Role | User = 'accounts') => pressTicked(`erp_${item}_entry`, `erp_undo_${item}_entry`, entries, by),
     /** The entries of a document's open item, in the order they were written, without those that it was posted with. */
     settledOn: async (document: string) => {
       const found = await rows(`erp_${item}_entry`, { [item]: await itemOf(document) });

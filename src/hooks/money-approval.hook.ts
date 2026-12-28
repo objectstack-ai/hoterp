@@ -26,14 +26,14 @@ const paymentLine = (party: string, item: string) => ({
   ...line, condition: { dialect: 'cel' as const, source: `previous == null ? record.${party} != null : (${differs('amount', item, 'order')})` },
 });
 /**
- * A new line that bills goods is not in what is approved. The buttons make only such lines on a draft, and the reversal is posted at once. ⚠ With the same tax rate as a line without goods it can move a cent
- * of the tax between the two. Then the draft says so from its next save or from Post, which works everything out anew.
+ * A line that bills goods is not in what is approved, but with the same tax rate as a line without goods it can move a cent of the tax between the two. So one that a person enters counts here too. The
+ * buttons make such lines on new drafts only, up to 500 at once, and leave `amount_typed` empty, by which they are told from those. The reversal is posted at once.
  */
 const billLine = {
   ...line,
   condition: {
     dialect: 'cel' as const,
-    source: `previous == null ? (record.order_line == null && record.movement_line == null && record.document_status != 'reversal') : (record.document_status == previous.document_status && (${differs('amount', 'tax_rate', 'order_line', 'movement_line')}))`,
+    source: `previous == null ? (record.amount_typed != null && record.credited_line == null && record.document_status != 'reversal') : (record.document_status == previous.document_status && (${differs('amount', 'tax_rate', 'order_line', 'movement_line')}))`,
   },
 };
 

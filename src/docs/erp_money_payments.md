@@ -73,7 +73,7 @@ A payment to a supplier, or back to a customer, needs an approval when
 
 - it is above that amount, converted at the exchange rate of its day,
 - it is in a currency that has no exchange rate for its day,
-- a line pays more in advance for a purchase order than is left to pay in advance on it. What is billed already, and what you have paid in advance and not used, is taken off,
+- a line pays more in advance for a purchase order than is left to pay in advance on it. What is billed already, and what you have paid in advance and not used, is taken off. An order that was reopened counts as it was last confirmed, less the lines that were deleted,
 - its lines leave something over, for no bill and no order.
 
 Money that comes in needs none. Each payment is looked at by itself.
@@ -81,20 +81,22 @@ Money that comes in needs none. Each payment is looked at by itself.
 The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Given*. The view **To Approve** of **Payments Made** and **Payments Received** lists the drafts that wait, and the
 [overview](./erp_money_lists.md#the-overview) counts them.
 
-1. An accounts manager opens the draft, compares it with the bills or the order, and presses **Approve**. The draft keeps who approved, when, and for what amount.
+1. An accounts manager opens the draft and compares it with the bills or the order. When the draft needs an approval, also when it has one already, **What Is to Be Approved** says what is left over. On a payment to a supplier **Paid in Advance** also says, for each line for an order, what is left to pay in advance on it and by how much the line is above that; only people who see purchase prices see this table. The numbers are as of the moment the page was opened, so reload a page that has been open for a while. Then they press **Approve**. The draft keeps who approved, when, and for what amount, and each line for an order by how much it is more than was left to pay in advance. A dialog then says what was approved, worked out once more at that moment: the amount, what is left over, and for each line for an order what is left to pay in advance on it and by how much the line is above that. If that is not what you meant, press **Take Approval Back**.
 2. Accounts presses **Post**.
 
 - **A lower amount** is still approved. **A higher one**, another supplier or customer, currency or kind, a line for one more order, or more for an order needs a new approval, also when you change it back.
 - **Lowering a line** leaves more over than was approved. Lower the amount of the payment too, and the approval holds again.
+- **Something else happened to the order**: another payment in advance or a bill was posted for it, or it was made smaller or closed. If a line is now further above what is left to pay in advance than when it was approved, **Post** refuses the payment. The message gives three numbers: what is left on the order now, by how much the line is above that, and by how much it was when it was approved. Lower the line and the amount of the payment, or ask an accounts manager to press **Approve** again.
+- **Approve** on a draft that is approved already writes a new approval, for what the draft says now.
 - **Take Approval Back** on the draft makes it wait again. A posted payment keeps its approval: if it was wrong, reverse it.
 - An accounts manager may approve what they entered themselves. If a second person is to look at every large payment, let somebody with the position **Accounts** enter it.
-- After a change in **HotERP Settings**, a draft shows the old state until somebody saves it. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings as they are now.
+- After a change in **HotERP Settings**, or when something else happened to an order that it names, a draft shows the old state until somebody saves it or presses **Post**. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings and the orders as they are now.
 
 ## When Something Was Wrong
 
 | | |
 |---|---|
-| **The money was for another bill** | Open **Money › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. While [large payments wait for an approval](#large-payments-wait-for-an-approval), only an accounts manager can undo it for money that was paid out: to a supplier, a deposit too, or back to a customer. |
+| **The money was for another bill** | Open **Money › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. To undo several, tick them in the list and press **Undo**: if one of them cannot be undone, none is, and the message says which one and why. While [large payments wait for an approval](#large-payments-wait-for-an-approval), only an accounts manager can undo it for money that was paid out: to a supplier, a deposit too, or back to a customer. |
 | **It should not have been written off** | The same, with the entry that says **Written Off**. With the reasons *Small Difference* and *Will Not Be Paid*, only an accounts manager can undo it. |
 | **A cheque came back, or the payment never arrived** | An accounts manager opens the payment and presses **Reverse**. All bills it paid are open again. |
 

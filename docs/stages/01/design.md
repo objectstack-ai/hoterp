@@ -475,6 +475,11 @@ What was accepted as 0.2.0 did not reach the last two: it took up to 1.4 and 13.
 published does
 ([#151](https://github.com/objectstack-ai/hoterp/issues/151)).
 
+**That a list opens within a time** means here and in every later stage what a person sees: from the press in the menu until its
+first rows stand there. The first list after signing in may take one second more, because the browser then loads what all pages
+need. Until this was written, the acceptances measured the answer of the server alone; they stay as they are, and the next one of
+a stage measures this.
+
 ## Choices this design makes
 
 1. Stock can never go negative. Some products allow it by a setting; it hides mistakes and makes costs unreliable.
