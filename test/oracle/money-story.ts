@@ -23,7 +23,8 @@ export type MoneyStep =
   /** Items are named `<document>`, and `<payment>/<order>` for a deposit. */
   | { do: 'match'; items: string[]; by: MoneyWho }
   /** The number counts matches and write-offs from 1 in the order the model writes them: find the app's by its items and amount. */
-  | { do: 'undo'; match: number; by: MoneyWho }
+  /** `also` are ticked with it, on the same side. Told only where `approvals` is asked for, now and then with the same match once more. */
+  | { do: 'undo'; match: number; also?: number[]; by: MoneyWho }
   | { do: 'write off'; items: { item: string; amount?: string }[]; reason: WriteOffReason; by: MoneyWho }
   | { do: 'set credit'; customer: string; limit: string | null; onHold: boolean; by: MoneyWho }
   | { do: 'approve credit' | 'take approval back'; order: string; by: MoneyWho }
@@ -95,7 +96,7 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
     case 'delete payment': return money.deletePayment(step.payment, by);
     case 'reverse payment': return money.reversePayment(step.payment, step.as, { date: step.date, by });
     case 'match': return money.match(step.items, by);
-    case 'undo': return money.undo(step.match, by);
+    case 'undo': return money.undo(step.also ? [step.match, ...step.also] : step.match, by);
     case 'write off': return money.writeOff(step.items, step.reason, by);
     case 'set credit': return money.setCredit(step.customer, step, by);
     case 'approve credit': return money.approveCredit(step.order, by);
@@ -563,7 +564,7 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     // The dinar has no rate on some of the days that a payment may have.
     const inDinars = dinars.length > 0 && chance(0.5) ? pick(dinars) : undefined;
     const found = inDinars ? { side: inDinars.side, partner: inDinars.partner, currency: inDinars.currency, above: [inDinars], below: [] } : party();
-    const ordered = !inDinars && chance(0.5) ? orders('purchase').filter(({ status, revision }) => revision > 0 && status !== 'cancelled') : [];
+    const ordered = !inDinars && chance(0.65) ? orders('purchase').filter(({ status, revision }) => revision > 0 && status !== 'cancelled') : [];
     if (!found && ordered.length === 0) return;
     const id = newId('Y');
     let payment: Omit<Payment, 'account'> & { date: Day };
@@ -587,6 +588,19 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     for (let times = between(0, 2); times > 0; times--) changePayment(id);
     if (money.payment(id).approval ? chance(0.3) : slip(0.1)) tell({ do: 'take payment approval back', payment: id, by: chief() });
     if (chance(0.1)) tellAmounts();
+    // Another payment in advance on the same order, which may be taken back again.
+    const [{ order: again } = {}] = money.payment(id).lines;
+    if (again !== undefined && chance(0.85)) {
+      const { partner, currency } = model.order(again);
+      const part = amount(Math.max(1, Math.round(inCents(money.orderTotals(again).total, currency) * pick([0.2, 0.6, 1]))), currency);
+      const other = newId('Y');
+      const isPosted = pays({ id: other, kind: 'paid', partner, currency, date: today(), amount: part, lines: [{ order: again, amount: part }] });
+      if (isPosted && on('reversal') && chance(0.4)) {
+        tell({ do: 'post payment', payment: id, by });
+        tell({ do: 'reverse payment', payment: other, as: newId('Y'), date: today(), by: chief() });
+      }
+    }
+    if (money.payment(id).status !== 'draft') return;
     const answer = tell({ do: 'post payment', payment: id, by });
     if (answer.ok) return;
     if (!(answer.rule === 95 && chance(0.7) && approveAndPost(id)) && chance(0.7)) tell({ do: 'delete payment', payment: id, by });
@@ -599,12 +613,18 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     };
     const matches = money.matches().filter(({ undone, forGood, items }) => undone === null && !forGood && items.some(isOut));
     const items = SIDES.flatMap((side) => money.items(side)).filter(({ id, open }) => open !== '0' && isOut(id));
-    if (matches.length > 0 && (items.length === 0 || chance(0.4))) return void tell({ do: 'undo', match: pick(matches).number, by: accountant() });
+    if (matches.length > 0 && (items.length === 0 || chance(0.4))) {
+      const { number: match, items: [first] } = pick(matches);
+      // Both entries of one match, or others of the same side, write-offs too, and now and then one that is undone already.
+      const others = money.matches().filter((one) => one.number !== match && !one.forGood && (one.undone === null || slip(0.3)) && money.item(one.items[0]).side === money.item(first).side);
+      const also = !chance(0.75) ? undefined : others.length === 0 || chance(0.2) ? [match] : someOf(others, 3).map(({ number }) => number);
+      return void tell({ do: 'undo', match, ...(also ? { also } : {}), by: accountant() });
+    }
     if (items.length === 0) return;
     const { id, side, partner, currency, open } = pick(items);
     const reason = pick(['bank charge', 'early payment discount'] as const);
     const whole = inCents(size(open), currency);
-    if (whole < 2 || chance(0.6)) return void tell({ do: 'write off', items: [{ item: id }], reason, by: accountant() });
+    if (whole < 2 || chance(0.4)) return void tell({ do: 'write off', items: [{ item: id }], reason, by: accountant() });
     // It comes back, but for a part that the line writes off.
     const back = amount(between(1, whole - 1), currency);
     pays({
@@ -771,6 +791,6 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     ...(does('brought over') ? [[2, tellBroughtOver]] satisfies [number, () => void][] : []),
     ...(does('closed accounts') ? [[1, tellClosing]] satisfies [number, () => void][] : []),
     ...(does('exports') ? [[3, tellExport]] satisfies [number, () => void][] : []),
-    ...(isAskedFor('approvals') ? [[3, () => tellAmounts()], [12, tellApprovedPayment], [6, tellApprovedBill], [4, tellMoneyOut]] satisfies [number, () => void][] : []),
+    ...(isAskedFor('approvals') ? [[3, () => tellAmounts()], [12, tellApprovedPayment], [6, tellApprovedBill], [6, tellMoneyOut]] satisfies [number, () => void][] : []),
   ];
 }
