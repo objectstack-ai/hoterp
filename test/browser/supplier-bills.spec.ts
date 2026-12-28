@@ -198,9 +198,11 @@ test('a credit that is ticked with a bill is used, and that much less is paid', 
   expect(Number((await newestPayment()).amount)).toBe(1050);
 });
 
-test('Purchasing finds in the menu what was billed and is not here', async ({ page }) => {
+test('Purchasing finds above To Receive what was billed and is not here', async ({ page }) => {
   await openAs(page, office.app, office.users.purchasing, 'erp_purchase_order');
-  await page.getByRole('link', { name: 'Billed, Not Here', exact: true }).click();
-  await expect(page).toHaveURL(/erp_purchase_order_line/);
-  await expect(page.getByRole('link', { name: 'To Be Credited by Suppliers', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'To Receive', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: /^To Receive \d/ }).click();
+  await expect(page.getByRole('button', { name: 'To Credit', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Billed, Not Here', exact: true }).click();
+  await expect(page).toHaveURL(/erp_purchase_order_line\/view\/(erp_purchase_order_line\.)?not_here/);
 });

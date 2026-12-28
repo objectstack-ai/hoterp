@@ -94,4 +94,4 @@ over the limit and not on hold, what is confirmed already can still be delivered
 | **With this order … would owe …** | Wait for a payment, or ask an accounts manager to press **Approve Credit** on the order or to raise the limit. |
 | **… is on hold** | Ask an accounts manager to take the customer off hold, or to approve the order. For a delivery, the message names the order. The limit is asked about once the hold is gone. |
 | **Nobody has approved the credit of …** | There is no approval to take back: somebody else has done it, or the order was confirmed for more within the limit. |
-| **… no exchange rate …** | The customer owes something in a currency that has no exchange rate for today. An accounts manager enters one under **Money › Exchange Rates**. |
+| **… no exchange rate …** | The customer owes something in a currency that has no exchange rate for today. An accounts manager enters one under **Money › Settings › Exchange Rates**. |

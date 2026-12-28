@@ -16,7 +16,7 @@ None of them changes stock.
 
 ## Tasks
 
-Open **Task** in the menu and press **New Task**. Enter a **Title**, the day it is **Due** and the **Assignee**. The assignee is
+Open **Tasks** in the module **Home** and press **New Task**. Enter a **Title**, the day it is **Due** and the **Assignee**. The assignee is
 you until you choose someone else.
 
 Whoever gets a task finds it under the bell and in their own list. Colleagues who have nothing to do with it do not see it. The list
@@ -24,7 +24,7 @@ opens with your own open tasks. When one is finished, set its **Status** to *Don
 
 ## Notes
 
-**Note** in the menu keeps what you want to remember. Your colleagues do not see your notes. The administrator of the installation can, so
+**Notes** in the module **Home** keeps what you want to remember. Your colleagues do not see your notes. The administrator of the installation can, so
 write no password there.
 
 ## Comments

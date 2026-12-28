@@ -3,7 +3,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
-import { openAs } from './sign-in';
+import { openAs, openModule } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runStockroom>>;
 const slips: Record<'Receipt' | 'Issue' | 'Transfer', string> = { Receipt: '', Issue: '', Transfer: '' };
@@ -37,8 +37,12 @@ test.describe('on a phone', () => {
   test('an employee looks up what is on hand', async ({ page }) => {
     await open(page, room.users.employee, '');
     // The menu has only what an employee may see.
+    await openModule(page, 'Stock');
+    await page.getByRole('button', { name: /^Reports/ }).click();
+    await expect(page.getByText('Batches Expiring Soon', { exact: true })).toBeVisible();
     await expect(page.getByText('On Hand', { exact: true })).toBeVisible();
     for (const hidden of ['Movements', 'Counts', 'Ledger', 'Stock on a Past Date', 'Closing']) await expect(page.getByText(hidden, { exact: true })).toBeHidden();
+    await openModule(page, 'Home');
     await page.getByRole('link', { name: 'Home' }).first().click();
 
     // L1 is in two warehouses, L2 expires later and L3 is used up.
@@ -54,6 +58,7 @@ test.describe('on a phone', () => {
     await listed.getByRole('button', { name: 'Close' }).click();
 
     await page.getByRole('link', { name: 'Back to the app menu' }).click();
+    await openModule(page, 'Stock');
     await page.getByText('On Hand', { exact: true }).click();
     await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk · On Hand 22 piece/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.785 kilogram/ })).toBeVisible();

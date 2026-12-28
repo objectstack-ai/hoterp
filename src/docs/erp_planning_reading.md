@@ -13,7 +13,7 @@ The lists are under **Planning**. They stay as they are until the next plan: **T
 
 ## Suggestions
 
-**Suggestions to Order** and **Suggestions to Make** list what is still missing. What waits and what is late comes first.
+**Suggestions** has two views, **To Order** and **To Make**. They list what is still missing. What waits and what is late comes first.
 
 | Field | What it says |
 |---|---|
@@ -42,7 +42,7 @@ An item that stays on **Level** and goes into planned ones learns of them only w
 
 ## Late for Customers
 
-**Late for Customers** is under **Sales** and under **Planning**. It lists each line of a sales order that will not be complete on its day.
+**Late for Customers** is under **Planning** for whoever may open the plan, and otherwise under **Sales**. It lists each line of a sales order that will not be complete on its day.
 
 | Field | What it says |
 |---|---|
