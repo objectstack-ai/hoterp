@@ -223,6 +223,7 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_sales_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_purchase_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
+  erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**
