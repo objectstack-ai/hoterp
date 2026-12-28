@@ -4,7 +4,7 @@ import { begin, left, missing, received, valueRows, worth } from './cost-bench';
 import type { Material } from './model';
 import { bringBack, did, issueFor, without } from './making-bench';
 
-// The model against EX-04-108 and 131 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
+// The model against EX-04-108, 131, 145 and 146 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
 // order. Each number of an example is the example's. What work costs and what was made is worth is not in this model.
 
 const done = (answer: unknown) => expect(answer).toMatchObject(OK);
@@ -57,6 +57,43 @@ describe('EX-04-131 legs of today and of yesterday', () => {
     expect([worth('B1'), worth('B2')]).toEqual([['14'], ['4']]);
     expect(cost()).toBe('6');
   });
+});
+
+describe('EX-04-145 brought back, and then the issue was reversed', () => {
+  beforeEach(() => {
+    received('R1', [['LEG', 10, 2]], day(-4));
+    issue('I1', 10, -4);
+    received('R2', [['LEG', 10, 4]], day(-3));
+    issue('I2', 10, -3);
+    back('B', 10, -2);
+    expect([worth('I1'), worth('I2'), worth('B')]).toEqual([['-20'], ['-40'], ['30']]);
+  });
+  it('the first issue', () => {
+    reverse('I1', 0);
+    expect(worth('I1 reversed')).toEqual(['20']);
+    expect(valueRows('B')).toEqual([[T(-2), 'average', '30'], [T(), 'average', '10']]);
+    expect([cost(-1), left('LEG', T(-1))]).toEqual(['30', { quantity: '10', value: '30' }]);
+    expect([cost(), left('LEG')]).toEqual(['0', { quantity: '20', value: '60' }]);
+  });
+  it('the second issue', () => {
+    reverse('I2', 0);
+    expect([worth('I2 reversed'), worth('B', T(-1)), worth('B')]).toEqual([['40'], ['30'], ['20']]);
+    expect(cost()).toBe('0');
+  });
+});
+
+it('EX-04-146 brought back before it was issued', () => {
+  received('R1', [['LEG', 10, 2]], day(-4));
+  issue('I1', 4, -3);
+  received('R2', [['LEG', 6, 4]], day(-2));
+  issue('I2', 9, -1);
+  back('B1', 6, -2);
+  // The 4 that come in at 8.00 are in the day's average, as in EX-04-131: (12.00 + 24.00 + 8.00) ÷ 16 = 2.75 for the other 2.
+  expect([worth('I1'), worth('B1'), worth('I2')]).toEqual([['-8'], ['13.5'], ['-24.75']]);
+  expect([cost(-1), left('LEG', T(-1))]).toEqual(['19.25', { quantity: '9', value: '24.75' }]);
+  back('B2', 7, 0);
+  expect(worth('B2')).toEqual(['19.25']);
+  expect([cost(), left('LEG')]).toEqual(['0', { quantity: '16', value: '44' }]);
 });
 
 describe('rule 129, beside the examples', () => {
@@ -147,6 +184,25 @@ describe('rule 129, beside the examples', () => {
     issue('I', 5, -5);
     back('B', 5, -7);
     expect([worth('B'), [cost()]]).toEqual([['10'], ['0']]);
+  });
+  it('two returns of two days before the goods had left', () => {
+    received('R1', [['LEG', 20, 2]], day(-9));
+    issue('I', 8, -5);
+    back('B1', 5, -8);
+    back('B2', 3, -7);
+    expect([worth('B1'), worth('B2'), [cost()]]).toEqual([['10'], ['6'], ['0']]);
+  });
+  it('a later share is never less than nothing', () => {
+    received('R1', [['LEG', 10, 9]], day(-9));
+    issue('I1', 5, -6);
+    back('B1', 5, -8);
+    received('R2', [['LEG', 90, 1]], day(-7));
+    // 45.00 came back for what then left at less: nothing is left to share, though 3 are out.
+    issue('I2', 3, -5);
+    back('B2', 3, -4);
+    expect(worth('B1')).toEqual(['45']);
+    expect(Number(worth('I1')[0]) + Number(worth('I2')[0])).toBeGreaterThan(-45);
+    expect(worth('B2')).toEqual(['0']);
   });
   it('is not a receipt without a cost, and is under production', () => {
     done(model.save({ id: 'R0', type: 'receipt', reason: 'found', to: 'MAIN', ...day(-9), note: 'Behind the door', lines: [{ item: 'LEG', quantity: 5 }] }));

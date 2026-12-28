@@ -338,7 +338,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
   const averageOf = (indices: number[], values: Map<number, RowValue>, day: Day): ItemState => {
     const state: ItemState = { quantity: 0n, value: 0n, known: null };
     const shares = new Map<number, Map<number, bigint>>();
-    /** Rule 79: what is still out with work orders of what left for them on earlier days, and what that had left at. */
+    /** Rule 79: what is still out with work orders of what left for them on earlier days, and what that had left at. Below zero when more came back. */
     const outWith = new Map<string, Average>();
     for (const date of [...new Set(indices.map((index) => ledger[index].date))].sort()) {
       const today = indices.filter((index) => ledger[index].date === date);
@@ -348,7 +348,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const undone: Part[] = [];
       /** Added to goods without a cost: what those come in at is worked out without it. */
       let later = 0n;
-      /** Rule 129: what left for a work order today and is not reversed, and what of it comes back today. */
+      /** Rule 129: what left for a work order today and is not reversed, and what comes back today at the average of today. */
       const usedToday = today.filter((index) => {
         const { quantity, reverses, document } = ledger[index];
         return quantity < 0n && reverses === null && workOrderOf(document) !== undefined && !isReversed(index, day);
@@ -381,23 +381,22 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           }
           const key = usedBy(ledger[index]);
           const leftToday = -sum(usedToday.filter((one) => usedBy(ledger[one]) === key).map((one) => ledger[one].quantity));
-          const ofToday = smaller(quantity, leftToday - sum(backToday.filter((one) => one.key === key).map(({ part }) => part.quantity)));
+          const stillOut = leftToday - sum(backToday.filter((one) => one.key === key).map(({ part }) => part.quantity));
+          const ofToday = smaller(quantity, stillOut > 0n ? stillOut : 0n);
           const earlier = outWith.get(key) ?? { value: 0n, quantity: 0n };
-          const ofEarlier = smaller(quantity - ofToday, earlier.quantity);
+          const ofEarlier = smaller(quantity - ofToday, earlier.quantity > 0n ? earlier.quantity : 0n);
           if (ofEarlier > 0n) {
             value.average = divide((earlier.value < 0n ? 0n : earlier.value) * ofEarlier, earlier.quantity, step);
             outWith.set(key, { value: earlier.value - value.average, quantity: earlier.quantity - ofEarlier });
             state.value += value.average;
             state.quantity += ofEarlier;
           }
-          if (ofToday > 0n) {
-            const part: Part = { value, as: 'average', quantity: ofToday };
+          // Beside what left today, also what comes back beyond all that had left by then: what it is for has a later date, or was reversed since.
+          if (quantity > ofEarlier) {
+            const part: Part = { value, as: 'average', quantity: quantity - ofEarlier };
             backToday.push({ key, part });
             undone.push(part);
           }
-          // More than had left by then: what it is for was entered with a later date, or was reversed since.
-          const rest = quantity - ofToday - ofEarlier;
-          if (rest > 0n) undone.push({ value, as: 'average', quantity: rest });
           continue;
         }
         const value = values.get(index)!;
