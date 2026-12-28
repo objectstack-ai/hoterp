@@ -37,6 +37,18 @@ describe('work orders on PostgreSQL', () => {
     return { id, number };
   };
 
+  /** Keeps everybody else from a table until the client commits. */
+  const hold = async (client: Client, table: string) => {
+    await client.query('begin');
+    await client.query(`lock table ${table} in access exclusive mode`);
+  };
+  const somebodyWaits = async (watcher: Client, table: string) => {
+    for (let tries = 0; !(await watcher.query('select 1 from pg_locks where relation = $1::regclass and not granted', [table])).rowCount; tries++) {
+      if (tries === 200) throw new Error(`Nobody reads ${table} there any more`);
+      await new Promise((done) => setTimeout(done, 25));
+    }
+  };
+
   it('Release, Reopen and Finish of one order at the same moment end in one state', async () => {
     const buttons = ['release_work_order', 'reopen_work_order', 'finish_work_order'];
     const said: Record<string, number> = {};
@@ -191,16 +203,7 @@ describe('work orders on PostgreSQL', () => {
     const clients = Array.from({ length: 3 }, () => new Client({ connectionString: room.app.database.url }));
     const [deleter, other, watcher] = clients;
     for (const client of clients) await client.connect();
-    const hold = async (client: Client, held: string) => {
-      await client.query('begin');
-      await client.query(`lock table ${held} in access exclusive mode`);
-    };
-    const somebodyWaitsFor = async (held: string) => {
-      for (let tries = 0; !(await watcher.query('select 1 from pg_locks where relation = $1::regclass and not granted', [held])).rowCount; tries++) {
-        if (tries === 200) throw new Error(`Nobody reads ${held} there any more`);
-        await new Promise((done) => setTimeout(done, 25));
-      }
-    };
+    const somebodyWaitsFor = (held: string) => somebodyWaits(watcher, held);
     try {
       await hold(deleter, 'erp_work_order');
       const changed = people[0].call(method, `/data/${table}/${line.id}`, method === 'PATCH' ? { [kind === 'operation' ? 'minutes' : 'base_quantity']: 9 } : undefined);
@@ -235,7 +238,9 @@ describe('work orders on PostgreSQL', () => {
     }
   });
 
-  // Release looks at the draft before it holds it. The platform has read the order for the press by then. Each of these tables is read at another moment of that look.
+  // Release looks at the draft before it holds it. Each of these tables is read at another moment of that look. The platform reads the order for the press first, and when it is
+  // gone by then, answers for itself: RECORD_NOT_FOUND, "This record does not exist, or you do not have access to it." It also reads the settings before that, whenever those it
+  // keeps are 30 seconds old. So the press is stopped at the order first, and at the table only from there on.
   it.each([
     ['before the order is read', 'sys_platform_setting'],
     ['between its materials and its operations', 'erp_work_order_operation'],
@@ -244,23 +249,21 @@ describe('work orders on PostgreSQL', () => {
     const [material] = await room.rows('erp_work_order_material', { work_order: id });
     const [operation] = await room.rows('erp_work_order_operation', { work_order: id });
     expect(await people[0].call('PATCH', `/data/erp_work_order_material/${material.id}`, { operation: operation.id })).toMatchObject({ ok: true });
-    const holder = new Client({ connectionString: room.app.database.url });
-    await holder.connect();
+    const [before, holder] = Array.from({ length: 2 }, () => new Client({ connectionString: room.app.database.url }));
+    for (const client of [before, holder]) await client.connect();
     try {
-      await holder.query('begin');
-      await holder.query(`lock table ${table} in access exclusive mode`);
+      await hold(before, 'erp_work_order');
       const released = press(people[0], id, 'release_work_order');
-      const stopped = async () => (await holder.query('select 1 from pg_locks where relation = $1::regclass and not granted', [table])).rowCount;
-      for (let tries = 0; !(await stopped()); tries++) {
-        if (tries === 200) throw new Error(`Release does not read ${table} there any more`);
-        await new Promise((done) => setTimeout(done, 25));
-      }
+      await somebodyWaits(before, 'erp_work_order');
+      await hold(holder, table);
+      await before.query('commit');
+      await somebodyWaits(holder, table);
       // As a person's delete leaves it. That one would wait for the table.
       for (const [of, field] of [['erp_work_order_material', 'work_order'], ['erp_work_order_operation', 'work_order'], ['erp_work_order', 'id']]) await holder.query(`delete from ${of} where ${field} = $1`, [id]);
       await holder.query('commit');
       expect(await released).toMatchObject({ ok: false, status: 404, code: 'DOCUMENT_NOT_FOUND' });
     } finally {
-      await holder.end();
+      for (const client of [before, holder]) await client.end();
     }
   });
 
