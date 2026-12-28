@@ -37,8 +37,17 @@ export const approvalFields = (help: string) => ({
 export const TO_APPROVE = { label: '待批准' };
 /** The two buttons, on a document that is called `document`. */
 export const approve = (number: string, document: string) => ({
-  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`, successMessage: `{{ record.${number} }} 已批准。`,
+  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`,
 });
+export const APPROVED_PAYMENT = {
+  resultDialog: {
+    title: '已批准',
+    description: '如果与您想批准的不符，请点“撤回批准”。',
+    acknowledge: '关闭',
+    fields: { document: '单号', amount: '金额', left_over: '剩余金额（没有对应的账单或订单）', orders: '预付的订单' },
+    columns: { orders: { line: '行号', order: '订单', amount: '金额', left: '还可以预付', above: '超出' } },
+  },
+};
 export const takeApprovalBack = (number: string) => ({
   label: '撤回批准', confirmText: `确定撤回 {{ record.${number} }} 的批准？重新批准后才能过账。`, successMessage: `{{ record.${number} }} 的批准已撤回。`,
 });
@@ -140,6 +149,7 @@ export const paymentFields = (side: Side) => ({
   account_amount: { label: '入账金额', help: '银行显示的金额，按资金账户的币种填写。' },
   ...approvalFields('过账前是否需要财务主管批准。'),
   approved_left_over: { label: '批准时的剩余金额', help: '批准时，明细之外没有对应账单或订单的金额。' },
+  left_over_now: { label: '剩余金额', help: '明细之外没有对应账单或订单的金额。' },
   note: { label: '备注' },
   accounting_export: ACCOUNTING_EXPORT,
   reverses,
@@ -164,6 +174,7 @@ export const paymentLineFields = (side: Side) => ({
   written_off: { label: '冲减金额', help: '剩余金额中不再收付的部分。' },
   write_off_reason: { label: '冲减原因', options: WRITE_OFF_REASONS },
   [side === 'sales' ? 'customer' : 'supplier']: { label: PARTY[side] },
+  ...(side === 'sales' ? {} : { approved_above_order: { label: '批准时超出订单的金额', help: '批准时，该行金额比订单还可以预付的金额多出的部分。' }, left_in_advance: { label: '还可以预付' }, above_order_now: { label: '超出' } }),
 }) satisfies Fields;
 
 const source = {
@@ -392,6 +403,7 @@ export const WRITE_OFF = {
   params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。大额付款要先批准时，付出去的款项也只有财务主管可以冲减。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
+export const UNDO_TICKED = { label: UNDO.label, confirmText: '确定撤销勾选的 {{ count }} 条记录？核销或冲减的金额从今天起重新变为未结。' };
 
 /** On the page of a customer and of a supplier. */
 export const whatIsOpen = (whose: string) => ({
