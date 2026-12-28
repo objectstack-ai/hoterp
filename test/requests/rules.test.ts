@@ -1,12 +1,19 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { UNITS } from '../fixtures/stock-company';
+import config from '../fixtures/config';
+import { UNITS, type Role } from '../fixtures/stock-company';
 import { openGoods } from '../orders/goods/acts';
 import { requesting } from './acts';
+
+/** A set of a company's own: that of Purchasing without *Set Item*, *Reject* and *Close*. */
+const ORDERS_ONLY = (() => {
+  const { name: _, isDefault: __, systemPermissions = [], ...set } = config.permissions!.find(({ name }) => name === 'erp_purchasing')!;
+  return { ...set, name: 'own_orders_only', label: 'Orders Only', systemPermissions: systemPermissions.filter((one) => one !== 'erp_decide_on_requests') };
+})();
 
 /** Rules 46, 47 and 49 of docs/stages/02/design.md beyond their worked examples, and what is answered on hoterp#168. */
 describe('Purchase requests, the rules', () => {
   const open = async () => {
-    const room = await openGoods();
+    const room = await openGoods({ ...config, permissions: [...config.permissions!, ORDERS_ONLY] } as typeof config);
     return { ...room, ...requesting(room) };
   };
   let room: Awaited<ReturnType<typeof open>>;
@@ -261,31 +268,34 @@ describe('Purchase requests, the rules', () => {
       expect((await room.order(open.lines, 'MILL')).data).toMatchObject({ no_warehouse: `${open.number} · 2 DESK` });
     });
 
-    it('Order says every reason why nothing was ordered, also when all seven come together', async () => {
-      const { number, lines } = await room.requested([[null, 1, { description: 'office chair, blue' }], ['DESK', 1], ['DESK', 2, { warehouse: null }], ['DESK', 10, { warehouse: null }], ['DESK', 4]]);
+    it('Order says every reason why nothing was ordered, also when all eight come together', async () => {
+      const { number, lines } = await room.requested([[null, 1, { description: 'office chair, blue' }], ['DESK', 1], ['DESK', 2, { warehouse: null }], ['DESK', 10, { warehouse: null }], ['DESK', 4], ['SCREW', 6]]);
       const closed = await room.requested([['DESK', 3]]);
       await room.asks('close', closed.id);
       await bought([{ quantity: 1, request: lines[1] }]);
       await bought([{ quantity: 4, request: lines[3] }]);
       await bought([{ quantity: 3, request: lines[4] }]);
-      const [all, part, other] = (await room.purchaseOrders()).map((order) => order.number);
-      const answer = await room.order([...lines, ...closed.lines]);
-      expect(answer).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_ORDER' });
-      expect(answer.message!.split('\n').sort()).toEqual([
+      await bought([{ item: 'SCREW', quantity: 2, request: lines[5] }]);
+      const [all, part, other, screws] = (await room.purchaseOrders()).map((order) => order.number);
+      let answer: Awaited<ReturnType<typeof room.order>>;
+      await during('SCREW', 'erp_item', { active: false }, { active: true }, async () => void (answer = await room.order([...lines, ...closed.lines])));
+      expect(answer!).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_ORDER' });
+      expect(answer!.message!.split('\n').sort()).toEqual([
         `Nothing is open any more: ${closed.number} · 1 DESK.`,
         `These lines have no item yet: ${number} · 1. Press Set Item on each of them.`,
         `These drafts already ask for ${number} · 2 DESK: ${all}.`,
         `These lines have no warehouse yet: ${number} · 3 DESK. Choose one when you press Order, or press Set Item on each of them.`,
         `These lines have no warehouse, and an order names them already, so they get none: ${number} · 4 DESK. Order the rest by hand, with the line under For Request Line.`,
         `No active supplier is preferred for ${number} · 5 DESK. Choose one on the item, or name a supplier when you press Order.`,
-        `These drafts already ask for a part of ${number} · 4 DESK, ${number} · 5 DESK: ${part}, ${other}.`,
+        `The items of these lines are inactive, so an order for them could not be confirmed: ${number} · 6 SCREW. Press Set Item to choose another one, or make the item active again.`,
+        `These drafts already ask for a part of ${number} · 6 SCREW, ${number} · 4 DESK, ${number} · 5 DESK: ${part}, ${other}, ${screws}.`,
         'Nothing was ordered.',
       ].sort());
       // Beside something that is ordered, the window names the drafts too.
-      const { lines: [screws] } = await room.requested([['SCREW', 5]]);
+      const { lines: [five] } = await room.requested([['SCREW', 5]]);
       await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { preferred_supplier: room.idOf('MILL') });
       try {
-        const { data } = await room.order([lines[4], screws]);
+        const { data } = await room.order([lines[4], five]);
         expect(data).toMatchObject({ made: [{ lines: '1' }], no_supplier: `${number} · 5 DESK`, part_on_drafts: [{ line: `${number} · 5 DESK`, drafts: other }] });
       } finally {
         await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { preferred_supplier: null });
@@ -324,6 +334,30 @@ describe('Purchase requests, the rules', () => {
         expect(await rows()).toEqual(before);
         expect(await room.placesOf(lines)).toEqual(['SHOP', 'SHOP', 'SHOP']);
         expect((await room.purchaseOrders())[0].lines).toEqual([['SCREW', 'SHOP', 2, box], ['DESK', 'SHOP', 3, piece], ['SCREW', 'SHOP', 50, piece]]);
+      });
+
+      it('it is written for who orders with a set of their own that has no Set Item', async () => {
+        const email = 'orders-only@example.com';
+        (room.tokens as Record<string, string>)[email] = await room.stack.signUp(email);
+        const [{ id: user_id }] = await room.rows('sys_user', { email });
+        await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set: ORDERS_ONLY.name }]);
+        const line = await without();
+        const values = { item: room.idOf('DESK'), warehouse: room.idOf('MAIN') };
+        expect(await room.ask('set item', line, values, email as Role)).toMatchObject({ ok: false });
+        expect(await room.placesOf([line])).toEqual([null]);
+        expect(await room.order([line], 'MILL', email as Role, 'SHOP')).toMatchObject({ ok: true });
+        expect([await room.placesOf([line]), (await room.purchaseOrders())[0].lines]).toEqual([['SHOP'], [['DESK', 'SHOP', 10, piece]]]);
+      });
+
+      it.each([['SHOP', 0], ['MAIN', 3]])('a line that is for a sales order out of MAIN takes %s too, and the receipt then reserves %d', async (place, reserved) => {
+        const sold = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 3, warehouse: 'MAIN' }] });
+        const { lines: [line] } = await room.requested([['DESK', 3, { warehouse: null, for: sold.lines[0] }]], 'sales');
+        expect(await room.order([line], 'MILL', 'purchasing', place)).toMatchObject({ ok: true });
+        const [draft] = await room.purchaseOrders();
+        expect(draft).toMatchObject({ lines: [['DESK', place, 3, piece]], links: [{ sold: sold.lines[0] }] });
+        await room.did('purchase', 'confirm', draft);
+        await room.received({ with: 'MILL', lines: [{ for: draft.links[0].id, quantity: 3 }], warehouse: place } as never);
+        expect((await room.line('sales', sold.lines[0])).reserved).toBe(reserved);
       });
 
       it('one that only a cancelled order names gets it', async () => {

@@ -27,4 +27,17 @@ describe('accepting, when others were first for a long time', () => {
     await short;
     expect(await ordered()).toEqual(asNeeded());
   }, 180_000);
+
+  it('EX-05-131: makes nothing of the others when a run takes one away while the button waits, and says how many are gone', async () => {
+    const { room, buyers, suggested, order, linesOf, ordered } = company;
+    const ids = await suggested(1);
+    const before = await ordered();
+    const run = room.app.database.query(`begin; select 1 from erp_plan where key = 'plan' for update; select pg_sleep(3); delete from erp_suggestion where id in ('${ids[0]}', '${ids[1]}'); commit`);
+    await later(500);
+    const answer = await order(buyers[0], ids);
+    await run;
+    expect(answer).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED', message: expect.stringContaining('2 of the 50 suggestions that you ticked are not in it any more') });
+    expect(await ordered()).toEqual(before);
+    expect(linesOf([await order(buyers[0], ids.slice(2))])).toEqual([48]);
+  }, 180_000);
 });

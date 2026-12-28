@@ -77,7 +77,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       line: string;
       drafts: string[];
     }
-    const left = { not_open: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], no_warehouse: [] as Left[], named: [] as Left[], no_supplier: [] as Left[] };
+    const left = { not_open: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], item_inactive: [] as Left[], no_warehouse: [] as Left[], named: [] as Left[], no_supplier: [] as Left[] };
     const partly: Left[] = [];
     const bySupplier = new Map<string, LineToOrder[]>();
     /** Lines that get the warehouse, by their units. */
@@ -93,6 +93,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       if (!item || line.base_quantity == null) { leave('no_item'); continue; }
       const quantity = leftBeside(whole(line.open_quantity), there, item);
       if (quantity <= 0) { leave(one.drafts.length ? 'drafts' : 'not_open'); continue; }
+      if (item.active === false) { leave('item_inactive'); continue; } // made inactive after it was asked for: Confirm would refuse the draft
       const without = item.kind !== 'service' && !line.warehouse;
       if (without && named.has(line.id)) { leave('named'); continue; }
       if (without && !place) { leave('no_warehouse'); continue; }
@@ -107,13 +108,13 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       }]);
     }
     /** Left alone for another reason, and drafts ask for a part of them. */
-    const besides = [...left.no_item, ...left.no_warehouse, ...left.named, ...left.no_supplier].filter(({ drafts }) => drafts.length);
+    const besides = [...left.no_item, ...left.item_inactive, ...left.no_warehouse, ...left.named, ...left.no_supplier].filter(({ drafts }) => drafts.length);
     const lineNames = (some: Left[]) => (some.length ? listed(some.map(({ line }) => line)) : undefined);
     if (!bySupplier.size) {
       const found = (Object.keys(left) as (keyof typeof left)[]).filter((why) => left[why].length)
         .map((why): Finding => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
       if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: lineNames(besides)!, drafts: allDrafts(besides) } });
-      refuseAll('NOTHING_TO_ORDER', found, {}, null, 7); // all there are: each of them names lines or drafts that the reader has to know
+      refuseAll('NOTHING_TO_ORDER', found, {}, null, 8); // all there are: each of them names lines or drafts that the reader has to know
     }
     // ⛔ Only lines with the same units at once: the hook of the line writes its units into what is saved, and all lines of one write get those of one of them.
     for (const ids of placed.values())
@@ -125,6 +126,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       no_warehouse: lineNames(left.no_warehouse),
       named: lineNames(left.named),
       no_item: lineNames(left.no_item),
+      item_inactive: lineNames(left.item_inactive),
       not_open: lineNames(left.not_open),
       part_on_drafts: withDrafts(besides),
     });
