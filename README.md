@@ -138,7 +138,7 @@ sha256sum --check --ignore-missing SHASUMS256.txt
 ```
 
 ```bash
-sudo tar -xJf "$node_file" -C /usr/local --strip-components=1
+sudo tar -xJf "$node_file" -C /usr/local --strip-components=1 --no-same-owner
 sudo npm install -g pnpm@10
 node -v   # v24, and a number behind it
 ```
@@ -207,6 +207,10 @@ exit
 
 ### 4. Start it with the server
 
+⚠️ **Can your server be reached from the internet? Then close port 4002 first**, in the firewall of your provider or of the server. From here on HotERP answers on
+it to everybody, unencrypted, and whoever registers first owns the installation. After this step set up [HTTPS](https://hoterp.ai/docs/run/address#https), and
+register at the `https://` address immediately.
+
 ```bash
 sudo tee /etc/systemd/system/hoterp.service > /dev/null <<'END'
 [Unit]
@@ -263,7 +267,7 @@ It signs in as you and works under your permissions. It can look things up and p
 so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_basics_agents.md)
 
 ⚠️ Connect it by signing in, not with an API key. A key is for your own programs: whoever holds it can also post. An installation offers the
-sign-in only at an `https://` address, at `localhost` or at a private IP address, and not at a name such as `http://erp.example.lan:8080`.
+sign-in only at an `https://` address, at `localhost` or at a private IP address, and not at a name such as `http://erp.example.lan:4002`.
 
 ```bash
 claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the demo server, in Claude Code

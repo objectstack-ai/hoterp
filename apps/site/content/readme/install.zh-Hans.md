@@ -29,7 +29,7 @@ sha256sum --check --ignore-missing SHASUMS256.txt
 ```
 
 ```bash
-sudo tar -xJf "$node_file" -C /usr/local --strip-components=1
+sudo tar -xJf "$node_file" -C /usr/local --strip-components=1 --no-same-owner
 sudo npm install -g pnpm@10
 node -v   # 显示 v24 开头的版本号
 ```
@@ -91,6 +91,8 @@ exit
 ```
 
 ### 4. 随服务器启动
+
+⚠️ **服务器能从互联网访问吗？请先关闭 4002 端口**，在云服务商或服务器的防火墙上设置。从这一步开始，谁能连到这个端口，HotERP 就会回应谁，而且不加密；第一个注册的人就拥有这套系统。做完这一步，请设置 [HTTPS](/zh-Hans/docs/run/address#https)，然后立即用 `https://` 网址注册。
 
 ```bash
 sudo tee /etc/systemd/system/hoterp.service > /dev/null <<'END'

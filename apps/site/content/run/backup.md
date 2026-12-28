@@ -26,11 +26,12 @@ set -euo pipefail   # what cannot be written ends this with an error, and no old
 umask 077           # the files hold your data and secrets: only the user hoterp may read them
 cd /opt/hoterp/app
 to=/opt/hoterp/backup/$(date +%F-%H%M%S)
+rm -rf /opt/hoterp/backup/*.part   # what an unfinished backup left
 mkdir -p "$to.part" .objectstack/data/uploads
 git rev-parse HEAD > "$to.part/version.txt"
 cp .env "$to.part/env"
 pg_dump --format=custom --file="$to.part/database.dump" hoterp
-tar -czf "$to.part/files.tar.gz" -C .objectstack/data uploads
+tar -czf "$to.part/files.tar.gz" -C .objectstack/data uploads || [ $? -eq 1 ]   # 1: a file came or went meanwhile, which does no harm
 mv "$to.part" "$to"
 find /opt/hoterp/backup -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +
 echo "Backup written: $to"
@@ -74,13 +75,19 @@ sudo ls -lR /opt/hoterp/backup
 ```
 
 - **Copy the folders to another machine**, every day. A backup on the same disk is lost with it. Keep the copy where only you can read it: it holds your
-  data and the secrets.
+  data and the secrets. Keep one of each month there for longer: a loss that nobody notices for 14 days is in every backup of this server. Only `hoterp` and
+  the administrator can read the folders, so this sends one, into your home on the other machine:
+
+  ```bash
+  sudo tar -C /opt/hoterp/backup -cf - 2026-12-28-033000 | ssh you@other-machine 'umask 077; tar -xf -'   # your folder, your machine
+  ```
+
 - **Look now and then whether last night's is there.** A name that ends in `.part` is a backup that was not finished; `sudo journalctl -u hoterp-backup` says why.
 - **Try a restore once**, on another machine, before you rely on it.
 
 ## Restore
 
-On a new machine, do steps 1 and 2 of [Install](/docs/install): PostgreSQL, Node.js, the user and the empty database. Do not create new secrets. Then copy the folder
+On a new machine, do steps 1 and 2 of [Install](/docs/install): PostgreSQL, Node.js, the user and the empty database. Its PostgreSQL has to be of the same version as the old one, or newer. Do not create new secrets. Then copy the folder
 of the backup to the new machine, into the home of your own user for example, and hand it to HotERP as `/opt/hoterp/restore`:
 
 ```bash
@@ -129,11 +136,15 @@ sudo ls /opt/hoterp/backup   # choose one
 
 ```bash
 sudo rm -rf /opt/hoterp/restore
-sudo cp -a /opt/hoterp/backup/2026-12-28-033000 /opt/hoterp/restore   # the name of your folder
-sudo -u postgres dropdb hoterp   # ⚠️ deletes the database of HotERP
-sudo -u postgres createdb --owner=hoterp --encoding=UTF8 --locale=en_US.UTF-8 --template=template0 hoterp
+sudo cp -a /opt/hoterp/backup/2026-12-28-033000 /opt/hoterp/restore &&   # the name of your folder
+sudo -u hoterp pg_restore --file=/dev/null /opt/hoterp/restore/database.dump &&   # can it be read?
+sudo -u postgres dropdb hoterp &&   # ⚠️ deletes the database of HotERP
+sudo -u postgres createdb --owner=hoterp --encoding=UTF8 --locale=en_US.UTF-8 --template=template0 hoterp &&
 sudo -iu hoterp
 ```
+
+When one of these lines ends with an error, the ones after it do not run. Repair the cause, such as a wrong name, before you go on. Your prompt begins with
+`hoterp@` when all went well:
 
 ```bash
 cd app
