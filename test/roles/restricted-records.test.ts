@@ -33,7 +33,6 @@ const STAYS = [
   'erp_stock_balance.last_stocktake',
   'erp_stock_movement.customer',
   'erp_stock_movement_line.customer',
-  'erp_value_ledger.stock_ledger',
   'erp_work_order.bill',
   'erp_work_order.sales_order_line',
   'erp_work_order_operation.plan',
@@ -91,8 +90,8 @@ describe('Fields that name a record which not everybody may open', () => {
   it('are read by a button where they stay, and take none away where they are hidden', () => {
     expect(STAYS.filter((field) => !buttonsOf(field).length)).toEqual([]);
     expect([...HIDDEN].filter(takesAway)).toEqual([]);
-    // The twenty-one of `NAMES_A_RECORD` and the four of NOT_ENTERED. Whoever hides another one says so in the manual, on the page *Who May Do What*: a company's own sets have to name it.
-    expect(HIDDEN.size).toBe(25);
+    // The twenty-two of `NAMES_A_RECORD` and the four of NOT_ENTERED. Whoever hides another one says so in the manual, on the page *Who May Do What*: a company's own sets have to name it.
+    expect(HIDDEN.size).toBe(26);
   });
 
   // Two sets are enough: one lets somebody read the object, another the record, and a third that says something of the field can only add to it.
@@ -138,9 +137,20 @@ describe('Fields that name a record which not everybody may open', () => {
       const clerk = sets.get('erp_stock_clerk')!;
       const own = (name: string, fields: Row = {}) => ({ ...clerk, name, label: name, fields });
       const names = own('own_names_order_line', { 'erp_delivery_line.order_line': { readable: true, editable: true } });
-      room = await openHeldRoom({ ...config, permissions: [...config.permissions!, own('own_names_nothing'), names] } as unknown as Parameters<typeof openHeldRoom>[0]);
+      // It opens what *Sees Costs* does, and may press what Accounts may.
+      const bills = (name: string, fields: Row = {}) => ({ ...sets.get('erp_sees_costs')!, name, label: name, systemPermissions: ['erp_enter_money'], fields });
+      const shown = Object.fromEntries(['stock_ledger', 'source_record', 'source_line'].map((field) => [`erp_value_ledger.${field}`, { readable: true, editable: false }]));
+      room = await openHeldRoom({ ...config, permissions: [...config.permissions!, own('own_names_nothing'), names, bills('own_bills'), bills('own_bills_names_all', shown)] } as unknown as Parameters<typeof openHeldRoom>[0]);
     });
     afterAll(() => room?.close());
+    /** Somebody who holds exactly these sets. */
+    const joins = async (...held: string[]) => {
+      const email = `${held.join('.')}@example.com`;
+      (room.tokens as Row)[email] = await room.stack.signUp(email);
+      const [{ id: user_id }] = await room.rows('sys_user', { email });
+      for (const permission_set of held) await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
+      return email as Role;
+    };
     const read = async (by: Role, object: string, id: string) => (await room.call(by, 'GET', `/data/${object}/${id}`)).data.record as Row;
 
     it('the order of a receipt and of a delivery is there for who reads orders, and not for an inspector', async () => {
@@ -169,7 +179,7 @@ describe('Fields that name a record which not everybody may open', () => {
         value_date: ledger_date, item, stock_ledger, ledger_date, quantity: 5, unit, amount: 10, kind: 'price', source_object, source_record, source_line, source_line_number, source_document_number, posted_at: new Date().toISOString(),
       });
       for (const [object, { id }, names] of [
-        ['erp_goods_without_cost', missing, { stock_ledger, source_record }], ['erp_purchase_order_cost', expected, { purchase_order_line }], ['erp_value_ledger', worth, { source_record, source_line }],
+        ['erp_goods_without_cost', missing, { stock_ledger, source_record }], ['erp_purchase_order_cost', expected, { purchase_order_line }], ['erp_value_ledger', worth, { stock_ledger, source_record, source_line }],
       ] as [string, Row, Row][]) {
         expect(await read('manager', object, id), object).toMatchObject(names);
         const seen = await read('seesCosts', object, id);
@@ -186,14 +196,19 @@ describe('Fields that name a record which not everybody may open', () => {
       await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }]);
       const { lines: [order_line] } = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 3 }] });
       const enters = async (...held: string[]) => {
-        const email = `${held.join('.')}@example.com`;
-        (room.tokens as Row)[email] = await room.stack.signUp(email);
-        const [{ id: user_id }] = await room.rows('sys_user', { email });
-        for (const permission_set of held) await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
-        const { data: head } = await room.call(email as Role, 'POST', '/data/erp_delivery', { customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN') });
-        return (await room.call(email as Role, 'POST', '/data/erp_delivery_line', { delivery: head.id, order_line, quantity: 1 })).status;
+        const by = await joins(...held);
+        const { data: head } = await room.call(by, 'POST', '/data/erp_delivery', { customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN') });
+        return (await room.call(by, 'POST', '/data/erp_delivery_line', { delivery: head.id, order_line, quantity: 1 })).status;
       };
       expect([await enters('own_names_nothing'), await enters('own_names_nothing', 'erp_inspector'), await enters('own_names_order_line', 'erp_inspector')]).toEqual([201, 403, 201]);
+    });
+
+    it('a set of the company with *Post bills and payments* opens the value of a day beside Sees Costs when it names what the buttons read, and not without', async () => {
+      const opens = async (...held: string[]) => {
+        const by = await joins(...held);
+        return Promise.all(['erp_received_not_billed_on', 'erp_billed_not_here_on'].map(async (action) => (await room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: new Date().toISOString().slice(0, 10) } })).status));
+      };
+      expect([await opens('own_bills'), await opens('own_bills', 'erp_sees_costs'), await opens('own_bills_names_all', 'erp_sees_costs')]).toEqual([[200, 200], [404, 404], [200, 200]]);
     });
   });
 });

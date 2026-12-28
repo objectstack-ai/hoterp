@@ -27,8 +27,8 @@ export const GoodsWithoutCost = ObjectSchema.create({
     unit: { ...baseUnit, required: true },
     reason: { type: 'select', label: 'Reason', options: [...RECEIPT_REASONS, OTHER_REASON, ...LEDGER_ONLY_REASONS] },
     stock_ledger: { type: 'lookup', label: 'Ledger Row', reference: 'erp_stock_ledger', required: true, deleteBehavior: 'restrict' },
-    // The document that brought them, as in the stock ledger.
-    source_object: { type: 'text', label: 'Source Object', required: true, maxLength: 100 },
+    // The document that brought them, as in the stock ledger. The name of its object is hidden as in the value ledger.
+    source_object: { type: 'text', label: 'Source Object', required: true, hidden: true, maxLength: 100 },
     source_record: { type: 'text', label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
     source_line_number: { type: 'number', label: 'Line', required: true, scale: 0 },
     source_document_number: { type: 'text', label: 'Document', required: true, maxLength: 100 },
