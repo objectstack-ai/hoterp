@@ -138,6 +138,8 @@ export type Answer =
       notHere?: { bill: string; item: string; quantity: string }[];
       /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
       needsNone?: true;
+      /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. */
+      approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[] };
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }
@@ -161,6 +163,8 @@ export type Answer =
       toBill?: string;
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
+      /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
+      notUndone?: { match: number; rule: Broken; says: string }[];
     };
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */

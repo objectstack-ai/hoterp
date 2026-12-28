@@ -738,6 +738,19 @@ describe('rules 263 to 266: accepting and reserving', () => {
     expect(model.planning.accept('order', [first, second], 'Q')).toEqual({ ok: true, made: [], left: [{ id: first, why }, { id: second, why }] });
   });
 
+  it('264 what is to be made where nothing is planned any more asks for nothing, and what others need stays', () => {
+    recipe('TOP 4', 'TOP', [{ item: 'PIN', quantity: 4 }]);
+    recipe('DESK by pin', 'DESK', [{ item: 'PIN', quantity: 1 }]);
+    sold('S1', [['TOP', 5, { due: T(40) }]]);
+    sold('S2', [['DESK', 3, { due: T(20) }]]);
+    run();
+    const [first, second] = of('PIN');
+    expect(suggested('PIN').map(([, quantity]) => quantity)).toEqual([3, 20]);
+    expect(model.saveItem({ ...model.item('TOP'), active: false })).toEqual(OK);
+    // The 20 are not needed any more. The 3 come out as before.
+    expect(model.planning.accept('order', [first, second], 'Q')).toEqual({ ok: true, made: ['Q-1'], left: [{ id: second, why: 'would be different now' }] });
+  });
+
   it('264 a suggestion that is ticked twice is accepted once', () => {
     needs([5, 10]);
     run();

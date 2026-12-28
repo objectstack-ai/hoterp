@@ -31,12 +31,16 @@ Open the person under **Users** and press **Ban User**. They are signed out, can
 
 ## You Locked Yourself Out
 
-⚠️ **Not for the preview version**, which is started with `pnpm dev`. This command belongs to an installation with Docker, which comes in a later version.
-
-On the server, in the directory of HotERP:
+On the server, become the user of HotERP and set a new password, with your own address in place of `you@example.com`:
 
 ```bash
-docker compose exec app objectstack user set-password you@example.com
+sudo -iu hoterp
 ```
 
-It asks for the new password twice. The account's sessions and API keys end with it.
+```bash
+cd app
+pnpm exec objectstack user set-password you@example.com
+```
+
+It writes many lines first, and then asks for the new password twice. Leave with `exit`, and start HotERP again: `sudo systemctl restart
+hoterp`. ⚠️ Until then, whoever is already signed in with this account stays signed in. After it, its sessions and API keys have ended.
