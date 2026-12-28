@@ -10,6 +10,7 @@ export const ExportFile = ObjectSchema.create({
   pluralLabel: 'Files of Exports',
   description: 'The spreadsheets of an export, to download.',
   icon: 'file-spreadsheet',
+  color: 'purple',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'sheet',

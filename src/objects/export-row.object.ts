@@ -25,6 +25,7 @@ export const ExportRow = ObjectSchema.create({
   pluralLabel: 'Rows of Exports',
   description: 'What the spreadsheets of an export say.',
   icon: 'table',
+  color: 'purple',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'document',
