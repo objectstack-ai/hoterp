@@ -13,10 +13,13 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
   let desk: ReturnType<typeof till>;
   let accounts: User[];
   let managers: User[];
+  /** One for the whole file: it numbers the suppliers' paper bills. */
+  let suppliers: ReturnType<typeof billingFromSuppliers>;
   let settings: string;
   beforeAll(async () => {
     office = await runAccountsOffice();
     desk = till(office, 'purchase');
+    suppliers = billingFromSuppliers(office);
     [accounts, managers] = [await office.app.users(2, 'erp_accounts'), await office.app.users(2, 'erp_accounts_manager')];
     settings = (await office.rows('erp_settings'))[0].id as string;
     expect(await asks(100)).toMatchObject({ ok: true });
@@ -86,7 +89,7 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
   }, TIMEOUT);
   it('Post does not post more than was approved when the draft gets higher at that moment', async () => {
     // It pays a bill, so nothing is left over that would be refused as well.
-    const bill = await billingFromSuppliers(office).posted(await office.draftPurchaseBill({ lines: [{ price: 900 }] }));
+    const bill = await suppliers.posted(await office.draftPurchaseBill({ lines: [{ price: 900 }] }));
     const { id } = await desk.draftPayment({ amount: 500, lines: [{ for: bill.id, amount: 500 }] });
     expect(await approve(id)).toMatchObject({ ok: true });
     expect(await whileItGetsHigher(id, () => desk.postPayment(id, accounts[0]))).toMatchObject({ ok: false, code: 'APPROVAL_NEEDED' });
@@ -104,9 +107,8 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
   }, TIMEOUT);
 
   it('two payments in advance for one order: one is posted, and the other needs an approval', async () => {
-    const { bought } = billingFromSuppliers(office);
     for (let round = 0; round < ROUNDS; round++) {
-      const order = await bought({ lines: [{ item: 'DESK', quantity: 1, price: 60 }] });
+      const order = await suppliers.bought({ lines: [{ item: 'DESK', quantity: 1, price: 60 }] });
       const drafts = [await desk.draftPayment({ amount: 60, lines: [{ order: order.id, amount: 60 }] }), await desk.draftPayment({ amount: 60, lines: [{ order: order.id, amount: 60 }] })];
       const answers = await beside(round, () => desk.postPayment(drafts[0].id, accounts[0]), () => desk.postPayment(drafts[1].id, accounts[1]));
       expect(answers.filter(({ ok }) => ok).length, `round ${round}: ${codes(answers)}`).toBe(1);
@@ -121,7 +123,7 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
     if (approved) expect(await approve(made.id)).toMatchObject({ ok: true });
     return made;
   };
-  const order = async () => (await billingFromSuppliers(office).bought({ lines: [{ item: 'DESK', quantity: 1, price: 600 }] })).id;
+  const order = async () => (await suppliers.bought({ lines: [{ item: 'DESK', quantity: 1, price: 600 }] })).id;
   const keeps = async (line: string) => (await office.rows(`${PAYMENT}_line`, { id: line }))[0].approved_above_order;
 
   it('two approved payments for one order: the approval of the second does not hold after the first', async () => {
@@ -160,12 +162,11 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
 
   it('two people undo ticked entries that overlap: every match is undone once', async () => {
     expect(await asks(null)).toMatchObject({ ok: true });
-    const { posted } = billingFromSuppliers(office);
     for (let round = 0; round < ROUNDS; round++) {
       const paid = await desk.paid({ amount: 300 });
       const owed = [];
       for (let n = 0; n < 3; n++) {
-        const { id } = await posted(await office.draftPurchaseBill({ lines: [{ price: 100 }] }));
+        const { id } = await suppliers.posted(await office.draftPurchaseBill({ lines: [{ price: 100 }] }));
         expect(await desk.match([id, paid.id])).toMatchObject({ ok: true });
         owed.push({ id, entry: (await desk.settledOn(id)).at(-1)!.id as string });
       }
