@@ -96,13 +96,12 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
       refuseAll('NO_OUTSIDE_WORK_TO_ORDER', found);
     }
     const named = (names: string[]) => (names.length ? names.join(', ') : undefined);
-    return {
-      made: await makeOrders(ctx, bySupplier, suppliers),
+    return makeOrders(ctx, bySupplier, suppliers, {
       ordered: ordered.length ? ordered.map((one) => ({ ...one, purchase_orders: one.purchase_orders.join(', ') })) : undefined,
       partly: withDrafts(partly),
       nothing_left: named(nothingLeft),
       not_released: named(notReleased),
       in_the_house: named(inTheHouse),
-    };
+    });
   }, { require: true });
 };

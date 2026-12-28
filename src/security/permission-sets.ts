@@ -113,7 +113,7 @@ const behindMoney = {
   sys_exchange_rate: read,
 };
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
-const costs = { erp_value_ledger: read, erp_item_cost: read, erp_purchase_order_cost: read };
+const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
 const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_invoice_row: read };
 /**
@@ -223,6 +223,7 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_sales_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_purchase_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
+  erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**

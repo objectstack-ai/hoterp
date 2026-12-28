@@ -37,13 +37,44 @@ const every = async <O extends 'erp_stock_ledger' | 'erp_value_ledger'>(ctx: Ctx
  */
 export const valueItem: ValueItem = async (ctx, { item, from, organization_id }) => {
   const force = (await inForce(ctx, organization_id))!; // the job looks before
-  const coins = (amount: unknown) => inCoins(amount, force.currency);
-  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'last_value', 'last_quantity', 'missing_since'] }))!;
+  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'last_value', 'last_quantity', 'missing_since', 'organization_id'] }))!;
+  const { ledger, rows, first, valued } = await workOutItem(ctx, item, from, force);
 
+  const posted_at = new Date().toISOString();
+  for (const some of inParts(valued.added, 100))
+    await ctx.api.object('erp_value_ledger').insert(some.map(({ row, day, quantity, amount }) => {
+      const { ledger_date, unit, source_object, source_record, source_line, source_line_number, source_document_number } = ledger.get(row)!;
+      return {
+        value_date: day, item, stock_ledger: row, ledger_date: dayText(ledger_date), quantity: fromCounted(quantity), unit, amount: fromCoins(amount, force.currency), kind: 'average' as const, expected: false,
+        source_object, source_record, source_line, source_line_number, source_document_number, posted_at,
+      };
+    }));
+
+  // Nothing new changes what is missing on a day before those that were worked out.
+  const still = cost.missing_since && first !== null && dayText(cost.missing_since) < first ? dayText(cost.missing_since) : null;
+  const missing_since = still ?? valued.missing_since;
+  await listMissing(ctx, cost, item, first, valued.missing.map(({ row, quantity }) => ({ row: ledger.get(row)!, quantity: fromCounted(quantity) })));
+  const { closing, last_known } = valued;
+  // Goods that only changed their place are news on a day on which nothing has a value: what was known stays.
+  const known = !rows.some((row) => first === null || dayText(row.ledger_date) >= first)
+    ? { last_value: cost.last_value, last_quantity: cost.last_quantity }
+    : { last_value: last_known && fromCoins(last_known.amount, force.currency), last_quantity: last_known && fromCounted(last_known.quantity) };
+  return {
+    quantity: fromCounted(closing.quantity), unit: rows.at(-1)?.unit ?? cost.unit, value: fromCoins(closing.amount, force.currency),
+    ...known, cost_missing: missing_since !== null, missing_since,
+  };
+};
+
+/**
+ * What an item costs, worked out from what is stored. `from` as in `ToValue`. With `through` from what is dated through that day: so a report says what a day looked like then, and what was posted later about it
+ * is in it, but nothing that is dated later.
+ */
+const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: { currency: string; open: string }, through?: string) => {
+  const coins = (amount: unknown) => inCoins(amount, force.currency);
   const ledger = new Map<string, LedgerRow>();
   const read = (rows: LedgerRow[]) => rows.filter(({ id }) => !ledger.has(id)).map((row) => (ledger.set(row.id, row), row));
   const between = (since: string | null, before: string | null) =>
-    every(ctx, 'erp_stock_ledger', item, LEDGER, { ...NOT_MOVED_WITHIN, ...((since ?? before) && { ledger_date: { ...(since && { $gte: since }), ...(before && { $lt: before }) } }) });
+    every(ctx, 'erp_stock_ledger', item, LEDGER, { ...NOT_MOVED_WITHIN, ...((since ?? before ?? through) && { ledger_date: { ...(since && { $gte: since }), ...(before ? { $lt: before } : through && { $lte: through }) } }) });
   /** By the id of a ledger row, the one with which its goods had come or gone, if a return says so. */
   const returns = new Map<string, string>();
 
@@ -60,7 +91,7 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
     for (const row of undone) if (Number(row.quantity) > 0) reaches(row.ledger_date);
     // ⛔ Of every kind, those that the job wrote too: what it valued after the accounts were closed for its day is dated on the first open day, and `standing` counts only what is dated earlier than `from`.
     const [priced] = await ctx.api.object('erp_value_ledger').aggregate({
-      where: { item, value_date: { $gte: from } }, aggregations: [{ function: 'min', field: 'ledger_date', alias: 'earliest' }],
+      where: { item, value_date: { $gte: from, ...(through && { $lte: through }) } }, aggregations: [{ function: 'min', field: 'ledger_date', alias: 'earliest' }],
     });
     if (priced?.earliest) reaches(priced.earliest);
     if (first !== from) await nameReturns(ctx, read(await between(first, from)), returns, ledger);
@@ -73,10 +104,12 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
   await nameReturns(ctx, outside, returns, ledger);
   await othersBack(ctx, [...new Set(outside)].filter((row) => Number(row.quantity) < 0), returns, ledger, read);
 
+  // What came back later than the day asked for was read with what came back before.
+  if (through) for (const { id, ledger_date } of [...ledger.values()]) if (dayText(ledger_date) > through) ledger.delete(id);
   // ⛔ Only of what was read above: a posting that is done by now, and was not then, has value rows for goods that are not here.
-  const written = (await writtenOf(ctx, item, first, [...ledger.values()].filter((row) => !inside(row)).map(({ id }) => id), coins)).filter(({ row }) => ledger.has(row));
+  const written = (await writtenOf(ctx, item, first, [...ledger.values()].filter((row) => !inside(row)).map(({ id }) => id), coins)).filter(({ row, day }) => ledger.has(row) && !(through && day > through));
   const rows = sortedBy([...ledger.values()], (row) => dayText(row.ledger_date), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number), (row) => row.id);
-  const { opening, last_known } = first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, coins);
+  const { opening, last_known } = first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, coins, through);
   const valued = valueDays({
     rows: rows.map((row): Moved => ({
       id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null,
@@ -84,29 +117,30 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
     })),
     written, first: first ?? '', opening, last_known, from: from ?? '', open: force.open,
   });
+  return { ledger, rows, first, valued };
+};
 
-  const posted_at = new Date().toISOString();
-  for (const some of inParts(valued.added, 100))
-    await ctx.api.object('erp_value_ledger').insert(some.map(({ row, day, quantity, amount }) => {
-      const { ledger_date, unit, source_object, source_record, source_line, source_line_number, source_document_number } = ledger.get(row)!;
-      return {
-        value_date: day, item, stock_ledger: row, ledger_date: dayText(ledger_date), quantity: fromCounted(quantity), unit, amount: fromCoins(amount, force.currency), kind: 'average' as const, expected: false,
-        source_object, source_record, source_line, source_line_number, source_document_number, posted_at,
-      };
-    }));
+/** What of these receipts had no cost on a day, and at how much it came in: rule 89 has it under *received, not billed*. By the row of the stock ledger. */
+export const withoutCostOn = async (ctx: Ctx, item: string, from: string, through: string, force: { currency: string; open: string }) => {
+  const { valued } = await workOutItem(ctx, item, from, force, through);
+  return new Map(valued.missing.map((some) => [some.row, some]));
+};
 
-  // Nothing new changes what is missing on a day before those that were worked out.
-  const still = cost.missing_since && first !== null && dayText(cost.missing_since) < first ? dayText(cost.missing_since) : null;
-  const missing_since = still ?? valued.missing_since;
-  const { closing } = valued;
-  // Goods that only changed their place are news on a day on which nothing has a value: what was known stays.
-  const known = !rows.some((row) => first === null || dayText(row.ledger_date) >= first)
-    ? { last_value: cost.last_value, last_quantity: cost.last_quantity }
-    : { last_value: valued.last_known && fromCoins(valued.last_known.amount, force.currency), last_quantity: valued.last_known && fromCounted(valued.last_known.quantity) };
-  return {
-    quantity: fromCounted(closing.quantity), unit: rows.at(-1)?.unit ?? cost.unit, value: fromCoins(closing.amount, force.currency),
-    ...known, cost_missing: missing_since !== null, missing_since,
-  };
+type Listed = AppRecordWrite<'erp_goods_without_cost'>;
+/** Brings the rows of `erp_goods_without_cost` of the days that were worked out to what is missing on them now. */
+const listMissing = async (ctx: Ctx, { id: item_cost, organization_id }: AppRecord<'erp_item_cost'>, item: string, first: string | null, missing: { row: LedgerRow; quantity: number }[]) => {
+  const Goods = ctx.api.object('erp_goods_without_cost');
+  const listed = new Map((await rowsBy(ctx, 'erp_goods_without_cost', 'item_cost', [item_cost], ['stock_ledger', 'quantity'], first === null ? {} : { ledger_date: { $gte: first } })).map((row) => [row.stock_ledger, row]));
+  const added: Listed[] = [];
+  for (const { row, quantity } of missing) {
+    const there = listed.get(row.id);
+    listed.delete(row.id);
+    const { ledger_date, unit, source_object, source_record, source_line_number, source_document_number } = row;
+    if (!there) added.push({ item_cost, item, stock_ledger: row.id, ledger_date: dayText(ledger_date), quantity, unit, source_object, source_record, source_line_number, source_document_number, reason: row.reason as Listed['reason'], ...(organization_id && { organization_id }) });
+    else if (Number(there.quantity) !== quantity) await Goods.update({ quantity }, { multi: true, where: { id: there.id, item } });
+  }
+  for (const some of inParts([...listed.values()], 200)) await Goods.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) }, item } });
+  for (const some of inParts(added, 100)) await Goods.insert(some);
 };
 
 /** Those of these rows that are not read yet. */
@@ -165,9 +199,9 @@ const writtenOf = async (ctx: Ctx, item: string, first: string | null, outside: 
 
 /**
  * What was in stock before that day, and the average of the last day before it on which there was any. ⛔ Only with value rows dated before `from`. One for these goods that is dated later would have made `first` earlier, so
- * it was posted since that was asked, and the next run takes it.
+ * it was posted since that was asked, and the next run takes it. With `through` it can be dated after that day too, and does not count.
  */
-const standing = async (ctx: Ctx, item: string, first: string, from: string, coins: (amount: unknown) => bigint) => {
+const standing = async (ctx: Ctx, item: string, first: string, from: string, coins: (amount: unknown) => bigint, through?: string) => {
   // An item is always in its base unit. The platform adds quantities up only by unit.
   const [moved] = await ctx.api.object('erp_stock_ledger').aggregate({ where: { item, ledger_date: { $lt: first }, ...NOT_MOVED_WITHIN }, groupBy: ['unit'], aggregations: [{ function: 'sum', field: 'quantity', alias: 'total' }] });
   const [worth] = await ctx.api.object('erp_value_ledger').aggregate({ where: { item, ledger_date: { $lt: first }, value_date: { $lt: from } }, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] });
@@ -178,8 +212,8 @@ const standing = async (ctx: Ctx, item: string, first: string, from: string, coi
   if (!last) return { opening, last_known: null };
   const day = { $gte: dayText(last.ledger_date), $lt: first };
   const went = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['quantity'], { ledger_date: day, quantity: { $lt: 0 }, ...NOT_MOVED_WITHIN });
-  // What left has only rows that the job wrote, and one that is dated from `from` on would have made `first` earlier.
-  const cost = await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', went.map(({ id }) => id), ['amount']);
+  // What left has only rows that the job wrote, and one that is dated from `from` on would have made `first` earlier, unless it is dated after the day asked for.
+  const cost = await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', went.map(({ id }) => id), ['amount'], through ? { value_date: { $lt: from } } : undefined);
   const sumOf = (values: bigint[]) => values.reduce((all, value) => all - value, 0n);
   return { opening, last_known: { quantity: sumOf(went.map(({ quantity }) => counted(quantity))), amount: sumOf(cost.map(({ amount }) => coins(amount))) } };
 };
