@@ -228,13 +228,13 @@ describe('Orders, receipts and deliveries', () => {
       const order = await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item: 'SCREW', quantity: 3, unit: 'XBG' }] });
       const refused = (line: number) => ({
         ok: false,
-        message: `Line ${line}: box is not a unit of SCREW. Under Unit, choose one of these: piece, bag, box. If the unit is missing, ask whoever keeps the items to add it.`,
+        message: `Line ${line}: kilogram is not a unit of SCREW. Under Unit, choose one of these: piece, bag, box. If the unit is missing, ask whoever keeps the items to add it.`,
       });
-      expect(await room.addOrderLine(side, order.id, { item: 'SCREW', quantity: 1, unit: 'box' })).toMatchObject(refused(2));
-      expect(await room.call(by, 'PATCH', `/data/${line}/${order.lines[0]}`, { unit: 'box' })).toMatchObject(refused(1));
+      expect(await room.addOrderLine(side, order.id, { item: 'SCREW', quantity: 1, unit: UNITS.kilogram })).toMatchObject(refused(2));
+      expect(await room.call(by, 'PATCH', `/data/${line}/${order.lines[0]}`, { unit: UNITS.kilogram })).toMatchObject(refused(1));
       const document = await room.create('clerk', moved, party);
       const movedLine = { [moved.slice(4)]: document.id, order_line: order.lines[0], quantity: 1 };
-      expect(await room.call('clerk', 'POST', `/data/${moved}_line`, { ...movedLine, unit: 'box' })).toMatchObject(refused(1));
+      expect(await room.call('clerk', 'POST', `/data/${moved}_line`, { ...movedLine, unit: UNITS.kilogram })).toMatchObject(refused(1));
       expect(await room.create('clerk', `${moved}_line`, { ...movedLine, unit: 'XBG' })).toMatchObject({ unit: 'XBG' });
     }
     // The item loses the unit. The lines keep it, and can still be changed.

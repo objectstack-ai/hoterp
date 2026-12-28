@@ -1,7 +1,7 @@
 import type { HookContext } from '@objectstack/spec/data';
 import type { Saves } from '../context.js';
 import { draftOnly, lineOfDraft, PURCHASE_REQUEST } from '../drafts.js';
-import { refuseUnitEntered } from '../units-entered.js';
+import { isUnitCode, refuseUnitEntered } from '../units-entered.js';
 
 /** Rule 8 for a request: a change saved while its writer submits it is either part of that or refused, and so is its deletion. */
 export const requestSaved = async (ctx: HookContext<'erp_purchase_request', 'beforeUpdate' | 'beforeDelete'>) => {
@@ -32,7 +32,7 @@ export const requestLineSaved = async (ctx: HookContext<'erp_purchase_request_li
     Object.assign(input, { base_unit: item.base_unit, unit: line.unit });
   } else {
     // The platform knows all codes, and would name them all: a word such as "box" gets an answer that helps.
-    if (byPerson && input.unit && !/^[A-Z0-9]{2,3}$/.test(input.unit))
+    if (byPerson && input.unit && !(await isUnitCode(ctx, input.unit)))
       throw { code: 'UNIT_NOT_OF_ITEM', reason: 'no_item', params: { unit: String(input.unit), line: String(line.line_number) } };
     input.base_unit = null;
   }

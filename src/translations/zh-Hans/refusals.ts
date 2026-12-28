@@ -43,6 +43,8 @@ const REFUSALS: Translated = {
         message:
           '第 {{line}} 行：{{unit | unit}} 不是 {{item}} 的单位。请在“单位”中选择以下单位之一：{{units | unit}}。如果没有需要的单位，请找基础资料管理员添加。',
       },
+      no_code: { message: '第 {{line}} 行：{{unit}} 不是单位代码。{{item}} 的单位有：{{units | unit}}。请改用相应的代码：{{codes}}。' },
+      price_no_code: { message: '{{unit}} 不是单位代码。{{item}} 的单位有：{{units | unit}}。请改用相应的代码：{{codes}}。' },
       no_item: { message: '第 {{line}} 行：{{unit}} 不是单位代码。请将“单位”留空，在“说明”中写明需要多少。' },
       price: { message: '{{unit | unit}} 不是 {{item}} 的单位。请在“单位”中选择以下单位之一：{{units | unit}}。如果没有需要的单位，请找基础资料管理员添加。' },
     },

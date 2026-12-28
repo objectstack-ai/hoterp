@@ -73,16 +73,24 @@ export interface MonthInFigures {
   settledOutside: string;
 }
 /** Rule 91: the accounts with what is debited (above zero) or credited. */
-export type Journal = { through: Day; lines: Record<string, string> };
-/** A journal as an export keeps it, also one that has no lines: `closing` is the one it took, `figures` are what it booked, before they have an account. */
-export interface StoredJournal { closing: object; through: Day; figures: Map<string, bigint>; lines: Record<string, string> }
+/** `date`: of a second entry, when that is another day than that of the closing. */
+export type Journal = { through: Day; date?: Day; lines: Record<string, string> };
+interface LineOfBill { bill: string; line: number }
+/**
+ * An entry of a cost journal as an export keeps it, also one that has no lines. `closing` is the one that the journal took, `through` its day,
+ * and `date` the day of the entry: a later one for the second entry of a closing through a day in between. `figures` are what it books, by
+ * what a row is for, and for added costs by account.
+ */
+export interface StoredJournal { closing: object; through: Day; date: Day; figures: Map<string, bigint>; lines: Record<string, string> }
 
 const MAX_LINES = 500;
 const LAST_DAY = '9999-12-31';
 
 export type Costs = ReturnType<typeof createCosts>;
 
-export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], homeCurrency: string, bills: () => BillFigures[]) {
+export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], homeCurrency: string, bills: () => BillFigures[],
+  /** The days that a cost journal was made for, in exports that are not taken back. */
+  journalDays: () => Day[]) {
   const { ledger, movements, answer, allow, known, now, dayOf, itemOf } = stock;
   const { orders, documents } = trade;
   const step = cent(homeCurrency);
@@ -377,17 +385,21 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     };
   };
   type Figures = ReturnType<typeof sinceTheBeginning>;
-  /** What an added cost is booked by: the category or the item of the bill line that it names. Its account is looked up when it is exported. */
-  const bookedBy = ({ bill, line }: { bill: string; line: number }) => {
-    const { category, goods } = bills().find(({ id }) => id === bill)!.lines.find((one) => one.line === line)!;
-    return category !== undefined ? `category ${category}` : `item ${itemOn(goods!)}`;
+  /** An added cost is kept by the bill line that it names, until an export knows its account. */
+  const ADDED = 'added ';
+  const bookedBy = ({ bill, line }: LineOfBill) => ADDED + JSON.stringify([bill, line]);
+  /** What an added cost is for once its account is known. It never names a line of stock items (rule 76). */
+  const addedOn = (ref: LineOfBill, exportedOn: (ref: LineOfBill) => string | null | undefined) => {
+    const { category, goods } = bills().find(({ id }) => id === ref.bill)!.lines.find((one) => one.line === ref.line)!;
+    const code = category ?? itemOn(goods!);
+    const found = exportedOn(ref);
+    const account = found !== undefined ? found : category !== undefined ? data.categoryOf(category).account : data.accountOf('purchase', code);
+    return `${ADDED}on ${account ?? code}`;
   };
-  /** The account of a figure: that of the category or of the item, or their code when they have none. The others go by the name of their field in Settings. */
+  /** The account of a figure: for an added cost the code of the category or item when it has none. The others are fields in Settings. */
   const accountOf = (figure: string) => {
-    if (figure === 'brought back' && !ownAccountForBroughtBack) return 'own use';
-    if (figure.startsWith('category ')) return data.categoryOf(figure.slice(9)).account ?? figure.slice(9);
-    if (figure.startsWith('item ')) return data.accountOf('purchase', figure.slice(5)) ?? figure.slice(5);
-    return figure;
+    if (figure.startsWith(ADDED)) return figure.slice(`${ADDED}on `.length);
+    return data.inSettings(figure === 'brought back' && !ownAccountForBroughtBack ? 'own use' : figure);
   };
 
   const figures = (from: Day | null, day: Day, end = sinceTheBeginning(day)): MonthInFigures => {
@@ -424,10 +436,12 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     const before = closed.at(-1);
     return { through: day, figures: figures(before ? addDays(before.through, 1) : null, day, end), booked: bookedFor(end) };
   };
-  /** Rule 88, and rule 89 for the figures that are stored. A reopening waits for nothing and stores none. */
+  /** Rules 87 and 88, and rule 89 for the figures that are stored. A reopening waits for nothing and stores none. */
   const mayClose = (day: Day) => {
     if (!stock.costs.installed) return;
     const isReopened = day <= stock.accountsClosedThrough();
+    const open = isReopened ? undefined : journalDays().filter((one) => one > stock.accountsClosedThrough() && one < day).sort()[0];
+    if (open !== undefined) refuse(87, `A cost journal was made for ${open}: close the accounts through that day first`);
     const waiting = isReopened ? [] : notValued(day);
     if (waiting.length > 0) refuse(88, `Not valued yet: ${waiting.join(', ')}`);
     const next = isReopened ? undefined : closingOf(day);
@@ -437,22 +451,37 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     lastClosings.push(next.figures);
   };
 
-  /** The journals of an export through a day: for each closing through it that no export has yet, less what the `earlier` journals hold already. */
-  const journals = (last: Day, earlier: StoredJournal[]) => {
-    const made: StoredJournal[] = [];
-    for (const closing of closed) {
-      if (closing.through > last || earlier.some((one) => one.closing === closing)) continue;
-      const booked = new Map(closing.booked);
-      for (const before of [...earlier, ...made]) {
-        if (before.through > closing.through) continue;
-        for (const [figure, amount] of before.figures) booked.set(figure, (booked.get(figure) ?? 0n) - amount);
-      }
+  /**
+   * The entries of the journals of an export through a day: for each closing through it that no export has yet, less what the `earlier` ones book
+   * by its day. `exportedOn`: the account that a bill line was exported with, `undefined` for a line that is in no export.
+   */
+  const journals = (last: Day, earlier: StoredJournal[], exportedOn: (ref: LineOfBill) => string | null | undefined) => {
+    const all = [...earlier];
+    const enter = (closing: Closing, date: Day, booked: Map<string, bigint>) => {
       const accounts = new Map<string, bigint>();
       for (const [figure, amount] of booked) accounts.set(accountOf(figure), (accounts.get(accountOf(figure)) ?? 0n) + amount);
       const lines = Object.fromEntries([...accounts].filter(([, amount]) => amount !== 0n).map(([account, amount]) => [account, formatDecimal(amount)]));
-      made.push({ closing, through: closing.through, figures: booked, lines });
+      all.push({ closing, through: closing.through, date, figures: booked, lines });
+    };
+    for (const closing of closed) {
+      if (closing.through > last || earlier.some((one) => one.closing === closing)) continue;
+      const booked = new Map<string, bigint>();
+      const add = (figure: string, amount: bigint) => booked.set(figure, (booked.get(figure) ?? 0n) + amount);
+      for (const [figure, amount] of closing.booked) {
+        if (!figure.startsWith(ADDED)) add(figure, amount);
+        else {
+          const [bill, line] = JSON.parse(figure.slice(ADDED.length)) as [string, number];
+          add(addedOn({ bill, line }, exportedOn), amount);
+        }
+      }
+      for (const before of all) if (before.date <= closing.through) for (const [figure, amount] of before.figures) add(figure, -amount);
+      const days = all.map(({ through: day }) => day);
+      const later = days.includes(closing.through) ? undefined : days.filter((day) => day > closing.through).sort()[0];
+      enter(closing, closing.through, booked);
+      // A day in between: the later journal has booked this already.
+      if (later !== undefined) enter(closing, later, new Map([...booked].map(([figure, amount]) => [figure, -amount])));
     }
-    return made;
+    return all.slice(earlier.length);
   };
 
   Object.assign(stock.costs, { confirmed, names, mayClose });

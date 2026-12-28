@@ -249,6 +249,12 @@ which closings the journals took and whether the export is empty. `makeExport` a
 `beginToTakeBackExport` and `finishExport` are for what happens beside them: an export holds what there was when it was begun.
 `downloadExport` answers whether the files can be had. Call `brokenExports` and `inNoExport` of `export-holds.ts` with the app's rows: the
 second one right after an export, or after the next one for what was posted while it was being made.
+`stopExport(says)` is an error that stops the export that is worked on: `exports()` says what `stopped` it, `beginToTakeBackExport` gives it up,
+and `finishExport` is the app that goes on with it by itself.
+
+A journal has the day that it closes as `through`. The second entry of a closing through a day in between has its own day as `date` besides; add
+the journals up by `date ?? through`. A write-off has the sign of its open item. `bookedOn` of a payment is the account that its money account had in the
+accounting software. `saveSettingsAccounts({ 'cost of goods': '5000' })` gives a field of Settings an account; without one it goes by its name.
 
 ## Checking costs
 
@@ -277,10 +283,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
   over the warehouses in the order of their codes.
 - `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` makes an
-  export through a day as `model.money.makeExport` does, and gives its journals. A closing after that day waits for a later one, and a journal without lines
+  export through a day as `model.money.makeExport` does, and gives its journals. A closing after that day waits for a later one, a closing is refused while an earlier day that had a journal is open (rule 87), and a journal without lines
   says that nothing has changed. The bills and money of a month are `model.money.monthOfMoney`.
 - A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
-  account of an added cost by that of its category or item, as it is when the export is made. What an earlier journal booked stays on its account.
+  account of an added cost by the one that its bill line was exported with, or that of its category or item now. What an earlier journal booked stays on its account.
 - `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.

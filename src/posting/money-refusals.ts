@@ -404,10 +404,13 @@ export const MONEY_REFUSALS = {
       stock: { message: 'Stock is closed only through {{stock_through}}. Ask a stock manager to close it through {{closed_through}} first.' },
       stock_open: { message: 'Stock is not closed yet. Ask a stock manager to close it through {{closed_through}} first.' },
       waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
+      no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate, and try again ten minutes later.' },
+      meanwhile: { message: 'Something with a date through {{closed_through}} was posted while the figures were worked out. Try again.' },
       job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
       more: MORE,
     },
   },
+  REOPENING_WITHOUT_FIGURES: { message: 'This entry opened the accounts again. Only a closing has the figures of a month.', status: 409 },
   // 87: reopening stock
   STOCK_STAYS_CLOSED: {
     message: 'Accounts are closed through {{closed_through}}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.',
