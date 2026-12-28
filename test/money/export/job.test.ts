@@ -279,3 +279,30 @@ it('has what was posted while it was collecting, also behind the place that it h
   const next = await office.exported();
   expect([await office.documentsIn(next), await office.matchesIn(next)]).toEqual([[], 0]);
 }, 60_000);
+
+it('has what a slow posting shows only later, and says when its last look began', async () => {
+  const engine = office.stack.kernel.getService<any>('objectql');
+  await office.exported();
+  const { id: slow } = await office.draftSalesBill({ lines: [{ price: 100 }] });
+  const find = engine.find;
+  const looks: number[] = [];
+  let isPosted = false;
+  const beside = vi.spyOn(engine, 'find').mockImplementation(async function (this: unknown, ...given: any[]) {
+    if (given[0] === 'erp_sales_bill' && JSON.stringify(given[1]).includes('"accounting_export":null')) looks.push(Date.now());
+    if (given[0] === 'erp_purchase_bill' && !isPosted && JSON.stringify(given[1]).includes('$lte')) {
+      isPosted = true;
+      expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', slow, 'accounts')).toMatchObject({ ok: true });
+      // It began a minute ago.
+      await engine.update('erp_sales_bill', { id: slow, posted_at: new Date(Date.now() - 60_000).toISOString() }, { context: { isSystem: true } });
+    }
+    return find.apply(engine, given);
+  });
+  let id: string;
+  try {
+    id = await office.exported();
+  } finally {
+    beside.mockRestore();
+  }
+  expect(await office.documentsIn(id)).toEqual([slow]);
+  expect(Date.parse((await exportOf(id)).collected_at)).toBeLessThanOrEqual(looks.at(-1)!);
+}, 60_000);
