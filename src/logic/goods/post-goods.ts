@@ -17,6 +17,7 @@ import { byId, rowsById } from '../records.js';
 import { requestedOfClosed, writeRequested } from '../requests/requests.js';
 import { checkLines, linesToPost, refuseLine, type CheckedLine } from '../stock/lines.js';
 import { createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
+import { writeAlike } from '../write-each.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 import { afterRelease, locksOf, meantFor, takeGoodsFor, toRelease, toReserve, writeReservations } from './goods-for.js';
 import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './moving.js';
@@ -216,9 +217,9 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     } });
     await writeProgress(ctx, DOC.order, orders.values());
     // On a draft only Fill in Batches and Return have written them.
-    for (const { line, base_units_per_unit, base_quantity } of checked)
-      if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
-        await Line.update({ id: line.id, base_units_per_unit, base_quantity });
+    await writeAlike(ctx, `${DOC.object}_line`, checked
+      .filter(({ line, base_units_per_unit, base_quantity }) => whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
+      .map(({ line, base_units_per_unit, base_quantity }) => ({ id: line.id, values: { base_units_per_unit, base_quantity } })));
     await Line.update({ document_status: 'posted' }, { multi: true, where: { [DOC.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
     const answer = await postedAnswer(ctx, overtaken, inspections.length);
     return reports ? outside.withReports(reports, answer) : answer;
