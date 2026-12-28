@@ -3,7 +3,7 @@ title: 安装
 description: 预览版不能用 Docker 安装。这里写的是以后的版本怎样安装。
 ---
 
-⚠️ **预览版不能用 Docker 安装，第一个版本 0.3.0 也不能。** 下面的命令会停在 `docker compose up` 这一步：HotERP 使用的是平台的预览版，它没有 Docker 镜像。想试用 HotERP，请从源码启动，做法见[试用演示公司](/zh-Hans/docs/try)。用 `OS_DATABASE_URL=postgres://… pnpm dev` 启动时，数据保存在你自己的 PostgreSQL 里。
+⚠️ **预览版 0.3.0 不能用 Docker 安装。** 下面的命令会停在 `docker compose up` 这一步：HotERP 使用的是平台的预览版，它没有 Docker 镜像。想试用 HotERP，请从源码启动，做法见[试用演示公司](/zh-Hans/docs/try)。用 `OS_DATABASE_URL=postgres://… pnpm dev` 启动时，数据保存在你自己的 PostgreSQL 里。
 
 以下内容适用于以后的版本。你需要 Docker：先下载 HotERP，生成密钥，再连同它自带的 PostgreSQL 一起启动。
 
