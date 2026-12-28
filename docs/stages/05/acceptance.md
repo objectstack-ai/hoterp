@@ -22,8 +22,9 @@ What was not tried is under [Not verified](#not-verified). What outside work cos
   calculation of the plan. So the examples, a week of nights, the screens, many at once, the speed and the demo company were done again on `e4d2c4cd739f11f77163820a00b82b3b1037f5be`, which has it.
   The answers are the same. The roles, servers that die and the rules without an example were tried on the first commit only.
   After the repairs all examples, many at once and the three faults on the screen were done once more on `8173b052ebb57854c0712ab3488bf24c4c459c65`.
-- **Platform:** ObjectStack `0.0.0-next-20261226081131`, that of all three commits
-- **Day:** 2026-12-26
+  After the release two more weeks of nights were run on `ff70f87d82e2f9f52cc70d271eebefe48939d14c`, the commit of the tag `v0.3.0`.
+- **Platform:** ObjectStack `0.0.0-next-20261226081131`, that of the first three commits; `v0.3.0` is on `0.0.0-next-20261227041111`
+- **Day:** 2026-12-26, the released commit 2026-12-28
 
 ## Checks
 
@@ -32,7 +33,7 @@ What was not tried is under [Not verified](#not-verified). What outside work cos
 | 1 | Installation and update | passed | From a clean checkout, built and started on PostgreSQL. There is no earlier release to update from. In its place a company worked with `8b576c70`, a commit of the day before that could not calculate a plan nor order outside work: stock, orders, a request, and a work order half reported. Opened with `e4d2c4cd`, all of it is as it was; then its items are planned, and an operation of a new work order goes to a supplier. [Output](acceptance/output/01-an-update.txt) |
 | 2 | New examples | passed | [Eight](acceptance/new-examples.md), worked out from the design and the manual before any test or code was read, and committed then. The app gives every answer as first written. Seven are EX-05-120 to EX-05-126 in [examples.md](examples.md); the eighth is check 4 |
 | 3 | The examples of 5A and 5B | passed, after repairs | All of them, each step by the person who does it, over the REST interface. Planning: 196 answers, all as calculated. Outside work: 248 answers, 4 of them not, which were the three faults. Those that need days to pass: 23 answers, all as calculated. [Planning](acceptance/output/02-planning.txt), [outside work](acceptance/output/02-outside.txt), [over days](acceptance/output/03-over-days.txt), [reserving by date](acceptance/output/03-reserving-by-date.txt). On the later commit the same: [planning](acceptance/output/on-e4d2c4cd/planning.txt), [outside work](acceptance/output/on-e4d2c4cd/outside.txt), [over days](acceptance/output/on-e4d2c4cd/over-days.txt), [reserving by date](acceptance/output/on-e4d2c4cd/reserving-by-date.txt). With the repairs 196 and 246 answers, all as calculated: [planning](acceptance/output/on-8173b052/planning.txt), [outside work](acceptance/output/on-8173b052/outside.txt) |
-| 4 | A week of nights | passed | See [below](#a-week-of-nights). [Nine nights](acceptance/output/04-nights-1.txt), [six nights](acceptance/output/04-nights-2.txt), [seven on the later commit](acceptance/output/on-e4d2c4cd/nights.txt) |
+| 4 | A week of nights | passed | See [below](#a-week-of-nights). [Nine nights](acceptance/output/04-nights-1.txt), [six nights](acceptance/output/04-nights-2.txt), [seven on the later commit](acceptance/output/on-e4d2c4cd/nights.txt), twice seven on the released one: [first](acceptance/output/on-0.3.0/nights-1.txt), [second](acceptance/output/on-0.3.0/nights-2.txt) |
 | 5 | On the screens | passed | See [below](#on-the-screens). [Output](acceptance/output/on-e4d2c4cd/in-the-browser.txt) |
 | 6 | In the middle of a run | passed | **Order** while the run still reads is done, and the run leaves that suggestion alone; while it writes, it is refused and says to try again in a minute (EX-05-74). The server was killed three times while it wrote (EX-05-22, 78): the old plan stood there whole each time, with its time; after ten minutes the run is taken up again, and after the third it is *failed* and says why. [Output](acceptance/output/05-in-the-middle-of-a-run.txt) |
 | 7 | Many at once | passed | Five press **Calculate**: one run, four are told. Twenty press **Order** on the same suggestions: one draft of each. Forty receive 3 pieces each of 48: 16 are posted, 24 refused in words. Seven pairs of buttons that touch the same outside operation, twenty rounds each, and two servers on one database: every result is one that the rules allow, and no answer was an error of the server. [First](acceptance/output/06-many-at-once.txt), [later commit](acceptance/output/on-e4d2c4cd/many-at-once.txt), [with the repairs](acceptance/output/on-8173b052/many-at-once.txt), there without **Calculate** and **Order** on suggestions |
@@ -40,7 +41,7 @@ What was not tried is under [Not verified](#not-verified). What outside work cos
 | 9 | Who may do what | passed | Ten people with real sign-ins, one for each position and one without: what each may read, create, change and delete, and every button. All as the table of the design says. Beside the table: the owner of the installation reads all of it and presses none of the buttons, an administrator may do all. [Output](acceptance/output/07-roles.txt) |
 | 10 | Rules without an example | passed | 34 answers to rules 251, 252, 263, 272, 274 and 276 to 279, most of them refusals, among them 501 suggestions at once. An AI assistant finds **Calculate**, **Order**, **Make** and **Order Outside Work** where its person has them; **Order**, which was tried, waits for a person to press it, and nothing was made. [Output](acceptance/output/08-rules-without-an-example.txt) |
 | 11 | The demo company | passed | Its plan has suggestions on three levels, somebody who gets their goods late, every kind of message and an item that could not be planned. The four lists of outside work have something in them. What the README lets *Production* and the shop floor try works. On the screens it was looked at on the first commit. What the plan and the lists hold on the later one: [output](acceptance/output/on-e4d2c4cd/demo-company.txt) |
-| 12 | At the end | passed | In 36 installations the stock is the sum of the ledger. [First](acceptance/output/09-on-hand-and-ledger.txt), [later commit](acceptance/output/on-e4d2c4cd/on-hand-and-ledger.txt), [with the repairs](acceptance/output/on-8173b052/on-hand-and-ledger.txt) |
+| 12 | At the end | passed | In 38 installations the stock is the sum of the ledger. [First](acceptance/output/09-on-hand-and-ledger.txt), [later commit](acceptance/output/on-e4d2c4cd/on-hand-and-ledger.txt), [with the repairs](acceptance/output/on-8173b052/on-hand-and-ledger.txt), [released commit](acceptance/output/on-0.3.0/on-hand-and-ledger.txt) |
 
 ## The three faults, tried again
 
@@ -66,8 +67,19 @@ less. Every night at two the plan was calculated by itself and compared, whole, 
 | `2fe02376` | 4 | 9 | 0 of 181 |
 | `2fe02376` | 4 others | 6 | 0 of 121 |
 | `e4d2c4cd` | 4 | 7 | 0 of 141 |
+| `ff70f87d`, released as 0.3.0 | the 4 of the row above | 7 | 0 of 141 |
+| `ff70f87d`, released as 0.3.0 | 4 new ones | 7 | 0 of 141 |
 
 So nothing is asked for twice and nothing is forgotten.
+
+**On the released commit.** Between `8173b052` and the release the calculation was changed twice: *Plan* reads less
+([#573](https://github.com/objectstack-ai/hoterp/pull/573)), and a quantity is rounded to five decimals instead of cut off
+([#611](https://github.com/objectstack-ai/hoterp/pull/611)). The release is also on a later version of the platform. So the weeks were run again, right after
+the release as the [roadmap](../../ROADMAP.md#what-has-to-pass-before-it) says, with the same script and the same second calculation, neither of them changed.
+On all 14 nights the plan of 0.3.0 was the calculated one, and no card had to be written. The code of `ff70f87d` is that of `401e89c1`, the commit that was
+frozen for the release: in `src`, the tests and the installed packages nothing differs but the version number. No line in these
+companies is in another unit, so the case that #611 was made for, a line whose quantity has more than five decimals, did not come up in these nights;
+nor does the script press *Plan* on an item. Both have their tests in the pull requests.
 
 ## On the screens
 
@@ -123,10 +135,10 @@ who pause only 1 to 3 seconds, beside such a run, half of the answers came withi
 - **The installation in Docker, by the README.** The product owner decided on 2026-12-26 that it is tried once, when all of the version is built.
   Since 2026-12-27 it is no part of 0.3.0 and is tried in a later version ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 - **The examples on the screens one by one**, see [above](#on-the-screens).
-- **Roles, servers that die and the rules without an example after `2fe02376`**, and a week of nights, the speed and the demo company after `e4d2c4cd`.
+- **Roles, servers that die and the rules without an example after `2fe02376`**, and the speed and the demo company after `e4d2c4cd`.
 - **A real phone and a real printer.** The phone is a browser of that size; the printed pages were looked at on the screen.
 - **Outside work in the accounts**: its bill, and what it costs (5C).
-- **Commits after `8173b052`.**
+- **Commits after `8173b052`**, but for the weeks of nights on `ff70f87d`.
 - **What only the design's review can say**, such as whether an action takes its locks in the right order.
 
 ## How it was done
