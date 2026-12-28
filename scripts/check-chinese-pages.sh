@@ -44,5 +44,8 @@ while read -r page heading; do
   fi
 done <<<"$readme"
 
+# The release notes on the website: the English is the changelog.
+if grep -qxF CHANGELOG.md <<<"$changed"; then needs CHANGELOG.md apps/site/content/release-notes.zh-Hans.md; fi
+
 if [ "$fail" -eq 0 ]; then echo "Chinese pages: ok"; else echo "The Chinese words of HotERP are in src/translations/zh-Hans/words.ts."; fi
 exit "$fail"
