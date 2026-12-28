@@ -1,7 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { refuseWaitingAtPress, withApproval } from '../approvals/approve.js';
 import { approvalOfRequest, PURCHASE_REQUEST, wentOnWithItem } from '../approvals/requests.js';
-import { refuseWaiting } from '../approvals/waiting.js';
+import { changedBy, refuseWaiting } from '../approvals/waiting.js';
 import type { Ctx, Row } from '../context.js';
 import { pressedBy, refuseUnseen } from '../pressed.js';
 import { endRequest, move, orderNaming, workOut } from './requests.js';
@@ -127,8 +127,10 @@ export const setRequestedItem = async (input: { item?: string; warehouse?: strin
       throw { code: 'UNIT_NOT_OF_REQUESTED', params: { ...params, document: document!, unit, units } };
     };
     const [next] = await workOut(ctx, document!, [{ ...line, item: item.id, warehouse, base_unit: null, settled: item.id === line.item }], refuseUnit);
-    await Line.update({ ...next, item: item.id, warehouse });
+    await Line.update({ ...next, item: item.id, warehouse, item_set: true });
     const went_on_version = item.id === line.item ? undefined : wentOnWithItem(request, line, item.id, next.base_quantity);
-    if (went_on_version) await ctx.api.object('erp_purchase_request').update({ id: request.id, went_on_version });
+    // Whoever sets it has written the request too: rule 345 of docs/stages/07/design.md.
+    const written = { ...changedBy(ctx, request), ...(went_on_version && { went_on_version }) };
+    if (Object.keys(written).length) await ctx.api.object('erp_purchase_request').update({ id: request.id, ...written });
   }, { require: true });
 };

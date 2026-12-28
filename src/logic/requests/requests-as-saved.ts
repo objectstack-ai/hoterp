@@ -24,8 +24,9 @@ export const requestRejected = async (ctx: HookContext<'erp_purchase_request', '
 export const requestLineSaved = async (ctx: HookContext<'erp_purchase_request_line', Saves>) => {
   const taken = await lineOfDraft(ctx, PURCHASE_REQUEST, CAN_WAIT); // ⛔ The request is taken first.
   if (!taken || ctx.event === 'beforeDelete') return;
-  const { line, byPerson } = taken;
+  const { line, before, byPerson } = taken;
   const { input } = ctx;
+  if (byPerson && before?.item_set && line.item !== before.item) input.item_set = false;
   const item = line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
   if (item) {
     line.unit ||= item.base_unit;

@@ -27,6 +27,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
     sales_order_line: { label: '对应销售订单行', help: '为哪个订单需要它。采购订单也会带上这个对应关系。' },
     work_order_material: forMaterial('为哪张工单的哪种用料需要它。采购订单也会带上这个对应关系。'),
     ordered_quantity: { label: '已订数量', help: '采购订单已为它订购的数量。已关闭的订单只计算收到的部分。' },
+    item_set: { label: '由采购指定物料' },
     open_quantity: { label: '未订数量', help: '还要订购的数量。草稿没有这个数量；申请被驳回或关闭后为零。' },
     search_text: { label: '搜索文字' },
   },

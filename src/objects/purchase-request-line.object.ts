@@ -68,6 +68,8 @@ export const PurchaseRequestLine = ObjectSchema.create({
     // Rule 128: the same for a material of a work order.
     work_order_material: forMaterial('The material this is needed for. The purchase order gets the link too.'),
     ...requestQuantities,
+    // *Set Item* writes it, and it goes when somebody changes the item: rule 346 of docs/stages/07/design.md.
+    item_set: { type: 'boolean', label: 'Item Set by Purchasing', readonly: true, hidden: true, defaultValue: false },
     // For who picks the line on a purchase order. Submit and *Set Item* write it.
     search_text: searchText,
   },

@@ -159,6 +159,36 @@ describe('Approval of requests and movements', () => {
     expect(await submit(id)).toBe(answer);
   });
 
+  it.each([[false, 'went on'], [true, 'asks BOSS']])('rule 346: an item that Purchasing set holds for an approval from before it; changed since by the writer: %s, and it %s', async (changed, answer) => {
+    await requests();
+    const [lamp] = await room.stack.seed('erp_item', [{ code: `LAMP-346-${changed}`, name: 'Lamp', base_unit: 'H87', decimals: 0 }]);
+    const { id, lines: [line] } = await approvedRequest([[null, 5, { description: 'desk lamp', unit: 'H87' }]]);
+    await inRequest(line, { quantity: 2 });
+    expect(await submit(id)).toBe('went on');
+    await saved(room.ask('set item', line, { item: lamp.id }, 'ANNA' as Role));
+    await saved(room.ask('withdraw', id, {}, 'EVE' as Role));
+    await inRequest(line, { quantity: 5 }); // more than went on last, and no more than was approved
+    if (changed) {
+      await inRequest(line, { item: room.idOf('DESK') });
+      await inRequest(line, { item: lamp.id });
+    }
+    expect(await submit(id)).toBe(answer);
+  });
+
+  it('rule 345: who set the item has written the request, and is not asked about it', async () => {
+    await requests();
+    const { id, lines: [line] } = await approvedRequest([[null, 2, { description: 'desk lamp', unit: 'H87' }]]);
+    expect(await submit(id)).toBe('went on');
+    await saved(room.ask('set item', line, { item: room.idOf('TOP') }, 'ANNA' as Role));
+    expect((await room.head('purchase_request', id)).changed_by).toEqual([room.personId('ANNA')]);
+    await room.makeApprover('ANNA');
+    await room.changeRule({ kind: 'purchase_request' }, { approvers: ['BOSS', 'ANNA'] });
+    await saved(room.ask('withdraw', id, {}, 'EVE' as Role));
+    await inRequest(line, { quantity: 3 });
+    expect(await submit(id)).toBe('asks BOSS');
+    await room.stopApprover('ANNA');
+  });
+
   it('rule 347: the item that Purchasing puts in the place of another one is what went on', async () => {
     await requests();
     const { id, lines } = await approvedRequest([['DESK', 3]]);

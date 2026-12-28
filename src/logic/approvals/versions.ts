@@ -19,7 +19,7 @@ export interface OrderVersion {
   total?: number;
   lines: OrderLineOf[];
 }
-/** A line of a request that says in words what is needed. `item` and `unit` are those that Purchasing set on it after it was submitted. */
+/** A line of a request that says in words what is needed. `item` is what Purchasing set on it after it was submitted. */
 export interface WordsLine {
   line: number;
   description: string;
@@ -101,7 +101,7 @@ export const coversRequest = (before: RequestVersion, lines: Line[]): boolean =>
   const inWords = lines.filter((line) => !line.item || words.has(Number(line.line_number)));
   const same = (line: Line) => {
     const [was, is] = [words.get(Number(line.line_number)), wordsOf(line)];
-    return Boolean(was) && (line.item || undefined) === (line.item ? was!.item : undefined) && was!.description === is.description && was!.unit === is.unit && counted(is.quantity) <= counted(was!.quantity);
+    return Boolean(was) && (!line.item || Boolean(line.item_set)) && was!.description === is.description && was!.unit === is.unit && counted(is.quantity) <= counted(was!.quantity);
   };
   return inWords.every(same) && atMost(versionOfRequest(lines.filter((line) => !inWords.includes(line))).items, before.items);
 };
