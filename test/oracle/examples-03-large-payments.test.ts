@@ -139,7 +139,7 @@ describe('EX-03-232 in advance, and more than the order', () => {
     expect(model.money.reversePayment('P', 'R')).toEqual(OK);
     expect(pays('Q', 649, ahead(649, 'O1'))).toEqual(OK);
   });
-  it('an approval that was given stays when less is left on the order', () => {
+  it('a draft that needed none waits when less is left on the order', () => {
     drafted('P', '649.01', ahead('649.01', 'O1'));
     approved('P');
     isPosted('P');
@@ -147,10 +147,9 @@ describe('EX-03-232 in advance, and more than the order', () => {
     drafted('Q2', '389.4', ahead('389.4', 'O2'));
     expect([state('Q'), state('Q2'), model.money.approvePayment('Q2')]).toEqual(['not needed', 'not needed', { ...OK, ...NONE }]);
     isPosted('Q');
-    // The list shows the old state until the draft is saved.
+    // The list shows the old state until the draft is saved, or its Post is refused.
     expect(state('Q2')).toBe('not needed');
     expect(posts('Q2')).toEqual(waits('0 are left'));
-    changed('Q2', {});
     expect(state('Q2')).toBe('needed');
     approved('Q2');
     isPosted('Q2');

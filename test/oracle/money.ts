@@ -8,7 +8,7 @@ import type { Approval, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { compare, refuse, type Broken, type Day, type Decimal, type Stock } from './stock';
+import { compare, refuse, Refusal, type Broken, type Day, type Decimal, type Stock } from './stock';
 import type { Order, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -238,7 +238,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     // The sign of an open item never changes, so its amount says what it is for.
     const isPaying = ({ item }: PaymentLine) => item === undefined || itemOf(item).amount > 0n === isUsual(kind);
     const leftOver = amount - partsOf(payment, isPaying) + partsOf(payment, (line) => !isPaying(line));
-    const advances = kind === 'paid' ? lines.flatMap(({ order, amount: part }) => (order === undefined ? [] : [{ order, amount: parseDecimal(part) ?? 0n, left: advance.leftOn(order) }])) : [];
+    const advances = kind === 'paid' ? lines.flatMap(({ line, order, amount: part }) => (order === undefined ? [] : [{ line, order, amount: parseDecimal(part) ?? 0n, left: advance.leftOn(order) }])) : [];
     return { id, against: 'payments', currency, date, amount, leftOver: leftOver > 0n ? leftOver : 0n, advances };
   };
   /** Rule 95: whether a save leaves the approval on the draft. */
@@ -393,14 +393,27 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       writeOff(id, off, reason, today());
     }
   };
-  const undoTicked = (number: number, by: PermissionSet[]) => {
-    allow(by, 'match and undo');
+  const undoOne = (number: number, by: PermissionSet[]) => {
     const one = matchOf(number);
     if (one.reason !== null) checkReason(one.reason, by);
     else checkMoneyOut(one.items, 66, by);
     if (one.undone !== null) refuse(66, `The match ${number} is undone already`);
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);
+  };
+  /** All of them or none, and whoever pressed is told of each that is refused. A match that is ticked twice, by both its entries, is one. */
+  const undoTicked = (numbers: number[], by: PermissionSet[]) => {
+    allow(by, 'match and undo');
+    const refused = [...new Set(numbers)].flatMap((number) => {
+      try {
+        undoOne(number, by);
+        return [];
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        return [{ match: number, rule: error.rule, says: error.message }];
+      }
+    });
+    if (refused.length > 0) refuse(refused[0].rule, refused.map(({ says }) => says).join('; '), numbers.length > 1 ? { notUndone: refused } : {});
   };
 
   /** `bills.ts` adds its own. */
@@ -494,7 +507,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
     savePayment: (payment: Payment, by = ADMINISTRATOR) => act(() => savePayment(payment, by)),
-    postPayment: (id: string, by = ADMINISTRATOR) => act(() => postPayment(id, by)),
+    postPayment: (id: string, by = ADMINISTRATOR) => approvals.postingOf(() => paymentOf(id), () => act(() => postPayment(id, by))),
     reversePayment: (id: string, as: string, { date, by = ADMINISTRATOR }: { date?: Day; by?: PermissionSet[] } = {}) =>
       act(() => reversePayment(id, as, date ?? today(), by)),
     deletePayment: (id: string, by = ADMINISTRATOR) => act(() => {
@@ -507,8 +520,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     takePaymentApprovalBack: takeApprovalBack,
     /** Rule 65, on ticked open items. */
     match: (items: string[], by = ADMINISTRATOR) => act(() => matchTicked(items, by)),
-    /** Rule 66, of a match or a write-off by its number. */
-    undo: (match: number, by = ADMINISTRATOR) => act(() => undoTicked(match, by)),
+    /** Rule 66, of a match or a write-off by its number, or of several that are ticked. */
+    undo: (matches: number | number[], by = ADMINISTRATOR) => act(() => undoTicked([matches].flat(), by)),
     /** Rule 64, on ticked open items: of all that is open, or of a part. */
     writeOff: (items: { item: string; amount?: Decimal }[], reason: WriteOffReason, by = ADMINISTRATOR) => act(() => writeOffTicked(items, reason, by)),
 
@@ -522,7 +535,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       const { amount, inAccount, lines, lastLine: _, approval, approvalState, ...head } = paymentOf(id);
       return {
         ...head, side: sideOf(head.kind), approval: approvals.show(approval),
-        /** As of the last save of the draft. */
+        /** As of the last save of the draft, or of the last Post that was refused for want of an approval. */
         approvalState: head.status === 'draft' ? approvalState : null,
         amount: formatDecimal(amount), inAccount: inAccount === null ? null : formatDecimal(inAccount), lines: structuredClone(lines),
       };

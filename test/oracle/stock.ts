@@ -161,6 +161,8 @@ export type Answer =
       toBill?: string;
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
+      /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
+      notUndone?: { match: number; rule: Broken; says: string }[];
     };
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */

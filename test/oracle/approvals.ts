@@ -6,16 +6,19 @@
 import { formatDecimal } from './decimal';
 import type { MoneyData } from './money-data';
 import { ADMINISTRATOR, type PermissionSet } from './roles';
-import { refuse, type Day, type Decimal, type Done, type Stock } from './stock';
+import { refuse, type Answer, type Day, type Decimal, type Done, type Stock } from './stock';
 import type { Undo } from './undo';
 
 /** The two amounts in Settings, in the company currency. `null` is empty: nobody has to approve. */
 export interface ApprovalAmounts { payments: Decimal | null; bills: Decimal | null }
-/** What a draft says of it, as of its last save. */
+/** What a draft says of it, as of its last save, or *needed* since a Post was refused for want of an approval. */
 export type ApprovalState = 'not needed' | 'needed' | 'given';
 
-/** `amount` and `leftOver` are in the currency of the document. On a bill nothing is left over. */
-export interface Approval { by: PermissionSet[]; at: number; amount: bigint; leftOver: bigint }
+/**
+ * `amount`, `leftOver` and `above` are in the currency of the document. On a bill nothing is left over. `above` says of each line for a
+ * purchase order by how much it was above what was left to pay in advance on the order.
+ */
+export interface Approval { by: PermissionSet[]; at: number; amount: bigint; leftOver: bigint; above: { line: number; above: bigint }[] }
 /** What a document asks to be let through. */
 export interface Asked {
   id: string;
@@ -27,7 +30,7 @@ export interface Asked {
   amount: bigint;
   leftOver: bigint;
   /** The lines for purchase orders, with what is left to pay in advance on each order. */
-  advances: { order: string; amount: bigint; left: bigint }[];
+  advances: { line: number; order: string; amount: bigint; left: bigint }[];
 }
 
 export type Approvals = ReturnType<typeof createApprovals>;
@@ -44,10 +47,17 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
     // Zero means everything, also what is worth less than half a cent.
     if (most === 0n || data.toCompany(amount, exchange) > most) return `it is above ${formatDecimal(most)} ${homeCurrency}`;
     const beyond = advances.find((one) => one.amount > one.left);
-    if (beyond) return `${formatDecimal(beyond.left)} are left to pay in advance on ${beyond.order}`;
+    if (beyond) return saysOrder(beyond);
     return leftOver > 0n ? `${formatDecimal(leftOver)} are left over` : null;
   };
-  const holds = (approval: Approval | null, { amount, leftOver }: Asked) => approval !== null && amount <= approval.amount && leftOver <= approval.leftOver;
+  const aboveOf = ({ amount, left }: Asked['advances'][number]) => (amount > left ? amount - left : 0n);
+  /** What the approval keeps on a line: zero on one that it says nothing of. */
+  const keptOn = (approval: Approval, line: number) => approval.above.find((one) => one.line === line)?.above ?? 0n;
+  /** Each line by itself: what one order has to spare covers no other. */
+  const beyondKept = (approval: Approval, { advances }: Asked) => advances.filter((one) => aboveOf(one) > keptOn(approval, one.line));
+  const holds = (approval: Approval | null, asked: Asked) =>
+    approval !== null && asked.amount <= approval.amount && asked.leftOver <= approval.leftOver && beyondKept(approval, asked).length === 0;
+  const saysOrder = (one: Asked['advances'][number]) => `${formatDecimal(one.left)} are left to pay in advance on ${one.order}, so the line is above by ${formatDecimal(aboveOf(one))}`;
 
   const inside = {
     amounts,
@@ -58,13 +68,26 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
     check: (approval: Approval | null, asked: Asked | null) => {
       const reason = asked && reasonFor(asked);
       if (!asked || reason === null || holds(approval, asked)) return;
-      const before = approval === null ? '' : `, with ${formatDecimal(asked.leftOver)} left over, and ${formatDecimal(approval.amount)} with ${formatDecimal(approval.leftOver)} left over were approved`;
+      const before = approval === null ? '' : `, with ${formatDecimal(asked.leftOver)} left over, and ${formatDecimal(approval.amount)} with ${formatDecimal(approval.leftOver)} left over were approved`
+        + beyondKept(approval, asked).map((one) => `; ${saysOrder(one)}, and by ${formatDecimal(keptOn(approval, one.line))} when it was approved`).join('');
       refuse(95, `${asked.id} needs an approval by the accounts manager: ${reason}${before}`);
     },
     /** *Approve*: a new approval, or `null` on a draft that needs none. */
     approve: (asked: Asked | null, by: PermissionSet[]): Approval | null =>
-      (asked === null || reasonFor(asked) === null ? null : { by: [...by], at: now(), amount: asked.amount, leftOver: asked.leftOver }),
-    show: (approval: Approval | null) => approval && { ...approval, amount: formatDecimal(approval.amount), leftOver: formatDecimal(approval.leftOver) },
+      (asked === null || reasonFor(asked) === null ? null
+        : { by: [...by], at: now(), amount: asked.amount, leftOver: asked.leftOver, above: asked.advances.map((one) => ({ line: one.line, above: aboveOf(one) })) }),
+    show: (approval: Approval | null) => approval && {
+      ...approval, amount: formatDecimal(approval.amount), leftOver: formatDecimal(approval.leftOver), above: approval.above.map(({ line, above }) => ({ line, above: formatDecimal(above) })),
+    },
+    /**
+     * Post of a draft: one that is refused for want of an approval says *needed* from then on. It is the only thing that a refusal leaves
+     * behind, so it is written after `act` has taken back the rest.
+     */
+    postingOf: (draft: () => { approvalState: ApprovalState }, post: () => Answer): Answer => {
+      const answer = post();
+      if (!answer.ok && answer.rule === 95) draft().approvalState = 'needed';
+      return answer;
+    },
   };
 
   /** The buttons *Approve* and *Take Approval Back* on one kind of draft. */
