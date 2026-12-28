@@ -148,11 +148,12 @@ const wrongOnLine = (side: Side, line: Row, bill: Row, goods: Goods, { items, ca
       const otherPrice = !same(line.price, price) || Number(line.discount ?? 0) !== Number(ordered.discount ?? 0);
       // Of an order from before orders had tax, no rate was agreed.
       const otherRate = order.total_with_tax != null && (line.tax_rate || null) !== (ordered.tax_rate || null);
-      // Rule 51: in the unit of the order line it is as many base units as there. It is not when the draft was saved before a Confirm that took another number. To a customer the price says so.
-      if ((outside || side === 'purchase') && line.unit === ordered.unit && ordered.holds != null && !same(line.base_units_per_unit, ordered.holds))
+      // Rule 51: in the unit of the order line it is as many base units as there. It is not when the draft was saved before a Confirm that took another number. The price does not say so: half as much at
+      // half the price is the same price of a base unit.
+      if (line.unit === ordered.unit && ordered.holds != null && !same(line.base_units_per_unit, ordered.holds))
         say('other_unit', { ...params, goods: items.get(line.item)?.code ?? '', held: String(line.base_units_per_unit), holds: String(ordered.holds) });
       // The paper of a supplier may say something else than the order (rule 69). What was settled outside keeps its tax rate.
-      if (outside ? otherRate : side === 'sales' && (otherPrice || otherRate))
+      else if (outside ? otherRate : side === 'sales' && (otherPrice || otherRate))
         say('order_changed', { ...params, goods: items.get(line.item)?.code ?? '' });
     }
   } else if (line.movement_line) {
