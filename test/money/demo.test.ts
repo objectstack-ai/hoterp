@@ -12,7 +12,7 @@ const money = config.apps!.flatMap(({ areas }) => areas!).find(({ id }) => id ==
 /** The lists that are views above one of its pages. */
 const VIEWS: Entry[] = Object.entries({ erp_sales_order_line: ['to_credit'], erp_purchase_order_line: ['to_credit', 'not_here'], erp_stock_movement_line: ['bought_to_bill', 'bought_not_here'] })
   .flatMap(([objectName, names]) => names.map((viewName) => ({ id: `${objectName} ${viewName}`, type: 'view', objectName, viewName })));
-/** Those of the groups inside it too, and without those that 0.3.0 does not have, which nobody sees. */
+/** Those of the groups inside it too, and without those that nobody sees. */
 const pages = [...money.flatMap((entry) => entry.children ?? [entry]), ...VIEWS].filter(({ visible }) => (typeof visible === 'object' ? visible.source : visible) !== 'false');
 /** The rules of a list as the page sends them: one about the order goes below it. */
 const sent = (rule: Rule): unknown[] => {
@@ -48,11 +48,11 @@ describe('Money at Maple Lane Furniture', () => {
     return answer.data.records.length as number;
   };
 
-  // A new company has closed no month: the job works its costs out after the start, and would date them after a month that is closed already. Asked: https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8117635374
-  it('shows something on every page of the menu and in every list above one, but the closings', async () => {
+  // A new company has closed no month: the job works its costs out after the start, and would date them after a month that is closed already. Asked: https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8117635374. An export comes with it (hoterp#412).
+  it('shows something on every page of the menu and in every list above one, but the closings and the exports', async () => {
     const empty = [];
     for (const { id, objectName, viewName } of pages) if (objectName && !(await listed(objectName, viewName))) empty.push(id);
-    expect(empty).toEqual(['nav_accounts_closings']);
+    expect(empty).toEqual(['nav_accounts_closings', 'nav_accounting_exports']);
     expect(pages.length).toBeGreaterThan(20);
   });
 

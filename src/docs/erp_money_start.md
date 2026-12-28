@@ -23,7 +23,7 @@ An accounts manager enters these under **Money › Settings**, in this order:
 
 Then whoever keeps the master data gives customers and suppliers their terms and their tax rate, for many at once [from a spreadsheet](./erp_setup_import.md). A customer or supplier with a currency of their own is billed in it.
 
-Does your accountant use accounting software? Tax rates, categories, money accounts and item groups each have a field for the account or the code there. You can fill these in later.
+Does your accountant use accounting software? Tax rates, categories, money accounts and item groups each have a field for the account or the code there. You can fill these in later, before the [first export](./erp_money_export.md).
 
 ## What Is Owed on the First Day
 

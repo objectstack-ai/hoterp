@@ -63,7 +63,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
     who: 'an accounts manager', positions: ['erp_accounts_manager'], without: ['Planning', 'Late for Customers'],
     groups: {
       Money: [
-        'Overview', 'To Bill', 'Bills to Customers', 'Payments Received', 'Receivables', 'Received, Not Billed', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order', 'Closings',
+        'Overview', 'To Bill', 'Bills to Customers', 'Payments Received', 'Receivables', 'Received, Not Billed', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order', 'Closings', 'Exports',
         'Ledgers: Receivable Entries, Payable Entries', 'Settings: Payment Terms, Tax Rates, Bill Categories, Money Accounts, Exchange Rates',
       ],
       Costs: [

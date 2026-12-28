@@ -37,21 +37,15 @@ const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('er
 type Module = NonNullable<UI.App['areas']>[number];
 type Entry = Module['navigation'][number];
 /**
- * The export is not finished: its pages, objects and rights are there, and the menu shows none of them to anybody. Whoever finishes it takes it off this list. It stays an entry of the menu, because the build
- * refuses the Chinese of one that is not there.
- */
-const NOT_IN_THIS_VERSION = ['nav_accounting_exports'];
-/**
  * Objects that the page of another record lists without being children of it: a stock count shows what is held in its warehouse, a bill what is open of it. The platform draws such a list only when it has
  * read the object, and in a menu of modules it reads the objects of the open module and those that an entry of any module requires. test/menu-and-pages.test.ts finds one that is missing here.
  * PLATFORM-GAP objectstack-ai/objectstack#46443: when the page asks for them itself, this list goes.
  */
 const LISTED_ON_OTHER_PAGES = ['erp_stock_movement', 'erp_inspection', 'erp_hold', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry'];
-const inThisVersion = (entries: Entry[]): Entry[] =>
+const withWhatPagesRead = (entries: Entry[]): Entry[] =>
   entries.map((entry) => {
-    if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };
     if (entry.type === 'object' && LISTED_ON_OTHER_PAGES.includes(entry.objectName!)) return { ...entry, requiresObject: entry.objectName };
-    return 'children' in entry && entry.children ? { ...entry, children: inThisVersion(entry.children) } : entry;
+    return 'children' in entry && entry.children ? { ...entry, children: withWhatPagesRead(entry.children) } : entry;
   });
 
 const HOME: Entry[] = [
@@ -327,7 +321,7 @@ const MASTER_DATA: Entry[] = [
 ];
 
 /** The platform calls a module an area. It has no right of its own: somebody who is shown none of its entries is not offered it. */
-const module = (id: string, label: string, icon: string, entries: Entry[]): Module => ({ id, label, icon, navigation: inThisVersion(entries) });
+const module = (id: string, label: string, icon: string, entries: Entry[]): Module => ({ id, label, icon, navigation: withWhatPagesRead(entries) });
 
 const mainApp: UI.App = {
   name: 'erp_app',

@@ -5,6 +5,7 @@ import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import type { Release } from '../stock/reserved.js';
+import { writeAlike } from '../write-each.js';
 import { billedOf, openOn, progressOf, type AnyOrder, type OrderLine, type OrderObject, type TakenOrder } from './orders.js';
 
 /**
@@ -50,7 +51,9 @@ export const releasesOf = (moved: MovedOrderLine[]): Release[] =>
 
 /** Step 5 of the *Order of writes*. Runs in the `check` of `postRows`. */
 export const writeOrderLines = async (ctx: Ctx, object: `${OrderObject}_line`, moved: MovedOrderLine[]): Promise<void> => {
-  for (const { order_line, change } of moved) await rowsOf(ctx, object).update({ id: order_line.id, ...change });
+  const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null) || (a != null && b != null && Number(a) === Number(b));
+  const changed = moved.filter(({ order_line, change }) => Object.entries(change).some(([field, value]) => !same(order_line[field as keyof OrderLine], value)));
+  await writeAlike(ctx, object, changed.map(({ order_line: { id }, change }) => ({ id, values: change })));
 };
 
 /** How far these orders are delivered or received and billed, for their fields `delivered` and `billed`. Reads all their lines, so call it when those are written. */

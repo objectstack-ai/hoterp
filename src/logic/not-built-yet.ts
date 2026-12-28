@@ -12,7 +12,3 @@ export const mayPress = (ctx: Pressed, capabilities: string[], on: 'record' | 'l
   if (!ctx.user || (on === 'record' && (!ctx.record || ctx.recordLoadDenied))) throw { code: 'DOCUMENT_NOT_FOUND' };
   if (!(ctx.user.systemPermissions ?? []).some((capability) => capabilities.includes(capability))) throw { code: 'NOT_ALLOWED' };
 };
-/** ⛔ It goes when the last card of stage 3 has landed. */
-export const notBuiltYet = (): never => {
-  throw { code: 'NOT_BUILT_YET' };
-};
