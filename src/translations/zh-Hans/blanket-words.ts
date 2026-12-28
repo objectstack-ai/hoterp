@@ -58,6 +58,14 @@ export const blanketOrder = (party: Party): ObjectTranslationData => {
       [`erp_call_off_blanket_${side}_order`]: {
         ...CALL_OFF(party), description: '用框架订单剩余的、草稿中还没有的数量生成一张订单草稿，日期为今天。', refusals: refusalsOf(actions[`CallOffBlanket${Side}Order`]),
       },
+      [`erp_what_has_come_of_blanket_${side}_order`]: {
+        label: '执行情况', description: `显示每一行的约定、已取用和剩余数量，已${party === 'customer' ? '发货' : '收货'}和已开票的数量，以及草稿中的数量。`,
+        resultDialog: {
+          title: '执行情况', description: `按各物料的基本单位。已${party === 'customer' ? '发货' : '收货'}数量不含退回的。草稿确认之前不取用框架订单的数量。`, acknowledge: '关闭',
+          columns: { lines: { line: '行号', item: '物料', agreed: '约定', taken: '已取用', left: '剩余', delivered: party === 'customer' ? '已发货' : '已收货', billed: '已开票', on_drafts: '草稿中' } },
+        },
+        refusals: refusalsOf(actions[`WhatHasComeOfBlanket${Side}Order`]),
+      },
       [`erp_reopen_blanket_${side}_order`]: {
         label: '重新打开',
         confirmText: '确定重新打开 {{ record.order_number }} 进行修改？重新确认之前，新的订单行使用普通价格，也不计入取用数量，以后也不会自动更正。',

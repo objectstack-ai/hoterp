@@ -11,4 +11,6 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
 );
 /** A link to a page. Whoever may read the blanket order may print it, and the page shows them what they may read. */
 export const PRINTED = ['erp_print_blanket_sales_order', 'erp_print_blanket_purchase_order'];
-export const BLANKET_BUTTONS = [...Object.keys(PRESSED), ...PRINTED];
+/** Windows for whoever may read the blanket order. */
+export const WINDOWS = ['erp_what_has_come_of_blanket_sales_order', 'erp_what_has_come_of_blanket_purchase_order'];
+export const BLANKET_BUTTONS = [...Object.keys(PRESSED), ...PRINTED, ...WINDOWS];

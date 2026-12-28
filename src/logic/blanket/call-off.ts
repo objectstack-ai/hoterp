@@ -32,7 +32,7 @@ interface CallsOff extends Ticked {
 }
 
 /** What drafts ask of these lines whose link was never confirmed, as a whole number that is not below it, and the numbers of the orders. */
-const onDrafts = async (ctx: Ctx, side: BlanketSide, ids: string[], items: Map<string, Item>, units: Units) => {
+export const onDrafts = async (ctx: Ctx, side: BlanketSide, ids: string[], items: Map<string, Item>, units: Units) => {
   const order = side.field === 'blanket_sales_order' ? 'sales_order' : 'purchase_order';
   const naming: Row[] = [];
   for (const some of inChunks(ids, 100))

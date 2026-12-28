@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PurchasingHome } from '../../../src/dashboards/purchasing-home.dashboard';
 import { SalesHome } from '../../../src/dashboards/sales-home.dashboard';
 import config from '../../fixtures/config';
-import { PERMISSION_SETS, type Role } from '../../fixtures/stock-company';
+import { PERMISSION_SETS, UNITS, type Role } from '../../fixtures/stock-company';
 import { openBlanketroom, type Blanketroom } from './acts';
 import { BLANKET_BUTTONS, PRESSED } from './who-may-press';
 
@@ -32,6 +32,32 @@ describe('The buttons of blanket orders', () => {
     expect(await room.rows(`erp_${side}_order`)).toEqual([]);
     const pressed = await room.press(on, button, id, may);
     expect(pressed, JSON.stringify(pressed)).toMatchObject({ ok: true });
+  });
+
+  it.each([['sales', 'delivered'], ['purchase', 'received']] as const)('What Has Come of It tells whoever reads the blanket order of %s, and nobody else', async (side, moves) => {
+    const [party, quantity] = [side === 'sales' ? 'NORTH' : 'MILL', 10];
+    const blanket = await room.blanket(side, { with: party, lines: [{ item: 'DESK', quantity: 10, price: 90 }, { item: 'SCREW', quantity: 10, unit: UNITS.box, price: 24 }] });
+    const order = await room.confirmed(side, { with: party, lines: [{ item: 'DESK', quantity: 6, price: null }] } as never);
+    const goods = await room[moves]({ with: party, lines: [{ for: order.lines[0], quantity: 4 }] });
+    await room.cameBack(side, goods, room.some(goods, 1));
+    if (side === 'sales') {
+      const bill = await room.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 2, price: 90 }] });
+      expect(await room.press('erp_sales_bill', 'erp_post_sales_bill', bill.id, 'accounts')).toMatchObject({ ok: true });
+    }
+    await room.typed(side, { with: party, lines: [{ item: 'SCREW', quantity: 300 }] });
+    const object = `erp_blanket_${side}_order`;
+    const told = {
+      lines: [
+        { line: '1', item: 'DESK', agreed: String(quantity), taken: '6', left: '4', delivered: '3', billed: side === 'sales' ? '2' : '0', on_drafts: '0' },
+        { line: '2', item: 'SCREW', agreed: '2000', taken: '0', left: '2000', delivered: '0', billed: '0', on_drafts: '300' },
+      ],
+    };
+    for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
+      const reads = (await room.call(role, 'GET', `/data/${object}/${blanket.id}`)).ok;
+      const { ok, data } = await room.press(object, `erp_what_has_come_of_blanket_${side}_order`, blanket.id, role);
+      expect([role, ok]).toEqual([role, reads]);
+      if (ok) expect([role, data]).toEqual([role, told]);
+    }
   });
 
   it.each([['sales', SalesHome], ['purchase', PurchasingHome]] as const)('the overview counts those of %s that were reopened', async (side, home) => {

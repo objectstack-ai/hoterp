@@ -5,6 +5,7 @@ import {
   reopenBlanketSalesOrder,
 } from '../logic/blanket/blanket-buttons.js';
 import { callOffBlanketPurchaseOrder, callOffBlanketPurchaseOrderLines, callOffBlanketSalesOrder, callOffBlanketSalesOrderLines } from '../logic/blanket/call-off.js';
+import { whatHasComeOfPurchases, whatHasComeOfSales } from '../logic/blanket/what-has-come.js';
 import { refusals } from '../posting/refusals.js';
 import { TICKED_ROWS } from './ticked.js';
 
@@ -133,6 +134,33 @@ const cancel = {
 };
 export const CancelBlanketSalesOrder = defineAction({ name: 'erp_cancel_blanket_sales_order', ...SALES, ...cancel, handler: cancelBlanketSalesOrder });
 export const CancelBlanketPurchaseOrder = defineAction({ name: 'erp_cancel_blanket_purchase_order', ...PURCHASE, ...cancel, handler: cancelBlanketPurchaseOrder });
+
+/** *What Has Come of It*: a window, for whoever reads the blanket order. */
+const whatHasCome = (delivered: 'Delivered' | 'Received') => ({
+  label: 'What Has Come of It',
+  icon: 'list-checks',
+  type: 'script' as const,
+  order: 3,
+  locations: ['record' as const],
+  description: `Shows for each line what is agreed, taken and left, what was ${delivered.toLowerCase()} and billed, and what drafts ask for.`,
+  resultDialog: {
+    title: 'What Has Come of It',
+    description: `In the base unit of each item. ${delivered} is without what came back. Drafts take nothing until they are confirmed.`,
+    acknowledge: 'Close',
+    fields: [{
+      path: 'lines', format: 'table' as const,
+      columns: [
+        { path: 'line', label: 'Line' }, { path: 'item', label: 'Item' }, { path: 'agreed', label: 'Agreed' }, { path: 'taken', label: 'Taken' }, { path: 'left', label: 'Left' },
+        { path: 'delivered', label: delivered }, { path: 'billed', label: 'Billed' }, { path: 'on_drafts', label: 'On Drafts' },
+      ],
+    }],
+  },
+  refusals: refusals('DOCUMENT_NOT_FOUND'),
+  capabilities: ['api.read' as const],
+  timeoutMs: 30_000,
+});
+export const WhatHasComeOfBlanketSalesOrder = defineAction({ name: 'erp_what_has_come_of_blanket_sales_order', objectName: 'erp_blanket_sales_order', ...whatHasCome('Delivered'), handler: whatHasComeOfSales });
+export const WhatHasComeOfBlanketPurchaseOrder = defineAction({ name: 'erp_what_has_come_of_blanket_purchase_order', objectName: 'erp_blanket_purchase_order', ...whatHasCome('Received'), handler: whatHasComeOfPurchases });
 
 /** The pages are in src/pages/blanket-orders.page.ts. Not while one that was confirmed is reopened: what is printed then is agreed with nobody. */
 const print = { label: 'Print', icon: 'printer', type: 'url' as const, order: 20, locations: ['record' as const] };
