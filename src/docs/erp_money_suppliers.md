@@ -15,7 +15,8 @@ Accounts can press **Bill**, **Credit**, **Post** and **Pay**. What goes beyond 
 
 1. Find what the paper is for: open the purchase order or the receipt and press **Bill**. For several orders or receipts on one paper, tick them in their list and press **Bill** there. All that came and is
    not billed yet stands under **Money › Received, Not Billed**.
-2. Open the new draft. Enter **Their Bill Number**, the **Bill Date** and the **Total on the Paper**, with tax.
+2. The new draft opens by itself. If you pressed **Bill** on the page of an order or a receipt, a window stands above it: press **Close**. When there are several drafts, or HotERP has something to tell you
+   about them, only the window comes: open each draft under **Suppliers' Bills**. Enter **Their Bill Number**, the **Bill Date** and the **Total on the Paper**, with tax.
 3. Compare the lines with the paper and change what is different.
 4. Press **Post**. From then on you owe the total.
 
@@ -79,7 +80,7 @@ Goods that the supplier will replace are not credited.
 
 1. Open **Money › Payables**. **Overdue** has what should have been paid already.
 2. Tick what you want to pay and press **Pay**. Choose the account that the money leaves from.
-3. The new draft payments are listed, one for each supplier and currency. Check them and post them. More about it: [Payments](./erp_money_payments.md).
+3. The new draft payments are listed, one for each supplier and currency. When there is only one and HotERP has nothing to tell you about it, it opens by itself. Check them and post them. More about it: [Payments](./erp_money_payments.md).
 
 - **A credit** can be ticked together with bills. It is used in the payment, and you pay that much less.
 - **Billed, Not Here** in the answer names the goods on these bills that you have not received, or that went back. The drafts are made all the same. Post one only if you want to pay for them now.
@@ -91,7 +92,10 @@ What was paid in advance for an order is taken off its bill when the bill is pos
 
 ## Is It Paid?
 
-Open the bill. Below its head, **What Is Open** says how much is still open and whether the bill is *Open*, *Partly Paid* or *Paid*. What a credit took off is under **Credited**, not under **Paid**, and a bill
+The list **Suppliers' Bills** says it in the column **Payment**, beside the status: a bill that is paid stays *Posted*. The column is empty on a draft, on a credit and on what nobody owes. On a phone, it stands on
+the card. The list of bills to customers has the same column.
+
+For more, open the bill. Below its head, **What Is Open** says how much is still open and whether the bill is *Open*, *Partly Paid* or *Paid*. What a credit took off is under **Credited**, not under **Paid**, and a bill
 that only credits settled says *Credited*. The table below names each payment, credit and deposit that was set against the bill, with its date and amount. A bill to a customer says the same.
 
 ## After Posting

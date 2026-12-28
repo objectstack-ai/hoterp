@@ -46,13 +46,12 @@ export const orderLowStock = async (input: Chosen, ctx: ActionContext<'erp_reord
       if (noSupplier.length) found.push({ reason: 'no_supplier', params: { items: named(noSupplier)! } });
       refuseAll('NOTHING_TO_ORDER', found, {}, null);
     }
-    return {
-      made: await makeOrders(ctx, bySupplier, suppliers),
+    return makeOrders(ctx, bySupplier, suppliers, {
       on_drafts: withDrafts(onDrafts),
       partly: partlyOnDrafts(ordered),
       no_supplier: named(noSupplier),
       not_low: named(notLow),
       planned: named(planned),
-    };
+    });
   }, { require: true });
 };

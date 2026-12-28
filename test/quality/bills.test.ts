@@ -64,6 +64,7 @@ describe('Bill names what waits for inspection or is held, and makes its draft a
     await room.finishedOf(receipt.lines[1], 0);
     const { data } = await bill('erp_purchase_receipt', 'erp_bill_receipts', receipt.id);
     expect(data.not_settled).toEqual(ofPanel);
+    expect(data).not.toHaveProperty('redirectUrl'); // the dialog has to be read
     await room.call('accounts', 'DELETE', `/data/erp_purchase_bill/${data.drafts[0].id}`);
     expect((await bill('erp_purchase_order_line', 'erp_bill_purchase_lines', lines[1])).data.not_settled).toBeUndefined();
     expect((await bill('erp_purchase_order_line', 'erp_settle_purchase_lines', lines[0], { note: 'A gift' }, 'accountsManager')).data.not_settled).toEqual(ofPanel);

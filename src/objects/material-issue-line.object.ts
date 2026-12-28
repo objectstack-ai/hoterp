@@ -10,6 +10,7 @@ export const MaterialIssueLine = ObjectSchema.create({
   pluralLabel: 'Issue and Return Lines',
   description: 'One item, and one batch of it, that is handed out for a work order or brought back.',
   icon: 'list',
+  color: 'orange',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

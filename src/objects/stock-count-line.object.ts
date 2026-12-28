@@ -12,6 +12,7 @@ export const StockCountLine = ObjectSchema.create({
   pluralLabel: 'Count Lines',
   description: 'One item, and one batch of it, on a stock count.',
   icon: 'list-checks',
+  color: 'green',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

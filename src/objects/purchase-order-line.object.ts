@@ -10,6 +10,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   pluralLabel: 'Purchase Order Lines',
   description: 'One item on a purchase order, with what has come and what is still open.',
   icon: 'list',
+  color: 'teal',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

@@ -7,6 +7,7 @@ export const BillCategory = ObjectSchema.create({
   pluralLabel: 'Categories',
   description: 'What a line without goods is for, such as freight, rent or repairs.',
   icon: 'tags',
+  color: 'orange',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

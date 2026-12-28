@@ -10,6 +10,7 @@ export const ReorderLevel = ObjectSchema.create({
   pluralLabel: 'Reorder Levels',
   description: 'The stock an item should not fall below in a warehouse, and how far to fill it up.',
   icon: 'bell-ring',
+  color: 'amber',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',
