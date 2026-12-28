@@ -9,27 +9,27 @@ importers:
   .:
     dependencies:
       '@objectstack/plugin-hono-server':
-        specifier: 0.0.0-next-20261227041111
-        version: 0.0.0-next-20261227041111
+        specifier: 0.0.0-next-20261228021641
+        version: 0.0.0-next-20261228021641
       '@objectstack/runtime':
-        specifier: 0.0.0-next-20261227041111
-        version: 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+        specifier: 0.0.0-next-20261228021641
+        version: 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
       '@objectstack/spec':
-        specifier: 0.0.0-next-20261227041111
-        version: 0.0.0-next-20261227041111
+        specifier: 0.0.0-next-20261228021641
+        version: 0.0.0-next-20261228021641
     devDependencies:
       '@changesets/cli':
         specifier: ^3.0.3
         version: 3.2.0
       '@objectstack/cli':
-        specifier: 0.0.0-next-20261227041111
-        version: 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+        specifier: 0.0.0-next-20261228021641
+        version: 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
       '@objectstack/skills':
-        specifier: 0.0.0-next-20261227041111
-        version: 0.0.0-next-20261227041111
+        specifier: 0.0.0-next-20261228021641
+        version: 0.0.0-next-20261228021641
       '@objectstack/verify':
-        specifier: 0.0.0-next-20261227041111
-        version: 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@objectstack/driver-mongodb@0.0.0-next-20261227041111)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(pg@8.23.1))(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+        specifier: 0.0.0-next-20261228021641
+        version: 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@objectstack/driver-mongodb@0.0.0-next-20261228021641)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(pg@8.23.1))(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
       '@playwright/test':
         specifier: 1.63.0
         version: 1.63.0
@@ -611,50 +611,50 @@ packages:
     resolution: {integrity: sha512-/dTk3vV/v8+RIEUP7XOCkqRCVU0tqL3Ia9VTzHt38IDysGQmX7T56tM2IpwCLAWXubH7TyrcY54Stjsvcrbjqw==}
     engines: {node: '>= 10'}
 
-  '@objectstack/account@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-0tnz7zn+exSM5PnU7Rt+ttyxFOXDY/0XUE4DXqds0bHbOgnbeGkHLGCQZZ/DJjr4MFnAPMjxKDPk8xFwbKxhsQ==}
+  '@objectstack/account@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-FLb/42BaYPDOhQQb6np4M5+05wCQ1WxMy9haq0vkKkdHqTxMk90uiiFLTOgP4vg92KjszQqC4i2x3WIaP7SiWg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/cli@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-29mJSUQd6zB4pyO+LqpoMCLqgVKwK1JnBxVwmrU8Uiwi2aVkJeJiLfhwrJ2FIK201TXy7GVY+K/DoaLvoXqCyQ==}
+  '@objectstack/cli@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-umOuPNxq8kMpwvqpktsrk0LxSoIU+C768Q3TvWWo0GCXyeyWRCxJtachHq+q3k5FQuWmK5I8MQ7b4XagMRpv8A==}
     engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
-      '@objectstack/driver-turso': ^0.0.0-next-20261227041111
+      '@objectstack/driver-turso': ^0.0.0-next-20261228021641
     peerDependenciesMeta:
       '@objectstack/driver-turso':
         optional: true
 
-  '@objectstack/client@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-HVkwCjXSOXX9V/V/BqE5deaCB3zbEaqGamLPgFrTKpEkhqAByMCB1aU9fRjQJ1JMfQjspu9tyQVWRk1lbvN+sg==}
+  '@objectstack/client@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-ARKtUXYRp3N8Wqy/Pb4QoZq1G2HPUlrzGKh4SgMyqYEVAv9SYgcvEK2kBIEEHq0pE5AbyZB9n99XH1k+nvKeEA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/cloud-connection@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-zCZIZaKXmQmeXr7dslwUSvDHs/c0Wxa0fed76hSoBB1UeKG7eezJTrQjO+cm9lrsp/BEIKgQwxnHaT8r6qyOmA==}
+  '@objectstack/cloud-connection@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-T1gdhHQmKd0oXe+PzKN4aihmh6a5/Z9bRCOf9KCrVCU3dxWN9EL2mtOZ6efUf9e72KY28X/1GHVkXjKGLAYWSw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/connector-imap@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-68JLXy+ekrWnaHsvS1VGsCx2SzrsI1mRv7KhvXrNuls1qgUvh8lCCFbspmiKWcTjYCeAO7S9qTBTZRYG71PAjQ==}
+  '@objectstack/connector-imap@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-Zi9QiBjGHYvvYUmc/l3NE5V6iXOLAqBRyXS0JENrdhEhRxCi9WMcvtc9RGH7z4QORnmyw6GeafFosUSVJPbSIA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/console@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-W27Cu5kmS/jmeXGDHRDKWvSoyRUu/Bq/FFIrvy/iNtpz6yRy0KdPypmMZYuiy/027htHoPZ/+2VndItXY4WSgw==}
+  '@objectstack/console@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-DcRIs3LBABseUTa3hljPFFlfP9fTjLP96YEs4OCKSM0grub0TxKWHvim3/F80t3dWsfSqHykaRYZ047pyswJow==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/core@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-R1MkL6AgcpaD6UcRM1toxEc513nO+GXML106RPUrnULn5Wrk9m6M1Q0+GUMq1y+F7HCVTn/w+lx/cb/5cQYK4A==}
+  '@objectstack/core@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-EKwp0g3CVzjnkHe4xboZxguH7RUjCnMlUNdr2tlz5M3Oo+P4y40WM3mWTpVB8vGUZ7PyA0Umvn/f8n7ANf9vLA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/driver-memory@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-iU55nN8jCYcfOY4qNcCtdvwvZrB4sWrhLJ9HzJVOqnDq4R+L7k3JMly1DuaxTP+1eDqRpB5bQQxCkPa6lVeTSw==}
+  '@objectstack/driver-memory@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-DzF5atCqwvUWpFTf+POh7mZWHmOSN9N+sKdlKAX87d5tFGRCUCJ206zI7/pEBIwTa6wb9gRqzOcVcgM6ALaI1g==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/driver-mongodb@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-EdVW0g7hfx0KIhZcN3pMfGCoZDqZaNQu9F0h4ytqBeBJ34sOg5bQ1cSoJvIiZMD7pSOxFD+Ba/YKUNeH5MAyBQ==}
+  '@objectstack/driver-mongodb@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-ukZHgeldUwIxJ/DTLaGM2utpH0K1U+68ihQZmpwWAZUvnFXVFVrTglr+BA+MmU5HW4tzyShnTtBeOVHbk7bdFA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/driver-sql@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-nzbFmp7t5ZhROc1TM6vpeFw0Yz+MV1O7uR6Gdp5ff95tGU785OyE5ekcmo3j37RqHYeTpfs9weaIrh6FKNxWpw==}
+  '@objectstack/driver-sql@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-vX0FDEWTd1cUAspDlxZSRQFpscOQJz349i/BrudJaGcVmSggsy6b0kTMdaHrv0p7H69QqF7t17NhsoR1qrONWg==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       mysql2: ^3.25.0
@@ -671,138 +671,138 @@ packages:
       tedious:
         optional: true
 
-  '@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-X1woNdC9EWhaluQWwOg0v2H4YjGDd6G8hOT5xzPnH9vulAMzBlZu5LQyuOjXAmP6mInGOfHbrChzonHcnY7wJA==}
+  '@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-kZS4KCT6hlPGkfP60sZ/SSh7SgaAdHgq1fdDxqzPRZQM4fMqOD2z3+qt85UD8mrazACd8tTnAe4dr/2HeyRowQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/embedder-openai@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-UXg4+vmezpAOT4P4h/WK0iRqnW3tP1zlvXyEkEz8m/tB1WVVbCfBtkyGOucH4DNQPyqeq6itckWnKq1NXsnzrg==}
+  '@objectstack/embedder-openai@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-WEq+pOGXixLpqte7c95irVVnVCQ1vGGpsBc8Ujx+fZt5tBmIaxasW+6Wt08CmW6B4tVLfHSqWS7+puqiDwHTjg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/formula@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-ql1P5XcQ761FyqKJ326V0HKTon1rPTaBzpYxO5TxkH9z0RhDylue8vYGVSDHvd6ow58/vmt5Y9AdpQLC1epUYQ==}
+  '@objectstack/formula@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-cNBGwtA+Yl7wJU3UN4bbkkVcrWmz0fJejGOWKV4ZM2qe8DgwR8DzVWZry/+0dFry8HChPOMSxAHspVIePbo3Sw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/knowledge-pgvector@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-iL5ZFsUChFD/+kMyWqzOEAVs2AUOjnv8WuJE2CcMmeWT3jTVrYc+uOj5XzuUJD63+zNGGlGuXUtGyPRn/aacuw==}
+  '@objectstack/knowledge-pgvector@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-ZNAmMEvQxS4eWSdCk9gNlgfxpHknvwZHUkgxboxSJvjcXFmClyBcC4fgSLJWAjBffnHtyWttdiaPzP94DCVLkQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/knowledge-turso@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-QpSrSPpId++cnGXqZewqkMehvs/3ya2gtopuBuAhdLG628YJl+/ciWi+J4IyX8e048nXPgKJQ5yE0G1ceVYqrg==}
+  '@objectstack/knowledge-turso@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-zpkp7JF4w8CgMVg25n69AtrGhdR0zpHrp7exwcHfWA44brdc0+VK3lgj4eMWShMatiEBT+dKqVs8/lsNLM5cGw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/lint@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-5OH1oy0HFzjaPXYD1L69/ggySrzUcYMGB1FQia+wiDSx2u9VK3OkcZcS+oLLiBWaXMPbVNBPJ3ta7aRhcS/fEg==}
+  '@objectstack/lint@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-hAmuHUhna53g6M/qljoHb846uucI39rREDnrCXImIxHNGF/bjikF692x7w6bLHlOemCSM1zo7yQdVpYj/lpcGg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/mcp@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-KWPyfuUR+oCftlWWIAvelioFsjQg7fTsjjC1Asx1l/sYQhaNtu+hEENVE19UcU+4PcdgItUO46J0dPAv8miKmw==}
+  '@objectstack/mcp@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-4mpmRENW9jAInF9tkqgNEbvz9y2KLIIZ0kUaSYmgoLxy22xUesoGy1H6x6qATaU8URA+f8Mxi5MHizgj3c/sGQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/metadata-core@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-81WidjcPWjISbpAFCZ8zHJZjoFl3TIpPIs2v9m5QRuunqLRH0PJp4mugX70Xr7dEJXvOXpIM6boc0qnO8XZhRA==}
+  '@objectstack/metadata-core@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-xHCevyeH3vfwAGypwTWyOASwRNMEiBFYVZX0L08YG2FiXdwJm30wiSGT2P3X3aauAmrJBX7T4GxvHvKknCRloA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/metadata-fs@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-44mvQnlBv/GgEymsoEyWOpdzfIJd/uXNGOiZhVaA5kQQfb9QTbPJXrA4tDgWNk5dI7qG1Xv8b9/5RiDAhtzE5w==}
+  '@objectstack/metadata-fs@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-slBix2E+V6OsoO0tZGMQqy4iokMSu/TBSSF6kaDdi9qnrVl1cLzjclY7Tt3JFKpEl/kDf2zGCs6v5yYmEWZ0Og==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/metadata-protocol@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-dwJSf+4lKb5Cx2A/9fv7fRksD1UacEpY4KtwP8V09HW7HSYHQWZ5mu0QqZqUyGUkzuB4uZhjzueziulkET4hFA==}
+  '@objectstack/metadata-protocol@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-FqojMPwV5YZKkQya3n6r0OjdGRXcOrtiso0VTmWd8RtXRoXjRagKMyCQzC4E4ZVKHY8OkIK7sRiiGpptaORdCQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/metadata@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-j+XgKOPo3Tk3K7iaOuj5b84tjAz12Kl9CgLrxRuD+rXj4hznd1cpzvPBqrl2q9XDLU3VlHOlR/SdLnHD53rwug==}
+  '@objectstack/metadata@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-lR18gtt2pmCGRbQaLAUeQH9+aFVLsjZLwW3gSWP9yPldgP8oZBdluZM3aONmw+rVrdTQ4DVfyl6N6pxzdgAZFQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/objectql@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-FrXhiXNT0307bN5+s3q4XWw9lWskVvatG0WqZZJeMwnFfG1G9LAlHoYiwC8j7CJBOvnyoYHK/2Rs7garxSzfpA==}
+  '@objectstack/objectql@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-17M7vbxhUUbTjHS64dq4+u859/DeTCx8qHLlPZLOa9292tVQCPRb2skBOEVZEqWFp8Ju/VSDMQC495RlixvAvg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/observability@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-XzfiQ3A6MmBkEBNkMboFxOFiO9lQpQXrX2gSFcL4ovwGpovV2HUbgU7rYuwBBRWUv/PqSFlCHCioo82OEEDyoA==}
+  '@objectstack/observability@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-zWE0uVgU28qqQ8kdHEyHlnKR9sf8Hervcaxd4z+A3Nx5dg+QF6r4rpxjxbmJtCLrJNjNf3lOOTi7K8KnfqIkPA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/platform-objects@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-nNRo/SmIGzXgMyqgjaQUbknU0UsNtp7mwi8Gc0rKl8yiZddXfbsBRUx8G+x+NYfezSiI9scEO8HlXIGara2+fg==}
+  '@objectstack/platform-objects@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-/j3lm8V1ftKstOjfkptlCKbM7LuX2LSigzz0ksx6e6ild5W+IHohnJpivdC/+Sr0OZ/zPIJFQ1zI3NGOtSCAnw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-approvals@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-ZSk1SO+wQFbWN28WYtS3f8HvlVi1m8UoqeKOsAXwt59ii1+cB2Xaaog09rKqj3h+9uaFP9gg+dKVnHVp2ZMTfQ==}
+  '@objectstack/plugin-approvals@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-ltqfWwVuW9VDHAFixrvRhEUK0hjifpNnzwq2t9pnZQAwlB2xVemtqisfU3rX1Ns9mvNSS00K0fwJqYheGWzxqQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-audit@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-kGWgZYPE5ftWffzYh5JZjSxATA/uYp7bnh33WAWWxwTNnKa3Wx4RMt313MBRrbCX8pzjdlIeHElMHR0Q0WPUVg==}
+  '@objectstack/plugin-audit@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-O0056ThgR+kY9+2OZj0HLTmlzS9unENjLIbLnSJGMja4MMXurqCuUIg42XzEmxRrAS9NgkT2KouMTg6CUQ10nw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-auth@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-vKtaTuCRtPWkGWK1wOz5bN1myah+/z8yHGKPYCUb4m35K3g8h1bZ7MX3cItxT4NJe3Q8xtI77Xp5tTjl2hzfng==}
+  '@objectstack/plugin-auth@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-HXgKrecHfJ1BmeA5ARJLJdsQMP6twO4kiHoI8Cb22wth/vHYhPGNpjeMVx/rNWOLHUwOJU/hsYr9+AvOaq9l4Q==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-email@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-4RhgkiSr2VHqfqIsYDUp4MjT3zdzzbj0pzkZEP+gfzl4Ni2MNuZZmdwZM0lEfLfydbrCykoi0D1SYjPO5RwZPw==}
+  '@objectstack/plugin-email@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-x8USxdyIli4icFORInpiIyhaYzAcEabaO/WhnaddXngDJr/g+s+jsi+AoO7hQD6zFWDpmoiJsU/3E+XAu8xhhg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-hono-server@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-rcwfIp5lx03AnvU10gJf3kRVwm8WMFLxsCdlDRBND8xP0f7X/L6+CHlLkPxjBElbhPdOLaA3BdWmI4r5JJQVHA==}
+  '@objectstack/plugin-hono-server@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-5YRQovj600iZgyjrI8typoQQqWov5URdpsdm0fyszGqikD+Yk4EkbiKTjyZyVbHpzcCkQTlu7pSdgCV/LRAEQg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-pinyin-search@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-vWLyR0fm4LXd/dP8saza0w7w75RBJdrV8ykbTrgH5yIaGQQeSuYIPsaWWK0ssNS/+ZPvnwsVASxkbdxtqZYEFg==}
+  '@objectstack/plugin-pinyin-search@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-NNEPTaPaFoQ14ZnemFiclPWHn4PnCzjAU6iqJFbuUu34fR8cCCJr3PDYe70+A/0/ejQoB5IrqN2Yez7LTJfAuw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-security@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-gbI8yu1Bfy4jJYxji7JQRoeycMrrAjLfXAd9Heuw8rq87UKoHl19uFyBDlB9CDFPXsx2MTW6tlN+T8m+GBJwCA==}
+  '@objectstack/plugin-security@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-J+QOhrllmOuE8GPk3O6tpojYj9jykupNdgodwADFfDLgQI069dTV0XN/GGxkDT7OmZRkhLgSqOLzyqEhcIESiA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-sharing@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-7oaS5V3geSATQBIY03+5h3ZbMb79Eyii/paN5HxUyqWxwtDaSoHKSWHVDBKA/p8es0/kh3Mbov1Zi6+f1n1GkQ==}
+  '@objectstack/plugin-sharing@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-g/XFEy8RehTgQF7zQrbezEYqNRsczAcUBksJcrSU9burQ8fWb/wY/doT/dynQ0NwBWscbZ4pmgpMe8z+yFfGOw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/plugin-webhooks@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-gRvaCbW17ZNMYEYJGTeK6ausIT801+w/mHdMm/QHofe2nGG7GpxbaehmaId6c4tjdscIgGEbTQ3yR0lDzxM+7A==}
+  '@objectstack/plugin-webhooks@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-+2IQRFtPAkeHgG1mmh/RdziL5fPXIWU0LPXqI+UuDEZtrv4aPJwAgCI7S/1Vo92zLnsZbxUPmroC9J+fjvM8lg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/rest@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-EY9qT9h1YIGFBLixRc63eRTwMcfA10wJXRdDJD2xRclik4OM301OUkZEXXhDXdmvqULRrmsu7trW1L0bKsC5tw==}
+  '@objectstack/rest@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-VqyMSVAMoU/4i//bYp+SRQWGoHgYtXhqrPQaoSqH75M+fTVI0Px1I5J2wm1c2pLHUipbT6t67+u0D+pujpZCMQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/runtime@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-bmpmd4kUHIw7EqhH497cHsLIVduSXdNv407RuTbTheM2llgNIATklC5vItD+VbSLIe8cnTVlh+k4Kf0r4qAR0g==}
+  '@objectstack/runtime@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-0FVjqUYSYnft86cvhlh6NLnQpJVgCp/nPRY9FoDXPuH7C6pTPz1nFioTnhRjyM5QjWli9siWzlj5PKYe0EIm/A==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
-      '@objectstack/driver-turso': ^0.0.0-next-20261227041111
+      '@objectstack/driver-turso': ^0.0.0-next-20261228021641
     peerDependenciesMeta:
       '@objectstack/driver-turso':
         optional: true
 
-  '@objectstack/sdui-parser@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-+za3vJ4BYHfClh3aU/f8Uiw/sgGczypwFiz4Q4FfhWHNhACVlfwq7qK9jWGWmuHTQRIb/eeTfq0nXJDSJTJAjw==}
+  '@objectstack/sdui-parser@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-Tr4dGUwe97dlFe/RqK8ODV+p3ypRAEiNHOO6aDeV/kObvfhfzLyUNqIZEWJ9z6X9czs0unwzqTftl+LYEpKVSQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-analytics@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-fiIPmvjI1PSIAa7bZQmjhFBwLov2hp8COkiMTbGE8jQdeYr5xjX+N6EVm/J7m1l0WHjeH/LaaEuGTrZNon2a3g==}
+  '@objectstack/service-analytics@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-oT6IZLI54dIJinexjfZxLRNh2gsspZkGC+sHxvIv73PtLqm8T91B2D1ZvOycK2uSVFPbimwUd3SYVspEgzmRMw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-automation@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-lLWpCWoPAmDFxFdgBVd0+LelpEuRUTIfSv4TWvQ4mP1QX35pRSt2HHXXW7LTYVhT1UvbcKLWTn4NGc5/Lmk0Vw==}
+  '@objectstack/service-automation@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-PSLNb7BrbyTqiO/RgcboXHivlrt8CMk3SMtZvEGrkZNXP2ukK7vVQKMsmE2ZxVu/R+3isLScR955HTxfRoEcWA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-cache@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-XujJA62vUKtBdv4BjA9vV/UWrhXJRJuRru4DUtq+GJ0y5+oq7rNqcaH4b3v55pGQ+QqLAet1q0oIuy9UwBD8ug==}
+  '@objectstack/service-cache@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-VGha8EgWEk6zfX0XqKJD6F0xk+qbjTRUyrmDsIFUgs/i/koR9Snb9YKXiPNQbu4ZBOMdIuCKeM8E+L2lRrlrjg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-cluster@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-pXLfuDywn36nv06rJWmz9OQDGgnHsHF2Uydq2FOJea8LFWfcknT4N7JmcznN2MtB5/KdsQnuDj3SEkntIw7NQw==}
+  '@objectstack/service-cluster@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-sAmwGmtvXavkVdoluqf3iGYSG8rAytqbSLNahuwfz8PBGI3A5vsp8D2835E0qIYi2nJjLRzAr4vEW+vBKCAvnQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-datasource@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-hd0OXpvBq8qVMAkeIC8WLYoGDV6RhTs2/of/IMvrWPkEj1d8NagBcSvycKuQK64KLAw23jVffqYDXRCm8A5zVQ==}
+  '@objectstack/service-datasource@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-/eRiBPjBNYx+IWYiaXEkGE20Kmq+Y89Au3Y0RzFtw/TlUKcvBYhvnXO0XN2qMijkIEBU/1qKjpP+9yVczTecEQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
-      '@objectstack/driver-mongodb': ^0.0.0-next-20261227041111
-      '@objectstack/driver-sqlite-wasm': ^0.0.0-next-20261227041111
-      '@objectstack/driver-turso': ^0.0.0-next-20261227041111
+      '@objectstack/driver-mongodb': ^0.0.0-next-20261228021641
+      '@objectstack/driver-sqlite-wasm': ^0.0.0-next-20261228021641
+      '@objectstack/driver-turso': ^0.0.0-next-20261228021641
     peerDependenciesMeta:
       '@objectstack/driver-mongodb':
         optional: true
@@ -811,64 +811,64 @@ packages:
       '@objectstack/driver-turso':
         optional: true
 
-  '@objectstack/service-i18n@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-TfQ1rQk7MRcusuo1F6KBgMSSl3eKHN3BYO+sZAvbCof3NAm8jx6jjt7BFh6fa4WBhZnmcGITBCSQkKntMo0gQw==}
+  '@objectstack/service-i18n@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-2fbLk3OQFcN5RjiuDRKRUGFj0wjCKQSgvSOLH+l61F0ks9U1MGigPBbb2NBDhT6dPkD+OrH0Rkyg49I6GGNTXw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-job@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-MzwdoIcHyTeojYGavfBCHnFVkWA15JOIuQiwK62QsnFVImYoYRdLtL/FvtSVd5z/rzIlCIdV2al0ZFGMXMkw4w==}
+  '@objectstack/service-job@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-MMfTkoU0gfjzoIC964Mzi3vHmT+KBBOch57GpIqU536c/5Y/PSIo6kGtmofRXWaeIikKoNpYsPnHO1scex3tmA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-knowledge@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-fz36oHR1TlT0h20Fzf+WGLM43Qkuwm3rpgOePa28Q8CqSBWquWqPQsVTX9W5akDVbJAHBAEn5g1+qH/qYivQIg==}
+  '@objectstack/service-knowledge@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-UXKC26S3sulwq8NeLpFS3A8G2DZD8bSUJNE+k0+1khZXRK1nfxBDP60Ik+2VyXOLeTZnUsMHoit3ICw9H5MW7Q==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-mailbox@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-eDGSLcEJ8/vNv2RNCn08C0lldEl53//VXv4JHTgqIfDr/JCvdmDXfh1plCl00p9vXDFjbEJR5QVdQsyxyH1W/g==}
+  '@objectstack/service-mailbox@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-3xwkOkR2XYCfbiNdnd9HYh9R7fv9SdQvUNDHcg9Cx29jUlcpyL10wgnmdd6gXePRRlagCnXSLWG+pTrNhaIjSA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-messaging@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-TbEbmuH5POa2Ygo4NssXi7sfkOT59f782ncno5NndjZGkOTCl9/bX3+UhhqG2dSZN0IBmkiPoeMX4HM0jM/GTA==}
+  '@objectstack/service-messaging@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-A8QfiW4Nvw9t8654Q0gKz7bB7YWliK4gZ1FeizComZq1nZlzz1aEgdSRq369AgbmBoY/eJbMrPI9O+bfYLiSpA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-package@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-I0wLQMetsj6MA2LJMZrHCeqrCMrTTAbS7g5AL1HQEQ+esL7RIoKGo5azzODJtZhJU0NSOa0j2kaetdpK6RRYVw==}
+  '@objectstack/service-package@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-OK3s+5s4TADQsl5X9kHVCT5IfNg8zHygLQoutRo3rhsNSHWyX1vuL/M+kAo6amCpBDiS9iVnmTOsRP2Eo+Noxg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-print@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-Y31x7KlPA5QRG54+Jui2fJrMZh3eSUgMI6lBNR7V7TYS1yGtBFQIpIrm0WhqUPwzSF8XJGTGoTAUCOo99tL5VA==}
+  '@objectstack/service-print@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-IyjYzqIzFAhm4HXg9kmZNXNQH3+XpT79MzJ6F8V6Pk3coRJNcwY89VEW3rQNgIak5KC4fPrimvYjPOLoWky/Iw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-push@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-yDiY/LB4JPZt1BBjsUROzT9BroMM75Hxhs0/pRfihGLTAR1oiJjRx/JNfJooO//3Tc3BA8+lxSFfOkISNuBQsg==}
+  '@objectstack/service-push@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-L4H2XfBw6Nrge4vcCKA94mKoegIcHZAlur0DGNGq7OG1FMy9HkpSKUrQbIKR4IGSb53T67z++sg5jTPdD9IRSg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-queue@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-Z+RVTZTvmp3inNeYyEYJfgpm6twXOLhZ7X4q8Hoy/Qp8PyF+lAGo4+2D8CxdlF4n7JUtuMzP+kHw9tJgr33OYg==}
+  '@objectstack/service-queue@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-bQLaq3C4q4LOE82Q+d1Sw18Ml/4R5NQJCTiolTK244gO4nPGPeS4EslHdtuJ8UOJr5aFXtGN8AzGCx2Wq81LtQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-realtime@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-UT2NBALsJvCz4y8dxYRlwDHvex7FnTyUX6wTGrz0npdkdT5wwZG6d6c9Xs/q/IN5OmDy1lQwV/1FO4ml5tMC4Q==}
+  '@objectstack/service-realtime@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-nemEn2ROkuMQKTvWOBDXkR9f62ErvCqdOaTP8THnBxr2v0xBU78ZpUUfu1o35DocDhr9c8WeA5EiIDq9GxEe3w==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-record-context@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-KisDw+mff7fXhsInWorVvnuq5vC0BiK9rNAWuGM/wgZQ++TIY2plmG4EWQtmIG4lj4IMf7j1xH5L/rp0VN+NBg==}
+  '@objectstack/service-record-context@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-fGYteCcNp8zY/ISs8iquEqsAP3PF/G9Jeb+jPnaEyTb+/+SVBGscDvkYj+ILsuhir/zYqvCvFe2rrsJcTWHd+Q==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-segmenter@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-bF97TfMcu2HambmIPsdlQO7HSku/SmLvu7m5OBScgXPT5gFwsml/M1wrifMTy8eiKQLFezS093l5vm7PBJc2tw==}
+  '@objectstack/service-segmenter@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-Za00eWgmXdEAl7lC0zIrFARBOVNhAtW0O7/bO7MiHI909Hqjr0M3HZ+95zFFKPEziapClsJZ3DYGQI/EnqhLug==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-settings@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-zzTIG05Pv+XTLymTiSz/pgHyrtn9BEk5Huy+FV2QbRS63k5XKLobtkkxZgZ99OWskmHT1XhOlyWt2qLldREBhw==}
+  '@objectstack/service-settings@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-oV12q5mLVimKDghBVF2b5rPOXUTm0Sc5pkbYuI+LtsPvg+WL/RJ87DxP7piwOqYW7ObrPc6hBzHMtkq5XxSLCA==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-sms@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-jci+WUwTyv1uWzR+V0Vdt6jjERh0ZgwKncz+nB/SJfH/BjR7iKQgqYTImOQl6u2lAM72KptI7nfOFBI6Oqh3yA==}
+  '@objectstack/service-sms@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-d8FgRwhYY0WWkX6/WSzZPcKZiYwcJZEYQBNoH2vTnSQO7ySDNjRnB7519s/ic77yB8iZwpBqh6wyXRPIJVnEzg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-storage@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-050mJEBSUxnasAjHvqKyhdYXjvNmGscPb9+0h1a7yQZhSCbVR9gs5QcG091GjDOfMZN4jj1YdfP8G6Op3UiT9g==}
+  '@objectstack/service-storage@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-Me4775leYckiAo5pZVA/anqFglPcF5JhlOgc0hkZCAXC6nDBg47FbdX2xzwB6qVngud3MNZRcbG41NZRhm/ZHQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/client-s3': ^3.0.0
@@ -879,16 +879,16 @@ packages:
       '@aws-sdk/s3-request-presigner':
         optional: true
 
-  '@objectstack/setup@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-fRzW5hhupcvJd0/F/aRUg9wEMBPAjdoWmPtkpiGpJCsdRb2qw0qqadL9uMSkO76lPTwY8IdxRiBiVp8ZOetk9w==}
+  '@objectstack/setup@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-3vG2hLVzqXYDp/4tgOG86+gwjyXpgGEvtbu6VIwf2Mtsdvi7yzA632qJ/TThIlBuvWuDiTE+ifdgBQeZyoktsw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/skills@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-cVxG6I0qwWEEzLc2DpITw/aUSJZS01n1YZm2bWe6Lwh9l65/7cSWzxK+x6f/L1y+k2uzvW3+AIJ3rMU3y0O+XQ==}
+  '@objectstack/skills@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-BMJPTipwNUcn1ihB7kqFIilAuvMK8MAfD+H83sc157I/s3T3XiCFj9rgCdCfiYDP3w7zRSKSCMP6631ETfc/mQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/spec@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-ggU9mXGwiHHxdNB4tIQlYQPkZ0/W5b1cIWyshoFABCMzKnIZNsWI8BV5X4dpMFs2/nezs2v/zdXtHOlsUDirWw==}
+  '@objectstack/spec@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-gTBky1XnvVbrNRd5PfZjJu/zhuXg1iVncglVnID5FQ3oByk19x/+4mbIeGGmx41+Ajw7GV1XxOzOTygZX1yi6w==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       ai: ^7.0.0
@@ -896,28 +896,28 @@ packages:
       ai:
         optional: true
 
-  '@objectstack/trigger-api@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-bMXoOuFqep+p2Sm9WkKUyCNk4FTXjiZ8afuFdsSW0tlW7NFQ8s7HknhCpkmQET3r4gLkaL0GPOzue1DyoLgmPA==}
+  '@objectstack/trigger-api@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-lZSzlw0rwWMwMj8pA8BTMa6HMPKhaBz19ZxIRBnwZJ4mAzQtKPcno/AnY7bdf4vK8348kaX2w1n0WTFkYQdjDQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/trigger-record-change@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-YO4NC5o0eQj8Hyj0kbw6CSsZ6/ra1u8UfbbFBwjJKOIyuUKy9bArtT0s9FCNIDkxVBnTIU3EfjMjU758xTKHWQ==}
+  '@objectstack/trigger-record-change@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-VRKKBA+SDDDfiYlpMNSS9W44XBm59NfW3Wydfflej7uxwqvhx1O9tzJYCST0vw/dR45YhjrkM4QnnbLGEj7Z+g==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/trigger-schedule@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-wAx6pX4t/HawdrvR3FYNiqKLSLhmtCoNGNUkaBGrUawjsSnL4jeTxuN5upFBSGUIsg565C7QR3L+6i72aQ4bQw==}
+  '@objectstack/trigger-schedule@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-5kUqmcG4o35zaHpU0X6ssb2GoiipESwj9VH7uQiRkd7xAxNutRVjlJyRrdLpKQdvr+eRUCdPjm9WbBhE46zsIQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/types@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-e5QhCs0BeVnTb7j4oh/e0hLjIyOA0ZNPfMBIk1K6FTjzZH1lZVS5KvduDJGiYHlZbRy7lNgnvQFxSWvu1aSkSA==}
+  '@objectstack/types@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-u7k2xWYuLZXvNmhDLw2jhr4ZEQ1gc0izdNQqs0I0O3lqjsskModytE+ajKew+9Y1a/ICMhqEBcBuvQ3fazScqg==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/verify@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-ODHR5poiD7WNon1o1Y3MTOHB8Jd5UwBOWhemIXoXp6fF5wbIh5PrmfzHImcR4pKqxEY7kXUn66AW5/A4+6K1uA==}
+  '@objectstack/verify@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-XGaznN6/4VbOftn7le+O3rVvF1RcpODG5awdHZr6sQGoXZuFnQY/IY6QNzO/oikJmDCWv8K2mrJ4ye0uAHWECw==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/workbench@0.0.0-next-20261227041111':
-    resolution: {integrity: sha512-vFqq7TXqKu0IvJ0uxjLdMthYZsaNcDiFGx58ymQTIsWHj69/+DkYTQfY90jGInZtMxFvOorCfJnbMH6ZqosEOQ==}
+  '@objectstack/workbench@0.0.0-next-20261228021641':
+    resolution: {integrity: sha512-youDZRIh2VJHDGrYHVC0zEBOgixFh6lKZEKSkL0uwPIMmbkccNLKnm0Kq4m0uPAG/Z68TdcMapDu5yhgd0CxGQ==}
     engines: {node: '>=22.0.0'}
 
   '@oclif/core@5.1.18':
@@ -1429,8 +1429,8 @@ packages:
     resolution: {integrity: sha512-NT7w2JVU7DFroFdYkeq8cywxrgjPHWkdX1wjpRQXPX5Asews3tA+Ght6lddQO5Mkumffp3X7GEqku3epj2toIw==}
     engines: {node: '>= 10'}
 
-  create-objectstack@0.0.0-next-20261227041111:
-    resolution: {integrity: sha512-ttzx0rOBqiQJNK5jQpyWvg22t/dA1tugEY5qxJQ1GlVl6OmV0QsNVIGI3UsVbIv9KeoRGtGMFbvsqGG1Ml0vEg==}
+  create-objectstack@0.0.0-next-20261228021641:
+    resolution: {integrity: sha512-Pw17xn1V0BVAKgkrWqUoSVzeHGC16JJcWPReZHPbJmlLh9XgbmRW0tGguLikyYNF8vYuVaaLoaH+q3NP3siV2w==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -3555,76 +3555,76 @@ snapshots:
       '@node-rs/jieba-win32-x64-msvc': 2.0.4
     optional: true
 
-  '@objectstack/account@0.0.0-next-20261227041111':
+  '@objectstack/account@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/cli@0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@objectstack/cli@0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
-      '@objectstack/account': 0.0.0-next-20261227041111
-      '@objectstack/client': 0.0.0-next-20261227041111
-      '@objectstack/cloud-connection': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/console': 0.0.0-next-20261227041111
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/driver-memory': 0.0.0-next-20261227041111
-      '@objectstack/driver-mongodb': 0.0.0-next-20261227041111
-      '@objectstack/driver-sql': 0.0.0-next-20261227041111(pg@8.23.1)
-      '@objectstack/driver-sqlite-wasm': 0.0.0-next-20261227041111(better-sqlite3@13.2.0)(pg@8.23.1)
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/knowledge-pgvector': 0.0.0-next-20261227041111
-      '@objectstack/lint': 0.0.0-next-20261227041111
-      '@objectstack/mcp': 0.0.0-next-20261227041111
-      '@objectstack/metadata': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-protocol': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/plugin-approvals': 0.0.0-next-20261227041111
-      '@objectstack/plugin-audit': 0.0.0-next-20261227041111
-      '@objectstack/plugin-auth': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/plugin-email': 0.0.0-next-20261227041111
-      '@objectstack/plugin-hono-server': 0.0.0-next-20261227041111
-      '@objectstack/plugin-pinyin-search': 0.0.0-next-20261227041111
-      '@objectstack/plugin-security': 0.0.0-next-20261227041111
-      '@objectstack/plugin-sharing': 0.0.0-next-20261227041111
-      '@objectstack/plugin-webhooks': 0.0.0-next-20261227041111
-      '@objectstack/rest': 0.0.0-next-20261227041111
-      '@objectstack/runtime': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-analytics': 0.0.0-next-20261227041111
-      '@objectstack/service-automation': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-cache': 0.0.0-next-20261227041111
-      '@objectstack/service-datasource': 0.0.0-next-20261227041111(@objectstack/driver-mongodb@0.0.0-next-20261227041111)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(pg@8.23.1))(pg@8.23.1)
-      '@objectstack/service-job': 0.0.0-next-20261227041111
-      '@objectstack/service-knowledge': 0.0.0-next-20261227041111
-      '@objectstack/service-mailbox': 0.0.0-next-20261227041111
-      '@objectstack/service-messaging': 0.0.0-next-20261227041111
-      '@objectstack/service-package': 0.0.0-next-20261227041111
-      '@objectstack/service-print': 0.0.0-next-20261227041111
-      '@objectstack/service-push': 0.0.0-next-20261227041111
-      '@objectstack/service-queue': 0.0.0-next-20261227041111
-      '@objectstack/service-realtime': 0.0.0-next-20261227041111
-      '@objectstack/service-record-context': 0.0.0-next-20261227041111
-      '@objectstack/service-segmenter': 0.0.0-next-20261227041111
-      '@objectstack/service-settings': 0.0.0-next-20261227041111
-      '@objectstack/service-sms': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-storage': 0.0.0-next-20261227041111
-      '@objectstack/setup': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/trigger-api': 0.0.0-next-20261227041111
-      '@objectstack/trigger-record-change': 0.0.0-next-20261227041111
-      '@objectstack/trigger-schedule': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
-      '@objectstack/verify': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@objectstack/driver-mongodb@0.0.0-next-20261227041111)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(pg@8.23.1))(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/workbench': 0.0.0-next-20261227041111
+      '@objectstack/account': 0.0.0-next-20261228021641
+      '@objectstack/client': 0.0.0-next-20261228021641
+      '@objectstack/cloud-connection': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/console': 0.0.0-next-20261228021641
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/driver-memory': 0.0.0-next-20261228021641
+      '@objectstack/driver-mongodb': 0.0.0-next-20261228021641
+      '@objectstack/driver-sql': 0.0.0-next-20261228021641(pg@8.23.1)
+      '@objectstack/driver-sqlite-wasm': 0.0.0-next-20261228021641(better-sqlite3@13.2.0)(pg@8.23.1)
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/knowledge-pgvector': 0.0.0-next-20261228021641
+      '@objectstack/lint': 0.0.0-next-20261228021641
+      '@objectstack/mcp': 0.0.0-next-20261228021641
+      '@objectstack/metadata': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-protocol': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/plugin-approvals': 0.0.0-next-20261228021641
+      '@objectstack/plugin-audit': 0.0.0-next-20261228021641
+      '@objectstack/plugin-auth': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/plugin-email': 0.0.0-next-20261228021641
+      '@objectstack/plugin-hono-server': 0.0.0-next-20261228021641
+      '@objectstack/plugin-pinyin-search': 0.0.0-next-20261228021641
+      '@objectstack/plugin-security': 0.0.0-next-20261228021641
+      '@objectstack/plugin-sharing': 0.0.0-next-20261228021641
+      '@objectstack/plugin-webhooks': 0.0.0-next-20261228021641
+      '@objectstack/rest': 0.0.0-next-20261228021641
+      '@objectstack/runtime': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-analytics': 0.0.0-next-20261228021641
+      '@objectstack/service-automation': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-cache': 0.0.0-next-20261228021641
+      '@objectstack/service-datasource': 0.0.0-next-20261228021641(@objectstack/driver-mongodb@0.0.0-next-20261228021641)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(pg@8.23.1))(pg@8.23.1)
+      '@objectstack/service-job': 0.0.0-next-20261228021641
+      '@objectstack/service-knowledge': 0.0.0-next-20261228021641
+      '@objectstack/service-mailbox': 0.0.0-next-20261228021641
+      '@objectstack/service-messaging': 0.0.0-next-20261228021641
+      '@objectstack/service-package': 0.0.0-next-20261228021641
+      '@objectstack/service-print': 0.0.0-next-20261228021641
+      '@objectstack/service-push': 0.0.0-next-20261228021641
+      '@objectstack/service-queue': 0.0.0-next-20261228021641
+      '@objectstack/service-realtime': 0.0.0-next-20261228021641
+      '@objectstack/service-record-context': 0.0.0-next-20261228021641
+      '@objectstack/service-segmenter': 0.0.0-next-20261228021641
+      '@objectstack/service-settings': 0.0.0-next-20261228021641
+      '@objectstack/service-sms': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-storage': 0.0.0-next-20261228021641
+      '@objectstack/setup': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/trigger-api': 0.0.0-next-20261228021641
+      '@objectstack/trigger-record-change': 0.0.0-next-20261228021641
+      '@objectstack/trigger-schedule': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
+      '@objectstack/verify': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@objectstack/driver-mongodb@0.0.0-next-20261228021641)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(pg@8.23.1))(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/workbench': 0.0.0-next-20261228021641
       '@oclif/core': 5.1.18
       bundle-require: 5.1.0(esbuild@0.28.2)
       chalk: 6.0.1
       chokidar: 5.0.0
-      create-objectstack: 0.0.0-next-20261227041111
+      create-objectstack: 0.0.0-next-20261228021641
       dotenv-flow: 4.1.0
       esbuild: 0.28.2
       tsx: 4.23.16
@@ -3632,7 +3632,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
     optionalDependencies:
-      '@objectstack/knowledge-turso': 0.0.0-next-20261227041111
+      '@objectstack/knowledge-turso': 0.0.0-next-20261228021641
       better-sqlite3: 13.2.0
     transitivePeerDependencies:
       - '@aws-sdk/client-s3'
@@ -3682,29 +3682,29 @@ snapshots:
       - vitest
       - vue
 
-  '@objectstack/client@0.0.0-next-20261227041111':
+  '@objectstack/client@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/cloud-connection@0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@objectstack/cloud-connection@0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/lint': 0.0.0-next-20261227041111
-      '@objectstack/metadata': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-protocol': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/rest': 0.0.0-next-20261227041111
-      '@objectstack/runtime': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-cluster': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/lint': 0.0.0-next-20261228021641
+      '@objectstack/metadata': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-protocol': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/rest': 0.0.0-next-20261228021641
+      '@objectstack/runtime': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-cluster': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
       - '@better-auth/utils'
@@ -3750,15 +3750,15 @@ snapshots:
       - vitest
       - vue
 
-  '@objectstack/connector-imap@0.0.0-next-20261227041111': {}
+  '@objectstack/connector-imap@0.0.0-next-20261228021641': {}
 
-  '@objectstack/console@0.0.0-next-20261227041111': {}
+  '@objectstack/console@0.0.0-next-20261228021641': {}
 
-  '@objectstack/core@0.0.0-next-20261227041111':
+  '@objectstack/core@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       undici: 7.30.5
       unpdf: 1.9.1
       zod: 4.6.7
@@ -3766,21 +3766,21 @@ snapshots:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/driver-memory@0.0.0-next-20261227041111':
+  '@objectstack/driver-memory@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       mingo: 7.2.8
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/driver-mongodb@0.0.0-next-20261227041111':
+  '@objectstack/driver-mongodb@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       mongodb: 7.10.1
       nanoid: 6.0.2
     transitivePeerDependencies:
@@ -3794,12 +3794,12 @@ snapshots:
       - snappy
       - socks
 
-  '@objectstack/driver-sql@0.0.0-next-20261227041111(pg@8.23.1)':
+  '@objectstack/driver-sql@0.0.0-next-20261228021641(pg@8.23.1)':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       knex: 3.3.0(better-sqlite3@13.2.0)(pg@8.23.1)
       nanoid: 6.0.2
     optionalDependencies:
@@ -3815,11 +3815,11 @@ snapshots:
       - sqlite3
       - supports-color
 
-  '@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(better-sqlite3@13.2.0)(pg@8.23.1)':
+  '@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(better-sqlite3@13.2.0)(pg@8.23.1)':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/driver-sql': 0.0.0-next-20261227041111(pg@8.23.1)
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/driver-sql': 0.0.0-next-20261228021641(pg@8.23.1)
+      '@objectstack/spec': 0.0.0-next-20261228021641
       knex: 3.3.0(better-sqlite3@13.2.0)(pg@8.23.1)
       nanoid: 6.0.2
       sql.js: 1.17.0
@@ -3838,34 +3838,34 @@ snapshots:
       - supports-color
       - tedious
 
-  '@objectstack/embedder-openai@0.0.0-next-20261227041111':
+  '@objectstack/embedder-openai@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/formula@0.0.0-next-20261227041111':
+  '@objectstack/formula@0.0.0-next-20261228021641':
     dependencies:
       '@marcbachmann/cel-js': 8.0.1
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/knowledge-pgvector@0.0.0-next-20261227041111':
+  '@objectstack/knowledge-pgvector@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
       pg: 8.23.1
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
       - pg-native
 
-  '@objectstack/knowledge-turso@0.0.0-next-20261227041111':
+  '@objectstack/knowledge-turso@0.0.0-next-20261228021641':
     dependencies:
       '@libsql/client': 0.18.0
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
@@ -3873,12 +3873,12 @@ snapshots:
       - utf-8-validate
     optional: true
 
-  '@objectstack/lint@0.0.0-next-20261227041111':
+  '@objectstack/lint@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/sdui-parser': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/sdui-parser': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       sucrase: 3.35.1
@@ -3886,16 +3886,16 @@ snapshots:
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/mcp@0.0.0-next-20261227041111':
+  '@objectstack/mcp@0.0.0-next-20261228021641':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/lint': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/rest': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/lint': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/rest': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       zod: 4.6.7
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -3903,42 +3903,42 @@ snapshots:
       - ai
       - supports-color
 
-  '@objectstack/metadata-core@0.0.0-next-20261227041111':
+  '@objectstack/metadata-core@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/spec': 0.0.0-next-20261228021641
       zod: 4.6.7
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/metadata-fs@0.0.0-next-20261227041111':
+  '@objectstack/metadata-fs@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
       chokidar: 5.0.0
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/metadata-protocol@0.0.0-next-20261227041111':
+  '@objectstack/metadata-protocol@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/lint': 0.0.0-next-20261227041111
-      '@objectstack/metadata': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/sdui-parser': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/lint': 0.0.0-next-20261228021641
+      '@objectstack/metadata': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/sdui-parser': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       zod: 4.6.7
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/metadata@0.0.0-next-20261227041111':
+  '@objectstack/metadata@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-fs': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-fs': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       chokidar: 5.0.0
       glob: 14.0.9
       js-yaml: 5.6.1
@@ -3947,15 +3947,15 @@ snapshots:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/objectql@0.0.0-next-20261227041111':
+  '@objectstack/objectql@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/metadata': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-protocol': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/metadata': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-protocol': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       zod: 4.6.7
@@ -3963,59 +3963,59 @@ snapshots:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/observability@0.0.0-next-20261227041111':
+  '@objectstack/observability@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/platform-objects@0.0.0-next-20261227041111':
+  '@objectstack/platform-objects@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/plugin-approvals@0.0.0-next-20261227041111':
+  '@objectstack/plugin-approvals@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
-    transitivePeerDependencies:
-      - '@napi-rs/canvas'
-      - ai
-
-  '@objectstack/plugin-audit@0.0.0-next-20261227041111':
-    dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/plugin-hono-server': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/plugin-auth@0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@objectstack/plugin-audit@0.0.0-next-20261228021641':
+    dependencies:
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/plugin-hono-server': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
+    transitivePeerDependencies:
+      - '@napi-rs/canvas'
+      - ai
+
+  '@objectstack/plugin-auth@0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5)
       '@better-auth/oauth-provider': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(mongodb@7.10.1)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
       '@better-auth/scim': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(better-auth@1.7.29(mongodb@7.10.1)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
       '@better-auth/sso': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(mongodb@7.10.1)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
       '@noble/hashes': 2.5.1
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/plugin-hono-server': 0.0.0-next-20261227041111
-      '@objectstack/rest': 0.0.0-next-20261227041111
-      '@objectstack/service-messaging': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/plugin-hono-server': 0.0.0-next-20261228021641
+      '@objectstack/rest': 0.0.0-next-20261228021641
+      '@objectstack/service-messaging': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       better-auth: 1.7.29(mongodb@7.10.1)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
       fast-xml-parser: 5.12.1
       hono: 4.13.28
@@ -4048,121 +4048,121 @@ snapshots:
       - vitest
       - vue
 
-  '@objectstack/plugin-email@0.0.0-next-20261227041111':
+  '@objectstack/plugin-email@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
       nodemailer: 10.6.11
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/plugin-hono-server@0.0.0-next-20261227041111':
+  '@objectstack/plugin-hono-server@0.0.0-next-20261228021641':
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.28)
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       hono: 4.13.28
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/plugin-pinyin-search@0.0.0-next-20261227041111':
+  '@objectstack/plugin-pinyin-search@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       pinyin-pro: 3.29.5
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/plugin-security@0.0.0-next-20261227041111':
+  '@objectstack/plugin-security@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/plugin-sharing@0.0.0-next-20261227041111':
+  '@objectstack/plugin-sharing@0.0.0-next-20261228021641':
     dependencies:
       '@noble/hashes': 2.5.1
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/plugin-webhooks@0.0.0-next-20261227041111':
+  '@objectstack/plugin-webhooks@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/service-messaging': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/service-messaging': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/rest@0.0.0-next-20261227041111':
+  '@objectstack/rest@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/metadata': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/service-package': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/metadata': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/service-package': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       exceljs: 4.4.0
       zod: 4.6.7
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/runtime@0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@objectstack/runtime@0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/driver-memory': 0.0.0-next-20261227041111
-      '@objectstack/driver-sql': 0.0.0-next-20261227041111(pg@8.23.1)
-      '@objectstack/driver-sqlite-wasm': 0.0.0-next-20261227041111(better-sqlite3@13.2.0)(pg@8.23.1)
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/lint': 0.0.0-next-20261227041111
-      '@objectstack/metadata': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-protocol': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/plugin-auth': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/plugin-security': 0.0.0-next-20261227041111
-      '@objectstack/rest': 0.0.0-next-20261227041111
-      '@objectstack/service-cluster': 0.0.0-next-20261227041111
-      '@objectstack/service-datasource': 0.0.0-next-20261227041111(@objectstack/driver-mongodb@0.0.0-next-20261227041111)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(pg@8.23.1))(pg@8.23.1)
-      '@objectstack/service-i18n': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/driver-memory': 0.0.0-next-20261228021641
+      '@objectstack/driver-sql': 0.0.0-next-20261228021641(pg@8.23.1)
+      '@objectstack/driver-sqlite-wasm': 0.0.0-next-20261228021641(better-sqlite3@13.2.0)(pg@8.23.1)
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/lint': 0.0.0-next-20261228021641
+      '@objectstack/metadata': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-protocol': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/plugin-auth': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/plugin-security': 0.0.0-next-20261228021641
+      '@objectstack/rest': 0.0.0-next-20261228021641
+      '@objectstack/service-cluster': 0.0.0-next-20261228021641
+      '@objectstack/service-datasource': 0.0.0-next-20261228021641(@objectstack/driver-mongodb@0.0.0-next-20261228021641)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(pg@8.23.1))(pg@8.23.1)
+      '@objectstack/service-i18n': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       quickjs-emscripten: 0.32.0
       zod: 4.6.7
     optionalDependencies:
-      '@objectstack/driver-mongodb': 0.0.0-next-20261227041111
+      '@objectstack/driver-mongodb': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
       - '@better-auth/utils'
@@ -4207,29 +4207,29 @@ snapshots:
       - vitest
       - vue
 
-  '@objectstack/sdui-parser@0.0.0-next-20261227041111': {}
+  '@objectstack/sdui-parser@0.0.0-next-20261228021641': {}
 
-  '@objectstack/service-analytics@0.0.0-next-20261227041111':
+  '@objectstack/service-analytics@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-automation@0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@objectstack/service-automation@0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/formula': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-protocol': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/plugin-auth': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-cluster': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/formula': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-protocol': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/plugin-auth': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-cluster': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@better-auth/utils'
       - '@better-fetch/fetch'
@@ -4258,37 +4258,37 @@ snapshots:
       - vitest
       - vue
 
-  '@objectstack/service-cache@0.0.0-next-20261227041111':
+  '@objectstack/service-cache@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/service-cluster': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/service-cluster': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-cluster@0.0.0-next-20261227041111':
+  '@objectstack/service-cluster@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-datasource@0.0.0-next-20261227041111(@objectstack/driver-mongodb@0.0.0-next-20261227041111)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(pg@8.23.1))(pg@8.23.1)':
+  '@objectstack/service-datasource@0.0.0-next-20261228021641(@objectstack/driver-mongodb@0.0.0-next-20261228021641)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(pg@8.23.1))(pg@8.23.1)':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/driver-memory': 0.0.0-next-20261227041111
-      '@objectstack/driver-sql': 0.0.0-next-20261227041111(pg@8.23.1)
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/driver-memory': 0.0.0-next-20261228021641
+      '@objectstack/driver-sql': 0.0.0-next-20261228021641(pg@8.23.1)
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       pg-connection-string: 2.14.1
       pinyin-pro: 3.29.4
     optionalDependencies:
-      '@objectstack/driver-mongodb': 0.0.0-next-20261227041111
-      '@objectstack/driver-sqlite-wasm': 0.0.0-next-20261227041111(better-sqlite3@13.2.0)(pg@8.23.1)
+      '@objectstack/driver-mongodb': 0.0.0-next-20261228021641
+      '@objectstack/driver-sqlite-wasm': 0.0.0-next-20261228021641(better-sqlite3@13.2.0)(pg@8.23.1)
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
@@ -4303,143 +4303,143 @@ snapshots:
       - supports-color
       - tedious
 
-  '@objectstack/service-i18n@0.0.0-next-20261227041111':
+  '@objectstack/service-i18n@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-job@0.0.0-next-20261227041111':
+  '@objectstack/service-job@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
       croner: 10.0.1
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-knowledge@0.0.0-next-20261227041111':
+  '@objectstack/service-knowledge@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/embedder-openai': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/service-settings': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/embedder-openai': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/service-settings': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-mailbox@0.0.0-next-20261227041111':
+  '@objectstack/service-mailbox@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/connector-imap': 0.0.0-next-20261227041111
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/connector-imap': 0.0.0-next-20261228021641
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       postal-mime: 4.3.0
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-messaging@0.0.0-next-20261227041111':
+  '@objectstack/service-messaging@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-package@0.0.0-next-20261227041111':
+  '@objectstack/service-package@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-print@0.0.0-next-20261227041111':
+  '@objectstack/service-print@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/plugin-hono-server': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/plugin-hono-server': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       playwright-core: 1.63.0
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-push@0.0.0-next-20261227041111':
+  '@objectstack/service-push@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-queue@0.0.0-next-20261227041111':
+  '@objectstack/service-queue@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-realtime@0.0.0-next-20261227041111':
+  '@objectstack/service-realtime@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-record-context@0.0.0-next-20261227041111':
+  '@objectstack/service-record-context@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-segmenter@0.0.0-next-20261227041111':
+  '@objectstack/service-segmenter@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     optionalDependencies:
       '@node-rs/jieba': 2.0.4
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-settings@0.0.0-next-20261227041111':
+  '@objectstack/service-settings@0.0.0-next-20261228021641':
     dependencies:
       '@noble/ciphers': 2.5.0
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-sms@0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@objectstack/service-sms@0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/plugin-auth': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/plugin-auth': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@better-auth/utils'
       - '@better-fetch/fetch'
@@ -4468,110 +4468,110 @@ snapshots:
       - vitest
       - vue
 
-  '@objectstack/service-storage@0.0.0-next-20261227041111':
+  '@objectstack/service-storage@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/observability': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/plugin-hono-server': 0.0.0-next-20261227041111
-      '@objectstack/service-cluster': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/observability': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/plugin-hono-server': 0.0.0-next-20261228021641
+      '@objectstack/service-cluster': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/setup@0.0.0-next-20261227041111':
+  '@objectstack/setup@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/skills@0.0.0-next-20261227041111': {}
+  '@objectstack/skills@0.0.0-next-20261228021641': {}
 
-  '@objectstack/spec@0.0.0-next-20261227041111':
+  '@objectstack/spec@0.0.0-next-20261228021641':
     dependencies:
       pg-connection-string: 2.14.1
       zod: 4.6.7
 
-  '@objectstack/trigger-api@0.0.0-next-20261227041111':
+  '@objectstack/trigger-api@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/trigger-record-change@0.0.0-next-20261227041111':
+  '@objectstack/trigger-record-change@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/trigger-schedule@0.0.0-next-20261227041111':
+  '@objectstack/trigger-schedule@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/metadata-core': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/metadata-core': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
       croner: 10.0.1
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/types@0.0.0-next-20261227041111':
+  '@objectstack/types@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
-  '@objectstack/verify@0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@objectstack/driver-mongodb@0.0.0-next-20261227041111)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(pg@8.23.1))(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@objectstack/verify@0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@objectstack/driver-mongodb@0.0.0-next-20261228021641)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(pg@8.23.1))(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
-      '@objectstack/core': 0.0.0-next-20261227041111
-      '@objectstack/knowledge-pgvector': 0.0.0-next-20261227041111
-      '@objectstack/mcp': 0.0.0-next-20261227041111
-      '@objectstack/metadata': 0.0.0-next-20261227041111
-      '@objectstack/objectql': 0.0.0-next-20261227041111
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/plugin-approvals': 0.0.0-next-20261227041111
-      '@objectstack/plugin-audit': 0.0.0-next-20261227041111
-      '@objectstack/plugin-auth': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/plugin-email': 0.0.0-next-20261227041111
-      '@objectstack/plugin-hono-server': 0.0.0-next-20261227041111
-      '@objectstack/plugin-pinyin-search': 0.0.0-next-20261227041111
-      '@objectstack/plugin-security': 0.0.0-next-20261227041111
-      '@objectstack/plugin-sharing': 0.0.0-next-20261227041111
-      '@objectstack/plugin-webhooks': 0.0.0-next-20261227041111
-      '@objectstack/rest': 0.0.0-next-20261227041111
-      '@objectstack/runtime': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-analytics': 0.0.0-next-20261227041111
-      '@objectstack/service-automation': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-cache': 0.0.0-next-20261227041111
-      '@objectstack/service-datasource': 0.0.0-next-20261227041111(@objectstack/driver-mongodb@0.0.0-next-20261227041111)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261227041111(pg@8.23.1))(pg@8.23.1)
-      '@objectstack/service-job': 0.0.0-next-20261227041111
-      '@objectstack/service-knowledge': 0.0.0-next-20261227041111
-      '@objectstack/service-mailbox': 0.0.0-next-20261227041111
-      '@objectstack/service-messaging': 0.0.0-next-20261227041111
-      '@objectstack/service-package': 0.0.0-next-20261227041111
-      '@objectstack/service-print': 0.0.0-next-20261227041111
-      '@objectstack/service-push': 0.0.0-next-20261227041111
-      '@objectstack/service-queue': 0.0.0-next-20261227041111
-      '@objectstack/service-realtime': 0.0.0-next-20261227041111
-      '@objectstack/service-record-context': 0.0.0-next-20261227041111
-      '@objectstack/service-segmenter': 0.0.0-next-20261227041111
-      '@objectstack/service-settings': 0.0.0-next-20261227041111
-      '@objectstack/service-sms': 0.0.0-next-20261227041111(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
-      '@objectstack/service-storage': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
-      '@objectstack/trigger-api': 0.0.0-next-20261227041111
-      '@objectstack/trigger-record-change': 0.0.0-next-20261227041111
-      '@objectstack/trigger-schedule': 0.0.0-next-20261227041111
-      '@objectstack/types': 0.0.0-next-20261227041111
+      '@objectstack/core': 0.0.0-next-20261228021641
+      '@objectstack/knowledge-pgvector': 0.0.0-next-20261228021641
+      '@objectstack/mcp': 0.0.0-next-20261228021641
+      '@objectstack/metadata': 0.0.0-next-20261228021641
+      '@objectstack/objectql': 0.0.0-next-20261228021641
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/plugin-approvals': 0.0.0-next-20261228021641
+      '@objectstack/plugin-audit': 0.0.0-next-20261228021641
+      '@objectstack/plugin-auth': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/plugin-email': 0.0.0-next-20261228021641
+      '@objectstack/plugin-hono-server': 0.0.0-next-20261228021641
+      '@objectstack/plugin-pinyin-search': 0.0.0-next-20261228021641
+      '@objectstack/plugin-security': 0.0.0-next-20261228021641
+      '@objectstack/plugin-sharing': 0.0.0-next-20261228021641
+      '@objectstack/plugin-webhooks': 0.0.0-next-20261228021641
+      '@objectstack/rest': 0.0.0-next-20261228021641
+      '@objectstack/runtime': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(better-sqlite3@13.2.0)(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-analytics': 0.0.0-next-20261228021641
+      '@objectstack/service-automation': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-cache': 0.0.0-next-20261228021641
+      '@objectstack/service-datasource': 0.0.0-next-20261228021641(@objectstack/driver-mongodb@0.0.0-next-20261228021641)(@objectstack/driver-sqlite-wasm@0.0.0-next-20261228021641(pg@8.23.1))(pg@8.23.1)
+      '@objectstack/service-job': 0.0.0-next-20261228021641
+      '@objectstack/service-knowledge': 0.0.0-next-20261228021641
+      '@objectstack/service-mailbox': 0.0.0-next-20261228021641
+      '@objectstack/service-messaging': 0.0.0-next-20261228021641
+      '@objectstack/service-package': 0.0.0-next-20261228021641
+      '@objectstack/service-print': 0.0.0-next-20261228021641
+      '@objectstack/service-push': 0.0.0-next-20261228021641
+      '@objectstack/service-queue': 0.0.0-next-20261228021641
+      '@objectstack/service-realtime': 0.0.0-next-20261228021641
+      '@objectstack/service-record-context': 0.0.0-next-20261228021641
+      '@objectstack/service-segmenter': 0.0.0-next-20261228021641
+      '@objectstack/service-settings': 0.0.0-next-20261228021641
+      '@objectstack/service-sms': 0.0.0-next-20261228021641(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.10)(mongodb@7.10.1)(nanostores@1.5.5)(pg@8.23.1)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1)))
+      '@objectstack/service-storage': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
+      '@objectstack/trigger-api': 0.0.0-next-20261228021641
+      '@objectstack/trigger-record-change': 0.0.0-next-20261228021641
+      '@objectstack/trigger-schedule': 0.0.0-next-20261228021641
+      '@objectstack/types': 0.0.0-next-20261228021641
     optionalDependencies:
-      '@objectstack/knowledge-turso': 0.0.0-next-20261227041111
+      '@objectstack/knowledge-turso': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - '@aws-sdk/client-s3'
       - '@aws-sdk/credential-providers'
@@ -4624,10 +4624,10 @@ snapshots:
       - vitest
       - vue
 
-  '@objectstack/workbench@0.0.0-next-20261227041111':
+  '@objectstack/workbench@0.0.0-next-20261228021641':
     dependencies:
-      '@objectstack/platform-objects': 0.0.0-next-20261227041111
-      '@objectstack/spec': 0.0.0-next-20261227041111
+      '@objectstack/platform-objects': 0.0.0-next-20261228021641
+      '@objectstack/spec': 0.0.0-next-20261228021641
     transitivePeerDependencies:
       - ai
 
@@ -5082,7 +5082,7 @@ snapshots:
       crc-32: 1.2.2
       readable-stream: 3.6.2
 
-  create-objectstack@0.0.0-next-20261227041111:
+  create-objectstack@0.0.0-next-20261228021641:
     dependencies:
       chalk: 6.0.1
       commander: 15.1.0

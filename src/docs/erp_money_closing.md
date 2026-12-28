@@ -28,7 +28,7 @@ The dialog then says through which day the accounts are closed, and lists the bi
 | The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing |
 | Something was posted while the figures were worked out | It has a date on or before that day, so the figures would not be whole. Press **Close Accounts** again |
 | Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
-| There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Exchange Rates**. The cost of the items is worked out within ten minutes |
+| There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Settings › Exchange Rates**. The cost of the items is worked out within ten minutes |
 
 ## Open Days Again
 

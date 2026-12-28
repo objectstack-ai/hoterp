@@ -21,7 +21,7 @@ Settings › Language & Region**.
 |---|---|
 | For a purchase order | their share of the price on the order line, at the exchange rate of the day the order was confirmed. Tax is part of it when its tax rate **counts as cost** |
 | Without an order | the quantity times the **Unit Cost** on the line of the movement |
-| Without a price or a unit cost | the average of that day, and you find the item under **Costs › Costs Missing** |
+| Without a price or a unit cost | the average of that day, and you find the item under **Costs › Item Costs**, in the view **Costs Missing** |
 
 This cost is **expected** as long as the supplier has not billed the goods. Once a bill is posted for them, they cost what was billed. When goods go back to the supplier, or the
 receipt is reversed, their cost goes back too.
@@ -45,9 +45,11 @@ the warehouse and the batch.
   average that is known.
 - What comes back by a **return** or because something is **reversed** is worth what it was worth when it left. So a mistyped receipt that you reverse does not stay in the
   average.
+- Material that you **return from a work order** comes back at what that item, or that batch, was worth when it was taken for the order. When it was taken at different
+  costs, each return takes its share of them.
 - When nothing is left in stock, its value is zero.
 
-**Costs › Item Costs** shows the average, the quantity and the value of every item, and until when it was worked out. **Costs › Value Ledger** lists each amount with its
+**Costs › Item Costs** shows the average, the quantity and the value of every item, and until when it was worked out. **Costs › Ledgers › Value Ledger** lists each amount with its
 day, its item and the document it came from. Nothing in it is ever changed: a correction is a row of its own.
 
 **The costs of today are provisional.** What comes in this afternoon changes the average of what left this morning.
@@ -56,7 +58,7 @@ day, its item and the document it came from. Nothing in it is ever changed: a co
 
 ## Costs Missing
 
-**Costs › Costs Missing** lists the items of which something came in without a cost. Open one to see which goods. An item leaves the list when you do one of these:
+The view **Costs Missing** of **Costs › Item Costs** lists the items of which something came in without a cost. Open one to see which goods. An item leaves the list when you do one of these:
 
 - For goods of a purchase order: reopen the order, enter the price and confirm it again.
 - For every other receipt, and for what a count found: set the cost, as below.
@@ -101,7 +103,7 @@ As long as a posted cost entry uses the line of a supplier's bill, that bill can
 ## An Order in Another Currency
 
 **Confirm** on a purchase order needs an exchange rate for that day or an earlier one. If there is none, the order stays a draft and the message names the
-currency. The accounts manager enters the rate under **Money › Exchange Rates**.
+currency. The accounts manager enters the rate under **Money › Settings › Exchange Rates**.
 
 ## What Was There Before
 

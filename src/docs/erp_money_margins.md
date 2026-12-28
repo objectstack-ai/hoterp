@@ -26,11 +26,11 @@ An example: 10 desks that cost 115.00 each are billed at 180.00. The margin is 6
 **A margin can change later.** When a supplier bills another price, or a document is entered with an earlier date, the cost of goods that left changes, and their margin does too, also in a month that is over. When 4
 of 10 desks are billed first and the other 6 were bought dearer, both bills get the average of all that was delivered for that order line.
 
-**Without a cost there is no margin.** As long as an item is under **Costs › Costs Missing**, its lines say **Cost Missing**, and no total holds them.
+**Without a cost there is no margin.** As long as an item is in the view **Costs Missing** of **Costs › Item Costs**, its lines say **Cost Missing**, and no total holds them.
 
 ## By Customer, by Item and by Month
 
-**Costs › Margins by Customer**, **Margins by Item** and **Margins by Month** add them up. They open with everything there is. For a period choose both dates at the top. **Export** saves them for Excel or as
+**Costs › Reports › Margins by Customer**, **Margins by Item** and **Margins by Month** add them up. They open with everything there is. For a period choose both dates at the top. **Export** saves them for Excel or as
 CSV.
 
 **Lines Left Out** says how many lines are not in the amounts because their cost is missing. When it is not zero, look at **Costs Missing** first: the margin is not complete.
@@ -48,7 +48,7 @@ Open the item. Whoever sees costs finds **Item Costs** there: the average, the v
 
 | Under **Costs** | What is there | What to do |
 |---|---|---|
-| **Costs Missing** | items of which something came in without a cost. Open one: **Goods Without a Cost** names the documents | enter the price on the order, or [set the cost](./erp_money_costs.md) |
+| **Item Costs**, view **Costs Missing** | items of which something came in without a cost. Open one: **Goods Without a Cost** names the documents | enter the price on the order, or [set the cost](./erp_money_costs.md) |
 | **Credited Short** | lines of suppliers' bills of which all goods are credited, but not all of the money | ask the supplier for the rest, and enter it as a credit of the price only. Then the line leaves the list |
 | **Added to Goods That Are Gone** | freight and duty of goods that all went back | ask for the money, or have it posted as an expense |
 
@@ -56,9 +56,9 @@ Open the item. Whoever sees costs finds **Item Costs** there: the average, the v
 
 These figures are for the end of a day that is over, such as the last one of a month. Each is worked out from everything dated through that day, also from what was entered later.
 
-- **Costs › Stock Value on a Day:** what each item was worth, and all of them together. Choose only the second date, the day you want. With a first date too, it shows how the value changed between them. Without dates it shows today.
-- **Costs › Received, Not Billed on a Day:** goods that were here and that their suppliers had not billed, at what is expected for them. Enter the day and press **Show**. Goods without a cost count at the average at which
+- **Costs › Reports › Stock Value on a Day:** what each item was worth, and all of them together. Choose only the second date, the day you want. With a first date too, it shows how the value changed between them. Without dates it shows today.
+- **Costs › Reports › Received, Not Billed on a Day:** goods that were here and that their suppliers had not billed, at what is expected for them. Enter the day and press **Show**. Goods without a cost count at the average at which
   they came in, and are marked.
-- **Costs › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.
+- **Costs › Reports › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.
 
 The last two show the total, every supplier, and the 200 oldest lines. Choose a **Supplier** beside the day, and they show all lines of that one.
