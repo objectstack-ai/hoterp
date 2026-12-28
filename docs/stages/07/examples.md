@@ -175,8 +175,8 @@ Role table of part 7A.
 DESK: 20 as opening stock at 100.00 on 10 October. 6 delivered to NORTH on 10 November. 5 moved from MAIN to SHOP on 20 November. The delivery is
 reversed on 2 December and the transfer on 3 December. *Stock Summary* and *at Cost* for December, and *by Warehouse* for December.
 
-**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5,
-at end 20. SHOP: at start 5, moved in −5, at end 0.
+**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5, at
+end 20. SHOP: at start 5, moved in −5, at end 0.
 
 Rules 302 to 304.
 
@@ -882,8 +882,19 @@ Rules 341, 349.
 
 ### EX-07-99 The item comes later
 
-A purchase request for 2 "desk lamp" without an item and 3 DESK is approved. The lamp line gets the item DESK. EVE submits.
+A purchase request for 2 "desk lamp" without an item and 3 DESK is approved. (a) EVE gives the lamp line the item DESK and submits. (b) It is
+submitted as it is, Purchasing sets the item LAMP on the line, EVE withdraws it and submits it again.
 
-**Answer.** Submitted: the lamp line is compared by itself, 2 and 2, and DESK by its other line, 3 and 3.
+**Answer.** (a) It asks again: nobody approved a DESK on that line. (b) Submitted: the lamp line is compared by itself, 2 and 2, with the item
+that Purchasing set, and DESK 3 and 3.
 
 Rule 346.
+
+### EX-07-100 Who approved is judged at the press
+
+ANNA holds *Approver* too, and the row above 1,000.00 names BOSS and ANNA. BEN's order for 2,000.00 is approved by ANNA. (a) ANNA then changes
+its date. (b) ANNA no longer holds *Approver*. BEN presses Confirm.
+
+**Answer.** Both ask BOSS, and BOSS alone: in (a) ANNA has become a writer of the order, in (b) ANNA is no approver any more.
+
+Rule 345.

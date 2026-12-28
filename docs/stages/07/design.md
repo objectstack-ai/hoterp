@@ -461,8 +461,9 @@ The states of the four documents stay. Beside them:
      asked when no request is open.
 344. **While it waits** nobody changes the document or its lines, and every action that changes it is refused. Print and Copy stay. **Stop
      Asking**, for whoever asked, takes the request back and leaves the document as it is. A draft that may be deleted can be deleted, which
-     ends the request. An asking button pressed again, by anybody, is refused, and the refusal names who is asked. Until the platform lets a
-     colleague take a request back, an administrator of the organization does it when whoever asked is away, and the page says so.
+     ends the request. An asking button pressed again, by anybody, while the request is open is refused, and the refusal names who is asked.
+     Until the platform lets a colleague take a request back, an administrator of the organization does it when whoever asked is away, and
+     the page says so.
 345. **Who decides.** One of those who were asked approves, and may add words, or rejects and says why; the platform takes no rejection
      without words. Both are done in the platform's inbox. The first answer counts. Rejected, the document can be changed and the button
      pressed again. A request for approval that is rejected or taken back changes nothing of an approval given before it: the document as it
@@ -475,10 +476,14 @@ The states of the four documents stay. Beside them:
      their answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not asked; if nobody is
      left, the button is refused and says that the row needs another approver. When a request reaches one of the two all the same, handed on
      or as a substitute, their answer does not count. Neither does the answer of somebody who is no *Approver*. The next press says so and
-     asks again; the document then has no approval, an older one included. Somebody who is inactive or no longer *Approver* is not asked.
-     The platform's substitute for somebody who is away, and its handing on, stay; the page names who is asked now. Where the platform finds
-     nobody it asks the administrators of the organization, who can also decide any request, and whose answer counts. That is a role of the
-     platform and not the position *HotERP Administrator*.
+     asks again; the document then has no approval, an older one included. This is read at every press, as things are then. An approval
+     counts only as long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a writer
+     of the document, unless the row says *their own documents too* for them. Who is in the row is not read again (rule 350), and what went
+     on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
+     is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
+     answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
+     the organization, who can also decide any request. Their answer counts without the position *Approver*, but not on a document that they
+     wrote. That is a role of the platform and not the position *HotERP Administrator*.
 346. **What an approval covers.** It covers the document as it was last approved, or less of it. It holds as long as all of this is so:
 
      | On | What has to be |
@@ -486,23 +491,24 @@ The states of the four documents stay. Beside them:
      | every document | the customer or supplier and the currency are the same |
      | an order | each line was on it and has the same item. Its base quantity is not higher. Its price after discount per base unit, not rounded, is not higher on a purchase order, and not lower on a sales order. A line approved without a price has none, and one approved with a price has one |
      | a purchase order | its total with tax, in its currency, is not higher |
-     | a purchase request | no item has more in all than was asked for. A line that had no item is compared by itself: the same description and a quantity that is not higher, also when it has an item by now; it is not counted in the sum of that item |
+     | a purchase request | no item has more in all than was asked for. Each line without an item was on it, with the same description and unit and a quantity that is not higher. A line that had no item and has one by now passes only with the item that Purchasing set on the submitted request (rule 46); it is compared in the same way, by itself, and is not counted in the sum of that item |
      | a stock movement | reason and warehouses are the same, and no item has more in all than was asked for |
 
      Everything else can change without a new approval: dates, the warehouse of an order line, addresses, texts, terms, batches, and lines
      left out. This is compared when the button is pressed, so a change that is taken back needs nobody. Who was asked is not looked at
      again: an exchange rate that moves, or a better sales price, needs no second approval.
-347. **What went on counts as approved.** Confirm and Submit keep the document as it went on. On an order that is reopened, or a purchase
-     request that was withdrawn (stage 2), rule 346 is also asked against that, and one of the two is enough. So an order confirmed before
-     the company switched approval on can be reopened to change a date, and one that is made larger needs an approval if a row counts for
-     its new total. For an order confirmed before this part was installed, the values that its lines keep of their last Confirm are used; a
-     purchase request from before it asks again.
+347. **What went on counts as approved.** Confirm and Submit keep the document as it went on, a purchase request with the items that
+     Purchasing has set on it since (rule 46). On an order that is reopened, or a purchase request that was withdrawn (stage 2), rule 346 is
+     also asked against that, and one of the two is enough. So an order confirmed before the company switched approval on can be reopened to
+     change a date, and one that is made larger needs an approval if a row counts for its new total. For an order confirmed before this part
+     was installed, the values that its lines keep of their last Confirm are used; a purchase request from before it asks again.
 348. **After the approval** the document does not go on by itself. Whoever asked gets the platform's notice, and somebody who may press the
      button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile.
 349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer names those
-     that went on and those that wait. *Order*, *Request*, *Make*, *Accept* and Copy make drafts, and a draft needs no approval; the button
-     does later. An order for an approved request needs its own approval, because the request had no price. Close, Cancel, Reverse,
-     deliveries, receipts, returns, counts, work orders with their materials, and *Scrap* of goods on hold need none.
+     that went on and those that wait. *Order*, *Request*, *Request What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
+     Copy make drafts of these kinds, and a draft needs no approval; the button does later. An order for an approved request needs its own
+     approval, because the request had no price. Close, Cancel, Reverse, deliveries, receipts, returns, counts, work orders with their
+     materials, and *Scrap* of goods on hold need none.
 350. **When the settings change.** The button reads them when it is pressed. Documents that are confirmed, submitted or posted are never
      asked about. A document that waits goes on waiting for the people who were asked, also when its row is changed or switched off; whoever
      does not want to wait takes the request back and presses the button again. An approval that was given holds, whoever is in the row now.
@@ -533,6 +539,8 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - Messages name people and no amounts. Who is asked tells somebody who may not see prices roughly how large an order is; that is accepted.
   The words of a request are read by whoever reads the document, so the manual tells approvers to write no amounts there.
 - The new fields are written by the app and the platform only.
+- Whoever is named in one row reads all documents of the four kinds, not only those of that row: *Approver* is one set. The rows keep their
+  history, so that it can be seen who changed one and when.
 
 ### Screens
 
@@ -542,11 +550,13 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
   calls *Recall*, are in the inbox, where the notice leads. The requests of the document, with their words, are on its tab *Approvals*.
 - The lists of orders, requests and movements get two views, *Waiting for Approval* and *Approved, to Go On* (approved, and not gone on
   since). They are always there, and empty where nothing is switched on.
-- The new fields show on a document that has had a request. Who never switches a kind on sees the two empty views and the entry in Settings,
-  and nothing else of this part.
+- The new fields show on a document that has had a request. The page writes the values out, *Approval: refused* and *Approval: no longer
+  asked*, so that nobody takes them for the status of a purchase request. Who never switches a kind on sees the two empty views and the
+  entry in Settings, and nothing else of this part.
 - Print: an order that waits is printed as before it: a sales order as an offer, a purchase order not at all.
-- An AI agent that presses the button asks for the approval. One that works for somebody who is asked can approve or reject with the
-  platform's actions, and the platform asks that person to confirm each time.
+- An AI agent that presses the button asks for the approval and never approves by pressing, also when it works for an approver: that person
+  is then whoever asks. If nobody else is in the row, the press is refused and says that the person has to press. One that works for
+  somebody who is asked can approve or reject with the platform's actions, and the platform asks that person to confirm each time.
 - **Demo data:** none is switched on. **Manual:** a page *Approvals* with one example for each kind, how an owner approves on a phone, that
   open orders from another program are imported and confirmed before a kind is switched on, that a company switches on either requests or
   orders above an amount and seldom both, and that an approval of its own that it has built with the platform on one of these documents is
@@ -566,12 +576,16 @@ is off. So the inbox, the notice, the lock for people, handing on and the record
 **Order of writes.** An asking button runs as today to the end of its checks. Then it looks whether a row counts and whether an approval
 holds. If somebody has to be asked, everything it wrote is undone: status, balance rows, reservations. In a second transaction it takes the
 document by one conditional write, still a draft or reopened and not *pending*, which sets *approval* to *pending* and writes what is asked
-for, of whom, by whom and when. A press that finds the condition false is refused and told who is asked. Still in that transaction it reads
-the document and its lines again; if they are not what it wrote as asked for, the transaction is undone and the press is refused as *just
-changed*, with the refusal that stage 2 has. The hooks that guard a draft take the document on condition that it does not wait, for every
-change by a person but deleting it. So a change made in the moment of the press is in what is asked for, or it is refused; the platform's
-lock comes only once the request is open. After the transaction the button reads the platform's request. If none is open for the document,
-it sets *approval* back to what it was, leaves *asked at* as it is so that no flow starts, and is refused with `APPROVAL_NOT_STARTED`.
+for, of whom, by whom and when. A press that finds the condition false reads the document again: if it waits, the press is refused and told
+who is asked; if it has gone on, rule 8 answers. Still in that transaction it reads the document and its lines again; if they are not what
+it wrote as asked for, the transaction is undone and the press is refused as *just changed*, with the refusal that stage 2 has. The hooks
+that guard a draft take the document on condition that it does not wait, for every change by a person but deleting it. So a change made in
+the moment of the press is in what is asked for, or it is refused; the platform's lock comes only once the request is open. After the
+transaction the button reads the platform's request. If none is open for the document, it sets *approval* back to what it was, leaves *asked
+at* as it is so that no flow starts, and is refused with `APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the
+document is as before, and to press again or tell the administrator. A press that finds the document *pending* and no open request for it
+sets *approval* back in the same way first, and then goes on as any press. So a server that stops between the write and the opening of the
+request leaves nothing that nobody can move.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -580,14 +594,17 @@ written all the same; rule 346 compares nothing of it.
 
 | Missing in the platform | Until then |
 |---|---|
-| A request can be taken back only by whoever asked, or by an administrator of the organization | rule 344 |
-| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute | the button looks at who decided (rule 345) |
+| A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | rule 344 |
+| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided (rule 345) |
 
-To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; a flow that fails to start; *Send back*
-in the inbox, which this part does not offer; the buttons on a phone; that an approver reads nothing beyond the table above over the API and
-MCP; a hook that asks for the position of a person who is chosen in a row; a delivery of another order that cuts the reservation of a
-reopened order that waits, and a bill that writes *billed* on its lines, in the moment after a decision; what the four flows add to every
-save.
+To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; a flow that fails to start; a server that
+stops between the write of *pending* and the opening of the request; that somebody who reads an order without prices finds no total and none
+of the three kept versions in its requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a
+list of orders and to each request; that who created a document cannot be set by an import, the API or a change of owner; how the button
+knows an administrator of the organization; the view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which
+this part does not offer; the buttons on a phone; that an approver reads nothing beyond the table above over the API and MCP; a hook that
+asks for the position of a person who is chosen in a row; a delivery of another order that cuts the reservation of a reopened order that
+waits, and a bill that writes *billed* on its lines, in the moment after a decision; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked
@@ -614,11 +631,13 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 
 | Left out | Why |
 |---|---|
-| Goods bought without an order, and the bills of goods bought or sold without one | this part approves orders. A company that wants every purchase approved receives against orders only. If customers ask |
+| Goods bought without an order, and the bills of goods bought or sold without one | this part approves orders. A company that wants every order approved receives against orders only. If customers ask |
+| A supplier's bill that is dearer than its approved order, or for more of it, and the price of a line that was approved without one | rule 71 stays: Purchasing or the accounts manager accepts the difference, and no approver is asked. If customers ask |
+| Materials issued to a work order, also items that are not among its materials (stage 4, choice 17) | no approval; the work order shows them as materials that nobody planned. If customers ask |
 | Several small orders in the place of a large one | each order is looked at by itself, as in rule 95 |
 | Taking back an approval that was given | whoever approved can say so to the writer; a changed document asks again. If customers ask |
 | Two people one after the other | rule 342 sends a large amount to other people. A second step can follow if customers ask |
-| Approval by department, project or item group, or by discount | a company draws that with the platform's own flows |
+| Approval by department, project or item group, or by discount | not in this part. If customers ask |
 | A deadline with a reminder, and approval by itself after it | the inbox shows what is old. If customers ask |
 | An amount for issues and transfers | the clerk may not see costs, and what an item costs is known within ten minutes only. If customers ask |
 | Customers, suppliers, items, price lists, work orders, blanket orders | begin with what moves money and goods. Blanket orders (part 7B) can become two more kinds by the same rules |
@@ -644,14 +663,9 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 6. The approvers are people, chosen in Settings, as ERPNext allows beside roles: a small company thinks in names, and one position can hold
    people who should not approve.
 7. Confirm itself asks, as in Odoo. There is no second button that somebody has to know of.
-
-**A question for the product owner: does rule 95 become a case of this part?** Rule 95 holds large payments and large bills without goods
-until the accounts manager approves. It compares each payment with what is left to pay in advance on each order, which no amount in a row
-can say.
-
-| | What it means |
-|---|---|
-| Rule 95 stays as it is (recommended) | it is built and tested. Who approves both looks in two places: the list of Accounts and the inbox |
-| Rule 95 keeps its conditions and asks through the inbox | one place for everything that waits, and Settings says who. Its rules, buttons and tests are written again, in a later part |
-
-Business Central has payments in the same workflows as orders. SAP Business One has them in the same approval processes.
+8. Rule 95, large payments and large bills without goods, stays as it is and does not become a case of this part (Elon, 2026-12-28, with the
+   other choices). It is built and tested, and it compares each payment with what is left to pay in advance on each order, which no amount
+   in a row can say. Who approves both looks in two places: the list of Accounts and the inbox. Business Central and SAP Business One have
+   payments in the same approvals as orders.
+9. An approval is judged again at every press. When whoever gave it has left, or has changed the document since, it no longer counts and
+   somebody else is asked.
