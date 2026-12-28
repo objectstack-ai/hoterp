@@ -140,6 +140,16 @@ for (const [screen, use] of SCREENS) {
       await shot(page, `${screen}-plan`);
     });
 
+    test('the page of a machine names the supplier for who reads suppliers, and nothing in its place for everybody else', async ({ page }) => {
+      const [employee] = await room.app.users(1);
+      await openAs(page, room.app, employee, `erp_equipment/record/${room.idOf('SAW')}`);
+      const main = page.getByRole('main');
+      await expect(main.getByText('Under Warranty Until', { exact: true }).first()).toBeVisible();
+      await expect(main.getByText('Hall 2', { exact: true }).first()).toBeVisible();
+      await shot(page, `${screen}-machine-for-an-employee`);
+      for (const text of ['Supplier', 'Mill', 'Restricted record']) await expect(main.getByText(text, { exact: true })).toHaveCount(0);
+    });
+
     test('the lists of machines and jobs, and the page of a job, which begins with Start and Finish', async ({ page }) => {
       await openAs(page, room.app, people.erp_technician, 'erp_equipment');
       const main = page.getByRole('main');

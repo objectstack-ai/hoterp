@@ -40,7 +40,7 @@ export const PLANNING_REFUSALS = {
     reasons: {
       accepted: { message: '{{item}}（{{day}}）：这条建议已被采纳，见 {{document}}。' },
       accepted_deleted: { message: '{{item}}（{{day}}）：这条建议已被采纳，但生成的草稿后来被删除。请点击“重新计算”。' },
-      gone: { message: '勾选的建议有一部分已被新的计划替换。请重新查看列表。' },
+      gone: { message: '没有生成任何单据：计划已更新，勾选的 {{ticked}} 条建议中有 {{count}} 条已不在计划中。请重新查看列表。' },
       to_make: { message: '{{item}}（{{day}}）需要生产，不需要订购。' },
       to_order: { message: '{{item}}（{{day}}）需要订购，不需要生产。' },
       not_by_need: { message: '{{item}} 已不再按需求计划。' },
