@@ -308,11 +308,12 @@ a line that breaks rule 1 or 2 counts for nothing.
     stay empty. A chosen one counts only for ticked lines of stock items that have no warehouse and that no purchase order
     line names (rule 46): it is written on the line of the request, as *Set Item* writes it, and on the draft, and only when
     the line gets onto a draft. A line that has a warehouse keeps it, and a line of a service gets none. A line that is for
-    a line of a sales order takes the chosen one like the others; where that is not the warehouse of the sales order, a
-    receipt reserves nothing for it (rule 45). It is written on the line of the request for everybody who may press *Order*,
-    also for somebody whose own set of rights has no *Set Item*. No draft is named beside what is not to be ordered at all:
-    a request that is closed, a level that is not low, an item that is planned by need (rule 251). A supplier or a warehouse
-    that was chosen for all of them and is inactive is refused, and nothing is made or written.
+    a line of a sales order takes the chosen one like the others; where that is not the warehouse of that sales order line,
+    a receipt reserves nothing for it (rule 45). It is written on the line of the request for everybody who may press
+    *Order*, also for somebody whose own set of rights has no *Set Item*. No draft is named beside what is not to be ordered
+    at all: a request that is closed, a level that is not low, also because its item is inactive (rule 48), the level of an
+    item that is planned by need (rule 251). A supplier or a warehouse that was chosen for all of them and is inactive is
+    refused, and nothing is made or written.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and

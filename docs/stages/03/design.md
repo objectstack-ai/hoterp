@@ -524,14 +524,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     back on later days, by date and within a day in posting order, with the quantity that was still out at the end of the
     day it left; also when that value changes later. A return that is reversed takes no part from the date of its reversal
     on. For material brought back from a work order (stage 4) the original is everything that left for that order on earlier
-    days of that item and batch, less what came back of it before. An issue that is reversed is, from the date of its
-    reversal on, no part of the original: what came back, on the day the issue left or later, is worth its share of what
-    then remains, and the reversal itself comes in at what the issue left at. So an order whose issues are all reversed or
-    brought back has cost nothing for them, as long as nothing came back beyond what had left. What comes back beyond what
-    had left up to then, because the return is dated before an issue that is posted already or an issue before it was
-    reversed, comes in at the average of its own day, by the second step of rule 78, on one line together with what left on
-    that day (rule 129) and rounded once with it; it counts as come back, with its value, for every later return, whose
-    share is never less than nothing.
+    days of that item and batch, less what came back of it before. An issue, or a report that took materials, that is
+    reversed is, from the date of its reversal on, no part of the original: what came back, on the day the goods left or
+    later, is worth its share of what then remains, and the reversal itself, when it is dated on a later day than they left,
+    comes in at what they left at. A return from a work order that is reversed is worth from then on what rule 78 says of a
+    return from a customer that is reversed, and neither it nor its reversal counts in what the order has cost. So an order
+    whose issued and taken materials are all reversed or brought back has cost nothing for them, as long as nothing came
+    back beyond what had left; only where goods come in on the day they left can some cents remain, because each line is
+    rounded by itself (rule 78). What comes back beyond what had left up to then, because the return is dated before an
+    issue or a report that is posted already, or before one of them was reversed, comes in at the average of its own day, by
+    the second step of rule 78, on one line together with what left on that day (rule 129) and rounded once with it; it
+    counts as come back, with its value, for every later return, whose share is never less than nothing. When it comes in at
+    zero, because there was neither stock nor a last known cost, it is not listed under *Costs missing*.
 80. **The costing job** runs every ten minutes and brings the value rows of kind *average* to what rules 77 to 79 give, by adding
     the difference. For each item it starts at the earliest date of a document posted since the item was last valued, and brings
     every day from there on to the state of rule 73. What it writes depends on the documents alone, not on when it ran or on what
@@ -1087,8 +1091,8 @@ targets, not measurements.
     Accepted too: money that is entered as received, from a customer or back from a supplier, and never came can be paid out
     again, and nobody is asked: below the amount, and also by a draft that was approved before, because a deposit that is
     entered as received back leaves its order with as much to pay in advance as before. The entry is false, and shows when
-    the bank is compared. The same holds for a supplier's credit with a quantity that the supplier never gave: its order then
-    has as much more to pay in advance.
+    the bank is compared. The same holds for a supplier's credit with a quantity, for goods still to come, that the supplier
+    never gave: its order then has more to pay in advance, by these goods at the order's price.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.

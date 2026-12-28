@@ -1523,6 +1523,7 @@ LEG has no stock on T−5. An order takes it by hand. No other LEG moves.
 
 **Answer.** On T−1 the order's legs have cost 30.00, and 10 are on hand, worth 30.00. On T they have cost 0.00, and 20 are on hand, worth 60.00.
 In another case the issue of T−3 is reversed in place of that of T−4: its reversal is worth 40.00 and the return 20.00 from T on.
+In a third case two reports take the legs in place of the two issues, and the report of T−4 is reversed: the same amounts as with the issue.
 
 Rule 129; 73, 79 of stage 3.
 
@@ -1543,3 +1544,19 @@ LEG has no stock on T−5. An order takes it by hand. No other LEG moves. The re
 which is what was paid for them.
 
 Rules 113, 129; 77, 78, 79 of stage 3.
+
+### EX-04-147 The return was a mistake too (4C)
+
+LEG has no stock on T−5. An order takes it by hand. No other LEG moves.
+
+| Day | What | Worth |
+|---|---|---|
+| T−4 | 10 LEG are received at 2.00 and issued for the order | the issue 20.00 |
+| T−3 | the 10 are brought back | 20.00 |
+| T−2 | 10 LEG are received at 4.00 | 40.00 |
+| T | the return is reversed, then the issue | the reversal of the issue 20.00. The reversal of the return leaves at the day's average: (60.00 + 20.00) × 10 ÷ 30 = 26.67 |
+
+**Answer.** On T the return is still worth 20.00: nothing else was there on T−3, so it is the last known cost of 2.00. It and its reversal do not
+count in what the order has cost, which is 0.00. 20 LEG are on hand, worth 53.33.
+
+Rule 129; 77, 78, 79 of stage 3.

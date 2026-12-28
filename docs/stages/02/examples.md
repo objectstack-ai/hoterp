@@ -1624,7 +1624,7 @@ Rule 47.
 A request with 10 BOLT and 5 SCREW is submitted, both with a preferred supplier and a warehouse. BOLT is made inactive. Purchasing ticks both
 lines and presses *Order*.
 
-**Answer.** One draft with 5 SCREW. The answer names BOLT, which is inactive. The line of BOLT stays open until the request is closed, or BOLT is
-made active again and ordered.
+**Answer.** One draft with 5 SCREW. The answer names BOLT, which is inactive. The line of BOLT stays open: Purchasing sets
+another item on it or closes the request, or BOLT is made active again and ordered.
 
 Rule 47.
