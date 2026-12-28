@@ -78,7 +78,12 @@ const writePlan = async (run, input, plan) => {
   const [salesLines, orderLines, requestLines, workOrders, materials] = [
     byId(input.sales_order_lines), byId(input.purchase_order_lines), byId(input.purchase_request_lines), byId(input.work_orders), byId(input.work_order_materials),
   ];
-  const quantityOf = (item, count) => inDecimals(count, items.get(item).decimals);
+  /** With the decimals of the item, and with more where the quantity has them: a plan shows up to five (rule 255), as a draft may ask for a part of a piece. */
+  const quantityOf = (item, count) => {
+    let decimals = items.get(item).decimals;
+    while (decimals < 5 && count % 10 ** (5 - decimals) !== 0) decimals++;
+    return inDecimals(count, decimals);
+  };
   const codes = (ids) => ids.map((id) => items.get(id).code).join(', ') || null;
   const lineName = (number, line) => number + ' · ' + line.line_number;
   const about = ({ item, place }) => ({ item, item_code: items.get(item).code, warehouse: place, base_unit: items.get(item).base_unit });
