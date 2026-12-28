@@ -983,12 +983,13 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
      shelf since. For these two both rules look at the item, warehouse and batch. They ask for a new count of that item's lines on every
      shelf. And when one of those balances was last counted, or a draft count holds a counted line of them, with a counting that rule 22a
      means (on or after the date of the late movement; at or after the posting of the movement that is reversed), every balance of the item,
-     warehouse and batch that has stock or such a counting is to be counted again. The answer names each with the count that asked for it.
-     Rule 23 looks at the shelf for now and, as rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a line,
-     it names every line of that item, warehouse and batch on the count: what the system took from one place may have left another. A count
-     of the whole warehouse has the goods on every shelf and those not on a shelf, in walking order, and on one shelf by item code and batch
-     number. Once a line has a counted quantity, the shelf of the count and of the line cannot change. Goods that lie on the wrong shelf are
-     missing on one and found on the other; both leave and come at the same average (rules 77 and 78).
+     warehouse and batch that has stock after the posting, or has such a counting, is to be counted again. Each keeps its mark until a line
+     for its own shelf is counted and posted. The answer names each with the count that asked for it. Rule 23 looks at the shelf for now
+     and, as rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a line, it names every line of that item,
+     warehouse and batch on the count: what the system took from one place may have left another. A count of the whole warehouse has the
+     goods on every shelf and those not on a shelf, in walking order, and on one shelf by item code and batch number. Once a line has a
+     counted quantity, the shelf of the count and of the line cannot change. Goods that lie on the wrong shelf are missing on one and found
+     on the other; both leave and come at the same average (rules 77 and 78).
 389. **What waits or is held** does so on its shelf: rule 204 holds for each. A transfer does not take it. **Move** on an inspection that is
      open or in progress, or on an open hold, of goods in stock puts all that waits on it, or is left on it, on another shelf of the same
      warehouse, or takes it off its shelf. The shelf it puts them on is a lowest and active one of that warehouse and becomes *used*. It
