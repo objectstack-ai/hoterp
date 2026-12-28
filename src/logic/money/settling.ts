@@ -3,7 +3,8 @@ import type { Side } from '../../objects/money.js';
 import { MANAGERS_REASONS } from '../../objects/write-off-reasons.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayOf, dayText } from '../days.js';
-import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
+import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
+import { rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { inWords, refuseDecimals } from './amounts.js';
 import { limitOf } from './approval.js';
@@ -104,25 +105,60 @@ const writeOff = async (ctx: Ctx, side: Side, ticked: string[], { reason, amount
   });
 };
 
-/** Rule 66. The two entries of a match never change, so what has to be held is known from the start. */
-const undo = (ctx: Ctx, side: Side, id: string) => inOwnTransaction(ctx, async () => {
+interface NotUndone {
+  code: 'NOT_UNDONE' | 'MONEY_FOR_MANAGER';
+  /** Of `code`. An entry that is neither a match nor a write-off has none. */
+  reason?: string;
+  /** The same as a reason of `NONE_UNDONE`, where several are ticked. */
+  ticked: string;
+  document: string;
+}
+/** What stands in the way of one of the entries, or nothing. `undone` has the ids of those that are undone already, and `items` what the match or the write-off is of. */
+const whyNotUndone = (ctx: Ctx, entry: Row, items: Item[], undone: Set<string>, forManager: (items: Item[]) => boolean): NotUndone | undefined => {
+  if (entry.kind === 'posted') return { code: 'NOT_UNDONE', ticked: 'posted', document: entry.source_document_number };
+  const refused = (reason: string, document: string = entry.source_document_number): NotUndone => ({ code: 'NOT_UNDONE', reason, ticked: reason, document });
+  if (entry.reverses) return refused('is_undo');
+  if (undone.has(entry.id)) return refused('already');
+  const reversal = items.find(({ kind }) => kind === 'reversal');
+  if (reversal) return refused('reversal', (items.find((item) => item !== reversal) ?? reversal).source_document_number);
+  if (entry.kind === 'written_off' && isForManager(entry.reason) && !callerMay(ctx, 'erp_manage_money')) return { ...refused('undoing'), code: 'MONEY_FOR_MANAGER' };
+  if (entry.kind === 'matched' && forManager(items)) return { ...refused('undoing_payment'), code: 'MONEY_FOR_MANAGER' };
+};
+
+/**
+ * Rule 66, for all that is ticked or for none of it. The two entries of a match never change, so what has to be held is known from the start. Somebody may have ticked both: then it is one match.
+ */
+const undo = (ctx: Ctx, side: Side, ticked: string[]) => inOwnTransaction(ctx, async () => {
   const { item: object, entry: entries, open_item } = SIDES[side];
-  const entry = (await rowsOf(ctx, entries).findOne({ where: { id } })) as Row | null;
-  if (!entry) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const params = { document: entry.source_document_number };
-  if (entry.kind === 'posted') throw { code: 'NOT_UNDONE', params };
-  if (entry.reverses) throw { code: 'NOT_UNDONE', reason: 'is_undo', params };
-  if (entry.kind === 'written_off' && isForManager(entry.reason) && !callerMay(ctx, 'erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'undoing' };
-  const both = entry.kind === 'matched' ? (await entriesOfMatches(ctx, object, [entry])).filter(({ reverses }) => !reverses) : [entry];
-  const books = await openBooks(ctx, object, both.map((one) => one[open_item]));
-  if (books.entries.some(({ reverses }) => reverses === entry.id)) throw { code: 'NOT_UNDONE', reason: 'already', params };
-  const reversal = [...books.items.values()].find(({ kind }) => kind === 'reversal');
-  if (reversal) {
-    const original = [...books.items.values()].find((item) => item !== reversal);
-    throw { code: 'NOT_UNDONE', reason: 'reversal', params: { document: (original ?? reversal).source_document_number } };
+  const found = await rowsById(ctx, entries, ticked);
+  if (ticked.some((id) => !found.has(id))) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const isMatch = ({ kind, reverses }: Row) => kind === 'matched' && !reverses;
+  const ofMatches = new Map<string, Row[]>();
+  const matches = [...found.values()].filter(isMatch);
+  for (const entry of matches.length ? (await entriesOfMatches(ctx, object, matches)).filter(isMatch) : [])
+    ofMatches.set(entry.match_number, [...(ofMatches.get(entry.match_number) ?? []), entry]);
+  // One entry of each match, and all others.
+  const wanted = [...new Map([...found.values()].map((entry) => [isMatch(entry) ? `match ${entry.match_number}` : entry.id, entry])).values()];
+  const both = (entry: Row) => (isMatch(entry) ? ofMatches.get(entry.match_number)! : [entry]);
+
+  const books = await openBooks(ctx, object, wanted.flatMap(both).map((one) => one[open_item]));
+  const undone = new Set(books.entries.map(({ reverses }) => reverses as string));
+  const asks = !callerMay(ctx, 'erp_manage_money') && (await limitOf(ctx, 'payments')) !== null;
+  const forManager = (items: Item[]) => asks && items.some((item) => tookMoneyOut(side, item));
+  const refused = wanted.flatMap((entry) => {
+    const why = whyNotUndone(ctx, entry, both(entry).map((one) => books.items.get(one[open_item])!), undone, forManager);
+    return why ? [{ ...why, entry: (entry.match_number as string | null) ?? entry.source_document_number }] : [];
+  });
+  if (refused.length && wanted.length === 1) {
+    const [{ code, reason, document }] = refused;
+    throw { code, ...(reason ? { reason } : {}), params: { document } };
   }
-  if (entry.kind === 'matched') await leaveToManager(ctx, side, [...books.items.values()], 'undoing_payment');
-  books.undo(both, dayOf(ctx, new Date()));
+  if (refused.length) {
+    // The two entries of an Undo say the same.
+    const found = new Map(refused.map((one) => [one.ticked + ' ' + one.entry, { reason: one.ticked, params: { entry: one.entry, document: one.document } }]));
+    refuseAll('NONE_UNDONE', [...found.values()], {}, null);
+  }
+  books.undo(wanted.flatMap(both), dayOf(ctx, new Date()));
   await books.writeItems();
   await books.writeEntries();
 });
@@ -136,11 +172,5 @@ export const matchReceivables = async (input: Ticked, ctx: ActionContext<'erp_re
 export const matchPayables = async (input: Ticked, ctx: ActionContext<'erp_payable', unknown>) => match(ctx, 'purchase', mayMatch(input, ctx));
 export const writeOffReceivables = async (input: WriteOff, ctx: ActionContext<'erp_receivable', unknown>) => writeOff(ctx, 'sales', mayMatch(input, ctx), input);
 export const writeOffPayables = async (input: WriteOff, ctx: ActionContext<'erp_payable', unknown>) => writeOff(ctx, 'purchase', mayMatch(input, ctx), input);
-export const undoReceivableEntry = async (_input: object, ctx: ActionContext<'erp_receivable_entry', unknown>) => {
-  pressedBy(ctx, 'erp_enter_money');
-  return undo(ctx, 'sales', ctx.recordId!);
-};
-export const undoPayableEntry = async (_input: object, ctx: ActionContext<'erp_payable_entry', unknown>) => {
-  pressedBy(ctx, 'erp_enter_money');
-  return undo(ctx, 'purchase', ctx.recordId!);
-};
+export const undoReceivableEntry = async (input: Ticked, ctx: ActionContext<'erp_receivable_entry', unknown>) => undo(ctx, 'sales', mayMatch(input, ctx));
+export const undoPayableEntry = async (input: Ticked, ctx: ActionContext<'erp_payable_entry', unknown>) => undo(ctx, 'purchase', mayMatch(input, ctx));
