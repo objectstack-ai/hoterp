@@ -47,6 +47,7 @@ export const OrderRequested = defineAction({
       { path: 'no_warehouse', label: 'Not Ordered: No Warehouse. Choose One When You Press Order, or Set One on the Line', format: 'text' },
       { path: 'named', label: 'Not Ordered: No Warehouse, and on an Order Already. Order the Rest by Hand', format: 'text' },
       { path: 'no_item', label: 'Not Ordered: No Item Yet. Set One on the Line', format: 'text' },
+      { path: 'item_inactive', label: 'Not Ordered: The Item Is Inactive. Set Another One on the Line, or Make It Active Again', format: 'text' },
       { path: 'not_open', label: 'Not Ordered: Nothing Open', format: 'text' },
       {
         path: 'part_on_drafts',

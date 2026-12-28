@@ -6,7 +6,6 @@ import { bringBack, did, issueFor, without } from './making-bench';
 
 // The model against EX-04-108, 131 and 145 to 147 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
 // order. Each number of an example is the example's. What work costs and what was made is worth is not in this model.
-// Returns dated before the goods had left stand for those posted before rule 113 refused them (#735).
 
 const done = (answer: unknown) => expect(answer).toMatchObject(OK);
 const day = (n: number) => ({ date: T(n) });
@@ -14,6 +13,8 @@ const cost = (n = 0, order = 'W') => model.costs.outside.cost(order, T(n)).mater
 const LEGS: Material[] = [{ item: 'LEG', quantity: 5, how: 'by hand' }];
 const issue = (id: string, quantity: number, n: number, order = 'W') => done(issueFor(order, [['LEG', quantity]], { id, ...day(n) }));
 const back = (id: string, quantity: number, n: number, order = 'W') => done(bringBack(order, [['LEG', quantity]], { id, ...day(n) }));
+/** Posted before rule 113 refused it. */
+const backAlready = (...given: Parameters<typeof back>) => model.making.beforeRule113(() => back(...given));
 const reverse = (id: string, n: number) => done(model.making.reverse(id, `${id} reversed`, day(n)));
 
 beforeEach(() => {
@@ -97,12 +98,24 @@ describe('EX-04-145 brought back, and then the issue was reversed', () => {
   });
 });
 
+it('EX-04-146 brought back before it was issued', () => {
+  received('R1', [['LEG', 10, 2]], day(-4));
+  issue('I1', 4, -3);
+  received('R2', [['LEG', 6, 4]], day(-2));
+  issue('I2', 9, -1);
+  const refused = bringBack('W', [['LEG', 6]], { id: 'B1', ...day(-2) });
+  expect(refused).toMatchObject({ ok: false, rule: 113, cameBack: { item: 'LEG', day: T(-2), last: 'B1', left: '4', back: '6' } });
+  for (const [id, quantity, n] of [['four', 4, -2], ['later', 6, -1]] as const) {
+    back(id, quantity, n);
+    reverse(id, n);
+  }
+});
 it('EX-04-146 in another case: the return was posted before rule 113 refused it', () => {
   received('R1', [['LEG', 10, 2]], day(-4));
   issue('I1', 4, -3);
   received('R2', [['LEG', 6, 4]], day(-2));
   issue('I2', 9, -1);
-  back('B1', 6, -2);
+  backAlready('B1', 6, -2);
   // The 4 that come in at 8.00 are in the day's average, as in EX-04-131: (12.00 + 24.00 + 8.00) ÷ 16 = 2.75 for the other 2.
   expect([worth('I1'), worth('B1'), worth('I2')]).toEqual([['-8'], ['13.5'], ['-24.75']]);
   expect([cost(-1), left('LEG', T(-1))]).toEqual(['19.25', { quantity: '9', value: '24.75' }]);
@@ -257,20 +270,20 @@ describe('rule 129, beside the examples', () => {
   it('what was entered with a day before the goods had left comes in at the average of its day', () => {
     received('R1', [['LEG', 20, 2]], day(-9));
     issue('I', 5, -5);
-    back('B', 5, -7);
+    backAlready('B', 5, -7);
     expect([worth('B'), [cost()]]).toEqual([['10'], ['0']]);
   });
   it('two returns of two days before the goods had left', () => {
     received('R1', [['LEG', 20, 2]], day(-9));
     issue('I', 8, -5);
-    back('B1', 5, -8);
-    back('B2', 3, -7);
+    backAlready('B1', 5, -8);
+    backAlready('B2', 3, -7);
     expect([worth('B1'), worth('B2'), [cost()]]).toEqual([['10'], ['6'], ['0']]);
   });
   it('a later share is never less than nothing', () => {
     received('R1', [['LEG', 10, 9]], day(-9));
     issue('I1', 5, -6);
-    back('B1', 5, -8);
+    backAlready('B1', 5, -8);
     received('R2', [['LEG', 90, 1]], day(-7));
     // 45.00 came back for what then left at less: nothing is left to share, though 3 are out.
     issue('I2', 3, -5);

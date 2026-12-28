@@ -1373,6 +1373,7 @@ describe('the checks after every step', () => {
     ['a line that is gone', ({ orders }) => void orders[0].materials.shift()],
     ['a report of a cancelled order', ({ orders }) => void (orders[0].status = 'cancelled')],
     ['used below zero', ({ issues }) => void (issues[1].lines[0].batch = 'L2')],
+    ['a return dated before the issue', ({ issues }) => void (issues[1].date = T(-1))],
     ['an operation that is no longer reported', ({ orders }) => void (orders[0].operations[0].reported = false)],
     ['more processed than was given', ({ reports }) => void (reports[0].good = '3')],
     ['an issue of another item', ({ issues }) => void (issues[0].lines[0].item = 'OIL')],
@@ -1513,5 +1514,105 @@ describe('who may do what', () => {
       ready();
       expect(act([one]), one).toMatchObject(may.includes(one) ? OK : { ok: false, rule: 'role' });
     }
+  });
+});
+
+describe('rules 113 and 120: nothing comes back before it left', () => {
+  const day = (n: number) => ({ date: T(n) });
+  const out = (id: string, quantity: number, n: number) => expect(issueFor('A', [['LEG', quantity]], { id, ...day(n) })).toMatchObject(OK);
+  const back = (id: string, quantity: number, n: number) => bringBack('A', [['LEG', quantity]], { id, ...day(n) });
+  const undo = (id: string, n = 0) => model.making.reverse(id, `${id} reversed`, day(n));
+  const tooMuch = (n: number, last: string, left: string, more: string) => ({ ok: false, rule: 113, cameBack: { item: 'LEG', batch: null, day: T(n), last, left, back: more } });
+  beforeEach(() => {
+    holds([['LEG', 100]], { date: T(-20) });
+    without('A', 'DESK', 10, [{ item: 'LEG', quantity: 5, how: 'by hand' }], { operations: [{ number: 10, name: 'Assemble', minutes: 1, reported: true }] });
+  });
+
+  it('EX-04-148 the return comes first', () => {
+    out('I1', 10, -5);
+    expect(back('B', 10, -3)).toMatchObject(OK);
+    out('I2', 10, -1);
+    expect(undo('I1')).toMatchObject(tooMuch(-3, 'B', '0', '10'));
+    expect(undo('B')).toMatchObject(OK);
+    expect(undo('I1')).toMatchObject(OK);
+    expect(model.making.order('A').materials[0].issued).toBe('10');
+  });
+  it('the whole day counts, whatever was posted first', () => {
+    out('I', 4, -3);
+    expect(back('B', 5, -3)).toMatchObject({ rule: 113 });
+    out('later', 4, -2);
+    expect(back('C', 8, -2)).toMatchObject(OK);
+  });
+  it('a return on a later day takes from what a day between has left', () => {
+    out('I1', 5, -6);
+    out('I2', 5, -2);
+    expect(back('B1', 5, -1)).toMatchObject(OK);
+    // Through T−4 only 5 had left, and through T−1 10 for 5 and 5.
+    expect(back('B2', 5, -4)).toMatchObject(OK);
+    out('I3', 5, 0);
+    expect(undo('I1')).toMatchObject(tooMuch(-4, 'B2', '0', '5'));
+    // Without I2 it is T−1 on which too much is back.
+    expect(undo('I2')).toMatchObject(tooMuch(-1, 'B1', '5', '10'));
+  });
+  it('of several returns on one day the message names the one posted last', () => {
+    out('I1', 6, -6);
+    out('I2', 6, -1);
+    for (const id of ['B1', 'B2']) expect(back(id, 3, -4)).toMatchObject(OK);
+    expect(undo('I1')).toMatchObject(tooMuch(-4, 'B2', '0', '6'));
+    expect(back('B3', 1, -5)).toMatchObject(tooMuch(-4, 'B2', '6', '7'));
+  });
+  it('what a report took counts like an issue, over all lines of the item', () => {
+    without('A2', 'DESK', 10, [{ item: 'LEG', quantity: 1, how: 'when reported', operation: 10 }], { operations: [{ number: 10, name: 'Assemble', minutes: 1, reported: true }] });
+    for (const [id, n] of [['P1', -5], ['P2', -1]] as const) expect(did('A2', 10, 5, 0, { id, ...day(n) })).toMatchObject(OK);
+    expect(bringBack('A2', [['LEG', 5]], { id: 'B', ...day(-3) })).toMatchObject(OK);
+    expect(undo('P1')).toMatchObject(tooMuch(-3, 'B', '0', '5'));
+    expect(undo('P2')).toMatchObject(OK);
+  });
+  it('what was posted before the rule stays, and stops only what makes it worse', () => {
+    out('I1', 4, -6);
+    out('I2', 9, -1);
+    model.making.beforeRule113(() => expect(back('B1', 6, -4)).toMatchObject(OK));
+    // 2 too many through T−4 to T−2.
+    expect(back('B2', 1, -3)).toMatchObject(tooMuch(-3, 'B2', '4', '7'));
+    expect(undo('I1')).toMatchObject(tooMuch(-4, 'B1', '0', '6'));
+    expect(back('B3', 2, -1)).toMatchObject(OK);
+    expect(undo('B3')).toMatchObject(OK);
+    out('I3', 1, -5);
+    expect(undo('I3')).toMatchObject(tooMuch(-4, 'B1', '4', '6'));
+    expect(undo('B1')).toMatchObject(OK);
+  });
+  it('a reversal counts from the beginning, whatever its date', () => {
+    out('I1', 5, -6);
+    expect(back('B1', 5, -4)).toMatchObject(OK);
+    out('I2', 5, -1);
+    expect(undo('B1')).toMatchObject(OK);
+    // On T−4 B1 was still back by the ledger. It never came back by the rule.
+    expect(back('B2', 5, -4)).toMatchObject(OK);
+  });
+  it('each batch counts for itself', () => {
+    for (const number of ['P1', 'P2']) expect(model.saveBatch({ item: 'PANEL', number })).toEqual(OK);
+    holds([['PANEL', 50, 'P1'], ['PANEL', 50, 'P2']], day(-20));
+    without('P', 'DESK', 10, [{ item: 'PANEL', quantity: 5, how: 'by hand' }]);
+    for (const [batch, n] of [['P1', -6], ['P2', -1]] as const) expect(issueFor('P', [['PANEL', 5, batch]], day(n))).toMatchObject(OK);
+    expect(bringBack('P', [['PANEL', 5, 'P2']], { id: 'B', ...day(-4) })).toMatchObject({ rule: 113, cameBack: { item: 'PANEL', batch: 'P2', day: T(-4), last: 'B', left: '0', back: '5' } });
+    expect(bringBack('P', [['PANEL', 5, 'P1']], day(-4))).toMatchObject(OK);
+  });
+  it('what a report made of the same item never came back', () => {
+    holds([['DESK', 20]], day(-20));
+    expect(did('A', 10, 5, 0, day(-5))).toMatchObject(OK);
+    expect(issueFor('A', [['DESK', 3]], day(-3))).toMatchObject(OK);
+    expect(bringBack('A', [['DESK', 3]], day(-3))).toMatchObject(OK);
+  });
+  it('the first day can be one that only the reversed issue has', () => {
+    for (const [id, n] of [['I1', -3], ['I2', -1], ['I3', 0]] as const) out(id, 4, n);
+    model.making.beforeRule113(() => expect(back('B', 6, -5)).toMatchObject(OK));
+    // Through T−5 it is 6 too many as before, through T−3 it was 2 and would be 6.
+    expect(undo('I1')).toMatchObject(tooMuch(-3, 'B', '0', '6'));
+  });
+  it('of two items the first line of the return is named', () => {
+    holds([['TOP', 100]], day(-20));
+    expect(issueFor('A', [['TOP', 5], ['LEG', 5]], day(-1))).toMatchObject(OK);
+    for (const lines of [[['LEG', 1], ['TOP', 1]], [['TOP', 1], ['LEG', 1]]] as [string, number][][])
+      expect(bringBack('A', lines, day(-3))).toMatchObject({ rule: 113, cameBack: { item: lines[0][0] } });
   });
 });

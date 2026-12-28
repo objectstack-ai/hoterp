@@ -80,14 +80,14 @@ NORTH,5,2026-12-01,,,ELSEWHERE
     expect(await room.rows('erp_sales_order', { customer: room.idOf(code) })).toMatchObject([{ delivery_address: expect.stringContaining(city) }]);
 
   const [first] = await numbers('erp_sales_order');
-  const rows = ['5,,', '5,box,', '"1,05",,', ',,'].map((rest) => `${first},DESK,${rest}`);
+  const rows = ['5,,', '5,box,', '"1,05",,', ',,', '"0,755",,'].map((rest) => `${first},DESK,${rest}`);
   const lines = `Order,Item,Quantity,Unit,Price\n${[...rows, `${first},NOTHING,5,,`, 'SO-999999,DESK,5,,', ',DESK,5,,'].join('\n')}\n`;
   const noOrder = 'This line has no order. If you import a file, its column Order is empty in this row, or the columns were not matched: assign them before you start the import.';
   expect(await load('sales', 'erp_sales_order_line', lines)).toEqual({
     created: 1, updated: 0,
     refused: [
       [2, expect.stringMatching(/box is not a unit of DESK.*one of these: piece\./)], [3, 'Quantity: "1,05" is not a number'], [4, 'Quantity is required'],
-      [5, 'Item: no record matches "NOTHING"'], [6, 'Order: no record matches "SO-999999"'], [7, noOrder],
+      [5, 'Quantity: "0,755" is not a number'], [6, 'Item: no record matches "NOTHING"'], [7, 'Order: no record matches "SO-999999"'], [8, noOrder],
     ],
   });
   await room.create('purchasing', 'erp_purchase_order', { supplier: room.idOf('MILL'), currency: 'USD' });

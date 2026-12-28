@@ -174,6 +174,7 @@ test('when a new plan took one ticked suggestion away, the message says so, and 
   await shot(page, 'one-gone');
   expect((await room.rows('erp_suggestion', { item_code: 'WASHER' }))[0]).toMatchObject({ status: 'open' });
   await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await expect(page.getByRole('row').filter({ hasText: 'Item RIVET' }), 'the list is loaded anew').toHaveCount(0);
   await order('Order');
   await expect(dialog.getByRole('heading', { name: 'Draft Purchase Orders' })).toBeVisible();
   expect((await room.rows('erp_suggestion', { item_code: 'WASHER' }))[0]).toMatchObject({ status: 'accepted' });
