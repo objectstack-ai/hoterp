@@ -175,9 +175,8 @@ Role table of part 7A.
 DESK: 20 as opening stock at 100.00 on 10 October. 6 delivered to NORTH on 10 November. 5 moved from MAIN to SHOP on 20 November. The delivery is
 reversed on 2 December and the transfer on 3 December. *Stock Summary* and *at Cost* for December, and *by Warehouse* for December.
 
-**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5, at
-end
-20. SHOP: at start 5, moved in −5, at end 0.
+**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5,
+at end 20. SHOP: at start 5, moved in −5, at end 0.
 
 Rules 302 to 304.
 

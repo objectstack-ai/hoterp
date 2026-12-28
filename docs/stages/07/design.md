@@ -84,7 +84,7 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
      speak of the same goods. Whatever the costing job values appears there once the job has valued the item again (rule 80; a run starts
      every ten minutes): everything that went out, and what came in at an average or at what it had left at (rules 78 and 79). Until then
      *Stock Summary* is ahead of it, and the page says so. Goods whose cost is missing count with their quantity and with what they came in
-     at, which may be nothing (rule 78); *Costs missing* lists them.
+     at, which may be nothing (rule 78); *Costs missing* lists them as rule 78 says.
 308. **It agrees with the closing.** For the days of a month in figures that still counts (rule 89), with nothing narrowed, the totals of
      *Stock Summary at Cost* are its stock value at the start and at the end, and *in* − *out* is the sum of all its changes, added cost
      included. Both are sums of the same rows of the value ledger. *In* and *out* by themselves are not in that table: its *production* and
