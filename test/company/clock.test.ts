@@ -31,7 +31,7 @@ const columnsOnTheRealDay = async (database: TestDatabase) => {
   return found.map(({ name, example }) => `${name}: ${example.slice(0, 200)}`);
 };
 
-/** The tables with a row that was changed last before the story began or later than now. The scan above does not see a moment that is wrong but not of the real day. */
+/** The tables with a row that was changed last before the story began, or more than a minute later than now. The scan above does not see a moment that is wrong but not of the real day. */
 const changedOutsideTheStory = async (database: TestDatabase, from: Date, now: Date) => {
   const until = new Date(+now + 60_000); // the jobs go on while this looks
   const tables = await database.query<{ name: string }>(`select quote_ident(table_name) as name from information_schema.columns
