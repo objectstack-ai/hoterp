@@ -398,11 +398,12 @@ export const MONEY_REFUSALS = {
   ACCOUNTS_NOT_CLOSED: {
     message: 'Accounts were not closed through {{closed_through}}.',
     status: 409,
-    params: ['closed_through', 'stock_through', 'items', 'minutes', 'count'],
+    params: ['closed_through', 'stock_through', 'exported', 'items', 'minutes', 'count'],
     reasons: {
       today: { message: 'Accounts are closed through yesterday at the latest.' },
       stock: { message: 'Stock is closed only through {{stock_through}}. Ask a stock manager to close it through {{closed_through}} first.' },
       stock_open: { message: 'Stock is not closed yet. Ask a stock manager to close it through {{closed_through}} first.' },
+      exported: { message: 'The costs through {{exported}} were exported, and that day is open again. Close the accounts through {{exported}} first, then through {{closed_through}}.' },
       waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
       no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate, and try again ten minutes later.' },
       meanwhile: { message: 'Something with a date through {{closed_through}} was posted while the figures were worked out. Try again.' },
