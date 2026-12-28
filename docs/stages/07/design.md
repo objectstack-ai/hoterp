@@ -702,7 +702,7 @@ One document takes items out of a warehouse and brings others in: a drum becomes
 quality, an item is sold under a new code. Both sides are posted together or not at all. What comes in is worth what went out. Nobody types
 a cost.
 
-**Read for this part,** on 2026-12-28, public pages only, no source of any product:
+**Read for this part,** on 2026-12-28, public pages only, no source of any product but for rule 372, below:
 
 | Product | What its page says |
 |---|---|
@@ -712,8 +712,9 @@ a cost.
 | Dynamics 365, [co-products](https://learn.microsoft.com/en-us/training/modules/configure-formulas-process-manufacturing/06-co-products) | several items come out of one formula. The percentage of the cost is typed for each, or taken from their cost prices |
 | Oracle, [co-products and by-products](https://docs.oracle.com/en/cloud/saas/supply-chain-and-manufacturing/26b/fapma/co-products-and-by-products-in-discrete-manufacturing.html) | each further product takes a percentage of the cost or a fixed cost, the main product takes the rest |
 
-For rule 372, which came later, files of Business Central's open source were opened too ([BCApps](https://github.com/microsoft/BCApps),
-MIT): its statistics of an assembly order show how far the cost is from the standard, in percent. Nothing was copied.
+For rule 372, which came later, a file of Business Central's open source was opened too ([BCApps](https://github.com/microsoft/BCApps), MIT,
+`main` on 2026-12-28: `AssemblyOrderStatistics.Page.al`): its statistics of an assembly order show how far the cost is from the standard, in
+percent. Nothing was copied.
 
 ### Words used here
 
@@ -846,7 +847,7 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      78). Both are kept with 5 decimals, as an item's average is shown, and compared before rounding. The line is marked *cost far from
      before* when the first is more than twice the second or less than half of it, also where its share is 0. An item that had no cost
      before, or one of zero, is not marked, and the line says *no cost before*. All three are empty on a draft, on a copy and until the job
-     has valued the day, and a later change of a cost moves it, in a closed month too. On a conversion that was reversed, and on its
+     has valued the day, and a later change of a cost moves them, in a closed month too. On a conversion that was reversed, and on its
      reversal, all three are empty.
 
 ### Who may do what
@@ -934,7 +935,7 @@ No number in the examples of stages 1 to 6 changes.
 
 Post of 100 lines takes as long as Post of a stock movement of 100 lines, with 40 people at once too. A run of the costing job values 1,000
 conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial version took 90.5 seconds, with little else in the database,
-and without these fields. The others are targets, not measurements.
+and without the fields of rule 372. The others are targets, not measurements.
 
 ### Left out of this part
 
