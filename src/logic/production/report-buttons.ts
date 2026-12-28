@@ -9,6 +9,7 @@ import { sentChanges } from '../outside/sending.js';
 import { refuseUnseen } from '../pressed.js';
 import { allOf, byId } from '../records.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
+import { refuseBackTooEarly } from './back-in-time.js';
 import { takeWorkOrderAndMadeFor, untilHeld } from './made-for.js';
 import { numbersOf, writeNumbers } from './order-numbers.js';
 import { postReport } from './post-report.js';
@@ -149,6 +150,7 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     refuseInactive(await byId(ctx, 'erp_warehouse', posted.map(({ warehouse }) => warehouse), ['code', 'active']), 'reversing');
     const items = await byId(ctx, 'erp_item', [order.product, ...materials.map(({ item }) => item)], ['code', 'decimals']);
     const back = await takeBack(ctx, { original, posted, work, items, document, date });
+    if (materials.some(({ returned_quantity }) => Number(returned_quantity))) await refuseBackTooEarly(ctx, { work_order: order.id, order_number: order.order_number, document, goes: posted });
     const batches = await byId(ctx, 'erp_batch', back.made.map(({ batch }) => batch), ['expires_on', 'blocked_since']);
     const meant = goodsOfBack(back, work, batches).flatMap(({ warehouse, ...goods }) => meantFor([goods], goodsFor, warehouse, today));
     const given = toRelease(meant);
