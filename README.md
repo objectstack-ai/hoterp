@@ -92,9 +92,9 @@ stock, purchases, sales and production behind it. Sign in as one of its people; 
 | `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000047`: it is refused, because the chairs are not there yet. Post the receipt `SM-000046` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
-| `hanna.brandt@example.com` | Production | Open **Suggestions to Make**: three big desks will be late. Tick them and the three tops below them, and press **Make**. The new drafts wait under **Work Orders** for you to release |
+| `hanna.brandt@example.com` | Production | Open **Suggestions**, view **To Make**: three big desks will be late. Tick them and the three tops below them, and press **Make**. The new drafts wait under **Work Orders** for you to release |
 | `tom.alder@example.com` | Shop floor | Open **To Do**: seven frames of `WO-000016` are back from the powder coater. Open *Assemble*, press **Report** and enter 7 as **Good** |
-| `ingrid.solberg@example.com` | Quality manager | Open **To Inspect**: the first is a desk top from the panel saw. Press **Start**, **Fill In** and **Finish** on it, then decide under **Held Goods** about the one that is chipped. Tick the glue and the handles on **To Inspect** and press **Accept**. **Supplier Quality** shows whose goods were not OK. When the stock clerk has posted the receipt `SM-000045`, its oak panels wait too. Under **Blocked Batches** open the glue `CA-93` and press **Where Did It Go**: ten walnut desks were made with it |
+| `ingrid.solberg@example.com` | Quality manager | Open **Inspections**: the first is a desk top from the panel saw. Press **Start**, **Fill In** and **Finish** on it, then decide under **Held Goods** about the one that is chipped. Tick the glue and the handles under **Inspections** and press **Accept**. **Supplier Quality** shows whose goods were not OK. When the stock clerk has posted the receipt `SM-000045`, its oak panels wait too. Under **Stock › Batches**, in the view **Blocked Batches**, open the glue `CA-93` and press **Where Did It Go**: ten walnut desks were made with it |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000014`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `edith.varga@example.com` | Accounts manager | Open **Payments Received**, choose the list **Drafts** and post the transfer of the school. Then open **Bills from Suppliers**, again its **Drafts**: the bill of the screws is refused, because the supplier asks more than was agreed. Press **Accept Difference** on it, which Purchasing may do too, then post it. The list **To Approve** has the repair of the glue press: press **Approve**, then **Post** |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
@@ -171,6 +171,7 @@ cd app
 
 Create its settings and its secrets. ⚠️ **First put the currency of your company** in place of `USD` in the line `OS_LOCALIZATION_CURRENCY`, such as `EUR` or `CNY`.
 It is final as soon as somebody has registered: costs, credit limits and the totals of all bills are kept in it.
+Leave the line there afterwards: HotERP reads the currency from it.
 
 ```bash
 (umask 077; cat > .env <<END

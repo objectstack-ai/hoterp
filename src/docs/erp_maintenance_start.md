@@ -95,7 +95,7 @@ Change the Blade,BLADE-300,1,piece
 ## Switch the Plans On
 
 Look at two or three plans. Then write `yes` under **Active** in your file of plans and import it once more. At the next quarter past the hour HotERP makes the
-jobs of the plans that are due, and tells the technicians. **Coming Up** shows what follows.
+jobs of the plans that are due, and tells the technicians. **Coming Up**, the view that **Plans** opens at, shows what follows.
 
 Enter one [reading](./erp_maintenance_meters.md#entering-a-reading) for each machine whose plans go by its meter: without one they make no jobs.
 
@@ -106,14 +106,14 @@ Technicians and maintenance managers begin at **Maintenance → Overview** when 
 | Under **Maintenance** | What it shows |
 |---|---|
 | Overview | How many machines stand still, how many repairs are open, how many jobs are overdue, and how many meters nobody has read for 30 days. Press a number to see which. A job can be in two of them. |
-| My Maintenance Jobs | What is assigned to you and not finished: first the jobs of machines that stand still, under a heading of their own, then what is overdue, then by the day it is planned for. |
-| Calendar | The jobs by **Planned For**, for everybody or one person. On a phone choose **Day**, because a month has no room for words there. |
-| Coming Up | The plans by the day they are due next, also those that have no job yet. |
+| Maintenance Jobs | Opens at **My Maintenance Jobs**. What is assigned to you and not finished: first the jobs of machines that stand still, under a heading of their own, then what is overdue, then by the day it is planned for. |
+| Maintenance Jobs, view **Calendar** | The jobs by **Planned For**, for everybody or one person. On a phone choose **Day**, because a month has no room for words there. |
+| Plans | Opens at **Coming Up**. The plans by the day they are due next, also those that have no job yet. |
 | Equipment | The machines. The page of a machine says since when it stands still, how long and by whom it is under warranty, and what is not finished. Its plans, past jobs, standstills, readings and parts are beside it. |
 
 **A period in a report needs both days**, the first and the last. Without a period a report counts everything.
 
-| Report | What it counts |
+| Under **Reports** | What it counts |
 |---|---|
 | Work Done by Machine | The jobs that are done, with the hours worked. |
 | Cost of Outside Work by Machine | What firms charged. Only maintenance managers have it. A job counts here also when it was cancelled after the firm had come. With a period, only jobs that were done in it count. |

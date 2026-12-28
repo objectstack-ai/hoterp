@@ -6,11 +6,14 @@ import { openOrderroom } from '../orders/orderroom';
 import { credit } from './credit/credit';
 
 /** What a new installation shows under *Money*. The story behind it is test/mixed/maple-lane-money.ts, and the amounts here are added up from its papers by hand. */
-type Entry = { id: string; type: string; objectName?: string; viewName?: string; visible?: { source?: string } | string };
+type Entry = { id: string; type: string; children?: Entry[]; objectName?: string; viewName?: string; visible?: { source?: string } | string };
 type Rule = { or: Rule[] } | { field: string; operator: string; value: unknown };
-const money = config.apps!.flatMap(({ navigation }) => navigation as { id: string; children?: Entry[] }[]).find(({ id }) => id === 'nav_money')!.children!;
-/** Without those that 0.3.0 does not have, which nobody sees. */
-const pages = money.filter(({ visible }) => (typeof visible === 'object' ? visible.source : visible) !== 'false');
+const money = config.apps!.flatMap(({ areas }) => areas!).find(({ id }) => id === 'money')!.navigation as Entry[];
+/** The lists that are views above one of its pages. */
+const VIEWS: Entry[] = Object.entries({ erp_sales_order_line: ['to_credit'], erp_purchase_order_line: ['to_credit', 'not_here'], erp_stock_movement_line: ['bought_to_bill', 'bought_not_here'] })
+  .flatMap(([objectName, names]) => names.map((viewName) => ({ id: `${objectName} ${viewName}`, type: 'view', objectName, viewName })));
+/** Those of the groups inside it too, and without those that nobody sees. */
+const pages = [...money.flatMap((entry) => entry.children ?? [entry]), ...VIEWS].filter(({ visible }) => (typeof visible === 'object' ? visible.source : visible) !== 'false');
 /** The rules of a list as the page sends them: one about the order goes below it. */
 const sent = (rule: Rule): unknown[] => {
   if ('or' in rule) return ['or', ...rule.or.map(sent)];
@@ -45,7 +48,7 @@ describe('Money at Maple Lane Furniture', () => {
     return answer.data.records.length as number;
   };
 
-  it('shows something on every page of the menu, a closed month and its export among them', async () => {
+  it('shows something on every page of the menu and in every list above one, a closed month and its export among them', async () => {
     const empty = [];
     for (const { id, objectName, viewName } of pages) if (objectName && !(await listed(objectName, viewName))) empty.push(id);
     expect(empty).toEqual([]);

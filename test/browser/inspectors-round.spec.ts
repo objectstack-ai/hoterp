@@ -1,7 +1,7 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { workshop } from '../making/workshop';
 import { runInspecting } from '../quality/acts';
-import { openInItsLanguage } from './sign-in';
+import { openInItsLanguage, openModule } from './sign-in';
 
 // The round of an inspector on a phone, in both languages: from the menu that a phone opens with to the last inspection, and nobody types the number of a document.
 let room: Awaited<ReturnType<typeof runInspecting>>;
@@ -16,11 +16,11 @@ test.afterAll(() => room?.close());
 const LANGUAGES = {
   'en-US': {
     start: 'Start', fill: 'Fill In', save: 'Save', finish: 'Finish', value: 'Value', result: 'Result', note: 'Note', ok: 'OK', rejected: 'Rejected', reason: 'Reason', work: 'Work', wrong: 'What Is Wrong',
-    list: 'To Inspect',
+    group: 'Quality', list: 'Inspections',
   },
   'zh-CN': {
     start: '开始', fill: '填写', save: '保存', finish: '完成', value: '测量值', result: '结果', note: '备注', ok: '合格', rejected: '不合格数量', reason: '原因', work: '操作', wrong: '问题说明',
-    list: '待检验',
+    group: '质量', list: '检验单',
   },
 };
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
@@ -47,9 +47,13 @@ for (const [locale, words] of Object.entries(LANGUAGES))
     test('an inspector inspects what the workshop made and what came, from the list in the menu', async ({ page }) => {
       test.setTimeout(120_000);
       const { order, steps, desks, oil } = await waiting();
+      const fromTheMenu = async () => {
+        await openModule(page, words.group);
+        await page.getByRole('link', { name: words.list, exact: true }).click();
+      };
       const list = async () => {
         await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp`);
-        await page.getByText(words.list, { exact: true }).click();
+        await fromTheMenu();
       };
       const finish = async (rejected?: string) => {
         await button(page, words.finish).click();
@@ -65,7 +69,7 @@ for (const [locale, words] of Object.entries(LANGUAGES))
       };
 
       await openInItsLanguage(page, room.app, room.users.inspector, '');
-      await page.getByText(words.list, { exact: true }).click();
+      await fromTheMenu();
       await page.getByText(desks.inspection_number, { exact: true }).click();
       await expect(page.getByText(order).first()).toBeVisible();
       await button(page, words.start).click();

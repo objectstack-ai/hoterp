@@ -7,7 +7,7 @@ description: Move HotERP to a newer version without losing anything.
 installation as under [Install](/docs/install). They were tried from version 0.3.0 to what was being built after it: every row of every table of HotERP was the same
 afterwards.
 
-**To the version with costs of goods.** If you buy in another currency than your company's, enter its exchange rate first, under **Money › Exchange
+**To the version with costs of goods.** If you buy in another currency than your company's, enter its exchange rate first, under **Money › Settings › Exchange
 Rates**: for today, and for the days on which your old purchase orders were confirmed. From that version on **Confirm** on such an order is refused while
 there is no rate, and what you received before gets its cost from the rate of the day the order was first confirmed, or else from the first one after it.
 
