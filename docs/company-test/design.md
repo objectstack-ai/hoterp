@@ -42,6 +42,8 @@ people in again.
   by a file that Node loads first. So a restart in the middle of the work is tested too. Everybody signs in again. A first, small pull
   request proves the clock, with the real date before the month and after it: for `Date.now()` and `new Date()` in the server and in a job's thread, for each
   column that the database dates by itself, and for signing in. It also measures one start and one day. If something does not hold, the design comes back here.
+- **What the database dates.** The platform lets PostgreSQL write `updated_at` when a row is changed, and the app compares it with its own clock in two
+  places. So the test gives each table of its own database a trigger that writes the day of the story there, and nothing else.
 - **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets seven jobs look every few seconds:
   `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run` and
   `erp_work_on_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of each start, because it is
