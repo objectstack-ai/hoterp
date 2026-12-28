@@ -182,7 +182,7 @@ describe('random stories with costs', () => {
 
   it('leave what the design promises with work orders besides', () => {
     const met = { made: 0, 'used in making': 0, 'brought back': 0, closings: 0, 'back at another price': 0, 'back and reversed': 0 };
-    for (const seed of SEEDS) {
+    for (const seed of [...SEEDS, 43, 70]) {
       const { model } = retell({ seed, making: true, length: 300, money: seed % 2 === 0 });
       const books = costBooksOf(model);
       expect(brokenCosts(books), `seed ${seed}`).toEqual([]);
@@ -200,7 +200,8 @@ describe('random stories with costs', () => {
       for (const reason of rows.values()) met[reason as keyof typeof met]++;
       met.closings += model.costs.closings().length;
       // Rules 129 and 132: what left for work orders is in the cost of one of them, but for the difference of reversed returns.
-      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made').map(({ row }) => row);
+      const isTakenBack = (document: string) => model.making.reports().includes(document) && model.making.reportOf(document).status !== 'posted';
+      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made' && !isTakenBack(document)).map(({ row }) => row);
       expect(sum([...model.making.orders().map((id) => model.costs.outside.cost(id).material), minus(model.costs.outside.onNoOrder())]), `seed ${seed}`)
         .toBe(minus(sum(books.values.filter(({ row, kind }) => used.includes(row!) && kind !== 'added').map(({ amount }) => amount))));
       // The same goods were bought at another price after some of them had left for the order.

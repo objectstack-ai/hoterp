@@ -352,6 +352,9 @@ workOrderReservations: true })` tells of reservations. Without that the model an
   `requests` also `request materials` and what becomes of such a request, which belongs to the person `PLANNER` with the set *Production*. It
   presses *Order* and *Request* on levels of what is made, too. The quantities are not in the checks: compare them with the model's.
 
+Of rule 113 the model has only the totals. It does not yet refuse a return, or the reversal of an issue or report (rule 120), after
+which through some day more has come back than had left (EX-04-146, first case, and EX-04-148). That comes with #735.
+
 It leaves out part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
 in the trail, printing, and whose draft it is.
 
