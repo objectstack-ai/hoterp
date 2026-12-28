@@ -335,8 +335,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      a line for each operation: *left to do* − *on order* − what lines that were never confirmed hold for it, on purchase orders that can
      still be confirmed, reopened ones too. A line that Confirm would refuse for its quantity, such as 2.5 pieces, holds that quantity, as
      in rule 47; what remains is rounded up to the product's decimals, because half a piece could never be
-     received. Nothing left, no line. The answer names every order whose lines hold a part, also when something was made beside it.
-     *Expected on* is the work order's *due on* for its last operation, not before today, and empty for others.
+     received. Nothing left, no line. For an operation that gets a line, the answer names every order whose lines that were never confirmed
+     hold a part of it, also when something was made beside it; a line that was confirmed is in *on order* and holds nothing here, so its
+     order is not named there. For an operation that gets no line because all of it is ordered or asked for, the answer names every order that
+     has some of it, the confirmed ones with something open too. *Expected on* is the work order's *due on* for its last operation, not before
+     today, and empty for others.
 274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts of
      rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the supplier* −
      the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing yet to send,
@@ -443,7 +446,7 @@ No set is added.
 | *Order*, *Request* on suggestions | yes | *Request* | | | |
 | *Make* on suggestions | | yes | | | |
 | *Planned by* and the fields beside it | write | write | | | |
-| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings are the accounts manager's (stage 3) | | | | |
+| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings and the two amounts of rule 95 are the accounts manager's (stage 3) | | | | |
 | *Outside work*; on order, sent, at the supplier, to order, to send, not needed, expected on | read | read | read | read | read |
 | *Order Outside Work* | yes | | | | |
 | *Send*, issues with pieces | | create drafts | read, create, post | the same, reverse | |
@@ -466,13 +469,13 @@ No set is added.
 
 ## Screens
 
-- **Menu:** Planning (suggestions to order, suggestions to make, late for customers, messages, could not be planned, runs), and *Outside
-  work* under both Purchasing and Production.
+- **Menu:** Planning (the plan, suggestions, late for customers, messages, could not be planned, runs), and *Outside work* under Production or
+  under Purchasing, as stage 1 says. The suggestions to order and those to make are two views of one entry.
 - **Suggestions to order** by supplier and *order on*, **to make** by *start on*, what waits and what is late first, with *ready on*; what
   is for the minimum only is marked; filters by item, place and date. Each says what it is for: up to five needs with document, quantity and
   day, and how many more. Above the list: when it was calculated, and *Calculate*.
-- **Late for customers**, also under Sales: which order lines will not be served on their day, and when they can be or what they wait for,
-  as of the last run. Whoever talks to the customer changes *promised on*, or asks for something to come earlier.
+- **Late for customers**, under Sales for the people of Sales who may not open the plan (stage 1): which order lines will not be served on their day, and when they can be or what
+  they wait for, as of the last run. Whoever talks to the customer changes *promised on*, or asks for something to come earlier.
 - **Messages** open the document they are about, and have the button *Seen*.
 - **Item page:** the button *Plan* answers with a table by date: stock, needs, supplies and suggestions with their document and the
   balance after each. It is worked out when pressed.
@@ -644,9 +647,9 @@ operation worked out again from its documents.
 
 ## Speed the stage is held to
 
-On the acceptance machine with stage 1's volume, 10,000 planned items with 4 bill lines each and 5,000 open order lines: a first run ends
-within 60 seconds, one after an ordinary day within 20; accepting 100 suggestions within 5; *Plan* on an item within 2; a receipt for 10
-outside operations with 5 materials each within 3. These are targets, not measurements.
+On the acceptance machine with stage 1's volume, 10,000 planned items, 5,000 of them made from 4 bill lines each and 5,000 bought, and 5,000
+open order lines: a first run ends within 60 seconds, one after an ordinary day within 20; accepting 100 suggestions within 5; *Plan* on an
+item within 2; a receipt for 10 outside operations with 5 materials each within 3. These are targets, not measurements.
 
 ## Choices this design makes
 
