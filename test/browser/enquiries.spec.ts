@@ -130,9 +130,7 @@ test('a clerk looks up the stock on a past date, and the ledger behind it', asyn
   const desk = page.getByRole('row').filter({ hasText: 'DESK' });
   // As it opens, without dates, it shows what is on hand now.
   await expect(desk).toContainText(/Desk.*Main Warehouse.*22/);
-  const [from, to] = [page.locator('input[type=date]').nth(0), page.locator('input[type=date]').nth(1)];
-  await from.fill('2000-01-01');
-  await to.fill(day(-4));
+  await page.getByLabel('To', { exact: true }).fill(day(-4));
   await expect(desk).toContainText(/Desk.*Main Warehouse.*piece\s*2$/);
   await expect(page.getByRole('row').filter({ hasText: 'GLUE' })).toHaveCount(0);
 
@@ -145,7 +143,7 @@ test('on a phone the stock on a past date shows how much there is, and what to e
   const page = await (await browser.newContext(phoneOf('iPhone 13'))).newPage();
   await open(page, room.users.clerk, 'report/erp_stock_on_a_past_date');
   const width = page.viewportSize()!.width;
-  for (const shown of [page.getByText('Enter both dates: a day before your first movement'), page.getByText(/^22$/).first()]) {
+  for (const shown of [page.getByText('Enter only the second date: the day you want.'), page.getByText(/^22$/).first()]) {
     await expect(shown).toBeVisible();
     const box = (await shown.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(width);
