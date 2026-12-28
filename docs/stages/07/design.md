@@ -725,7 +725,7 @@ Names carry `erp_`. "Unique" means within one organization.
 
 | Object | What it holds |
 |---|---|
-| `erp_conversion` | number (`CV-000001`), date, warehouse, *share cost by* (*quantity* or *typed shares*), *compare in* (a unit, optional), note, attachments, status, the conversion it reverses. Written by the app: *out*, *in* and *loss* in the unit of *compare in*; the codes of the items that went out, and of those that came in: every code once, in line order, joined by `, `, not cut (499 codes of 50 characters); empty on a draft and a copy; on a reversal those of its conversion |
+| `erp_conversion` | number (`CV-000001`), date, warehouse, *share cost by* (*quantity* or *typed shares*), *compare in* (a unit, optional), note, attachments, status, the conversion it reverses. Written by the app: *out*, *in* and *loss* in the unit of *compare in*; the codes of the items that went out, and of those that came in: every code once, in line order, joined by `, `, not cut (499 codes of 50 characters); empty on a draft and a copy; on a reversal those of its conversion. Only Post writes them |
 | `erp_conversion_line` | conversion, line number, side (*out* or *in*), item, `scanned_barcode` as on a stock movement, batch, quantity, unit, base units per unit as they were at posting, base quantity. On an in line also: *new batch* (a number), *expires on*, *share*; written by the costing job: *came in at*, *worth before*, *cost far from before* (rule 372) |
 
 Lines are numbered, saved and copied as those of a stock movement. The stock ledger gets the reason *converted*. A cost entry of the kind
@@ -854,7 +854,8 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
 - An issue of a batch dated back before its expiry is for managers (rule 16), and so is a conversion of it.
 - The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion but the
-  three fields of rule 372, which nobody without the right to see costs can read.
+  three fields of rule 372. Whoever may not see costs gets them nowhere: not on the page, in a list, by a filter or a sort, in an export or
+  over the API.
 - Batches typed on in lines are made with the right to post; the clerk may make batches already.
 
 ### Screens
