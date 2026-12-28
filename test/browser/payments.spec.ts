@@ -153,5 +153,23 @@ for (const [screen, use, customer] of [['a computer', {}, 'NORTH'], ['a phone', 
       await answer(page, /^(Confirm|Continue|Undo|Run)/);
       await expect.poll(async () => [await desk.open(bill), await desk.open(id)]).toEqual([80, -80]);
       await shoot(page, 'undone');
+
+      // Both entries of a match and a write-off, ticked in the list: rule 66.
+      expect(await desk.match([bill, id])).toMatchObject({ ok: true });
+      const { match_number } = (await desk.settledOn(bill)).at(-1)!;
+      const written = (await desk.settledOn(other)).at(-1)!;
+      await goTo(page, 'erp_receivable_entry');
+      await expect(main.getByText('Matched').first()).toBeVisible();
+      if (screen === 'a phone') {
+        await page.getByRole('button', { name: 'More actions' }).first().click();
+        await page.getByRole('menuitem', { name: 'Select' }).click();
+        // The newest first. A card does not show the number of the match.
+        for (const card of [main.getByText('Matched', { exact: true }).first(), main.getByText('Written Off', { exact: true }).first()]) await card.click();
+      } else for (const row of [...(await page.getByRole('row').filter({ hasText: match_number }).all()), page.getByRole('row').filter({ hasText: await numberOf(other) }).filter({ hasText: 'Bank Charge' })]) await row.getByRole('checkbox').click();
+      await shoot(page, 'entries ticked');
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await answer(page, /^(Confirm|Continue|Undo|Run)/);
+      await expect.poll(async () => [await desk.open(bill), await desk.open(id), await desk.open(other)]).toEqual([80, -80, 7]);
+      expect((await desk.settledOn(other)).some(({ reverses }) => reverses === written.id)).toBe(true);
     });
   });

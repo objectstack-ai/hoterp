@@ -34,7 +34,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
         if (bill.kind === 'opening') sum.opening += sign * bill.company;
         else if (bill.kind !== 'settled outside') {
           sum.billed += sign * total(bill.posted);
-          if (bill.kind === 'credit') sum.forGoods -= sign * total(bill.posted.filter((line) => line.forGoodsSentBack || (line.quantity !== null && isStocked(line))));
+          if (bill.kind === 'credit') sum.forGoods -= sign * total(bill.posted.filter((line) => line.goods !== null && (line.forGoodsSentBack || (line.quantity !== null && isStocked(line)))));
           for (const { rate, tax } of bill.taxes) taxes.add(rate, sign * data.toCompany(tax, bill.exchange!));
         }
       }
