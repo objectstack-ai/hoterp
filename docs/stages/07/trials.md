@@ -39,3 +39,7 @@ With `0.0.0-next-20261227041111`, asked over the API of the app with the demo co
 | Which rows a number opens: the answer names a list filter for each number that can be opened | named for a plain sum and for one narrowed by a field of its own rows. Not named for *bought* narrowed by `stock_ledger.reason`, nor for a number worked out from two others, so neither opens anything. Read from the answer, not clicked |
 | A total under a page with quantity and value, by item and unit | refused with 400 for the whole page, because of the quantity. With the value alone the total is there |
 | The quantities of all value rows of one stock ledger row, day by day, against that row, after a run of the costing job: 415 rows of the demo company, and 38 of a random story | equal on every day, 0 differences. 74 value rows carry a quantity on a later day than the movement; on each such day they cancel out |
+
+## Part 7B: blanket orders
+
+Nothing has been measured yet. What the skeleton PR has to try is listed in the [design](design.md#part-7b-blanket-orders).

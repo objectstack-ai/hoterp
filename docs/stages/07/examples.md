@@ -197,3 +197,387 @@ As EX-07-01, and the job last ran before the delivery of 2 December was posted. 
 the run as in EX-07-02.
 
 Rule 307.
+
+## Part 7B: blanket orders
+
+**T** is the day the test runs, and orders are dated T unless a date is given. Items, units, customers and suppliers are those of stage 2's
+examples. Nothing is taxed. The sales prices are in USD and valid from long ago, and blanket orders are for MAIN. "BA" is a blanket order with
+NORTH in USD from T−30 through T+300 with one line, DESK, 100 pieces at 90.00 without a discount, confirmed, unless the example says otherwise.
+The sales price of DESK for everybody is 120.00. MAIN holds enough of everything. An order line finds its blanket order line by itself unless the
+example says otherwise.
+
+### EX-07-21 The whole way
+
+NORTH orders 30 DESK; the order is typed by hand and confirmed. 20 are delivered and billed. Then NORTH orders 25 more, confirmed.
+
+**Answer.** The price of both lines is 90.00. After the first Confirm: taken 30, left 70. After the delivery and the bill the same; the window
+says delivered 20, billed 20. After the second: taken 55, left 45, delivered 20, billed 20.
+
+Rules 324, 325, 327.
+
+### EX-07-22 More than agreed
+
+BA has 45 left. An order for 60 is confirmed. Its line is set to 45, and a second line for 15 DESK is added.
+
+**Answer.** Refused: agreed 100, left 45, 60 more asked for. The second line finds none, because the first asks for all that is left: 120.00. The
+order is confirmed: 45 at 90.00 and 15 at 120.00, total 5,850.00. Left 0.
+
+Rules 326, 327.
+
+### EX-07-23 Two lines of one order count together
+
+BA has 45 left. An order has two lines that name it, 30 and 20.
+
+**Answer.** Confirm is refused: left 45, 50 more asked for.
+
+Rule 326.
+
+### EX-07-24 An order is changed
+
+An order for 60 is confirmed, then another for 40. The first is reopened, set to 70 and confirmed; then set to 50 and confirmed.
+
+**Answer.** Taken 100, left 0. With 70 refused: it would take 10 more and 0 is left. While it is reopened taken stays 100. With 50: taken 90,
+left 10.
+
+Rules 325, 326.
+
+### EX-07-25 Closed with a part delivered
+
+An order for 60 is confirmed, 20 are delivered, and the order is closed. An order for 75 is confirmed. The first is reopened and confirmed as it
+is.
+
+**Answer.** After Close: taken 20, left 80. Then taken 95, left 5. The last Confirm is refused: the order would take 40 more, and 5 are left.
+
+Rules 325, 326.
+
+### EX-07-26 Goods that come back
+
+An order for 60 is confirmed and all are delivered. 5 come back without a replacement. The order is closed. Then 3 more come back without a
+replacement.
+
+**Answer.** Taken 60 after Confirm, delivery and the first return; 55 after Close; 52 after the second return. Left 48.
+
+Rule 325.
+
+### EX-07-27 Cancelled
+
+An order for 60 is confirmed, then cancelled.
+
+**Answer.** Taken 60, then 0. Left 100.
+
+Rule 325.
+
+### EX-07-28 Another unit
+
+A blanket order with MILL over 50 boxes of SCREW at 18.00 the box. An order for 3,000 pieces, and one for 10 boxes, are confirmed.
+
+**Answer.** Agreed 10,000. The first line has the price 0.09 (18.00 ÷ 200) and the amount 270.00; the second 18.00 and 180.00. Taken 5,000, left
+5,000.
+
+Rules 321, 327.
+
+### EX-07-29 A price that does not come out
+
+A blanket order with PAINTCO over 1,000 litres of OIL at 7.35 the litre with 4 percent discount. An order for 12 US gallons is confirmed.
+
+**Answer.** The price of the line is 27.82276 (7.35 × 3.78541 = 27.8227635, rounded), discount 4. Amount 320.52. Taken 45.425, left 954.575.
+
+Rules 27, 327.
+
+### EX-07-30 A price that is entered
+
+An order line for 10 DESK is saved with the price 85.00 entered. Another is saved without, and its unit is not touched, but its price is changed
+to 95.00 afterwards.
+
+**Answer.** Both name the line of BA. Prices 85.00 and 95.00. Confirmed, taken 20.
+
+Rules 324, 327.
+
+### EX-07-31 The agreed price changes
+
+An order for 10 is confirmed, one for 5 is a draft. BA is reopened, its price set to 88.00, and confirmed. The draft is confirmed. A new order
+for 7 is made and confirmed.
+
+**Answer.** Prices 90.00, 90.00, 88.00. BA has revision 2. Taken 22.
+
+Rules 322, 327.
+
+### EX-07-32 While it is reopened
+
+BA is reopened. An order for 10 DESK is typed. BA is confirmed again.
+
+**Answer.** The line names no blanket order line and has the price 120.00. It keeps both after BA is confirmed, until a person chooses the line
+of BA: then 90.00.
+
+Rules 322, 324, 327.
+
+### EX-07-33 The first and the last day
+
+BA runs from T−30 through T−1. Orders for 10 DESK are dated T−31, T−30, T−1 and T, and confirmed on T.
+
+**Answer.** Prices 120.00, 90.00, 90.00, 120.00. Taken 20, left 80. BA is still confirmed.
+
+Rules 324, 326.
+
+### EX-07-34 The order date is moved out of the period
+
+BA runs through T−1. A draft order dated T−1 for 10 names it. Its date is changed to T, and it is confirmed.
+
+**Answer.** Refused: BA does not run on T. After the link is emptied the price is 120.00 and the order is confirmed.
+
+Rules 326, 327.
+
+### EX-07-35 Two that fit
+
+NORTH has BA and a second one, BC, through T+60 with 20 DESK at 95.00. An order for 15 is confirmed, then one for 10 is typed.
+
+**Answer.** Both lines name BC at 95.00. The second is refused at Confirm: left 5, 10 more asked for. The person chooses the line of BA: 90.00,
+confirmed. BC has taken 15, BA 10.
+
+Rules 324, 326.
+
+### EX-07-36 Not found
+
+DESK is typed on an order of SOUTH; on an order of NORTH in EUR; and on an order of NORTH in USD after 100 have been taken. There is no sales
+price in EUR.
+
+**Answer.** None of the three names a blanket order line. The prices are 120.00, empty and 120.00.
+
+Rule 324.
+
+### EX-07-37 Another customer on the draft
+
+A draft order of NORTH for 10 names BA. Its customer is changed to SOUTH, and it is confirmed.
+
+**Answer.** The line names none and has the price 120.00. Taken 0.
+
+Rules 324, 327.
+
+### EX-07-38 Call Off
+
+A blanket order with NORTH: DESK 100 at 90.00, ASSEMBLY 40 hours at 55.00, SCREW 10 boxes at 24.00 with 5 percent discount. 100 DESK are taken.
+300 pieces of SCREW are on a draft order that names it. *Call Off* is pressed.
+
+**Answer.** One draft dated T: ASSEMBLY 40 hours at 55.00, SCREW 8.5 boxes at 24.00 with 5 percent, 193.80. Total 2,393.80. DESK is named as
+having nothing left. The draft with 300 pieces is named too.
+
+Rule 328.
+
+### EX-07-39 Call Off with a quantity
+
+BA, with 45 left. The line is ticked and 10 is typed; the draft is not confirmed. Then 40 is typed.
+
+**Answer.** A draft with 10. Then refused: 35 is left beside what drafts ask for.
+
+Rule 328.
+
+### EX-07-40 Lowering what is agreed
+
+30 are taken of BA. It is reopened and set to 25, then to 30, and confirmed each time.
+
+**Answer.** With 25 refused: 30 are taken. With 30 confirmed: left 0.
+
+Rule 322.
+
+### EX-07-41 It is no demand, no supply and no debt
+
+NORTH has a credit limit of 5,000.00 and nothing open. BA is confirmed. MILL has a blanket order for 500 SCREW. DESK has a level in MAIN with a
+minimum of 10 and 60 on hand. Then an order for 50 DESK is confirmed, and one for 6.
+
+**Answer.** After both blanket orders projected is 60, nothing is reserved, and nothing counts for the credit limit. The order for 50 is
+confirmed: 4,500.00. Projected 10, not low. The order for 6 is refused: 5,040.00 is above 5,000.00. Taken 50.
+
+Rules 323, 48, 85.
+
+### EX-07-42 Order on what runs low
+
+A level of SCREW in MAIN suggests 3,000. SCREW's preferred supplier is PAINTCO with a supplier price of 0.10. MILL has a blanket order for 2,000
+SCREW at 0.08, PAINTCO one for 2,500 at 0.09. *Order* is pressed without choosing a supplier.
+
+**Answer.** One draft to PAINTCO: 3,000 at 0.09, taken from PAINTCO's. The answer says that 2,500 are left of it. Confirm is refused until the
+quantity is 2,500 or less, or the rest has a line of its own; that line has the price 0.10.
+
+Rules 326, 327, 329.
+
+### EX-07-43 Two orders for the last pieces
+
+BA has 10 left. Two orders for 10 are confirmed at the same moment.
+
+**Answer.** One is confirmed, the other refused: left 0. Taken 100.
+
+Rule 326.
+
+### EX-07-44 Delivered above the order
+
+DESK may exceed its order by 10 percent. An order for 100 is confirmed and 104 are delivered. It is closed.
+
+**Answer.** Taken 100, then 104 after Close. Left 0. Nothing is refused.
+
+Rules 325, 326, 35.
+
+### EX-07-45 Copy
+
+An order from BA for 10 at the entered price 85.00 is confirmed. It is copied while BA runs. BA is closed, and the first order is copied again.
+
+**Answer.** The first copy names BA and has 90.00. The second names none and has 120.00.
+
+Rules 324, 327, 30.
+
+### EX-07-46 Who sees what
+
+The page of BA is opened by Sales, Purchasing, a stock clerk, the stock manager, Accounts and an employee without another position.
+
+**Answer.** Sales and Accounts see it with prices and the contract. Purchasing, the clerk and the stock manager see it without prices, and find
+no contract. The employee does not find it.
+
+Role table of part 7B.
+
+### EX-07-47 Closed after goods came back, and confirmed again
+
+An order for 60 is confirmed and delivered, 5 come back without a replacement, and it is closed. An order for 45 is confirmed. The first is
+reopened to change its price to 89.00, and confirmed.
+
+**Answer.** Taken 55, then 100, left 0. The first is confirmed: it takes 55 as before, 60 less 5. Taken 100.
+
+Rules 325, 326.
+
+### EX-07-48 A line that takes something is deleted
+
+An order with 60 DESK and 1 hour of ASSEMBLY at 55.00 is confirmed and reopened, nothing is delivered. The line of DESK is deleted; it is set to
+0 and the order confirmed; the order is reopened and the line deleted.
+
+**Answer.** The first deletion is refused. Taken 60, then 0 after Confirm. The second is done.
+
+Rule 325.
+
+### EX-07-49 More taken than agreed, and the period moved
+
+As EX-07-44. BA is reopened, its last day moved by a month, and confirmed. It is reopened again, DESK set to 102, and confirmed.
+
+**Answer.** The first is confirmed: agreed 100, taken 104, left 0. With 102 it is confirmed too, because the quantity is not lowered; left 0. Set
+to 101 after that it would be refused.
+
+Rule 322.
+
+### EX-07-50 Closed while orders name it
+
+An order for 30 of BA is confirmed, and one for 10 is a draft. BA is closed. The first order is reopened, set to 20 and confirmed. The draft is
+confirmed.
+
+**Answer.** The first is confirmed: taken 20. The draft is refused, because BA is closed. Cancelling BA after a Reopen is refused, because 20 are
+taken.
+
+Rules 322, 326 and the table of states.
+
+### EX-07-51 Another unit and another item on the line
+
+A blanket order with MILL over 50 boxes of SCREW at 18.00 with 10 percent discount. A draft order to MILL has 2 boxes. The unit is changed to
+piece, then the item to DESK, for which MILL has the supplier price 70.00 a piece.
+
+**Answer.** 18.00 with 10 percent; then 0.09 with 10 percent; then no blanket order line, 70.00 and no discount.
+
+Rules 324, 327.
+
+### EX-07-52 A price entered beside an agreed discount
+
+As EX-07-51. A new line with 2 boxes is saved with the price 17.00. Another is saved with the discount 20 and no price.
+
+**Answer.** Both name the blanket order line. The first has 17.00 and no discount, 34.00. The second has 18.00 and 10 percent, 32.40.
+
+Rule 327.
+
+### EX-07-53 Given a blanket order later
+
+BA is not there yet. An order for 30 DESK is confirmed at 120.00 and 10 are delivered. BA is confirmed, from T. The order is reopened, BA's line
+is chosen on its line, and it is confirmed.
+
+**Answer.** The price becomes 90.00, also for the 10 that were delivered. Taken 30, left 70.
+
+Rules 324, 325, 327, 31.
+
+### EX-07-54 Who sees a purchase contract
+
+A blanket order with MILL and its contract file are looked for by Sales, Purchasing, a stock clerk, the stock manager and Accounts.
+
+**Answer.** Purchasing, the stock manager and Accounts see it with prices and the contract. Sales and the clerk see it without prices, and find
+no contract.
+
+Role table of part 7B.
+
+### EX-07-55 A return after closing is reversed
+
+An order for 100 is confirmed and delivered, and closed. 10 come back without a replacement. An order for 10 is confirmed. The return is
+reversed.
+
+**Answer.** Taken 100, 90, 100, 110. The reversal is not refused. Left 0.
+
+Rules 325, 326.
+
+### EX-07-56 A customer on hold
+
+NORTH is on hold. BA is confirmed. *Call Off* is pressed with 10 typed, and the order confirmed.
+
+**Answer.** BA is confirmed, the draft is made. Confirm of the order is refused because of the hold. Taken 0.
+
+Rules 323, 328, 85.
+
+### EX-07-57 The discount is changed alone
+
+As EX-07-52, the second line. Its discount alone is changed to 12.
+
+**Answer.** 18.00 with 12 percent: 31.68. The line still names the blanket order line.
+
+Rule 327.
+
+### EX-07-58 Everything comes back
+
+DESK may exceed its order by 10 percent. An order for 100 is confirmed and 104 are delivered. All 104 come back without a replacement. The order
+is reopened and confirmed as it is.
+
+**Answer.** Taken 100, and 0 after the last Confirm: 100 less 104, never below zero. Left 100.
+
+Rule 325.
+
+### EX-07-59 An order is closed while its blanket order is reopened
+
+As EX-07-58 up to the delivery of 104. BA is reopened, the order is closed, and BA is confirmed as it is.
+
+**Answer.** Close is not refused. Taken 104. BA is confirmed: agreed 100, left 0.
+
+Rules 322, 325, 326.
+
+### EX-07-60 Given a blanket order, and closed without Confirm
+
+As EX-07-53, but after BA's line is chosen the order is closed instead of confirmed. The 10 are billed. In a second case the order is reopened
+after the bill, and confirmed.
+
+**Answer.** Taken 0, left 100: nobody confirmed the link. The bill has the 10 at 120.00. In the second case the price is 90.00 from Confirm on,
+taken 30, left 70; the bill keeps 120.00.
+
+Rules 325, 32, 51.
+
+### EX-07-181 A return is reversed on a confirmed order
+
+An order for 100 DESK is confirmed and delivered. 20 come back without a replacement, and it is reopened and confirmed as it is. An order for 20
+is confirmed. The return is reversed. The first order is reopened and confirmed as it is.
+
+**Answer.** Taken 100, 80, 100, 120. Nothing is refused; left 0; the first order takes 100 as before.
+
+Rules 325, 326.
+
+### EX-07-182 A wrong link is taken back
+
+BA is not there yet. An order for 30 DESK is confirmed at 120.00 and 12 are delivered. BA is confirmed. The order is reopened, BA's line is
+chosen, the field is emptied again, and the order is confirmed.
+
+**Answer.** Accepted. The line names none and has 120.00 by rule 28. Taken 0, left 100.
+
+Rules 324, 325, 327.
+
+### EX-07-183 A draft is given to the customer with the contract
+
+SOUTH has no blanket order. A draft of SOUTH has 10 DESK at an entered price of 110.00. Its customer is changed to NORTH, and it is confirmed.
+
+**Answer.** The line names BA's line and its price is 90.00. Taken 10, left 90.
+
+Rules 324, 327.
