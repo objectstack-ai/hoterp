@@ -748,18 +748,19 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      cost of its own (rule 78), brought it goods of that item, directly or over other conversions. Items do not keep each other listed: an
      item of a ring is off the list when no goods that miss a cost of their own lead to it. A cost is not set on the line of a conversion
      (rule 75), but where the goods came from. Goods that came in at a share of 0 are not listed.
-365. **Order of costing.** On a day an item is valued after the items it was converted from, as rule 133 has it for work orders. Items that
-     conversions in force converted into each other on one day, directly or over others, are a ring; an in line with a share of 0 joins
-     nothing to a ring. A conversion is *of the ring* when one of its out lines and one of its in lines with a share above 0 have items of
-     the ring. A ring is valued together, as the one set of averages that is right for all its items: for each of them the average of rule
-     77, where what came from the ring counts at the averages of the items it came from. For an item of a ring both steps of rule 78 work
-     out their average also without what the ring's conversions brought: goods found, received without a cost or brought back come into it
-     at the average of what else it had that day, at its last known cost when there was nothing else, else at zero, and are listed as rule
-     78 has it. But three things stay out of the equations of a ring, quantity and value, because they have to cancel: what comes back to
-     one of its items on the day it left; what a receipt or a customer's return brought to one and a reversal or a return to the supplier
-     took back the same day; and what a conversion that was reversed on its own day brought to one (rule 370). Each is worth its quantity ×
-     the average that the ring gives its item, rounded by itself. These are as many equations as items. They are solved exactly, in
-     fractions and without rounding, and have one answer with nothing below zero, unless the ring is empty (see below).
+365. **Order of costing.** On a day an item is valued after the items it was converted from, as rule 133 has it for work orders; what came
+     in at a share of 0 waits for nothing. Items that conversions in force converted into each other on one day, directly or over others,
+     are a ring; an in line with a share of 0 joins nothing to a ring. A conversion is *of the ring* when one of its out lines and one of
+     its in lines with a share above 0 have items of the ring. A ring is valued together, as the one set of averages that is right for all
+     its items: for each of them the average of rule 77, where what came from the ring counts at the averages of the items it came from. For
+     an item of a ring both steps of rule 78 work out their average also without what the ring's conversions brought: goods found, received
+     without a cost or brought back come into it at the average of what else it had that day, at its last known cost when there was nothing
+     else, else at zero, and are listed as rule 78 has it. But three things stay out of the equations of a ring, quantity and value, because
+     they have to cancel: what comes back to one of its items on the day it left; what a receipt or a customer's return brought to one and a
+     reversal or a return to the supplier took back the same day; and what a conversion that was reversed on its own day brought to one
+     (rule 370). Each is worth its quantity × the average that the ring gives its item, rounded by itself. These are as many equations as
+     items. They are solved exactly, in fractions and without rounding, and have one answer with nothing below zero, unless the ring is
+     empty (see below).
 
      For each item the lines that go into conversions of the ring are then worth their quantity × its average, rounded once for all of them
      and shared over them in posting order by *Sharing an amount*; everything else that leaves it that day shares the rest by rule 77. Where
