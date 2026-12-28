@@ -10,7 +10,7 @@ import type { Finding } from '../refusals.js';
 import { sumOf } from './amounts.js';
 import { goodsKey, lastDayOn } from './goods-days.js';
 import { billLinesLeft, creditAmounts, FIGURES } from './left-to-credit.js';
-import { orderState, POSTED, refuseUneven, takeGoods, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
+import { orderState, otherUnit, otherUnitOf, POSTED, refuseUneven, takeGoods, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
 import { creditTaxesOf, type Taxes } from './tax-rows.js';
 
 /**
@@ -81,6 +81,8 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
     else if (theirs[of.party] !== bill[of.party]) say('bill_of_another', { ...params, party: nameOf(bill), other_party: nameOf(theirs) });
     else if (theirs.currency !== currency) say('other_currency', { order: theirs.bill_number, currency, other_currency: theirs.currency });
     else if (date < bill_date) say('credit_too_early', { ...params, bill_date });
+    // The bill was a draft when this line was saved, and its line was saved again since.
+    else if (!line.price_only && otherUnit(line, credited.line.unit, credited.line.base_units_per_unit)) say('other_unit', otherUnitOf(line, credited.line.base_units_per_unit, theirs.bill_number, items));
     if (state) say(state, { order: order.order_number });
     const item = items.get(line.item);
     if (!line.price_only && (!item || rules.onlyPrice(line, item))) say('price_only', { goods: item?.code ?? categories.get(line.category)?.name ?? '' });

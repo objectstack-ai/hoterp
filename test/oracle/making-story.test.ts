@@ -259,9 +259,12 @@ describe('random stories with work orders', () => {
   it('asked for goods that come back too early meet rule 113 on a reversal too', () => {
     const met = { refused: 0, reversed: 0 };
     for (const seed of SEEDS) {
-      retell({ seed, making: { 'back too early': true } }, (_, step, answer) => {
-        if (step.do === 'reverse made') met[!answer.ok && answer.cameBack ? 'refused' : 'reversed']++;
+      const { model } = retell({ seed, making: { 'back too early': true } }, (_, step, answer) => {
+        if (step.do !== 'reverse made') return;
+        if (answer.ok) met.reversed++;
+        else if (answer.cameBack) met.refused++;
       });
+      expect(brokenInMaking(makingBooksOf(model)), `seed ${seed}`).toEqual([]);
     }
     expect(met.refused).toBeGreaterThan(5);
     expect(met.reversed).toBeGreaterThan(5);
@@ -299,8 +302,8 @@ describe('random stories with work orders', () => {
         const back = rows.filter(({ reason, reverses, row }) => reason === 'brought back' && reverses === null && !reversed.has(row));
         for (const { date } of back) met[rows.some((one) => one.date === date && one.reason === 'used in making') ? 'backOnTheDay' : 'backLater']++;
         if (rows.some(({ reverses }) => reverses !== null)) met.reversed++;
-        // Unless something was entered as back before it had left.
-        if (rows.some(({ date }) => through(date) < 0n) || through('9999') !== 0n) continue;
+        expect(rows.filter(({ date }) => through(date) < 0n), `seed ${seed}, ${key} came back before it had left`).toEqual([]);
+        if (through('9999') !== 0n) continue;
         met.orders++;
         const cost = rows.reduce((sum, { row }) => sum - (worth.get(row) ?? 0n), 0n);
         const cents = cost < 0n ? -cost : cost;

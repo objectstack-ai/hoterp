@@ -51,7 +51,6 @@ are gone, and the others stay ticked. Press the button again to accept those.
 | **No Active Bill of Materials** | Activate one. Or choose **Buying** on the item and press **Calculate** |
 | **To Be Made, Not to Be Ordered**, **To Be Ordered, Not to Be Made** | Use the other button |
 | **Not Planned by Need Any More**, **The Item Is Inactive**, **The Plan No Longer Suggests for the Warehouse** | Somebody has changed the item or the warehouse. Press **Calculate** |
-| **No Longer in the Plan** | A new plan replaced it while you pressed. The others were accepted. Look at the list again |
 
 If more is needed than the plan knew, the suggestion is accepted, and the next plan suggests the rest.
 
@@ -62,6 +61,7 @@ If more is needed than the plan knew, the suggestion is accepted, and the next p
 | **The plan is being written just now** | A new plan is being written, or others are accepting many suggestions at the same moment. Nothing was made. Try again in a minute |
 | **1 of the 50 selected records no longer exists, or you do not have access to it** | A new plan was calculated since you opened the list, and one of the ticked suggestions is not in it any more. Nothing was made. Close the message and press the button again: the others are still ticked |
 | **This record does not exist, or you do not have access to it** | The same, for a single suggestion. The list shows what the new plan suggests |
+| **Nothing was made, because a newer plan has come** | The same, but the new plan came while you pressed. The message says how many are gone. Look at the list again |
 
 ## Afterwards
 

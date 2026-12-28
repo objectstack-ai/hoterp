@@ -6,6 +6,7 @@ export const EXPORT_REFUSALS = {
     message: '另一次财务导出正在生成或撤回，请过一分钟再试。',
     reasons: {
       making: { message: '{{export}} 还在生成，请等它完成后再试。' },
+      stopped: { message: '{{export}} 还在生成：它出错中断了，HotERP 每分钟会自动重试。财务主管也可以撤回它。' },
       taking_back: { message: '{{export}} 还在撤回，请等它完成后再试。' },
     },
   },

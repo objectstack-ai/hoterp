@@ -63,7 +63,7 @@ export type Requests = ReturnType<typeof createRequests>;
 export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   const { allow, known, limitDecimals, itemOf, warehouseOf, convert, leftAfter, numbered, checkUnits } = stock;
   const { act, set } = stock.undo;
-  const { allLines, moved, isLive, written, saveDrafts, checkChosen, supplierFor, lowQuantity, named, reserverOf } = trade;
+  const { allLines, moved, isLive, written, saveDrafts, checkChosen, supplierFor, lowQuantity, named, reserverOf, saysBeyondLeft } = trade;
   const requests = new Map<string, StoredRequest>();
   let lastNumber = 0;
 
@@ -246,6 +246,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
         continue;
       }
       for (const one of holding) partly.add(one.id);
+      if (itemOf(item).active === false) { leave('inactive'); continue; }
       const warehouse = line.warehouse ?? (isService(item) || isNamed(ref) ? null : forLines ?? null);
       if (!isService(item) && warehouse === null) { leave('no warehouse'); continue; }
       const supplier = supplierFor(item, chosen);
@@ -260,7 +261,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       });
     }
     const made = saveDrafts(wanted, as, by);
-    return { made, ...named({ drafts, partly }), ...(leftLines.length > 0 ? { leftLines } : {}) };
+    return { made, ...named({ drafts, partly }), ...(leftLines.length > 0 ? { leftLines } : {}), ...saysBeyondLeft(made) };
   };
 
   /** A draft request, and a further one after 500 lines: `as`, `as-2` and so on. None when nothing is asked for. */

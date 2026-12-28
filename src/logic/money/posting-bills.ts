@@ -111,6 +111,13 @@ const writeAllBilled = async (ctx: Ctx, { order }: Of, lines: Row[], sign = 1) =
   }
 };
 
+/** Whether a line has the unit of the line it names and is another number of base units: it was saved before that one was confirmed or posted with what the unit holds now. */
+export const otherUnit = (line: Row, unit: unknown, holds: unknown) => line.unit === unit && holds != null && Number(line.base_units_per_unit) !== Number(holds);
+/** What `other_unit` says then. `order` is the number of any document. */
+export const otherUnitOf = (line: Row, holds: unknown, order: string, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>) => ({
+  order, goods: items.get(line.item)?.code ?? '', held: String(Number(line.base_units_per_unit)), holds: String(Number(holds)),
+});
+
 /** What is wrong with one line of a bill by itself, or with what it names. */
 const wrongOnLine = (side: Side, line: Row, bill: Row, goods: Goods, { items, categories, parties }: {
   items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>; categories: Map<string, { active: boolean | null }>; parties: Map<string, Row>;
@@ -148,8 +155,11 @@ const wrongOnLine = (side: Side, line: Row, bill: Row, goods: Goods, { items, ca
       const otherPrice = !same(line.price, price) || Number(line.discount ?? 0) !== Number(ordered.discount ?? 0);
       // Of an order from before orders had tax, no rate was agreed.
       const otherRate = order.total_with_tax != null && (line.tax_rate || null) !== (ordered.tax_rate || null);
+      // Rule 51: in the unit of the order line it is as many base units as there. It is not when the draft was saved before a Confirm that took another number. The price does not say so: half as much at
+      // half the price is the same price of a base unit.
+      if (otherUnit(line, ordered.unit, ordered.holds)) say('other_unit', otherUnitOf(line, ordered.holds, order.order_number, items));
       // The paper of a supplier may say something else than the order (rule 69). What was settled outside keeps its tax rate.
-      if (outside ? otherRate : side === 'sales' && (otherPrice || otherRate))
+      else if (outside ? otherRate : side === 'sales' && (otherPrice || otherRate))
         say('order_changed', { ...params, goods: items.get(line.item)?.code ?? '' });
     }
   } else if (line.movement_line) {
@@ -159,6 +169,8 @@ const wrongOnLine = (side: Side, line: Row, bill: Row, goods: Goods, { items, ca
     const params = { movement: movement.movement_number };
     if (movement.status !== 'posted' || movement.reason !== traded || !movement[whose]) say('not_traded', params);
     else if (movement[whose] !== bill[whose]) say('other_movement', { ...params, party: nameOf(bill[whose]), other_party: nameOf(movement[whose]) });
+    // The same as for an order: Post of the movement counts anew, after the line of this bill was saved.
+    else if (otherUnit(line, moved.unit, moved.base_units_per_unit)) say('other_unit', otherUnitOf(line, moved.base_units_per_unit, movement.movement_number, items));
   }
   return found;
 };

@@ -34,6 +34,9 @@ start it with `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true pnpm dev`, once the dem
 **There is no way yet to install this version for a company.** The installation with Docker does not work with it. How to install HotERP, back it up and update it
 comes with a later version, and until then nobody promises that your data survives an update.
 
+**Added after the release, on 28 December 2026:** the steps are written now, and they were tried with this version. See [Install](https://hoterp.ai/docs/install), without Docker. It
+stays a preview: keep running your business where you run it today.
+
 ### Stock
 
 - **Receipts, issues, transfers and counts**, by hand, by barcode or from a spreadsheet, with batches and expiry dates. HotERP refuses to post more than
@@ -106,6 +109,7 @@ of your goods in the background, so that the next version can show it, but no me
 
 This takes the place of *Good to know* under 0.2.0.
 
+- **Do not update to 0.3.0 from an older version.** See [Update](https://hoterp.ai/docs/run/update).
 - **The currency of the company** is final once it is chosen, under **Setup › Company Settings › Language & Region**.
 - **Buying in another currency** needs its exchange rate first, under **Money › Exchange Rates**. Without a rate for that day or an earlier one, *Confirm*
   refuses the purchase order.
@@ -126,6 +130,9 @@ This takes the place of *Good to know* under 0.2.0.
 - **Two people order the same line of a purchase request.** When one writes a purchase order line by hand and names the request in **For Request Line**, while another
   presses **Order** on that line of the request, both drafts order all of it ([#687](https://github.com/objectstack-ai/hoterp/issues/687)). Look among the draft purchase orders
   before you confirm.
+- **One receipt for outside work on different products.** When a receipt brings back work of work orders for different products, all production reports that posting makes show
+  the product and the base unit of one of them, and so do their reversals. Pieces, stock and the work orders themselves are right. To avoid it, enter one receipt for each
+  product. The next version repairs this ([#772](https://github.com/objectstack-ai/hoterp/pull/772)).
 - **A purchase request for something that is no item yet** refuses a unit that you added yourself. Choose one of the units that HotERP brings.
 - **A button that takes longer than 30 seconds** is stopped. Now and then the whole server stops with it, and you have to start it again
   ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.

@@ -7,6 +7,7 @@ export const EXPORT_REFUSALS = {
     params: ['export'],
     reasons: {
       making: { message: '{{export}} is still being made. Try again when it is done.' },
+      stopped: { message: '{{export}} is still being made: it stopped with an error, and HotERP tries again every minute. An accounts manager can take it back.' },
       taking_back: { message: '{{export}} is still being taken back. Try again when it is done.' },
     },
   },

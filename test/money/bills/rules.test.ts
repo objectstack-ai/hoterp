@@ -322,6 +322,44 @@ describe('Bills to customers, refused and allowed', () => {
       expect(await office.lines(made)).toEqual([[2, 'H87', 180, 360]]);
     });
 
+    it.each([[40, 20], [40, 40], [0, 0]])('is not posted when its order was confirmed again with another number since: a box at %d, then at %d', async (before, after) => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 4, unit: 'XBX', price: before }] });
+      const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: 'XBX' }] });
+      expect(await office.press('erp_sales_order', 'erp_reopen_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      await office.unitHolds('SCREW', 'XBX', 100);
+      // Only a line that got another unit takes what a unit holds now, also when it is changed back (rule 26).
+      for (const values of [{ unit: 'H87' }, { unit: 'XBX', price: after }]) expect(await office.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, values)).toMatchObject({ ok: true });
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 400 }]);
+      expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 4, unit: 'XBX' }] })).toMatchObject({ ok: true });
+      await refused(bill, /Line 1: the unit of SCREW holds 200 on this line and 100 on SO-\d+\. Delete the line and enter it again\./);
+      expect((await office.postBill(bill)).message).not.toContain('has changed on'); // one reason for the line, also when its price is another one
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 0, to_bill: 400 });
+    });
+
+    it('is not compared with an order line of which nobody knows what its unit held: the price says that it changed', async () => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 4, unit: 'XBX', price: 40 }] });
+      const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: 'XBX' }] });
+      // Confirmed before there were bills, so nothing was kept, and its unit was changed since.
+      const kept = { confirmed_quantity: null, confirmed_unit: null, confirmed_price: null, confirmed_discount: null };
+      await office.stack.kernel.getService<any>('objectql').update('erp_sales_order_line', { id: order.lines[0], ...kept, unit_changed: true }, { context: { isSystem: true } });
+      await refused(bill, /Line 1: the price, the discount or the tax rate of SCREW has changed on SO-/);
+      expect((await office.postBill(bill)).message).not.toContain('the unit of');
+    });
+
+    it('is not posted for a movement that was posted with another number after the line was saved', async () => {
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 800 }]);
+      const issue = await office.draft({ type: 'issue', from: 'MAIN', reason: 'sale', customer: office.idOf('NORTH'), lines: [{ item: 'SCREW', quantity: 4, unit: 'XBX' }] });
+      const [{ id: moved }] = await office.rows('erp_stock_movement_line', { stock_movement: issue.id });
+      const named = { movement_line: moved, quantity: 2, unit: 'XBX', price: 40 };
+      const bill = await office.draftSalesBill({ lines: [named] });
+      await office.unitHolds('SCREW', 'XBX', 100);
+      expect(await office.post(issue.id)).toMatchObject({ ok: true });
+      await refused(bill, /Line 1: the unit of SCREW holds 200 on this line and 100 on SM-\d+\. Delete the line and enter it again\./);
+      await office.posted(await office.draftSalesBill({ lines: [named] }));
+      expect(await office.progress(moved, 'erp_stock_movement_line')).toEqual({ billed: 200, to_bill: 200 });
+    });
+
     it('is what the unit held when the order was confirmed or the movement posted, whatever it holds now (rule 51)', async () => {
       const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 10, unit: 'XBX', price: 40 }] });
       await office.receive('MAIN', [{ item: 'SCREW', quantity: 2400 }]);

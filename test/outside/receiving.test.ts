@@ -210,6 +210,21 @@ describe('Receiving outside work', () => {
     expect([(await room.made(work))[0], (await room.made(second))[0]]).toEqual([0, 0]);
   });
 
+  // All reports of a receipt get its time in one write, in which nothing of one report may reach the others (#768).
+  it('one receipt for work orders of two products: each report keeps its own product', async () => {
+    const bill = await room.bill('DESK', [{ operation_number: 10, name: 'Saw', reported: true }, { operation_number: 20, name: 'Coat', service: room.idOf('COATING'), work_center: room.idOf('COATER') }], [['TUBE', 1, 'when_reported', 10]]);
+    await room.good(room.activate(bill.id));
+    const desks = await room.draftWorkOrder({ product: 'DESK', quantity: 20 });
+    await room.good(room.release(desks.id));
+    await room.good(room.report(desks.id, 10, 12));
+    const { lines } = await room.confirmedPurchase('Bright Coating', [{ for: [desks.id], quantity: 20 }]);
+    const { id } = await room.receiveWork([{ for: line, good: 5 }, { for: lines[0]!, good: 4 }]);
+    const products = async () => [await room.reportsOf(work), await room.reportsOf(desks.id)].map((reports) => reports.map(({ product }) => room.codeOf(product)));
+    expect(await products()).toEqual([['FRAME'], ['DESK']]);
+    await room.reverseReceipt(id);
+    expect(await products()).toEqual([['FRAME', 'FRAME'], ['DESK', 'DESK']]);
+  });
+
   // Rule 276: the lines of one work order go by operation number, whatever their order on the paper.
   // Rule 277 beside 274: the report of the later operation goes first, and nothing of it is sent any more then.
   it('a receipt for two operations in a row is reversed, though nothing was sent for either', async () => {

@@ -105,7 +105,9 @@ export interface Left {
 /** A line of a purchase request: the request's id and the line's number. */
 export interface RequestRef { request: string; line: number }
 /** A ticked line of a request that *Order* left alone, and why. */
-export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' | 'nothing left to order' | 'no warehouse' | 'no supplier' }
+export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' | 'nothing left to order' | 'inactive' | 'no warehouse' | 'no supplier' }
+/** Rule 329: a line of a blanket order, what is left of it, and the draft order whose lines ask for more than that. */
+export interface BeyondLeft extends LineRef { item: string; left: string; by: string }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
@@ -130,6 +132,11 @@ export type Answer =
       /** Rule 128: what Request What Is Missing on a work order asked for although it has an active bill. */
       canBeMade?: { line: number; item: string; warehouse: string }[];
       leftLines?: LeftLine[];
+      /** Rule 329: of which blanket orders a draft asks for more than is left. Confirm will refuse it. */
+      beyondLeft?: BeyondLeft[];
+      /** Rule 328: the blanket orders that *Call Off* passed over or left alone, and the lines that are not on the draft. */
+      passedBlankets?: { blanket: string; why: 'not confirmed' | 'does not run today' | 'inactive' }[];
+      passedBlanketLines?: { blanket: string; line: number; item: string; why: 'nothing left' | 'inactive' }[];
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];
       /** Ticked receipts that *Bill* passed over: reversed, or a return (rule 69). */
@@ -161,6 +168,8 @@ export type Answer =
       billLine?: number;
       asked?: string;
       toBill?: string;
+      /** Rule 326: the line of a blanket order of which not enough is left, and how much more the order would take. */
+      blanket?: { blanket: string; line: number; item: string; agreed: string; left: string; more: string };
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
       /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
