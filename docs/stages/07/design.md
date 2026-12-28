@@ -1140,7 +1140,7 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
 
 ### Choices this part makes
 
-1. **Shelves stand inside a warehouse. They are not warehouses themselves.** This departs from the proposal on the card.
+1. **Shelves stand inside a warehouse. They are not warehouses themselves** (Elon, 2026-12-28). This departs from the proposal on the card.
 
    | | Shelves inside a warehouse (recommended) | A tree of warehouses |
    |---|---|---|
