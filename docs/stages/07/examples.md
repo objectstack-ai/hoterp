@@ -8,7 +8,7 @@ Items: DESK, SCREW (box = 200) and BOARD (piece), GLUE (kilogram, 3 decimals, ba
 example says otherwise; SHOP is another warehouse, and NORTH a customer. "Received" means a posted receipt with the reason purchase, without an
 order, "at 100.00" with that unit cost. "Delivered to NORTH" means a posted delivery for a confirmed order of NORTH.
 
-## Part 7E: warehouses in several levels
+## Part 7E: shelves in a warehouse
 
 MAIN has the shelves A with A1 and A2 in it, and B with B1 in it; the walking order is A, A1, A2, B, B1. SHOP has none. "10 DESK on A1" means
 that they were received there. "Not on a shelf" is written *–*. **T** is the day the test runs, and documents are dated T unless a date is given.
@@ -65,7 +65,7 @@ Rule 385.
 
 ### EX-07-147 Moving what is reserved
 
-10 DESK on A1, all reserved for an order of NORTH. A transfer of 10 to A2. A transfer of 1 to SHOP.
+10 DESK on A1, all reserved for an order of NORTH. A transfer of 10 to A2. A transfer of 1 from A2 to SHOP.
 
 **Answer.** The first is posted, and 10 stay reserved. The second is refused and names the order.
 
@@ -98,7 +98,7 @@ Rules 381, 382.
 
 ### EX-07-151 Counting one shelf
 
-10 DESK on A1 and 5 on B1. A count for the shelf A is loaded. 9 are counted on A1. Before it is posted 2 are issued from B1.
+10 DESK on A1 and 5 on B1. A count for the shelf A is loaded. 9 are counted on A1. Before it is posted 2 are scrapped from B1.
 
 **Answer.** The count has one line. It is posted: A1 9, B1 3. Nothing has to be counted again.
 
@@ -106,7 +106,7 @@ Rule 388.
 
 ### EX-07-152 Lying on the wrong shelf
 
-As EX-07-151, received at 100.00. A count of MAIN finds 9 on A1 and 6 on B1.
+The stock of EX-07-151, received at 100.00. A count of MAIN finds 9 on A1 and 6 on B1.
 
 **Answer.** A1 9, B1 6. 100.00 go out and 100.00 come in; MAIN has 15 worth 1,500.00.
 
@@ -115,9 +115,8 @@ Rule 388.
 ### EX-07-153 Starting with a count
 
 MAIN has no shelves yet and holds 10 DESK. The shelves are entered. A count of MAIN is loaded: DESK –. 0 are counted there, and lines are added
-by hand: A1 6, B1 4.
-
-**Answer.** A1 6, B1 4, – 0. MAIN has 10.
+by hand: A1 6, B1 4. In a second case 2 are issued without a shelf after the counting and before Post. **Answer.** A1 6, B1 4, – 0. MAIN has 10.
+In the second case the count is refused, because – would be −2, and names the line.
 
 Rules 388, 392.
 
@@ -131,7 +130,8 @@ Rule 390.
 
 ### EX-07-155 Waiting goods are moved
 
-10 PANEL are received without a shelf and wait for inspection. A transfer of 10 to B1. Then *Move* on the inspection to B1.
+PANEL is *inspect when received*. 10 are received without a shelf and wait for inspection. A transfer of 10 to B1. Then *Move* on the inspection
+to B1.
 
 **Answer.** The transfer is refused and names the inspection. *Move* is done: B1 10, all waiting, and the inspection names B1.
 
@@ -187,7 +187,7 @@ Rule 384.
 
 ### EX-07-162 To another warehouse
 
-5 DESK on A1. A transfer of 2 to SHOP. One back, to A2.
+5 DESK on A1. A transfer of 2 to SHOP. A transfer of 2 back, to A2.
 
 **Answer.** A1 3, SHOP 2. Then SHOP 0, A2 2.
 
@@ -195,9 +195,9 @@ Rule 383.
 
 ### EX-07-163 Counted, then a late paper
 
-DESK is counted on T on A1 and on B1, and the counts are posted. An issue of 1 from B1, dated T−1, is posted.
+10 DESK are received on T−3, 5 on A1 and 5 on B1. Both are counted on T, and the counts are posted. An issue of 1 from B1, dated T−1, is posted.
 
-**Answer.** B1 is marked to be counted again, A1 is not.
+**Answer.** Posted: B1 4. A1 and B1 are both marked to be counted again, because nobody knows on which shelf the 1 lay on T−1.
 
 Rule 388.
 
@@ -219,8 +219,8 @@ Rules 384, 392.
 
 ### EX-07-166 Forty at once
 
-MAIN has 30 more shelves with 1 DESK on each. 40 people post an issue of 1 each at the same moment, the first 30 from a shelf of their own, the others
-from shelves that are used already.
+MAIN has 30 more shelves with 1 DESK on each. 40 people post an issue of 1 each at the same moment, the first 30 from a shelf of their own, the
+others from shelves that are used already.
 
 **Answer.** 30 are posted, 10 refused. Every shelf has 0.
 
@@ -234,3 +234,71 @@ Employee: read the shelves; move goods. Master data: enter a shelf.
 **Answer.** Yes, no, yes, yes. Yes, no. Yes.
 
 Rules 381, and the role table.
+
+### EX-07-168 Scrapped, moved, and the scrap reversed
+
+10 DESK on B1, 4 of them held. *Scrap* 1 is posted. *Move* on the hold to A2. The scrap is reversed. Then *good after all* for 4.
+
+**Answer.** After the scrap B1 9, 3 of them held. After *Move* B1 6, A2 3. The 1 comes back to A2 and not to B1: A2 4, all held, 4 left on the
+hold. Then all 10 are usable, B1 6 and A2 4.
+
+Rule 389.
+
+### EX-07-169 A paper that comes very late
+
+10 DESK are received without a shelf on T−5. On T−2 3 are handed out and not entered. On T−1 7 are counted, and the count is posted. On T the 7
+are put on A1. Then the paper is entered: an issue of 3 from A1, dated T−2.
+
+**Answer.** Posted, A1 4. DESK is marked to be counted again on A1 and for what is *not on a shelf*. A count of A1 finds 7 and puts it right.
+
+Rules 388, 390.
+
+### EX-07-170 A used shelf is divided
+
+5 DESK were on A1 and are issued, so A1 is empty. A shelf A11 that stands in A1. A1 is made inactive. The issue is reversed. Then an issue of 5
+from A1, and a receipt of 1 onto A1.
+
+**Answer.** A11 is refused, because A1 is used. A1 becomes inactive. The reversal is posted: A1 5. The issue is posted, A1 0. The receipt is
+refused.
+
+Rule 381.
+
+### EX-07-171 A report beside an issue
+
+BOARD: 3 on A1, 5 on B1. At the same moment a report takes 6 BOARD, and somebody issues 2 from B1.
+
+**Answer.** Both are posted, in either order, without a deadlock. A1 0, B1 0.
+
+Rule 387.
+
+### EX-07-172 A receipt reversed after its goods were moved
+
+As EX-07-155, after *Move*. The receipt is reversed. *Move* back off the shelf, and the receipt is reversed again.
+
+**Answer.** Refused, naming the inspection and B1. Then posted: MAIN has 0, and the inspection is cancelled.
+
+Rules 389, 391.
+
+### EX-07-173 Put Away
+
+*Not on a Shelf* has 10 DESK, 4 of them held, and 6 BOARD. The usual shelf of DESK is A1, BOARD has none. Both are ticked, *Put Away*.
+
+**Answer.** One draft transfer within MAIN: 6 DESK to A1, and 6 BOARD without *to shelf*. It is refused at Post until BOARD has a shelf.
+
+Rules 383, 386.
+
+### EX-07-174 More than there is
+
+3 DESK on A1, 2 on B1, 1 of those on B1 held. An issue of 6 without a shelf. *Fill In*.
+
+**Answer.** 3 from A1, 1 from B1, and 2 without a shelf, which posting refuses.
+
+Rule 385.
+
+### EX-07-175 The warehouse of a draft changes
+
+A draft issue in MAIN has 3 DESK from A1. Its warehouse is changed to SHOP, which has 5. Post.
+
+**Answer.** The shelf is emptied. Posted: SHOP 2.
+
+Rule 381, and *Screens*.

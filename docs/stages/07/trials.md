@@ -1,6 +1,6 @@
 # Stage 7: what was measured
 
-## Part 7E: warehouses in several levels
+## Part 7E: shelves in a warehouse
 
 Measured on 2026-12-28 by the design session on one machine of 4 processors, with HotERP as of `83cb5e9`, the platform `0.0.0-next-20261227041111` and PostgreSQL 17 on
 the same machine. The app has no shelves yet, so batches stood in for them: an item with 40 batches, each posting writes the rows it takes from and the item's lock row.
