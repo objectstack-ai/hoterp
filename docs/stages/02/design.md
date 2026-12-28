@@ -56,7 +56,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 | `erp_purchase_request` | number, requested by, note, status, reason of a rejection |
 | `erp_purchase_request_line` | item, or a description of something not in the item list yet, quantity, unit, base units per unit, base quantity, warehouse, needed by, the sales order line it is for (optional), ordered |
 | `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, deliver to (text), status, progress, total |
-| `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
+| `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), the request line it was last confirmed for, and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
 | `erp_purchase_receipt_line` | the order line, its order and the status of the receipt (copies, so that the page of the order lists it), item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
 | `erp_sales_order` | number, revision, first confirmed at, customer, their order number, order date, deliver to (one of the customer's addresses, optional), delivery address (text), currency, warehouse (default for its lines), reserve stock (*when confirmed* or *by hand*), note, status, progress, total |
@@ -281,14 +281,26 @@ a line that breaks rule 1 or 2 counts for nothing.
 
 46. A request line's base quantity follows rules 1 and 2 and is kept from Submit on. A line without an item has none and nothing
     open. On a submitted request Purchasing may set the item and the warehouse of a line that no purchase order line names
-    (cancelled orders do not count), and nothing else on it changes; the base quantity is computed when the item is set,
-    and an item that is not handled in the line's unit is refused with the units it has: a new request with the right unit is the way. Submit takes 1 to 500 lines of active items and
-    warehouses; a line without a warehouse passes, and Purchasing can set it. *Reject* is refused, as *Withdraw* is, once a purchase order
-    that is not cancelled names a line; then *Close* is the way. A line of
-    a draft request that only cancelled orders name can be deleted, and their lines stay without the link. *Ordered* on it is the
-    sum over the purchase order lines that name it: *ordered* for a live order, net received for a closed one, nothing for a
-    cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering more than
-    was requested is allowed.
+    (cancelled orders do not count), and nothing else on it changes; the base quantity is computed when the item is set, and an
+    item that is not handled in the line's unit is refused with the units it has: a new request with the right unit is the way.
+    Submit takes 1 to 500 lines of active items and warehouses; a line without a warehouse passes, and Purchasing can set it.
+    *Reject* is refused, as *Withdraw* is, once a purchase order that is not cancelled names a line; then *Close* is the way. A
+    line of a draft request that only cancelled orders name can be deleted, and their lines stay without the link. *Ordered* on
+    it is the sum over the purchase order lines that name it: *ordered* for a live order, net received for a closed one, nothing
+    for a cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering
+    more than was requested is allowed. When other orders count for something in the *ordered* of a request line already,
+    though, *Confirm* of a purchase order is refused if the lines of this order that name it ask together for more than the
+    others have left of it: its base quantity less what the others count there, never below zero. The message names each such
+    request line with what was requested, the other orders with what each counts for it, and the other orders on which a line
+    never confirmed asks for it too, with how much. With *Confirm anyway* ticked it is confirmed all the same. Nothing is asked
+    where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is anything
+    asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
+    line. For that, Confirm keeps on each line which request line it was confirmed for; Reopen of a closed order empties it, and
+    so does saving the line with another request line or with none. When the app is updated, lines confirmed before get the
+    request line they name. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in
+    this way stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close and a
+    reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base unit
+    is asked about like any other.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
     supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a
     further one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it
@@ -360,7 +372,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1. An action body finds the
   caller's capabilities in `ctx.user.systemPermissions`; a hook body does not have them.
 - *Ordered*, *delivered*, *returned*, *to be replaced*, *reserved*, *billed*, *progress*, the customer or supplier on a line,
-  the supplier's code of its item, *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
+  the supplier's code of its item, the request line a line was last confirmed for (which no page shows), *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
   administrator included.
 - *HotERP Administrator* holds the two new sets too.
 - There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
@@ -369,6 +381,9 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - The body of an action that a clerk or a stock manager may press never contains the words of a price field of its own object, or
   the button is gone for them (see *Measured*). The build searches the bodies for them.
 - The writer of a request gets a notice when it is rejected, with the reason.
+- Whoever may read a purchase order but not the request that a line of it is for sees *Restricted record* in that field and gets
+  its id; it says nothing about the request and opens nothing. The field is not hidden from them, because it would then be hidden
+  from the writer of the request too, whose way back from the order it is.
 
 ## Screens
 
@@ -521,14 +536,15 @@ Details and conditions are in [`trials.md`](trials.md).
   has it in stage 1. That write comes first, before the hook reads the other lines for the order's total; Confirm works out the
   total again from the lines it has read. Saving or deleting a purchase order line that names a request line takes its own order,
   then the request by a write that changes nothing, and only then writes the line and the request line's *ordered*. *Order* takes
-  the requests in the same way before it writes its drafts. Withdraw changes its status first and checks afterwards.
+  the requests in the same way before it writes its drafts, and Confirm of a purchase order before it adds up what other orders
+  have ordered of their lines (rule 46): of two orders confirmed at the same moment the second one sees the first. Withdraw changes its status first and checks afterwards.
 - Posting a return does not write the document it returns; both sides wait on the order.
 - **The job of rule 43** takes one waiting line at a time, each in a transaction of its own: the order on condition that it is
   still confirmed, the lock row, a fresh read, then the line. Items with nothing free are passed over by a plain read. A run
   holds the first 5,000 lines of the queue at a time, however many wait, and goes on while a waiting line can be served. It stops
   after eight minutes, since a job may take ten; the next one starts from the top of what still waits.
 - Two people who press Deliver or Receive at the same moment get two drafts with the same quantities. That is accepted: posting
-  stops the second (rule 35). Nothing would stop a second order or request, so there the second press waits and finds the first
+  stops the second (rule 35). A second order or request would be stopped late or not at all, so there the second press waits and finds the first
   draft.
 - When a line is deleted that lines of other documents name, the write that empties their link writes those lines only, purchase
   order lines before request lines, and takes no document. Otherwise it would run against the order above. The hook of the
@@ -587,7 +603,7 @@ The whole stage is agreed once and built and accepted in two parts, each of whic
 - **2B Requests:** purchase requests with their actions, *Request*, and *Request what is missing*. Until it is there, open requests
   count as zero, and a purchase order line is linked to a sales order line by hand.
 
-2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95, 136, 146 and the request rows
+2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95, 136, 146, 150 and the request rows
 of 53; 2A with all others.
 
 ## Speed the stage is held to

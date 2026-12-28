@@ -296,7 +296,9 @@ Four permission sets, assigned through positions. "Read" of an object includes i
   suppliers), its documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a group. A group is
   closed until a person opens it, or until one of its pages is open, and has no group in it: the menu has two levels. **An
   object has one entry in a module, apart from the lists named below.** Its other lists are views, in the list of views that
-  stands above every list, and a view is offered to those who had its entry. Lists of the daily work whose rows are lines or
+  stands above every list, and a view is offered to those who had its entry. Where no right fits exactly those, it may be offered
+  to whoever reads the records it lists, because it shows them nothing that they may not read: *Billed, not here* above the
+  lines of stock movements and the list of blocked batches are so. Lists of the daily work whose rows are lines or
   operations and not documents keep an entry, because there a person ticks what belongs to several documents: *To Deliver*,
   *To Receive*, *To Order*, *To Do*, *Outside Work* and the lists of what is to bill.
 - **An entry that would stand in two modules** stands for each person in one of them: *Outside Work* is under Purchasing,

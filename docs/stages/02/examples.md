@@ -634,7 +634,8 @@ Rules 38, 40.
 
 ### EX-02-44 What a request still needs
 
-A request for 500 SCREW is submitted. Purchase order 1 for 2 boxes and purchase order 2 for 1 box name its line and are confirmed.
+A request for 500 SCREW is submitted. Purchase order 1 for 2 boxes and purchase order 2 for 1 box name its line and are confirmed, order 2 with
+*Confirm anyway*, because order 1 has left only 100.
 150 pieces are received on order 1, and it is closed. Order 2 is cancelled.
 
 **Answer.** Ordered after order 1: 400, open 100. After order 2: 600, open 0. After closing order 1: 350, open 150. After cancelling
@@ -1628,3 +1629,30 @@ lines and presses *Order*.
 another item on it or closes the request, or BOLT is made active again and ordered.
 
 Rule 47.
+
+### EX-02-150 Requested once, ordered twice
+
+A submitted request has a line of 10 DESK. Order A has 10 for it, by *Order*, and is confirmed. Somebody writes order B by hand, 10 DESK for the
+same request line, and a third draft, C, has 4 for it.
+
+| | What | Answer |
+|---|---|---|
+| 1 | *Confirm* on B | refused: 10 were requested and order A has ordered 10; the draft C asks for 4 |
+| 2 | B is ticked in the list and confirmed there | not confirmed; the answer names B |
+| 3 | *Confirm* on B with *Confirm anyway* | confirmed. *Ordered* on the request line is 20, open 0 |
+| 4 | B is reopened, its price is changed, *Confirm* | confirmed, nothing is asked |
+| 5 | B is reopened, its quantity is raised to 12, *Confirm* | refused as in row 1 |
+
+In another case A has 6 and B 4: B is confirmed and nothing is asked. In another A has 12 and there is no other order: A is confirmed and nothing
+is asked. In another A was closed with 7 received: B with 3 is confirmed, B with 4 is refused. In the last A and B, 10 each, are both drafts and
+are confirmed at the same moment: one is confirmed, the other is refused and the message names the first.
+
+In another A was closed with 7 received and B is confirmed with 3. A is reopened and confirmed: refused, because B has ordered 3 and A asks
+for 10. Set to 7, it is confirmed. In another A has 10, and B, 10 DESK without a request line, is confirmed, reopened, given this request
+line and confirmed: refused.
+
+In another A is still a draft and B, 10 for this request line, is confirmed: nothing is asked. B is reopened and its line is saved without
+the request line. A is confirmed: nothing is asked. B's line gets the request line again and B is confirmed: refused, because A has ordered
+10.
+
+Rule 46 and the order of writes.

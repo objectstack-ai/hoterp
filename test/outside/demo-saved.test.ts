@@ -11,7 +11,7 @@ import { qualityOfTheCompany } from '../../src/data/quality/company';
 import { day } from '../fixtures/stock-company';
 import { playLastWeeks } from '../mixed/maple-lane-outside';
 import { ordersOutOfBalance } from '../orders/balance-of-orders';
-import { allRows, changedRows, savedRows } from '../mixed/saved-rows';
+import { allRows, beforeTheClosing, changedRows, savedRows } from '../mixed/saved-rows';
 import { openShop, type Shop } from './shop';
 
 // The outside work, the big desks and the plan of the demo company are what the real actions and the real run write when the story of test/mixed/maple-lane-outside.ts is played on the company
@@ -28,8 +28,9 @@ describe('The last weeks of Maple Lane Furniture', () => {
     const start = new Set([...outsideMasterData, ...planningSettings]);
     const saved = new Set([...outsideWorkOfTheCompany, ...orderedWork, ...sentWork, ...receivedWork, ...planningOfTheCompany].filter((seed) => !start.has(seed)).map((seed) => JSON.stringify(seed)));
     const later = new Set([...inspectionsOfTheCompany, ...heldGoods, ...qualityOfTheCompany].map((seed) => JSON.stringify(seed)));
-    const without = config.data!.filter((seed) => !saved.has(JSON.stringify(seed)) && !later.has(JSON.stringify(seed))); // the config holds copies
-    expect(config.data!.length - without.length).toBe(saved.size + later.size);
+    const all = beforeTheClosing(config.data!);
+    const without = all.filter((seed) => !saved.has(JSON.stringify(seed)) && !later.has(JSON.stringify(seed))); // the config holds copies
+    expect(all.length - without.length).toBe(saved.size + later.size);
     shop = await openShop({ ...config, data: [staff, ...without] } as typeof config);
     for (const object of ['erp_item', 'erp_warehouse', 'erp_supplier', 'erp_customer', 'erp_work_center', 'erp_batch']) for (const { id, code, batch_number } of await shop.rows(object)) shop.know(code ?? batch_number, id);
     // The warehouses of the worked examples, which every test has, are none of Maple Lane: the plan would name them.
@@ -60,7 +61,7 @@ describe('The last weeks of Maple Lane Furniture', () => {
     const PLANS = ['erp_sales_order', 'erp_sales_order_line', 'erp_planning_run', THE_PLAN, 'erp_suggestion', 'erp_plan_message', 'erp_plan_late_line', 'erp_plan_item'];
     const both = ['erp_purchase_order', 'erp_purchase_order_line'];
     const file = (names: string[], isHere: (row: Record<string, any>) => boolean) => `${JSON.stringify(Object.fromEntries(names.map((name) => [name, both.includes(name) ? rows[name]!.filter(isHere) : rows[name]])), null, 1)}\n`;
-    // What things cost is not saved: no document of the demo company has such rows, as none has that was posted before there were any.
+    // What things cost is saved in the last step: test/money/demo-saved.test.ts.
     const COSTS = ['erp_value_ledger', 'erp_purchase_order_cost'];
     const others = Object.keys(rows).filter((name) => ![...PLANS, ...COSTS].includes(name));
     expect(played.get(THE_PLAN)).toEqual(before.get(THE_PLAN));

@@ -34,6 +34,9 @@ start it with `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true pnpm dev`, once the dem
 **There is no way yet to install this version for a company.** The installation with Docker does not work with it. How to install HotERP, back it up and update it
 comes with a later version, and until then nobody promises that your data survives an update.
 
+**Added after the release, on 28 December 2026:** the steps are written now, and they were tried with this version. See [Install](https://hoterp.ai/docs/install), without Docker. It
+stays a preview: keep running your business where you run it today.
+
 ### Stock
 
 - **Receipts, issues, transfers and counts**, by hand, by barcode or from a spreadsheet, with batches and expiry dates. HotERP refuses to post more than

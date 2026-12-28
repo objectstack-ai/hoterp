@@ -3,6 +3,7 @@ import config from '../../../objectstack.config';
 import { maintenanceOfTheCompany } from '../../../src/data/maintenance/company';
 import { positions } from '../../../src/security/index';
 import { day } from '../../fixtures/stock-company';
+import { beforeTheClosing } from '../../mixed/saved-rows';
 import { openStockroom } from '../../movements/stockroom';
 
 /** Who maintains the machines of the demo company, and the parts that past jobs took, are data. Here it is seen that the parts are what Post writes. */
@@ -10,7 +11,8 @@ describe('The parts that the jobs of the demo company took', () => {
   const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
   let room: Awaited<ReturnType<typeof openStockroom>>;
   beforeAll(async () => {
-    room = await openStockroom({ ...config, data: [staff, ...config.data!] } as typeof config);
+    // They are of the month that is closed, so they are posted anew on the company before that.
+    room = await openStockroom({ ...config, data: [staff, ...beforeTheClosing(config.data!)] } as typeof config);
     for (const [object, code] of [['erp_item', 'code'], ['erp_warehouse', 'code'], ['erp_supplier', 'code'], ['erp_equipment', 'code'], ['erp_batch', 'batch_number']])
       for (const row of await room.rows(object)) room.know(row[code], row.id);
   });

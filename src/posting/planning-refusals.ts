@@ -63,11 +63,11 @@ export const PLANNING_REFUSALS = {
   SUGGESTIONS_NOT_ACCEPTED: {
     message: 'Nothing was made.',
     status: 409,
-    params: ['item', 'warehouse', 'day', 'document', 'supplier', 'count'],
+    params: ['item', 'warehouse', 'day', 'document', 'supplier', 'count', 'ticked'],
     reasons: {
       accepted: { message: '{{item}} for {{day}}: this has been accepted already, see {{document}}.' },
       accepted_deleted: { message: '{{item}} for {{day}}: this has been accepted already, and the draft was deleted since. Press Calculate.' },
-      gone: { message: 'A newer plan has replaced some of what you ticked. Look at the list again.' },
+      gone: { message: 'Nothing was made, because a newer plan has come. Ticked, and not in it any more: {{count}} of {{ticked}}. Look at the list again.' },
       to_make: { message: '{{item}} for {{day}} is to be made, not to be ordered.' },
       to_order: { message: '{{item}} for {{day}} is to be ordered, not to be made.' },
       not_by_need: { message: '{{item}} is not planned by need any more.' },

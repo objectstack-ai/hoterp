@@ -197,6 +197,27 @@ describe('the worked examples', () => {
     expect(model.orderLow([bolt], 'Q', { supplier: 'BOARD MILL' })).toEqual({ ok: true, made: ['Q-1'], partly: ['P'] });
     expect([model.order('Q-1').partner, quantitiesOf('Q-1')]).toEqual(['BOARD MILL', [['BOLT', '6', 'piece']]]);
   });
+  it('EX-02-149 made inactive after it was requested', () => {
+    const bolt = { code: 'BOLT', unit: 'piece', decimals: 0, supplier: 'MILL' };
+    for (const item of [bolt, { ...ITEMS.SCREW, supplier: 'MILL' }]) expect(model.saveItem(item)).toEqual(OK);
+    requested('R', [['BOLT', 10], ['SCREW', 5]]);
+    expect(model.saveItem({ ...bolt, active: false })).toEqual(OK);
+    expect(model.orderRequested(lines('R', 1, 2), 'P')).toEqual({ ok: true, made: ['P-1'], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
+    expect(quantitiesOf('P-1')).toEqual([['SCREW', '5', 'piece']]);
+    expect(asked('R')).toMatchObject({ item: 'BOLT', open: '10' });
+    // Active again it is ordered, and with another item on it so is that one.
+    const press = (as: string) => {
+      expect(model.orderRequested(lines('R', 1), as, { supplier: 'MILL' })).toEqual({ ok: true, made: [`${as}-1`] });
+      return quantitiesOf(`${as}-1`);
+    };
+    expect(model.saveItem(bolt)).toEqual(OK);
+    expect(press('Q')).toEqual([['BOLT', '10', 'piece']]);
+    expect(model.deleteOrder('Q-1')).toEqual(OK);
+    expect(model.saveItem({ ...bolt, active: false })).toEqual(OK);
+    expect(model.setRequestLine({ request: 'R', line: 1 }, { item: 'DESK' })).toEqual(OK);
+    expect(press('X')).toEqual([['DESK', '10', 'piece']]);
+    expect(model.closeRequest('R')).toEqual(OK);
+  });
   it('names the drafts also where nobody could order the rest', () => {
     expect(model.saveItem({ code: 'BENCH', unit: 'piece', decimals: 0 })).toEqual(OK);
     const bench = { item: 'BENCH', warehouse: 'MAIN' };
@@ -550,6 +571,16 @@ describe('rule 47: Order on request lines', () => {
       expect([asked('R').warehouse, line('X-1').warehouse]).toEqual(['SHOP', 'SHOP']);
     });
 
+    it('gives it to a line for a sales order line too, for which a receipt elsewhere reserves nothing', () => {
+      sold('S', [['DESK', 10]]);
+      requested('R', [['DESK', 10, { ...BLANK, for: { order: 'S', line: 1 } }]]);
+      expect(model.orderRequested(lines('R', 1), 'Q', { supplier: 'MILL', warehouse: 'SHOP', by: ['purchasing'] })).toEqual({ ok: true, made: ['Q-1'] });
+      expect([asked('R').warehouse, line('Q-1')]).toMatchObject(['SHOP', { warehouse: 'SHOP', for: { order: 'S', line: 1 } }]);
+      confirm('Q-1');
+      expect(receive([['Q-1', 1, 10]], { warehouse: 'SHOP' })).toEqual(OK);
+      expect(line('S').reserved).toBe('0');
+    });
+
     it('gives none to a service, and writes none on a line that gets onto no draft', () => {
       requested('R', [['DESK', 10, BLANK], ['ASSEMBLY', 2], [null, 1, { description: 'a lamp', ...BLANK }]]);
       ask('D', [['DESK', 3, BLANK]]);
@@ -588,6 +619,33 @@ describe('rule 47: Order on request lines', () => {
       expect(model.setRequestLine(lines('R', 1)[0], { warehouse: 'MAIN' })).toEqual(OK);
       expect([projected('MAIN'), projected('SHOP')]).toEqual(['10', '0']);
     });
+  });
+
+  it('names the draft that asks for a part of a line whose item is inactive by now, and says first that nothing is left', () => {
+    requested('R', [['DESK', 10, { warehouse: undefined }], ['DESK', 4], ['DESK', 5]]);
+    buy('P', [['DESK', 4, named('R', 2)], ['DESK', 2, named('R', 3)]]);
+    expect(model.saveItem({ ...ITEMS.DESK, active: false })).toEqual(OK);
+    const press = (...numbers: number[]) => model.orderRequested(lines('R', ...numbers), 'Q', { supplier: 'MILL', warehouse: 'SHOP' });
+    expect(model.orderRequested(lines('R', 1), 'Q')).toEqual({ ok: true, made: [], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
+    expect(press(1)).toEqual({ ok: true, made: [], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
+    expect(asked('R').warehouse).toBeNull();
+    expect(press(2)).toEqual({ ok: true, made: [], drafts: ['P'], leftLines: [{ request: 'R', line: 2, why: 'nothing left to order' }] });
+    expect(press(3)).toEqual({ ok: true, made: [], partly: ['P'], leftLines: [{ request: 'R', line: 3, why: 'inactive' }] });
+  });
+
+  it('names no draft beside a closed request, or a level that is not low, also because its item is inactive', () => {
+    requested('R', [['DESK', 10]]);
+    buy('P', [['DESK', 4, named('R')], ['SCREW', 5]]);
+    expect(model.closeRequest('R')).toEqual(OK);
+    expect(model.orderRequested(lines('R', 1), 'Q', { supplier: 'MILL' })).toEqual({ ok: true, made: [], leftLines: [{ request: 'R', line: 1, why: 'not submitted' }] });
+    const nothing = { ok: true, made: [], left: [{ ...SCREW_IN_MAIN[0], why: 'nothing left to order' }] };
+    level(100, 400);
+    expect(model.saveItem({ ...ITEMS.SCREW, active: false })).toEqual(OK);
+    expect(model.orderLow(SCREW_IN_MAIN, 'Q', { supplier: 'MILL' })).toEqual(nothing);
+    expect(model.requestLow(SCREW_IN_MAIN, 'Q')).toEqual(nothing);
+    expect(model.saveItem(ITEMS.SCREW)).toEqual(OK);
+    level(0, 400);
+    expect(model.orderLow(SCREW_IN_MAIN, 'Q', { supplier: 'MILL' })).toEqual(nothing);
   });
 
   it('names the draft that asks for a part of a line without an item', () => {
