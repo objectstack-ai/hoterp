@@ -161,11 +161,11 @@ const throughDay = async (ctx: Ctx, on: OnDay, made: Export, accounts: AccountsO
  */
 const closingsLeft = async (ctx: Ctx, made: Export) => {
   const closings = await closingsOf(ctx, made.organization_id);
-  const exports = await allOf(ctx, 'erp_accounting_export', { ...ofCompany(made), status: { $ne: 'taken_back' } }, ['closings', 'collected_at']);
+  const exports = await allOf(ctx, 'erp_accounting_export', { ...ofCompany(made), status: { $ne: 'taken_back' } }, ['closings', 'closing_turn']);
   const taken = new Set(exports.flatMap(({ closings: theirs }) => (theirs as string[] | null) ?? []));
   // One that stopped may go on much later. A closing that was made after everything was collected waits for the next export, as documents do.
-  const collected = new Date(exports.find(({ id }) => id === made.id)!.collected_at as string).getTime();
-  const left = closings.filter(({ id, day, at, opened }) => opened == null && day <= made.through && at <= collected && !taken.has(id));
+  const last = exports.find(({ id }) => id === made.id)!.closing_turn ?? 0;
+  const left = closings.filter(({ id, day, turn, opened }) => opened == null && day <= made.through && turn <= last && !taken.has(id));
   return { left: left.sort((a, b) => compare(a.day, b.day)), days: new Set(closings.filter(({ id }) => taken.has(id)).map(({ day }) => day)) };
 };
 /** What the journals say that there are, those of this export too, for closings through a day. An export that was taken back has none, also while its files are still being deleted. */

@@ -36,6 +36,8 @@ export const AccountingExport = ObjectSchema.create({
     clearing: { type: 'boolean', label: 'Files Being Deleted', readonly: true, hidden: true },
     // When everything that belongs in it was found. From then on its files are written, and nothing more comes in.
     collected_at: { type: 'datetime', label: 'Collected At', readonly: true, hidden: true },
+    // The turn of the newest closing at that time. One that was made later waits for the next export.
+    closing_turn: { type: 'number', label: 'Newest Closing', scale: 0, readonly: true, hidden: true },
     // The closings whose cost journals it holds, so that no other export makes them again (rule 91).
     closings: { type: 'lookup', label: 'Closings', reference: 'erp_accounts_closing', multiple: true, deleteBehavior: 'restrict' },
     // Until a step after it is done: src/logic/accounts/export.ts.

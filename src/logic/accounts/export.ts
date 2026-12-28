@@ -53,9 +53,9 @@ const workOn = async (ctx: Ctx, id: string, until: number): Promise<boolean> => 
   if (!found.collected_at) {
     // Once another server has found everything and writes the files, what a slower one still brings would be in the export and in no file.
     const collecting = stepWhile({ collected_at: null });
-    const collected_at = await collect(ctx, made, collecting, isTime);
-    if (!collected_at) return false;
-    await collecting(() => Exports.update({ collected_at }, { multi: true, where: { id, status } }));
+    const collected = await collect(ctx, made, collecting, isTime);
+    if (!collected) return false;
+    await collecting(() => Exports.update(collected, { multi: true, where: { id, status } }));
   }
   const accounts = await accountsOf(ctx, made);
   return (await writeFiles(ctx, made, accounts, step, isTime)) && (await makeJournals(ctx, made, accounts, step, isTime)) && finish({ status: 'made' });

@@ -3,6 +3,7 @@ import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
+import { newestClosing } from '../newest-closing.js';
 import { allOf, inChunks, rowsById } from '../records.js';
 
 /**
@@ -191,16 +192,17 @@ const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime: () => 
 };
 
 /**
- * Collects until nothing is left. Answers when the last look began, which found nothing more: what was entered before that is in the export, and what is entered later goes into the next one. Null when the time is over
- * before that.
+ * Collects until nothing is left. Answers when the last look began, which found nothing more: what was entered before that is in the export, and what is entered later goes into the next one. And which closing was the newest
+ * one then, by its turn and by no clock: the journals are those of the closings up to it. Null when the time is over before that.
  */
-export const collect = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<string | null> => {
+export const collect = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<{ collected_at: string; closing_turn: number } | null> => {
   for (let since: string | undefined; ;) {
     const begun = new Date();
+    const newest = await newestClosing(ctx, 'erp_accounts_closing', made.organization_id);
     const documents = await collectDocuments(ctx, made, step, isTime, since);
     const matches = documents === false ? false : await collectMatches(ctx, made, step, isTime, since);
     if (documents === false || matches === false) return null;
-    if (since && !documents && !matches) return begun.toISOString();
+    if (since && !documents && !matches) return { collected_at: begun.toISOString(), closing_turn: Number(newest?.turn ?? 0) };
     since = new Date(begun.getTime() - IN_BETWEEN).toISOString();
   }
 };

@@ -184,6 +184,32 @@ describe('An export after another one', () => {
       expect(await closingsOf(await room.exported(january(31)))).toEqual([later.id]);
     }, 120_000);
 
+    it('goes by the order of the closings, whatever the clocks of their servers say', async () => {
+      const hours = async (through: string, ahead: number) => {
+        const [{ id }] = (await room.rows('erp_accounts_closing', { reopens: false })).filter(({ closed_through }) => String(closed_through).startsWith(through));
+        await engine().update('erp_accounts_closing', { id, created_at: new Date(Date.now() + ahead * 3_600_000).toISOString() }, { context: { isSystem: true, skipAudit: true, preserveAudit: true } });
+        const [{ created_at }] = await room.rows('erp_accounts_closing', { id });
+        expect(Math.abs(Date.parse(created_at) - Date.now())).toBeGreaterThan(3_000_000);
+        return id as string;
+      };
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'opening_stock', date: january(5) });
+      await room.billed(on(january(6)), [{ price: 50 }]);
+      await room.closedThrough(january(10));
+      const earlier = await hours(january(10), 1);
+      const first = await stopped();
+      await room.closedThrough(january(20));
+      const later = await hours(january(20), -1);
+      await goesOn(first);
+      expect(await closingsOf(first)).toEqual([earlier]);
+      expect(await closingsOf(await room.exported(january(31)))).toEqual([later]);
+
+      // Opened again, it counts no more, although its clock says that it came last.
+      await room.closedThrough(january(25));
+      await hours(january(25), 1);
+      expect(await room.closeAccounts(january(20))).toMatchObject({ ok: true, data: { reopened: january(20) } });
+      expect(await closingsOf(await room.exported(january(31)))).toEqual([]);
+    }, 120_000);
+
     it('has none of a closing that counts no more, because accounts were opened again', async () => {
       const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
       await room.received({ with: 'MILL', date: january(5), lines: [{ for: order.lines[0], quantity: 10 }] });
