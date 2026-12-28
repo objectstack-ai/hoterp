@@ -64,17 +64,21 @@ const REFUSALS = {
   UNIT_NOT_OF_ITEM: {
     message: 'Line {{line}}: {{item}} is not handled in this unit. Use its base unit, or add the unit to the item.',
     status: 400,
-    params: ['line', 'item', 'unit', 'units'],
+    params: ['line', 'item', 'unit', 'units', 'codes'],
     reasons: {
       // units: ['H87', 'XBX']
       entered: {
         message:
           'Line {{line}}: {{unit | unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units | unit}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
-      // On a request line that says in words what is needed. The unit is shown as it was
-      // entered: a word such as "box", or the code of a unit of the company's own, which the hook does not know
+      // Somebody who writes through the API sent a word such as "box", which is no code. It is shown as it was sent. codes: 'H87, XBX', in the order of units
+      no_code: {
+        message: 'Line {{line}}: {{unit}} is not the code of a unit. The units of {{item}} are {{units | unit}}. Send one of their codes: {{codes}}.',
+      },
+      // The same on a request line that says in words what is needed
       no_item: { message: 'Line {{line}}: {{unit}} is not the code of a unit. Leave Unit empty, and say in the description how much you need.' },
-      // The same on a price or a supplier item, which has no lines
+      // entered and no_code on a price or a supplier item, which has no lines
+      price_no_code: { message: '{{unit}} is not the code of a unit. The units of {{item}} are {{units | unit}}. Send one of their codes: {{codes}}.' },
       price: {
         message:
           '{{unit | unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units | unit}}. If the unit is missing, ask whoever keeps the items to add it.',
