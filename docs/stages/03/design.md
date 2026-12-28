@@ -793,7 +793,7 @@ without them for everybody else.
 | Write-off | | | | with the reasons discount, bank charge and withheld tax, except on the open items that rule 64 leaves to the accounts manager; Undo of every write-off that has one of these three reasons, on those open items too | every reason, on every open item, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
 | A stored statement: whoever asked for it, of those who may ask, and no other position; whoever administers the installation can read it, as below | read | | | read | read | |
-| Payables, *billed, not here* | | read | | read | read | |
+| Payables, *billed, not here* (the latter also for whoever reads the lines of stock movements, as a view there) | | read | | read | read | |
 | *Received, not billed* and *billed, not here* on a day, the two windows | | | | open | open | |
 | Credit limit, credit approved on an order | read | | | read | read, write, approve credit, take the approval back | |
 | On hold | read | read | read | read | read, write | read |

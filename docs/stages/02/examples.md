@@ -634,7 +634,8 @@ Rules 38, 40.
 
 ### EX-02-44 What a request still needs
 
-A request for 500 SCREW is submitted. Purchase order 1 for 2 boxes and purchase order 2 for 1 box name its line and are confirmed.
+A request for 500 SCREW is submitted. Purchase order 1 for 2 boxes and purchase order 2 for 1 box name its line and are confirmed, order 2 with
+*Confirm anyway*, because order 1 has left only 100.
 150 pieces are received on order 1, and it is closed. Order 2 is cancelled.
 
 **Answer.** Ordered after order 1: 400, open 100. After order 2: 600, open 0. After closing order 1: 350, open 150. After cancelling
@@ -1649,5 +1650,9 @@ are confirmed at the same moment: one is confirmed, the other is refused and the
 In another A was closed with 7 received and B is confirmed with 3. A is reopened and confirmed: refused, because B has ordered 3 and A asks
 for 10. Set to 7, it is confirmed. In another A has 10, and B, 10 DESK without a request line, is confirmed, reopened, given this request
 line and confirmed: refused.
+
+In another A is still a draft and B, 10 for this request line, is confirmed: nothing is asked. B is reopened and its line is saved without
+the request line. A is confirmed: nothing is asked. B's line gets the request line again and B is confirmed: refused, because A has ordered
+10.
 
 Rule 46 and the order of writes.

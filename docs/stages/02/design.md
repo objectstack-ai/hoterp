@@ -291,14 +291,16 @@ a line that breaks rule 1 or 2 counts for nothing.
     more than was requested is allowed. When other orders count for something in the *ordered* of a request line already,
     though, *Confirm* of a purchase order is refused if the lines of this order that name it ask together for more than the
     others have left of it: its base quantity less what the others count there, never below zero. The message names each such
-    request line with what was requested, the other orders with what each has ordered of it, and the other orders on which a
-    line never confirmed asks for it too, with how much. With *Confirm anyway* ticked it is confirmed all the same. Nothing is
-    asked where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is
-    anything asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for
-    this request line. For that, Confirm keeps on each line which request line it was confirmed for, and Reopen of a closed
-    order empties it. When the app is updated, lines confirmed before get the request line they name. When orders are confirmed
-    from the list, where nothing can be ticked, one that would be refused in this way stays a draft and is named, and the others
-    are confirmed. Saving a line refuses nothing of this.
+    request line with what was requested, the other orders with what each counts for it, and the other orders on which a line
+    never confirmed asks for it too, with how much. With *Confirm anyway* ticked it is confirmed all the same. Nothing is asked
+    where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is anything
+    asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
+    line. For that, Confirm keeps on each line which request line it was confirmed for; Reopen of a closed order empties it, and
+    so does saving the line with another request line or with none. When the app is updated, lines confirmed before get the
+    request line they name. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in
+    this way stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close and a
+    reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base unit
+    is asked about like any other.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
     supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a
     further one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it
@@ -370,7 +372,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1. An action body finds the
   caller's capabilities in `ctx.user.systemPermissions`; a hook body does not have them.
 - *Ordered*, *delivered*, *returned*, *to be replaced*, *reserved*, *billed*, *progress*, the customer or supplier on a line,
-  the supplier's code of its item, *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
+  the supplier's code of its item, the request line a line was last confirmed for (which no page shows), *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
   administrator included.
 - *HotERP Administrator* holds the two new sets too.
 - There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
