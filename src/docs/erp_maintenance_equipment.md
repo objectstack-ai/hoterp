@@ -23,7 +23,7 @@ each of them a machine. A maintenance manager keeps the register, and everyone c
 | Group | Puts machines together in lists and reports, such as *Vehicles*. Enter the groups first, under **Equipment Groups**. |
 | Place | Where it stands, such as *Hall 2*. |
 | Maker, Model, Serial Number | What the maker asks for when you order a part. |
-| Bought On, Supplier | Where it came from. |
+| Bought On, Supplier | Where it came from. The supplier is there for whoever may see suppliers. |
 | Under Warranty Until | The last day of the warranty. Look at it before you pay for a repair. |
 | Unit of the Meter | For a machine whose hours, pieces or kilometres are read: see [Meters and Plans by Run](./erp_maintenance_meters.md). |
 | Picture | So that everybody means the same machine. |

@@ -15,7 +15,6 @@ const FOR_ALL = {
   earlier_first: 'Left Alone: an Earlier Suggestion for the Item Is Still Open. Tick That One Too',
   changed: 'Left Alone: Something Was Ordered or Made Meanwhile, or Less Is Needed. Press Calculate',
   too_many_changed: 'Left Alone: More than 50 of the Items Have Changed since the Plan Was Calculated. Press Calculate',
-  gone: 'No Longer in the Plan. Look at the List Again',
   not_by_need: 'Left Alone: Not Planned by Need Any More',
   item_inactive: 'Left Alone: the Item Is Inactive',
   not_a_place: 'Left Alone: the Plan No Longer Suggests for the Warehouse',

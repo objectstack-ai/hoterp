@@ -110,6 +110,7 @@ describe('random stories with purchase requests', () => {
           expect(answer.ok, told).toBe(false);
           if (!answer.ok) met.add(`inactive: ${answer.rule}`);
         } else if (step.do === 'order requested' && answer.ok) {
+          for (const { why } of answer.leftLines ?? []) met.add(`left: ${why}`);
           const made = answer.made!.flatMap((id) => model.order(id).lines);
           for (const ref of step.lines) {
             const isIt = (one: { request: { request: string; line: number } | null }) => one.request?.request === ref.request && one.request.line === ref.line;
@@ -140,7 +141,7 @@ describe('random stories with purchase requests', () => {
     }
     const wanted = [
       'submitted without a warehouse', 'inactive: 29', 'gets it', 'gets it, named by a cancelled order', 'a service gets none', 'keeps its own',
-      'gets none, named by an order: draft', 'gets none, named by an order: confirmed', 'gets none: no supplier', 'gets none: nothing left to order',
+      'gets none, named by an order: draft', 'gets none, named by an order: confirmed', 'gets none: no supplier', 'gets none: nothing left to order', 'left: inactive',
     ];
     expect(wanted.filter((name) => !met.has(name))).toEqual([]);
     for (const seed of SEEDS.slice(0, 5)) expect(retell({ seed, warehouseForLines: true, kinds: { refusals: false } }).filter(({ ok }) => !ok)).toEqual([]);
