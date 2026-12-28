@@ -177,7 +177,7 @@ expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksO
 
 - `order(id)` shows on a line that names one its `blanket`, what it `takes`, and `confirmedFor`: whether it named one at its last Confirm.
 - **A saved order is a save of its lines one after the other**, by number. Each looks for a blanket order with the lines before it as they are by then. `importOrder` is
-  one import, whose new lines do not see each other (rule 324).
+  one import, whose lines, new or changed, do not see each other (rule 324).
 - `blanket` on a line of `saveOrder`: a line of a blanket order is chosen, `null` empties the field. Left out, the line keeps the one it has, and looks for one when it is new, has
   another item, or the order another customer or supplier.
 - A `discount` is *entered* when it is another than the line had. Left out on a line that names a blanket order, or named one, it stays what it was.
@@ -188,7 +188,7 @@ expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksO
   delivered and billed only order lines that were confirmed for the blanket order. A blanket order whose period or price is missing is saved, and refused by Confirm; the app may
   refuse it earlier.
 
-It leaves out the search, the prints, exports, and the notes that a page shows.
+It leaves out the search, the prints, exports, the notes that a page shows, the description that *Call Off* brings along, and what *Reopen* says of orders made meanwhile.
 
 ## Checking bills and payments
 

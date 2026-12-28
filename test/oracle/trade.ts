@@ -367,7 +367,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const isSameLine = (a: LineRef | null | undefined, b: LineRef | null | undefined) => (a?.order === b?.order && a?.line === b?.line);
   /**
    * `copyOf`: the lines that Copy brings along. Nobody enters them, so a unit that an item has lost comes along, and Confirm refuses it.
-   * `isImport`: its new lines do not count each other (rule 324).
+   * `isImport`: its lines do not count each other (rule 324).
    */
   const saveOrder = (given: Order, by: PermissionSet[], { copyOf, isImport = false }: { copyOf?: StoredLine[]; isImport?: boolean } = {}) => {
     const isCopy = copyOf !== undefined;
@@ -400,6 +400,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const goesToAnother = before !== undefined && before.partner !== given.partner;
     /** The lines of the order as they stand while they are saved, one after the other. Another customer or supplier takes every link off first. */
     const standing = new Map(before?.lines.filter((old) => !goesToAnother && numberedLines.some(({ line }) => line === old.line)).map((old) => [old.line, old]));
+    /** What an import finds: none of its lines is saved yet when the app looks, also not a change of a line that is there (rule 324). */
+    const found = [...standing.values()];
     const lines = numberedLines.map((line, index): StoredLine => {
       const old = before?.lines.find((one) => one.line === line.line);
       const item = itemOf(line.item);
@@ -449,7 +451,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       // Rule 324. A new line cannot be told to take from none: it finds one, and the field is emptied afterwards.
       const finding: Finding = { order: head, line: saved };
       const looks = old === undefined || old.item !== line.item || goesToAnother;
-      const others = [...standing.values()].filter((one) => one.line !== line.line && (!isImport || (before?.lines.some((there) => there.line === one.line) ?? false)));
+      const others = (isImport ? found : [...standing.values()]).filter((one) => one.line !== line.line);
       if (line.blanket && !(isSameLine(line.blanket, old?.blanket) && !looks)) blankets.checkChosen(line.blanket, finding);
       saved.blanket = line.blanket ?? (looks ? blankets.find(finding, others.filter(({ confirmedFrom }) => confirmedFrom === null)) : line.blanket === null ? null : old.blanket);
       if (saved.confirmedFrom !== null && !isSameLine(saved.confirmedFrom, saved.blanket)) refuse(324, `Line ${line.line} was confirmed for a line of ${saved.confirmedFrom.order}: it goes on naming it`);
@@ -1325,7 +1327,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
     /** Creates an order as a draft, or replaces it with all its lines: one that is no longer given is deleted. */
     saveOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by)),
-    /** An import: its new lines do not count each other when they look for a blanket order (rule 324). */
+    /** An import: its lines do not count each other when they look for a blanket order (rule 324). */
     importOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by, { isImport: true })),
     deleteOrder: (id: string, by = ADMINISTRATOR) => act(() => deleteOrder(id, by)),
     confirm: (id: string, by = ADMINISTRATOR) => act(() => confirm(id, by)),

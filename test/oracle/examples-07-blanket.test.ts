@@ -225,7 +225,7 @@ describe('part 7B', () => {
     const { lines } = model.order('A');
     expect(model.saveOrder({ id: 'A', kind: 'sales', partner: 'NORTH', date: T(), lines: lines.map(({ line, item, quantity, unit }) => ({ line, item, quantity, unit, warehouse: 'MAIN' })) })).toEqual(OK);
     expect(priced('A')).toEqual(['90', '0', 'BA']);
-    expect(model.confirm('A')).toEqual(refusedBy(326));
+    expect(model.confirm('A')).toMatchObject({ ok: false, rule: 326, says: expect.stringContaining('does not run on') });
     expect(setLine('A', 1, { blanket: null })).toEqual(OK);
     expect(priced('A')).toEqual(['120', '0', null]);
     confirm('A');
@@ -439,7 +439,8 @@ describe('part 7B', () => {
     expect(stands()[0]).toBe('20');
     expect(model.confirm('B')).toMatchObject({ ok: false, rule: 326, says: expect.stringContaining('closed') });
     reopenBlanket();
-    expect(model.blanket.cancel('BA')).toEqual(refusedBy(322));
+    expect(stands()[0]).toBe('20');
+    expect(model.blanket.cancel('BA')).toMatchObject({ ok: false, rule: 322, says: expect.stringContaining('taken') });
   });
 
   const boxesAt18 = () => agree('BM', [['SCREW', 50, 18, { unit: 'box', discount: 10 }]], { kind: 'purchase' });
@@ -685,6 +686,71 @@ describe('points of rules 321 to 329 that no example reaches', () => {
     expect(line('C-1')).toMatchObject({ quantity: '100', warehouse: 'MAIN' });
     expect(model.blanket.callOff(all, 'E')).toEqual({ ...OK, made: [], drafts: ['C-1'], passedBlankets, passedBlanketLines: [{ blanket: 'BA', line: 1, item: 'DESK', why: 'nothing left' }] });
     expect(model.blanket.callOff('BA', 'E', { by: ['purchasing'] })).toEqual(refusedBy('role'));
+  });
+
+  it.each([[100, true], [300, true], [200, false]])('rule 328: a quantity is typed in the agreed unit, and a box holds %i by now', (holds, isChanged) => {
+    agree('BN', [['SCREW', 10, 24, { unit: 'box' }]]);
+    model.saveUnit('SCREW', 'box', holds);
+    expect(model.blanket.callOff([{ order: 'BN', line: 1 }], 'C', { quantity: 10 })).toEqual({ ...OK, made: ['C-1'] });
+    expect(line('C-1')).toMatchObject(isChanged ? { quantity: '2000', unit: 'piece', price: '0.12' } : { quantity: '10', unit: 'box', price: '24' });
+    confirm('C-1');
+    expect(stands('BN')).toEqual(['2000', '0']);
+  });
+
+  it('rule 324: an import that changes a line and brings another', () => {
+    ba();
+    drafts('A', [['DESK', 10]]);
+    const lines: OrderLine[] = [{ line: 1, item: 'DESK', quantity: 100, warehouse: 'MAIN' }, { item: 'DESK', quantity: 5, warehouse: 'MAIN' }];
+    expect(model.importOrder({ id: 'A', kind: 'sales', partner: 'NORTH', lines })).toEqual(OK);
+    expect(priced('A', 2)).toEqual(['90', '0', 'BA']);
+    expect(model.confirm('A')).toEqual(notEnough('100', '105'));
+  });
+
+  it('rule 324: a confirmed line of the same order does not count when a new one looks', () => {
+    ba();
+    orders('A', [['DESK', 60]]);
+    reopen('A');
+    expect(change('A', (lines) => [...lines, { item: 'DESK', quantity: 5, warehouse: 'MAIN' }])).toEqual(OK);
+    expect(priced('A', 2)).toEqual(['90', '0', 'BA']);
+    // Rule 328: the 60 are taken already, and only the 5 are asked for.
+    expect(model.blanket.callOff('BA', 'C')).toEqual({ ...OK, made: ['C-1'], drafts: ['A'] });
+    expect(line('C-1').quantity).toBe('35');
+  });
+
+  it('What Has Come of It counts only lines that were confirmed for the blanket order', () => {
+    orders('A', [['DESK', 10]]);
+    ba();
+    expect(deliver([['A', 1, 10]])).toEqual(OK);
+    billIt('A', 10);
+    reopen('A');
+    choose('A');
+    expect(model.blanket.whatCame('BA')[0]).toMatchObject({ taken: '0', delivered: '0', billed: '0' });
+    confirm('A');
+    expect(model.blanket.whatCame('BA')[0]).toMatchObject({ taken: '10', delivered: '10', billed: '10' });
+  });
+
+  it('rule 328: beside a draft for a part of a piece Call Off rounds down', () => {
+    ba();
+    drafts('A', [['DESK', 2.5]]);
+    expect(model.blanket.callOff('BA', 'C')).toMatchObject({ ok: true, made: ['C-1'] });
+    expect(line('C-1').quantity).toBe('97');
+  });
+
+  it('rule 328: an inactive item is not on the draft, and an inactive warehouse leaves the blanket order alone', () => {
+    agree('BA', [['DESK', 100, 90], ['SCREW', 50, 1]]);
+    expect(model.saveItem({ code: 'SCREW', unit: 'piece', decimals: 0, active: false })).toEqual(OK);
+    expect(model.blanket.callOff('BA', 'C')).toEqual({ ...OK, made: ['C-1'], passedBlanketLines: [{ blanket: 'BA', line: 2, item: 'SCREW', why: 'inactive' }] });
+    expect(model.order('C-1').lines.map(({ item }) => item)).toEqual(['DESK']);
+    agree('BC', [['OIL', 10, 2]], { warehouse: 'SHOP' });
+    expect(model.saveWarehouse('SHOP', false)).toEqual(OK);
+    expect(model.blanket.callOff('BC', 'E')).toEqual({ ...OK, made: [], passedBlankets: [{ blanket: 'BC', why: 'inactive' }] });
+  });
+
+  it('rule 328: who may not write one of the ticked ones makes nothing', () => {
+    ba();
+    agree('BM', [['DESK', 100, 50]], { kind: 'purchase' });
+    expect(model.blanket.callOff(['BA', 'BM'], 'C', { by: ['sales'] })).toEqual(refusedBy('role'));
+    expect(model.orders()).toEqual([]);
   });
 
   it('rule 325: a replacement, and a return and a receipt that are reversed after closing', () => {

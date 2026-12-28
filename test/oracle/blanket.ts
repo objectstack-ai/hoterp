@@ -252,8 +252,8 @@ export function createBlankets(stock: Stock['inside'], trade: Trade['inside'], h
     const passedBlankets: NonNullable<Done['passedBlankets']> = [];
     const passedBlanketLines: NonNullable<Done['passedBlanketLines']> = [];
     const made: string[] = [];
+    for (const { blanket } of ticked) allow(by, WRITE[blanket.kind]);
     for (const blanket of new Set(ticked.map((one) => one.blanket))) {
-      allow(by, WRITE[blanket.kind]);
       const pass = (why: (typeof passedBlankets)[number]['why']) => void passedBlankets.push({ blanket: blanket.id, why });
       if (blanket.status !== 'confirmed') { pass('not confirmed'); continue; }
       if (!runsOn(blanket, today())) { pass('does not run today'); continue; }
@@ -274,8 +274,9 @@ export function createBlankets(stock: Stock['inside'], trade: Trade['inside'], h
         const base = typed === undefined ? rest : convert({ item: line.item, quantity: typed, unit: line.unit }, line.perUnit!).base;
         if (base > rest) refuse(328, `${formatDecimal(rest)} ${line.item} are left of ${blanket.id} beside what drafts ask for, not ${formatDecimal(base)}`);
         if (base === 0n) return passLine('nothing left');
-        const quantity = typed === undefined ? written({ item: line.item, unit: line.unit, quantity: line.quantity, perUnit: line.perUnit, ordered: line.agreed }, base)
-          : { quantity: typed, unit: line.unit };
+        // Also what is typed is in the agreed unit only while that holds what was agreed.
+        const whole = typed === undefined ? { quantity: line.quantity, ordered: line.agreed } : { quantity: String(typed), ordered: base };
+        const quantity = written({ item: line.item, unit: line.unit, perUnit: line.perUnit, ...whole }, base);
         return [{ item: line.item, ...quantity, ...(item.kind === 'service' || blanket.warehouse === null ? {} : { warehouse: blanket.warehouse }), blanket: { order: blanket.id, line: line.line } }];
       });
       if (lines.length === 0) continue;
