@@ -351,7 +351,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);
   };
-  /** All that are ticked or none. A match has two entries, and may be named by both. The first refusal gives the rule, and the message names every one. */
+  /** All that are ticked or none. A match has two entries, and may be named by both. The first refusal gives the rule, and the message names at most five and how many more there are. */
   const undoSeveral = (numbers: number[], by: PermissionSet[]) => {
     const refused = [...new Set(numbers)].flatMap((number) => {
       try {
@@ -362,7 +362,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
         return [{ number, error }];
       }
     });
-    if (refused.length > 0) refuse(refused[0].error.rule, refused.map(({ number, error }) => `Match ${number}: ${error.message}`).join('; '));
+    if (refused.length > 0) refuse(refused[0].error.rule, [...refused.slice(0, 5).map(({ number, error }) => `Match ${number}: ${error.message}`), ...(refused.length > 5 ? [`and ${refused.length - 5} more`] : [])].join('; '));
   };
 
   /** `bills.ts` adds its own. */
