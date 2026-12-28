@@ -320,18 +320,19 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
       amount is above the setting's, converted at the exchange rate in force on its date and rounded to the decimals of the
       company currency. While *approve payments above* is filled in, one in a currency without a rate for that day needs it
       whatever the amount; and a payment to a supplier also needs it, whatever its amount, when a line that names a purchase
-      order is above what is left to pay in advance on that order: what is *to bill* and what is open on it, as last
-      confirmed, less the goods that are billed above *net received* on it, for each line no more than is open on it, as that
-      part of the line's amount as last confirmed (amount × that quantity ÷ *ordered*, rounded) and with the tax worked out as for
-      the order (rule 53), less what is still open on the deposits of the order, and never below zero. So the whole total of an
-      order of which nothing is billed or paid can be paid in advance, also where its quantity was rounded in the base unit.
-      What was matched of a deposit, with a bill of this order or with any other, is used up and is taken off no more; the rest
-      of that deposit still is. A line that is deleted from a reopened order adds nothing, also before the order is confirmed
-      again; a line that was changed or added there counts as last confirmed, so a new one adds nothing until then. While
-      *approve payments above* is filled in, what a payment that takes money out leaves over after its lines needs it too,
-      however little: it is money in advance that names no bill and no order. What is left over is the payment's amount less its
-      paying items and its orders, plus its used items (rule 62), and never below zero; what a line writes off is not paid and
-      counts for nothing here.
+      order is above what is left to pay in advance on that order: for each line one quantity is worked out: what is *to bill*
+      and what is open on it, less the goods that are billed above *net received* on it, of these no more than is open. The line
+      counts with its amount as last confirmed × that quantity ÷ *ordered*, rounded once; a line without a price, or with
+      *ordered* 0, adds nothing. The tax is worked out on these amounts as for the order (rule 53). From the sum is taken what
+      is still open on the deposits of the order, and it is never below zero. So the whole total of a confirmed order of which
+      nothing has come, is billed or is paid can be paid in advance, also where its quantity was rounded in the base unit. On a
+      closed order no more is left than what is *to bill*. What was matched of a deposit, with a bill of this order or with any
+      other, is used up and is taken off no more; the rest of that deposit still is. A line that is deleted from a reopened
+      order adds nothing, also before the order is confirmed again; a line that was changed or added there counts as last
+      confirmed, so a new one adds nothing until then. While *approve payments above* is filled in, what a payment that takes
+      money out leaves over after its lines needs it too, however little: it is money in advance that names no bill and no
+      order. What is left over is the payment's amount less its paying items and its orders, plus its used items (rule 62), and
+      never below zero; what a line writes off is not paid and counts for nothing here.
     - **A supplier's bill** needs it when its lines without goods, with their tax, are above the setting's, converted at the
       rate of the bill (rule 55). Lines below zero are taken off. Its goods lines are for rule 71.
     - Nobody has to approve a credit, an *opening* or *settled outside* document, money that comes in, or a reversal.
@@ -1100,7 +1101,8 @@ targets, not measurements.
     again, and nobody is asked: below the amount, and also by a draft that was approved before, because a deposit that is
     entered as received back leaves its order with as much to pay in advance as before. The entry is false, and shows when
     the bank is compared. The same holds for a supplier's credit with a quantity, for goods still to come, that the supplier
-    never gave: its order then has more to pay in advance, by these goods at the order's price.
+    never gave: its order then has more to pay in advance, by the part of the
+    order's amount that is for these goods.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.

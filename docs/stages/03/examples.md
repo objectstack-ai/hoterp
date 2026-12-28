@@ -2749,4 +2749,6 @@ open.
 | 2 | 800.00 for the first order | posted |
 | 3 | 400.00 for the second order | posted: 800.00 × 12.18 ÷ 24.36 are left on it |
 
+In another case a roll holds 30.457 m, so the first order is for 24.37 m. 800.00 are left on it, not 800.14.
+
 Rule 95.
