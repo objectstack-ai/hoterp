@@ -18,7 +18,7 @@ test('a clerk whose browser is Chinese works in Chinese, also when HotERP refuse
 
   await openInItsLanguage(page, room.app, room.users.clerk, `erp_stock_movement/record/${id}`);
 
-  await expect(page.getByRole('link', { name: '库存台账' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '盘点单' })).toBeVisible();
   await expect(page.getByText('出库仓库')).toBeVisible();
   await page.getByRole('button', { name: '过账', exact: true }).click();
   await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: '过账' }).click();
