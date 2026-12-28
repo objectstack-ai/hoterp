@@ -1601,3 +1601,11 @@ In the other case the job has valued Check 4 before it is reversed. The stock le
 and 4 of the kind *average*, together 4. That of its reversal has −4. With the 6 of Check 6 that makes 6.
 
 Rules 130, 131; 78 of stage 3.
+
+### EX-04-150 A report reversed after the average has moved (4C)
+
+5 TABLE are in stock at 100.00. T−5: a report makes 10, valued at 840.00. T−4: 10 are received at 130.00. T−2: the report is reversed.
+
+**Answer.** From T−2 on the report is worth 1,000.00, and its reversal −1,000.00. Left 15, worth 1,800.00.
+
+Rule 131; 77, 78 of stage 3.

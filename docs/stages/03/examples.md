@@ -2772,7 +2772,7 @@ Rule 77.
 
 EX-03-90, and 25 DESK are delivered on T−4, so that the return on T−3 takes the last 5.
 
-**Answer.** The delivery −555.56, the return −111.11: all that is left, at the average, so that no value stays without goods. Left 0, worth 0.00.
+**Answer.** The delivery −555.56, the return −111.11: all that is left, at the average, so that no value stays without goods. On T−4 the delivery was −583.33; +27.77 is dated T−3. Left 0, worth 0.00.
 The 5 had come in at 66.67, and the cost journal has the 44.44 on the line for goods sent back.
 
 Rules 77, 91.
@@ -2871,3 +2871,22 @@ returned, and nothing moves.
 in February instead, February has no rows.
 
 Rule 91, *Upgrading*.
+
+### EX-03-264 The last piece becomes dear
+
+T−9: 10 DESK are received for an order at 10.00. T−7: 10 are received for another at 40.00. T−6: 10 are delivered. T−3: 9 of the first 10 are sent
+back. In another case DESK is new: 10 are received at 20.00 on T−9 and 4 delivered on T−8; on T−6 the right receipt, 10 at 20.00, is entered and the
+first one reversed. In a third case the right receipt is dated T−9.
+
+**Answer.** The delivery −250.00, the return −90.00. Left 1, worth 160.00. In the other case the first receipt, its reversal and the delivery are 0.00
+from T−6 on; left 6, worth 200.00. In the third the delivery is −80.00 and the reversal −200.00; left 6, worth 120.00.
+
+Rules 77, 78.
+
+### EX-03-265 The last known cost after a return
+
+EX-03-90, and on T−3 the other 25 DESK are delivered. On T−1 a count finds 1.
+
+**Answer.** The return −66.67, the delivery −600.00. The DESK that was found comes in at 24.00.
+
+Rules 77, 78.
