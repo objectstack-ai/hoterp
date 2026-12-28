@@ -282,15 +282,18 @@ receipt makes is posted and reversed with the receipt and never alone.
      accepted, and the answer says to try again. And before a suggestion is accepted, the cover of its item is worked out as it is now, the
      suggestion included, with what the active bills say of the suggestions to make that are still open; one whose item is inactive by now
      or not planned by need any more, or whose place is no longer one, asks for nothing, because nobody can accept it (rule 263) and the
-     next run drops it. One that was accepted in the same press counts once, as its draft, and one that was refused there is still open. If
-     that is not above what the run left, it is accepted; if it is below, more is needed, and the next run suggests the rest. If it is
-     above, somebody has ordered or made meanwhile, or less is needed: then the item is planned once more, alone and as things are now. A
-     ticked suggestion is accepted if one with the same quantity and the same *needed on* comes out that answers for no other ticked one,
-     and if every earlier one that comes out answers for a ticked one too. A *needed on* that has passed counts as today. For a suggestion
-     opened by a minimum, the item's own or one passed down from a suggestion, the *needed on* of another one opened so counts as the same,
-     because it moves on with today; the quantity has to be the same in every case. Otherwise it is refused, and *Calculate* puts it right.
-     At most 50 items are planned again in one press, the first by item code of those whose cover is above; the others of those are
-     refused. The others of the same press go on.
+     next run drops it. Only the open suggestions that need the item itself are looked at so, not what those are needed for. When a product
+     is given up, the suggestions for what goes straight into it, bought or made, are refused, unless something else still asks for as
+     much. What goes into those can still be ordered or made until the next run, because the suggestion it is for is still open; the page
+     says when the plan was made. One that was accepted in the same press counts once, as its draft, and one that was refused there is
+     still open. If that is not above what the run left, it is accepted; if it is below, more is needed, and the next run suggests the
+     rest. If it is above, somebody has ordered or made meanwhile, or less is needed: then the item is planned once more, alone and as
+     things are now. A ticked suggestion is accepted if one with the same quantity and the same *needed on* comes out that answers for no
+     other ticked one, and if every earlier one that comes out answers for a ticked one too. A *needed on* that has passed counts as today.
+     For a suggestion opened by a minimum, the item's own or one passed down from a suggestion, the *needed on* of another one opened so
+     counts as the same, because it moves on with today; the quantity has to be the same in every case. Otherwise it is refused, and
+     *Calculate* puts it right. At most 50 items are planned again in one press, the first by item code of those whose cover is above; the
+     others of those are refused. The others of the same press go on.
 265. **What accepting changes.** A suggestion that was accepted as it was, with nothing else changed, leaves the quantity and days of every
      other suggestion of the next run as they are, on all levels. *Ready on*, the messages and, seldom, the mark *for the minimum only* may
      differ, because the new order takes its place by day.
@@ -672,7 +675,7 @@ item within 2; a receipt for 10 outside operations with 5 materials each within 
 7. The plan is calculated every night and on demand, in the background; the old one stands until the new one is complete. While it is being
    written, seconds on an ordinary day and up to ten minutes at a time when the server stopped in the middle, nothing can be accepted.
 8. When less is needed than at the time of the plan, a suggestion is accepted only if it would still be the same; otherwise it is refused
-   until the plan is calculated again.
+   until the plan is calculated again. What goes into a part that is no longer needed can still be ordered until then (rule 264).
 9. A company can choose to reserve stock only for orders of the next days, so that an order due in three months does not hold what
    is needed next week. It is off until somebody sets it.
 10. Outside work is an operation of a work order and a service on a purchase order, one for each piece. So an item made outside altogether
