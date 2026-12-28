@@ -84,3 +84,8 @@ At its second reading the same session tried:
 | The flow without `runAs: 'system'` | *approved* is written, the copy into *what was approved* is not, and no error is shown |
 | A rejection without words | refused, 400 |
 | A reader who neither asked nor was asked | sees no request without `enable.approvalsVisibleToReaders` |
+
+## Part 7D: converting an item
+
+The costs were tried: [hoterp#764](https://github.com/objectstack-ai/hoterp/issues/764). The averages of the
+rings in [`examples.md`](examples.md) were worked out by a small program that solves the equations of rule 365 in fractions, and by hand.
