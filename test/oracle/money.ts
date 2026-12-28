@@ -8,7 +8,7 @@ import type { Approval, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { compare, refuse, type Broken, type Day, type Decimal, type Stock } from './stock';
+import { compare, refuse, Refusal, type Broken, type Day, type Decimal, type Stock } from './stock';
 import type { Order, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -402,6 +402,19 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);
   };
+  /** All that are ticked or none. A match has two entries, and may be named by both. The first refusal gives the rule, and the message names at most five and how many more there are. */
+  const undoSeveral = (numbers: number[], by: PermissionSet[]) => {
+    const refused = [...new Set(numbers)].flatMap((number) => {
+      try {
+        undoTicked(number, by);
+        return [];
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        return [{ number, error }];
+      }
+    });
+    if (refused.length > 0) refuse(refused[0].error.rule, [...refused.slice(0, 5).map(({ number, error }) => `Match ${number}: ${error.message}`), ...(refused.length > 5 ? [`and ${refused.length - 5} more`] : [])].join('; '));
+  };
 
   /** `bills.ts` adds its own. */
   const alsoTaken: ((id: string) => boolean)[] = [(id) => books.payments.has(id)];
@@ -508,7 +521,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     /** Rule 65, on ticked open items. */
     match: (items: string[], by = ADMINISTRATOR) => act(() => matchTicked(items, by)),
     /** Rule 66, of a match or a write-off by its number. */
-    undo: (match: number, by = ADMINISTRATOR) => act(() => undoTicked(match, by)),
+    /** One match or write-off, or several that are ticked. */
+    undo: (match: number | number[], by = ADMINISTRATOR) => act(() => (Array.isArray(match) ? undoSeveral(match, by) : undoTicked(match, by))),
     /** Rule 64, on ticked open items: of all that is open, or of a part. */
     writeOff: (items: { item: string; amount?: Decimal }[], reason: WriteOffReason, by = ADMINISTRATOR) => act(() => writeOffTicked(items, reason, by)),
 

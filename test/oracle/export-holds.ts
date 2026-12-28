@@ -43,11 +43,13 @@ export function brokenExports(sheets: Sheets[], { items, bills }: Pick<MoneyBook
       const pairs = (all: { item: string; amount: string }[]) => all.map(({ item, amount }) => `${item} ${number(amount)}`).sort().join();
       say(pairs(settled) === pairs(mine.map(({ items: both, amount }) => ({ item: both.find((item) => documentOf.get(item) !== id)!, amount }))), `${id}: what it settled is not what the matches say`);
     }
-    for (const { match, isUndo, items: both, opening } of matches) {
+    for (const { match, isUndo, reason, amount, items: both, opening } of matches) {
       const name = `${isUndo ? 'the Undo of match' : 'match'} ${match}`;
       say(!rows.has(name), `${name} is exported twice`);
       rows.add(name);
       for (const item of both) isKnown(name, documentOf.get(item), opening.some((one) => one.item === item));
+      const isMinus = reason !== null && number(items.find(({ id }) => id === both[0])?.amount ?? '0') < 0n;
+      say(number(amount) < 0n === (isMinus !== isUndo), `${name} has the wrong sign: ${amount}`);
     }
     for (const { match, date } of matches.filter(({ isUndo }) => isUndo)) {
       say(rows.has(`match ${match}`), `the Undo of match ${match} is exported without the match`);
@@ -55,7 +57,8 @@ export function brokenExports(sheets: Sheets[], { items, bills }: Pick<MoneyBook
     }
     for (const journal of journals) say(outOfBalance(journal) === '0', `the journal of ${journal.through} is out of balance by ${outOfBalance(journal)}`);
     closed.push(...journals.map(({ through }) => through));
-    say(journals.every(({ through }, at) => at === 0 || journals[at - 1].through < through), `journals of ${closed.join(', ')} are not in order`);
+    say(journals.every(({ through, date }, at) => at === 0 || (date === undefined ? journals[at - 1].through < through : journals[at - 1].through === through && date > through)),
+      `journals of ${closed.join(', ')} are not in order`);
   }
   return found;
 }
