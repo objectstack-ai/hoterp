@@ -84,7 +84,8 @@ const valueItems = async (ctx: JobContext, { value, before, again, until }: Run)
   const Costs = ctx.api.object('erp_item_cost');
   let failure: any;
   const currencies = new Map<unknown, string | null>();
-  const seen = new Set<string>();
+  /** What was valued in this run already, by its id: with the exchange rates of which moment. */
+  const seen = new Map<string, number>();
   const rated = await lastRate(ctx);
   await inPages(ctx, 'erp_item', {}, ['code', 'base_unit', 'organization_id'], async (items) => {
     if (Date.now() > until) return;
@@ -155,21 +156,24 @@ const firstNewDay = async (ctx: Ctx, item: string, after: string) => {
  *
  * Each document has a transaction of its own and gets the rows of all its lines at once: first the purchase order or the movement is taken, as a posting does, so whoever posts for it waits, or is waited for. ⛔ Never in
  * the transaction of the item: that would take a document of a hundred items a hundred times, and two servers would wait for each other at every one (docs/stages/03/trials.md). `seen` are those that this run has done:
- * what has no cost would bring them back with every item.
+ * what has no cost would bring them back with every item. They are taken once more when an exchange rate was entered since.
  *
  * A receipt for an order stays without a row when there is no exchange rate for it, neither of the day the order was first confirmed nor of a later one. `valued`: the item was valued before, and only such orders are left.
  */
-const valueOldDocuments = async (ctx: Ctx, item: string, valued: boolean, organization: string | null | undefined, seen: Set<string>, until: number) => {
+const valueOldDocuments = async (ctx: Ctx, item: string, valued: boolean, organization: string | null | undefined, seen: Map<string, number>, until: number) => {
   const came = await cameWithoutPrice(ctx, item);
   const documents = [
     ...(await (valued ? ordersWithoutCost : ordersOf)(ctx, came)).map((id) => ({ object: 'erp_purchase_order' as const, id })),
     ...(valued ? [] : came.filter((row) => row.source_object === 'erp_stock_movement').map((row) => ({ object: 'erp_stock_movement' as const, id: row.source_record }))),
   ];
+  if (!documents.length) return true;
+  // ⛔ Not only whether it was done: a rate that was entered since would be missed, and by the next runs too, because this item is written after it.
+  const rated = await lastRate(ctx);
   for (const { object, id } of documents) {
-    if (seen.has(id)) continue;
+    if (seen.get(id) === rated) continue;
     if (Date.now() > until) return false;
     await ctx.api.transaction(() => valueDocument(ctx, object, id, organization), { require: true });
-    seen.add(id);
+    seen.set(id, rated);
   }
   return true;
 };
