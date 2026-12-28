@@ -1646,4 +1646,8 @@ In another case A has 6 and B 4: B is confirmed and nothing is asked. In another
 is asked. In another A was closed with 7 received: B with 3 is confirmed, B with 4 is refused. In the last A and B, 10 each, are both drafts and
 are confirmed at the same moment: one is confirmed, the other is refused and the message names the first.
 
+In another A was closed with 7 received and B is confirmed with 3. A is reopened and confirmed: refused, because B has ordered 3 and A asks
+for 10. Set to 7, it is confirmed. In another A has 10, and B, 10 DESK without a request line, is confirmed, reopened, given this request
+line and confirmed: refused.
+
 Rule 46 and the order of writes.

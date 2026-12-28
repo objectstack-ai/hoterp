@@ -80,7 +80,7 @@ as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax 
 |---|---|
 | `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), that document's reference (of a supplier's bill the supplier's number), kind, date, due date, currency, amount, open amount, how much of it was paid, credited and written off, whether a bill is paid, the order it is for (deposits only) |
 | `erp_receivable_entry`, `erp_payable_entry` | date, open item, amount, currency, kind (posted, matched, written off), match number, the item it was matched with, reason, source, the entry it reverses, who and when |
-| `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, the change of the quantity that the amount is for (zero when only the amount changes, minus for a return), company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
+| `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, the change of the quantity that the amount is for (zero when only the amount changes and on the rows *work* and *outside*, rule 130; minus for a return), company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
 | `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity), *cost missing* yes/no, valued through (a moment) |
 | `erp_goods_without_cost` | what is behind *Costs missing* (rule 78): one row for each row of the stock ledger with which goods came in that have no cost, with date, quantity, reason and document. The job writes it when it values the item, and takes it away as soon as the goods have a cost |
 | `erp_sales_margin` | one row per line of a sales bill that is posted, reversed or a reversal: date, customer, item, item group, base quantity, company amount, cost, margin, *cost missing* yes/no |
@@ -431,8 +431,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     replaced. The unit of the quantity, and *Credit* and *Price Only* on a posted bill, are as in rule 58. For goods that were
     sent back by a stock movement, and not by a return that names their receipt, it is *price only* and the bookkeeper marks it
     *for goods sent back*. Only a line that is *price only* and names a bill line of a stock item can have that mark. Saving
-    takes it off any other line, such as one for a service or one with a category, and where such a line has it from before it
-    counts for nothing. A credit with the mark changes no cost (rule 74): the goods have left at the average.
+    takes it off any other line, such as one for a service or one with a category, and on a line posted before this rule was
+    there it counts for nothing. A credit with the mark changes no cost (rule 74): the goods have left at the average. Goods
+    whose bill is not here, because they were bought before the change-over, are credited on a line with a category and without
+    the mark. It does not count as credited for goods, and the category names the account to which the accountant books the cost
+    journal's line for goods sent back.
 
 **What goods cost**
 

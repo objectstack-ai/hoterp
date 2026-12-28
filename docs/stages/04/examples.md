@@ -1595,6 +1595,9 @@ As EX-04-60. In another case Check 4 is reversed before Finish.
 | added to Check 6, material and work | 0 and 0 | 3.00 and 2.52 |
 | added to Check 4, material and work | 0 and 0 | 2.00 and 1.68 |
 
-Together 10 pieces and 396.20. In the other case the quantities add up to 6: the row that takes back the material of Check 4 has −4.
+Together 10 pieces and 396.20.
 
-Rules 130, 131.
+In the other case the job has valued Check 4 before it is reversed. The stock ledger row of Check 4 then has 4 and −4 of the kind *material*
+and 4 of the kind *average*, together 4. That of its reversal has −4. With the 6 of Check 6 that makes 6.
+
+Rules 130, 131; 78 of stage 3.
