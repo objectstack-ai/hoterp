@@ -3,10 +3,9 @@ title: Update
 description: Move HotERP to a newer version without losing anything.
 ---
 
-⚠️ **Not for the preview version.** It is for trying only, and is started with `pnpm dev`, as under [Try the Demo Company](/docs/try). The steps on this page belong
-to an installation with Docker, which comes in a later version.
-
-From the first version on, your data stays. Until then nobody promises it.
+⚠️ **Not for the preview version, 0.3.0.** It is for trying only, and is started with `pnpm dev`, as under [Try the Demo Company](/docs/try). The steps on this page
+belong to an installation with Docker, which comes in a later version. There is no supported way yet to install HotERP for a company, and nobody promises yet that your
+data survives an update.
 
 **To the version with bills and payments.** Look at the currency under **Setup › Company Settings › Language & Region** before you update. From that
 version on it stays once it is chosen, because what you bill is kept in it. If another currency than your company's stands there, correct it in the
@@ -18,8 +17,7 @@ there is no rate, and what you received before gets its cost from the rate of th
 
 Do it when nobody works in HotERP: it is away for some minutes.
 
-1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you. Coming from a commit
-   before the first version, follow the steps under 0.2.0 there: attached files need one more.
+1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you.
 2. Make a [backup](/docs/run/backup) and check it: `tar -tf backup-files.tar` must list your files, if you have any.
 3. In the directory of HotERP, with the new version from [Releases](https://github.com/objectstack-ai/hoterp/releases) in place of `vX.Y.Z`:
 

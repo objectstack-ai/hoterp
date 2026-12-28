@@ -291,9 +291,11 @@ a hold can be written at any time, also after it is decided.
      included, are cancelled and the goods no longer wait; holds of them are cancelled and what was left is no longer held. It is refused,
      naming the document, while a posted document has taken goods from one of these holds, an issue of *Rework* also when its goods are
      back: that one is reversed first, and before it the return (rule 214). Where neither can be reversed, because the goods that came back
-     were decided since, the refusal of a receipt says so and names the way that is left: a return to the supplier (rule 38), which takes
-     the goods out and leaves the papers as they are. Goods that were accepted are ordinary stock, so rules 6, 14, 42
-     and 204 decide whether they are still there. A draft that names a cancelled hold cannot be posted any more.
+     were decided since, the refusal of a receipt says so and names the way that is left: a return to the supplier (rule 38), which takes the
+     goods out and leaves the papers as they are. The refusal of a customer's return says so too and names its way: the return stays, and the
+     goods go out again on a delivery for the order, whose line first gets that much more where no replacement was wanted. That is for Sales,
+     and rule 85 holds for it. Goods that were accepted are ordinary stock, so rules 6, 14, 42 and 204 decide whether they are still there. A
+     draft that names a cancelled hold cannot be posted any more.
 217. **Counting.** What waits or is held is on hand and is counted with the rest. A count that would leave less on hand than waits and is
      held is refused and names the lines with their inspections and holds. When such goods really are gone, the inspection is finished with
      them rejected, and the quality manager scraps them from the hold with a note that they were not there. That is a correction, so the
@@ -375,7 +377,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 
 ## Screens
 
-- **Menu:** Quality (to inspect, inspections, held goods, blocked batches, inspection plans, supplier quality, reasons).
+- **Menu:** Quality (overview, inspections, held goods, inspection plans; *Reports*: supplier quality, workshop quality, reasons). The
+  inspections open at *to inspect*; all of them are a view beside it. *Blocked batches* is a view of the batches under Stock.
 - **To inspect**, made for a phone: open and started inspections, oldest first, by kind, warehouse and supplier, with where the goods stand.
   Buttons Start, Fill In (the form of the inspection, on a page of its own), Finish, Split; Accept for ticked ones. On the inspection the
   rows are filled in one below the other, and the program says at once whether a value is OK. *How to do it* with its picture is on the page of a row, and a picture is taken there too and
@@ -389,8 +392,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
   inspections and holds; the printed receipt slip marks the lines that wait for inspection. **Work order page and *To do*:** pieces to
   inspect and pieces held of each operation, as two numbers.
 - **Quality Overview**, first under Quality: inspections open for more than 2 days, holds undecided for more than 7 days, blocked batches
-  with stock, what was held in the last 30 days by reason. After sign-in quality managers see it first and inspectors see *To inspect*;
-  in stage 2's order of pages they come last, in this order.
+  with stock, what was held in the last 30 days by reason. When HotERP is opened, quality managers see it first and inspectors see *To
+  inspect*; in stage 2's order of pages they come last, in this order.
 - **To print:** an inspection sheet, empty to fill in on paper or with its results; a label *HELD* with number, item, batch, quantity and
   reason; and a complaint for the supplier with what is wrong and the pictures, large enough to see it.
 - The platform's import loads plans in two files, the plans and then their checks, and the plans of items by the plan's name.
@@ -425,7 +428,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rule 115, *ready*, *made*, *open* | *passed on* instead of *good*, see rule 210 |
 | Rules 117, 118, 120, 126 | the last operation's pieces come into stock when they pass; the report still makes or dates the batch, see rule 211. Where the batch exists, the report writes its date before the balance rows, not after them: beside Block Batch the other order ended in a deadlock in 1 of 20 rounds |
 | Rule 128 | both buttons subtract what waits (rule 218); accepted goods are reserved for their material (rule 207) |
-| Stage 2's order of pages after sign-in | those of the quality manager and the inspector come after Equipment |
+| Stage 2's order of pages when HotERP is opened | those of the quality manager and the inspector come after Equipment |
 | Rules 44, 112, 124 | a line that names a hold uses up no reservation, and on a draft takes nothing from what is free (rule 214) |
 | Rule 42 and its test | *free* can also fall below zero by *Hold Goods*, *Inspect Goods* and *Block Batch*, as by a count |
 | Stage 2's manual, a warehouse *Returns* for broken goods | not needed for an item with *inspect when a customer returns it* |
@@ -509,6 +512,7 @@ changes above.
 | Missing in the platform | In this half |
 |---|---|
 | Many rows written in one call, each with its own values ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | nothing new: *waiting* goes with the balance's own write |
+| A pass of the audit sealer that reads nothing when nothing is left to seal ([#46043](https://github.com/objectstack-ai/objectstack/issues/46043)) | a receipt of 20 inspected lines has two exceptions to its target |
 | A picture in the grid of lines: once it is sent, the grid puts every line back as it was when the picture was chosen, and a save while it is being sent loses it ([#45351](https://github.com/objectstack-ai/objectstack/issues/45351), [#45230](https://github.com/objectstack-ai/objectstack/issues/45230)) | the table of rows has no picture; it is taken on the page of a row |
 | One list on a dashboard over two objects | scrap of the last 30 days on *Production Overview* is two lists: what reports scrapped, and what decisions scrapped |
 | Hiding a field without taking the buttons whose handler reads it ([#46075](https://github.com/objectstack-ai/objectstack/issues/46075)) | whoever may open a record, but not the one that a field of it names, sees *Restricted record* in that field, gets its id and cannot open it. *Sales* and *Fetches Materials* see it as the plan of an operation and of an inspection, *Shop Floor* as the supplier of an inspection |

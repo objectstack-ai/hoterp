@@ -1,0 +1,16 @@
+// menus.cjs <origin> : signs in as each person, opens every entry of the HotERP menu, and lists what the page says. Costs, margins, closing accounts and the export must be nowhere.
+const {chromium}=require('playwright'); const fs=require('fs');
+const O=process.argv[2], who=process.argv.slice(3), OUT=process.env.OUT||'/home/claude/acc/out/menus'; fs.mkdirSync(OUT,{recursive:true});
+const BAD=/\bmargin|\bcosts?\b|closings?\b|\bclose the (accounts|period|month)|accounting export|\bexports?\b|毛利|成本|结账|关账|导出/i;
+(async()=>{ const b=await chromium.launch(); for(const w of who){ const c=await b.newContext({viewport:{width:1400,height:900},...(process.env.LOC&&{locale:process.env.LOC})}); const p=await c.newPage(); p.setDefaultTimeout(20000);
+ try{ await p.goto(O+'/_console/'); await p.locator('input[type=password]').waitFor(); await p.locator('input[type=email],input[name=email]').first().fill(w+'@example.com'); await p.locator('input[type=password]').fill('Maple-Oak-2026'); await p.keyboard.press('Enter'); await p.waitForURL(/\/apps\//); await p.waitForTimeout(3000);
+  if(!/hoterp/.test(p.url())) await p.goto(O+'/_console/apps/app.objectstack.hoterp'); await p.waitForTimeout(2500);
+  const nav=p.locator('[data-sidebar=sidebar]').first(); await nav.locator('a[href]').nth(3).waitFor({timeout:40000}); await p.waitForTimeout(1500); for(let k=0;k<4;k++){ const shut=nav.locator('button[data-sidebar=group-label][aria-expanded=false]'); const n=await shut.count(); if(!n) break; for(let i=n-1;i>=0;i--) await shut.nth(i).click().catch(()=>{}); await p.waitForTimeout(500);} 
+  const links=await nav.locator('a[href]').evaluateAll(a=>a.map(x=>[x.innerText.trim().replace(/\s+/g,' '),x.getAttribute('href')])); const btn=await nav.locator('button').allInnerTexts();
+  console.log(`=== ${w}: begins at ${p.url().replace(O,'')}; ${links.length} links; groups and buttons: ${btn.map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).join(' | ')}`);
+  const flag=links.filter(([t])=>BAD.test(t)); console.log('  entries whose name has one of the words:',JSON.stringify(flag));
+  for(const [t,h] of links){ if(!h||h==='#'||/^https?:/.test(h)&&!h.startsWith(O)) {console.log('  (outside)',t,h);continue;} const er=[]; const on=r=>{if(r.status()>=500) er.push(r.status()+' '+r.url().replace(O,'').slice(0,90));}; p.on('response',on);
+   await p.goto(h.startsWith('http')?h:O+h).catch(e=>er.push(e.message.slice(0,80))); let last=''; for(let k=0;k<20;k++){ await p.waitForTimeout(300); const y=await p.locator('main').first().innerText().catch(()=>''); if(k>2&&y&&y===last&&(k>17||!/Loading|加载/.test(y))) break; last=y; } p.off('response',on);
+   const x=(await p.locator('main').first().innerText().catch(()=>'(no main)')).replace(/\s+/g,' '); const hits=[...new Set((x.match(new RegExp('.{0,25}(?:'+BAD.source+').{0,25}','gi'))||[]))]; const broken=/something went wrong|not found|undefined|\[object|failed to load|no access|not allowed/i.exec(x);
+   console.log(`  ${t} -> ${h.replace('/_console/apps/app.objectstack.hoterp','')} : ${x.slice(0,90)}${hits.length?' ## WORDS '+JSON.stringify(hits.slice(0,6)):''}${broken?' ## LOOK '+broken[0]:''}${er.length?' ## 5xx '+er.join('; '):''}`); }
+ }catch(e){console.log('ERR',w,e.message.slice(0,400)); await p.screenshot({path:`${OUT}/err-${w}.png`});} await c.close(); } await b.close(); })();

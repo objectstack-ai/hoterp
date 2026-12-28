@@ -1357,3 +1357,15 @@ In the other case the draft is an issue with the reason *returned to supplier*, 
 nothing is held.
 
 Rules 38, 204, 213, 214.
+
+### EX-06-216 A customer's return that cannot be taken back (part 6Q-2)
+
+PANEL has the plan LOOK for what customers bring back. A sales order of 10 PANEL is delivered and billed. 4 come back, without a replacement,
+and all 4 are rejected. *Rework* 4 for a released work order that needs 4, posted. *Return* 4, posted. *Use as Is* 4 with a note. The return of
+the customer is reversed. In a second case a replacement was wanted.
+
+**Answer.** It is refused. The message says that the goods were decided since, and that they go out again on a delivery for the order. In the
+first case nothing is open on the order: its line is raised to 14 and confirmed, and 4 are delivered. *Net delivered* is 10, as billed, and
+nothing is to bill. In the second case 4 are open already, and they are delivered without a change of the order.
+
+Rules 35, 38, 214, 216.
