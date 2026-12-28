@@ -62,7 +62,7 @@ describe('A barcode picks the order line', () => {
     expect(await scan(chosen, { scanned_barcode: '223', order_line: second.lines[2], unit: UNITS.piece })).toMatchObject({
       ok: false,
       status: 409,
-      message: 'Line 5: 223 is SCREW in XBX, but the line says H87. Enter XBX under Unit, or only the barcode.',
+      message: 'Line 5: 223 is SCREW in box, but the line says piece. Enter box under Unit, or only the barcode.',
     });
     expect(await picked(chosen, { scanned_barcode: '223', unit: UNITS.box })).toEqual([second.lines[2], UNITS.box, 'SCREW']);
     // A line that names an order line keeps it: a box scanned over it gives its unit, and one of another item is refused.

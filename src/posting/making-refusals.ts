@@ -60,7 +60,7 @@ export const MAKING_REFUSALS = {
       same_number: { message: 'Two operations have the number {{number}}. Give each its own.' },
       material_inactive: { message: 'Line {{line}}: {{material}} is inactive.' },
       material_unit: { message: 'Line {{line}}: the base unit of {{material}} has changed since the line was saved. Save the line again.' },
-      unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit}}. Choose another unit.' },
+      unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit | unit}}. Choose another unit.' },
       material_quantity: { message: 'Line {{line}}: {{material}} has changed, and this quantity of it is no longer possible. Enter it again.' },
       operation_elsewhere: { message: 'Line {{line}}: the operation that uses {{material}} belongs to another bill of materials. Choose one of this one, or none.' },
       ...SERVICE_REASONS,

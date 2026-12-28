@@ -12,7 +12,8 @@ import { createMonth } from './month';
 import { createQuality } from './quality';
 import { createRequests } from './requests';
 import { createMissing } from './missing';
-import { createStock, type ModelOptions as StockOptions } from './stock';
+import type { PermissionSet } from './roles';
+import { createStock, type Day, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 
 export * from './stock';
@@ -47,10 +48,10 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const data = createMoneyData(stock.inside, trade.inside, currency);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
-  const exports = createExports(stock.inside, data.inside, owed.inside, bills.inside, undo);
   const month = createMonth(stock.inside, trade.inside, data.inside, owed.inside, bills.inside, currency);
   stock.inside.billing.installed = billing;
   const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures);
+  const exports = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
   if (withCosts) costs.install();
   const { inside: valuations, run, ...costCalls } = costs;
   const outsideCosts = createOutsideCosts(stock.inside, trade.inside, making.inside, data.inside, valuations, currency);
@@ -77,6 +78,13 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
         outsideCosts.run();
       },
       outside: outsideCosts.calls,
+      /** Makes an export as `money.makeExport` does, and shows its journals. */
+      export: (by?: PermissionSet[], last: Day = stock.inside.dayOf(stock.inside.now()), id = `export ${exports.calls.exports().length + 1}`) => {
+        const made = exports.calls.makeExport(id, last, by);
+        return made.ok ? exports.calls.exported(id).journals : made;
+      },
+      /** The newest one. */
+      takeBackExport: (by?: PermissionSet[]) => exports.calls.takeBackExport(null, by),
     },
   };
 }

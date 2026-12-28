@@ -9,6 +9,7 @@ export const HoldDecision = ObjectSchema.create({
   pluralLabel: 'Decisions',
   description: 'What became of held goods, how many of them, and who said so.',
   icon: 'gavel',
+  color: 'pink',
   managedBy: 'engine-owned',
   sharingModel: 'public_read',
   ownership: 'none',

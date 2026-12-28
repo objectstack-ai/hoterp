@@ -74,6 +74,8 @@ export interface MonthInFigures {
 }
 /** Rule 91: the accounts with what is debited (above zero) or credited. */
 export type Journal = { through: Day; lines: Record<string, string> };
+/** A journal as an export keeps it, also one that has no lines: `closing` is the one it took, `figures` are what it booked, before they have an account. */
+export interface StoredJournal { closing: object; through: Day; figures: Map<string, bigint>; lines: Record<string, string> }
 
 const MAX_LINES = 500;
 const LAST_DAY = '9999-12-31';
@@ -88,11 +90,10 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const orderCosts = new Map<string, OrderCost[]>();
   /** What an item was valued from. */
   const valued = new Map<string, Set<string>>();
-  interface Closing { through: Day; figures: MonthInFigures; accounts: Map<string, bigint> }
+  interface Closing { through: Day; figures: MonthInFigures; booked: Map<string, bigint> }
   /** Closed and not reopened since, in order of their days. */
   let closed: Closing[] = [];
   const lastClosings: MonthInFigures[] = [];
-  const exports: { through: Day; accounts: Map<string, bigint>; closing: Closing }[][] = [];
   let ownAccountForBroughtBack = true;
 
   const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency });
@@ -342,7 +343,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (keeps(index, day) <= 0n || ledger[index].quantity < 0n) continue;
       for (const entry of entries) {
         if (entry.kind !== 'added cost' || entry.date > day || (entry.reversedOn !== undefined && entry.reversedOn <= day)) continue;
-        const account = entry.bill ? accountOf(entry.bill) : '';
+        const account = entry.bill ? bookedBy(entry.bill) : '';
         for (const one of entry.lines) if (one.document === document && one.line === line) added.set(account, (added.get(account) ?? 0n) + one.amount);
       }
     }
@@ -376,12 +377,17 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     };
   };
   type Figures = ReturnType<typeof sinceTheBeginning>;
-  /** The account of a bill line: that of its category or of its item, or their code when they have none. */
-  const accountOf = ({ bill, line }: { bill: string; line: number }) => {
+  /** What an added cost is booked by: the category or the item of the bill line that it names. Its account is looked up when it is exported. */
+  const bookedBy = ({ bill, line }: { bill: string; line: number }) => {
     const { category, goods } = bills().find(({ id }) => id === bill)!.lines.find((one) => one.line === line)!;
-    if (category !== undefined) return data.categoryOf(category).account ?? category;
-    const item = itemOn(goods!);
-    return data.accountOf('purchase', item) ?? item;
+    return category !== undefined ? `category ${category}` : `item ${itemOn(goods!)}`;
+  };
+  /** The account of a figure: that of the category or of the item, or their code when they have none. The others go by the name of their field in Settings. */
+  const accountOf = (figure: string) => {
+    if (figure === 'brought back' && !ownAccountForBroughtBack) return 'own use';
+    if (figure.startsWith('category ')) return data.categoryOf(figure.slice(9)).account ?? figure.slice(9);
+    if (figure.startsWith('item ')) return data.accountOf('purchase', figure.slice(5)) ?? figure.slice(5);
+    return figure;
   };
 
   const figures = (from: Day | null, day: Day, end = sinceTheBeginning(day)): MonthInFigures => {
@@ -395,17 +401,14 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     };
   };
 
-  /** Rule 91: what every account has been debited with since the beginning. */
-  const accountsOf = ({ stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, added, sentBackAndReversed, creditedShort, rateDifference }: Figures) => {
+  /** Rule 91: what has been debited since the beginning, by figure. */
+  const bookedFor = ({ stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, added, sentBackAndReversed, creditedShort, rateDifference }: Figures) => {
     const of = (cause: Cause) => causes.get(cause) ?? 0n;
     const lines = new Map<string, bigint>([
       ['stock', value], ['received, not billed', -receivedNotBilled], ['billed, not here', billedNotHere], ['own use', -of('own use')], ['samples', -of('samples')],
-      ['scrap', -of('scrap')], ['count differences', -of('counts')], ['production', -of('production')], ['opening stock', -of('opening stock') - settledOutside],
+      ['scrap', -of('scrap')], ['count differences', -of('counts')], ['production', -of('production')], ['brought back', -of('brought back')], ['opening stock', -of('opening stock') - settledOutside],
     ]);
-    const broughtBack = ownAccountForBroughtBack ? 'brought back' : 'own use';
-    lines.set(broughtBack, (lines.get(broughtBack) ?? 0n) - of('brought back'));
-    // *Cost of goods* takes the rest anyway.
-    for (const [account, amount] of added) if (account !== '' && account !== 'cost of goods') lines.set(account, (lines.get(account) ?? 0n) - amount);
+    for (const [figure, amount] of added) if (figure !== '') lines.set(figure, -amount);
     const apart = [
       ['cost of goods: other, and costs added without a bill', -of('other') - (added.get('') ?? 0n)],
       ['cost of goods: sent back and reversed', -sentBackAndReversed],
@@ -419,7 +422,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const closingOf = (day: Day): Closing => {
     const end = sinceTheBeginning(day);
     const before = closed.at(-1);
-    return { through: day, figures: figures(before ? addDays(before.through, 1) : null, day, end), accounts: accountsOf(end) };
+    return { through: day, figures: figures(before ? addDays(before.through, 1) : null, day, end), booked: bookedFor(end) };
   };
   /** Rule 88, and rule 89 for the figures that are stored. A reopening waits for nothing and stores none. */
   const mayClose = (day: Day) => {
@@ -434,26 +437,23 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     lastClosings.push(next.figures);
   };
 
-  /** The journals of an export through a day: for each closing through it that no export has yet, less what earlier journals hold already. */
-  const exportJournals = (last: Day, by: PermissionSet[]) => {
-    allow(by, 'make an export');
-    if (last > today()) refuse(90, `${last} is later than today`);
-    const taken = exports.flat();
-    const journals: (typeof exports)[number] = [];
+  /** The journals of an export through a day: for each closing through it that no export has yet, less what the `earlier` journals hold already. */
+  const journals = (last: Day, earlier: StoredJournal[]) => {
+    const made: StoredJournal[] = [];
     for (const closing of closed) {
-      if (closing.through > last || taken.some((one) => one.closing === closing)) continue;
-      const accounts = new Map(closing.accounts);
-      for (const before of [...taken, ...journals]) {
+      if (closing.through > last || earlier.some((one) => one.closing === closing)) continue;
+      const booked = new Map(closing.booked);
+      for (const before of [...earlier, ...made]) {
         if (before.through > closing.through) continue;
-        for (const [account, amount] of before.accounts) accounts.set(account, (accounts.get(account) ?? 0n) - amount);
+        for (const [figure, amount] of before.figures) booked.set(figure, (booked.get(figure) ?? 0n) - amount);
       }
-      journals.push({ through: closing.through, accounts, closing });
+      const accounts = new Map<string, bigint>();
+      for (const [figure, amount] of booked) accounts.set(accountOf(figure), (accounts.get(accountOf(figure)) ?? 0n) + amount);
+      const lines = Object.fromEntries([...accounts].filter(([, amount]) => amount !== 0n).map(([account, amount]) => [account, formatDecimal(amount)]));
+      made.push({ closing, through: closing.through, figures: booked, lines });
     }
-    exports.push(journals);
+    return made;
   };
-  const showJournal = ({ through: day, accounts }: { through: Day; accounts: Map<string, bigint> }): Journal => (
-    { through: day, lines: Object.fromEntries([...accounts].filter(([, amount]) => amount !== 0n).map(([account, amount]) => [account, formatDecimal(amount)])) }
-  );
 
   Object.assign(stock.costs, { confirmed, names, mayClose });
 
@@ -533,8 +533,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       { day, amount: amount === null ? null : formatDecimal(amount), ordered: formatDecimal(ordered), rate: rate && Number(rate.digits) / Number(rate.scale) }
     )),
     margins: (by = ADMINISTRATOR) => seen(by, 'read margins', margins),
-    /** For what work done outside costs. */
-    inside: { ...valuations, orderCosts },
+    /** For what work done outside costs, and for the exports. */
+    inside: { ...valuations, orderCosts, journals },
 
     // ---- The month ----
 
@@ -544,14 +544,5 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     closings: () => [...lastClosings],
     /** The setting: brought back has an account of its own. */
     accountForBroughtBack: (isOwn: boolean) => void (ownAccountForBroughtBack = isOwn),
-    /** Makes an export through a day, as far as cost journals go, and shows its journals. One without lines says that nothing has changed. */
-    export: (by = ADMINISTRATOR, last = today()) => {
-      const made = answer(() => exportJournals(last, by));
-      return made.ok ? exports.at(-1)!.map(showJournal) : made;
-    },
-    takeBackExport: (by = ADMINISTRATOR) => answer(() => {
-      allow(by, 'take back an export');
-      if (!exports.pop()) refuse(90, 'There is no export');
-    }),
   };
 }

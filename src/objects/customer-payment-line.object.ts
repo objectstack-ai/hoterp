@@ -8,6 +8,7 @@ export const CustomerPaymentLine = ObjectSchema.create({
   pluralLabel: 'Lines of Payments Received',
   description: 'What part of a payment is for one bill or one order.',
   icon: 'list',
+  color: 'teal',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

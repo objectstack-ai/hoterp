@@ -31,7 +31,7 @@ export const MAKING_REFUSALS = {
       same_number: { message: '有两道工序的序号都是 {{number}}，请分别填写不同的序号。' },
       material_inactive: { message: '第 {{line}} 行：{{material}} 已停用。' },
       material_unit: { message: '第 {{line}} 行：保存这一行以后，{{material}} 的基本单位改过。请重新保存这一行。' },
-      unit_gone: { message: '第 {{line}} 行：{{material}} 已不再使用单位 {{unit}}，请选择其他单位。' },
+      unit_gone: { message: '第 {{line}} 行：{{material}} 已不再使用单位 {{unit | unit}}，请选择其他单位。' },
       material_quantity: { message: '第 {{line}} 行：{{material}} 改过，这一行的数量不再可用。请重新填写。' },
       operation_elsewhere: { message: '第 {{line}} 行：使用 {{material}} 的工序属于另一张物料清单。请选择这张清单的工序，或留空。' },
       ...SERVICE_REASONS,

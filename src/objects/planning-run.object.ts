@@ -10,6 +10,7 @@ export const PlanningRun = ObjectSchema.create({
   pluralLabel: 'Planning Runs',
   description: 'One calculation of the plan: who asked for it, how it went, and how much it found.',
   icon: 'calculator',
+  color: 'purple',
   managedBy: 'engine-owned',
   sharingModel: 'public_read_write',
   ownership: 'none',

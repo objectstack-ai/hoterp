@@ -10,6 +10,7 @@ export const TaxRate = ObjectSchema.create({
   pluralLabel: 'Tax Rates',
   description: 'The percentages that lines of orders and bills are taxed with.',
   icon: 'percent',
+  color: 'purple',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

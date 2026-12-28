@@ -7,6 +7,7 @@ export const ItemGroup = ObjectSchema.create({
   pluralLabel: 'Item Groups',
   description: 'Groups items for lists, reports and counts. A group can sit inside another.',
   icon: 'folder-tree',
+  color: 'amber',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

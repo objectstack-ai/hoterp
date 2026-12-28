@@ -198,7 +198,7 @@ export const ORDER_REFUSALS = {
   },
   // unit, named_unit: codes such as XBX, not names. Choosing an order line fills in its unit, so nobody may have typed it.
   BARCODE_OF_ANOTHER_UNIT: {
-    message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_unit}}. Enter {{unit}} under Unit, or only the barcode.',
+    message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit | unit}}, but the line says {{named_unit | unit}}. Enter {{unit | unit}} under Unit, or only the barcode.',
     status: 409,
     params: ['line', 'barcode', 'item', 'unit', 'named_unit'],
   },

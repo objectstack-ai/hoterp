@@ -88,7 +88,7 @@ export const ORDER_REFUSALS = {
   },
   BARCODE_OF_ANOTHER_UNIT: {
     message:
-      '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的单位是 {{named_unit}}。请在“单位”中填写 {{unit}}，或只填写条码。',
+      '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit | unit}}，而这一行写的单位是 {{named_unit | unit}}。请在“单位”中填写 {{unit | unit}}，或只填写条码。',
   },
   BARCODE_OF_ANOTHER_ITEM: {
     message: '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，而这一行是 {{named_item}}。请另起一行填写条码，不要选择订单行。',

@@ -209,9 +209,9 @@ describe('Opening stock', () => {
       created: 3,
       updated: 0,
       refused: [
-        [4, `Line 4: 4012345000030 is SCR-4X30 in H87, but the line says XBX. ${both}`],
-        [5, `Line 4: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. ${both}`],
-        [6, `Line 4: 4012345000917 is HNG-60 in XBX, but the line says STL-BAR in XBX. ${both}`],
+        [4, `Line 4: 4012345000030 is SCR-4X30 in piece, but the line says box. ${both}`],
+        [5, `Line 4: 4012345000030 is SCR-4X30 in piece, but the line says SCR-4X30 in box. ${both}`],
+        [6, `Line 4: 4012345000917 is HNG-60 in box, but the line says STL-BAR in box. ${both}`],
         [7, 'Line 4: 4012345000030 is SCR-4X30, but the line says STL-BAR. Enter the item, or only the barcode.'],
       ],
     });

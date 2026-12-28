@@ -10,6 +10,7 @@ export const SupplierItem = ObjectSchema.create({
   pluralLabel: 'Supplier Items',
   description: 'What a supplier calls an item, and what it costs there today.',
   icon: 'package-search',
+  color: 'amber',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

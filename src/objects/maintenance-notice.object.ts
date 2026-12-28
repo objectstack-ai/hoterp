@@ -15,6 +15,7 @@ export const MaintenanceNotice = ObjectSchema.create({
   pluralLabel: 'Maintenance Notices',
   description: 'What somebody is told about a maintenance job.',
   icon: 'bell-ring',
+  color: 'blue',
   sharingModel: 'public_read_write',
   ownership: 'none',
   enable: { apiEnabled: false, activities: false, feeds: false },
