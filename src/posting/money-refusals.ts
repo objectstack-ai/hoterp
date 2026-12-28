@@ -19,6 +19,8 @@ export const MONEY_REFUSALS = {
     reasons: {
       writing_off: { message: 'Only the accounts manager writes off with the reason Small Difference or Will Not Be Paid.' },
       undoing: { message: 'Only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid.' },
+      writing_off_payment: { message: 'Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed.' },
+      undoing_payment: { message: 'Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again.' },
     },
   },
   // Several people work on what one customer or supplier owes
@@ -345,6 +347,26 @@ export const MONEY_REFUSALS = {
       confirm_without: { message: '{{document}} was not confirmed. Line {{line}} is on a posted bill without a tax rate: empty the tax rate, or credit the bill first.' },
     },
   },
+  // 95: what waits for the accounts manager. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
+  APPROVAL_NEEDED: {
+    message: '{{document}} was not posted. The accounts manager can press Approve on it.',
+    status: 409,
+    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'approved', 'currency', 'date', 'count'],
+    reasons: {
+      payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
+      every_payment: { message: 'Every payment that takes money out needs an approval, whatever its amount.' },
+      bill_above: { message: 'The lines without goods come to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },
+      no_rate: { message: 'There is no exchange rate for {{currency}} on {{date}}, so nobody can tell how large the payment is.' },
+      in_advance: { message: 'Line {{line}}: {{amount}} {{currency}} is more than the {{left}} that is left to pay in advance on {{order}}.' },
+      left_over: { message: 'Its lines leave {{left_over}} {{currency}} over, for no bill and no order.' },
+      approved_for_less: { message: 'It comes to {{amount}} {{currency}} now, and was approved for {{approved}}.' },
+      more_left_over: { message: 'Its lines leave {{left_over}} {{currency}} over now, and it was approved with {{approved}} left over.' },
+      more: MORE,
+    },
+  },
+  NO_APPROVAL_NEEDED: { message: '{{document}} needs no approval.', status: 409, params: ['document'] },
+  NOT_APPROVED: { message: 'Nobody has approved {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
+  DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Look at it again, and then press the button once more.', status: 409, params: ['document'] },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} is not confirmed. The accounts manager can press Approve Credit on it.',
@@ -382,10 +404,13 @@ export const MONEY_REFUSALS = {
       stock: { message: 'Stock is closed only through {{stock_through}}. Ask a stock manager to close it through {{closed_through}} first.' },
       stock_open: { message: 'Stock is not closed yet. Ask a stock manager to close it through {{closed_through}} first.' },
       waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
+      no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate, and try again ten minutes later.' },
+      meanwhile: { message: 'Something with a date through {{closed_through}} was posted while the figures were worked out. Try again.' },
       job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
       more: MORE,
     },
   },
+  REOPENING_WITHOUT_FIGURES: { message: 'This entry opened the accounts again. Only a closing has the figures of a month.', status: 409 },
   // 87: reopening stock
   STOCK_STAYS_CLOSED: {
     message: 'Accounts are closed through {{closed_through}}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.',

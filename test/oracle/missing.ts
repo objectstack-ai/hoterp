@@ -126,17 +126,17 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
     }
     return { missing, left, drafts };
   };
-  const answered = (made: string[], left: Left[], drafts = new Set<string>(), beside: Pick<Missing, 'partly'>[] = []) =>
+  const answered = (made: string[], left: Left[], drafts: Set<string>, beside: Pick<Missing, 'partly'>[]) =>
     ({ made, ...named({ drafts, partly: new Set(beside.flatMap(({ partly }) => partly)) }), ...(left.length > 0 ? { left } : {}) });
 
   /** **Request What Is Missing** on a sales order or a live work order. */
   const requestMissing = (id: string, as: string, by: PermissionSet[], who: string) => {
     const isSales = trade.orders.has(id);
     allow(by, isSales ? 'write a sales order' : 'make what is missing');
-    const { missing, left } = missingOn(id);
+    const { missing, left, drafts } = missingOn(id);
     const canBeMade = isSales ? [] : missing.filter(({ item }) => making.activeBill(item)).map(({ ref, item, warehouse }) => ({ line: ref.line, item, warehouse }));
     const lines = missing.map(({ ref, item, warehouse, day, quantity }) => ({ item, warehouse, quantity: formatDecimal(quantity), neededBy: day ?? undefined, for: ref }));
-    return { ...answered(requests.ask(as, lines, by, who), left, undefined, missing), ...(canBeMade.length > 0 ? { canBeMade } : {}) };
+    return { ...answered(requests.ask(as, lines, by, who), left, drafts, missing), ...(canBeMade.length > 0 ? { canBeMade } : {}) };
   };
 
   /** Rule 128: a draft for each, `as-1`, `as-2` and so on, with the materials from the warehouse that the product goes into. */

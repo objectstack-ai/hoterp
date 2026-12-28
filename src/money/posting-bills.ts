@@ -10,7 +10,7 @@ export const POST_BILL_REFUSALS = [
   'AMOUNT_DECIMALS', 'BILL_NOT_POSTED',
 ] satisfies RefusalCode[];
 /** On the purchase side as well. */
-export const POST_PURCHASE_BILL_REFUSALS = [...POST_BILL_REFUSALS, 'DIFFERENCE_NOT_ACCEPTED'] satisfies RefusalCode[];
+export const POST_PURCHASE_BILL_REFUSALS = [...POST_BILL_REFUSALS, 'DIFFERENCE_NOT_ACCEPTED', 'APPROVAL_NEEDED'] satisfies RefusalCode[];
 export const ACCEPT_REFUSALS = [...BILL_REFUSALS, 'ALREADY_POSTED', 'NO_DIFFERENCE'] satisfies RefusalCode[];
 export const REVERSE_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'BILL_NOT_REVERSED'] satisfies RefusalCode[];
 

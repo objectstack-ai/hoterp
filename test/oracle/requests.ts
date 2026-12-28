@@ -101,9 +101,11 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   const checkSubmitted = ({ id, status }: StoredRequest) => {
     if (status !== 'submitted') refuse(46, `${id} is ${status}`);
   };
+  const namedBy = (ref: RequestRef) => naming(ref).find((one) => one.order.status !== 'cancelled')?.order;
+  const isNamed = (ref: RequestRef) => namedBy(ref) !== undefined;
   /** Refuses while a purchase order that is not cancelled names one of these lines. */
   const checkNotNamed = ({ id }: StoredRequest, lines: { line: number }[]) => {
-    const order = lines.flatMap(({ line }) => naming({ request: id, line })).find((one) => one.order.status !== 'cancelled')?.order;
+    const order = lines.map(({ line }) => namedBy({ request: id, line })).find((one) => one !== undefined);
     if (order) refuse(46, `${order.id} names a line of ${id}`);
   };
   /** Rule 46: the lines of cancelled orders stay without the link. */
@@ -211,10 +213,14 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
 
   // ---- Order and Request ----
 
-  /** Rule 47, on ticked lines of requests. The orders are named `as-1`, `as-2` and so on. */
-  const order = (refs: RequestRef[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
+  /**
+   * Rule 47, on ticked lines of requests. The orders are named `as-1`, `as-2` and so on. `forLines` is the *warehouse for lines without one*:
+   * a line of a stock item gets it, on the request too, when it gets onto a draft and Purchasing could still set its warehouse (rule 46).
+   */
+  const order = (refs: RequestRef[], as: string, chosen: string | undefined, forLines: string | undefined, by: PermissionSet[]) => {
     allow(by, 'write a purchase order');
     checkChosen(chosen);
+    if (forLines !== undefined && !warehouseOf(forLines).active) refuse(29, `${forLines} is inactive`);
     const leftLines: LeftLine[] = [];
     const drafts = new Set<string>();
     const partly = new Set<string>();
@@ -226,8 +232,12 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       const leave = (why: LeftLine['why']) => void leftLines.push({ ...ref, why });
       if (request.status !== 'submitted') { leave('not submitted'); continue; }
       const { item, base, perUnit } = line;
-      if (item === null || base === null) { leave('no item'); continue; }
       const holding = naming(ref).filter(isNeverConfirmed).map((one) => ({ id: one.order.id, ...stock.asks(one.line) })).filter((one) => one.exact > 0n);
+      if (item === null || base === null) {
+        leave('no item');
+        for (const one of holding) partly.add(one.id);
+        continue;
+      }
       // The design says it of reorder levels and of what is missing: up to the item's decimals. Here too nobody could order the other half.
       const quantity = leftAfter(item, openOn({ request, line }), holding);
       if (quantity <= 0n) {
@@ -236,13 +246,15 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
         continue;
       }
       for (const one of holding) partly.add(one.id);
-      if (!isService(item) && line.warehouse === null) { leave('no warehouse'); continue; }
+      const warehouse = line.warehouse ?? (isService(item) || isNamed(ref) ? null : forLines ?? null);
+      if (!isService(item) && warehouse === null) { leave('no warehouse'); continue; }
       const supplier = supplierFor(item, chosen);
       if (supplier === undefined) { leave('no supplier'); continue; }
+      if (warehouse !== line.warehouse) set(line, { warehouse });
       wanted.push({
         supplier,
         line: {
-          item, warehouse: line.warehouse ?? undefined, request: ref, for: line.for ?? undefined,
+          item, warehouse: warehouse ?? undefined, request: ref, for: line.for ?? undefined,
           ...written({ item, unit: line.unit!, quantity: line.quantity, perUnit, ordered: base }, quantity),
         },
       });
@@ -300,9 +312,9 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     closeRequest: (id: string, by = ADMINISTRATOR) => act(() => close(id, by)),
     /** Rule 46: sets the item, the warehouse or both on a line of a submitted request. */
     setRequestLine: (ref: RequestRef, patch: { item?: string; warehouse?: string | null }, by = ADMINISTRATOR) => act(() => setLine(ref, patch, by)),
-    /** Rule 47: Order on ticked lines of requests. */
-    orderRequested: (lines: RequestRef[], as: string, { supplier, by = ADMINISTRATOR }: { supplier?: string; by?: PermissionSet[] } = {}) =>
-      act(() => order(lines, as, supplier, by)),
+    /** Rule 47: Order on ticked lines of requests. `warehouse` is the one for lines without one. */
+    orderRequested: (lines: RequestRef[], as: string, { supplier, warehouse, by = ADMINISTRATOR }: { supplier?: string; warehouse?: string; by?: PermissionSet[] } = {}) =>
+      act(() => order(lines, as, supplier, warehouse, by)),
     /** Rule 49: Request on ticked reorder levels, one draft request `as`. */
     requestLow: (levels: { item: string; warehouse: string }[], as: string, person?: Person) => act(() => requestLow(levels, as, ...somebody(person))),
     mayReadRequest: (id: string, { by = [], who }: Person) =>

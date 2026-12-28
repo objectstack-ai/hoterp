@@ -27,6 +27,22 @@ export const WRITE_OFF_REASONS = {
   early_payment_discount: '提前付款折扣', bank_charge: '银行手续费', withheld_tax: '代扣税款', small_difference: '小额差异', will_not_be_paid: '不再收付',
 };
 
+/** Rule 95 of docs/stages/03/design.md: on payments and on suppliers' bills. */
+export const approvalFields = (help: string) => ({
+  approval: { label: '审批', help, options: { not_needed: '不需要', needed: '待批准', given: '已批准' } },
+  approved_by: { label: '批准人' },
+  approved_at: { label: '批准时间' },
+  approved_amount: { label: '批准金额', help: '金额不超过它时，批准有效。' },
+}) satisfies Fields;
+export const TO_APPROVE = { label: '待批准' };
+/** The two buttons, on a document that is called `document`. */
+export const approve = (number: string, document: string) => ({
+  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`, successMessage: `{{ record.${number} }} 已批准。`,
+});
+export const takeApprovalBack = (number: string) => ({
+  label: '撤回批准', confirmText: `确定撤回 {{ record.${number} }} 的批准？重新批准后才能过账。`, successMessage: `{{ record.${number} }} 的批准已撤回。`,
+});
+
 export const billFields = (side: Side) => ({
   bill_number: { label: '单号' },
   status,
@@ -122,6 +138,8 @@ export const paymentFields = (side: Side) => ({
   amount: { label: '金额' },
   account_currency: { label: '账户币种' },
   account_amount: { label: '入账金额', help: '银行显示的金额，按资金账户的币种填写。' },
+  ...approvalFields('过账前是否需要财务主管批准。'),
+  approved_left_over: { label: '批准时的剩余金额', help: '批准时，明细之外没有对应账单或订单的金额。' },
   note: { label: '备注' },
   accounting_export: ACCOUNTING_EXPORT,
   reverses,
@@ -371,7 +389,7 @@ export const WRITE_OFF = {
   label: '冲减',
   description: '把勾选项的未结金额在今天冲减。只勾选一项时，可以只冲减一部分。',
   submitText: '冲减',
-  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
+  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。大额付款要先批准时，付出去的款项也只有财务主管可以冲减。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
 

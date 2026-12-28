@@ -49,6 +49,12 @@ it('a price for a unit that the item does not have is refused, and the reason na
   expect(await load('masterData', 'erp_sales_price', csv)).toEqual({ created: 1, updated: 0, refused: [[1, expect.stringContaining('choose one of these: piece.')]] });
 });
 
+it('a unit that the company added itself is written in a file with its name or its code', async () => {
+  const csv = 'Item,Unit,Currency,Customer,Valid From,Price\nOIL,Can,USD,,2027-03-01,90\nOIL,CAN_OIL,USD,,2027-03-02,91\n';
+  expect(await load('masterData', 'erp_sales_price', csv)).toEqual({ created: 2, updated: 0, refused: [] });
+  expect((await room.rows('erp_sales_price', { item: room.idOf('OIL') })).map(({ unit }) => unit)).toEqual([UNITS.can, UNITS.can]);
+});
+
 it('items bring their kind, their supplier and how much more may come', async () => {
   const csv = 'Code,Name,Base Unit,Decimals,Kind,Preferred Supplier,May Exceed the Order By\nWASH,Washing,hour,2,Service,MILL,\nROPE,Rope,metre,2,,PAINTCO,2.5\n';
   expect(await load('masterData', 'erp_item', csv)).toEqual({ created: 2, updated: 0, refused: [] });
