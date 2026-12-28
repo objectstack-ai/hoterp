@@ -12,6 +12,7 @@ export const PurchaseOrderCost = ObjectSchema.create({
   pluralLabel: 'Expected Costs',
   description: 'What each line of a purchase order is expected to cost, as it was confirmed.',
   icon: 'coins',
+  color: 'blue',
   managedBy: 'engine-owned', // not append-only: with that, nobody could ever delete an order line again
   ...WRITTEN_BY_POSTING,
   nameField: 'valid_from',

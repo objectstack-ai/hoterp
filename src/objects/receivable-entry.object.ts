@@ -8,6 +8,7 @@ export const ReceivableEntry = ObjectSchema.create({
   pluralLabel: 'Receivable Entries',
   description: 'Every change of what customers owe, in the order it was posted.',
   icon: 'scroll-text',
+  color: 'purple',
   managedBy: 'append-only',
   sharingModel: 'public_read',
   ownership: 'none',

@@ -7,6 +7,7 @@ export const Warehouse = ObjectSchema.create({
   pluralLabel: 'Warehouses',
   description: 'A place where stock is kept and counted by itself.',
   icon: 'warehouse',
+  color: 'teal',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

@@ -12,6 +12,7 @@ export const InspectionPlanCheck = ObjectSchema.create({
   pluralLabel: 'Checks of Plans',
   description: 'One thing to look at or to measure.',
   icon: 'list-checks',
+  color: 'green',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'what',

@@ -9,6 +9,7 @@ export const SalesBill = ObjectSchema.create({
   pluralLabel: "Bills to Customers",
   description: 'What a customer is billed for, and credits.',
   icon: 'receipt',
+  color: 'green',
   ...billObject,
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['bill_number', 'customer', 'status', 'total', 'kind', 'bill_date', 'due_date'],
@@ -30,5 +31,5 @@ export const SalesBill = ObjectSchema.create({
     name: 'erp_number_from_spreadsheet', type: 'script' as const, condition: P`record.from_spreadsheet == true && isBlank(record.reference)`,
     message: 'Reference is missing. It is needed in every row.',
   }],
-  indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }],
+  indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }, { fields: ['posted_at'] }],
 });

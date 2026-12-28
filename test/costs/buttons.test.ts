@@ -13,12 +13,13 @@ describe('The buttons of costs, closing and export', () => {
     records.added = await seed('erp_cost_entry', { kind: 'added_cost', amount: 5 });
     records.set = await seed('erp_cost_entry', { kind: 'set_cost' });
     records.posted = await seed('erp_cost_entry', { kind: 'added_cost', amount: 5, status: 'posted' });
+    records.cost = await seed('erp_item_cost', { item: room.idOf('DESK') });
     records.export = await seed('erp_accounting_export', { through: day(-1) });
   });
   afterAll(() => room?.close());
 
   it('are all named here', () => {
-    const theirs = config.actions!.filter(({ objectName }) => /^erp_(cost_entry|accounts_closing|accounting_export)$/.test(objectName!)).map(({ name }) => name);
+    const theirs = config.actions!.filter(({ objectName }) => /^erp_(cost_entry|item_cost|value_ledger|accounts_closing|accounting_export)$/.test(objectName!)).map(({ name }) => name);
     expect([...COST_BUTTONS].sort()).toEqual(theirs.sort());
   });
 

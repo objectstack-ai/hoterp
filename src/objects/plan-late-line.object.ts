@@ -8,6 +8,7 @@ export const PlanLateLine = ObjectSchema.create({
   pluralLabel: 'Late for Customers',
   description: 'A line of a sales order that will not be served on its day, as of the last plan.',
   icon: 'calendar-x',
+  color: 'pink',
   ...resultOfRun,
   nameField: 'document',
   highlightFields: ['customer', 'item', 'quantity', 'day', 'possible_on', 'waits_for'],

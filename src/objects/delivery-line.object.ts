@@ -8,6 +8,7 @@ export const DeliveryLine = ObjectSchema.create({
   pluralLabel: 'Delivery Lines',
   description: 'One order line, and one batch of its item, that goes to a customer, or comes back from them.',
   icon: 'list',
+  color: 'green',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

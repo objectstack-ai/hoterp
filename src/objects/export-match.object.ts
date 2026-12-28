@@ -8,6 +8,7 @@ export const ExportMatch = ObjectSchema.create({
   pluralLabel: 'Exported Matches',
   description: 'Which matches and write-offs are in which export.',
   icon: 'link',
+  color: 'purple',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'match_number',

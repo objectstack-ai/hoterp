@@ -14,13 +14,12 @@ const depositLeft = {
 const overdue = { open_amount: { $gt: 0 }, due_date: { $lt: '{today}' } };
 
 /**
- * Where Accounts begins: docs/stages/03/design.md, *Screens*. A click on a number lists exactly the records it counted, as on the overview of Sales. What is about costs comes
- * with part 3C.
+ * Where Accounts begins: docs/stages/03/design.md, *Screens*. A click on a number lists exactly the records it counted, as on the overview of Sales.
  */
 export const AccountsHome: Dashboard = {
   name: 'erp_accounts_home',
   label: 'Accounts Overview',
-  description: 'What is to be billed, what is overdue, which drafts wait, and which deposits are left over.',
+  description: 'What is to be billed, what is overdue, which drafts wait, which deposits are left over, and where a cost needs a look.',
   columns: 12,
   widgets: [
     {
@@ -64,6 +63,16 @@ export const AccountsHome: Dashboard = {
     {
       id: 'deposits_to_get_back', type: 'metric', title: 'Deposits to Get Back', dataset: 'erp_payable', values: ['payables'], filter: depositLeft, colorVariant: 'warning', layout: tile(9, 4),
     },
-    reservedOnHold(6),
+    {
+      id: 'costs_missing', type: 'metric', title: 'Items with a Cost Missing', dataset: 'erp_item_cost', values: ['item_costs'], filter: { cost_missing: true }, colorVariant: 'warning', layout: tile(0, 6),
+    },
+    {
+      id: 'added_to_gone', type: 'metric', title: 'Costs Added to Goods That Are Gone', dataset: 'erp_cost_entry_line', values: ['cost_lines'], filter: { goods_gone: true }, colorVariant: 'warning', layout: tile(3, 6),
+    },
+    {
+      id: 'credited_short', type: 'metric', title: 'Credited Short by Suppliers', dataset: 'erp_purchase_bill_line', values: ['purchase_bill_lines'], filter: { credited_short: { $gt: 0 } }, colorVariant: 'warning',
+      layout: tile(6, 6),
+    },
+    reservedOnHold(8),
   ],
 };

@@ -13,6 +13,7 @@ export const StockLedger = ObjectSchema.create({
   pluralLabel: 'Stock Ledger',
   description: 'Every change of stock, in the order it was posted.',
   icon: 'scroll-text',
+  color: 'purple',
   managedBy: 'append-only',
   sharingModel: 'public_read',
   ownership: 'none',

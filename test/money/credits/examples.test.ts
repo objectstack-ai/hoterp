@@ -158,6 +158,7 @@ describe('Credits to customers', () => {
     await office.back(delivery, 1);
     const answer = await office.credit(second);
     expect(answer.data.deductions).toBe((await office.head(draft)).bill_number);
+    expect(answer.data).not.toHaveProperty('redirectUrl'); // the dialog has to be read
     expect(await office.sums(await office.posted(answer.data.drafts[0]))).toEqual([100, 20, 120]);
 
     const third = await order(100);

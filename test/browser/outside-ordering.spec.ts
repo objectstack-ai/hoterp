@@ -48,9 +48,10 @@ for (const [screen, use] of [['desktop', { viewport: { width: 1280, height: 800 
         await page.getByText(order_number).first().locator('xpath=ancestor::*[.//*[@data-testid="row-action-trigger"]][1]').getByTestId('row-action-trigger').click();
         await page.getByRole('menuitem', { name: 'Order Outside Work' }).click();
       }
-      await expect(page.getByText('Draft Purchase Orders')).toBeVisible();
+      await expect(page).toHaveURL(/erp_purchase_order\/record\//); // the draft, because it is the only one
+      const made = page.getByRole('heading', { name: /^PO-\d+$/ }).first();
+      await expect(made).toBeVisible();
       await shot(page, 'made');
-      const made = page.getByRole('dialog').or(page.getByRole('alertdialog')).getByText(/^PO-\d+$/);
       const [order] = await room.rows('erp_purchase_order', { order_number: await made.innerText() });
 
       const purchase = `${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_purchase_order/record/${order!.id}`;

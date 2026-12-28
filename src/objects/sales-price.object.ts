@@ -10,6 +10,7 @@ export const SalesPrice = ObjectSchema.create({
   pluralLabel: 'Sales Prices',
   description: 'What an item is sold for, from a day on: to everybody, or to one customer.',
   icon: 'tag',
+  color: 'amber',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',
