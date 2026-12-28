@@ -279,20 +279,17 @@ describe('The costing job where the server sets the currency', () => {
   });
 
   // Last, because the platform remembers the currency from the first exchange rate on.
-  it('values nothing once the variable is taken away and none is chosen, although the platform remembers the currency: PLATFORM-GAP objectstack-ai/objectstack#45991', async () => {
+  it('in the currency that the platform remembers, once the variable is taken away and none is chosen', async () => {
     vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
     await room.exchange('EUR', 0.006, day(-1));
     vi.stubEnv('OS_LOCALIZATION_CURRENCY', undefined);
-    const [{ organization_id }] = await room.rows('erp_warehouse');
-    const told = async (tenantId?: string) => (await room.stack.kernel.getService<any>('settings').get('localization', 'currency', { tenantId })).value ?? null;
-    await expect.poll(() => told(organization_id)).toBe('JPY');
-    // When this answers JPY, the platform is put right. Then the job values it, and the PLATFORM-GAP in src/logic/exchange-rates.ts goes, with the sentence that the variable stays set.
-    expect(await told()).toBeNull();
+    // A job asks for no organization, and is told that of the only one.
+    await expect.poll(async () => (await room.stack.kernel.getService<any>('settings').get('localization', 'currency', {})).value).toBe('JPY');
     // Beneath the hook, which knows the currency of the person who posts.
     await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 1.25 }]);
     await room.remove('erp_value_ledger');
     await room.remove('erp_item_cost');
     expect(await room.run()).toBeUndefined();
-    expect(await values()).toEqual([]);
+    expect(await values()).toEqual([['DESK', 4]]);
   });
 });

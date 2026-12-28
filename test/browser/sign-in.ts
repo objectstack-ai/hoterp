@@ -31,10 +31,23 @@ export const openModule = async (page: Page, name: string) => {
   const phone = page.getByTestId('app-switcher-trigger').filter({ visible: true });
   await expect(computer.or(phone).first()).toBeVisible();
   const list = page.getByTestId('sidebar-app-menu').or(page.getByTestId('app-switcher-sheet'));
+  const before = page.url();
   // It closes again when the page behind it is drawn anew.
   await expect(async () => {
     if (!(await list.isVisible())) await computer.or(phone).first().click({ timeout: 2_000 });
     await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await expect(list).toBeHidden();
+  if (await computer.isVisible()) return;
+  // On a phone the page that opens covers the menu of the module, and going back is a step or two. The browser first has to remember the page as the last one.
+  await expect(page).not.toHaveURL(before);
+  const [, app, opened] = /^(.*\/_console\/apps\/[^/]+)(\/[^?]+)/.exec(page.url())!;
+  const lastPage = () =>
+    page.evaluate(() => {
+      const [, kept] = Object.entries(localStorage).find(([key]) => key.includes('area-pages')) ?? [];
+      const [{ last, pages }] = Object.values(JSON.parse(kept ?? '{"none":{}}')) as { last?: string; pages?: Record<string, string> }[];
+      return pages?.[last ?? ''];
+    });
+  await expect.poll(lastPage).toContain(opened);
+  await page.goto(app);
 };

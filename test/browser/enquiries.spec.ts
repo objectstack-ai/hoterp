@@ -58,6 +58,7 @@ test.describe('on a phone', () => {
     await listed.getByRole('button', { name: 'Close' }).click();
 
     await page.getByRole('link', { name: 'Back to the app menu' }).click();
+    await openModule(page, 'Stock');
     await page.getByText('On Hand', { exact: true }).click();
     await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk · On Hand 22 piece/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.785 kilogram/ })).toBeVisible();

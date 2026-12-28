@@ -156,7 +156,7 @@ test('a page brings its module, and the group in which it stands opens by itself
   await expect(groupsOf(page, { expanded: true })).toHaveText([/Reports/]);
   // The entry of the page is marked.
   await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp/erp_inspection/view/to_inspect`);
-  await expect(menuOf(page).getByRole('link', { name: 'Inspections' })).toHaveAttribute('aria-current', 'page');
+  await expect(menuOf(page).getByRole('link', { name: 'Inspections' })).toHaveAttribute('data-active', 'true');
 });
 
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
