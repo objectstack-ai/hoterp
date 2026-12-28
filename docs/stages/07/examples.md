@@ -175,8 +175,8 @@ Role table of part 7A.
 DESK: 20 as opening stock at 100.00 on 10 October. 6 delivered to NORTH on 10 November. 5 moved from MAIN to SHOP on 20 November. The delivery is
 reversed on 2 December and the transfer on 3 December. *Stock Summary* and *at Cost* for December, and *by Warehouse* for December.
 
-**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5, at
-end 20. SHOP: at start 5, moved in −5, at end 0.
+**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5,
+at end 20. SHOP: at start 5, moved in −5, at end 0.
 
 Rules 302 to 304.
 
@@ -573,3 +573,11 @@ chosen, the field is emptied again, and the order is confirmed.
 **Answer.** Accepted. The line names none and has 120.00 by rule 28. Taken 0, left 100.
 
 Rules 324, 325, 327.
+
+### EX-07-183 A draft is given to the customer with the contract
+
+SOUTH has no blanket order. A draft of SOUTH has 10 DESK at an entered price of 110.00. Its customer is changed to NORTH, and it is confirmed.
+
+**Answer.** The line names BA's line and its price is 90.00. Taken 10, left 90.
+
+Rules 324, 327.
