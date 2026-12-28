@@ -249,12 +249,13 @@ The end of the period changes no status and no number. *Left* then says what was
      Copy, and names no blanket order line, the app looks for one: of the order's customer or supplier, in its currency, with that item, on
      a blanket order that runs on the order date, with something left after what the other lines of the same order ask of it whose link was
      never confirmed. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
-     matter. The app looks again only when the item is changed. A person can choose another one, or empty the field on a line that is saved;
-     it then stays empty. One that a person chooses is refused at the save unless its blanket order has been confirmed at some time and it
-     has the order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes, its lines
-     name none any more, and the app does not look again (rule 30). A new order date changes no link; Confirm checks it. A line that has
-     been confirmed goes on naming the blanket order line it named at its last Confirm. One that named none then can be given one on a
-     reopened order, and that one can be changed or emptied until the next Confirm, which checks all that it takes.
+     matter. The app looks again only when the item is changed, and when the customer or supplier of a draft is (below). A person can choose
+     another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save unless
+     its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item. When
+     the customer or supplier of a draft changes, its lines name none any more, and the app looks again for each as for a new line. A new
+     order date changes no link; Confirm checks it. A line that has been confirmed goes on naming the blanket order line it named at its
+     last Confirm. One that named none then can be given one on a reopened order, and that one can be changed or emptied until the next
+     Confirm, which checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
      return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). The reversal of a return of a confirmed order raises
@@ -363,7 +364,7 @@ names a line with another item.
 |---|---|
 | 28 | on an order line rule 327 comes first |
 | 29 | Confirm of an order also checks rule 326 |
-| 30 | lines made by Copy look for a blanket order line. A copied line that finds one, or whose original named one, does not keep its price (rule 327); neither does a line that named one when the customer changes |
+| 30 | lines made by Copy look for a blanket order line. A copied line that finds one, or whose original named one, does not keep its price (rule 327); neither does a line that named one, or that finds one of the new customer or supplier, when the customer or supplier of a draft changes; the help text of that field says so |
 | 31 | an order line that takes something of a blanket order is not deleted; it is set to 0 first |
 | 32, 38, 40, 213 | Close and Cancel, whatever changes *net delivered* of a closed order, *Scrap* and *Take Back* of pieces from outside included, and the reversal of a return of a confirmed order also set *takes* (rule 325) |
 | 47, 263, 273 | the lines that Order makes look for a blanket order line |
@@ -396,7 +397,8 @@ measurements.
    message. A warning is quicker for whoever types, but then the agreed price is given for goods that nobody agreed on, and that is what a
    blanket order is to prevent.
 2. The agreed price goes before every other price, as in SAP Business One. When the blanket order changes or ends, orders that are there
-   keep theirs. A copy, or a draft that is given to another customer, does not take it along.
+   keep theirs. A copy, or a draft that is given to another customer, does not take it along. It gets the agreed price of the new customer
+   where a blanket order of that customer runs.
 3. An order written by hand finds the blanket order by itself, as in SAP Business One. In Business Central somebody has to enter its number;
    who forgets it pays the wrong price and *left* is wrong. The drawback: a line which found the wrong one of two keeps it after Confirm;
    what was delivered stays counted there, and only the rest can go on a new line.
