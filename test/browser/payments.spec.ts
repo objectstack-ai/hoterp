@@ -165,7 +165,7 @@ for (const [screen, use, customer] of [['a computer', {}, 'NORTH'], ['a phone', 
         await page.getByRole('menuitem', { name: 'Select' }).click();
         // The newest first. A card does not show the number of the match.
         for (const card of [main.getByText('Matched', { exact: true }).first(), main.getByText('Written Off', { exact: true }).first()]) await card.click();
-      } else for (const row of [...(await page.getByRole('row').filter({ hasText: match_number }).all()), page.getByRole('row').filter({ hasText: 'Bank Charge' })]) await row.getByRole('checkbox').click();
+      } else for (const row of [...(await page.getByRole('row').filter({ hasText: match_number }).all()), page.getByRole('row').filter({ hasText: await numberOf(other) }).filter({ hasText: 'Bank Charge' })]) await row.getByRole('checkbox').click();
       await shoot(page, 'entries ticked');
       await page.getByRole('button', { name: 'Undo', exact: true }).click();
       await answer(page, /^(Confirm|Continue|Undo|Run)/);
