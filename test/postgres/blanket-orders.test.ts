@@ -35,6 +35,22 @@ describe('Blanket orders on the running app', () => {
     }
   });
 
+  it('Call Off pressed at the same moment, on the blanket order and on its line, makes one draft', async () => {
+    for (let round = 0; round < 5; round++) {
+      const ba = await room.ba();
+      await room.ordered(55);
+      const answers = await allAtOnce(sellers.slice(0, 4), (seller, i) => (i % 2
+        ? room.press('erp_blanket_sales_order_line', 'erp_call_off_blanket_sales_order_lines', ba.lines[0], seller, { _selectedIds: ba.lines })
+        : room.press('erp_blanket_sales_order', 'erp_call_off_blanket_sales_order', ba.id, seller)));
+      expect(outcomes(answers)).toEqual({ ok: 1, NOTHING_TO_CALL_OFF: 3 });
+      const [line, ...more] = await room.rows('erp_sales_order_line', { blanket_order_line: ba.lines[0], confirmed_blanket_order_line: null });
+      expect([Number(line.quantity), Number(line.price), more]).toEqual([45, 90, []]);
+      await room.did('sales', 'confirm', { id: line.sales_order });
+      expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 100, left: 0 });
+      await room.didBlanket('sales', 'close', ba);
+    }
+  });
+
   it('twenty people confirm, close and cancel orders of two blanket orders, each naming both in another order, while these are reopened and confirmed', async () => {
     const pair = [await room.ba({ lines: [{ item: 'DESK', quantity: 1000, price: 90 }] }), await room.ba({ lines: [{ item: 'SCREW', quantity: 1000, price: 1 }] })];
     const orders: { id: string; number: string; lines: string[] }[] = [];
