@@ -80,13 +80,19 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     return stock.ledger.flatMap((row, index) => (row.date <= day && row.reason !== 'made' && isIts(row.document) ? [index] : []));
   };
   const worthOfAll = (rows: number[], valued: Valuation) => -sum(rows.map((index) => worthOf(valued.rows.get(index))));
+  /** A return or report that is reversed counts for nothing, and so does its reversal: that of a return leaves at the average of another day. */
+  const isTakenBack = (index: number, day: Day) => {
+    const { reason, reverses, document } = stock.ledger[index];
+    return (reason === 'brought back' || making.reports.has(document)) && (reverses !== null || isReversed(index, day));
+  };
+  /** Rule 132: what reversed returns came in at, less what their reversals left at. */
+  const onNoOrder = (day: Day) => {
+    const valued = through(day);
+    const rows = [...making.orders.values()].flatMap((order) => usedBy(order, day)).filter((index) => isTakenBack(index, day) && stock.ledger[index].reason === 'brought back');
+    return -worthOfAll(rows, valued);
+  };
   const costOf = (order: WorkOrder, day: Day, valued = through(day), bills = billCosts(day)): Record<MadeKind, bigint> => {
-    // A return or report that is reversed counts for nothing, and so does its reversal: that of a return leaves at the average of another day.
-    const isTakenBack = (index: number) => {
-      const { reason, reverses, document } = stock.ledger[index];
-      return (reason === 'brought back' || making.reports.has(document)) && (reverses !== null || isReversed(index, day));
-    };
-    const used = usedBy(order, day).filter((index) => !isTakenBack(index));
+    const used = usedBy(order, day).filter((index) => !isTakenBack(index, day));
     const received = linesFor(order.id).flatMap((line) => receivedOn(line, day, bills));
     return { material: worthOfAll(used, valued), outside: sum(received.map((line) => line.final + line.expected)) };
   };
@@ -212,6 +218,8 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
       )),
       /** What a work order has cost through a day. */
       cost: (order: string, day: Day = LAST_DAY) => show(costOf(making.orderOf(order), day)),
+      /** What reversed returns of work orders came in at, less what their reversals left at. It is on no order. */
+      onNoOrder: (day: Day = LAST_DAY) => formatDecimal(onNoOrder(day)),
       /** The receipt lines of a work order that cost nothing so far, because their order line has no price and no bill has come. */
       withoutPrice: (order: string) => linesFor(order).flatMap((line) => receivedOn(line, LAST_DAY)).filter(({ hasNoPrice }) => hasNoPrice).map(({ document, line }) => ({ document, line })),
       /** The expected amounts that the job has kept as the order's newest, with the materials and operations that count at nothing. */

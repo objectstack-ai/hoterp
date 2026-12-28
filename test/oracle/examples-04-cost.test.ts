@@ -121,6 +121,21 @@ it('EX-04-147 the return was a mistake too', () => {
   expect([worth('B'), worth('B reversed'), worth('I reversed')]).toEqual([['20'], ['-26.67'], ['20']]);
   expect([cost(-1), cost()]).toEqual(['0', '0']);
   expect(left('LEG')).toEqual({ quantity: '20', value: '53.33' });
+  expect([model.costs.outside.onNoOrder(T(-1)), model.costs.outside.onNoOrder()]).toEqual(['0', '-6.67']);
+});
+it('EX-04-147 in another case the 10 at 4.00 are received on the day of the return', () => {
+  received('R1', [['LEG', 10, 2]], day(-4));
+  issue('I', 10, -4);
+  received('R2', [['LEG', 10, 4]], day(-3));
+  back('B', 10, -3);
+  expect(worth('B')).toEqual(['20']);
+  reverse('B', 0);
+  reverse('I', 0);
+  expect(valueRows('B').map(([date, , amount]) => [date, amount])).toEqual([[T(-3), '20'], [T(0), '20']]);
+  expect([worth('B'), worth('B reversed'), worth('I reversed')]).toEqual([['40'], ['-33.33'], ['20']]);
+  expect(cost()).toBe('0');
+  expect(left('LEG')).toEqual({ quantity: '20', value: '66.67' });
+  expect(model.costs.outside.onNoOrder()).toBe('6.67');
 });
 
 describe('rule 129, beside the examples', () => {
@@ -203,6 +218,7 @@ describe('rule 129, beside the examples', () => {
     expect([worth('B', T(-6)), worth('B'), worth('B reversed')]).toEqual([['15'], ['20'], ['-33.33']]);
     expect([cost(-6), cost()]).toEqual(['45', '60']);
     // The difference stays under production, though in the cost of no order.
+    expect(model.costs.outside.onNoOrder()).toBe('-13.33');
     expect(model.costs.figures(null, T()).changes.production).toBe('-73.33');
   });
   it('an issue that is reversed is no longer among what had left, so an order that used nothing has cost nothing', () => {

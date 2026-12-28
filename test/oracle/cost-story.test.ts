@@ -165,14 +165,18 @@ describe('random stories with costs', () => {
       const { end, changes } = model.costs.figures(null, '2026-12-31');
       expect(sum(books.values.map(({ amount }) => amount)), `seed ${seed}`).toBe(end);
 
+      const ledger = model.ledger();
       const ofMaking = new Set([...model.making.issues(), ...model.making.reports()]);
       // A stock movement may say that goods were made or used in making, too.
       const rows = new Map(model.ledger().filter(({ document, reason }) => ofMaking.has(document) || reason === 'made' || reason === 'used in making').map(({ row, reason }) => [row, reason]));
       expect(sum(books.values.filter(({ row, kind }) => rows.has(row) && kind !== 'added').map(({ amount }) => amount)), `seed ${seed}`).toBe(changes.production ?? '0');
       for (const reason of rows.values()) met[reason as keyof typeof met]++;
       met.closings += model.costs.closings().length;
+      // Rules 129 and 132: what left for work orders is in the cost of one of them, but for the difference of reversed returns.
+      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made').map(({ row }) => row);
+      expect(sum([...model.making.orders().map((id) => model.costs.outside.cost(id).material), minus(model.costs.outside.onNoOrder())]), `seed ${seed}`)
+        .toBe(minus(sum(books.values.filter(({ row, kind }) => used.includes(row!) && kind !== 'added').map(({ amount }) => amount))));
       // The same goods were bought at another price after some of them had left for the order.
-      const ledger = model.ledger();
       const orderOf = (document: string) => (model.making.issues().includes(document) ? model.making.issue(document) : model.making.reportOf(document)).order;
       for (const back of ledger.filter(({ document, reason, reverses }) => ofMaking.has(document) && reason === 'brought back' && reverses === null)) {
         const same = ledger.filter(({ item, batch, date }) => item === back.item && batch === back.batch && date <= back.date);
