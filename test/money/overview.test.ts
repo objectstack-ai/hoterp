@@ -163,5 +163,5 @@ it('costs, closings and exports are in the menu, and nothing hides them from eve
   /** The entries that somebody can see. One in a hidden group is hidden with it. */
   const shown = (entries: Entry[]): (string | undefined)[] =>
     entries.filter(({ visible }) => (typeof visible === 'object' ? visible.source : visible) !== 'false').flatMap(({ id, children }) => [id, ...shown(children ?? [])]);
-  expect(shown(config.apps!.flatMap(({ navigation }) => navigation as Entry[]))).toEqual(expect.arrayContaining(['nav_costs', 'nav_accounts_closings', 'nav_accounting_exports']));
+  expect(shown(config.apps!.flatMap(({ areas }) => areas!).flatMap(({ navigation }) => navigation as Entry[]))).toEqual(expect.arrayContaining(['nav_item_costs', 'nav_accounts_closings', 'nav_accounting_exports']));
 });
