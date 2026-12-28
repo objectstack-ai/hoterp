@@ -27,7 +27,7 @@ description: 账号和岗位、设置新密码，以及封禁账号。
 
 ## 你自己登录不了
 
-在服务器上，切换到 HotERP 的用户，然后设置新密码：
+在服务器上，切换到 HotERP 的用户，然后设置新密码，把 `you@example.com` 换成你自己的邮箱：
 
 ```bash
 sudo -iu hoterp
@@ -38,4 +38,4 @@ cd app
 pnpm exec objectstack user set-password you@example.com
 ```
 
-它会先输出很多行，然后要求输入两遍新密码。用 `exit` 退出。这个账号的登录状态和 API 密钥会同时失效。HotERP 不用停下来。
+它会先输出很多行，然后要求输入两遍新密码。用 `exit` 退出，再重新启动 HotERP：`sudo systemctl restart hoterp`。⚠️ 在那之前，已经用这个账号登录的人仍然可以继续使用；重新启动之后，它的登录状态和 API 密钥就都失效了。

@@ -38,7 +38,7 @@ END
 sudo chmod 755 /usr/local/bin/hoterp-backup
 ```
 
-The next one starts it every night at half past three:
+The next one starts it every night at half past three, by the clock of the server:
 
 ```bash
 sudo tee /etc/systemd/system/hoterp-backup.service > /dev/null <<'END'
@@ -70,12 +70,12 @@ Make the first backup now, and look at it:
 ```bash
 sudo systemctl start hoterp-backup
 sudo journalctl -u hoterp-backup -n 5 --no-pager   # Backup written: /opt/hoterp/backup/…
-sudo ls -l /opt/hoterp/backup
+sudo ls -lR /opt/hoterp/backup
 ```
 
 - **Copy the folders to another machine**, every day. A backup on the same disk is lost with it. Keep the copy where only you can read it: it holds your
   data and the secrets.
-- **Look now and then whether last night's is there.** A name that ends in `.part` is a backup that was not finished; the second command above says why.
+- **Look now and then whether last night's is there.** A name that ends in `.part` is a backup that was not finished; `sudo journalctl -u hoterp-backup` says why.
 - **Try a restore once**, on another machine, before you rely on it.
 
 ## Restore
@@ -141,4 +141,5 @@ mv .objectstack/data/uploads ".objectstack/data/uploads-$(date +%F-%H%M%S)"
 git checkout "$(cat ~/restore/version.txt)"
 ```
 
-Go on above with *Bring back the settings, the data and the files, and build*, and after `exit` start HotERP: `sudo systemctl start hoterp`.
+Go on above with *Bring back the settings, the data and the files, and build*, and after `exit` start HotERP: `sudo systemctl start hoterp`. When everything is there again, delete `/opt/hoterp/restore` and the
+folder `uploads-…` in `/opt/hoterp/app/.objectstack/data`.

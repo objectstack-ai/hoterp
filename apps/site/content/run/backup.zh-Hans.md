@@ -37,7 +37,7 @@ END
 sudo chmod 755 /usr/local/bin/hoterp-backup
 ```
 
-下面的命令让它每天夜里三点半自动运行：
+下面的命令让它每天夜里三点半（服务器的时间）自动运行：
 
 ```bash
 sudo tee /etc/systemd/system/hoterp-backup.service > /dev/null <<'END'
@@ -69,11 +69,11 @@ sudo systemctl enable --now hoterp-backup.timer
 ```bash
 sudo systemctl start hoterp-backup
 sudo journalctl -u hoterp-backup -n 5 --no-pager   # Backup written: /opt/hoterp/backup/…
-sudo ls -l /opt/hoterp/backup
+sudo ls -lR /opt/hoterp/backup
 ```
 
 - **每天把这些文件夹复制到另一台机器上。** 放在同一块硬盘上，硬盘坏了，备份也就没了。副本要放在只有你能读取的地方：里面有你的数据和密钥。
-- **经常看看昨晚的备份在不在。** 名字以 `.part` 结尾的，是没有完成的备份；上面的第二条命令会显示原因。
+- **经常看看昨晚的备份在不在。** 名字以 `.part` 结尾的，是没有完成的备份；`sudo journalctl -u hoterp-backup` 会显示原因。
 - **先试着恢复一次**，在另一台机器上做，然后才能放心依靠它。
 
 ## 恢复
@@ -136,4 +136,4 @@ mv .objectstack/data/uploads ".objectstack/data/uploads-$(date +%F-%H%M%S)"
 git checkout "$(cat ~/restore/version.txt)"
 ```
 
-接着做上面“放回设置、数据和文件，然后构建”那一步，运行 `exit` 之后启动 HotERP：`sudo systemctl start hoterp`。
+接着做上面“放回设置、数据和文件，然后构建”那一步，运行 `exit` 之后启动 HotERP：`sudo systemctl start hoterp`。确认内容都回来之后，删除 `/opt/hoterp/restore`，以及 `/opt/hoterp/app/.objectstack/data` 里的 `uploads-…` 文件夹。

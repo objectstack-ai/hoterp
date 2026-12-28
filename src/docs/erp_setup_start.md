@@ -17,8 +17,9 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 
 1. **Set the time zone and the currency.** An administrator presses **All apps** on the start page, opens **Setup**, then **Company Settings › Language &
    Region**, and chooses the time zone of your company under **Default timezone**. It decides which day a movement belongs to. On the
-   same page they choose the currency of your company under **Default currency**. Costs, credit limits and the totals of all bills are kept in it.
-   ⚠️ Do both before anything is posted, and look at the currency twice: it is final.
+   same page stands the currency of your company under **Default currency**, as it was given at the installation. Costs, credit limits and the totals of all
+   bills are kept in it. ⚠️ Look at both before anything is posted. The currency is final: if it is the wrong one, whoever runs the server
+   [starts afresh](https://hoterp.ai/docs/run/trouble#start-afresh).
 2. **Give people accounts and positions.** An administrator makes the accounts in **Setup**, under **Users & Organization › Users**, with
    **Create User**. Then each person gets a position: one person keeps items and warehouses, one or two are stock managers, and whoever
    handles goods is a stock clerk. Whoever installed HotERP holds none of these at first. See [Who May Do What](./erp_setup_roles.md).

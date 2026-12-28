@@ -115,6 +115,9 @@ Ubuntu 24.04 with version 0.3.0, whose own notes were written before these steps
 packages are installed with other commands. ⛔ Do not use the `Dockerfile` and the `docker-compose.yml` of the repository: they do not work with this
 version, because the platform has no Docker image of its preview.
 
+Copy one block at a time, and stay in the same terminal. Where only the first line of a block runs, which happens in some terminals of a browser, copy its lines
+one by one.
+
 ### 1. PostgreSQL and Node.js
 
 ```bash
@@ -166,7 +169,8 @@ git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git app
 cd app
 ```
 
-Create its settings and its secrets:
+Create its settings and its secrets. ⚠️ **First put the currency of your company** in place of `USD` in the line `OS_LOCALIZATION_CURRENCY`, such as `EUR` or `CNY`.
+It is final as soon as somebody has registered: costs, credit limits and the totals of all bills are kept in it.
 
 ```bash
 (umask 077; cat > .env <<END
@@ -176,6 +180,7 @@ OS_AUTH_SECRET=$(openssl rand -hex 32)
 OS_SECRET_KEY=$(openssl rand -hex 32)
 OS_BASE_URL=http://localhost:4002
 OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true
+OS_LOCALIZATION_CURRENCY=USD
 END
 )
 ```
@@ -183,10 +188,13 @@ END
 - **Create the secrets once** and keep the file `.env`. Do not run this command again: new secrets no longer open what is stored in the existing database.
 - **The address.** People can sign in only at the address in `OS_BASE_URL`. If they will use another one than `http://localhost:4002`, such as
   `http://erp.example.lan:4002`, write it there now, with `nano .env`. [Address and HTTPS](https://hoterp.ai/docs/run/address) says more.
+- **The currency.** Leave its line in the file for as long as the installation lives. Without the line the first person who registers would settle the currency by the
+  language of the browser, and with another code HotERP refuses to start later.
 - **An empty start.** `NODE_ENV=production` keeps the demo company out. ⚠️ Do not change it, and never run `pnpm dev` in this directory: both load the demo company
   into your database.
 
-Build HotERP, which takes about a minute, and go back to your own user. At the end stands *Build complete*; warnings before it are for developers.
+Build HotERP, which takes about a minute, and go back to your own user. Near the end stands *Build complete*. The warnings before it and the
+advice after it, to run `os deploy`, are for developers.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -236,18 +244,16 @@ Then open `/_console/` at your address, for example <http://localhost:4002/_cons
 
 ### 5. Before anything is posted
 
-1. **Register at once.** Whoever registers first owns the installation, but holds no HotERP position yet.
-2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing ›
+1. **Register at once**, with **Create the owner account**. Whoever registers first owns the installation, but holds no HotERP position yet. The organization you are
+   asked for is your company.
+2. **Give yourself the positions.** After registering you are in **Setup**; later **All apps** on the start page leads there. Under **Access & Sharing ›
    Positions** open **HotERP Administrator**, choose the tab **Members**, press **Add members**, tick your name and press **Add**.
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
    the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Positions**
    as above.
-4. **Set the time zone and the currency** of your company in **Setup**, under **Company Settings › Language & Region**. ⚠️ The currency is
-   final: costs, credit limits and the totals of all bills are kept in it. Whoever chose the wrong one starts again with an empty installation.
-   While the environment variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a
-   zone.
-   The currency can come from `OS_LOCALIZATION_CURRENCY` in the same way. Leave that variable set for as long as the installation lives: without it
-   the costs that are worked out every ten minutes stop without a message.
+4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**: write it in full, such as `America/New_York`, and press
+   **Save changes**. While the environment variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you
+   choose a zone. The same page shows the currency. Is it the wrong one? Post nothing, and [start afresh](https://hoterp.ai/docs/run/trouble#start-afresh).
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_setup_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent

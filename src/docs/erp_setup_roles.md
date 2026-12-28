@@ -19,8 +19,8 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Production | keeps work centers, bills of materials and work orders, reserves materials for them, has made or asks for what is missing, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan. Sees sales orders, deliveries, purchase orders and receipts without prices, all customers with their addresses, all suppliers, and all purchase requests |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
-| Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Adds freight and duty to [what goods cost](./erp_money_costs.md). Sees costs, the prices of orders, and exchange rates |
-| Accounts Manager | also reverses bills and payments, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
+| Accounts | bills customers, enters what suppliers bill and what is paid, keeps what is open, and [exports it for the accounting software](./erp_money_export.md). Adds freight and duty to [what goods cost](./erp_money_costs.md). Sees costs, the prices of orders, and exchange rates |
+| Accounts Manager | also reverses bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
@@ -80,15 +80,16 @@ has to name the fields, otherwise they stay hidden:
 |---|---|
 | Inspection plans | On the item: **Inspect When Received**, **Inspect When a Customer Returns It** and **Inspect When Made**. For reading. If the set is also for choosing the plans of items, for editing: without that, saving a plan on an item is refused |
 | Bills of materials | On the operation of a work order: **Copied From**. For reading |
-| Orders | On the lines of receipts and deliveries: **Order** and **Order Line**. For editing if the set enters receipts or deliveries: without that, a line of theirs cannot be entered |
+| Orders | On the lines of receipts and deliveries: **Order** and **Order Line**. For editing if the set enters receipts or deliveries: without that, a line of theirs cannot be entered. On an expected cost: **Order Line**, for reading |
 | Suppliers | On a machine and a work center: **Supplier**. On a maintenance job: **Outside Firm**. For editing if the set keeps these |
 | Held goods | On the lines of receipts and stock movements: **Held Goods**. For editing if the set enters these |
-| Production reports | On the line of a receipt: **Production Report**. For editing if the set enters receipts |
+| Production reports | On the line of a receipt: **Production Report**. For editing if the set enters receipts. On the cost of a report: **Production Report**, for reading |
 | Work orders | On the line of a purchase order: **For Material of Work Order**. For editing if the set enters purchase orders |
-| Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills |
+| Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills. No screen shows **Line of the Movement** of a job part, but a program that reads it over the API needs it named too, for reading |
+| Stock ledger | On goods without a cost: **Ledger Row**. For reading |
 | Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
 
-This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine and the outside firm of a maintenance job concern everybody, because the set *Employee* hides them.
+This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
 A set of your own cannot hide one of these fields from somebody who also holds a position that shows it, and cannot keep them from entering it if a position of theirs lets them: where several sets name a field, the one that allows the most decides.
 

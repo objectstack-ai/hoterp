@@ -31,7 +31,7 @@ Open the person under **Users** and press **Ban User**. They are signed out, can
 
 ## You Locked Yourself Out
 
-On the server, become the user of HotERP and set a new password:
+On the server, become the user of HotERP and set a new password, with your own address in place of `you@example.com`:
 
 ```bash
 sudo -iu hoterp
@@ -42,4 +42,5 @@ cd app
 pnpm exec objectstack user set-password you@example.com
 ```
 
-It writes many lines first, and then asks for the new password twice. Leave with `exit`. The account's sessions and API keys end with it. HotERP can keep running.
+It writes many lines first, and then asks for the new password twice. Leave with `exit`, and start HotERP again: `sudo systemctl restart
+hoterp`. ⚠️ Until then, whoever is already signed in with this account stays signed in. After it, its sessions and API keys have ended.

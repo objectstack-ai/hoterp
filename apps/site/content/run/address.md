@@ -16,7 +16,7 @@ It is the line `OS_BASE_URL` in the settings of HotERP, without a slash at the e
 OS_BASE_URL=http://erp.example.lan:4002
 ```
 
-Change the line, save, and start HotERP again:
+Change the line, save with Ctrl+O and Enter, leave with Ctrl+X, and start HotERP again:
 
 ```bash
 sudo nano /opt/hoterp/app/.env

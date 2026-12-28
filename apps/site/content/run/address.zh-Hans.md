@@ -15,7 +15,7 @@ description: 给 HotERP 一个在公司网络或互联网上使用的网址，�
 OS_BASE_URL=http://erp.example.lan:4002
 ```
 
-修改这一行，保存，然后重新启动 HotERP：
+修改这一行，按 Ctrl+O 和回车保存，按 Ctrl+X 退出，然后重新启动 HotERP：
 
 ```bash
 sudo nano /opt/hoterp/app/.env
