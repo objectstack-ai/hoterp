@@ -10,6 +10,7 @@ export const PlanMessage = ObjectSchema.create({
   pluralLabel: 'Plan Messages',
   description: 'What the plan says about an order, a request or a work order that is there already.',
   icon: 'message-square-warning',
+  color: 'amber',
   ...resultOfRun,
   nameField: 'document',
   highlightFields: ['kind', 'item', 'quantity', 'day', 'wanted_on', 'wanted_quantity'],

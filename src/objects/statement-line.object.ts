@@ -9,6 +9,7 @@ export const StatementLine = ObjectSchema.create({
   pluralLabel: 'Statement Lines',
   description: 'A bill, a credit, a payment or a write-off on a statement, or what is open at its end.',
   icon: 'list',
+  color: 'green',
   managedBy: 'engine-owned',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',

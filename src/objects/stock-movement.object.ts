@@ -16,6 +16,7 @@ export const StockMovement = ObjectSchema.create({
   pluralLabel: 'Stock Movements',
   description: 'A receipt, an issue or a transfer of stock.',
   icon: 'arrow-left-right',
+  color: 'blue',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'movement_number',

@@ -27,7 +27,7 @@ export const REQUEST_REFUSALS = {
   REJECTED_WITHOUT_REASON: { message: '请说明为什么驳回 {{document}}，申请人会看到。' },
   UNIT_NOT_OF_REQUESTED: {
     message:
-      '第 {{line}} 行的数量以 {{unit}} 为单位，而 {{item}} 只有这些单位：{{units}}。请指定其他物料，或者驳回或关闭 {{document}}，请申请人用正确的单位重新申请。',
+      '第 {{line}} 行的数量以 {{unit | unit}} 为单位，而 {{item}} 只有这些单位：{{units | unit}}。请指定其他物料，或者驳回或关闭 {{document}}，请申请人用正确的单位重新申请。',
   },
   REQUEST_NOT_OPEN: {
     message: '第 {{line}} 行：不能从 {{request}} 订购。请从这一行去掉该采购申请。',

@@ -7,6 +7,7 @@ export const PaymentTerms = ObjectSchema.create({
   pluralLabel: 'Payment Terms',
   description: 'How long after the bill date a bill is due.',
   icon: 'calendar-clock',
+  color: 'amber',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

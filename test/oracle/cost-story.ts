@@ -10,8 +10,9 @@ export type CostStep =
   | { do: 'reverse cost entry'; entry: string; date: Day; by: CostWho }
   /** One run of the costing job, over all items. Also the app is to run it here: a closing looks at when it last did. */
   | { do: 'value' }
-  /** Only its cost journals are looked at. */
-  | { do: 'export' | 'take back export'; by: CostWho };
+  /** An export of everything through today, documents and matches too, and Take Back of the newest one, whoever made it. */
+  | { do: 'export'; as: string; by: CostWho }
+  | { do: 'take back export'; by: CostWho };
 export const COST_STEPS = new Set<string>([
   'save exchange rate', 'cost entry', 'reverse cost entry', 'value', 'export', 'take back export',
 ] satisfies CostStep['do'][]);
@@ -26,7 +27,7 @@ export function playCosts(model: Model, step: CostStep): Answer {
       model.costs.run();
       return { ok: true };
     case 'export': {
-      const made = model.costs.export(by);
+      const made = model.costs.export(by, undefined, step.as);
       return Array.isArray(made) ? { ok: true } : made;
     }
     case 'take back export': return model.costs.takeBackExport(by);
@@ -118,7 +119,7 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
   };
   const tellExport = () => {
     if (chance(0.25)) tell({ do: 'take back export', by: slip(0.1) ? 'accounts' : 'accounts manager' });
-    else tell({ do: 'export', by: slip(0.05) ? 'manager' : 'accounts' });
+    else tell({ do: 'export', as: newId('X'), by: slip(0.05) ? 'manager' : 'accounts' });
   };
 
   return [

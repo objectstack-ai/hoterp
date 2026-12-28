@@ -86,7 +86,7 @@ NORTH,5,2026-12-01,,,ELSEWHERE
   expect(await load('sales', 'erp_sales_order_line', lines)).toEqual({
     created: 1, updated: 0,
     refused: [
-      [2, expect.stringMatching(/XBX is not a unit of DESK.*one of these: H87\./)], [3, 'Quantity: "1,05" is not a number'], [4, 'Quantity is required'],
+      [2, expect.stringMatching(/box is not a unit of DESK.*one of these: piece\./)], [3, 'Quantity: "1,05" is not a number'], [4, 'Quantity is required'],
       [5, 'Item: no record matches "NOTHING"'], [6, 'Order: no record matches "SO-999999"'], [7, noOrder],
     ],
   });

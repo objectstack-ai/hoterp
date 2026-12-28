@@ -11,6 +11,7 @@ export const ValueLedger = ObjectSchema.create({
   pluralLabel: 'Value Ledger',
   description: 'What goods cost, for every change of stock and every change of its cost.',
   icon: 'scroll-text',
+  color: 'purple',
   managedBy: 'append-only',
   ...WRITTEN_BY_POSTING,
   nameField: 'source_document_number',

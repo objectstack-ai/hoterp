@@ -10,6 +10,7 @@ export const Delivery = ObjectSchema.create({
   pluralLabel: 'Deliveries',
   description: 'Goods that go to a customer for their orders, or come back.',
   icon: 'truck',
+  color: 'green',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'delivery_number',

@@ -16,6 +16,7 @@ export const InspectionCheck = ObjectSchema.create({
   pluralLabel: 'Checks',
   description: 'One thing that was looked at or measured, and whether it is OK.',
   icon: 'list-checks',
+  color: 'blue',
   ...KEPT_BY_THE_SYSTEM,
   sharingModel: 'controlled_by_parent',
   ownership: 'none',

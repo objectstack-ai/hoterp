@@ -12,6 +12,7 @@ export const WorkOrder = ObjectSchema.create({
   pluralLabel: 'Work Orders',
   description: 'How much of a product to make, what for it is needed, and how far it is.',
   icon: 'factory',
+  color: 'blue',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'order_number',

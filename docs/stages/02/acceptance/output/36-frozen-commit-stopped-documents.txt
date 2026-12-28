@@ -1,0 +1,211 @@
+######## stop.mjs, Node 24.24
+==== Node 24.24
+before {"balances that differ from the ledger":0,"ledger":1239780}
+
+receipt 1 {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.35 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 31113 ms
+at once    {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1239780}
+Post again: done after 14501 ms
+after it   {"status":"posted","number":"PR-000330","posted_at":"2026-12-27T17:02:16.813Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240280}
+
+receipt 2 {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.36 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30455 ms
+at once    {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1240280}
+Post again: done after 15494 ms
+after it   {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:03:24.092Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+
+receipt 3 {"status":"draft","number":"PR-000332","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.38 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30401 ms
+at once    {"status":"draft","number":"PR-000332","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000332","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1240780}
+Post again: done after 16173 ms
+after it   {"status":"posted","number":"PR-000332","posted_at":"2026-12-27T17:04:31.800Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241280}
+
+receipt 4 {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.39 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30404 ms
+at once    {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1241280}
+Post again: done after 14185 ms
+after it   {"status":"posted","number":"PR-000333","posted_at":"2026-12-27T17:05:38.723Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241780}
+
+receipt 5 {"status":"draft","number":"PR-000334","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.41 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30323 ms
+at once    {"status":"draft","number":"PR-000334","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000334","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1241780}
+Post again: done after 16267 ms
+after it   {"status":"posted","number":"PR-000334","posted_at":"2026-12-27T17:06:46.329Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242280}
+
+receipt 6 {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.43 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30323 ms
+at once    {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1242280}
+Post again: done after 18135 ms
+after it   {"status":"posted","number":"PR-000335","posted_at":"2026-12-27T17:07:55.796Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242780}
+
+######## Node 22.24, near the limit
+==== Node 22.24, near the limit
+server 13984
+before {"balances that differ from the ledger":0,"ledger":1239780}
+
+receipt 1 {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.60 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30595 ms
+at once    {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1239780}
+Post again: done after 22322 ms
+after it   {"status":"posted","number":"PR-000330","posted_at":"2026-12-27T17:10:21.834Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240280}
+
+receipt 2 {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.62 of its time. Post: done after 29598 ms
+at once    {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:10:49.880Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000}
+20 s later {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:10:49.880Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+Post again: 409 ALREADY_POSTED PR-000331 is already posted. after 210 ms
+after it   {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:10:49.880Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+
+receipt 3 {"status":"draft","number":"PR-000332","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.61 of its time. Post: done after 27714 ms
+at once    {"status":"posted","number":"PR-000332","posted_at":"2026-12-27T17:11:39.997Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000}
+20 s later {"status":"posted","number":"PR-000332","posted_at":"2026-12-27T17:11:39.997Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241280}
+Post again: 409 ALREADY_POSTED PR-000332 is already posted. after 195 ms
+after it   {"status":"posted","number":"PR-000332","posted_at":"2026-12-27T17:11:39.997Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241280}
+
+receipt 4 {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.56 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30257 ms
+at once    {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1241280}
+Post again: done after 16696 ms
+after it   {"status":"posted","number":"PR-000333","posted_at":"2026-12-27T17:13:12.866Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241780}
+
+receipt 5 {"status":"draft","number":"PR-000334","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.58 of its time. Post: done after 28471 ms
+at once    {"status":"posted","number":"PR-000334","posted_at":"2026-12-27T17:13:37.267Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000}
+20 s later {"status":"posted","number":"PR-000334","posted_at":"2026-12-27T17:13:37.267Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242280}
+Post again: 409 ALREADY_POSTED PR-000334 is already posted. after 183 ms
+after it   {"status":"posted","number":"PR-000334","posted_at":"2026-12-27T17:13:37.267Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242280}
+
+receipt 6 {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.54 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30249 ms
+at once    {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1242280}
+Post again: done after 15358 ms
+after it   {"status":"posted","number":"PR-000335","posted_at":"2026-12-27T17:15:10.313Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242780}
+
+######## Node 24.24, near the limit
+==== Node 24.24, near the limit
+server 14018
+before {"balances that differ from the ledger":0,"ledger":1239780}
+
+receipt 1 {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.52 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30801 ms
+at once    {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1239780}
+Post again: done after 18239 ms
+after it   {"status":"posted","number":"PR-000330","posted_at":"2026-12-27T17:10:23.228Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240280}
+
+receipt 2 {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.54 of its time. Post: done after 28719 ms
+at once    {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:10:50.184Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000}
+20 s later {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:10:50.184Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+Post again: 409 ALREADY_POSTED PR-000331 is already posted. after 227 ms
+after it   {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:10:50.184Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+
+receipt 3 {"status":"draft","number":"PR-000332","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.51 of its time. Post: done after 29328 ms
+at once    {"status":"posted","number":"PR-000332","posted_at":"2026-12-27T17:11:41.048Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000}
+20 s later {"status":"posted","number":"PR-000332","posted_at":"2026-12-27T17:11:41.048Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241280}
+Post again: 409 ALREADY_POSTED PR-000332 is already posted. after 248 ms
+after it   {"status":"posted","number":"PR-000332","posted_at":"2026-12-27T17:11:41.048Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241280}
+
+receipt 4 {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.50 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30525 ms
+at once    {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000333","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1241280}
+Post again: done after 14282 ms
+after it   {"status":"posted","number":"PR-000333","posted_at":"2026-12-27T17:13:12.946Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241780}
+
+receipt 5 {"status":"draft","number":"PR-000334","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.52 of its time. Post: done after 26808 ms
+at once    {"status":"posted","number":"PR-000334","posted_at":"2026-12-27T17:13:36.222Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000}
+20 s later {"status":"posted","number":"PR-000334","posted_at":"2026-12-27T17:13:36.222Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":504,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242280}
+Post again: 409 ALREADY_POSTED PR-000334 is already posted. after 202 ms
+after it   {"status":"posted","number":"PR-000334","posted_at":"2026-12-27T17:13:36.222Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242280}
+
+receipt 6 {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with 0.46 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_receipt' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30335 ms
+at once    {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000335","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1242280}
+Post again: done after 13703 ms
+after it   {"status":"posted","number":"PR-000335","posted_at":"2026-12-27T17:15:06.504Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1242780}
+
+######## a row held by another connection
+==== Node 24.24, a row held
+server 14749
+before {"balances that differ from the ledger":0,"ledger":1239780}
+
+receipt 1 {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with a row held by another connection. Post: 409 LOCK_CONFLICT Somebody else is working on the same records. Nothing was saved. Please try again. after 30273 ms
+at once    {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000330","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1239780}
+Post again: done after 13971 ms
+after it   {"status":"posted","number":"PR-000330","posted_at":"2026-12-27T17:14:10.815Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240280}
+
+receipt 2 {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":501,"inspections":0,"received on the order lines":0}
+with a row held by another connection. Post: 409 LOCK_CONFLICT Somebody else is working on the same records. Nothing was saved. Please try again. after 29943 ms
+at once    {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0}
+20 s later {"status":"draft","number":"PR-000331","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":502,"inspections":0,"received on the order lines":0} {"balances that differ from the ledger":0,"ledger":1240280}
+Post again: done after 12763 ms
+after it   {"status":"posted","number":"PR-000331","posted_at":"2026-12-27T17:15:15.567Z","ledger":500,"ledger, items twice":0,"value":500,"open on the order lines":0,"audit":505,"inspections":500,"received on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+
+######## deliveries, Node 22.24
+==== Node 22.24
+server 31998
+before {"balances that differ from the ledger":0,"ledger":1239780}
+
+delivery 1 {"status":"draft","number":"DL-000471","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":0,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+with 0.42 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_delivery' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 31138 ms
+at once    {"status":"draft","number":"DL-000471","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+20 s later {"status":"draft","number":"DL-000471","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0} {"balances that differ from the ledger":0,"ledger":1239780}
+Post again: done after 15448 ms
+after it   {"status":"posted","number":"DL-000471","posted_at":"2026-12-27T18:27:27.211Z","ledger":500,"ledger, items twice":0,"value":0,"open on the order lines":0,"audit":4,"inspections":0,"reserved on the order lines":0,"delivered on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240280}
+
+delivery 2 {"status":"draft","number":"DL-000472","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":0,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+with 0.44 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_delivery' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30406 ms
+at once    {"status":"draft","number":"DL-000472","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+20 s later {"status":"draft","number":"DL-000472","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0} {"balances that differ from the ledger":0,"ledger":1240280}
+Post again: done after 14086 ms
+after it   {"status":"posted","number":"DL-000472","posted_at":"2026-12-27T18:28:33.774Z","ledger":500,"ledger, items twice":0,"value":0,"open on the order lines":0,"audit":4,"inspections":0,"reserved on the order lines":0,"delivered on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+
+delivery 3 {"status":"draft","number":"DL-000473","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":0,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+with 0.45 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_delivery' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30340 ms
+at once    {"status":"draft","number":"DL-000473","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+20 s later {"status":"draft","number":"DL-000473","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0} {"balances that differ from the ledger":0,"ledger":1240780}
+Post again: done after 15903 ms
+after it   {"status":"posted","number":"DL-000473","posted_at":"2026-12-27T18:29:41.852Z","ledger":500,"ledger, items twice":0,"value":0,"open on the order lines":0,"audit":4,"inspections":0,"reserved on the order lines":0,"delivered on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241280}
+
+######## deliveries, Node 24.24
+==== Node 24.24
+server 32031
+before {"balances that differ from the ledger":0,"ledger":1239780}
+
+delivery 1 {"status":"draft","number":"DL-000471","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":0,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+with 0.34 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_delivery' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 31725 ms
+at once    {"status":"draft","number":"DL-000471","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+20 s later {"status":"draft","number":"DL-000471","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0} {"balances that differ from the ledger":0,"ledger":1239780}
+Post again: done after 12925 ms
+after it   {"status":"posted","number":"DL-000471","posted_at":"2026-12-27T18:27:30.085Z","ledger":500,"ledger, items twice":0,"value":0,"open on the order lines":0,"audit":4,"inspections":0,"reserved on the order lines":0,"delivered on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240280}
+
+delivery 2 {"status":"draft","number":"DL-000472","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":0,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+with 0.35 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_delivery' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30434 ms
+at once    {"status":"draft","number":"DL-000472","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+20 s later {"status":"draft","number":"DL-000472","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0} {"balances that differ from the ledger":0,"ledger":1240280}
+Post again: done after 12185 ms
+after it   {"status":"posted","number":"DL-000472","posted_at":"2026-12-27T18:28:34.824Z","ledger":500,"ledger, items twice":0,"value":0,"open on the order lines":0,"audit":4,"inspections":0,"reserved on the order lines":0,"delivered on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1240780}
+
+delivery 3 {"status":"draft","number":"DL-000473","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":0,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+with 0.37 of its time. Post: 500 INTERNAL_ERROR Action 'erp_post_delivery' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped. after 30381 ms
+at once    {"status":"draft","number":"DL-000473","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0}
+20 s later {"status":"draft","number":"DL-000473","posted_at":null,"ledger":0,"ledger, items twice":0,"value":0,"open on the order lines":1000,"audit":1,"inspections":0,"reserved on the order lines":1000,"delivered on the order lines":0} {"balances that differ from the ledger":0,"ledger":1240780}
+Post again: done after 14190 ms
+after it   {"status":"posted","number":"DL-000473","posted_at":"2026-12-27T18:29:41.190Z","ledger":500,"ledger, items twice":0,"value":0,"open on the order lines":0,"audit":4,"inspections":0,"reserved on the order lines":0,"delivered on the order lines":1000} {"balances that differ from the ledger":0,"ledger":1241280}
+

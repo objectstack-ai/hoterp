@@ -9,6 +9,7 @@ export const WorkOrderMaterial = ObjectSchema.create({
   pluralLabel: 'Work Order Materials',
   description: 'One material of a work order: what it needs, what it has used and what is missing.',
   icon: 'list',
+  color: 'amber',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

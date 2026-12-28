@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { runCosts } from '../costs/costs-office';
+import { billingCustomers } from '../costs/customers-bills';
 import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 
@@ -37,16 +38,18 @@ describe('Costs at the same moment', () => {
   /** Whatever happened at the same moment: it is as if nobody had posted while the job was at work. */
   const asWorkedOutAfresh = async (...codes: string[]) => {
     await valued(...codes);
-    const [before, items] = [await averages(), await itemCosts()];
-    await room.app.database.query(`begin; delete from erp_value_ledger where kind = 'average'; delete from erp_item_cost; commit`);
+    const [before, items, without] = [await averages(), await itemCosts(), await withoutCost()];
+    await room.app.database.query(`begin; delete from erp_value_ledger where kind = 'average'; delete from erp_goods_without_cost; delete from erp_item_cost; commit`);
     await valued(...codes);
     expect(await averages()).toEqual(before);
     expect(await itemCosts()).toEqual(items);
+    expect(await withoutCost()).toEqual(without);
     for (const { code, quantity, value } of items) {
       const [there] = await room.app.database.query<{ quantity: string; value: string }>(`select sum(l.quantity) as quantity, (select sum(amount) from erp_value_ledger where item = '${room.idOf(code)}') as value from erp_stock_ledger l where l.item = '${room.idOf(code)}'`);
       expect([Number(quantity), Number(value)], code).toEqual([Number(there.quantity), Number(there.value)]);
     }
   };
+  const withoutCost = async () => (await room.rows('erp_goods_without_cost')).map((row) => `${row.source_document_number} ${row.source_line_number}: ${row.quantity}`).sort();
   const itemCosts = async () => (await room.rows('erp_item_cost')).map((row) => ({ code: room.codeOf(row.item)!, quantity: row.quantity, value: row.value })).sort((a, b) => (a.code < b.code ? -1 : 1));
 
   it('EX-03-54 Twelve receipts and four returns of one order line: each has its price once, whoever was first', async () => {
@@ -100,6 +103,48 @@ describe('Costs at the same moment', () => {
     await vi.waitFor(async () => expect(await runs()).toBeGreaterThan(before + 3), { timeout: 40_000, interval: 300 });
     expect(Number((await room.rows('erp_item_cost')).find(({ item }) => item === id)!.value)).toBe(123.45);
     await room.app.database.query(`update erp_item_cost set valued_through = null`);
+  });
+
+  it('two servers work out the margins of what is billed while the costs change: one row for each line, and none with a cost of before', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 500, unit_cost: 7 }, { item: 'SCREW', quantity: 5000, unit_cost: 0.13 }], { date: day(-4) });
+    const north = await billingCustomers(room);
+    /** Bills all lines of a posted movement at 20 each. */
+    const bill = async (movement: string, on: number) =>
+      north.billed(on, (await room.rows('erp_stock_movement_line', { stock_movement: movement })).map(({ id, base_quantity }) => ({ movement_line: id, quantity: Number(base_quantity), price: 20 })));
+    const margins = () => room.app.database.query<{ line: string; cost: string | null; margin: string | null; worth: string; amount: string }>(`select l.id as line, l.company_amount as amount, m.cost, m.margin,
+        -(select sum(v.amount) from erp_value_ledger v join erp_stock_ledger s on s.id = v.stock_ledger where s.source_line = l.movement_line) as worth
+      from erp_sales_bill_line l left join erp_sales_margin m on m.sales_bill_line = l.id order by l.id`);
+    const settled = async (lines: number) => {
+      await valued('DESK', 'SCREW');
+      await vi.waitFor(async () => {
+        expect((await room.rows('erp_item_cost')).filter(({ margins_from }) => margins_from)).toEqual([]);
+        const rows = await margins();
+        expect(rows).toHaveLength(lines); // a line with two rows would be here twice
+        for (const { line, cost, margin, worth, amount } of rows) expect([cost === null ? null : Number(cost), margin === null ? null : Number(margin)], line).toEqual([Number(worth), Math.round((Number(amount) - Number(worth)) * 100) / 100]);
+      }, { timeout: 40_000, interval: 300 });
+    };
+    let lines = 0;
+    for (let round = 0; round < 4; round++) {
+      const drafts: { id: string }[] = [];
+      for (let i = 0; i < 12; i++) {
+        const date = day(-((round + i) % 4));
+        const goods = (values: object) => [{ item: 'DESK', quantity: 2, ...values }, { item: 'SCREW', quantity: 30, ...values }];
+        drafts.push(i % 2 ? await room.draft({ type: 'issue', from: 'MAIN', reason: 'sale', customer: room.idOf('NORTH'), date, lines: goods({}) }, 'manager') : await room.draft({ type: 'receipt', to: 'MAIN', date, lines: goods({ unit_cost: 9 + i + round }) }, 'manager'));
+      }
+      const answers = await allAtOnce(keepers, async (by, i) => {
+        const answer = await room.post(drafts[i].id, by);
+        if (i % 2) await bill(drafts[i].id, -((round + i) % 4));
+        return answer;
+      });
+      expect(outcomes(answers), JSON.stringify(answers.filter(({ ok }) => !ok))).toEqual({ ok: 12 });
+      lines += 12;
+    }
+    await settled(lines);
+    // Everything once more, by both at the same moment.
+    const before = await margins();
+    await room.app.database.query('delete from erp_sales_margin');
+    await settled(lines);
+    expect(await margins()).toEqual(before);
   });
 
   it('two servers value what twelve people post meanwhile, and one of them is killed: nothing is counted twice, and nothing left out', async () => {

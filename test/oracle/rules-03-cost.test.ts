@@ -5,7 +5,7 @@ import {
 import { addCost, begin, billed, billReversed, credit, credited, issued, left, missing, ordered, plain, received, setCost, valueRows, worth } from './cost-bench';
 import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance, summed, type CostBooks } from './cost-holds';
 import type { Journal } from './cost';
-import { startMoney } from './money-bench';
+import { opening, paid, startMoney } from './money-bench';
 import { allowedOutcomes } from './orders';
 
 // Points of rules 73 to 82, 88, 89 and 91 of docs/stages/03/design.md that no worked example reaches. The numbers are worked out by hand.
@@ -811,6 +811,70 @@ describe('the month and the journal', () => {
     expect(model.costs.export()).toEqual(first);
     done(model.costs.takeBackExport());
     expect(model.costs.takeBackExport()).toEqual(refusedBy(90));
+  });
+
+  it('rules 90 and 91: one export has the documents and the journals, and Take Back frees both', () => {
+    received('R', [['DESK', 10, 100]], { date: T(-9) });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 1000 }], { date: T(-9) });
+    closeThrough(-5);
+    done(model.money.makeExport('E1', T()));
+    expect(model.money.exported('E1')).toMatchObject({ bills: [{ id: 'B' }], journals: [{ through: T(-5), lines: { stock: '1000', 'cost of goods': '-1000' } }] });
+    done(model.money.makeExport('E2', T()));
+    expect(model.money.exports()).toMatchObject([{ id: 'E1', isEmpty: false, closings: [T(-5)] }, { id: 'E2', isEmpty: true, closings: [] }]);
+    for (const id of ['E2', 'E1']) done(model.money.takeBackExport(id));
+    done(model.money.makeExport('E3', T()));
+    expect(model.money.exported('E3')).toEqual(model.money.exported('E1'));
+  });
+
+  it('rule 90: an export holds what there was when it was begun, and nothing else is done with exports meanwhile', () => {
+    received('R', [['DESK', 10, 100]], { date: T(-9) });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 1000 }], { date: T(-9) });
+    done(model.money.makeExport('E1', T(-10)));
+    done(model.money.beginExport('E2', T()));
+    const busy = () => [model.money.makeExport('E', T()), model.money.takeBackExport('E1'), model.money.takeBackExport('E2')];
+    expect(busy()).toEqual([refusedBy(90), refusedBy(90), refusedBy(90)]);
+    expect([model.money.downloadExport('E1'), model.money.downloadExport('E2')]).toEqual([OK, refusedBy(90)]);
+    billReversed('B');
+    closeThrough(-5);
+    done(model.money.finishExport());
+    expect(model.money.exported('E2')).toMatchObject({ bills: [{ id: 'B' }], journals: [] });
+    expect(model.money.downloadExport('E2', ['sales'])).toEqual(refusedBy('role'));
+    done(model.money.downloadExport('E2', ['accounts']));
+
+    done(model.money.makeExport('E3', T()));
+    expect(model.money.exported('E3')).toMatchObject({ bills: [{ id: 'B reversed' }], journals: [{ through: T(-5) }] });
+    done(model.money.beginToTakeBackExport('E3'));
+    expect([...busy(), model.money.downloadExport('E3')]).toEqual([refusedBy(90), refusedBy(90), refusedBy(90), refusedBy(90)]);
+    done(model.money.finishExport());
+    expect(model.money.downloadExport('E3')).toEqual(refusedBy(90));
+    done(model.money.takeBackExport('E2'));
+  });
+
+  it('rule 91: another account takes what changes from then on, and nothing that was exported', () => {
+    const freight = (account: string) => done(model.money.saveCategory({ code: 'Freight', account }));
+    const exported = () => (model.costs.export() as Journal[]).map(({ lines }) => lines);
+    freight('6000');
+    model.costs.accountForBroughtBack(false);
+    received('R', [['DESK', 10, 100]], { date: T(-9) });
+    received('S', [['DESK', 1]], { reason: 'brought back', date: T(-9) });
+    billed('F', [{ category: 'Freight', amount: 22 }, { category: 'Freight', amount: 11 }], { date: T(-9) });
+    done(addCost('E1', ['R'], { bill: { bill: 'F', line: 1 }, date: T(-9) }));
+    closeThrough(-7);
+    const [first] = exported();
+    expect(first).toMatchObject({ '6000': '-22', 'own use': expect.stringMatching(/^-/) });
+    freight('6100');
+    model.costs.accountForBroughtBack(true);
+    done(addCost('E2', ['R'], { bill: { bill: 'F', line: 2 }, date: T(-6) }));
+    closeThrough(-5);
+    // What was brought back is worth the average, and that has risen by 1.10.
+    expect(exported()).toEqual([{ stock: '12.1', '6100': '-11', 'brought back': '-1.1' }]);
+  });
+
+  it('rules 60 and 90: a payment that settled an opening item says so', () => {
+    done(opening('O', 9));
+    paid('M', 9, [{ item: 'O', amount: 9 }]);
+    done(model.money.makeExport('E', T()));
+    expect(model.money.exported('E').payments).toMatchObject([{ id: 'M', settled: [{ item: 'O', amount: '9', opening: 'old O' }] }]);
   });
 });
 

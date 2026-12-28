@@ -9,6 +9,7 @@ export const EquipmentStandstill = ObjectSchema.create({
   pluralLabel: 'Standstills',
   description: 'A time during which a machine could not be used.',
   icon: 'circle-pause',
+  color: 'pink',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

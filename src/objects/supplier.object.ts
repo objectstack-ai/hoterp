@@ -7,6 +7,7 @@ export const Supplier = ObjectSchema.create({
   pluralLabel: 'Suppliers',
   description: 'A company or person that goods are bought from.',
   icon: 'factory',
+  color: 'orange',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',
