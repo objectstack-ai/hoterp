@@ -159,10 +159,14 @@ describe('What is missing is made once, whoever presses', () => {
     }
   }, 60_000);
 
-  it('a request that is submitted before what is requested is read, and withdrawn right after, is taken off once', async () => {
+  it.each([
+    ['submitted before what is requested is read, and withdrawn right after,', 'submit', 'withdraw'],
+    ['withdrawn before what is requested is read, and submitted right after,', 'withdraw', 'submit'],
+  ] as const)('a request that is %s is taken off once', async (_when, before, after) => {
     const item = await newItem();
     const ticked = [await level(item)];
     const { id } = await shop.asking.wanted([[item, 3]]);
+    if (before === 'withdraw') await shop.asking.asks('submit', id);
     const [first, second, watcher] = [0, 1, 2].map(() => new Client({ connectionString: shop.app.database.url }));
     for (const client of [first, second, watcher]) await client.connect();
     const waits = (held: string) =>
@@ -171,13 +175,13 @@ describe('What is missing is made once, whoever presses', () => {
       await first.query('begin');
       await first.query('lock table erp_work_order in access exclusive mode');
       const pressed = shop.makeLow(ticked, planners[2]);
-      await waits('erp_work_order'); // the request was read as a draft
-      await shop.asking.asks('submit', id);
+      await waits('erp_work_order'); // the drafts of requests were read
+      await shop.asking.asks(before, id);
       await second.query('begin');
       await second.query('lock table erp_stock_balance in access exclusive mode');
       await first.query('commit');
-      await waits('erp_stock_balance'); // and is requested now
-      await shop.asking.asks('withdraw', id);
+      await waits('erp_stock_balance'); // what is requested was not
+      await shop.asking.asks(after, id);
       await second.query('commit');
       expect(await pressed).toMatchObject({ ok: true });
       expect(await askedFor(item)).toEqual([3, 37]);

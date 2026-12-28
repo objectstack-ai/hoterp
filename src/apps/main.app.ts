@@ -220,7 +220,7 @@ const MONEY: Entry[] = [
   { id: 'nav_purchase_bills', type: 'object', objectName: 'erp_purchase_bill', label: 'Bills from Suppliers', icon: 'file-input' },
   { id: 'nav_supplier_payments', type: 'object', objectName: 'erp_supplier_payment', label: 'Payments Made', icon: 'banknote' },
   { id: 'nav_payables', type: 'object', objectName: 'erp_payable', viewName: 'open', label: 'Payables', icon: 'credit-card' },
-  // Sold, bought, and billed and not here. Of these, somebody who buys and reads movements too has only the last. Everybody has one of the two entries at most.
+  // Sold, bought, and billed and not here. Of these, somebody who buys and reads movements too, and whoever installed HotERP, have only the last. Everybody has one of the two entries at most.
   {
     id: 'nav_goods_without_order', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'sold_to_bill', label: 'Goods Without an Order', icon: 'list-checks',
     requiredPermissions: keepsMoney,
