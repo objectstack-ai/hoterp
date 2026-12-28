@@ -54,6 +54,7 @@ export const zh: HomeText = {
   film: {
     name: '75 秒看 HotERP：一张订单，从接单到收款',
     play: '播放视频',
+    failed: '视频没能加载。下文逐步介绍了这张订单。',
     poster: '/film/poster-zh.jpg',
     captions: [
       { lang: 'zh-Hans', name: '简体中文', shown: true },

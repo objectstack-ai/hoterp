@@ -20,6 +20,7 @@ export const en = {
   film: {
     name: 'HotERP in 75 seconds: one order, from the start to the payment',
     play: 'Play the film',
+    failed: 'The film could not be loaded. The same order is described step by step below.',
     poster: '/film/poster.jpg',
     captions: [
       { lang: 'en', name: 'English', shown: false },
