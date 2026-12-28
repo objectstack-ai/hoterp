@@ -1431,3 +1431,14 @@ the suggestion for SCREW is the same. Both are ticked on the old list, and *Orde
 **Answer.** First nothing is made, and the message says that one of the two is not there any more. Then there is a draft with SCREW.
 
 Rule 263.
+
+### EX-05-132 The product was given up two levels higher
+
+DESK is made from 1 TOP, and TOP from 2 PIN, which are bought; none has a minimum. A customer needs 10 DESK on T+20. The plan suggests to make 10
+DESK and 10 TOP, and to order 20 PIN. DESK is made inactive. Nobody presses *Calculate*. TOP is ticked, *Make*. Then PIN is ticked, *Order*. In
+another case *Calculate* is pressed first.
+
+**Answer.** TOP is refused: DESK asks for nothing any more. For PIN there is a draft with 20, because the suggestion for TOP is still open. In the
+other case nothing is suggested.
+
+Rules 263, 264.

@@ -80,7 +80,7 @@ as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax 
 |---|---|
 | `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), that document's reference (of a supplier's bill the supplier's number), kind, date, due date, currency, amount, open amount, how much of it was paid, credited and written off, whether a bill is paid, the order it is for (deposits only) |
 | `erp_receivable_entry`, `erp_payable_entry` | date, open item, amount, currency, kind (posted, matched, written off), match number, the item it was matched with, reason, source, the entry it reverses, who and when |
-| `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, the change of the quantity that the amount is for (zero when only the amount changes, minus for a return), company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
+| `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, the change of the quantity that the amount is for (zero when only the amount changes and on the rows *work* and *outside*, rule 130; minus for a return), company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
 | `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity), *cost missing* yes/no, valued through (a moment) |
 | `erp_goods_without_cost` | what is behind *Costs missing* (rule 78): one row for each row of the stock ledger with which goods came in that have no cost, with date, quantity, reason and document. The job writes it when it values the item, and takes it away as soon as the goods have a cost |
 | `erp_sales_margin` | one row per line of a sales bill that is posted, reversed or a reversal: date, customer, item, item group, base quantity, company amount, cost, margin, *cost missing* yes/no |
@@ -320,16 +320,19 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
       amount is above the setting's, converted at the exchange rate in force on its date and rounded to the decimals of the
       company currency. While *approve payments above* is filled in, one in a currency without a rate for that day needs it
       whatever the amount; and a payment to a supplier also needs it, whatever its amount, when a line that names a purchase
-      order is above what is left to pay in advance on that order: what is *to bill* and what is open on it, as last
-      confirmed, less the goods that are billed above *net received* on it, for each line no more than is open on it, all at
-      the order's price and with the tax worked out as for the order (rule 53), less what is still open on the deposits of the
-      order, and never below zero. What was matched of a deposit, with a bill of this order or with any other, is used up and
-      is taken off no more; the rest of that deposit still is. A line that is deleted from a reopened order adds nothing, also
-      before the order is confirmed again; a line that was changed or added there counts as last confirmed, so a new one adds
-      nothing until then. While *approve payments above* is filled in, what a payment that takes money out leaves over after
-      its lines needs it too, however little: it is money in advance that names no bill and no order. What is left over is the
-      payment's amount less its paying items and its orders, plus its used items (rule 62), and never below zero; what a line
-      writes off is not paid and counts for nothing here.
+      order is above what is left to pay in advance on that order: for each line one quantity is worked out: what is *to bill*
+      and what is open on it, less the goods that are billed above *net received* on it, of these no more than is open. The line
+      counts with its amount as last confirmed × that quantity ÷ *ordered*, rounded once; a line without a price, or with
+      *ordered* 0, adds nothing. The tax is worked out on these amounts as for the order (rule 53). From the sum is taken what
+      is still open on the deposits of the order, and it is never below zero. So the whole total of a confirmed order of which
+      nothing has come, is billed or is paid can be paid in advance, also where its quantity was rounded in the base unit. On a
+      closed order no more is left than what is *to bill*. What was matched of a deposit, with a bill of this order or with any
+      other, is used up and is taken off no more; the rest of that deposit still is. A line that is deleted from a reopened
+      order adds nothing, also before the order is confirmed again; a line that was changed or added there counts as last
+      confirmed, so a new one adds nothing until then. While *approve payments above* is filled in, what a payment that takes
+      money out leaves over after its lines needs it too, however little: it is money in advance that names no bill and no
+      order. What is left over is the payment's amount less its paying items and its orders, plus its used items (rule 62), and
+      never below zero; what a line writes off is not paid and counts for nothing here.
     - **A supplier's bill** needs it when its lines without goods, with their tax, are above the setting's, converted at the
       rate of the bill (rule 55). Lines below zero are taken off. Its goods lines are for rule 71.
     - Nobody has to approve a credit, an *opening* or *settled outside* document, money that comes in, or a reversal.
@@ -421,16 +424,21 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the acceptance away. Post compares again: a line that differs by no more needs nobody, and one that differs by more or
     in another way, for example because another bill was posted meanwhile, is refused and named, and needs *Accept
     difference* once more. A lower price on the line needs nobody.
-72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of the
-    bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53. Its
-    date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods of
-    a receipt or a stock movement that was reversed count as not received, so a credit with quantity can take them, also for a
-    purchase without an order; its amount is worked out as for every credit with quantity (rules 57 and 69), from what the
+72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of
+    the bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53.
+    Its date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods
+    of a receipt or a stock movement that was reversed count as not received, so a credit with quantity can take them, also for
+    a purchase without an order; its amount is worked out as for every credit with quantity (rules 57 and 69), from what the
     credits before it have left of the bill line. **Credit** proposes less: billed − net received − *open* − what other draft
     credits hold, never below zero, newest bill line first as in rule 58, so nothing for goods that are still to come or to be
     replaced. The unit of the quantity, and *Credit* and *Price Only* on a posted bill, are as in rule 58. For goods that were
     sent back by a stock movement, and not by a return that names their receipt, it is *price only* and the bookkeeper marks it
-    *for goods sent back*. Such a credit changes no cost (rule 74): the goods have left at the average.
+    *for goods sent back*. Only a line that is *price only* and names a bill line of a stock item can have that mark. Saving
+    takes it off any other line, such as one for a service or one with a category, and on a line posted before this rule was
+    there it counts for nothing. A credit with the mark changes no cost (rule 74): the goods have left at the average. Goods
+    whose bill is not here, because they were bought before the change-over, are credited on a line with a category and without
+    the mark. It does not count as credited for goods, and the category names the account to which the accountant books the cost
+    journal's line for goods sent back.
 
 **What goods cost**
 
@@ -639,7 +647,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
       can differ from what the closing stored, and the page of that period says so;
     - billed to customers and by suppliers, less credits, without tax: the sum of the lines' company amounts (rule 55); tax per
       rate, that of customers and that of suppliers apart, each bill's tax of a rate converted once; of the amounts, credited by
-      suppliers for goods: their credit lines *with quantity* for stock items and those marked *for goods sent back*. *Opening*
+      suppliers for goods: their credit lines for stock items that are *with quantity* or marked *for goods sent back*. *Opening*
       items stand on a line of their own, and so does the cost of suppliers' bills *settled outside*, before credits;
     - money received and paid per money account, in its currency; write-offs per reason and currency, not converted;
     - receivables and payables at the end, per currency, and beside them, not in them, the deposits of customers and those paid to
@@ -784,7 +792,7 @@ without them for everybody else.
 | Write-off | | | | with the reasons discount, bank charge and withheld tax, except on the open items that rule 64 leaves to the accounts manager; Undo of every write-off that has one of these three reasons, on those open items too | every reason, on every open item, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
 | A stored statement: whoever asked for it, of those who may ask, and no other position; whoever administers the installation can read it, as below | read | | | read | read | |
-| Payables, *billed, not here* | | read | | read | read | |
+| Payables, *billed, not here* (the latter also for whoever reads the lines of stock movements, as a view there) | | read | | read | read | |
 | *Received, not billed* and *billed, not here* on a day, the two windows | | | | open | open | |
 | Credit limit, credit approved on an order | read | | | read | read, write, approve credit, take the approval back | |
 | On hold | read | read | read | read | read, write | read |
@@ -836,7 +844,7 @@ without them for everybody else.
 - **Menu:** Money (overview; to bill, bills to customers, payments received, receivables; received and not billed, bills
   from suppliers, payments made, payables; goods without an order; closing, export; *Ledgers*: receivable entries, payable
   entries; *Settings*: payment terms, tax rates, categories, money accounts, exchange rates), Costs (item costs, cost
-  entries, added to goods that are gone, margins; *Ledgers*: value ledger). *To credit* is a view beside *To bill*, *To be
+  entries, added to goods that are gone, margins, credited short; *Ledgers*: value ledger). *To credit* is a view beside *To bill*, *To be
   credited by suppliers* and *Billed, not here* are views beside *Received, not billed*; whoever has no such entry finds
   *Billed, not here* in the views above *To Receive*, which lists the same lines. And *Costs missing* is one of the item
   costs. *Goods without an order* has what was sold so, what was bought so and what is billed and not here, as views.
@@ -1091,7 +1099,8 @@ targets, not measurements.
     again, and nobody is asked: below the amount, and also by a draft that was approved before, because a deposit that is
     entered as received back leaves its order with as much to pay in advance as before. The entry is false, and shows when
     the bank is compared. The same holds for a supplier's credit with a quantity, for goods still to come, that the supplier
-    never gave: its order then has more to pay in advance, by these goods at the order's price.
+    never gave: its order then has more to pay in advance, by the part of the
+    order's amount that is for these goods.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.

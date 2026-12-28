@@ -420,10 +420,15 @@ amount below is rounded half away from zero to the decimals of the organization'
      *material*, the sum over the materials of *required* at the item's average as that run leaves it, and *work*, the sum over the
      reported operations of planned minutes at the work center's rate of that moment. Each summand is rounded. When the job first meets a
      report of the last operation that has good pieces, also one of an order finished meanwhile, the report gets two rows of the value
-     ledger, of the kinds *material* and *work*: the newest amount × its good pieces ÷ the *to make* kept with it, rounded once. A report
-     whose order has no amounts yet is valued in the same run, after they are worked out. These rows stay until a Finish, also while the
-     order is reopened. They alone depend on when the job ran; Finish settles them. A material without a value counts as zero, and the
-     order says so.
+     ledger, of the kinds *material* and *work*: the newest amount × its good pieces ÷ the *to make* kept with it, rounded once. The row
+     *material* has the good pieces as its quantity and is written also when its amount is zero. The rows *work* and *outside* (rule 292),
+     and every row that a Finish adds, have the quantity zero. When the report is reversed, its rows are taken back, *material* with the
+     good pieces below zero, and its stock ledger row gets a row of the kind *average* with the good pieces, as that of a reversed receipt
+     does (rule 78). Where a report was valued by an *average* row before part 4C was installed, that row's quantity and amount are taken
+     back when *material* is written. So the value rows of a row of the stock ledger always add up to its quantity once. A report whose
+     order has no amounts yet is valued in the same run, after they are worked out. These rows stay until a Finish, also while the order is
+     reopened. They alone depend on when the job ran; Finish settles them. A material without a value counts as zero, and the order says
+     so.
 131. When the order has been finished, the job settles it, dated the day of Finish. For *material* and for *work*, each report of the
      last operation that is not reversed and has good pieces is to carry what the order cost × its good pieces ÷ all good pieces,
      rounded, and the one of them posted last takes what rounding leaves. The job adds to each the difference between that and what it
