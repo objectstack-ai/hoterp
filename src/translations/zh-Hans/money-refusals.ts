@@ -228,6 +228,18 @@ export const MONEY_REFUSALS = {
       reversal: { message: '{{document}} 与它的冲销单据必须保持核销。' },
     },
   },
+  NONE_UNDONE: {
+    message: '所以勾选的记录一条也没有撤销。',
+    reasons: {
+      posted: { message: '{{entry}} 既不是核销也不是冲减，没有可以撤销的内容。' },
+      already: { message: '{{entry}} 已经撤销过。' },
+      is_undo: { message: '{{entry}}：这条记录本身就是撤销。' },
+      reversal: { message: '{{entry}}：{{document}} 与它的冲销单据必须保持核销。' },
+      undoing: { message: '{{entry}}：冲减原因为“小额差异”或“不再收付”时，只有财务主管可以撤销冲减。' },
+      undoing_payment: { message: '{{entry}}：公司规定大额付款要先批准，所以付出去的款项只有财务主管可以撤销核销。' },
+      more: MORE,
+    },
+  },
   TAX_RATE_IN_USE: {
     message: '{{tax_rate}} 已用在过账的账单或确认的订单上，税率百分比和“计入成本”不能再修改。请新建一个税率。',
   },

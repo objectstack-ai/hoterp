@@ -402,6 +402,7 @@ export const WRITE_OFF = {
   params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。大额付款要先批准时，付出去的款项也只有财务主管可以冲减。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
+export const UNDO_TICKED = { label: UNDO.label, confirmText: '确定撤销勾选的 {{ count }} 条记录？核销或冲减的金额从今天起重新变为未结。' };
 
 /** On the page of a customer and of a supplier. */
 export const whatIsOpen = (whose: string) => ({

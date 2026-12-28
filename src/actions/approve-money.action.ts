@@ -9,7 +9,7 @@ const presses = {
   type: 'script' as const, locations: ['record' as const], requiredPermissions: ['erp_manage_money'], refreshAfter: true, capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
   timeoutMs: 30_000,
 };
-/** Not while nobody asks for an approval: then the draft says nothing of one. It is there on one that needs none too, because the amounts in Settings may have changed since it was saved. */
+/** Not while nobody asks for an approval: then the draft says nothing of one. It is there on one that needs none too, because the amounts in Settings may have changed since it was saved, and on one that is approved, because another approval is for what the draft says now. */
 const approve = { ...presses, label: 'Approve', icon: 'badge-check', order: 3, refusals: refusals(...APPROVE_REFUSALS) };
 const takeBack = {
   ...presses, label: 'Take Approval Back', icon: 'badge-x', order: 4, visible: P`record.status == 'draft' && has(record.approved_amount) && record.approved_amount != null`,
@@ -42,15 +42,15 @@ const ofPayment = {
 
 export const ApproveCustomerPayment = defineAction({
   ...ofPayment.approve, name: 'erp_approve_customer_payment', objectName: 'erp_customer_payment', handler: approveCustomerPayment,
-  visible: P`record.status == 'draft' && record.kind == 'paid_back' && has(record.approval) && record.approval in ['needed', 'not_needed']`,
+  visible: P`record.status == 'draft' && record.kind == 'paid_back' && has(record.approval) && record.approval != null`,
 });
 export const ApproveSupplierPayment = defineAction({
   ...ofPayment.approve, name: 'erp_approve_supplier_payment', objectName: 'erp_supplier_payment', handler: approveSupplierPayment,
-  visible: P`record.status == 'draft' && record.kind == 'paid' && has(record.approval) && record.approval in ['needed', 'not_needed']`,
+  visible: P`record.status == 'draft' && record.kind == 'paid' && has(record.approval) && record.approval != null`,
 });
 export const ApprovePurchaseBill = defineAction({
   ...approve, name: 'erp_approve_purchase_bill', objectName: 'erp_purchase_bill', handler: approvePurchaseBill,
-  visible: P`record.status == 'draft' && record.kind == 'bill' && has(record.approval) && record.approval in ['needed', 'not_needed']`,
+  visible: P`record.status == 'draft' && record.kind == 'bill' && has(record.approval) && record.approval != null`,
   confirmText: 'Approve the lines without goods of {{ record.bill_number }}? The approval holds for what they come to now with tax, and goes when somebody makes it higher.',
   successMessage: 'The lines without goods of {{ record.bill_number }} are approved: {{ result.amount }} with tax.',
 });

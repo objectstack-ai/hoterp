@@ -249,6 +249,108 @@ describe('Approvals', () => {
     expect(await post(thirteenth)).toMatchObject(POSTED);
   });
 
+  it('EX-03-243 what is left to pay in advance, and an approval over another', async () => {
+    await above({ payments: 10000, bills: 50 });
+    const order = (...prices: number[]) => bills.bought({ lines: prices.map((price) => ({ item: 'DESK', quantity: 1, price })) });
+    const LINE = 'erp_purchase_order_line';
+    const reopen = async ({ id }: Document) => expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', id, 'purchasing')).toMatchObject(POSTED);
+    const pays = async ({ id }: Document, amount: number) => { const draft = await out.draftPayment({ amount, lines: [{ order: id, amount }] }); return { draft, answer: await out.postPayment(draft.id) }; };
+    const matched = async (deposit: Document, amount: number) => {
+      await above({ bills: null });
+      expect(await out.match([(await owed(amount)).id, deposit.id])).toMatchObject(POSTED);
+      await above({ bills: 50 });
+    };
+
+    const h = await order(5000);
+    const first = await pays(h, 3000);
+    expect(first.answer).toMatchObject(POSTED);
+    await matched(first.draft, 3000);
+    expect((await pays(h, 5000)).answer).toMatchObject(POSTED);
+
+    const k = await order(3000, 2000);
+    await reopen(k);
+    expect((await ask('purchasing', 'DELETE', `${LINE}/${k.lines[1]}`)).ok).toBe(true);
+    const less = (await pays(k, 5000)).answer;
+    expect(less).toMatchObject(REFUSED);
+    expect(less.message).toMatch(/5,?000\.00 USD is more than the 3,?000\.00 that is left/);
+
+    await above({ bills: null });
+    const third = await paying(12000);
+    const seventh = await paying(12000);
+    await above({ bills: 50 });
+    const lower = async ({ id, lines }: Document & { lines: string[] }, amount: number) => { await change(`${PAYMENT}_line`, lines[0], { amount }); await change(PAYMENT, id, { amount }); };
+    expect([await approve(third), await approve(seventh)]).toMatchObject([POSTED, POSTED]);
+    const before = await head(third);
+    await lower(third, 11000);
+    expect(await says(third)).toBe('given');
+    expect(await approve(third)).toMatchObject(POSTED);
+    const again = await head(third);
+    expect([Number(again.approved_amount), again.approval]).toEqual([11000, 'given']);
+    expect(String(again.approved_at) > String(before.approved_at)).toBe(true);
+    await lower(third, 11500);
+    expect(await head(third)).toMatchObject({ approval: 'needed', approved_by: null });
+
+    const l = await order(5000);
+    const fifth = await pays(l, 5000);
+    expect(fifth.answer).toMatchObject(POSTED);
+    await matched(fifth.draft, 10);
+    const rest = (await pays(l, 10.01)).answer;
+    expect(rest).toMatchObject(REFUSED);
+    expect(rest.message).toMatch(/10\.01 USD is more than the 10\.00 that is left/);
+
+    const m = await order(3000, 2000);
+    await reopen(m);
+    await change(LINE, m.lines[1], { price: 1000 }, 'purchasing');
+    expect((await ask('purchasing', 'POST', LINE, { purchase_order: m.id, item: office.idOf('DESK'), quantity: 1, price: 4000 })).ok).toBe(true);
+    expect((await pays(m, 5000)).answer).toMatchObject(POSTED);
+    expect((await pays(m, 0.01)).answer).toMatchObject(REFUSED);
+
+    await lower(seventh, 11000);
+    await lower(seventh, 11500);
+    expect(await head(seventh)).toMatchObject({ approval: 'given', approved_amount: 12000 });
+
+    const tax = await office.rate(10);
+    const goodsOf = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 99.99, tax }] });
+    const bill = await office.draftPurchaseBill({ lines: [{ order_line: goodsOf.lines[0], quantity: 1, unit: 'H87' }, { price: 50.05, tax }] });
+    expect(await says(bill, BILL)).toBe('needed');
+    expect((await approve(bill, 'accountsManager', BILL)).data).toMatchObject({ amount: '55.05 USD' });
+    const goodsLine = (await bills.billLines(bill)).find((line) => line.order_line)!;
+    expect((await ask('accounts', 'DELETE', `${BILL}_line/${goodsLine.id}`)).ok).toBe(true);
+    expect(await head(bill, BILL)).toMatchObject({ approval: 'needed', approved_by: null });
+  });
+
+  it('EX-03-244 two ticked, and one of them refused', async () => {
+    await above({ payments: 10000 });
+    const bill = await owed(500);
+    const credit = await bills.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ price: 120 }] }));
+    expect(await out.match([bill.id, credit.id])).toMatchObject(POSTED);
+    const paid = await out.paid({ amount: 380, lines: [{ for: bill.id, amount: 380 }] });
+    const open = async () => [await out.open(bill.id), await out.open(credit.id), await out.open(paid.id)];
+    const [ofCredit, ofPayment] = (await out.settledOn(bill.id)).map(({ id }) => id as string);
+    const [{ match_number }] = await office.rows('erp_payable_entry', { id: ofPayment });
+
+    const refused = await out.undoTicked([ofCredit, ofPayment]);
+    expect(refused).toMatchObject({ ok: false, status: 409, code: 'NONE_UNDONE' });
+    expect(refused.message).toBe(`${match_number}: only the accounts manager undoes the match of money that was paid out, because the company has large payments approved.\nSo none of the ticked ones was undone.`);
+    expect(await open()).toEqual([0, 0, 0]);
+    expect(await out.undoTicked([ofCredit, ofPayment], 'accountsManager')).toMatchObject(POSTED);
+    expect(await open()).toEqual([500, -120, -380]);
+
+    expect(await out.match([bill.id, credit.id])).toMatchObject(POSTED);
+    const again = (await out.settledOn(credit.id)).at(-1)!.match_number;
+    const both = (await office.rows('erp_payable_entry', { match_number: again })).map(({ id }) => id as string);
+    expect(both).toHaveLength(2);
+    expect(await out.undoTicked(both)).toMatchObject(POSTED);
+    expect(await open()).toEqual([500, -120, -380]);
+    // Each that is refused is named, and the two entries of an Undo once.
+    const undoings = (await office.rows('erp_payable_entry', { match_number: again })).filter(({ reverses }) => reverses).map(({ id }) => id as string);
+    const [posted] = (await office.rows('erp_payable_entry', { source_record: bill.id })).filter(({ kind }) => kind === 'posted');
+    const none = await out.undoTicked([both[0], ...undoings, posted.id]);
+    expect(none.message!.split('\n').sort()).toEqual([
+      `${again} has been undone already.`, `${again}: this entry undoes another one.`, `${posted.source_document_number} is neither a match nor a write-off, so there is nothing to undo.`, 'So none of the ticked ones was undone.',
+    ].sort());
+  });
+
   it('EX-03-237 who undoes the match of a payment', async () => {
     await above({ payments: 10000 });
     const NOT_THEIRS = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER', message: expect.stringMatching(/^Only the accounts manager undoes the match of money that was paid out/) };
@@ -587,6 +689,19 @@ describe('Approvals', () => {
       expect(await says(small)).toBe('needed');
       expect(await out.propose(small.id)).toMatchObject(POSTED);
       expect(await says(small)).toBe('not_needed');
+    });
+
+    it('goods with the same tax rate that a person adds can move a cent of the tax', async () => {
+      await above({ bills: 50 });
+      const tax = await office.rate(10);
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 0.04, tax }] });
+      const bill = await office.draftPurchaseBill({ lines: [{ price: 50.01, tax }] });
+      expect((await approve(bill, 'accountsManager', BILL)).data).toMatchObject({ amount: '55.01 USD' });
+      expect(await bills.addBillLine(bill, { order_line: order.lines[0], quantity: 1, unit: 'H87' })).toMatchObject(POSTED);
+      expect(await head(bill, BILL)).toMatchObject({ approval: 'needed', approved_by: null });
+      expect((await approve(bill, 'accountsManager', BILL)).data).toMatchObject({ amount: '55.02 USD' });
+      await bills.withPaper(bill);
+      expect(await bills.postBill(bill)).toMatchObject(POSTED);
     });
 
     it('tax that is typed over counts', async () => {

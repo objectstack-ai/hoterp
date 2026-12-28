@@ -308,6 +308,21 @@ export const MONEY_REFUSALS = {
       reversal: { message: '{{document}} and its reversal stay matched.' },
     },
   },
+  // 66: Undo of several that are ticked. A match goes by its number, which names both documents. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
+  NONE_UNDONE: {
+    message: 'So none of the ticked ones was undone.',
+    status: 409,
+    params: ['entry', 'document', 'count'],
+    reasons: {
+      posted: { message: '{{entry}} is neither a match nor a write-off, so there is nothing to undo.' },
+      already: { message: '{{entry}} has been undone already.' },
+      is_undo: { message: '{{entry}}: this entry undoes another one.' },
+      reversal: { message: '{{entry}}: {{document}} and its reversal stay matched.' },
+      undoing: { message: '{{entry}}: only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid.' },
+      undoing_payment: { message: '{{entry}}: only the accounts manager undoes the match of money that was paid out, because the company has large payments approved.' },
+      more: MORE,
+    },
+  },
   // 52, 85: what an old tax rate keeps
   TAX_RATE_IN_USE: {
     message: '{{tax_rate}} is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate.',

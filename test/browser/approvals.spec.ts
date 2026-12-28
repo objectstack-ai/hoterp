@@ -79,6 +79,10 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await press(page, 'Approve');
       await confirm(page);
       await expect.poll(async () => (await head(id)).approval).toBe('given');
+      const answer = page.getByRole('dialog').filter({ hasText: 'Left Over, for No Bill and No Order' });
+      await expect(answer.getByText('12,000.00 USD').first()).toBeVisible();
+      await shoot(page, 'answer');
+      await answer.getByRole('button', { name: 'Close' }).last().click();
       await expect(page.getByText('Approved By', { exact: true }).first()).toBeVisible();
       await expect(page.getByText('Given', { exact: true }).first()).toBeVisible();
       await shoot(page, 'approved');
@@ -88,6 +92,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await press(page, 'Approve');
       await confirm(page);
       await expect.poll(async () => (await head(id)).approval).toBe('given');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click();
 
       await clerk.reload();
       await expect(clerk.getByText('Given', { exact: true }).first()).toBeVisible();
