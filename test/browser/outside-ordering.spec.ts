@@ -49,6 +49,8 @@ for (const [screen, use] of [['desktop', { viewport: { width: 1280, height: 800 
         await page.getByRole('menuitem', { name: 'Order Outside Work' }).click();
       }
       await expect(page).toHaveURL(/erp_purchase_order\/record\//); // the draft, because it is the only one
+      // What a row's own menu made is said in a dialog over it.
+      if (screen === 'phone') await page.getByRole('dialog', { name: 'Draft Purchase Orders' }).getByRole('button', { name: 'Close' }).last().click();
       const made = page.getByRole('heading', { name: /^PO-\d+$/ }).first();
       await expect(made).toBeVisible();
       await shot(page, 'made');

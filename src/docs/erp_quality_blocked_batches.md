@@ -42,7 +42,7 @@ A batch that has expired meanwhile stays unusable, blocked or not.
 
 ## Which Batches Are Blocked
 
-**Blocked Batches**, in the menu under **Quality**, lists them with the reason, the one blocked last at the top. The page of a blocked batch says so before anything else, and
+**Blocked Batches**, a view of **Stock › Batches**, lists them with the reason, the one blocked last at the top. The page of a blocked batch says so before anything else, and
 **On Hand** marks its rows.
 
 ## What the Messages Mean

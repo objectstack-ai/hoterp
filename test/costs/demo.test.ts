@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../../objectstack.config';
 import { AccountsHome } from '../../src/dashboards/accounts-home.dashboard';
+import { day } from '../fixtures/stock-company';
 import { openCosting, type Costingroom } from './costing-room';
 
 /** The cost entries of Maple Lane Furniture are data. Here it is seen that they are what the buttons write, and that its costs are worked out from them. */
@@ -15,7 +16,11 @@ describe('The costs of the demo company', () => {
   const linesOf = async (cost_entry: string) => (await room.rows('erp_cost_entry_line', { cost_entry })).sort((a, b) => a.line_number - b.line_number);
 
   it('are there for everything that came in, but for some of what the workshop made', async () => {
+    // They are saved with the closed month, so the job has nothing to do.
+    const saved = async () => [(await room.rows('erp_value_ledger')).length, ...(await room.rows('erp_item_cost')).map(({ item, value, valued_through }) => `${room.codeOf(item)} ${value} ${valued_through}`).sort()];
+    const before = await saved();
     expect(await room.run()).toBeUndefined();
+    expect(await saved()).toEqual(before);
     await room.valuesAddUp();
     const costs = await room.itemCosts();
     const moved = new Set((await room.rows('erp_stock_ledger')).map(({ item }) => room.codeOf(item)));
@@ -90,8 +95,14 @@ describe('The costs of the demo company', () => {
   });
 
   it('has the shares that Post writes, and drafts that can be posted', async () => {
-    const entries = await room.rows('erp_cost_entry');
-    expect(entries.map(({ status }) => status).sort()).toEqual(['draft', 'draft', 'posted', 'posted', 'posted']);
+    // Its first month is closed, and some of the entries belong to it.
+    expect(await room.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: day(-61) } })).toMatchObject({ ok: true });
+    const all = await room.rows('erp_cost_entry');
+    expect(all.map(({ status }) => status).sort()).toEqual(['draft', 'draft', 'posted', 'posted', 'posted', 'posted']);
+    // To goods that all went back nothing can be added again.
+    const gone = new Set((await room.rows('erp_cost_entry_line', { goods_gone: true })).map(({ cost_entry }) => cost_entry));
+    const entries = all.filter(({ id }) => !gone.has(id));
+    expect(entries).toHaveLength(5);
     for (const { id, kind, status, amount, spread, entry_date, last_line_number } of entries) {
       const lines = await linesOf(id);
       expect(lines.map(({ line_number }) => line_number), id).toEqual(lines.map((_, i) => i + 1));
