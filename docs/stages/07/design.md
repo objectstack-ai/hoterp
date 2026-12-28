@@ -1203,7 +1203,7 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
    | Who does it so | Business Central, SAP Business One; Odoo has a warehouse with a tree of locations inside | ERPNext |
    | Orders, reservation, reorder levels, planning, keepers | go on naming the warehouse; no rule changes | each of about twenty places that name a warehouse has to learn whether it means a shelf, a room or the whole |
    | A delivery from three shelves | one delivery, three lines | a delivery has one warehouse; it would be three, or the lines get a warehouse as well |
-   | Who has no shelves | nothing changes | nothing changes |
+   | Who has no shelves | nothing changes but an empty column where lines are entered, until the platform can hide it (Elon, 2026-12-28) | nothing changes |
    | The stock ledger and posting | get a fourth coordinate; the change is in the posting routine, behind the second implementation and the examples of stages 1 to 6 | unchanged |
    | What it cannot do | a group above the warehouse; a keeper, reorder level, reservation or planning choice for a part of a warehouse: such a part stays a warehouse of its own | a delivery from several shelves without a second warehouse on its lines |
 
