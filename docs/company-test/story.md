@@ -1,12 +1,16 @@
 # One company, one month
 
 The story that the company test tells ([`design.md`](design.md)). Every number was worked out by hand from the rules in
-[`docs/stages`](../stages) before any test code. ⛔ A number here is never taken from what the program answers. A step is never renumbered.
+[`docs/stages`](../stages) before any test code. ⛔ A number here is never taken from what the program answers. Once this is on `main`, a step is never renumbered.
 
 The month is March 2027. It is a fixed one, because the server runs on a clock of its own. The company currency is USD, the time zone UTC.
-Every step is done by a user with the named permission set, never by the administrator.
+Every step is done by a user with the named permission set, never by the administrator. Numbers are read by whoever may: quantities by the stock
+clerk, values and the month in figures by Accounts, margins by the accounts manager.
 
 ## The company
+
+Master Data enters items, partners and the warehouse, Purchasing the suppliers' prices, Production the bills and work centers, the quality manager the inspection plans, the accounts manager
+the settings for money. The test loads all this and checks nothing of it.
 
 Bills from suppliers carry the supplier's number, which Post asks for.
 
@@ -98,7 +102,7 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 | Step | Who | What | Answer |
 |---|---|---|---|
 | CT-28 | Shop Floor | *Assemble*: 10 good, 320 minutes | takes 10 FRAME, 10 TOP, 85 SCREW; no desk in stock yet, 10 wait at the operation |
-| CT-29 | Inspector | Finish with 1 rejected (work) | 9 DESK on hand, 1 held at the operation |
+| CT-29 | Inspector | Finish with 1 rejected (work), saying what is wrong | 9 DESK on hand, 1 held at the operation |
 | CT-30 | Quality manager, then inspector | *Inspect Again*, after repair; Finish with nothing rejected | 10 DESK on hand |
 | CT-31 | Shop Floor, then inspector | *Assemble*: 4 good, 115 minutes; Finish with nothing rejected | takes 4 FRAME, 4 TOP, 33 SCREW; 14 DESK, 0 FRAME, 1 TOP, 682 SCREW on hand |
 | CT-32 | Production | Finish of the DESK order | made 14 |
@@ -124,26 +128,37 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 | Step | Who | What | Answer |
 |---|---|---|---|
 | CT-39 | Stock clerk | SOUTH returns 1 DESK, no replacement | 1 on hand, waiting |
-| CT-40 | Inspector, then quality manager | Finish with 1 rejected (damaged on the way); *Scrap* | none on hand |
+| CT-40 | Inspector, then quality manager | Finish with 1 rejected (damaged on the way), saying what is wrong; *Scrap* with a note | none on hand |
 | CT-41 | Accounts | *Credit* on SO-2 | 1 DESK, 304.00 + 30.40 = 334.40, set against SOUTH's bill |
-| CT-42 | Accounts | NORTH pays 2,360.05 for its two bills; SOUTH pays 1,000.00 for its bill | NORTH owes nothing, SOUTH 3.20 |
-| CT-43 | Accounts | METALCO is paid 136.40 | owed nothing; no approval needed |
-| CT-44 | Accounts, then accounts manager | MILL is paid 294.29, and 6.01 is written off as early payment discount (2 % of 300.30 = 6.006). Post is refused until the accounts manager has approved | owed nothing |
+| CT-42 | Accounts, then accounts manager | SOUTH's 1,000.00 is entered as NORTH's, for no bill, and posted. The accounts manager reverses it | NORTH owes what it owed before; both are kept |
+| CT-43 | Accounts | NORTH pays 2,360.05 for its two bills; SOUTH pays 1,000.00 for its bill | NORTH owes nothing, SOUTH 3.20 |
+| CT-44 | Accounts | METALCO is paid 136.40 | owed nothing; no approval needed |
+| CT-45 | Accounts, then accounts manager | MILL is paid 294.29, and 6.01 is written off as early payment discount (2 % of 300.30 = 6.006). Post is refused until the accounts manager has approved | owed nothing |
 
-## Friday 26 March: a count
+## Friday 26 March: a count, and what stays open over the end of the month
 
 | Step | Who | What | Answer |
 |---|---|---|---|
-| CT-45 | Stock clerk, then stock manager | 680 SCREW are counted; the manager posts the count | −2; 680 on hand |
+| CT-46 | Stock clerk, then stock manager | 680 SCREW are counted; the manager posts the count | −2; 680 on hand |
+| CT-47 | Purchasing, then stock clerk | An order to METALCO for 2 boxes SCREW at 12.00 a box, Confirm. They come the same day: *Receive*, post | 24.00 before tax; 1,080 on hand; not billed yet |
+| CT-48 | Sales, then stock clerk | SO-3 for NORTH: 1 box SCREW at 15.00. Confirm; *Deliver*, post | 15.00 + 1.50 = 16.50; 880 on hand; not billed yet |
 
 ## Thursday 1 April: closing March
 
 | Step | Who | What | Answer |
 |---|---|---|---|
-| CT-46 | Accounts manager | *Close Accounts* through 31 March | refused: stock is not closed |
-| CT-47 | Stock manager, then accounts manager | Stock is closed through 31 March, then accounts | the month in figures, below |
-| CT-48 | Stock clerk | Post of a receipt of 10 SCREW dated 30 March, reason *found* | refused: the period is closed |
-| CT-49 | Accounts | *Make Export* through 31 March | what is in it, below |
+| CT-49 | Accounts manager | *Close Accounts* through 31 March, before stock is closed | refused: stock is not closed |
+| CT-50 | Stock manager, then accounts manager | Stock is closed through 31 March, then accounts | the month in figures, below |
+| CT-51 | Stock manager | Post of a receipt of 10 SCREW dated 30 March, reason *found* | refused: the period is closed |
+| CT-52 | Accounts | *Make Export* through 31 March | what is in it, below |
+| CT-53 | Accounts | METALCO bills the 2 boxes at 12.00: 24.00 + 2.40 = 26.40. *Bill* on SO-3: 15.00 + 1.50 = 16.50. Both dated 1 April | nothing is left to bill; no number of March changes |
+
+## Two sets of figures
+
+What is made carries its material, work and outside work only when parts 4C and 5C are built. Until then it comes in at zero and is listed under
+*Costs missing* ([stage 4](../stages/04/design.md)). So three tables below have a second set of figures, headed **until 4C and 5C**. The
+test checks that set today. The pull request that builds the last of the two parts moves the test to the first set and deletes the second here. If 4C
+comes alone, its card brings the figures in between. Everything else is the same in both.
 
 ## What the goods are worth
 
@@ -160,10 +175,15 @@ At the end of each day, as the documents dated through that day give it (rule 73
 | 19 March | 34.10 | 12.40 | 20.60 | | 526.37 | 593.47 |
 | 22 March | 34.10 | 12.40 | 20.60 | | | 67.10 |
 | 24 March | 34.10 | 12.40 | 20.60 | | | 67.10 |
-| 26 March | 34.00 | 12.40 | 20.60 | | | 67.00 |
+| 26 March | 47.25 | 12.40 | 20.60 | | | 80.25 |
+
+**Until 4C and 5C** FRAME and DESK are worth 0.00 on every day. All goods together are worth 361.40 on 15 March, 67.10 on 17, 19, 22 and 24 March, and
+80.25 on 26 March; the days before are the same.
 
 How it comes about:
 
+- **SCREW.** 34.10 for 682 on 26 March. 400 come at 24.00: 58.10 for 1,082. The 2 that are missing are worth 0.11 (0.10 until the boxes of CT-47 come), posted first, and the 200 for SO-3
+  10.74. 47.25 is left for 880.
 - **TUBE.** 40 at 3.00 = 120.00; 37.8 leave at 113.40. The bill makes it 124.00, and what left 117.18. 1.8 come back at 117.18 × 1.8 ÷ 37.8 = 5.58.
 - **TOP.** 2 at 18.00 and 11 that stay at 20.00 = 256.00 for 13. With the 2 new ones and 13.00 freight 309.00 for 15, so 20.60 each. The 2 bad ones come and
   go at the average of 10 March without them (rule 78): at 39.38 first, and at (256.00 + 11.00) × 2 ÷ 13 = 41.08 once the freight is there.
@@ -186,37 +206,56 @@ How it comes about:
 | SO-2, credit of 1 DESK | −304.00 | −66.29 | −237.71 |
 | Together | 3,977.00 | 871.85 | 3,105.15 |
 
+SO-3 is billed in April: 15.00 − 10.74 = 4.26. **Until 4C and 5C** the four lines with DESK say *cost missing* and show no margin; the total is 65.00 − 10.00 =
+55.00 and says that it leaves out 4 lines.
+
 SO-1's desks cost (397.78 + 265.19) ÷ 10 each, SO-2's (265.18 − 66.30) ÷ 3.
 
 ## The month in figures, March
 
-| Figure | Amount |
-|---|---|
-| Stock at the start | 0.00 |
-| Opening stock | 86.00 |
-| Bought | 425.08 |
-| Sent back to suppliers | −41.08 |
-| Added cost | 13.00 |
-| Sold | −871.85 |
-| Scrap | −66.30 |
-| Counts | −0.10 |
-| Production (made 1,235.75, used 713.50) | 522.25 |
-| Stock at the end | 67.00 |
-| Received, not billed; billed, not here; delivered, not billed; the same two for outside work | 0.00 each |
-| Billed to customers, tax | 3,977.00, 397.70 |
-| Billed by suppliers, tax | 488.00, 48.80 |
-| Money received | 4,371.50 |
-| Money paid | 430.69 |
-| Written off, early payment discount | 6.01 |
-| Receivables at the end | 3.20 |
-| Payables at the end | 100.10 |
+| Figure | Amount | Until 4C and 5C |
+|---|---|---|
+| Stock at the start | 0.00 | |
+| Opening stock | 86.00 | |
+| Bought | 449.08 | |
+| Sent back to suppliers | −41.08 | |
+| Added cost | 13.00 | |
+| Sold | −882.59 | −20.74 |
+| Scrap | −66.30 | 0.00 |
+| Counts | −0.11 | |
+| Production | 522.25 (made 1,235.75, used 713.50) | −405.90 (made 0.00, used 405.90) |
+| Stock at the end | 80.25 | |
+| Received, not billed | 24.00 | |
+| Billed, not here | 0.00 | |
+| Delivered, not billed, at cost and at price | 10.74, 15.00 | |
+| Outside work received, not billed; billed, not received | 0.00, 0.00 | no such lines |
+| Billed to customers, tax | 3,977.00, 397.70 | |
+| Billed by suppliers, tax | 488.00, 48.80 | |
+| Money received | 4,371.50 | |
+| Money paid | 430.69 | |
+| Written off, early payment discount | 6.01 | |
+| Receivables at the end | 3.20 | |
+| Payables at the end | 100.10 | |
 
-Production is what work and coating cost: 105.00 + 326.25 + 91.00. Ageing on 30 April has SOUTH's 3.20 and COATCO's 100.10 at 1 to 30
-days, both 9 days overdue; on 31 March both are not due.
+An empty cell in the last column is the same amount. Production is what work and coating cost: 105.00 + 326.25 + 91.00; until 4C and 5C it is the
+material alone: 111.60 + 288.40 + 5.90. Ageing on 30 April, asked for on 1 April before CT-53, has SOUTH's 3.20 and COATCO's 100.10 at 1 to 30 days, both 9 days
+overdue; on 31 March both are not due.
 
-**The cost journal.** Debit stock 67.00, scrap 66.30, count differences 0.10 and cost of goods 487.85; credit opening stock 86.00, production
-522.25 and the account of the freight 13.00. Together 621.25 on each side. With the suppliers' bills for TUBE and TOP, 384.00, cost of goods stands at
-871.85, what was sold.
+**The cost journal**
+
+| Account | Debit | Credit | Until 4C and 5C |
+|---|---|---|---|
+| Stock | 80.25 | | the same |
+| Scrap | 66.30 | | none |
+| Count differences | 0.11 | | the same |
+| Cost of goods | 498.59 | | credit 363.26 |
+| Production | | 522.25 | debit 405.90 |
+| Opening stock | | 86.00 | the same |
+| Received, not billed | | 24.00 | the same |
+| Freight | | 13.00 | the same |
+| Together | 645.25 | 645.25 | 486.26 on each side |
+
+With the suppliers' bills for TUBE and TOP, 384.00, cost of goods stands at 882.59, what was sold; until 4C and 5C at 20.74.
 
 **The export** holds 3 bills and 1 credit to customers, 3 bills from suppliers, 5 payments, 7 matches (the deposit, NORTH's two, SOUTH's
-payment and credit, METALCO, MILL), 1 write-off and 1 cost journal.
+payment and credit, METALCO, MILL), 1 write-off and 1 cost journal. The payment of CT-42 and its reversal are both left out (rule 90).
