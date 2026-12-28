@@ -7,6 +7,7 @@ export const SalesBillLine = ObjectSchema.create({
   pluralLabel: 'Bill Lines',
   description: 'One item or charge on a bill or a credit.',
   icon: 'list',
+  color: 'green',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

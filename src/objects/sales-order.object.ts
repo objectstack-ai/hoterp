@@ -13,6 +13,7 @@ export const SalesOrder = ObjectSchema.create({
   pluralLabel: 'Sales Orders',
   description: 'What a customer has ordered, and how much of it has been delivered.',
   icon: 'shopping-cart',
+  color: 'blue',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'order_number',

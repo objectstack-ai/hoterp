@@ -4,6 +4,7 @@ import { taxOnMadeOrder, type OnOrder } from '../money/tax-on-orders.js';
 import { fromWhole, whole } from '../quantities.js';
 import { compare, inChunks } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
+import { openTheOnly } from '../only-draft.js';
 import { amountOf, findPrices, totalOf } from './pricing.js';
 import { supplierCodes } from './supplier-codes.js';
 
@@ -12,7 +13,7 @@ import { supplierCodes } from './supplier-codes.js';
  *
  * - `chosenSupplier(id, organization)`: the one named in the dialog, or null. Refuses an inactive one.
  * - `isActive(supplier)`: whether an order can go to it.
- * - `makeOrders(bySupplier, suppliers)`: a draft for each supplier, and a further one after 500 lines. `bySupplier` has the lines by the id of the
+ * - `makeOrders(bySupplier, suppliers, left)`: a draft for each supplier, and a further one after 500 lines. `bySupplier` has the lines by the id of the
  *   supplier: item, warehouse, quantity, unit, base unit, `base_units_per_unit` for the price, and the links. Answers order, supplier and lines, for people. With
  *   `by_the_box` a line in base units is ordered in the unit of the supplier's price: rule 263 of docs/stages/05/design.md.
  *
@@ -82,5 +83,8 @@ export const draftOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[
   return made;
 };
 
-/** What the button answers of them, for people. */
-export const makeOrders = async (...of: Parameters<typeof draftOrders>) => (await draftOrders(...of)).map(({ id: _, ...order }) => order);
+/** What the button answers: the drafts, for people, and `left`, what it left out. A draft that is alone opens. */
+export const makeOrders = async <Left extends object>(ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>, left: Left) => {
+  const orders = await draftOrders(ctx, bySupplier, suppliers);
+  return openTheOnly('erp_purchase_order', orders, { made: orders.map(({ id: _, ...order }) => order), ...left }, 'made');
+};

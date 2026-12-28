@@ -234,6 +234,7 @@ describe('Purchase requests, the rules', () => {
       expect((await room.purchaseOrders())[1].lines).toEqual([['DESK', 'MAIN', 8, piece]]); // 10 − 2.5 = 7.5
       expect(answer.data).toMatchObject({ made: [{ lines: '1' }], partly: [{ line: `${number} · 1 DESK`, drafts: first }] });
       expect(answer.data).not.toHaveProperty('on_drafts');
+      expect(answer.data).not.toHaveProperty('redirectUrl'); // the dialog has to be read
       expect(await room.order([line], 'MILL')).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining(first) });
     });
 

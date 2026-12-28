@@ -22,6 +22,9 @@ const readsInspections = "current_user.can('erp_inspection', 'read')";
 
 /** Accounts and its manager. */
 const keepsMoney = ['erp_enter_money'];
+/** A report is not hidden by itself from who may not read what it shows. */
+const READS_COSTS = "current_user.can('erp_value_ledger', 'read')";
+const seesMargins = ['erp_see_margins'];
 /** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
 const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 /** Accounts, its manager and Purchasing: what a supplier billed and has not sent is for them. Others read the lines of orders and movements too. */
@@ -29,10 +32,10 @@ const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 
 type Entry = NonNullable<UI.App['navigation']>[number];
 /**
- * What goods cost, closing the accounts and the export are not in 0.3.0 (hoterp#411): their pages, objects and rights are there, and the menu shows none of them to anybody. The next version empties this
- * list. They stay entries of the menu, because the build refuses the Chinese of one that is not there.
+ * Closing the accounts and the export are not finished: their pages, objects and rights are there, and the menu shows none of them to anybody. Whoever finishes one takes it off this list. They stay entries
+ * of the menu, because the build refuses the Chinese of one that is not there.
  */
-const NOT_IN_THIS_VERSION = ['nav_costs', 'nav_accounts_closings', 'nav_accounting_exports'];
+const NOT_IN_THIS_VERSION = ['nav_accounts_closings', 'nav_accounting_exports'];
 const inThisVersion = (entries: Entry[]): Entry[] =>
   entries.map((entry) => {
     if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };
@@ -297,7 +300,16 @@ const mainApp: UI.App = {
         { id: 'nav_costs_missing', type: 'object', objectName: 'erp_item_cost', viewName: 'missing', label: 'Costs Missing', icon: 'circle-help' },
         { id: 'nav_cost_entries', type: 'object', objectName: 'erp_cost_entry', label: 'Cost Entries', icon: 'circle-plus' },
         { id: 'nav_added_to_gone', type: 'object', objectName: 'erp_cost_entry_line', viewName: 'goods_gone', label: 'Added to Goods That Are Gone', icon: 'package-x', requiredPermissions: keepsMoney },
+        { id: 'nav_credited_short', type: 'object', objectName: 'erp_purchase_bill_line', viewName: 'credited_short', label: 'Credited Short', icon: 'receipt-text', requiredPermissions: keepsMoney },
+        { id: 'nav_stock_value_on_a_day', type: 'report', reportName: 'erp_stock_value_on_a_day', label: 'Stock Value on a Day', icon: 'chart-column', visible: READS_COSTS },
+        {
+          id: 'nav_received_not_billed_on', type: 'action', actionDef: { actionName: 'erp_received_not_billed_on' }, label: 'Received, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney,
+        },
+        { id: 'nav_billed_not_here_on', type: 'action', actionDef: { actionName: 'erp_billed_not_here_on' }, label: 'Billed, Not Here on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney },
         { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up' },
+        { id: 'nav_margins_by_customer', type: 'report', reportName: 'erp_margins_by_customer', label: 'Margins by Customer', icon: 'chart-column', requiredPermissions: seesMargins },
+        { id: 'nav_margins_by_item', type: 'report', reportName: 'erp_margins_by_item', label: 'Margins by Item', icon: 'chart-column', requiredPermissions: seesMargins },
+        { id: 'nav_margins_by_month', type: 'report', reportName: 'erp_margins_by_month', label: 'Margins by Month', icon: 'chart-column', requiredPermissions: seesMargins },
         { id: 'nav_value_ledger', type: 'object', objectName: 'erp_value_ledger', label: 'Value Ledger', icon: 'scroll-text' },
       ],
     },

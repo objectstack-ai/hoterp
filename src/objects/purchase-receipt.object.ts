@@ -10,6 +10,7 @@ export const PurchaseReceipt = ObjectSchema.create({
   pluralLabel: 'Purchase Receipts',
   description: 'Goods that come from a supplier for purchase orders, or go back.',
   icon: 'package-check',
+  color: 'green',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'receipt_number',

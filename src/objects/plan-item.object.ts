@@ -8,6 +8,7 @@ export const PlanItem = ObjectSchema.create({
   pluralLabel: 'Planned Items',
   description: 'How an item stands in a planning place after the last plan, and why it could not be planned.',
   icon: 'package-search',
+  color: 'teal',
   ...resultOfRun,
   nameField: 'item_code',
   highlightFields: ['item', 'warehouse', 'cover', 'problem'],

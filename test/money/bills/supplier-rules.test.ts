@@ -434,6 +434,7 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(answer).toMatchObject({ ok: true });
       // The 6 that came are laid on the first bill first.
       expect(answer.data.not_here).toBe(`${second.number}: 3 DESK`);
+      expect(answer.data).not.toHaveProperty('redirectUrl'); // the dialog has to be read
     });
   });
 

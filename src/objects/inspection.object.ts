@@ -14,6 +14,7 @@ export const Inspection = ObjectSchema.create({
   pluralLabel: 'Inspections',
   description: 'Goods that wait until somebody has inspected them, and what was found.',
   icon: 'search-check',
+  color: 'blue',
   ...KEPT_BY_THE_SYSTEM,
   sharingModel: 'public_read_write',
   ownership: 'none',

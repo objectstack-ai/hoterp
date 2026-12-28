@@ -10,6 +10,7 @@ export const Suggestion = ObjectSchema.create({
   pluralLabel: 'Suggestions',
   description: 'What the plan says to order or to make, and when.',
   icon: 'lightbulb',
+  color: 'green',
   ...resultOfRun,
   nameField: 'item_code',
   stageField: false,
