@@ -96,7 +96,7 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
     case 'delete payment': return money.deletePayment(step.payment, by);
     case 'reverse payment': return money.reversePayment(step.payment, step.as, { date: step.date, by });
     case 'match': return money.match(step.items, by);
-    case 'undo': return money.undo([step.match, ...step.also ?? []], by);
+    case 'undo': return money.undo(step.also ? [step.match, ...step.also] : step.match, by);
     case 'write off': return money.writeOff(step.items, step.reason, by);
     case 'set credit': return money.setCredit(step.customer, step, by);
     case 'approve credit': return money.approveCredit(step.order, by);

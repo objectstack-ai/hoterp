@@ -959,6 +959,22 @@ describe('Approvals', () => {
       expect([await says(draft), await line()]).toEqual(['needed', null]);
     });
 
+    it('a new approval is for what the draft says now, also when the line was further above its order before', async () => {
+      await above({ payments: 100 });
+      const order = (await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 1000 }] })).id;
+      const pays = async (amount: number) => { const draft = await out.draftPayment({ amount, lines: [{ order, amount }] }); expect(await approve(draft)).toMatchObject(POSTED); return draft; };
+      const other = await pays(500);
+      expect(await out.postPayment(other.id)).toMatchObject(POSTED);
+      const draft = await pays(1000);
+      const kept = async () => Number((await office.rows(`${PAYMENT}_line`, { id: draft.lines[0] }))[0].approved_above_order);
+      expect(await kept()).toBe(500);
+      expect(await out.reversePayment(other.id)).toMatchObject(POSTED);
+      expect(await approve(draft)).toMatchObject(POSTED);
+      expect(await kept()).toBe(0);
+      expect(await out.postPayment((await pays(400)).id)).toMatchObject(POSTED);
+      expect(await out.postPayment(draft.id)).toMatchObject(REFUSED);
+    });
+
     it('there is nothing to take back from what nobody approved', async () => {
       await above({ payments: 100 });
       expect(await takeBack(await out.draftPayment({ amount: 500 }))).toMatchObject({ ok: false, status: 409, code: 'NOT_APPROVED' });

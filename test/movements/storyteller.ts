@@ -84,6 +84,8 @@ export interface Costs {
   prepare: (room: Stage['room'], places: World) => Promise<void>;
   /** After every run of the costing job, and after the one with which the story ends. */
   valued: (stage: Stage, model: Model) => Promise<void>;
+  /** After every step that closed the accounts or opened them again. */
+  closed?: (stage: Stage, model: Model) => void;
   /** For a company that comes from a version with bills and without costs. The second calculation keeps none until the story ends: then this is done in the app, and the job runs for the first time. */
   upgrade?: (stage: Stage) => Promise<void>;
   /** After the story: more steps, which are told in the app and in the second calculation as those of the story are. */
@@ -275,6 +277,7 @@ export const tellStories = (
         await same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       }
       if (ok) await trade?.said?.(step, stage, expected).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
+      if (ok && step.do === 'close accounts') costs!.closed?.(stage, model);
       if (step.do === 'value' && !costs!.upgrade) await costs!.valued(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
