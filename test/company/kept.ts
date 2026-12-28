@@ -17,7 +17,7 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
 };
 /** When the costing job last looked at an item. It is no part of what was posted, and the job writes it anew whenever it looks: here because of the field above. What the item costs stays the same. */
-const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.updated_at'];
+const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
