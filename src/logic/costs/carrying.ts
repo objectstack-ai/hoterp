@@ -1,5 +1,4 @@
 import type { Ctx } from '../context.js';
-import { dayText } from '../days.js';
 import { usesItsOwn, type Making, type Turning } from './circles.js';
 import { FOR_ORDERS, makingsOf, ordersBehind } from './order-making.js';
 import { rowsBy } from './reading.js';
@@ -10,7 +9,7 @@ import { rowsBy } from './reading.js';
  */
 export interface Carrying {
   /** By item, what was ever made from it, as far as it was asked for. */
-  into: Map<string, Map<string, string>>;
+  into: Map<string, Set<string>>;
   /** By the items of a circle, the orders in it. */
   judges: Map<string, Judge>;
 }
@@ -30,30 +29,15 @@ export const usedLater = (order: Making) => {
   return new Set(first ? taken(order).filter(({ day }) => day > first).map(({ item }) => item) : []);
 };
 
-/** Adds what these orders were made from, each pair with the earliest day by which that was so, and reads into what their products can have gone. */
+/** Adds what these orders were made from, and reads into what their products can have gone. */
 export const keepMadeFrom = async (ctx: Ctx, { into }: Carrying, orders: Making[], organization_id: string | null | undefined) => {
   const MadeFrom = ctx.api.object('erp_item_made_from');
   const made = orders.filter((order) => order.made.length);
-  const pairs = new Map<string, { item: string; product: string; since: string }>();
-  for (const order of made) {
-    const first = firstMade(order)!;
-    for (const { item, day } of taken(order)) {
-      const [key, since] = [`${item} ${order.product}`, day > first ? day : first];
-      if (!(pairs.get(key)?.since! <= since)) pairs.set(key, { item, product: order.product, since });
-    }
-  }
-  for (const row of await rowsBy(ctx, 'erp_item_made_from', 'product', made.map(({ product }) => product), ['item', 'product', 'since'])) {
-    const key = `${row.item} ${row.product}`;
-    const pair = pairs.get(key);
-    if (!pair) continue;
-    pairs.delete(key);
-    if (dayText(row.since) <= pair.since) continue;
-    await MadeFrom.update({ since: pair.since }, { multi: true, where: { id: row.id } });
-    into.get(pair.item)?.set(pair.product, pair.since);
-  }
+  const pairs = new Map(made.flatMap((order) => taken(order).map(({ item }) => [`${item} ${order.product}`, { item, product: order.product }] as const)));
+  for (const { item, product } of await rowsBy(ctx, 'erp_item_made_from', 'product', made.map(({ product }) => product), ['item', 'product'])) pairs.delete(`${item} ${product}`);
   for (const pair of pairs.values()) {
     await MadeFrom.insert({ ...pair, ...(organization_id && { organization_id }) });
-    into.get(pair.item)?.set(pair.product, pair.since);
+    into.get(pair.item)?.add(pair.product);
   }
   await readInto(ctx, into, new Set(made.map(({ product }) => product)));
 };
@@ -61,16 +45,16 @@ export const keepMadeFrom = async (ctx: Ctx, { into }: Carrying, orders: Making[
 export const readInto = async (ctx: Ctx, into: Carrying['into'], from: Set<string>) => {
   for (let items = from; items.size;) {
     const asked = [...items].filter((item) => !into.has(item));
-    for (const item of asked) into.set(item, new Map());
-    for (const { item, product, since } of await rowsBy(ctx, 'erp_item_made_from', 'item', asked, ['item', 'product', 'since'])) into.get(item)!.set(product, dayText(since));
-    items = new Set(asked.flatMap((item) => [...into.get(item)!.keys()].filter((product) => !into.has(product))));
+    for (const item of asked) into.set(item, new Set());
+    for (const { item, product } of await rowsBy(ctx, 'erp_item_made_from', 'item', asked, ['item', 'product'])) into.get(item)!.add(product);
+    items = new Set(asked.flatMap((item) => [...into.get(item)!].filter((product) => !into.has(product))));
   }
 };
 
 /** What was made from this item, and from that, and so on. */
 const madeOf = ({ into }: Carrying, item: string) => {
   const reached = new Set<string>();
-  for (let items = [item]; items.length;) items = items.flatMap((one) => [...(into.get(one)?.keys() ?? [])].flatMap((product) => (!reached.has(product) ? [...reached.add(product)].slice(-1) : [])));
+  for (let items = [item]; items.length;) items = items.flatMap((one) => [...(into.get(one) ?? [])].flatMap((product) => (!reached.has(product) ? [...reached.add(product)].slice(-1) : [])));
   return reached;
 };
 /** The items that were made from the product and from which it was made, itself among them: what goes round. Nothing when it does not. */
@@ -80,7 +64,7 @@ const goesRound = (carrying: Carrying, product: string) => {
   const round = new Set([product]);
   for (let more = true; more;) {
     more = false;
-    for (const item of reached) if (!round.has(item) && [...(carrying.into.get(item) ?? new Map()).keys()].some((one) => round.has(one))) more = Boolean(round.add(item));
+    for (const item of reached) if (!round.has(item) && [...(carrying.into.get(item) ?? [])].some((one) => round.has(one))) more = Boolean(round.add(item));
   }
   return round;
 };
