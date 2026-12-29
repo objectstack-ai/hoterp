@@ -15,7 +15,7 @@ describe('The costs of the demo company', () => {
   afterAll(() => room?.close());
   const linesOf = async (cost_entry: string) => (await room.rows('erp_cost_entry_line', { cost_entry })).sort((a, b) => a.line_number - b.line_number);
 
-  it('are there for everything that came in, but for some of what the workshop made', async () => {
+  it('are there for everything that came in, but for what came in without one before the draft is posted', async () => {
     // They are saved with the closed month, so the job has nothing to do.
     const saved = async () => [(await room.rows('erp_value_ledger')).length, ...(await room.rows('erp_item_cost')).map(({ item, value, valued_through }) => `${room.codeOf(item)} ${value} ${valued_through}`).sort()];
     const before = await saved();
@@ -40,7 +40,7 @@ describe('The costs of the demo company', () => {
     // The overview of Accounts counts them.
     const { dataset, values, filter } = AccountsHome.widgets.find(({ id }) => id === 'costs_missing')!;
     const counted = await room.call('accounts', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: [], measures: values, runtimeFilter: filter } });
-    expect(Number(counted.data.rows[0][values![0]])).toBe(8);
+    expect(Number(counted.data.rows[0][values![0]])).toBe([...costs.values()].filter(({ cost_missing }) => cost_missing).length);
     // What the bills earned, by item. The lines without a figure are left out of the reports.
     const earned = new Map<string, unknown[]>();
     for (const { item, margin } of await room.rows('erp_sales_margin')) earned.set(room.codeOf(item) ?? '-', [...(earned.get(room.codeOf(item) ?? '-') ?? []), margin == null ? null : Number(margin)]);
@@ -118,7 +118,7 @@ describe('The costs of the demo company', () => {
     }
     expect(await room.run()).toBeUndefined();
     await room.valuesAddUp();
-    // Now that the draft is posted, only what work orders make still waits for a cost.
-    expect([...new Set((await room.rows('erp_sales_margin', { cost_missing: true })).map(({ item }) => room.codeOf(item)))].sort()).toEqual(['CHR-OAK', 'DSK-120']);
+    // Now that the draft is posted, every bill has one.
+    expect([...new Set((await room.rows('erp_sales_margin', { cost_missing: true })).map(({ item }) => room.codeOf(item)))].sort()).toEqual([]);
   });
 });

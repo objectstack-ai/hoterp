@@ -138,7 +138,7 @@ const valueSome = async (run: Run, items: ItemRow[], { from }: Due, done: (value
       }
       const orders = await ctx.api.transaction(() => valueOne(ctx, value, cost, { before, looked_at, old: old.get(id) }), { require: true });
       from.delete(id);
-      if (orders?.length) await done({ item: id, orders, cost: { id: cost.id, looked_at } });
+      if (orders) await done({ item: id, orders, cost: { id: cost.id, looked_at } });
     } catch (error: any) {
       failed(run, `The cost of ${code} was not worked out`, error);
     }
@@ -165,7 +165,8 @@ const valueAll = async (run: Run) => {
   const at = (level: number) => work.get(level) ?? work.set(level, { orders: new Set(), items: new Set() }).get(level)!;
   const due: Due = { from: new Map() };
   const orders = new Map<string, DueOrder>();
-  const kept: Valued['cost'][] = [];
+  /** The items whose *Work Orders From* is empty again once all this is done, unless another run values them meanwhile. */
+  const kept = new Map<string, string>();
   const looked = new Map<string, string>();
   let all = true;
   let done = false;
@@ -175,17 +176,20 @@ const valueAll = async (run: Run) => {
   for (const item of first) at(0).items.add(item);
   // Those of a circle wait until everything else of their level is done, and take turns.
   const turns = new Set(circling);
-  for (const { id, product } of orders.values()) at(levels.get(product)! + (turns.has(id) ? 0.5 : 0)).orders.add(id);
+  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (turns.has(id) ? 0.5 : 0)).orders.add(id);
+  for (const id of orders.keys()) toWork(id);
 
   /** The orders of which a material has another value now. */
   const changes = async ({ orders: named, cost }: Pick<Valued, 'orders' | 'cost'>) => {
+    // Valued once more in this run, and no order cares.
+    if (!named.length) return void (kept.has(cost.id) && kept.set(cost.id, cost.looked_at));
     const others = [...new Set((await ordersBehind(ctx, named)).values())].filter((id) => !orders.has(id));
     // The next run finds the rest.
     if (orders.size + others.length > MOST_ORDERS) return void (all = false);
     for (const order of await ordersById(ctx, others)) orders.set(order.id, order);
     await levelsOf(ctx, others.flatMap((id) => orders.get(id)?.product ?? []), levels);
-    for (const id of new Set((await ordersBehind(ctx, named)).values())) if (orders.has(id)) at(levels.get(orders.get(id)!.product) ?? 1).orders.add(id);
-    kept.push(cost);
+    for (const id of new Set((await ordersBehind(ctx, named)).values())) if (orders.has(id)) toWork(id);
+    kept.set(cost.id, cost.looked_at);
   };
 
   await inPages(ctx, 'erp_item', {}, ['code', 'base_unit', 'organization_id'], async (items) => {
@@ -233,7 +237,7 @@ const valueAll = async (run: Run) => {
     }
   }
   for (const [id, looked_at] of looked) await lookedAt(ctx, [id], looked_at);
-  if (all && !run.failure) for (const { id, looked_at } of kept) await ctx.api.object('erp_item_cost').update({ orders_from: null }, { multi: true, where: { id, looked_at } });
+  if (all && !run.failure) for (const [id, looked_at] of kept) await ctx.api.object('erp_item_cost').update({ orders_from: null }, { multi: true, where: { id, looked_at } });
   return done && (more || !all);
 };
 

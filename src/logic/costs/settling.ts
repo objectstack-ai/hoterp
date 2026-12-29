@@ -1,4 +1,4 @@
-import { divided, sum } from '../amounts.js';
+import { divided, shared, sum } from '../amounts.js';
 import { counts, type Making } from './circles.js';
 
 /**
@@ -85,17 +85,10 @@ export const settle = (all: Settling): MadeValue[] => {
     for (const some of made) if (some.day <= on && !counts(some, on)) for (const kind of KINDS) for (const is_expected of [true, false]) bring(some.row, kind, is_expected, none);
     if (!finished || on < finished) continue;
     const here = made.filter((some) => counts(some, on));
-    const pieces = sum(here.map(({ quantity }) => quantity));
     const keeps = usesItsOwn(on);
     for (const kind of KINDS) {
-      const cost = keeps ? 0n : costOn(all, kind, on);
-      let left = cost;
-      here.forEach(({ row, quantity }, i) => {
-        // The one posted last takes what rounding leaves.
-        const share = i === here.length - 1 ? left : divided(cost * quantity, pieces);
-        left -= share;
-        bring(row, kind, false, { quantity: 0n, amount: keeps ? 0n : share - there(row, kind, true).amount });
-      });
+      const shares = keeps ? here.map(() => 0n) : shared(costOn(all, kind, on), here.map(({ quantity }) => quantity));
+      here.forEach(({ row }, i) => bring(row, kind, false, { quantity: 0n, amount: keeps ? 0n : shares[i] - there(row, kind, true).amount }));
     }
   }
   return added;

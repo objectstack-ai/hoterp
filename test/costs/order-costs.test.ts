@@ -63,14 +63,24 @@ describe('What a product costs', () => {
     expect(await room.inStock('DESK')).toEqual([10, 406.2]);
   });
 
-  it('EX-04-62: a cent that does not divide', async () => {
+  it('EX-04-157: a cent that does not divide, shared step by step', async () => {
     await room.receive(day(-3), 'LEG', 100, 2.5);
     const { id } = await room.released('TOP', 3, { lines: [{ item: 'LEG', base_quantity: 1, how_taken: 'when_reported' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
     const reports = [];
     for (let i = 0; i < 3; i++) reports.push(await room.did(id, 10, 1));
     await room.issued(id, [{ item: 'LEG', quantity: 1 }]);
     await room.finished(id);
-    expect(await Promise.all(reports.map(async (report) => (await room.valued(report)).material))).toEqual([[2.5, 0.83], [2.5, 0.83], [2.5, 0.84]]);
+    expect(await Promise.all(reports.map(async (report) => (await room.valued(report)).material))).toEqual([[2.5, 0.83], [2.5, 0.84], [2.5, 0.83]]);
+  });
+
+  it('EX-04-157, the second order: less than a cent for each', async () => {
+    await room.receive(day(-3), 'LEG', 9, 0.01);
+    const { id } = await room.released('TOP', 12, { lines: [], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
+    const reports = [];
+    for (const pieces of [2, 6, 1, 2, 1]) reports.push(await room.did(id, 10, pieces));
+    await room.issued(id, [{ item: 'LEG', quantity: 9 }]);
+    await room.finished(id);
+    expect(await Promise.all(reports.map(async (report) => (await room.valued(report)).material))).toEqual([[0, 0.02], [0, 0.04], [0, 0.01], [0, 0.01], [0, 0.01]]);
   });
 
   it('EX-04-63: nothing came of it', async () => {
@@ -187,6 +197,38 @@ describe('What a product costs', () => {
     expect(await room.inStock('DESK')).toEqual([0, 0]);
   });
 
+  it('EX-04-151, in another case: the last is sold and not issued', async () => {
+    await room.receive(day(-1), 'DESK', 2, 100);
+    const order = await rework(3);
+    for (const [out, back] of [[2, 2], [2, 1]]) {
+      await room.issued(order, [{ item: 'DESK', quantity: out }]);
+      await room.did(order, 10, back);
+    }
+    const sale = await room.moved({ type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }], reason: 'scrap' });
+    await room.run();
+    await room.finished(order);
+    expect(await room.worth(sale.id, T)).toBe(-200);
+    expect(await room.lost()).toEqual([['at_no_cost', 0, 'DESK', 2]]);
+    expect(await room.inStock('DESK')).toEqual([0, 0]);
+  });
+
+  it('EX-04-151, in a third case: released when a DESK cost more, and not finished', async () => {
+    await room.receive(day(-3), 'DESK', 2, 150);
+    const order = await rework(3);
+    await room.run();
+    await room.moved({ type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 2 }], reason: 'scrap', date: day(-2) });
+    await room.receive(day(-1), 'DESK', 2, 100);
+    const reports = [];
+    for (const [out, back] of [[2, 2], [2, 1], [1, 0]]) {
+      await room.issued(order, [{ item: 'DESK', quantity: out }]);
+      if (back) reports.push(await room.did(order, 10, back));
+    }
+    await room.run();
+    expect(await Promise.all(reports.map(async (id) => (await room.valued(id)).material))).toEqual([[300, 0], [150, 0]]);
+    expect((await room.lost()).filter(([kind]) => kind === 'taken_off')).toEqual([['taken_off', 450, 'DESK', null]]);
+    expect(await room.costOf(order)).toMatchObject({ in_progress: -250 });
+  });
+
   it('EX-04-152: more rework than there was, and a sale', async () => {
     await room.receive(day(-1), 'DESK', 2, 100);
     await room.receive(T, 'DESK', 8, 100);
@@ -244,6 +286,60 @@ describe('What a product costs', () => {
     expect(await room.valued(report)).toEqual({ material: [80, 0], work: [0, 0] });
     const expected = async (work_order: string) => Number((await room.rows('erp_work_order_cost', { work_order }))[0].expected_material);
     expect([await expected(a.id), await expected(b.id)]).toEqual([80, 80]);
+  });
+
+  it('rework that was posted before the first run is expected to cost what the desks cost that another order made', async () => {
+    await room.receive(day(-3), 'BOARD', 20, 8);
+    const by_hand = (item: string, base_quantity: number) => ({ lines: [{ item, base_quantity, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
+    const post = async (work_order: string, good_quantity: number, report_date = T) => {
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity, report_date });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      return id as string;
+    };
+    const a = await room.released('DESK', 4, by_hand('BOARD', 2));
+    await room.issued(a.id, [{ item: 'BOARD', quantity: 8 }], { date: day(-1) });
+    const made = await post(a.id, 4, day(-1));
+    const b = await room.released('DESK', 1, by_hand('DESK', 1));
+    await room.issued(b.id, [{ item: 'DESK', quantity: 1 }]);
+    const again = await post(b.id, 1);
+    await room.run();
+    expect(await room.valued(made)).toEqual({ material: [64, 0], work: [0, 0] });
+    expect(await room.valued(again)).toEqual({ material: [16, 0], work: [0, 0] });
+    expect(await room.inStock('DESK')).toEqual([4, 64]);
+    // Nothing is left to do.
+    expect((await room.rows('erp_item_cost')).filter(({ orders_from }) => orders_from)).toEqual([]);
+  });
+
+  it('EX-04-158: issued and taken back on one day', async () => {
+    const first = await room.receive(day(-1), 'DESK', 10, 10);
+    await room.receive(day(-1), 'DESK', 10, 1);
+    const order = await rework(5);
+    const issue = await room.issued(order, [{ item: 'DESK', quantity: 5 }]);
+    await room.run();
+    await room.reverse(issue);
+    await room.run();
+    await room.did(order, 10, 5);
+    expect(await room.press('erp_stock_movement', 'erp_reverse_movement', first.id, 'manager')).toMatchObject({ ok: true });
+    await room.run();
+    await room.finished(order);
+    expect(await room.costOf(order)).toMatchObject({ material: 0, made_value: 0, in_progress: null });
+    expect(await room.worth(issue, T)).toBe(-3.33);
+    expect(await room.inStock('DESK')).toEqual([15, 10]);
+    expect(await room.lost()).toEqual([]);
+  });
+
+  it('EX-04-150: a report reversed after the average has moved', async () => {
+    await room.receive(day(-6), 'DESK', 5, 100);
+    await room.receive(day(-6), 'BOARD', 10, 84);
+    const order = (await room.released('DESK', 10, { lines: [{ item: 'BOARD', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] })).id;
+    const report = await room.did(order, 10, 10, null, { report_date: day(-5) });
+    expect(await room.valued(report)).toEqual({ material: [840, 0], work: [0, 0] });
+    await room.receive(day(-4), 'DESK', 10, 130);
+    await room.run();
+    await room.undo(report, day(-2));
+    expect(await room.worth(report, day(-3), 0)).toBe(840);
+    expect(await room.worth(report, day(-2), 0)).toBe(1000);
+    expect(await room.inStock('DESK')).toEqual([15, 1800]);
   });
 
   it('EX-04-155: the same desks go through the rework twice', async () => {

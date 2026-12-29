@@ -2,8 +2,10 @@ import type { AppRecord } from '@objectstack/spec/data';
 import { rowsOf, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
+import { inPages } from '../pages.js';
 import { allOf } from '../records.js';
 import { nameReturns } from './average.js';
+import { isOrderDue } from './order-levels.js';
 import { moment, rowsBy } from './reading.js';
 
 /** Which items the costing job has not caught up with: rules 80 and 88 of docs/stages/03/design.md. The job and *Close Accounts* ask here, so that accounts are never closed while the job still has something to do. */
@@ -69,6 +71,28 @@ export const isBehind = (cost: Valued | undefined, last: number, before = STILL_
 /** The same for the job. An item that waits for an exchange rate does not count as valued, but the job has looked at it: only something new, another rate, or the night tries it again. */
 export const isDue = (cost: Valued | undefined, last: number, before: number) => isBehind(cost && { ...cost, valued_through: cost.valued_through ?? (cost.cost_missing ? cost.looked_at : null) }, last, before);
 
+/**
+ * The products of the work orders that the job has not worked out since something was posted for them that is dated through that day, or since they were finished on one: rule 88 as docs/stages/04/design.md changes it. By the
+ * product: when the order changed last. An order that only goes on in the next month holds up nothing.
+ */
+const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
+  const waiting = new Map<string, number>();
+  await inPages(ctx, 'erp_work_order', { ...own, revision: { $gt: 0 } }, ['product', 'finished_on', 'updated_at'], async (orders) => {
+    const looked = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'in_progress'])).map((cost) => [cost.work_order, cost]));
+    const due = orders.filter((order) => isOrderDue(order, looked.get(order.id), STILL_NEW));
+    // Nothing is in progress of an order once the job has settled it.
+    const settled = (id: string) => looked.get(id)?.looked_at && (looked.get(id)!.in_progress ?? null) === null;
+    const counts = new Set(due.filter(({ id, finished_on }) => finished_on && dayText(finished_on) <= through && !settled(id)).map(({ id }) => id));
+    for (const [object, date] of [['erp_production_report', 'report_date'], ['erp_material_issue', 'issue_date']] as const)
+      for (const { work_order, posted_at } of await rowsBy(ctx, object, 'work_order', due.map(({ id }) => id), ['work_order', 'posted_at'], { status: { $ne: 'draft' }, [date]: { $lte: through } })) {
+        const at = looked.get(work_order)?.looked_at;
+        if (!at || moment(posted_at) > moment(at) - STILL_NEW) counts.add(work_order);
+      }
+    for (const { id, product, updated_at } of due) if (counts.has(id)) waiting.set(product, Math.max(waiting.get(product) ?? 0, moment(updated_at)));
+  });
+  return waiting;
+};
+
 export interface Waiting {
   item: string;
   /** In how many minutes the job will have been at it, when it runs. */
@@ -79,14 +103,19 @@ export interface Waiting {
 /** What a closing through that day waits for. What is dated later changes nothing through it (rule 73), and nobody waits for that. */
 export const waitingItems = async (ctx: Ctx, organization: Organization, through: string): Promise<Waiting[]> => {
   const own = organization ? { organization_id: organization } : {};
-  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'orders_counted', 'returns_counted', 'looked_at'])).map((cost) => [cost.item, cost]));
+  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'orders_counted', 'returns_counted', 'orders_from', 'looked_at'])).map((cost) => [cost.item, cost]));
   const [now, rated] = [Date.now(), await lastRate(ctx)];
   const back = await firstBack(ctx, own, through);
   const gone = await firstGone(ctx, [...costs.values()].filter((cost) => !cost.returns_counted).map(({ item }) => item), through);
   const old = (item: string) => (back.has(item) && !costs.get(item)?.orders_counted) || gone.has(item);
-  return [...(await lastPosted(ctx, own, through))].filter(([item, last]) => isBehind(costs.get(item), last) || old(item)).map(([item, last]) => {
+  const orders = await waitingOrders(ctx, own, through);
+  // The job has valued these, and not yet the work orders that used them.
+  const again = (item: string) => old(item) || orders.has(item) || costs.get(item)?.orders_from != null;
+  const posted = await lastPosted(ctx, own, through);
+  for (const item of [...orders.keys(), ...costs.keys()]) if (again(item)) posted.set(item, Math.max(posted.get(item) ?? 0, orders.get(item) ?? 0));
+  return [...posted].filter(([item, last]) => isBehind(costs.get(item), last) || again(item)).map(([item, last]) => {
     const run = Math.floor(Math.max(now, last + STILL_NEW) / EVERY) * EVERY + EVERY;
-    return { item, minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !old(item) && !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
+    return { item, minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !again(item) && !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
   });
 };
 

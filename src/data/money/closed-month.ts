@@ -22,6 +22,7 @@ import { SalesMargin } from '../../objects/sales-margin.object.js';
 import { StockClosing } from '../../objects/stock-closing.object.js';
 import { StockLedger } from '../../objects/stock-ledger.object.js';
 import { ValueLedger } from '../../objects/value-ledger.object.js';
+import { WorkOrderCost } from '../../objects/work-order-cost.object.js';
 import { counted } from '../posted-stock.js';
 import saved from './closed-month.json' with { type: 'json' };
 
@@ -45,8 +46,9 @@ export const closedMonth: Seed[] = [
   defineSeed(CostEntryLine, { env, externalId: 'id', records: counted(saved.erp_cost_entry_line) }),
   defineSeed(PurchaseOrderCost, { env, externalId: 'id', records: counted(saved.erp_purchase_order_cost) }),
   // Its source is no lookup, so the loader does not see by itself that the documents come first.
-  defineSeed(ValueLedger, { env, externalId: 'id', dependsOn: ['erp_purchase_order', 'erp_purchase_receipt', 'erp_stock_movement', 'erp_cost_entry'], records: counted(saved.erp_value_ledger) }),
+  defineSeed(ValueLedger, { env, externalId: 'id', dependsOn: ['erp_purchase_order', 'erp_purchase_receipt', 'erp_stock_movement', 'erp_cost_entry', 'erp_material_issue', 'erp_production_report'], records: counted(saved.erp_value_ledger) }),
   defineSeed(ItemCost, { env, externalId: 'id', records: counted(saved.erp_item_cost) }),
+  defineSeed(WorkOrderCost, { env, externalId: 'id', records: counted(saved.erp_work_order_cost) }),
   defineSeed(GoodsWithoutCost, { env, externalId: 'id', records: counted(saved.erp_goods_without_cost) }),
   defineSeed(SalesMargin, { env, externalId: 'id', records: counted(saved.erp_sales_margin) }),
   defineSeed(StockClosing, { env, externalId: 'id', records: counted(saved.erp_stock_closing) }),
