@@ -58,6 +58,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `planning.ts` | working out a plan: `workOut(books)`, a function of plain data (rules 251 to 261) |
 | `planner.ts` | runs of the plan and accepting suggestions: everything under `model.planning` (rules 251, 252 and 262 to 265) |
+| `company-month.test.ts` | plays the month of [`docs/company-test/story.md`](../../docs/company-test/story.md), the figures *with 4C alone* |
 | `outside.ts` | *Order Outside Work* and the lists *Outside work*: `model.outside`. Receipts and orders for such work are in `trade.ts`, issues with pieces and Send in `making.ts` |
 | `outside-cost.ts` | what work done outside costs: `model.costs.outside` (rules 291 to 293) |
 | `planning-story.ts`, `outside-story.ts` | random books for a plan and random stories of work done outside, each with what must hold |
