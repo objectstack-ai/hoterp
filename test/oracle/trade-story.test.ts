@@ -93,7 +93,7 @@ describe('random stories with orders', () => {
 
   it('take each percentage of rule 35 back to 0', () => {
     const met = { mayExceed: 0, mayBeDeliveredAbove: 0 };
-    // It is rare: long stories meet it 5 times and more on each side, with other seeds too.
+    // It is rare: 20 long stories met it 1 to 7 times on each side, depending on the seeds.
     for (const seed of SEEDS.slice(0, 20)) {
       const now = new Map<string, number>();
       for (const step of story({ seed, today: TODAY, trade: true, length: 1000 })) {
