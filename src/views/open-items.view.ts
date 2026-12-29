@@ -4,7 +4,7 @@ import { defineView } from '@objectstack/spec';
 const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, label: string) => {
   const data = { provider: 'object' as const, object };
   const columns = [
-    { field: 'source_document_number', link: true }, { field: 'reference' }, { field: party }, { field: 'open_amount' }, { field: 'due_date' }, { field: 'kind' }, { field: 'item_date' }, { field: 'amount' }, { field: 'order' },
+    { field: 'source_document_number', link: true }, { field: 'reference' }, { field: party }, { field: 'open_amount' }, { field: 'due_date' }, ...(object === 'erp_payable' ? [{ field: 'supplier_held_because' }] : []), { field: 'kind' }, { field: 'item_date' }, { field: 'amount' }, { field: 'order' },
   ];
   const sort = [{ field: 'due_date', order: 'asc' as const }];
   const userFilters = { element: 'dropdown' as const, fields: [{ field: party }, { field: 'kind' }, { field: 'due_date', type: 'date-range' as const }] };

@@ -1011,6 +1011,10 @@ Rules 130, 292.
 
 As EX-05-53, but no purchase order was confirmed when the job ran and Bright Coating has no price for COATING.
 
+**Withdrawn on 29 December 2026.** *Pack* can report only what came back coated, and that takes a confirmed purchase order (rules 115, 276
+and 277).
+EX-05-134 takes its place.
+
 **Answer.** The 4 are worth 28.00, and the order says that outside work has no price. After Finish with a purchase order at 6.00
 everything is as in EX-05-51.
 
@@ -1442,3 +1446,30 @@ another case *Calculate* is pressed first.
 other case nothing is suggested.
 
 Rules 263, 264.
+
+### EX-05-133 Outside work settled outside (5C)
+
+EX-05-51 up to the first run of the job. The bill is one from before the start: the line is *settled outside* at 120.00, in the same month. The
+accounts are closed before the job has run again, and once more after it.
+
+**Answer.** The first is refused and names COATING. After the second *outside work received, not billed* is 0. On the account of production:
+settled outside 120.00, used in making 140.00, made − 260.00, together 0. The account of opening stock has − 120.00.
+
+Rules 88, 293.
+
+### EX-05-134 A purchase order without a price
+
+As EX-05-53, but the purchase order was confirmed without a price, and Bright Coating has no price for COATING. The job runs. Then the
+purchase order is reopened and confirmed with the price 6.00, *Pack* reports the other 16, the work order is finished, and the job runs.
+
+**Answer.** The 4 are worth 28.00, and the work order says that outside work has no price. After Finish everything is as in EX-05-51.
+
+Rules 31, 130, 291, 292.
+
+### EX-05-135 The other order is cancelled before the job has run
+
+As the second case of EX-05-59, but the job does not run between the report of the 4 and the cancellation of the second order.
+
+**Answer.** The 4 are worth 52.00: the run that values them works out the amount first.
+
+Rules 130, 292.

@@ -11,9 +11,14 @@ const env: Seed['env'] = ['dev'];
 const ABOVE = { approve_payments_above: 500, approve_bills_above: 1000 };
 const WAITS = { erp_supplier_payment: 'SP-000006', erp_customer_payment: 'CP-000011' } as Record<string, string>;
 
+// Rule 95a: the last cartons came wet, and their bill is overdue. It is below that amount, so only the hold makes a payment of it wait.
+const HELD: Record<string, string> = { 'S-1007': 'Half of the cartons of the last delivery came wet. We wait for their credit.' };
+
 export const withApprovals = (seeds: Seed[]): Seed[] =>
   seeds.map((seed) => {
     if (seed.object === 'erp_settings') return { ...seed, records: seed.records.map((row) => ({ ...row, ...ABOVE })) };
+    if (seed.object === 'erp_supplier')
+      return { ...seed, records: seed.records.map((row) => (HELD[String(row.code)] ? { ...row, payments_on_hold: true, payments_held_because: HELD[String(row.code)] } : row)) };
     const waits = WAITS[seed.object];
     return waits ? { ...seed, records: seed.records.map((row) => (row.payment_number === waits ? { ...row, approval: 'needed' } : row)) } : seed;
   });
