@@ -13,7 +13,7 @@ import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
 import { compare, keyOf, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
 import type { LineRef, Trade } from './trade';
-import { createValuation, goodsKey, worthOf, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
+import { createValuation, goodsKey, worthOf, type ConvertedLines, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
 
 /** A line of a posted receipt or count, named by its document. */
 export interface CostLine { document: string; line: number }
@@ -24,9 +24,12 @@ export interface AddedCost {
   /** The line of a supplier's bill that it comes from, whose amount it then has. One that is typed beside it has to be the same. */
   bill?: { bill: string; line: number };
   amount?: Decimal;
-  spread: 'by value' | 'by quantity';
+  /** Empty for a conversion. */
+  spread?: 'by value' | 'by quantity';
   /** A cost of its own is for *Set cost*, and is refused here. */
-  lines: (CostLine & { cost?: Decimal })[];
+  lines?: (CostLine & { cost?: Decimal })[];
+  /** Rule 368: a conversion instead of receipt lines. */
+  conversion?: string;
 }
 export interface SetCost { id: string; kind: 'set cost'; date?: Day; lines: (CostLine & { cost: Decimal })[] }
 
@@ -35,7 +38,7 @@ export interface ValueRow {
   date: Day;
   /** Position in the stock ledger, from 1. */
   row: number;
-  kind: 'price' | 'added' | 'average';
+  kind: 'price' | 'added' | 'average' | 'converted';
   expected: boolean;
   amount: string;
 }
@@ -57,6 +60,8 @@ const CAUSES = {
   purchase: 'bought', 'returned to supplier': 'sent back to suppliers', sale: 'sold', 'returned by customer': 'sold', 'own use': 'own use',
   sample: 'samples', scrap: 'scrap', 'opening stock': 'opening stock', other: 'other', 'brought back': 'brought back', count: 'counts',
   found: 'counts', made: 'production', 'used in making': 'production',
+  // Rule 371.
+  converted: 'conversions',
 } as const;
 export type Cause = (typeof CAUSES)[keyof typeof CAUSES] | 'added cost';
 export interface MonthInFigures {
@@ -92,7 +97,9 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** The days that a cost journal was made for, in exports that are not taken back. */
   journalDays: () => Day[],
   /** Stage 4: the work order that an issue, a return, a report or the reversal of one is for. */
-  workOrderOf: (document: string) => string | undefined) {
+  workOrderOf: (document: string) => string | undefined,
+  /** Part 7D. */
+  conversionOf: (document: string) => ConvertedLines | undefined) {
   const { ledger, movements, answer, allow, known, now, dayOf, itemOf } = stock;
   const { orders, documents } = trade;
   const step = cent(homeCurrency);
@@ -106,7 +113,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const lastClosings: MonthInFigures[] = [];
   let ownAccountForBroughtBack = true;
 
-  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf });
+  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf, conversionOf });
   const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
   const today = () => dayOf(now());
 
@@ -169,6 +176,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   };
   /** The stock ledger row of a line that brought goods in and is in force. */
   const receiptRow = ({ document, line }: CostLine, rule: number) => {
+    if (conversionOf(document)) refuse(rule, `${document} is a conversion: its cost comes from what went out`);
     const index = rowOf(document, line);
     if (index === undefined || ledger[index].quantity < 0n || documents.get(document)?.kind === 'return' || workOrderOf(document) !== undefined) {
       return refuse(rule, `Line ${line} of ${document} received no goods`);
@@ -182,7 +190,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     entries.some((entry) => entry.bill?.bill === bill && entry.bill.line === line && (entry.reversedOn === undefined || entry.reversedOn > day));
 
   /** Rule 76. */
-  const spread = ({ bill, amount, spread: how, lines }: AddedCost, date: Day) => {
+  const spread = (entry: AddedCost, date: Day) => {
+    const { spread: how, lines = [] } = entry;
     const rows = lines.map((line) => {
       if (line.cost !== undefined) refuse(76, `A cost is typed on line ${line.line} of ${line.document}: that is what *Set cost* is for`);
       const index = receiptRow(line, 76);
@@ -190,6 +199,23 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (keeps(index, LAST_DAY) === 0n) refuse(76, `Line ${line.line} of ${line.document} keeps nothing`);
       return index;
     });
+    const whole = toAdd(entry, date);
+    const { rows: values } = through(LAST_DAY);
+    const worth = rows.map((index) => values.get(index)!.final + values.get(index)!.expected);
+    const byValue = how === 'by value' && worth.some((one) => one !== 0n);
+    return share(whole, byValue ? worth : rows.map((index) => keeps(index, LAST_DAY)), step);
+  };
+  /** Rule 368: one line for each in line, which share as the conversion shares its cost. */
+  const spreadOnConversion = (entry: AddedCost, date: Day) => {
+    const { conversion: id, spread: how, lines } = entry;
+    if (lines !== undefined || how !== undefined) refuse(368, 'A cost entry names receipt lines or a conversion, and spreads nothing by itself for a conversion');
+    const found = valuations.conversionsThrough(LAST_DAY).find(({ document }) => document === id);
+    if (!found) return refuse(368, `${id} is not a conversion in force`);
+    const amounts = share(toAdd(entry, date), found.weights, step);
+    return found.in.map((index, at) => ({ document: id!, line: ledger[index].line, amount: amounts[at] }));
+  };
+  /** Rule 76: the amount of an added cost. */
+  const toAdd = ({ bill, amount }: AddedCost, date: Day) => {
     let whole: bigint;
     if (bill) {
       const found = billCosts(LAST_DAY).find((one) => one.bill.id === bill.bill && one.line.line === bill.line);
@@ -201,10 +227,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (amount !== undefined && parseDecimal(amount) !== whole) refuse(76, `Line ${bill.line} of ${bill.bill} comes to ${formatDecimal(whole)}, not ${amount}`);
     } else whole = parseDecimal(known(amount, 'an added cost without an amount')) ?? 0n;
     if (whole <= 0n || whole % step !== 0n) refuse(76, `Not an amount to add: ${amount ?? formatDecimal(whole)}`);
-    const { rows: values } = through(LAST_DAY);
-    const worth = rows.map((index) => values.get(index)!.final + values.get(index)!.expected);
-    const byValue = how === 'by value' && worth.some((one) => one !== 0n);
-    return share(whole, byValue ? worth : rows.map((index) => keeps(index, LAST_DAY)), step);
+    return whole;
   };
   /** Rule 75. */
   const costToSet = (line: CostLine & { cost: Decimal }, date: Day) => {
@@ -220,8 +243,12 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   };
   const post = (entry: AddedCost | SetCost, by: PermissionSet[]) => {
     allow(by, entry.kind === 'set cost' ? 'set a cost' : 'add a cost');
-    const { id, kind, date = today(), lines } = entry;
+    const { id, kind, date = today(), lines = [] } = entry;
     if (entries.some((one) => one.id === id)) throw new Error(`${id} is taken`);
+    if (entry.kind === 'added cost' && entry.conversion !== undefined) {
+      checkDate(date);
+      return void entries.push({ id, kind, date, ...(entry.bill ? { bill: entry.bill } : {}), lines: spreadOnConversion(entry, date) });
+    }
     if (lines.length < 1 || lines.length > MAX_LINES) refuse('document', `A document is posted with 1 to ${MAX_LINES} lines, not ${lines.length}`);
     checkDate(date);
     if (new Set(lines.map(({ document, line }) => keyOf(document, String(line)))).size < lines.length) refuse('document', 'A line is named twice');
@@ -274,10 +301,24 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
 
   const cameInLater = new Set(['found', 'count', 'returned by customer', 'brought back']);
   /** Rule 78. A return document and a reversal are not among them: no cost can be set for these. */
-  const costsMissing = ({ rows }: Valuation) => [...rows].filter(([index, value]) => {
-    const { reverses, reason } = ledger[index];
-    return reverses === null && value.costlessQuantity > 0n && (!cameInLater.has(reason) || value.hadNoAverage);
-  }).map(([index]) => ledger[index]);
+  const costsMissing = ({ rows }: Valuation) => {
+    const own = [...rows].filter(([index, value]) => {
+      const { reverses, reason } = ledger[index];
+      return reverses === null && value.costlessQuantity > 0n && (!cameInLater.has(reason) || value.hadNoAverage);
+    }).map(([index]) => ledger[index]);
+    // Rule 364: and what conversions made of it since. `since`: the first day on which an item misses a cost.
+    const conversions = valuations.conversionsThrough(LAST_DAY);
+    const since = new Map<string, Day>();
+    const misses = (item: string, day: Day) => {
+      if ((since.get(item) ?? LAST_DAY) <= day) return false;
+      since.set(item, day);
+      return true;
+    };
+    for (const { item, date } of own) misses(item, date);
+    const passesOn = (one: (typeof conversions)[number]) => valuations.takesFrom(one).some((item) => (since.get(item) ?? LAST_DAY) <= one.date);
+    while (conversions.some((one) => passesOn(one) && valuations.givesTo(one).map((item) => misses(item, one.date)).includes(true)));
+    return [...own, ...conversions.filter(passesOn).flatMap((one) => one.in.filter((_, at) => one.weights[at] > 0n).map((index) => ledger[index]))];
+  };
 
   // ---- Margins ----
 
@@ -526,6 +567,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
           add('price', false, value.final - (was?.final ?? 0n));
           add('added', false, value.added - (was?.added ?? 0n));
           add('average', false, average(value) - average(was));
+          add('converted', false, value.converted - (was?.converted ?? 0n));
         }
         before = rows;
       }
@@ -566,7 +608,11 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     )),
     margins: (by = ADMINISTRATOR) => seen(by, 'read margins', margins),
     /** For what work done outside costs, and for the exports. */
-    inside: { ...valuations, orderCosts, journals },
+    inside: {
+      ...valuations, orderCosts, journals,
+      /** Whether a run has seen the posting of a stock ledger row. */
+      isValued: (index: number) => valued.get(ledger[index].item)?.has(keyOf('stock', String(index))) ?? false,
+    },
 
     // ---- The month ----
 
