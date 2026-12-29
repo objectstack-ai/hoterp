@@ -5,11 +5,12 @@ import { play, settle, story, world } from './story';
 import { brokenSummary, summaryPagesOf, type SummaryPages } from './summary-holds';
 
 const TODAY = '2026-12-23';
-const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
+const SEEDS = Array.from({ length: 28 }, (_, i) => i + 1);
 
-/** Plays a story in which goods are bought, sold, made, inspected and given a cost. */
+/** Plays a story in which goods are bought, sold, made, inspected and given a cost, and from seed 25 on converted too. */
 const retell = (seed: number) => {
-  const options = { seed, today: TODAY, trade: true, money: true, costs: true, making: true, quality: true, length: 300 } as const;
+  const conversions = seed > 24;
+  const options = { seed, today: TODAY, trade: true, money: true, costs: true, making: true, quality: true, conversions, length: 300 } as const;
   const places = world(TODAY, true, true, true, true);
   let moment = Date.parse(TODAY);
   const model = createModel({ now: () => moment, costs: true });

@@ -156,8 +156,8 @@ export interface MakingRefusal {
   /** Rule 113: the first day through which more would have come back than had left, the last return in force up to it, and both quantities. */
   cameBack?: { item: string; batch: string | null; day: Day; last: string; left: string; back: string };
 }
-/** One work order on the trail of a batch. */
-export interface Stop { level: number; order: string; used: Amount[]; made: Amount[] }
+/** One work order on the trail of a batch, or a conversion with its date (rule 367). */
+export interface Stop { level: number; order: string; converted?: Day; used: Amount[]; made: Amount[] }
 /** A stock movement on it. */
 export interface Movement { document: string; reason: string; date: Day; item: string; batch: string; quantity: string }
 
@@ -1394,7 +1394,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const all = wants.filter(({ wanted }) => wanted > 0n).map((one) => ({ ...one, given: 0n }));
       for (const { material: { item, warehouse, reserved } } of all) {
         const key = keyOf(item, warehouse);
-        const there = left.get(key) ?? { canLeave: notBelowZero(stock.canLeave({ item, warehouse, batch: null, date: report.date })), pool: notBelowZero(free(item, warehouse)) };
+        const there = left.get(key) ?? { canLeave: notBelowZero(smaller(stock.canLeave({ item, warehouse, batch: null, date: report.date }), stock.usableHere(item, warehouse, null))), pool: notBelowZero(free(item, warehouse)) };
         left.set(key, { ...there, pool: there.pool + reserved });
       }
       for (const isOwn of [true, false]) {
@@ -1437,17 +1437,20 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
 
   /** Rule 118: a number of blanks counts as none. */
   const typedBatch = ({ batch }: StoredReport) => (batch?.trim() ? batch : undefined);
+  /** Rule 118: whether a ledger row counts for a batch. */
+  const isKnownBatch = (item: string, number: string, but?: string) => {
+    const takenBack = new Set(stock.ledger.flatMap(({ reverses }) => (reverses === null ? [] : [reverses])));
+    // Rule 211: a batch that a report in force names counts as one with a row, also while its pieces wait.
+    const isNamed = [...reports.values()].some((one) => one.id !== but && one.status === 'posted' && one.posted!.into === number && orderOf(one.order).product === item);
+    return isNamed || stock.ledger.some((row, index) => row.item === item && row.batch === number && row.reverses === null && !takenBack.has(index + 1));
+  };
   /** Rule 118: the batch that a report of a product with batches makes, with its dates if it is new or no ledger row counts for it. */
   const batchFor = (order: StoredOrder, report: StoredReport): { number: string; dated: Batch | null; replaced?: Day } | null => {
     const { code, batches: tracked, shelfLife } = itemOf(order.product);
     if (!tracked) return null;
     const number = typedBatch(report) ?? String(order.number).padStart(6, '0');
     const old = batches.get(keyOf(code, number))?.expires;
-    const takenBack = new Set(stock.ledger.flatMap(({ reverses }) => (reverses === null ? [] : [reverses])));
-    // Rule 211: a batch that a report in force names counts as one with a row, also while its pieces wait.
-    const isNamed = [...reports.values()].some((one) => one.id !== report.id && one.status === 'posted' && one.posted!.into === number && orderOf(one.order).product === code);
-    const isKnown = isNamed || stock.ledger.some((row, index) => row.item === code && row.batch === number && row.reverses === null && !takenBack.has(index + 1));
-    if (isKnown) return { number, dated: null };
+    if (isKnownBatch(code, number, report.id)) return { number, dated: null };
     const { date } = report;
     const expires = shelfLife === undefined ? old : addDays(date, shelfLife);
     return { number, dated: { item: code, number, made: date, ...(expires === undefined ? {} : { expires }) }, ...(old === expires ? {} : { replaced: old }) };
@@ -1595,16 +1598,16 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
   /** Good pieces that wait or are held are not in stock yet. */
   const broughtIn = (id: string) => sum(stock.ledger.filter(({ document, reason }) => document === id && reason === 'made').map(({ quantity }) => quantity));
   /** Rule 122: what is left of what an order has used and made, by item and batch. */
+  const listed = (rows: { item: string; batch: string | null; quantity: bigint }[]) => {
+    const sums = new Map<string, { item: string; batch: string | null; quantity: bigint }>();
+    for (const { item, batch, quantity } of rows) {
+      const key = keyOf(item, batch);
+      sums.set(key, { item, batch, quantity: (sums.get(key)?.quantity ?? 0n) + quantity });
+    }
+    return [...sums.values()].filter(({ quantity }) => quantity > 0n)
+      .sort((a, b) => compare(a.item, b.item) || compare(a.batch ?? '', b.batch ?? '')).map((one) => ({ ...one, quantity: formatDecimal(one.quantity) }));
+  };
   const amounts = (order: StoredOrder): Record<Trail, Amount[]> => {
-    const listed = (rows: { item: string; batch: string | null; quantity: bigint }[]) => {
-      const sums = new Map<string, { item: string; batch: string | null; quantity: bigint }>();
-      for (const { item, batch, quantity } of rows) {
-        const key = keyOf(item, batch);
-        sums.set(key, { item, batch, quantity: (sums.get(key)?.quantity ?? 0n) + quantity });
-      }
-      return [...sums.values()].filter(({ quantity }) => quantity > 0n)
-        .sort((a, b) => compare(a.item, b.item) || compare(a.batch ?? '', b.batch ?? '')).map((one) => ({ ...one, quantity: formatDecimal(one.quantity) }));
-    };
     const last = reportedOf(order.operations).at(-1)?.line;
     return {
       used: listed(order.materials.flatMap((material) => [...moved(order, material).byBatch].map(([batch, { used }]) => ({ item: material.item, batch, quantity: used })))),
@@ -1615,7 +1618,9 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
   /** Rule 123: from what is `from` one side of the orders to what is on the other, level by level. Each batch is followed once. */
   const follow = (item: string, batch: string, from: Trail, to: Trail) => {
     known(batches.get(keyOf(item, batch)), `batch ${batch} of ${item}`);
-    const all = [...orders.values()].sort((a, b) => a.number - b.number).map((order) => ({ id: order.id, ...amounts(order) }));
+    const all = [...orders.values()].sort((a, b) => a.number - b.number).map((order): { id: string; converted?: Day } & Record<Trail, Amount[]> => ({ id: order.id, ...amounts(order) }));
+    // Rule 367: a conversion counts like a work order.
+    all.push(...stock.converting.stops().map(({ id, date, used, made }) => ({ id, converted: date, used: listed(used), made: listed(made) })));
     const list = new Set([keyOf(item, batch)]);
     const found: { level: number; order: (typeof all)[number] }[] = [];
     let level = 0;
@@ -1851,18 +1856,18 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
 
     // ---- Finding a batch ----
 
-    /** An order is shown with what it used of the batches on the list. */
+    /** An order is shown with what it used of the batches on the list, a conversion with all that went out. */
     whereDidItGo: (item: string, batch: string) => {
       const { found, list } = follow(item, batch, 'used', 'made');
-      const orders = found.map(({ level, order: { id, used, made } }): Stop => (
-        { level, order: id, used: used.filter((one) => one.batch !== null && list.has(keyOf(one.item, one.batch))), made }
+      const orders = found.map(({ level, order: { id, converted, used, made } }): Stop => (
+        converted ? { level, order: id, converted, used, made } : { level, order: id, used: used.filter((one) => one.batch !== null && list.has(keyOf(one.item, one.batch))), made }
       ));
       return { orders, movements: movementsOf(list, 'issue', ['sale', 'sample']) };
     },
     /** A receipt with the reason *made* has no work order: nobody recorded what it was made from. */
     whatIsInIt: (item: string, batch: string) => {
       const { found, list } = follow(item, batch, 'made', 'used');
-      return { orders: found.map(({ level, order: { id, used, made } }): Stop => ({ level, order: id, used, made })), movements: movementsOf(list, 'receipt') };
+      return { orders: found.map(({ level, order: { id, converted, used, made } }): Stop => ({ level, order: id, ...(converted ? { converted } : {}), used, made })), movements: movementsOf(list, 'receipt') };
     },
     batch: (item: string, number: string) => ({ ...known(batches.get(keyOf(item, number)), `batch ${number} of ${item}`) }),
   };
@@ -1871,7 +1876,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     /** For `outside.ts`, `outside-cost.ts`, `planner.ts`, `quality.ts` and `missing.ts`. */
     inside: {
       bills, orders, reports, issues, orderOf, operationOf, isLive, openOf, progress, showMaterial, isToHandOut, sentFor, activeBill, reportsOf, reportOf, reportedOf, releasedOrder,
-      checkPassedOn, checkWanted, saveIssue, saveOrder, reserveMade, settle, isNeverReleased, heldBy, checkConnected,
+      checkPassedOn, checkWanted, saveIssue, saveOrder, reserveMade, settle, isNeverReleased, heldBy, checkConnected, isKnownBatch,
     },
   };
 }

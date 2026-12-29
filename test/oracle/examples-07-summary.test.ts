@@ -274,3 +274,15 @@ it('without a last day a period ends on the day of the company, not of UTC', () 
   done(far.post('R'));
   expect(far.summary.byItem({})!.map(named)).toEqual([text({ item: 'BOARD', otherIn: 3, atEnd: 3 })]);
 });
+
+it('converted is other in and other out, and its reversal lowers both (rule 371)', () => {
+  takeIn('R', 'DESK', 10, day('11-03'), 10);
+  const lines = [{ side: 'out' as const, item: 'DESK', quantity: 4 }, { side: 'in' as const, item: 'BOARD', quantity: 8 }];
+  done(model.converting.save({ id: 'V', warehouse: 'MAIN', date: day('11-10'), lines }));
+  done(model.converting.post('V'));
+  says(NOVEMBER, { item: 'BOARD', otherIn: 8, atEnd: 8 }, { item: 'DESK', bought: 10, otherOut: 4, atEnd: 6 });
+  costs(NOVEMBER, 'BOARD', four(0, 8, 0, 8), four(0, 40, 0, 40));
+  done(model.converting.reverse('V', 'V reversed', { date: day('12-02') }));
+  says(DECEMBER, { item: 'BOARD', atStart: 8, otherIn: -8 }, { item: 'DESK', atStart: 6, otherOut: -4, atEnd: 10 });
+  costs(DECEMBER, 'DESK', four(6, 0, -4, 10), four(60, 0, -40, 100));
+});

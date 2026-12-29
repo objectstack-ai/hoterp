@@ -5,7 +5,8 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
-[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders and approvals, parts 7A to 7C of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders,
+approvals and converting an item, parts 7A to 7D of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -20,6 +21,10 @@ the design says who is right, and where the design is silent, the question goes 
 | `blanket-holds.ts`, `blanket-story.ts` | for blanket orders what `holds.ts` and `trade-story.ts` are for orders |
 | `document-approvals.ts` | approval of orders, purchase requests, issues and transfers: everything under `model.approval` (rules 341 to 351). Payments and bills without goods are in `approvals.ts` (rule 95) |
 | `approval-holds.ts`, `approval-story.ts` | for these approvals what `holds.ts` and `story.ts` are for stock, with a small company of their own |
+| `converting.ts` | converting an item: everything under `model.converting` (rules 361 to 363, 366, 367 and 370). What a conversion costs is in `valuation.ts` |
+| `converting-cost.ts` | the window *What it is worth* and the report *Conversion Costs*: `model.costs.conversions` (rules 365 and 372) |
+| `fractions.ts` | exact fractions, equations, and which items are in one circle, for the rings of rule 365 |
+| `converting-holds.ts`, `converting-story.ts` | for conversions what `holds.ts` and `trade-story.ts` are for orders |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `summary.ts` | the stock summary by period (part 7A, rules 301 to 308): its four pages, who reads and who exports them. The calls are in `model.summary` |
@@ -157,6 +162,9 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - `story({ …, trade: true, requests: true, warehouseForLines: true })` presses *Order* with such a warehouse now and then: the step `order requested` has a `warehouse`,
   sometimes the inactive one of the world. It also submits requests with stock items that name no warehouse, some of them named by an order that is a draft,
   confirmed or cancelled. Without the switch no step has a `warehouse`, and a story is as before.
+- *Confirm* of a purchase order asks before a request line is ordered twice (rule 46): it refuses with `orderedTwice`, which has for each request line what
+  was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*. From
+  the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
@@ -222,6 +230,37 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 
 It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
 which has no approvals: EX-07-98 posts an ordinary draft in its place.
+
+## Checking conversions
+
+`model.converting` has `save`, `post`, `reverse`, `fillBatches`, `copy`, `all` and `conversion` (what a reader sees of one). `examples-07-converting.test.ts` holds it to EX-07-101 to
+140 and 221 to 227, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
+
+```ts
+model.converting.save({ id: 'A', warehouse: 'MAIN', lines: [{ side: 'out', item: 'DESK', quantity: 10 }, { side: 'in', item: 'NEW', quantity: 10 }] });
+model.converting.post('A');                         // may add `expiryLost` and `replacedExpiry`
+model.costs.conversions.worth('A');                 // *What it is worth*, by line, and `costNotKnown`
+model.costs.conversions.report({ from, through, item });
+expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after every step, with `brokenCosts`
+```
+
+- `story({ …, costs: true, conversions: true })` adds conversions, their reversals and copies, and added costs on them. `ringStory({ seed, today })` is a story of a few pieces for a
+  few cents that go round in rings, with documents dated back. Without `conversions` a story is as before.
+- An added cost names one with `conversion`, without `lines` and `spread`.
+- The value rows of a conversion's in lines have the kind `converted`, those of its out lines `average`. `conversions` is a cause of the month in figures.
+- `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own.
+- `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
+- **Where the design does not say:**
+  - The value rows of what a reversed conversion brought stay of the kind `converted`.
+  - An empty ring leaves the last known cost of its items as it was.
+  - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
+  - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
+  - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
+  - The expiry is *lost* as soon as one item without batches comes in and a batch that went out expires.
+  - A share that is typed while the cost is shared by quantity is not looked at.
+  - *Copy* keeps the note, the warehouse and *compare in*.
+
+It leaves out work orders in the circle and EX-07-132, which wait for part 4C, *Convert* on *On hand*, the draft that *Add Cost* makes, deleting, prints and screens.
 
 ## Checking bills and payments
 
@@ -376,7 +415,7 @@ expect(brokenSummary(pages, period, ledger, (item) => hasBatches(item), monthInF
 - A page is `null` for whoever cannot open it. `mayExport(page, by)` says who exports.
 - *At Cost* is that of the app after its costing job has run. Before, leave `atCost` out of `brokenSummary`: rule 307 says what differs until then.
 - `brokenSummary` compares with the ledger rows, one page with the other, and with the month in figures where it is given: start, end and the sum of the changes, and no other figure
-  (rule 308). `summary-story.test.ts` does this for the stories of buying, making and inspecting, for six periods each.
+  (rule 308). `summary-story.test.ts` does this for the stories of buying, making and inspecting, in some with conversions too, for six periods each.
 - It does not see a wrong kind (rule 302) that stays on its side, goods under another warehouse or batch, or a value under another item or raised in *in* and *out* alike (rule 303). So a test of the app also compares each page with that of `model.summary`, line by line.
 
 It leaves out the current month as the first period, the unit beside a quantity (rule 305), what *at Cost* says before the costing job has run (rule 307), what a number opens, and the
