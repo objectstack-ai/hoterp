@@ -5,6 +5,7 @@
  *
  * What a request line has *ordered* is added up from the purchase order lines that name it when it is asked for.
  */
+import { isDeepStrictEqual } from 'node:util';
 import { exactly, formatDecimal, parseDecimal } from './decimal';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 import { NOTHING_ASKED, refuse, type Asked, type OrderedTwice, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
@@ -38,6 +39,8 @@ interface StoredRequestLine {
   /** From Submit on, or since Purchasing set the item. */
   perUnit: bigint | null;
   base: bigint | null;
+  /** Rule 346: Purchasing set its item, and nobody has changed it since. */
+  isItemSet: boolean;
 }
 interface StoredRequest {
   id: string;
@@ -144,6 +147,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     if (before) {
       checkWriter(before, who);
       checkDraft(before);
+      stock.approval.checkFree(id);
     } else trade.notTaken(id);
     const { lines: withNumbers, lastLine } = numbered(given, before);
     const lines = withNumbers.map(({ line, item = null, description = null, quantity, unit, warehouse = null, neededBy = null, for: link = null }): StoredRequestLine => {
@@ -153,7 +157,8 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       if (warehouse !== null) warehouseOf(warehouse);
       if (link) reserverOf(link);
       const kept = unit ?? (item === null ? null : itemOf(item).unit);
-      return { line, item, description, quantity: formatDecimal(exact), unit: kept, warehouse, neededBy, for: link, perUnit: null, base: null };
+      const old = before?.lines.find((one) => one.line === line);
+      return { line, item, description, quantity: formatDecimal(exact), unit: kept, warehouse, neededBy, for: link, perUnit: null, base: null, isItemSet: old?.isItemSet === true && old.item === item };
     });
     const withItem = <T extends { item?: string | null; unit?: string | null; line?: number }>(some: T[]) =>
       some.flatMap(({ line, item, unit }) => (item ? [{ line, item, unit: unit ?? undefined }] : []));
@@ -163,7 +168,9 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       checkNotNamed(before, gone);
       unlink(before, gone);
     }
-    requests.set(id, { id, number: before?.number ?? ++lastNumber, writer: who, note, status: 'draft', reason: null, lines, lastLine });
+    const request: StoredRequest = { id, number: before?.number ?? ++lastNumber, writer: who, note, status: 'draft', reason: null, lines, lastLine };
+    requests.set(id, request);
+    stock.approval.saved(id, before === undefined, !isDeepStrictEqual(before, request), who);
   };
 
   const remove = (id: string, by: PermissionSet[], who: string) => {
@@ -174,6 +181,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     checkNotNamed(request, request.lines);
     unlink(request, request.lines);
     requests.delete(id);
+    stock.approval.deleted(id);
   };
 
   /** What Submit, and Purchasing's setting of an item, ask of a line. */
@@ -189,6 +197,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     allow(by, 'write a request');
     checkWriter(request, who);
     checkDraft(request);
+    stock.approval.checkFree(id);
     if (request.lines.length < 1 || request.lines.length > MAX_LINES) refuse(46, `A request has 1 to ${MAX_LINES} lines, not ${request.lines.length}`);
     const worked = request.lines.map((line) => {
       checkGoods(line);
@@ -197,6 +206,9 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     });
     for (const { line, perUnit, base } of worked) set(line, { perUnit, base });
     set(request, { status: 'submitted' });
+    stock.approval.submitting(id, request.lines.map(({ line, item, description, unit, quantity, base, isItemSet: isSet }) => (
+      { line, item, description, unit, quantity: parseDecimal(quantity)!, base: base ?? 0n, isSet }
+    )), who);
   };
   const withdraw = (id: string, by: PermissionSet[], who: string) => {
     const request = requestOf(id);
@@ -233,7 +245,8 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     checkGoods(next);
     const isSet = patch.item !== undefined && patch.item !== line.item;
     const unit = next.unit ?? (next.item === null ? null : itemOf(next.item).unit);
-    set(line, { ...patch, unit, ...(isSet ? convert({ item: patch.item!, quantity: line.quantity, unit: unit ?? undefined }) : {}) });
+    set(line, { ...patch, unit, ...(isSet ? convert({ item: patch.item!, quantity: line.quantity, unit: unit ?? undefined }) : {}), ...(isSet ? { isItemSet: true } : {}) });
+    if (isSet) stock.approval.itemSet(id, number, { item: patch.item!, unit, base: line.base! });
   };
 
   // ---- Order and Request ----
@@ -328,7 +341,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     },
   } satisfies Trade['inside']['requests']);
 
-  const somebody = ({ by = ADMINISTRATOR, who = 'somebody' }: Person = {}) => [by, who] as const;
+  const somebody = ({ by = ADMINISTRATOR, who = stock.approval.actor.who }: Person = {}) => [by, who] as const;
   const calls = {
     /** Creates a request as a draft, or replaces it with all its lines: one that is no longer given is deleted. */
     saveRequest: (request: PurchaseRequest, person?: Person) => act(() => save(request, ...somebody(person))),
@@ -350,7 +363,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       const { lines, lastLine: _last, number: _number, ...head } = requestOf(id);
       return {
         ...head,
-        lines: lines.map(({ base, perUnit: _perUnit, ...line }) => ({
+        lines: lines.map(({ base, perUnit: _perUnit, isItemSet: _isSet, ...line }) => ({
           ...line,
           baseQuantity: base === null ? null : formatDecimal(base),
           ordered: formatDecimal(orderedOn({ request: id, line: line.line })),

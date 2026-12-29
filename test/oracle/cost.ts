@@ -145,11 +145,12 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     });
   };
   /** Rule 74: Confirm of a purchase order. */
-  const confirmed = (id: string) => {
-    if (!stock.costs.installed) return;
+  const mayConfirm = (id: string) => {
     const { currency } = trade.orderOf(id);
-    if (!data.exchangeOn(currency, today())) refuse(55, `There is no exchange rate for ${currency} on ${today()}`);
-    writeOrderCosts(id, today());
+    if (stock.costs.installed && !data.exchangeOn(currency, today())) refuse(55, `There is no exchange rate for ${currency} on ${today()}`);
+  };
+  const confirmed = (id: string) => {
+    if (stock.costs.installed) writeOrderCosts(id, today());
   };
   /** *Upgrading*: the orders confirmed before the costs were installed. */
   const install = () => {
@@ -486,7 +487,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     return all.slice(earlier.length);
   };
 
-  Object.assign(stock.costs, { confirmed, names, mayClose });
+  Object.assign(stock.costs, { mayConfirm, confirmed, names, mayClose });
 
   /** For who may see it. */
   const seen = <T>(by: PermissionSet[], act: Parameters<typeof may>[1], work: () => T): T | null => (may(by, act) ? work() : null);

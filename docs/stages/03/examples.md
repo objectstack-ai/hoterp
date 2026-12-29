@@ -2889,3 +2889,65 @@ EX-03-90, and on T−3 the other 25 DESK are delivered. On T−1 a count finds 1
 **Answer.** The return −66.67, the delivery −600.00. The DESK that was found comes in at 24.00. Found on T−3 instead, it comes in at 22.22.
 
 Rules 77, 78.
+
+### EX-03-266 No delivery before the deposit
+
+*Deliver only after the deposit* is on. NORTH's order is that of EX-03-29: 10 DESK, 2,160.00 with tax, deposit 648.00. All 10 are in stock.
+
+| | What | Answer |
+|---|---|---|
+| 1 | A delivery of 4 is posted | refused: the deposit of the order is not in yet, and the accounts manager lets it through. The message has no amount |
+| 2 | NORTH pays 700.00, and the payment names no order. The delivery is posted again | refused |
+| 3 | NORTH pays 600.00 for the order. The delivery is posted again | refused. The page of the order says that 48.00 are missing |
+| 4 | NORTH pays 48.00 more for the order. The delivery is posted again | posted |
+| 5 | The 4 are billed, 864.00, with *use deposits*. A delivery of the other 6 is posted | posted: the bill has used 648.00, and that still counts |
+
+In another case the payment of 600.00 is reversed between rows 4 and 5. The bill of row 5 uses 48.00, and the delivery of the 6 is refused. The 4 stay
+delivered, and a return of 1 of them is posted.
+
+Rules 61, 61a, 67.
+
+### EX-03-267 Let through without the deposit
+
+*Deliver only after the deposit* is on. NORTH's order is that of EX-03-29, and nothing is paid. The accounts manager presses *Deliver without Deposit*.
+
+| | What | Answer |
+|---|---|---|
+| 1 | A delivery of 4 is posted | posted |
+| 2 | The order is reopened, set to 8 DESK and confirmed. A delivery of 2 is posted | posted: the deposit is 518.40, no more than when it was let through |
+| 3 | The order is reopened, set to 12 DESK and confirmed. A delivery of 2 is posted | refused: the deposit is 777.60 |
+| 4 | The accounts manager presses *Deliver without Deposit* again, and the delivery is posted again | posted |
+| 5 | The accounts manager presses *Ask for the Deposit Again*. A delivery of 2 is posted | refused |
+
+Sales, Accounts and a stock clerk have none of the two buttons.
+
+Rules 26, 61a.
+
+### EX-03-268 Payments to a supplier are on hold
+
+*Approve payments above* is empty. 500.00 are owed to MILL and 200.00 to PAINTCO. The accounts manager puts payments to MILL on hold.
+
+| | What | Answer |
+|---|---|---|
+| 1 | The hold is saved without a reason | refused |
+| 2 | It is saved with the reason "Two desks were broken" | saved. *Payables due* marks MILL's 500.00 and shows the reason |
+| 3 | Accounts ticks both amounts and presses *Pay* | one draft of 200.00 for PAINTCO. The answer says that MILL was passed over, with the reason |
+| 4 | Accounts enters a payment of 500.00 to MILL and posts it | refused: MILL, "Two desks were broken", and that the accounts manager takes the hold off or approves the payment |
+| 5 | The accounts manager presses *Approve* on it, and Accounts posts it | posted |
+| 6 | MILL sends a bill of 100.00, and pays 50.00 back | both posted |
+
+Rules 95, 95a.
+
+### EX-03-269 Approved before the hold
+
+*Approve payments above* is 1,000.00. A payment of 1,500.00 to MILL, for a bill of 1,500.00, is approved. Then payments to MILL are put on hold.
+
+| | What | Answer |
+|---|---|---|
+| 1 | The payment is posted | refused: the approval was given before the hold |
+| 2 | The hold is taken off, and the payment is posted | posted: the approval holds as before |
+
+In another case the hold stays, and the accounts manager approves the payment once more: posted. In a third the payment is
+approved while the hold is on, and the hold is taken off and set again before it is posted: refused, as in row 1.
+
+Rules 95, 95a.
