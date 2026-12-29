@@ -278,6 +278,19 @@ describe('Converting items: what is posted and what is refused', () => {
     expect(await into('manager')).toMatchObject({ ok: true, data: { outcome: 'expiry_lost', lost: 'TIN', expires_on: day(5) } });
   });
 
+  it('EX-07-228: bottles, and an empty drum', async () => {
+    const { room } = its;
+    await glue(['G1', 90, 50]);
+    const filled = (share: number, number: string) => room.tried([['25 GLUE', { batch: 'G1' }]], [['48 GLUEB', { share: 1, new_batch: number }], ['1 EMPTY', { share }]], { share_by: 'shares' }, 'clerk');
+    const first = await filled(0, 'B1');
+    expect(first).toMatchObject(ok);
+    expect(first.data).not.toHaveProperty('lost');
+    expect(await batchOf('B1')).toBe(day(90));
+    expect(await filled(1, 'B2')).toMatchObject(refused('EXPIRY_IS_LOST', 'EMPTY', day(90)));
+    // Where the bottles are worth nothing themselves, the expiry goes on with nobody.
+    expect(await room.tried([['25 GLUE', { batch: 'G1' }]], [['48 GLUEB', { share: 0, new_batch: 'B3' }], ['1 EMPTY', { share: 1 }]], { share_by: 'shares' }, 'clerk')).toMatchObject(refused('EXPIRY_IS_LOST', 'EMPTY', day(90)));
+  });
+
   it('EX-07-137: more than went out, and nothing to compare', async () => {
     const { room } = its;
     await glue(['G1', 100, 20]);

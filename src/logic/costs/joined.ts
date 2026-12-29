@@ -113,7 +113,7 @@ const valueThese = async (ctx: Ctx, items: string[], force: Force, how: Together
     const all = !valued_through || Boolean(cost_missing) !== own.cost_missing;
     const waits = own.cost_missing && (await how.waits(item));
     await Costs.update({
-      ...own, orders_counted: true, looked_at: how.looked_at, valued_through: waits ? null : now, margins_from: all ? ALL : margins_from ?? new Date(moment(valued_through) - how.before).toISOString(),
+      ...own, orders_counted: true, returns_counted: true, looked_at: how.looked_at, valued_through: waits ? null : now, margins_from: all ? ALL : margins_from ?? new Date(moment(valued_through) - how.before).toISOString(),
     }, { multi: true, where: { id } });
   }
   return { items };
@@ -133,6 +133,17 @@ export const readTogether = async (ctx: Ctx, items: string[], from: string, forc
     }
   }
   return { read, first };
+};
+
+/** These items and all that conversions join with them, worked out from a day on with what is dated through another one. Nothing is written. */
+export const workedOut = async (ctx: Ctx, items: string[], from: string, force: Force, through: string) => {
+  for (const all = new Set(items); ;) {
+    const { read, first } = await readTogether(ctx, [...all], from, force, through);
+    const lines = byConversion([...read.values()].flatMap(({ ledger }) => [...ledger.values()]), first);
+    const others = (await itemsOf(ctx, [...lines.keys()])).filter((item) => !all.has(item));
+    if (!others.length) return valueTogether({ items: new Map([...read].map(([item, own]) => [item, ownOf(own)])), conversions: await conversionsOf(ctx, lines), first, from, open: force.open }, JOINING);
+    for (const item of others) all.add(item);
+  }
 };
 
 const writeTogether = async (ctx: Ctx, read: Map<string, Read>, conversions: Conversion[], from: string, first: string, force: Force) => {

@@ -19,6 +19,13 @@ export const world = () => {
     receive: (item: string, at: number, quantity: number, each: number | null) => { const row = put(item, at, quantity); if (each !== null) price.push({ item, row, day: day(at), kind: 'price', quantity: counted(quantity), amount: coins(each * quantity) }); return row; },
     bill: (item: string, row: string, at: number, amount: number, quantity = 0) => { price.push({ item, row, day: day(at), kind: 'price', quantity: counted(quantity), amount: coins(amount) }); },
     issue: (item: string, at: number, quantity: number) => put(item, at, -quantity),
+    /** What goes back to a supplier of what this row brought in. */
+    sendBack(item: string, row: string, at: number, quantity: number) {
+      // Posting takes the cost of its own off what goes back.
+      const came = price.find((some) => some.row === row);
+      if (came) price.push({ ...came, day: day(at), quantity: -counted(quantity), amount: -((came.amount * counted(quantity)) / came.quantity) });
+      return put(item, at, -quantity, { returns: row });
+    },
     convert(at: number, out: [string, number][], into: [string, number, number?][]) {
       const o = out.map(([item, q]) => put(item, at, -q)); const i = into.map(([item, q, s]) => ({ row: put(item, at, q), weight: counted(s ?? q) }));
       convs.push({ day: day(at), lines: [...o, ...i.map(({ row }) => row)], out: o, in: i, names: [out, into.map(([item, q]) => [item, q])] });
@@ -75,12 +82,37 @@ describe('conversions on plain data', () => {
     w = world(); w.receive('D', -3, 10, 100); w.receive('D', -1, 5, 100); w.convert(-1, [['D', 15]], [['N', 15]]); w.convert(-1, [['N', 15]], [['D', 10], ['S', 5]]); w.issue('D', -3, 10);
     expect(w.run()).toEqual({ D: [0, 0], N: [0, 0], S: [5, 500] });
   });
-  it('EX-07-122, 123, 130, 131, 133: reversed, billed', () => {
+  it('EX-07-122, 130, 131, 133, 229: reversed, billed', () => {
     let w = world(); w.receive('D', -1, 10, 100); w.receive('N', -1, 10, 100); w.reverse(w.convert(0, [['D', 10]], [['N', 100]]), 0); expect(w.run()).toEqual({ D: [10, 1000], N: [10, 1000] });
-    w = world(); w.receive('D', -5, 10, 100); const c = w.convert(-5, [['D', 10]], [['N', 10]]); w.receive('N', -2, 10, 120); w.run(); w.reverse(c, 0); expect(w.run(day(0))).toEqual({ D: [10, 1000], N: [10, 1100] });
+    w = world(); w.receive('D', -5, 10, 100); const c = w.convert(-5, [['D', 10]], [['N', 10]]); w.receive('N', -2, 10, 120); w.run(); w.reverse(c, 0); expect(w.run(day(0))).toEqual({ D: [10, 1000], N: [10, 1200] });
     w = world(); const r = w.receive('D', -2, 10, 100); w.receive('N', -2, 10, 130); w.convert(-1, [['D', 10]], [['N', 10]]); w.convert(-1, [['N', 5]], [['D', 5]]); w.run(); w.bill('D', r, 0, 30); expect(w.run(day(0))).toEqual({ D: [5, 542], N: [15, 1788] });
     w = world(); const s = w.receive('D', -3, 10, 100); w.convert(-3, [['D', 10]], [['N', 10]]); w.convert(-2, [['N', 10]], [['D', 10]]); w.run(); w.bill('D', s, -1, 100); expect(w.run(day(-1))).toEqual({ D: [10, 1100], N: [0, 0] });
     w = world(); w.receive('D', -5, 10, 100); w.receive('N', -5, 10, 130); const e = w.convert(-5, [['D', 10]], [['N', 10]]); w.run(); w.reverse(e, 0); expect(w.run(day(0))).toEqual({ D: [10, 1000], N: [10, 1300] });
+  });
+  it('EX-07-230: a ring, and one of its conversions is reversed later', () => {
+    const w = world(); w.receive('D', -2, 10, 100); const c = w.convert(-1, [['D', 2]], [['N', 3]]); w.convert(-1, [['D', 5]], [['N', 5]]); w.convert(-1, [['N', 2]], [['D', 2]]); w.run();
+    expect(w.conv(c, -1)).toEqual([195.12, 195.12]);
+    w.reverse(c, 0); expect(w.run(day(0))).toEqual({ D: [7, 682.93], N: [3, 317.07] });
+    expect(w.items.get('N')!.filter(({ reverses }) => reverses).map(({ id }) => w.worth(id))).toEqual([-195.12]);
+  });
+  it('EX-07-231, 232: goods go back from an item of a ring', () => {
+    let w = world(); const first = w.receive('D', -2, 10, 100); w.receive('D', -1, 10, 130); w.convert(0, [['D', 10]], [['N', 10]]); w.convert(0, [['N', 5]], [['D', 5]]); const back = w.sendBack('D', first, 0, 4);
+    expect(w.run()).toEqual({ D: [11, 1306.25], N: [5, 593.75] }); expect(w.worth(back)).toBe(-400);
+    w = world(); w.receive('D', -4, 10, 0.01); const second = w.receive('D', -4, 10, 0.01); w.receive('D', -3, 80, 0); w.issue('D', -3, 55); w.receive('N', -3, 100, 0.01);
+    w.convert(-1, [['D', 1]], [['N', 1]]); for (let i = 0; i < 3; i++) w.convert(-1, [['N', 1]], [['D', 1, 45], ['O', 1, 55]]); const reversal = w.sendBack('D', second, -1, 10);
+    expect(w.run()).toEqual({ D: [37, 0.07], N: [98, 0.97], O: [3, 0.03] }); expect(w.worth(reversal)).toBe(-0.02);
+  });
+  it('sent back on the day it came, and more of it later', () => {
+    const w = world(); w.receive('D', -2, 10, 100); const goods = w.receive('D', -1, 10, 160); w.convert(-1, [['D', 2]], [['N', 3]]); w.convert(-1, [['N', 2]], [['D', 2]]);
+    const at_once = w.sendBack('D', goods, -1, 3); w.run(); const later = w.sendBack('D', goods, 0, 2); w.run(day(0));
+    // The 3 stay out of the equations: 19 × D = 2,040.00 + 2 × N and 3 × N = 2 × D. The 2 come in at 1,800.00 ÷ 15.
+    expect([w.worth(at_once), w.worth(later)]).toEqual([-346.42, -240]);
+  });
+  it('EX-07-233: the last known cost is what the books say of a ring, and an empty ring leaves none', () => {
+    let w = world(); w.receive('D', 0 - 1, 1, 100); w.convert(-1, [['D', 1]], [['N', 1]]); w.convert(-1, [['N', 1]], [['D', 1]]); w.convert(-1, [['D', 1]], [['S', 3]]); w.convert(-1, [['S', 3]], [['N', 3]]);
+    w.receive('D', 0, 30, null); expect(w.run().D).toEqual([30, 1999.95]);
+    w = world(); w.receive('D', -4, 10, 100); w.run(); w.receive('D', -2, 5, 40); w.convert(-2, [['D', 15]], [['N', 15]]); w.convert(-2, [['N', 15]], [['D', 10]]); w.issue('D', -4, 10); w.receive('D', 0, 3, null);
+    expect(w.run()).toMatchObject({ D: [3, 300], N: [0, 0] });
   });
   it('EX-07-129: no cost, in a ring', () => {
     let w = world(); const r = w.receive('D', 0, 5, null); w.convert(0, [['D', 5]], [['N', 5]]); w.convert(0, [['N', 2]], [['D', 2]]); expect(w.run()).toEqual({ D: [2, 0], N: [3, 0] });
@@ -95,18 +127,21 @@ describe('conversions on plain data', () => {
     const items = ['A', 'B', 'C', 'D', 'E'];
     for (let seed = 1; seed <= 300; seed++) {
       let s = seed * 7919; const rnd = (n: number) => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor((s / 2147483648) * n); };
-      const w = world(), once = world(); const have = new Map(items.map((i) => [i, 0])); const live: number[] = []; const priced: [string, string, string][] = [];
+      const w = world(), once = world(); const have = new Map(items.map((i) => [i, 0])); const live: number[] = []; const priced: [string, string, string][] = []; const kept = new Map<string, number>();
       let ringy = 0;
       for (let at = -6; at <= 0; at++) {
         for (let n = 0; n < 6; n++) {
           const both = <T,>(f: (x: typeof w) => T) => [f(w), f(once)] as const;
           const item = items[rnd(5)]; const act = rnd(10);
-          if (act < 3) { const q = 1 + rnd(9), each = (1 + rnd(1000)) / 7; const [a, b] = both((x) => x.receive(item, at, q, Math.round(each * 100) / 100)); priced.push([item, a, b]); have.set(item, have.get(item)! + q); }
+          if (act < 3) { const q = 1 + rnd(9), each = (1 + rnd(1000)) / 7; const [a, b] = both((x) => x.receive(item, at, q, Math.round(each * 100) / 100)); priced.push([item, a, b]); kept.set(a, q); have.set(item, have.get(item)! + q); }
           else if (act < 8 && have.get(item)! > 0) {
             const q = 1 + rnd(have.get(item)!); const to = items.filter((i) => i !== item); const a = to[rnd(4)], b = to[rnd(4)]; const [x1, x2] = [1 + rnd(9), 1 + rnd(5)];
             const into: [string, number, number][] = a === b ? [[a, x1, 1]] : [[a, x1, rnd(4) + 1], [b, x2, rnd(3)]];
             both((x) => x.convert(at, [[item, q]], into)); live.push(w.convs.length - 1);
             have.set(item, have.get(item)! - q); for (const [i, k] of into) have.set(i, have.get(i)! + k); ringy++;
+          } else if (act === 8 && priced.length && rnd(3)) {
+            const [i, a, b] = priced[rnd(priced.length)]; const q = 1 + rnd(4);
+            if (have.get(i)! >= q && kept.get(a)! >= q) { w.sendBack(i, a, at, q); once.sendBack(i, b, at, q); kept.set(a, kept.get(a)! - q); have.set(i, have.get(i)! - q); }
           } else if (act === 8 && have.get(item)! > 0) { both((x) => x.issue(item, at, 1)); have.set(item, have.get(item)! - 1); }
           else if (act === 9 && live.length) {
             const n = live[rnd(live.length)]; const { names } = w.convs[n];

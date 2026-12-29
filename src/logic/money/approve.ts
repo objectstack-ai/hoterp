@@ -1,5 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
-import { rowsOf, type Ctx, type Row } from '../context.js';
+import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { takeDocument } from '../goods/orders.js';
 import { pressedBy } from '../pressed.js';
 import { inWords } from './amounts.js';
@@ -40,10 +40,10 @@ const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, ask
   }, { require: true });
 };
 
-/** What the button says it has approved. A payment to a supplier may be above an order by more than when it was entered, so whoever approves it reads that here. */
-const answered = (of: Approved, document: Row, { amount, left_over, in_advance = [] }: Asked) => {
+/** What the button says it has approved. A payment to a supplier may be above an order by more than when it was entered, so whoever approves it reads that here, if they see purchase prices. */
+const answered = (ctx: OnDraft, of: Approved, document: Row, { amount, left_over, in_advance = [] }: Asked) => {
   const text = (value: number) => `${inWords(value, document.currency)} ${document.currency}`;
-  const orders = in_advance.map(({ line, order, left, above }) => ({ line: line.line_number, order, amount: text(Number(line.amount ?? 0)), left: text(left), above: text(above) }));
+  const orders = !callerMay(ctx, 'erp_see_costs') ? [] : in_advance.map(({ line, order, left, above }) => ({ line: line.line_number, order, amount: text(Number(line.amount ?? 0)), left: text(left), above: text(above) }));
   // A part that is not in the answer is not shown.
   return { document: document[of.number] as string, amount: text(amount), left_over: text(left_over), ...(orders.length ? { orders } : {}) };
 };
@@ -57,7 +57,7 @@ const approve = async (ctx: OnDraft, of: Approved) => {
     const in_advance = (asked.in_advance ?? []).map((one) => ({ ...one, approved: one.above }));
     await keepAboveOrders(ctx, of, lines, new Map(in_advance.map(({ line, above }) => [line.id, above])));
     await rowsOf(ctx, of.object).update({ id: document.id, ...approved, approval: stateOf({ ...document, ...approved }, { ...asked, in_advance }) });
-    answer = answered(of, document, asked);
+    answer = answered(ctx, of, document, asked);
   });
   return answer!;
 };

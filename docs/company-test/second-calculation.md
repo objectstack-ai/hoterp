@@ -209,10 +209,11 @@ Checks: 522.25 = work 431.25 + outside 91.00. 4,374.70 − 4,371.50 = 3.20. 536.
 | Opening stock | | 86.00 |
 | Production | | 522.25 |
 | Freight (added cost) | | 13.00 |
-| Cost of goods, the rest | 498.59 | |
+| Delivered, not billed (SO-3) | 10.74 | |
+| Cost of goods, the rest | 487.85 | |
 | **Sum** | **645.25** | **645.25** |
 
-Billed, not here, and the four lines without an account are zero (the returned TOP left at 41.08 and had come in at 41.08). With the bills, cost of goods is 384.00 + 498.59 = 882.59, what was sold. Production is 91.00 − 522.25 = −431.25, the work, to be set against wages.
+Billed, not here, and the four lines without an account are zero (the returned TOP left at 41.08 and had come in at 41.08). With the bills, cost of goods is 384.00 + 487.85 = 871.85, the cost of what was billed (section 4). Production is 91.00 − 522.25 = −431.25, the work, to be set against wages.
 
 ### Export of CT-52
 
@@ -279,10 +280,11 @@ Work orders have no cost yet. What they used in the value ledger: FRAME 111.60, 
 | Production | 405.90 | |
 | Opening stock | | 86.00 |
 | Freight | | 13.00 |
-| Cost of goods, the rest | | 363.26 |
-| **Sum** | **486.26** | **486.26** |
+| Delivered, not billed (SO-3) | 10.74 | |
+| Cost of goods, the rest | | 374.00 |
+| **Sum** | **497.00** | **497.00** |
 
-With the bills for goods: 384.00 − 363.26 = 20.74, what was sold.
+With the bills for goods: 384.00 − 374.00 = 10.00, the cost of what was billed.
 
 ## 7. What is unclear, contradicts a rule or is not set
 

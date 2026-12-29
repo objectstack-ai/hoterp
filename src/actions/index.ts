@@ -92,6 +92,6 @@ export { PostCostEntry, ReverseCostEntry } from './cost-entries.action.js';
 export { CloseAccounts } from './close-accounts.action.js';
 export { ShowClosedMonth, ShowRunningMonth } from './month-in-figures.action.js';
 export { DownloadCsv, DownloadExcel, DownloadInvoices, MakeAccountingExport, TakeExportBack } from './accounting-export.action.js';
-export { BilledNotHereOnADay, ReceivedNotBilledOnADay } from './on-a-day.action.js';
+export { BilledNotHereOnADay, DeliveredNotBilledAtClosing, DeliveredNotBilledOnADay, ReceivedNotBilledOnADay } from './on-a-day.action.js';
 export { AddCostToConversion, ConversionCosts, WhatAConversionIsWorth } from './conversion-costs.action.js';
 export { ConvertStock, CopyConversion, FillInConversionBatches, PostConversion, PrintConversion, ReverseConversion } from './conversions.action.js';

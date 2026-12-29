@@ -118,18 +118,20 @@ const expectSameLists = async ({ room, documents }: Stage, model: Model) => {
     expect([item, average && [Number(average.value), Number(average.quantity)]]).toEqual([item, last_quantity == null ? null : [Number(last_value), Number(last_quantity)]]);
   }
 };
-/** *Received, not billed* and *billed, not here* on the first and the last day on which something counts, and on some in between, and the value of each item in each warehouse. */
+/** *Received, not billed*, *billed, not here* and *delivered, not billed* on the first and the last day on which something counts, and on some in between, and the value of each item in each warehouse. */
 const expectSameDays = async (stage: Stage, model: Model, dates: string[]) => {
   const { room } = stage;
   const days = [...new Set(dates)].sort();
   for (const on of new Set([0, 0.4, 0.7, 1].map((part) => days[Math.round(part * (days.length - 1))]).filter(Boolean))) {
-    const { receivedNotBilled, billedNotHere } = model.costs.figures(null, on);
-    const total = async (action: string) => {
+    const { receivedNotBilled, billedNotHere, deliveredNotBilledAtCost, cameBackStillBilledAtCost } = model.costs.figures(null, on);
+    const total = async (action: string, field = 'total') => {
       const answer = await room.call('accounts', 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: on } });
       expect(answer.ok, answer.message).toBe(true);
-      return Number.parseFloat(answer.data.total);
+      return Number.parseFloat(answer.data[field]);
     };
     expect([on, await total('erp_received_not_billed_on'), await total('erp_billed_not_here_on')]).toEqual([on, Number(receivedNotBilled), Number(billedNotHere)]);
+    const delivered = 'erp_delivered_not_billed_on';
+    expect([on, await total(delivered), await total(delivered, 'came_back')]).toEqual([on, Number(deliveredNotBilledAtCost), Number(cameBackStillBilledAtCost)]);
   }
   for (const { id, item } of await room.rows('erp_item_cost')) {
     const code = room.codeOf(item)!;
@@ -190,8 +192,8 @@ const expectSameMonths = async ({ room }: Stage, model: Model) => {
   expect(kept.map(({ closed_through }) => day(closed_through))).toEqual(months.map(({ through }) => through));
   for (const [i, { figures }] of kept.entries()) {
     const stored = inApp(figures, name);
-    const { deliveredNotBilled: { atCost }, ...month } = inModel(model, months[i].from, months[i].through, months[i]);
-    expect(stored).toEqual({ ...month, deliveredNotBilled: { atCost, atPrice: atPrices[i] } });
+    const { deliveredNotBilled: { atCost, cameBack }, ...month } = inModel(model, months[i].from, months[i].through, months[i]);
+    expect(stored).toEqual({ ...month, deliveredNotBilled: { atCost, cameBack, atPrice: atPrices[i] } });
   }
   const running = await room.call('accounts', 'POST', '/actions/erp_accounts_closing/erp_running_month', { params: {} });
   expect(running).toMatchObject({ ok: true });

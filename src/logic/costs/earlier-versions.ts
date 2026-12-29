@@ -2,10 +2,10 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { inParts } from './reading.js';
-import { firstBack } from './waiting.js';
+import { firstBack, firstGone } from './waiting.js';
 
-type ItemCost = Pick<AppRecord<'erp_item_cost'>, 'id' | 'item' | 'cost_missing' | 'missing_since' | 'orders_counted'>;
-export const SAYS_ITS_VERSION = ['item', 'cost_missing', 'missing_since', 'orders_counted'] as const;
+type ItemCost = Pick<AppRecord<'erp_item_cost'>, 'id' | 'item' | 'cost_missing' | 'missing_since' | 'orders_counted' | 'returns_counted'>;
+export const SAYS_ITS_VERSION = ['item', 'cost_missing', 'missing_since', 'orders_counted', 'returns_counted'] as const;
 
 /** Of these items, those that an earlier version valued in another way: each with the first day that this one works out differently. */
 export const fromEarlierVersions = async (ctx: Ctx, costs: ItemCost[]) => {
@@ -24,14 +24,17 @@ const notListed = async (ctx: Ctx, costs: ItemCost[]) => {
 };
 
 /**
- * Of these items, those that were valued by a version that did not know what comes back from work orders, and of which some came back. By the item: the first day of that. The others are in order as they are, and
- * nobody asks again.
+ * Of these items, those that were valued by a version that did not know what comes back from work orders, or at what goods go back, and of which some did. By the item: the first day that this changes. The others are in
+ * order as they are, and nobody asks again.
  */
-const cameBackBefore = async (ctx: Ctx, costs: ItemCost[]) => {
-  const old = costs.filter((cost) => !cost.orders_counted);
-  if (!old.length) return new Map<string, string>();
-  const first = await firstBack(ctx, { item: { $in: old.map(({ item }) => item) } });
+const cameBackBefore = async (ctx: Ctx, costs: ItemCost[]) => [
+  ...(await valuedWithout(ctx, costs, 'orders_counted', (items) => firstBack(ctx, { item: { $in: items } }))), ...(await valuedWithout(ctx, costs, 'returns_counted', (items) => firstGone(ctx, items))),
+];
+const valuedWithout = async (ctx: Ctx, costs: ItemCost[], counted: 'orders_counted' | 'returns_counted', firstDays: (items: string[]) => Promise<Map<string, string>>) => {
+  const old = costs.filter((cost) => !cost[counted]);
+  if (!old.length) return [];
+  const first = await firstDays(old.map(({ item }) => item));
   const others = old.filter(({ item }) => !first.has(item));
-  for (const some of inParts(others, 200)) await ctx.api.object('erp_item_cost').update({ orders_counted: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
-  return first;
+  for (const some of inParts(others, 200)) await ctx.api.object('erp_item_cost').update({ [counted]: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
+  return [...first];
 };

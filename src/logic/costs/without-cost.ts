@@ -1,21 +1,31 @@
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
-import { add, comesIn, goesOut, inForceOn, none, valueTogether, type Joining, type Row } from './average-days.js';
+import { add, cameAt, comesIn, goesOut, goingBack, inForceOn, none, usuallyBack, valueTogether, type Joining, type Row } from './average-days.js';
 import { CONVERSION, ownOf, readItem } from './average.js';
+import { isOfAnEmptyRing } from './empty-rings.js';
 import { byConversion, conversionsOf } from './lines-of-conversions.js';
 import { rowsBy } from './reading.js';
 
 /**
  * What of these receipts had no cost on a day, and at how much it came in: rule 89 of docs/stages/03/design.md has it under *received, not billed*. By the row of the stock ledger. The item is worked out by itself, and
- * what conversions brought and took stays as it is written: with the items of a ring all of them would have to be, and the scripts that ask for this have no room for it.
+ * what conversions brought and took stays as it is written: with the items of a ring all of them would have to be, and with those all that conversions join.
  */
 export const withoutCostOn = async (ctx: Ctx, item: string, from: string, through: string, force: { currency: string; open: string }) => {
   const read = await readItem(ctx, item, from, force, through);
   const lines = byConversion([...read.ledger.values()], read.first!);
   const conversions = await conversionsOf(ctx, lines);
   const of_rings = new Set<string>();
-  for (const day of new Set(conversions.map((some) => some.day))) for (const line of await linesOfRing(ctx, item, day, through)) of_rings.add(line);
-  const valued = valueTogether({ items: new Map([[item, ownOf(read)]]), conversions, first: read.first!, from, open: force.open }, asWritten(of_rings));
+  /** The days on which it was in an empty ring, which leave no last known cost. */
+  const empty = new Set<string>();
+  for (const day of new Set(conversions.map((some) => some.day))) {
+    const own = new Set(await linesOfRing(ctx, item, day, through));
+    for (const line of own) of_rings.add(line);
+    const came = conversions.flatMap((some) => some.in).filter(({ row }) => own.has(row));
+    // Only when the ring brought nothing is it worth looking.
+    if (!came.length || read.written.some(({ row, amount, kind }) => kind === 'converted' && amount && came.some((one) => one.row === row))) continue;
+    if (await isOfAnEmptyRing(ctx, read.ledger.get(came[0].row)!.source_record, day, [item], force, through)) empty.add(day);
+  }
+  const valued = valueTogether({ items: new Map([[item, ownOf(read)]]), conversions, first: read.first!, from, open: force.open }, asWritten(of_rings, empty));
   return new Map(valued.get(item)!.missing.map((some) => [some.row, some]));
 };
 
@@ -56,18 +66,24 @@ const linesOfRing = async (ctx: Ctx, item: string, day: string, through: string)
 };
 
 /** Takes what conversions brought and took, and what waited for the average of a ring, as it is written. */
-const asWritten = (of_rings: Set<string>): Joining => ({
+const asWritten = (of_rings: Set<string>, empty: Set<string>): Joining => ({
   planOf: (days, convs, on) => days.map((day) => ({ days: [day], ring: convs.filter((conv) => inForceOn(conv, on)) })),
   workOutRing({ days: [day], ring }, on, all) {
     for (const conv of ring) conv.shares = conv.in.map(({ row }) => row.conv_there.amount);
     const its = new Set(ring.filter((conv) => conv.lines.some(({ id }) => of_rings.has(id))));
     const own = comesIn(day, on, all, its.size ? its : undefined);
-    for (const { row, quantity } of own.late) {
+    for (const part of own.late) {
+      const { row, quantity } = part;
       const there = own.worth.get(row)!;
       const some = { quantity, amount: row.there.amount - there.amount };
       add(there, some);
       add(own.whole, some);
+      cameAt(part, some);
     }
+    const back = its.size ? goingBack(day, on, all) : usuallyBack(day, on, all, own.whole);
+    // Whether what goes back from an item of a ring stayed in it says the value ledger.
+    const earlier = goingBack(day, on, all, true);
+    if (its.size && [...earlier].some(([row, amount]) => row.there.amount !== -amount)) for (const row of earlier.keys()) back.delete(row);
     const taken = new Map<Row, bigint>();
     for (const row of day.rows) {
       if (!row.conv || !its.has(row.conv)) continue;
@@ -78,6 +94,8 @@ const asWritten = (of_rings: Set<string>): Joining => ({
         own.whole.amount += row.added;
       }
     }
-    return goesOut(day, on, own, taken);
+    const changed = goesOut(day, on, own, back, taken);
+    if (empty.has(day.day)) day.whole = none();
+    return changed;
   },
 });

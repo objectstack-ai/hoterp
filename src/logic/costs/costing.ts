@@ -22,7 +22,8 @@ import { firstNewDay, isDue, lastPosted, lastRate, STILL_NEW } from './waiting.j
  * - What came in for an order in another currency has no cost while there is no exchange rate for it. An item with such goods is worked out like any other and does not count as valued: its *Valued Through* stays
  *   empty. It is tried again when something about it is posted, by the next run after somebody entered or changed a rate, and every night.
  * - An item that an earlier version valued says that a cost is missing, and `erp_goods_without_cost` does not say of which goods. It is worked out once more from the first of them on.
- * - An item that a version before rule 129 of docs/stages/04/design.md valued is worked out once more from the first day on which some of it came back from a work order.
+ * - An item that a version before rule 129 of docs/stages/04/design.md valued is worked out once more from the first day on which some of it came back from a work order. The same with goods that went back, which left
+ *   at the average before *What goes back* of rule 77: from the first day on which such goods had come in.
  * - Items that conversions join are valued in one transaction: joined.ts.
  * - A run stops after eight of its ten minutes, and the next one goes on. An item that cannot be valued does not keep the others from it: it is in the log, and the run has failed in the end.
  *
@@ -72,7 +73,7 @@ const valueItems = async (ctx: JobContext, { value, before, again, until }: Run)
   await inPages(ctx, 'erp_item', {}, ['code', 'base_unit', 'organization_id'], async (items) => {
     if (Date.now() > until) return;
     const newest = await lastPosted(ctx, { item: { $in: items.map(({ id }) => id) } });
-    const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'looked_at'])).map((cost) => [cost.item, cost]));
+    const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'returns_counted', 'looked_at'])).map((cost) => [cost.item, cost]));
     const old = await fromEarlierVersions(ctx, [...costs.values()]);
     const isNew = (item: string, last: number) => isDue(costs.get(item), last, before);
     const waitsForRate = (item: string) => costs.get(item)?.cost_missing && !costs.get(item)!.valued_through && isNew(item, rated);
@@ -135,7 +136,7 @@ const valueOne = async (ctx: Ctx, value: ValueItem, { id, item, valued_through }
   const waits = figures.cost_missing && (await waitsForARate(ctx, item));
   // What is new for the margins of the item. All of it, when it is valued for the first time and when its cost was missing or is now: then they say so.
   const all = !since || Boolean(cost_missing) !== figures.cost_missing;
-  await Costs.update({ ...figures, orders_counted: true, looked_at, valued_through: waits ? null : now, margins_from: all ? ALL : margins_from ?? since }, { multi: true, where: { id } });
+  await Costs.update({ ...figures, orders_counted: true, returns_counted: true, looked_at, valued_through: waits ? null : now, margins_from: all ? ALL : margins_from ?? since }, { multi: true, where: { id } });
 };
 
 /** Whether goods of it that came in for an order have no cost because there is no exchange rate for them. */

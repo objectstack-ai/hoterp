@@ -2,13 +2,15 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { counted, divided, fromCounted, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
-import { dayOf, dayText } from '../days.js';
-import { companyCurrency, organizationOf } from '../exchange-rates.js';
+import { dayOf, dayText, later } from '../days.js';
+import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
 import { allOf, byId, compare } from '../records.js';
 import type { Pool } from './average-days.js';
-import { CONVERSION } from './average.js';
+import { CONVERSION, hidesItsAverage } from './average.js';
+import { workedOut } from './joined.js';
 import { grouped, inParts, inWords, rowsBy } from './reading.js';
+import { inForce } from './value-rows.js';
 
 /**
  * The report *Conversion Costs*: rule 372 of docs/stages/07/design.md. What goods came in at from conversions, beside what they were worth at the end of the day before. It is worked out when somebody asks, and
@@ -28,7 +30,8 @@ export const conversionCosts = async ({ from_date, to_date, item }: Asked, ctx: 
   if (from > to) throw { code: 'PERIOD_BACKWARDS', params: { from, to } };
   const organization = organizationOf(ctx);
   const own = organization ? { organization_id: organization } : {};
-  const currency = await companyCurrency(ctx, organization);
+  const force = await inForce(ctx, organization);
+  const currency = force?.currency ?? null;
 
   const conversions = new Map((await allOf(ctx, CONVERSION, { ...own, status: 'posted', conversion_date: { $gte: from, $lte: to } }, ['conversion_number', 'share_by'])).map((one) => [one.id, one]));
   const rows = (await allOf(ctx, 'erp_stock_ledger', { ...own, source_object: CONVERSION, reverses: null, quantity: { $gt: 0 }, ledger_date: { $gte: from, $lte: to }, ...(item && { item }) },
@@ -37,7 +40,7 @@ export const conversionCosts = async ({ from_date, to_date, item }: Asked, ctx: 
   const valued = rows.filter(({ id }) => worth.has(id));
   const typed = [...conversions.values()].filter(({ share_by }) => share_by === 'shares').map(({ id }) => id);
   const nothing = new Set((await rowsBy(ctx, 'erp_conversion_line', 'conversion', typed, [], { side: 'in', share: 0 })).map(({ id }) => id));
-  const before = await worthBefore(ctx, valued.map((row) => ({ item: row.item, day: dayText(row.ledger_date) })), from, currency);
+  const before = await worthBefore(ctx, valued.map((row) => ({ item: row.item, day: dayText(row.ledger_date) })), from, force);
 
   const lines = valued.map((row) => ({
     row, number: conversions.get(row.source_record)!.conversion_number!, line: Number(row.source_line_number), at: { quantity: counted(row.quantity), amount: worth.get(row.id)! },
@@ -95,7 +98,10 @@ const worthOf = async (ctx: Ctx, ledgers: string[], currency: string | null) => 
 };
 
 /** What the items were worth at the end of the day before each of these days, by the value rows dated through it: value and quantity, or else those of the last day before on which there was any (rule 78). */
-const worthBefore = async (ctx: Ctx, asked: { item: string; day: string }[], from: string, currency: string | null) => {
+const worthBefore = async (ctx: Ctx, asked: { item: string; day: string }[], from: string, force: Awaited<ReturnType<typeof inForce>>) => {
+  // Nothing is valued before the company has chosen its currency.
+  if (!force || !asked.length) return () => null;
+  const { currency } = force;
   const items = [...new Set(asked.map(({ item }) => item))];
   const last = asked.map(({ day }) => day).sort().at(-1)!;
   const [Stock, Value] = [ctx.api.object('erp_stock_ledger'), ctx.api.object('erp_value_ledger')];
@@ -142,12 +148,18 @@ const worthBefore = async (ctx: Ctx, asked: { item: string; day: string }[], fro
     }
   }
   if (without.length) {
-    // All that there was left on that day, so what left it then is what it was worth.
-    const left = grouped((await rowsBy(ctx, 'erp_stock_ledger', 'item', without.map(({ item }) => item), ['item', 'ledger_date', 'quantity'], { ...WITHOUT_TRANSFERS, quantity: { $lt: 0 }, ledger_date: { $in: [...new Set(without.map((one) => one.last))] } })),
+    // All that there was left on that day, so what left it then is what it was worth, unless only the day itself knows its average.
+    const moves = grouped((await rowsBy(ctx, 'erp_stock_ledger', 'item', without.map(({ item }) => item), ['item', 'ledger_date', 'quantity', 'reason', 'reverses', 'source_object'], { ...WITHOUT_TRANSFERS, ledger_date: { $in: [...new Set(without.map((one) => one.last))] } })),
       (row) => `${row.item} ${dayText(row.ledger_date)}`);
+    const left = new Map([...moves].map(([key, rows]) => [key, rows.filter((row) => Number(row.quantity) < 0)]));
     const rows = without.flatMap((one) => left.get(`${one.item} ${one.last}`) ?? []);
     const cost = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', rows.map(({ id }) => id), ['stock_ledger', 'value_date', 'amount']), (row) => row.stock_ledger);
     for (const { key, item, day, last: on } of without) {
+      if (hidesItsAverage(moves.get(`${item} ${on}`) ?? [])) {
+        const known = (await workedOut(ctx, [item], on, force, later(day, -1))).get(item)!.last_known;
+        if (known) found.set(key, known);
+        continue;
+      }
       const pool = { quantity: 0n, amount: 0n };
       for (const row of left.get(`${item} ${on}`) ?? []) {
         pool.quantity -= counted(row.quantity);

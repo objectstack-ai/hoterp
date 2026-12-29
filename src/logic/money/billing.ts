@@ -4,7 +4,6 @@ import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf } from '../days.js';
-import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { needCompanyCurrency } from '../exchange-rates.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
@@ -23,8 +22,8 @@ import { lastConfirmed, plainToBill, toBillOn } from './to-bill.js';
  * Nothing is held meanwhile. Two people who press at the same moment get two drafts of the same goods, and Post stops the second (rule 52).
  */
 export const BILLS = {
-  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', by_terms: true },
-  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
+  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', order: 'erp_sales_order', order_field: 'sales_order', reason: 'sale', by_terms: true },
+  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: 'erp_purchase_order', order_field: 'purchase_order', reason: 'purchase', by_terms: false },
 } as const satisfies Record<Side, unknown>;
 export const MOST_LINES = 500; // of one document: rule 10
 

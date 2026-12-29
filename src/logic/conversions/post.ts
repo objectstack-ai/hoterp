@@ -58,8 +58,10 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
     checkShares(document, conversion.share_by, came);
     const earliest = earliestExpiry(out);
     const wanted = wantedOf(came, { document, date, earliest });
-    // Goods whose expiry nobody will know any more.
-    const lost = earliest ? codesOf(came.filter(({ item }) => !item.batch_tracked)) : null;
+    // Goods whose expiry nobody will know any more. What is worth nothing, such as an offcut or an empty drum, loses none where the expiry goes on with other goods.
+    const isWorthNothing = ({ line }: Checked) => conversion.share_by === 'shares' && Number(line.share ?? 0) === 0;
+    const goesOn = came.some((one) => one.item.batch_tracked && !isWorthNothing(one));
+    const lost = earliest ? codesOf(came.filter((one) => !one.item.batch_tracked && !(goesOn && isWorthNothing(one)))) : null;
     if (lost && !callerMay(ctx, 'erp_post_correction')) throw { code: 'EXPIRY_IS_LOST', params: { document, items: lost, expires_on: earliest! } };
     return { conversion, document, date, today, out, came, wanted, lost: lost ? { lost, expires_on: earliest! } : undefined };
   };

@@ -45,11 +45,11 @@ people in again.
 - **What the database dates.** The platform lets PostgreSQL write `updated_at` when a row is changed, and the app compares it with its own clock in two
   places. So the test gives each table of its own database that has this column a trigger, which puts the moment of the story in the place of the moment that
   PostgreSQL has just written there, and changes nothing else.
-- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets seven jobs look every few seconds:
-  `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run` and
-  `erp_work_on_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of each start, because it is
-  past two: the test waits for it before the first step of the day, on 1 March after the company is loaded, because the job asks only once an item is
-  planned by need. What runs only at a fixed hour of the night, or every hour, does not run in this test.
+- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets eight jobs look every few seconds:
+  `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run`,
+  `erp_work_on_exports` and `erp_clear_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of
+  each start, because it is past two: the test waits for it before the first step of the day, on 1 March after the company is loaded, because the job
+  asks only once an item is planned by need. What runs only at a fixed hour of the night, or every hour, does not run in this test.
 - **After every step** the numbers of its row and the reconciliation below; **after every day** also the table *What the goods are worth*, for
   that day and all days before it.
 

@@ -1,5 +1,5 @@
 import { divided, shared, sum } from '../amounts.js';
-import { add, comesIn, goesOut, inForceOn, least, none, size, type Conv, type Day, type Joining, type Row, type Unit } from './average-days.js';
+import { add, cameAt, comesIn, goesOut, goingBack, inForceOn, least, less, none, size, type Conv, type Day, type Joining, type Pool, type Row, type Unit } from './average-days.js';
 import { grouped } from './reading.js';
 import { averagesOf } from './ring.js';
 
@@ -20,72 +20,101 @@ export const workOutRing = (unit: Unit, on: string, all: Map<string, Row>) => {
   const [came, went] = [lines_in, lines_out].map((lines) => lines.map((some) => sum(some.map(({ quantity }) => size(quantity)))));
   const outer = new Map(ring.map((conv) => [conv, sum(conv.out.filter(({ item }) => !place.has(item)).map(({ average }) => -average.amount))]));
   const byItem = (some: { item: string; count: bigint }[]) => [...grouped(some.filter(({ item }) => place.has(item)), ({ item }) => item)].map(([item, of]) => ({ item: place.get(item)!, count: sum(of.map(({ count }) => count)) }));
-  const averages = averagesOf(own.map(({ whole }, i) => ({ quantity: whole.quantity + came[i], amount: whole.amount })), ring.map((conv) => ({
+  const equations = ring.map((conv) => ({
     gave: byItem(conv.out.map(({ item, quantity }) => ({ item, count: -quantity }))).map(({ item, count }) => ({ item, quantity: count })),
     fixed: outer.get(conv)!,
     gets: byItem(conv.in.map(({ row, weight }) => ({ item: row.item, count: weight }))).map(({ item, count }) => ({ item, weight: count })), weights: sum(conv.in.map(({ weight }) => weight)),
-  })));
-
-  unit.empty = !averages;
-  own.forEach(({ whole, worth, late }, i) => {
-    for (const { row, quantity } of late) {
-      const some = { quantity, amount: averages ? divided(quantity * averages[i].over, averages[i].under) : 0n };
-      add(worth.get(row)!, some);
-      add(whole, some);
-    }
-  });
+  }));
   const takes = new Map<Row, bigint>();
   const worthOf = (conv: Conv) => outer.get(conv)! + sum(conv.out.map((row) => takes.get(row) ?? 0n));
   const share = (conv: Conv) => { conv.shares = shared(worthOf(conv), conv.in.map(({ weight }) => weight)); };
   const at = new Map(ring.flatMap((conv) => conv.in.map(({ row }, i) => [row, i] as const)));
   const cameIn = (i: number) => sum(lines_in[i].map((row) => row.conv!.shares![at.get(row)!]));
-  lines_out.forEach((some, i) => shared(averages ? divided(went[i] * averages[i].over, averages[i].under) : 0n, some.map(({ quantity }) => -quantity)).forEach((amount, k) => takes.set(some[k], amount)));
-  ring.forEach(share);
-  const all_out = (i: number) => sum(lines_out[i].map((row) => takes.get(row)!));
-  /** By how much the lines of an item into the ring have to take more, or less. */
-  const wrong = (i: number) => {
-    const left = own[i].whole.amount + cameIn(i) - all_out(i);
-    return !averages || own[i].whole.quantity + came[i] - went[i] <= 0n || left < 0n ? left : 0n;
+
+  // *What goes back* of goods that came on an earlier day leaves before the ring is solved, but from an item of which nothing would be left then but what goes round.
+  const earlier = days.map((day) => goingBack(day, on, all, true));
+  const stays = days.map((_, i) => less(own[i].whole, earlier[i]).quantity <= 0n);
+  const without = own.map(({ late }) => late.map(({ row }) => row.gone));
+  const solved = () => {
+    const averages = averagesOf(own.map(({ whole }, i) => {
+      const { quantity, amount } = stays[i] ? whole : less(whole, earlier[i]);
+      return { quantity: quantity + came[i], amount };
+    }), equations);
+    const worth = (i: number, quantity: bigint) => (averages ? divided(quantity * averages[i].over, averages[i].under) : 0n);
+    const late = own.map((some, i) => some.late.map(({ quantity }) => ({ quantity, amount: worth(i, quantity) })));
+    own.forEach((some, i) => some.late.forEach(({ row }, k) => { row.gone = { ...without[i][k] }; }));
+    own.forEach((some, i) => some.late.forEach((part, k) => cameAt(part, late[i][k])));
+    const back = days.map((day, i) => new Map([...goingBack(day, on, all)].filter(([row]) => !stays[i] || !earlier[i].has(row))));
+    // What each item had, without what the ring brings it and what its lines into the ring take.
+    const had = own.map(({ whole }, i) => {
+      const all_in = { ...whole };
+      for (const some of late[i]) add(all_in, some);
+      return all_in;
+    });
+    lines_out.forEach((some, i) => shared(worth(i, went[i]), some.map(({ quantity }) => -quantity)).forEach((amount, k) => takes.set(some[k], amount)));
+    ring.forEach(share);
+    putRight(had.map((all_in, i) => less(all_in, back[i])), !averages);
+    return { averages, late, back, had };
   };
-  /** Puts it right, and answers the conversions that are worth something else then. */
-  const putRight = (i: number, by: bigint) => {
-    const touched: Conv[] = [];
-    if (by > 0n) {
-      const last = lines_out[i].at(-1)!;
-      takes.set(last, takes.get(last)! + by);
-      return [last.conv!];
-    }
-    for (const row of [...lines_out[i]].reverse()) {
-      if (by === 0n) break;
-      const less = least(takes.get(row)!, -by);
-      if (less <= 0n) continue;
-      takes.set(row, takes.get(row)! - less);
-      by += less;
-      touched.push(row.conv!);
-    }
-    return touched;
-  };
-  if (averages)
-    for (let round = 0; round < days.length; round++) {
-      let any = false;
+  /** Cents that the lines of an item into the ring have to take more, or less. In an empty ring that is everything that its items had from elsewhere. */
+  const putRight = (rest: Pool[], empty: boolean) => {
+    const wrong = (i: number) => {
+      const left = rest[i].amount + cameIn(i) - sum(lines_out[i].map((row) => takes.get(row)!));
+      return empty || rest[i].quantity + came[i] - went[i] <= 0n || left < 0n ? left : 0n;
+    };
+    /** Answers the conversions that are worth something else then. */
+    const take = (i: number, by: bigint) => {
+      const touched: Conv[] = [];
+      if (by > 0n) {
+        const last = lines_out[i].at(-1)!;
+        takes.set(last, takes.get(last)! + by);
+        return [last.conv!];
+      }
+      for (const row of [...lines_out[i]].reverse()) {
+        if (by === 0n) break;
+        const fewer = least(takes.get(row)!, -by);
+        if (fewer <= 0n) continue;
+        takes.set(row, takes.get(row)! - fewer);
+        by += fewer;
+        touched.push(row.conv!);
+      }
+      return touched;
+    };
+    for (let round = 0, any = !empty; any && round < days.length; round++) {
+      any = false;
       days.forEach((_, i) => {
         const by = wrong(i);
         if (by === 0n) return;
         any = true;
-        putRight(i, by).forEach(share);
+        take(i, by).forEach(share);
       });
-      if (!any) break;
     }
-  // What is left even then, and in an empty ring everything that its items had from elsewhere.
-  days.forEach((_, i) => { if (wrong(i) !== 0n) putRight(i, wrong(i)); });
+    // What is left even then.
+    days.forEach((_, i) => { if (wrong(i) !== 0n) take(i, wrong(i)); });
+  };
 
+  let now = solved();
+  for (;;) {
+    // Goods would stay without a value: then what goes back leaves at the average too, of all items at once for which that holds.
+    const more = days.flatMap((_, i) => (!stays[i] && earlier[i].size && ((now.averages && now.averages[i].over <= 0n) || now.had[i].amount + cameIn(i) <= sum([...now.back[i].values()])) ? [i] : []));
+    if (!more.length) break;
+    for (const i of more) stays[i] = true;
+    now = solved();
+  }
+
+  unit.empty = !now.averages;
   return days.flatMap((day, i) => {
+    own[i].late.forEach(({ row }, k) => add(own[i].worth.get(row)!, now.late[i][k]));
+    own[i].whole = now.had[i];
     for (const row of lines_in[i]) {
       row.converted = { quantity: row.quantity, amount: row.conv!.shares![at.get(row)!] };
       row.missing = none();
       add(own[i].whole, row.converted);
     }
-    return goesOut(day, on, own[i], new Map(lines_out[i].map((row) => [row, takes.get(row)!])));
+    const changed = goesOut(day, on, own[i], now.back[i], new Map(lines_out[i].map((row) => [row, takes.get(row)!])));
+    // Rule 365: a day on which an item was in an empty ring has no average.
+    if (unit.empty) day.whole = none();
+    return changed;
   });
 };
 

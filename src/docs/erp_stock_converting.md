@@ -67,6 +67,9 @@ Batch**, or choose a **Batch** that is there already.
 The new batch expires when the first of the batches that went into it does. If it expires earlier, because the drum was open, enter that day under **Expires On**. A later day is
 refused: new bottles do not make old glue young.
 
+When something that comes in is not kept in batches, nobody knows its expiry any more, so only a stock manager can post that. What has the share 0, such as the empty drum, does not count when other goods that come in are kept
+in batches.
+
 A batch that is there already but never had anything in it, or only what was reversed, is dated as a new one. When nothing that goes into it expires, it keeps the expiry that it has. Post says which
 expiry it has now and which it had before. Whoever may change batches can correct it on the page of the batch.
 
@@ -90,6 +93,9 @@ because something was posted later with an earlier date, the window says *Cost N
 
 A stock manager presses **Reverse** on a posted conversion. What came in goes out again, and what went out comes back. It is refused when something that came in is gone, reserved, held or waiting
 for inspection. Then convert what is left back with a new conversion.
+
+The goods go back at what they came in at, also when the item was bought dearer or cheaper since. So no value is made or lost, but the pieces of the item that stay can be worth more or less apiece than
+before. Only when too little value would be left for them do all leave at the average.
 
 ## What Post May Say
 

@@ -1,8 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CloseAccounts, ShowClosedMonth, ShowRunningMonth } from '../../../actions/index.js';
+import { CloseAccounts, DeliveredNotBilledAtClosing, ShowClosedMonth, ShowRunningMonth } from '../../../actions/index.js';
 import type { MONTH_TEXTS } from '../../../money/closing.js';
 import { WRITE_OFF_REASONS } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+import { DELIVERED } from './value-ledger.js';
 
 const say = (messages: Record<string, string>) => Object.fromEntries(Object.entries(messages).map(([key, message]) => [key, { message }]));
 const texts = say({
@@ -28,6 +29,7 @@ const texts = say({
   received_not_billed: '已收货未开账单',
   billed_not_here: '已开账单未到货',
   delivered_not_billed_at_cost: '已发货未开账单，按成本',
+  came_back_still_billed: '已退回未冲减，按成本',
   delivered_not_billed_at_price: '已发货未开账单，按价格',
   billed: '已开账单，已扣除贷项单',
   credited: '贷项单',
@@ -80,7 +82,7 @@ export const erp_accounts_closing: ObjectTranslationData = {
     erp_running_month: {
       label: '本期数字',
       description: '显示上次财务关账以后的数字。',
-      resultDialog: { title: '本期数字', description: '上次财务关账以后到今天的全部单据。旁边没有写币种的金额，都是公司本币。', acknowledge: '关闭', fields, columns },
+      resultDialog: { title: '本期数字', description: '上次财务关账以后到今天的全部单据。旁边没有写币种的金额，都是公司本币。“已发货未开账单”的明细在“成本 › 报表 › 某日已发未开票”中。', acknowledge: '关闭', fields, columns },
       texts,
       refusals: refusalsOf(ShowRunningMonth),
     },
@@ -89,11 +91,19 @@ export const erp_accounts_closing: ObjectTranslationData = {
       description: '显示关账当时的数字。',
       resultDialog: {
         title: '月度数字',
-        description: '关账当时的数字。“已发货未开账单”按订单最近一次确认的价格计算，所以现在重新计算这一天，结果可能不同。旁边没有写币种的金额，都是公司本币。',
+        description: '关账当时的数字。“已发货未开账单”按订单最近一次确认的价格计算，所以现在重新计算这一天，结果可能不同；它的明细用关账记录上的“已发未开票”查看。旁边没有写币种的金额，都是公司本币。',
         acknowledge: '关闭', fields, columns,
       },
       texts,
       refusals: refusalsOf(ShowClosedMonth),
+    },
+    erp_delivered_not_billed_at_closing: {
+      label: '已发未开票',
+      description: '列出关账截止日结束时已经发给客户、还没有开票的货物及其成本，按现在重新计算的结果。',
+      submitText: '查看',
+      params: { customer: DELIVERED.customer },
+      resultDialog: DELIVERED.resultDialog,
+      refusals: refusalsOf(DeliveredNotBilledAtClosing),
     },
   },
   _views: { default: { label: '全部关账记录', emptyState: { title: '没有关账记录', message: '点击“财务关账”后，日期在那一天及以前的账单、收付款和成本就不能再过账。' } } },
