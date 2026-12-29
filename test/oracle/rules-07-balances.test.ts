@@ -864,6 +864,16 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
       expect(model.money.showBill('NEW')).toMatchObject({ total: '20', lines: [{ base: '200' }] });
       expect(correct('NEW', {}, 'NEWER')).toMatchObject({ corrected: { lines: [] } });
     });
+    it('a line with another quantity and another price is named once', () => {
+      twoBoxes();
+      box(100);
+      const [bill] = pressBill('N');
+      edit(bill, {}, { quantity: 1, unit: 'box' });
+      expect(post(bill)).toEqual(OK);
+      expect(correct(bill)).toMatchObject({ ...OK, corrected: { lines: [1] } });
+      expect(post()).toEqual(OK);
+      expect(model.money.showBill('NEW')).toMatchObject({ total: '20', lines: [{ base: '200' }] });
+    });
     it.each(['bill', 'settled outside'] as const)("a supplier's %s keeps what was typed, and the answer names the line that brings more goods", (kind) => {
       bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
       expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);

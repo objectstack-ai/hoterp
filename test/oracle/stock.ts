@@ -225,7 +225,7 @@ export type Answer =
       /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
       notUndone?: { match: number; rule: Broken; says: string }[];
     };
-/** Rule 408. `lines`: whose price, discount or tax rate is another than on the first bill. `open`: what was matched with it, is open now and is not matched again by Post. */
+/** Rule 408. `lines`: whose price, discount or tax rate is another than on the first bill, or what its unit held. `open`: what was matched with it, is open now and is not matched again by Post. */
 export interface Corrected {
   draft: string;
   date: Day;
