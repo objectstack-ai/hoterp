@@ -871,6 +871,27 @@ describe('more on planning', () => {
     expect(suggested('PIN', 'TOP')).toEqual([]);
   });
 
+  it.each([[false, [['PIN', '20']]], [true, []]])('EX-05-132 the product was given up two levels higher, and Calculate pressed first: %s', (isCalculated, ordered) => {
+    beginPlanning(false);
+    recipe('DESK 5', 'DESK', [{ item: 'TOP', quantity: 1 }]);
+    recipe('TOP 5', 'TOP', [{ item: 'PIN', quantity: 2 }]);
+    expect(model.saveItem({ ...model.item('PIN'), supplier: 'MILL' })).toEqual(OK);
+    sold('S', [['DESK', 10, { due: T(20) }]]);
+    run();
+    const shown = () => suggested('DESK', 'PIN', 'TOP').map(([item, quantity]) => [item, quantity]);
+    expect(shown()).toEqual([['DESK', 10], ['PIN', 20], ['TOP', 10]]);
+    const [[tops], [pins]] = [of('TOP'), of('PIN')];
+    expect(model.saveItem({ ...model.item('DESK'), active: false })).toEqual(OK);
+    if (isCalculated) {
+      run();
+      expect(shown()).toEqual([]);
+      return;
+    }
+    expect(model.planning.accept('make', [tops], 'W')).toEqual({ ok: true, made: [], left: [{ id: tops, why: 'would be different now' }] });
+    expect(model.planning.accept('order', [pins], 'P')).toMatchObject({ ok: true, made: ['P-1'] });
+    expect(model.order('P-1').lines.map(({ item, quantity }) => [item, quantity])).toEqual(ordered);
+  });
+
   it.each([[8, true], [9, false]])('EX-05-129 more decimals than anybody reads, too early after %d days: %s', (tooEarly, isToo) => {
     expect(model.saveUnit('PIN', 'pack', '2.5')).toEqual(OK);
     expect(model.planning.saveSettings({ main: 'MAIN', tooEarly })).toEqual(OK);
