@@ -92,13 +92,11 @@ has to name the fields, otherwise they stay hidden:
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
-A set of your own with the capability **Post bills and payments** names **Ledger Row**, **Source Record** and **Source Line** of the value ledger for reading too, also when it does not open the stock ledger. Otherwise somebody who also holds the position *Sees Costs*, and none that shows these fields, cannot open **Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day**.
-
-These three need the capability **See and enter costs** too, and so do **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, the report **Stock Value on a Day**, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
+**Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day** need the capability **See and enter costs** beside **Post bills and payments**. **See and enter costs** is needed too for **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, the report **Stock Value on a Day**, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
 
 The same holds for the amounts of cost entries, their **Post** and **Reverse**, the cost and the margin on **Margins**, that list and its reports in the menu, the hourly rate of a production report, **Make Export**, and the amounts and the download of the **Cost Journal** in an export. A set of your own that enters or posts cost entries, shows margins or makes exports needs **See and enter costs**.
 
-*Employee* does not hide the fields of the value ledger and of goods without a cost. If a set of your own opens these two, but not the stock ledger, and does not have that capability, let it name the fields in the row *Stock ledger* of the table as not readable.
+*Employee* does not hide the fields of the value ledger and of goods without a cost. If a set of your own opens these two, but not the stock ledger, let it name the fields in the row *Stock ledger* of the table as not readable.
 
 A set of your own cannot hide one of these fields from somebody who also holds a position that shows it, and cannot keep them from entering it if a position of theirs lets them: where several sets name a field, the one that allows the most decides.
 

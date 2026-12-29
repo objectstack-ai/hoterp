@@ -95,6 +95,30 @@ describe('Items, their lists and counts come back from the recycle bin', () => {
     expect(await owner.restore('erp_stock_count_line', line.id)).toMatchObject(refused('Nothing says in which warehouse line 1 of'));
   });
 
+  it('a counted line stays away when the warehouse that it was counted in is deleted, and one never counted comes back to any warehouse', async () => {
+    const temp = await owner.enter('erp_warehouse', { code: 'TEMP', name: 'Temp', keeper: await someone() });
+    const count = await owner.enter('erp_stock_count', { warehouse: temp });
+    await room.add(count, 'SCREW', 5);
+    const counted = (await room.lineOf(count, 'SCREW')).id;
+    const uncounted = await owner.enter('erp_stock_count_line', { stocktake: count, item: await item() });
+    for (const id of [counted, uncounted]) await owner.remove('erp_stock_count_line', id);
+    await owner.change('erp_stock_count', count, { warehouse: room.idOf('MAIN') });
+    await owner.remove('erp_warehouse', temp);
+    expect(await owner.restore('erp_stock_count_line', counted)).toMatchObject(refused('The warehouse in which line 1 of'));
+    expect(await owner.restore('erp_stock_count_line', uncounted)).toMatchObject(back);
+  });
+
+  it('a level that was low comes back as a new one, which the next check looks at', async () => {
+    const values = { minimum: 5, target: 10, is_low: true, low_since: '2026-01-05T08:00:00.000Z', projected_quantity: 1, suggested_quantity: 9 };
+    const id = await owner.enter('erp_reorder_level', { item: await item(), warehouse: room.idOf('MAIN'), minimum: 5, target: 10 });
+    await room.stack.kernel.getService<any>('objectql').update('erp_reorder_level', { id, ...values }, { context: { isSystem: true } });
+    expect(await owner.one('erp_reorder_level', id)).toMatchObject({ projected_quantity: 1 });
+    await owner.remove('erp_reorder_level', id);
+    expect(await owner.restore('erp_reorder_level', id)).toMatchObject(back);
+    const level = await owner.one('erp_reorder_level', id);
+    expect([Boolean(level.is_low), level.low_since, level.projected_quantity, level.suggested_quantity]).toEqual([false, null, null, null]);
+  });
+
   it('a restored line does not keep the warehouse that it was counted in', async () => {
     const temp = await owner.enter('erp_warehouse', { code: 'TEMP', name: 'Temp', keeper: await someone() });
     const count = await owner.enter('erp_stock_count', { warehouse: temp });
@@ -113,10 +137,13 @@ describe('Items, their lists and counts come back from the recycle bin', () => {
   it('a count comes back with its counted lines', async () => {
     const { id } = await room.startCount('MAIN');
     await room.add(id, 'SCREW', 5);
+    expect(await room.workOut(id)).toMatchObject(back);
+    expect((await room.lineOf(id, 'SCREW')).system_quantity).not.toBeNull();
     await owner.remove('erp_stock_count', id);
     expect(await room.linesOf(id)).toEqual([]);
     expect(await owner.restore('erp_stock_count', id)).toMatchObject(back);
     expect(Number((await room.lineOf(id, 'SCREW')).counted_quantity)).toBe(5);
+    expect((await room.lineOf(id, 'SCREW')).system_quantity).toBeNull();
     expect(await room.postCount(id)).toMatchObject(back);
   });
 
