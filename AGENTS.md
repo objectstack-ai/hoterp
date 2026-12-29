@@ -19,7 +19,8 @@ planning, quality and equipment. What is built, in which order and what "done" m
 - **A platform defect is never worked around.** File it at objectstack with the smallest metadata that shows it, one card for each gap,
   under [objectstack#44151](https://github.com/objectstack-ai/objectstack/issues/44151) (product owner's decision, 2026-12-23:
   「平台立一个专题卡吧，相关任务都挂在下面。」). Mark the card here `pm:blocked` with a `Blocked-by:` line, and resume when the fix is in the
-  installed version.
+  installed version. A test on the screens may do what a person does who meets the fault, as `docs/company-test/design.md` says under *Who writes
+  what* (product owner's decision, 2026-12-29: 「允许，修好后去掉」).
 - **The first version is for customers who host it themselves, on PostgreSQL.** The hosted cloud is not a target yet.
 - **Runs on the community edition.** Enterprise features may add to it, ⛔ never be required by it.
 

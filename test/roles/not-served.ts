@@ -3,4 +3,5 @@ export const NOT_SERVED: Record<string, string> = {
   erp_maintenance_notice: 'Only actions, hooks and the maintenance check write it, and its flow reads it. People see the notice in the inbox.',
   erp_item_made_from: 'Only the job that works out costs writes and reads it. It says which items were used to make which others.',
   erp_low_stock_notice: 'Only the hourly check and its flow read and write it. People see the notice in the inbox.',
+  erp_repair: 'Only the job that repairs lines after an update reads and writes it. People read the run of that job.',
 };
