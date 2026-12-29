@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { beginOn, bought, deliver, holds, model, move, OK, receive, refusedBy, sell, sendBack, sold, T, takeBack } from './bench';
 import { begin, left, received, worth } from './cost-bench';
-import { asSaved, buys, credit, edit, figuresOf, open, opening, owes, paid, pressBill, pressCredit, soldAndDelivered, startMoney, write } from './money-bench';
+import { asSaved, buys, credit, edit, figuresOf, open, opening, owes, paid, pressBill, pressCredit, soldAndDelivered, startMoney } from './money-bench';
 
-// The model against EX-03-270 to 276 of docs/stages/03/examples.md, the eleventh batch, and what rules 51, 75, 77 and 85a say beside them.
+// The model against EX-03-271 to 276 of docs/stages/03/examples.md, the eleventh batch, and what rules 51, 75, 77 and 85a say beside them.
 // Each number of an example is the example's.
 
 const draftLines = (id: string) => model.money.showBill(id).lines.map(({ quantity, unit, price }) => [quantity, unit, price]);
@@ -11,14 +11,6 @@ const from = (document: string) => model.costs.leftWithout(document);
 const NAMES_LINE_1 = expect.objectContaining({ ok: false, rule: 51, billLine: 1 });
 
 beforeEach(() => begin());
-
-it('EX-03-270 the rate was corrected before the reversal', () => {
-  buys('EUR', { [T(-5)]: '0.80' });
-  expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: '133.33' }] })).toEqual(OK);
-  buys('EUR', { [T(-5)]: '0.90' });
-  expect(model.money.reverseBill('B', 'R')).toEqual(OK);
-  expect(['B', 'R'].map((id) => [figuresOf(id).company, model.money.showBill(id).rate])).toEqual([['166.66', '0.80'], ['-166.66', '0.80']]);
-});
 
 describe('a unit that holds something else by now (rule 51)', () => {
   const again = (id: string) => expect(model.money.saveBill({ ...asSaved(id), lines: asSaved(id).lines!.map((line) => ({ ...line, savedAnew: true })) })).toEqual(OK);

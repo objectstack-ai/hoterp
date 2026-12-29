@@ -755,7 +755,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const taken = bill.posted.find(({ credits: of }) => of && stock.costs.names(of.bill, of.line, date));
     if (taken) refuse(76, `A cost entry names line ${taken.credits!.line} of ${taken.credits!.bill}`);
     if (bill.side === 'sales' && bill.kind === 'credit') checkBilledAgain(bill, date);
-    // It takes the rate of the original with it, whatever the list of rates says by now.
+    // The company amounts are the opposite of the original's. Until the platform can take over a rate, some day has to have it.
+    if (!data.isKept(bill.currency, bill.exchange!)) {
+      refuse(59, `${id} has the rate ${bill.exchange!.buys} of ${bill.date}, which no day has any more: enter it again from ${bill.date} on, reverse, and correct it after that`);
+    }
     set(books, { turn: books.turn + 1 });
     put({ ...bill, id: as, date, due: null, approval: null, status: 'reversal', reverses: id, turn: books.turn });
     set(bill, { status: 'reversed' });

@@ -55,6 +55,8 @@ export function createMoneyData({ allow, known, answer, items, itemOf, parentGro
       currency === homeCurrency ? { digits: 1n, scale: 1n, buys: '1' } : ratesOf(currency).filter(({ from }) => from <= day).at(-1),
     /** The first rate that began after a day. */
     exchangeAfter: (currency: string, day: Day): Exchange | undefined => ratesOf(currency).find(({ from }) => from > day),
+    /** Whether a rate is in force on some day: *Reverse* needs one with the rate of the original (rule 59). */
+    isKept: (currency: string, { digits, scale }: Exchange) => currency === homeCurrency || ratesOf(currency).some((one) => one.digits * scale === digits * one.scale),
     /** Rule 55. */
     toCompany: (amount: bigint, { digits, scale }: Exchange) => divide(amount * scale, digits, cent(homeCurrency)),
     taxRateOf: (code: string) => known(taxRates.get(code), `the tax rate ${code}`),
