@@ -349,7 +349,7 @@ describe('month and accounting', () => {
     month();
     expect(model.costs.figures(null, T())).toEqual({
       from: null, through: T(), start: '0', changes: { bought: '1060', sold: '-424', scrap: '-106' }, end: '530',
-      receivedNotBilled: '400', billedNotHere: '0', deliveredNotBilledAtCost: '106', settledOutside: '0',
+      receivedNotBilled: '400', billedNotHere: '0', deliveredNotBilledAtCost: '106', cameBackStillBilledAtCost: '0', settledOutside: '0',
     });
   });
 
@@ -357,7 +357,7 @@ describe('month and accounting', () => {
     month();
     closeThrough(-1);
     expect(model.costs.export()).toEqual([
-      { through: T(-1), lines: { stock: '530', scrap: '106', 'received, not billed': '-400', 'cost of goods': '-236' } },
+      { through: T(-1), lines: { stock: '530', scrap: '106', 'delivered, not billed': '106', 'received, not billed': '-400', 'cost of goods': '-342' } },
     ]);
   });
 
@@ -481,8 +481,13 @@ describe('where two rules meet', () => {
     received('R3', [['DESK', 10, 40]], { date: T(-4) });
     done(sendBack('R2', [[1, 5]], { id: 'S', date: T(-3) }));
     credited('C', [{ bill: 'B', quantity: 5, amount: 100 }], { date: T(-3) });
-    expect(worth('S')).toEqual(['-111.11']);
-    expect(left()).toEqual(stock(25, 555.56));
+    expect(worth('S')).toEqual(['-66.67']);
+    expect(left()).toEqual(stock(25, 600));
+    // Nothing on the line for goods sent back, as they left at what they came in at.
+    done(model.close(T(-1)));
+    model.costs.run();
+    done(model.closeAccounts(T(-1)));
+    expect(model.costs.export()).toEqual([{ through: T(-1), lines: { stock: '600', 'received, not billed': '-500', 'cost of goods': '-100' } }]);
   });
 
   it('EX-03-91 tax that is a cost, on three lines', () => {
@@ -865,14 +870,14 @@ describe('what the second calculation asked', () => {
     closeBoth();
     expect(left('DESK', on('01-15')).value).toBe('530');
     expect(lines()).toEqual([
-      { stock: '318', scrap: '106', 'received, not billed': '-400', 'cost of goods': '-24' }, { stock: '-106', 'cost of goods': '106' },
+      { stock: '318', scrap: '106', 'delivered, not billed': '636', 'received, not billed': '-400', 'cost of goods': '-660' }, { stock: '-106', 'delivered, not billed': '106' },
     ]);
     done(model.closeAccounts(on('01-15')));
     billed('B2', [{ goods: ordered('P'), quantity: 4, amount: 420 }], { date: on('01-20') });
     closeThrough(on('01-31'));
-    expect(lines()).toEqual([{ stock: '6', scrap: '2', 'received, not billed': '400', 'cost of goods': '-408' }]);
+    expect(lines()).toEqual([{ stock: '6', scrap: '2', 'delivered, not billed': '12', 'received, not billed': '400', 'cost of goods': '-420' }]);
     closeThrough(on('02-28'));
-    expect(lines()).toEqual([{ stock: '-2', 'cost of goods': '2' }]);
+    expect(lines()).toEqual([{ stock: '-2', 'delivered, not billed': '2' }]);
     expect(left('DESK', on('01-15')).value).toBe('530');
     // Rule 89: the months begin where the closings that still held had ended.
     expect(model.costs.closings().map(({ from, through }) => [from, through])).toEqual([

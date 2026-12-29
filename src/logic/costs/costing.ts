@@ -10,7 +10,7 @@ import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
 import { inParts, moment, rowsBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
-import { firstBack, isDue, lastPosted, lastRate, STILL_NEW } from './waiting.js';
+import { firstBack, firstGone, isDue, lastPosted, lastRate, STILL_NEW } from './waiting.js';
 
 /**
  * The costing job: rule 80 and *How it is posted* of docs/stages/03/design.md.
@@ -21,7 +21,8 @@ import { firstBack, isDue, lastPosted, lastRate, STILL_NEW } from './waiting.js'
  * - What came in for an order in another currency has no cost while there is no exchange rate for it. An item with such goods is worked out like any other and does not count as valued: its *Valued Through* stays
  *   empty. It is tried again when something about it is posted, by the next run after somebody entered or changed a rate, and every night.
  * - An item that an earlier version valued says that a cost is missing, and `erp_goods_without_cost` does not say of which goods. It is worked out once more from the first of them on.
- * - An item that a version before rule 129 of docs/stages/04/design.md valued is worked out once more from the first day on which some of it came back from a work order.
+ * - An item that a version before rule 129 of docs/stages/04/design.md valued is worked out once more from the first day on which some of it came back from a work order. The same with goods that went back, which left
+ *   at the average before *What goes back* of rule 77: from the first day on which such goods had come in.
  * - A run stops after eight of its ten minutes, and the next one goes on. An item that cannot be valued does not keep the others from it: it is in the log, and the run has failed in the end.
  *
  * ⚠ The moments are those of the servers that post and of the one that runs the job: a body cannot ask the database for the time. Their clocks have to agree within 60 seconds, which README.md tells whoever installs it.
@@ -67,16 +68,19 @@ const notListed = async (ctx: Ctx, costs: ItemCost[]) => {
 };
 
 /**
- * Of these items, those that were valued by a version that did not know what comes back from work orders, and of which some came back. By the item: the first day of that. The others are in order as they are, and
- * nobody asks again.
+ * Of these items, those that were valued by a version that did not know what comes back from work orders, or at what goods go back, and of which some did. By the item: the first day that this changes. The others are in
+ * order as they are, and nobody asks again.
  */
-const cameBackBefore = async (ctx: Ctx, costs: ItemCost[]) => {
-  const old = costs.filter((cost) => !cost.orders_counted);
-  if (!old.length) return new Map<string, string>();
-  const first = await firstBack(ctx, { item: { $in: old.map(({ item }) => item) } });
+const cameBackBefore = async (ctx: Ctx, costs: ItemCost[]) => [
+  ...(await valuedWithout(ctx, costs, 'orders_counted', (items) => firstBack(ctx, { item: { $in: items } }))), ...(await valuedWithout(ctx, costs, 'returns_counted', (items) => firstGone(ctx, items))),
+];
+const valuedWithout = async (ctx: Ctx, costs: ItemCost[], counted: 'orders_counted' | 'returns_counted', firstDays: (items: string[]) => Promise<Map<string, string>>) => {
+  const old = costs.filter((cost) => !cost[counted]);
+  if (!old.length) return [];
+  const first = await firstDays(old.map(({ item }) => item));
   const others = old.filter(({ item }) => !first.has(item));
-  for (const some of inParts(others, 200)) await ctx.api.object('erp_item_cost').update({ orders_counted: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
-  return first;
+  for (const some of inParts(others, 200)) await ctx.api.object('erp_item_cost').update({ [counted]: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
+  return [...first];
 };
 
 /** Values every item that is due. Answers why the first of those that were not valued was not, or undefined. */
@@ -90,7 +94,7 @@ const valueItems = async (ctx: JobContext, { value, before, again, until }: Run)
   await inPages(ctx, 'erp_item', {}, ['code', 'base_unit', 'organization_id'], async (items) => {
     if (Date.now() > until) return;
     const newest = await lastPosted(ctx, { item: { $in: items.map(({ id }) => id) } });
-    const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'looked_at'])).map((cost) => [cost.item, cost]));
+    const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'returns_counted', 'looked_at'])).map((cost) => [cost.item, cost]));
     // From an earlier version: each from the first day that this one works out in another way.
     const old = await notListed(ctx, [...costs.values()]);
     for (const [item, day] of await cameBackBefore(ctx, [...costs.values()])) if (!(old.get(item)! <= day)) old.set(item, day);
@@ -140,7 +144,7 @@ const valueOne = async (ctx: Ctx, value: ValueItem, { id, item, valued_through }
   const waits = figures.cost_missing && (await ordersWithoutCost(ctx, await cameWithoutPrice(ctx, item))).length > 0;
   // What is new for the margins of the item. All of it, when it is valued for the first time and when its cost was missing or is now: then they say so.
   const all = !since || Boolean(cost_missing) !== figures.cost_missing;
-  await Costs.update({ ...figures, orders_counted: true, looked_at, valued_through: waits ? null : now, margins_from: all ? ALL : margins_from ?? since }, { multi: true, where: { id } });
+  await Costs.update({ ...figures, orders_counted: true, returns_counted: true, looked_at, valued_through: waits ? null : now, margins_from: all ? ALL : margins_from ?? since }, { multi: true, where: { id } });
 };
 
 /** The first day on which something counts that was posted after that moment. */

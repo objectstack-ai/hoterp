@@ -51,7 +51,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
 | `quality-story.ts` | its inspections, holds, decisions and blocked batches |
 | `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
-| `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
+| `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79, with *What goes back* of rule 77 |
 | `export-holds.ts` | what must hold for exports: `brokenExports`, `inNoExport` |
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `planning.ts` | working out a plan: `workOut(books)`, a function of plain data (rules 251 to 261) |
@@ -74,7 +74,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-eleventh-batch.test.ts` has EX-03-271 to 276. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-tenth-batch.test.ts` has EX-03-253 to 265 and EX-04-150: what goes back leaves at what it came in at, and goods cost something when they are billed. `examples-03-eleventh-batch.test.ts` has EX-03-271 to 276. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -250,11 +250,13 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
   few cents that go round in rings, with documents dated back. Without `conversions` a story is as before.
 - An added cost names one with `conversion`, without `lines` and `spread`.
 - The value rows of a conversion's in lines have the kind `converted`, those of its out lines `average`. `conversions` is a cause of the month in figures.
-- `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own.
+- `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own. `goesBack` of its books names by day the rows that take back what came in before (`wentBack(day)`).
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
 - **Where the design does not say:**
   - The value rows of what a reversed conversion brought stay of the kind `converted`.
   - The last known cost of an item of a ring is what is in the books that day, value in whole cents over quantity, and not the exact average of the equations. An empty ring leaves it as it was.
+  - The two exceptions of rule 77 in a ring. Where only what goes round would be left, all that goes back leaves with everything else. Otherwise that of each item does whose average would not
+    be above zero, or whose value in whole cents would not be above what goes back of it, until there is no such item.
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
   - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
@@ -434,6 +436,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
 - `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
   over the warehouses in the order of their codes.
+- `wentBack(day)` names every row that takes back what came in before, with what that came in at and what it leaves at (rule 77): the same but
+  when everything goes back or too little value would be left. `notBilled(day)` has the lines behind *delivered, not billed* at cost, those
+  that came back and are still billed as minus (rule 89). `beforeDeliveredNotBilled(work)` closes and exports as the version before did (*Upgrading*).
+  The first part of *Upgrading*, that an item of which goods went back is worked out again after the update, is not in the model: it works out everything each time.
 - `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` makes an
   export through a day as `model.money.makeExport` does, and gives its journals. A closing after that day waits for a later one, a closing is refused while an earlier day that had a journal is open (rule 87), and a journal without lines
   says that nothing has changed. The bills and money of a month are `model.money.monthOfMoney`.

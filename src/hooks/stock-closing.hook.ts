@@ -9,7 +9,7 @@ export const KeepStockClosed = defineHook({
   object: 'erp_stock_closing',
   events: ['beforeInsert'],
   runAs: 'system', // who closes stock may not read the closings of the accounts
-  refusals: refusals('STOCK_STAYS_CLOSED'),
+  refusals: refusals('STOCK_STAYS_CLOSED', 'CLOSING_OF_ANOTHER_COMPANY'),
   handler: keepStockClosed,
   capabilities: ['api.read', 'api.write'],
   timeoutMs: 30_000,

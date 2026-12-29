@@ -1,10 +1,31 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { JOURNAL_LINES } from '../logic/accounts/journal-names.js';
+import { JOURNAL_LINES, type JournalLine } from '../logic/accounts/journal-names.js';
 import { LONGEST } from '../logic/accounts/sheet-names.js';
 import { WRITTEN_BY_POSTING, companyAmount } from './costs.js';
 import { amountIn } from './money.js';
 import { PRICE, QUANTITY } from './quantity.js';
 import { WRITE_OFF_REASONS } from './write-off-reasons.js';
+
+/** What people read. ⛔ Not beside the names: whatever exports would carry them, and it may have 128 KB. */
+const LABELS: Record<JournalLine, string> = {
+  stock: 'Stock',
+  received_not_billed: 'Received, Not Billed',
+  billed_not_here: 'Billed, Not Here',
+  delivered_not_billed: 'Delivered, Not Billed',
+  own_use: 'Own Use',
+  samples: 'Samples',
+  scrap: 'Scrap',
+  count_differences: 'Count Differences',
+  brought_back: 'Brought Back',
+  opening_stock: 'Opening Stock and Settled Outside',
+  production: 'Production',
+  added_cost: 'Added Cost',
+  cost_of_goods: 'Cost of Goods',
+  other: 'Reason Other, and Added Cost without a Bill',
+  sent_back: 'Goods Sent Back: Difference from What They Cost',
+  exchange_rates: "Exchange Rates of Suppliers' Credits",
+  credited_short: 'Credited Short',
+};
 
 const text = (label: string, maxLength: number) => ({ type: 'text' as const, label, maxLength });
 const long = (label: string, maxLength: number) => ({ type: 'textarea' as const, label, maxLength });
@@ -88,7 +109,7 @@ export const ExportRow = ObjectSchema.create({
 
     // The cost journal. A closing through a day in between has two entries, the second one on a later day.
     closed_through: { type: 'date', label: 'Closed Through' },
-    booked_for: { type: 'select', label: 'For', options: [...JOURNAL_LINES] },
+    booked_for: { type: 'select', label: 'For', options: JOURNAL_LINES.map((value) => ({ value, label: LABELS[value] })) },
     debit: companyAmount('Debit'),
     credit: companyAmount('Credit'),
     // Which category or service an added cost was billed as, by its id: src/logic/accounts/journal.ts.
