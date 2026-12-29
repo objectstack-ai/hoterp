@@ -453,7 +453,7 @@ No set is added.
 | *Order*, *Request* on suggestions | yes | *Request* | | | |
 | *Make* on suggestions | | yes | | | |
 | *Planned by* and the fields beside it | write | write | | | |
-| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings and the two amounts of rule 95 are the accounts manager's (stage 3) | | | | |
+| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings, the two amounts of rule 95 and the switch of rule 61a are the accounts manager's (stage 3) | | | | |
 | *Outside work*; on order, sent, at the supplier, to order, to send, not needed, expected on | read | read | read | read | read |
 | *Order Outside Work* | yes | | | | |
 | *Send*, issues with pieces | | create drafts | read, create, post | the same, reverse | |
@@ -674,8 +674,9 @@ item within 2; a receipt for 10 outside operations with 5 materials each within 
    suggested comes into the main warehouse. Transfers are not suggested, and stock in the wrong warehouse is not pointed out.
 7. The plan is calculated every night and on demand, in the background; the old one stands until the new one is complete. While it is being
    written, seconds on an ordinary day and up to ten minutes at a time when the server stopped in the middle, nothing can be accepted.
-8. When less is needed than at the time of the plan, a suggestion is accepted only if it would still be the same; otherwise it is refused
-   until the plan is calculated again. What goes into a part that is no longer needed can still be ordered until then (rule 264).
+8. When less is needed than at the time of the plan, a suggestion is accepted only if it would still be the same; otherwise it
+   is refused until the plan is calculated again. What goes into a part that is no longer needed can still be ordered or made
+   until then (rule 264).
 9. A company can choose to reserve stock only for orders of the next days, so that an order due in three months does not hold what
    is needed next week. It is off until somebody sets it.
 10. Outside work is an operation of a work order and a service on a purchase order, one for each piece. So an item made outside altogether
