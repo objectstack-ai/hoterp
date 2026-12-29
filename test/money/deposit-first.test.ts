@@ -15,7 +15,7 @@ describe('Deliver only after the deposit', () => {
   let office: CreditOffice;
   let tax: string | undefined;
   beforeAll(async () => {
-    office = await openWithOwnSellers({ sees_deposits: NAMED, lets_through: { ...NAMED, systemPermissions: [...NAMED.systemPermissions, 'erp_manage_money'] } });
+    office = await openWithOwnSellers({ sees_deposits: NAMED, sees_credit: { ...NAMED, systemPermissions: ['erp_see_credit'] }, lets_through: { ...NAMED, systemPermissions: [...NAMED.systemPermissions, 'erp_manage_money'] } });
   });
   afterAll(() => office?.close());
   beforeEach(async () => {
@@ -160,6 +160,9 @@ describe('Deliver only after the deposit', () => {
     }
     const own = ((await office.call(personOf('own_sales'), 'GET', `/data/${ORDER}/${order.id}`)).data as { record: Record<string, unknown> }).record;
     expect([own.deposit_amount != null, own.deposit_waived_amount != null, own.deposit_waived_by != null, own.deposit_waived_at != null]).toEqual([true, false, false, false]);
+    // The amount asks for both rights.
+    const credit = ((await office.call(personOf('sees_credit'), 'GET', `/data/${ORDER}/${order.id}`)).data as { record: Record<string, unknown> }).record;
+    expect([credit.deposit_amount != null, credit.deposit_waived_amount != null, credit.deposit_waived_by != null]).toEqual([false, false, true]);
     // Nothing is stored, and no list has them.
     expect(await office.rows('erp_order_deposit')).toEqual([]);
     expect((await office.call('accounts', 'GET', '/data/erp_order_deposit')).data).toMatchObject({ records: [] });

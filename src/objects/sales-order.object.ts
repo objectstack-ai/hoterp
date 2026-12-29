@@ -124,7 +124,7 @@ export const SalesOrder = ObjectSchema.create({
     deposit_amount: { ...orderTotal('erp_see_sales_prices'), label: 'Deposit Amount', inlineHelpText: 'Of the total with tax. When the order was reopened, of the total that was confirmed last.' },
     // Rule 61a: who let the order through without its deposit, and up to what deposit. What is missing of it is in `erp_order_deposit`.
     deposit_waived_amount: {
-      ...orderTotal('erp_see_credit'), label: 'Delivered without a Deposit Of', visibleWhen: P`has(record.deposit_waived_amount) && record.deposit_waived_amount != null`,
+      ...orderTotal('erp_see_credit'), requiredPermissions: ['erp_see_credit', 'erp_see_sales_prices'], label: 'Delivered without a Deposit Of', visibleWhen: P`has(record.deposit_waived_amount) && record.deposit_waived_amount != null`,
       inlineHelpText: 'The accounts manager lets the goods of this order leave although this deposit is not in. It holds until Confirm asks for a higher one.',
     },
     deposit_waived_by: { type: 'user', label: 'Let Through By', readonly: true, requiredPermissions: ['erp_see_credit'], visibleWhen: P`has(record.deposit_waived_by) && record.deposit_waived_by != null` },
