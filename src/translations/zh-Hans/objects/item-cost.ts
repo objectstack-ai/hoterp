@@ -23,6 +23,7 @@ export const erp_item_cost: ObjectTranslationData = {
     margins_from: { label: '毛利重算起点' },
     looked_at: { label: '上次查看时间' },
     orders_counted: { label: '已按工单计价' },
+    returns_counted: { label: '已按退货计价' },
   },
   _actions: {
     erp_what_it_costs: {

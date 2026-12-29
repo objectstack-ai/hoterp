@@ -11,7 +11,7 @@ export type Person = keyof typeof PEOPLE;
 export const [PIECE, METRE, BOX, MILLIMETRE] = ['H87', 'MTR', 'XBX', 'MMT'];
 /** The accounts of the cost journal, by the field in Settings. */
 export const ACCOUNTS = {
-  stock_account: '1400 Stock', received_not_billed_account: '2100 Received, Not Billed', billed_not_here_account: '1450 Billed, Not Here', cost_of_goods_account: '5000 Cost of Goods', own_use_account: '6100 Own Use',
+  stock_account: '1400 Stock', received_not_billed_account: '2100 Received, Not Billed', billed_not_here_account: '1450 Billed, Not Here', delivered_not_billed_account: '1460 Delivered, Not Billed', cost_of_goods_account: '5000 Cost of Goods', own_use_account: '6100 Own Use',
   samples_account: '6200 Samples', scrap_account: '5300 Scrap', count_differences_account: '5400 Count Differences', brought_back_account: '5500 Brought Back', opening_stock_account: '3000 Opening Stock',
   production_account: '5600 Production',
 } as const;

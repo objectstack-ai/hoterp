@@ -274,10 +274,12 @@ export const MONEY_REFUSALS = {
       bill_above: { message: '不含货物的部分含税共 {{amount}} {{currency}}，超过 {{limit}} {{currency}} 时需要批准。' },
       no_rate: { message: '{{currency}} 在 {{date}} 没有汇率，无法判断这笔付款的大小。' },
       in_advance: { message: '第 {{line}} 行：{{amount}} {{currency}} 超过了 {{order}} 还可以预付的 {{left}}。' },
+      in_advance_unseen: { message: '第 {{line}} 行：{{amount}} {{currency}} 超过了 {{order}} 还可以预付的金额。' },
       left_over: { message: '明细之外还剩 {{left_over}} {{currency}}，没有对应的账单或订单。' },
       approved_for_less: { message: '现在金额为 {{amount}} {{currency}}，而批准的是 {{approved}}。' },
       more_left_over: { message: '明细之外现在还剩 {{left_over}} {{currency}}，而批准时剩余 {{approved}}。' },
       more_in_advance: { message: '第 {{line}} 行：{{order}} 现在还可以预付 {{left}} {{currency}}，该行超出 {{above}}；批准时超出 {{approved}}。' },
+      more_in_advance_unseen: { message: '第 {{line}} 行：超出 {{order}} 还可以预付金额的部分，比批准时更多。' },
       more: MORE,
     },
   },
@@ -331,4 +333,5 @@ export const MONEY_REFUSALS = {
   STOCK_STAYS_CLOSED: {
     message: '财务已关账至 {{closed_through}}，库存不能重新打开到更早的日期。请先由财务主管重新打开财务期间。',
   },
+  CLOSING_OF_ANOTHER_COMPANY: { message: '库存只能为您自己的公司关账和重新打开。请不要填写公司。' },
 } satisfies Record<keyof typeof ENGLISH, { message: string; reasons?: Record<string, { message: string }> }>;

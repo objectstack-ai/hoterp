@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, NOTHING_ASKED, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
+  compare, keyOf, NOTHING_ASKED, onShelf, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
   type RequestRef, type Reserver, type Stock, type Waiting,
 } from './stock';
 
@@ -82,6 +82,8 @@ export interface Order {
 
 export interface DocumentLine {
   line?: number; order: string; orderLine: number; quantity: Decimal; unit?: string; batch?: string;
+  /** Rule 383. */
+  shelf?: string | null;
   /** Rule 276, for work done outside: `quantity` is then the good pieces, and `batch` the one that the last operation makes. */
   scrapped?: Decimal; reason?: string; anyway?: boolean;
 }
@@ -95,7 +97,7 @@ export interface TradeDocument {
   lines: DocumentLine[];
 }
 /** `returns` is the number of the line that is sent back. The batch is that line's when left out. A line without `line` on a draft that is there already is added by hand. */
-export interface ReturnLine { line?: number; returns: number; quantity: Decimal; unit?: string; batch?: string; replacement?: boolean }
+export interface ReturnLine { line?: number; returns: number; quantity: Decimal; unit?: string; batch?: string; shelf?: string | null; replacement?: boolean }
 export interface Return {
   id: string;
   /** The receipt or delivery it is made from. */
@@ -472,6 +474,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
       const namedOne = (old ?? copyOf?.[index])?.blanket ?? null;
       const isEntered = !isCopy && line.price !== undefined && line.price !== null;
+      const hasDiscount = line.discount !== undefined && !isCopy && discount !== old?.discount;
       const concernsBlanket = saved.blanket !== null || namedOne !== null;
       if (concernsBlanket && line.discount === undefined && old) saved.discount = old.discount;
       if (isEntered || (isCopy && !concernsBlanket && line.price !== undefined && line.price !== null)) {
@@ -482,8 +485,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         if (line.price === null) saved.price = null;
         if (untouched) saved.price = old.price;
         else if (!concernsBlanket) saved.price ??= findPrice(head, saved);
-        else priceFromBlanket(finding, saved, { old, namedOne, hasDiscount: line.discount !== undefined && !isCopy && saved.discount !== old?.discount });
+        else priceFromBlanket(finding, saved, { old, namedOne, hasDiscount });
       }
+      // Rule 327: a line that names none any more has the discount that is entered in the same save, or none, whatever becomes of its price.
+      if (saved.blanket === null && namedOne !== null) saved.discount = hasDiscount ? discount! : 0n;
       standing.set(saved.line, saved);
       return saved;
     });
@@ -506,7 +511,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Rule 327, for a line without an entered price that names a blanket order line or named one. `hasDiscount`: one is entered in the same save. */
   const priceFromBlanket = ({ order }: Finding, line: StoredLine, { old, namedOne, hasDiscount }: { old: StoredLine | undefined; namedOne: LineRef | null; hasDiscount: boolean }) => {
     if (line.blanket === null) {
-      if (namedOne !== null) Object.assign(line, { price: findPrice(order, line), discount: 0n });
+      if (namedOne !== null) Object.assign(line, { price: findPrice(order, line) });
       return;
     }
     const unitChanged = old !== undefined && old.unit !== line.unit;
@@ -827,8 +832,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const first = lines[0] && orderOf(lines[0].order);
     const numbered = stock.numbered<Omit<StoredDocumentLine, 'line'> & { line?: number }>(lines, before);
     const head = { now: [document.of, document.warehouse], was: [before?.of, before?.warehouse] };
+    const kept = forHold ? numbered.lines : stock.keepHolds(numbered.lines, before?.lines, head, (line, old) => line.returns === old.returns);
     put(documents, document.id, {
-      ...document, ...numbered, lines: forHold ? numbered.lines : stock.keepHolds(numbered.lines, before?.lines, head, (line, old) => line.returns === old.returns),
+      ...document, ...numbered, lines: stock.placeLines(kept, before?.lines, { field: 'shelf', warehouse: document.warehouse, was: before?.warehouse, comesIn: !takesOut(document) }),
       address: before?.address ?? first?.address ?? '', status: 'draft', posted: [],
     });
   };
@@ -868,7 +874,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   /** Whether posting it takes stock out. */
-  const takesOut = ({ side, kind }: StoredDocument) => (side === 'sales') !== (kind === 'return');
+  const takesOut = ({ side, kind }: Pick<StoredDocument, 'side' | 'kind'>) => (side === 'sales') !== (kind === 'return');
 
   /** Stage 3 looks at what was brought back by the end of a day, also by returns that were reversed on a later one. */
   const returnsOf = (id: string) => [...documents.values()].filter(({ of, status }) => of === id && status !== 'draft');
@@ -968,21 +974,22 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const work = kind === 'return' ? null : piecesOf(line);
       const takesOnlyOwed = work !== null && work.good + work.scrapped === 0n && order.status === 'closed';
       if (kind !== 'return' && order.status !== 'confirmed' && !takesOnlyOwed) refuse(34, `${line.order} is ${order.status}`);
+      const shelf = stock.shelfOf(line, 'shelf', warehouse, !out);
       if (work) return { ...line, base: deliveredBy(line, work), work };
       if (kind === 'delivery' && isHeldUp(order)) refuse(85, `${partner} is on hold and ${line.order} is not approved`);
       if (kind === 'delivery') billing.checkDeposit(line.order);
       stock.checkBatchOn(line, { type, reason, date }, by);
-      return { ...line, base: convert(line).base };
+      return { ...line, shelf, base: convert(line).base };
     });
     if (kind === 'return') checkReturn(document, posted);
 
     set(document, { status: 'posted', posted });
     if (kind !== 'return') checkFits(lines, 35);
     const own = settle(document, posted, true);
-    const changes = posted.filter(({ item }) => !isService(item)).map(({ line, item, batch, base }): Change => (
-      { date, item, warehouse: warehouse!, batch: batch ?? null, quantity: out ? -base : base, reason, line, reverses: null }
+    const changes = posted.filter(({ item }) => !isService(item)).map(({ line, item, batch, shelf, base }): Change => (
+      { date, item, warehouse: warehouse!, batch: batch ?? null, ...onShelf(shelf), quantity: out ? -base : base, reason, line, reverses: null }
     ));
-    const goods = posted.filter(({ item }) => !isService(item)).map(({ line, item, batch = null, base, hold }) => ({ line, item, batch, base, hold }));
+    const goods = posted.filter(({ item }) => !isService(item)).map(({ line, item, batch = null, shelf, base, hold }) => ({ line, item, batch, shelf, base, hold }));
     const step = stock.quality.posting({ document: id, reason, warehouse: warehouse ?? '', partner, lines: goods });
     const releases = { own, cameFor: side === 'purchase' && out ? boughtFor(posted, step.kept) : [] };
     const rows = stock.ledger.length;
@@ -1067,7 +1074,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const again = original.kind === 'return' ? [] : inTurn(original.posted).reverse().flatMap(({ line }) => stock.outside.takeBack(`${id}/${line}`, date, `${as}/${line}`));
     const postedAt = stock.write(as, changes, (moved) => protect(moved, releases), step.kept);
     step.done();
-    const lines = original.posted.map(({ base, work, hold: _, ...line }) => ({ ...line, unit: undefined, quantity: formatDecimal(work?.good ?? base) }));
+    const lines = original.posted.map(({ base, work, hold: _, ...line }) => ({ ...line, shelf: changes.find((one) => one.line === line.line)?.shelf, unit: undefined, quantity: formatDecimal(work?.good ?? base) }));
     documents.set(as, { ...original, id: as, date, status: 'reversal', reverses: id, lines });
     if (original.side === 'purchase' && original.kind === 'return') reserveReceived(original.warehouse, original.posted.filter(({ hold }) => hold === undefined));
     return stock.told([...stock.markTakenBack(changes, postedAt), ...again], []);
@@ -1077,7 +1084,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const document = documentOf(id);
     allow(by, WRITES[document.side].document);
     if (document.status !== 'draft') refuse(8, `${id} is already ${document.status}`);
-    if (document.kind !== 'delivery') refuse(37, 'Batches are filled in on a delivery');
+    // Rule 385: a return to a supplier has the button where there are shelves.
+    const goesBack = takesOut(document) && document.warehouse !== undefined && stock.shelves.has(document.warehouse);
+    if (document.kind !== 'delivery' && !goesBack) refuse(37, 'Batches are filled in on a delivery');
     if (document.warehouse !== undefined) stock.fillIn(document, document.warehouse);
   };
 
@@ -1087,6 +1096,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (document.status !== 'draft') refuse(8, `${id} is already ${document.status}`);
     documents.delete(id);
   };
+
+  stock.shelves.names.push((shelf) => [...documents.values()].some(({ lines }) => lines.some((line) => line.shelf === shelf)));
 
   // ---- What the app proposes ----
 

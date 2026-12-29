@@ -44,7 +44,9 @@ describe('EX-03-240 closed through a day in between', () => {
   /** What the journals of all exports come to for stock. */
   const stockOn = (...days: string[]) => days.map((day) => model.money.exports().filter(({ status }) => status === 'made')
     .flatMap(({ id }) => model.money.exported(id).journals).filter(({ through, date = through }) => date <= on(day)).reduce((sum, { lines }) => sum + Number(lines.stock ?? 0), 0));
-  const goods = (stock: number, rest: Record<string, string> = {}) => ({ stock: String(stock), ...rest, 'cost of goods': String(-stock - Object.values(rest).reduce((sum, amount) => sum + Number(amount), 0)) });
+  /** Stock, *delivered, not billed* and cost of goods, which is for all 10 from the first journal on. */
+  const goods = (stock: number, delivered: number, rest: Record<string, string> = {}) => ({ stock: String(stock), ...rest, 'delivered, not billed': String(delivered), 'cost of goods': '-1000' });
+  const left = { stock: '-100', 'delivered, not billed': '100' };
   const NONE = {};
   const scrapped = () => issued('S', [['DESK', 1]], { reason: 'scrap', date: on('01-18') });
 
@@ -58,18 +60,18 @@ describe('EX-03-240 closed through a day in between', () => {
     for (const [quantity, day] of [[4, '01-12'], [2, '01-25'], [1, '02-09']] as const) done(deliver([['A', 1, quantity]], { date: on(day) }));
   });
   const twoMonths = () => {
-    expect(closedAndExported('01-31')).toEqual([['01-31', '01-31', goods(400)]]);
-    expect(closedAndExported('02-28')).toEqual([['02-28', '02-28', goods(-100)]]);
+    expect(closedAndExported('01-31')).toEqual([['01-31', '01-31', goods(400, 600)]]);
+    expect(closedAndExported('02-28')).toEqual([['02-28', '02-28', left]]);
     reopened('01-15');
   };
 
   it('nothing is changed, and then a DESK is scrapped', () => {
     twoMonths();
-    expect(closedAndExported('01-20')).toEqual([['01-20', '01-20', goods(600)], ['01-20', '01-31', goods(-600)]]);
+    expect(closedAndExported('01-20')).toEqual([['01-20', '01-20', goods(600, 400)], ['01-20', '01-31', opposite(goods(600, 400))]]);
     expect(stockOn('01-20', '01-31', '02-28')).toEqual([600, 400, 300]);
     expect(closedAndExported('01-31')).toEqual([['01-31', '01-31', NONE]]);
     expect(stockOn('01-20', '01-31', '02-28')).toEqual([600, 400, 300]);
-    expect(closedAndExported('02-10')).toEqual([['02-10', '02-10', goods(-100)], ['02-10', '02-28', goods(100)]]);
+    expect(closedAndExported('02-10')).toEqual([['02-10', '02-10', left], ['02-10', '02-28', opposite(left)]]);
     expect(stockOn('01-20', '01-31', '02-10', '02-28')).toEqual([600, 400, 300, 300]);
     expect(closedAndExported('02-28')).toEqual([['02-28', '02-28', NONE]]);
     expect(stockOn('01-20', '01-31', '02-10', '02-28')).toEqual([600, 400, 300, 300]);
@@ -85,7 +87,7 @@ describe('EX-03-240 closed through a day in between', () => {
   it('a DESK is scrapped before the day in between is closed', () => {
     twoMonths();
     scrapped();
-    const first = goods(500, { scrap: '100' });
+    const first = goods(500, 400, { scrap: '100' });
     expect(closedAndExported('01-20')).toEqual([['01-20', '01-20', first], ['01-20', '01-31', opposite(first)]]);
     expect(stockOn('01-20', '01-31', '02-28')).toEqual([500, 400, 300]);
     expect(closeAccounts('02-28')).toMatchObject({ ok: false, rule: 87, says: expect.stringContaining(on('01-31')) });
@@ -99,7 +101,7 @@ describe('EX-03-240 closed through a day in between', () => {
     twoMonths();
     scrapped();
     closed('01-20', '01-31');
-    const first = goods(500, { scrap: '100' });
+    const first = goods(500, 400, { scrap: '100' });
     const expected = [['01-20', '01-20', first], ['01-20', '01-31', opposite(first)], ['01-31', '01-31', { stock: '-100', scrap: '100' }]];
     expect(journalsOf('01-31')).toEqual(expected);
     done(model.money.takeBackExport(`E${exports}`));
@@ -108,9 +110,9 @@ describe('EX-03-240 closed through a day in between', () => {
   });
 
   it('two months closed in one step', () => {
-    expect(closedAndExported('02-28')).toEqual([['02-28', '02-28', goods(300)]]);
+    expect(closedAndExported('02-28')).toEqual([['02-28', '02-28', goods(300, 700)]]);
     reopened('01-15');
-    expect(closedAndExported('01-20')).toEqual([['01-20', '01-20', goods(600)], ['01-20', '02-28', goods(-600)]]);
+    expect(closedAndExported('01-20')).toEqual([['01-20', '01-20', goods(600, 400)], ['01-20', '02-28', opposite(goods(600, 400))]]);
   });
 });
 

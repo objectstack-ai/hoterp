@@ -8,4 +8,5 @@ export { FillInOrders } from './fill-in-orders.job.js';
 export { AskForNightlyPlan } from './ask-for-nightly-plan.job.js';
 export { WorkPlanningRun } from './work-planning-run.job.js';
 export { WorkOnExports } from './work-on-exports.job.js';
+export { ClearExports } from './clear-exports.job.js';
 export { WorkOutCosts, WorkOutCostsAgain } from './work-out-costs.job.js';
