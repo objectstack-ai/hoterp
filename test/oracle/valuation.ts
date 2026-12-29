@@ -509,7 +509,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         const turns = turnsOf(date, items, day);
         if (turns.length === 0) return [];
         return knots([...items.keys()], edgesOf(conversions.filter((one) => one.date === date), turns))
-          .filter((knot) => turns.some(({ from, to }) => knot.includes(from) && knot.includes(to))).map((knot) => ({ date, items: knot }));
+          .flatMap((knot) => {
+            const orders = new Set(turns.filter(({ from, to }) => knot.includes(from) && knot.includes(to)).map(({ order }) => order));
+            return orders.size === 0 ? [] : [{ date, items: [...knot].sort(compare), orders: [...orders].sort(compare) }];
+          });
       });
     } finally {
       ledger = whole;
@@ -674,8 +677,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
 
     /** The day of the average that is known of an item. */
     const averageOf = new Map<Course, Day>();
-    const setAverage = (state: Course) => {
-      state.known = { value: state.value, quantity: state.quantity };
+    const setAverage = (state: Course, { value, quantity }: { value: bigint; quantity: bigint } = state) => {
+      state.known = { value, quantity };
       averageOf.set(state, date);
     };
     const comeIn = (state: Course, parts: Part[]) => {
@@ -987,8 +990,13 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           state.value += fromRing.get(index)!;
           state.quantity += quantityOf(index);
         }
-        // What is in the books counts, as for every item, and not the exact average of the equations.
-        if (averages) setAverage(state);
+        // What is in the books counts, as for every item, and not the exact average of the equations. What came in and went back on this very day is
+        // off, also where it shares with what leaves at the average; where nothing is left beside it, everything counts.
+        if (averages) {
+          const still = goingBack(others.filter((index) => ledger[cameInWith(index, day) ?? index].date === date && cameInWith(index, day) !== undefined));
+          const rest = { value: state.value - sum(still.map(({ amount }) => amount)), quantity: state.quantity - sum(still.map(({ quantity }) => quantity)) };
+          setAverage(state, rest.quantity > 0n && rest.value >= 0n ? rest : state);
+        }
         for (const index of into) {
           values.set(index, { ...NOTHING, average: -worth.get(index)! });
           state.value -= worth.get(index)!;
@@ -1045,9 +1053,17 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           : together(ring, date, left, today.filter((one) => takesFrom(one).some((item) => ring.includes(item)) && givesTo(one).some((item) => ring.includes(item))));
         for (const item of ring) {
           const { known: average } = courses.get(item)!;
+          const worth = (quantity: bigint) => (hasAverage && average ? divide(quantity * average.value, average.quantity, step) : 0n);
+          // Rules 77 and 78 of stage 3: what went back of one line has one amount, which those that took it back share.
+          const goingBack = new Map<number, Undoing[]>();
+          for (const one of undone.get(item)!) if (ledger[one.index].quantity < 0n) goingBack.set(one.of[0].index, [...(goingBack.get(one.of[0].index) ?? []), one]);
+          const sharedBack = new Map([...goingBack.values()].flatMap((some) => {
+            const quantities = some.map(({ of: [{ quantity }] }) => quantity);
+            return share(worth(sum(quantities)), quantities, step).map((part, at): [number, bigint] => [some[at].index, part]);
+          }));
           // What is undone on its own day changes nothing for the rest.
           for (const { index, of } of undone.get(item)!) {
-            const parts = of.map((one) => (hasAverage && average ? divide(one.quantity * average.value, average.quantity, step) : 0n));
+            const parts = sharedBack.has(index) ? [sharedBack.get(index)!] : of.map((one) => worth(one.quantity));
             const amount = sum(parts);
             const isIn = ledger[index].quantity > 0n;
             const value = values.get(index) ?? { ...NOTHING };

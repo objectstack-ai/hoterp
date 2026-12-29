@@ -1,5 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson } from '../context.js';
+import { asEntered, isByPerson } from '../context.js';
 import { draftOnly, lineOfDraft, MATERIAL_ISSUE } from '../drafts.js';
 import { outsideOnIssue } from '../outside/sending.js';
 import { heldDocumentStays, heldLineStays } from '../quality/held-line.js';
@@ -22,6 +22,9 @@ export const issueSaved = async (ctx: HookContext<'erp_material_issue', 'beforeI
   ctx.input.base_unit = order.base_unit; // of the pieces that go along
   await outsideOnIssue(ctx, before, order);
 };
+
+/** Rule 25a of docs/stages/01/design.md for a draft that comes back from the recycle bin: its order may have been cancelled meanwhile. */
+export const issueRestored = (ctx: HookContext<'erp_material_issue', 'beforeRestore'>) => issueSaved(asEntered(ctx));
 
 /**
  * What the hook of an issue's line does besides rule 8.

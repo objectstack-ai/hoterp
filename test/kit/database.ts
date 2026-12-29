@@ -11,7 +11,7 @@ export const serverUrl = () => {
   return url;
 };
 
-/** A database of its own for one started app, so that test files never see each other's rows. */
+/** A database of its own for one started app, so that test files never see each other's rows. Empty, or a copy of another one that nobody is connected to. */
 export interface TestDatabase {
   url: string;
   query<Row>(sql: string): Promise<Row[]>;
@@ -34,12 +34,12 @@ const connected = async <T>(url: string, work: (client: Client) => Promise<T>): 
 };
 const run = <Row>(url: string, sql: string) => connected(url, async (client) => (await client.query(sql)).rows as Row[]);
 
-export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>): Promise<TestDatabase> => {
+export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>, copyOf?: string): Promise<TestDatabase> => {
   const name = `hoterp_test_${randomBytes(6).toString('hex')}`;
   const url = new URL(serverUrl());
   cleanup.add('database', { server: url.href, name });
   // It sorts text like the databases of most customers, "a" before "B". A server set up otherwise would hide what goes wrong there.
-  await run(url.href, `create database ${name} template template0 locale_provider icu icu_locale 'en-US'`);
+  await run(url.href, `create database ${name} ${copyOf ? `template ${copyOf}` : "template template0 locale_provider icu icu_locale 'en-US'"}`);
   const own = new URL(url);
   own.pathname = `/${name}`;
   return {
@@ -52,4 +52,11 @@ export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>): 
       await client.query('commit');
     }),
   };
+};
+
+/** Keeps a copy under a name, instead of the one that had it. Nobody may be connected, and nothing removes it by itself. */
+export const copyDatabase = async (database: TestDatabase, name: string) => {
+  const url = serverUrl();
+  await run(url, `drop database if exists ${name}`);
+  await run(url, `create database ${name} template ${new URL(database.url).pathname.slice(1)}`);
 };
