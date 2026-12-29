@@ -15,7 +15,10 @@ export const HAS_ROWS = [
 /** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. */
 const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
+  'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
   'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
+  'erp_purchase_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',
+  'erp_sales_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',
 };
 /** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */
 const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];
