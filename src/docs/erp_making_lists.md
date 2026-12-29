@@ -83,6 +83,8 @@ reported, and look at the two together.
 
 A reopened order is not finished, so it leaves both lists until it is finished again.
 
+**Work in Progress** and **Losses in Production** stand beside them for whoever sees costs: see [What a Work Order Costs](./erp_making_costs.md).
+
 ## On Paper
 
 Open the work order. Look behind **⋯** for the one that you do not see.
