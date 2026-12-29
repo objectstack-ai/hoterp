@@ -29,6 +29,7 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
   const Movement = ctx.api.object('erp_stock_movement');
   const line: Line = { ...ctx.previous, ...ctx.input } as Line;
   const byPerson = isByPerson(ctx);
+  const notes: ((before: any) => Promise<void>)[] = [];
   // In one order, or lines that move both ways between two drafts would block each other.
   for (const id of [...new Set([line.stock_movement, ctx.previous?.stock_movement])].filter((id): id is string => Boolean(id)).sort()) {
     const joins = ctx.event !== 'beforeDelete' && id !== ctx.previous?.stock_movement;
@@ -44,7 +45,7 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
       if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
       const last = (last_line_number || 0) + (joins ? 1 : 0);
       if ((await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number, ...(canWait ? { approval: movement.approval ?? null } : {}) } })) === 1) {
-        if (canWait) await noteChangedBy(ctx, 'erp_stock_movement', movement);
+        if (canWait) notes.push((before) => noteChangedBy(ctx, 'erp_stock_movement', movement, before));
         if (joins) ctx.input.line_number = line.line_number = last;
         break;
       }
@@ -62,6 +63,7 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
     ctx.previous = now;
     Object.assign(line, now, ctx.input);
   }
+  for (const note of notes) await note(ctx.previous); // whether it changes anything is seen on the line as it is now
   if (ctx.event === 'beforeDelete') return partsOfDeletedLine(ctx, ctx.previous!.id);
   if (!line.stock_movement) throw { code: 'LINE_WITHOUT_DOCUMENT' };
 

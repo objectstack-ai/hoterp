@@ -146,6 +146,15 @@ describe('Approval of requests and movements', () => {
     expect((await room.head('issue', id)).changed_by).toEqual([room.personId('DORA')]);
   });
 
+  it('rule 345: a movement and a request that are saved as they are have no new writer', async () => {
+    const { id, lines } = await draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'DESK', quantity: 3 }] });
+    await inMovement(lines[0], { quantity: '3.00', item: room.idOf('DESK') }, 'DORA');
+    await saved(room.call('DORA' as Role, 'PATCH', `/data/erp_stock_movement/${id}`, { reason: 'own_use', from_warehouse: room.idOf('MAIN') }));
+    expect((await room.head('issue', id)).changed_by).toBeNull();
+    await inMovement(lines[0], { quantity: 4 }, 'DORA');
+    expect((await room.head('issue', id)).changed_by).toEqual([room.personId('DORA')]);
+  });
+
   it.each<[string, string]>([['a', 'asks BOSS'], ['b', 'went on']])('EX-07-99 %s: the item comes later, and it %s', async (which, answer) => {
     await requests();
     const lamp = (await room.stack.seed('erp_item', [{ code: `LAMP-${which}`, name: 'Lamp', base_unit: 'H87', decimals: 0 }]))[0].id as string;

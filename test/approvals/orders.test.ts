@@ -193,6 +193,17 @@ describe('Approval of orders', () => {
     });
     const both = () => room.changeRule({ kind: 'purchase_order', above: 1000 }, { approvers: ['BOSS', 'ANNA'] });
 
+    it('rule 343: without a rate for today nobody is asked about a purchase order that Confirm would refuse', async () => {
+      const { id } = await room.draftOrder('purchase', { with: 'PAINTCO', currency: 'EUR', lines: [desks(200)] }, 'ANNA' as Role);
+      expect(await confirm(id)).toBe('EXCHANGE_RATE_MISSING');
+      await room.changeRule({ kind: 'purchase_order', above: 10_000 }, { approvers: ['CHIEF', 'BOSS'] });
+      expect(await confirm(id, 'BOSS')).toBe('EXCHANGE_RATE_MISSING');
+      expect(await order(id)).toMatchObject({ status: 'draft', approval: null, approved_by: null });
+      expect(await room.requests('purchase_order', id)).toEqual([]);
+      await room.exchange('EUR', 0.8, day());
+      expect(await confirm(id)).toBe('asks BOSS, CHIEF');
+    });
+
     it("EX-07-71: one's own", async () => {
       const own = await buy([desks(20)], 'BOSS');
       expect(await confirm(own.id, 'BOSS')).toBe('NO_OTHER_APPROVER');
@@ -265,9 +276,21 @@ describe('Approval of orders', () => {
     expect(await confirm((await inEuro(800)).id)).toBe('went on');
   });
 
+  it('rule 345: a save that changes nothing makes nobody a writer', async () => {
+    const { id, lines } = await buy([desks(20)]);
+    await line(lines[0], { quantity: '20.00', price: 100, discount: 0 }, 'BEN');
+    await head(id, { supplier: room.idOf('MILL'), note: '' }, 'BEN');
+    expect((await order(id)).changed_by).toBeNull();
+    await line(lines[0], { quantity: 21 }, 'BEN');
+    expect((await order(id)).changed_by).toEqual([room.personId('BEN')]);
+    await head(id, { note: 'urgent' }, 'CARA');
+    expect((await order(id)).changed_by).toEqual([room.personId('BEN'), room.personId('CARA')]);
+  });
+
   it('rule 342: without a rate the row with the highest amount counts', async () => {
-    const { id } = await room.draftOrder('purchase', { with: 'PAINTCO', currency: 'CHF', lines: [desks(1, 5)] }, 'ANNA' as Role);
-    expect(await confirm(id)).toBe('asks CHIEF');
+    await room.rules({ sales_order: [{ above: 50_000, approvers: ['CHIEF'] }] });
+    const { id } = await room.draftOrder('sales', { with: 'NORTH', currency: 'EUR', lines: [desks(1, 5)] }, 'SAM' as Role);
+    expect(await confirmSale(id)).toBe('asks CHIEF');
   });
 
   it('EX-07-74: with tax', async () => {

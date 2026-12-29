@@ -71,6 +71,7 @@ const takeLine = async (
   if (ctx.previous && id !== ctx.previous[field]) throw { code: 'LINE_STAYS', reason: called };
   const joins = !ctx.previous;
   if (joins && !id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: called };
+  let note: ((before: any) => Promise<void>) | undefined;
   for (let tries = 1; joins || byPerson; tries++) {
     const found = await rowsOf(ctx, object).findOne({ where: { id } });
     if (!found) break; // the platform refuses a line of a document that does not exist
@@ -82,7 +83,7 @@ const takeLine = async (
     const last = (last_line_number || 0) + (giveNumber && joins ? 1 : 0);
     const held = { last_line_number: last, ...(called === 'order' && !joins ? { held_by_line: true } : {}) };
     if ((await rowsOf(ctx, object).update(held, { multi: true, where: { id, status, last_line_number, ...(canWait ? { approval: found.approval ?? null } : {}) } })) === 1) {
-      if (canWait) await canWait.noteChangedBy(ctx, object, found);
+      if (canWait) note = (before) => canWait.noteChangedBy(ctx, object, found, before);
       if (joins) giveNumber?.(line, last);
       break;
     }
@@ -94,6 +95,7 @@ const takeLine = async (
     before = (await rowsOf(ctx, lines).findOne({ where: { id: before.id } })) || before;
     Object.assign(line, before, ctx.input);
   }
+  await note?.(before); // whether it changes anything is seen on the line as it is now
   return { line, byPerson, id, before };
 };
 

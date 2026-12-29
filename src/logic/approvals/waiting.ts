@@ -26,20 +26,29 @@ export const refuseWaiting = async (ctx: Ctx, object: string, document: Row, num
   throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: await namesOf(ctx, request ? askedNow(request) : peopleOf(document.asked_of)) } };
 };
 
+const asSaved = (value: unknown, before: unknown) => {
+  if (value == null || value === '') return null;
+  if (before != null && before !== '' && typeof value !== 'boolean' && typeof before !== 'boolean' && Number.isFinite(Number(before))) return Number(value);
+  return typeof value === 'object' ? JSON.stringify(value) : value;
+};
+/** Whether a save writes another value than there is: a form that is saved as it was opened changes nothing. PostgreSQL answers a number as text. */
+const changes = ({ event, input }: Partial<LineHook>, before: Record<string, any> | undefined) =>
+  event !== 'beforeUpdate' || !before || Object.keys(input).some((field) => !['id', 'updated_at', 'updated_by'].includes(field) && asSaved(input[field], before[field]) !== asSaved(before[field], input[field]));
+
 /**
  * Rule 345: who has changed a document since it last went on. Answers what to write for whoever makes this change, or undefined when they are among them already or created it. ⛔ Only once the document is
  * held: two people who change it at once would each write themselves alone.
  */
-export const changedBy = (ctx: Pick<LineHook, 'user'>, document: Record<string, any>): { changed_by: string[] } | undefined => {
+export const changedBy = (ctx: Pick<LineHook, 'user'> & Partial<LineHook>, document: Record<string, any>, before: Record<string, any> | undefined = document): { changed_by: string[] } | undefined => {
   const people = peopleOf(document.changed_by);
   const person = ctx.user!.id!;
-  return person === document.created_by || people.includes(person) ? undefined : { changed_by: [...people, person] };
+  return person === document.created_by || people.includes(person) || !changes(ctx, before) ? undefined : { changed_by: [...people, person] };
 };
-/** The same for a change of a line. `found` is the document as it was read before it was held. */
-export const noteChangedBy = async (ctx: LineHook, object: string, found: Row) => {
-  if (!changedBy(ctx, found)) return;
+/** The same for a change of a line, which was `before`. `found` is the document as it was read before it was held. */
+export const noteChangedBy = async (ctx: LineHook, object: string, found: Row, before: Record<string, any> | undefined) => {
+  if (!changedBy(ctx, found, before)) return;
   const Document = rowsOf(ctx, object);
-  const values = changedBy(ctx, (await Document.findOne({ where: { id: found.id } }))!);
+  const values = changedBy(ctx, (await Document.findOne({ where: { id: found.id } }))!, before);
   if (values) await Document.update(values, { multi: true, where: { id: found.id } });
 };
 /** What the hooks that guard a draft (../drafts.ts) are given for the documents that can wait. */

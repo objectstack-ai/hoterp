@@ -59,6 +59,8 @@ interface AtPress {
   wentOnBefore?(): Promise<Version | undefined>;
   /** The amount that the rows are compared with, or null when nobody can say. Not for a kind without a price. */
   amount?: { total: number; currency: string; day: string } | null;
+  /** What would refuse the document only when it is written: nobody is asked about one that cannot go on. */
+  lastCheck?(): Promise<void>;
   /** What the button read of the document and its lines, and what they are when it is called. */
   as_read: string;
   read(): Promise<string>;
@@ -87,7 +89,7 @@ const whyNotCounted = async (ctx: Ctx, approver: string, asked_by: string | unde
 };
 
 /** The last check of an asking button, with the document as it is held. Answers what goes on it with everything else, or ends the transaction. */
-export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, of, version, covers, wentOnBefore, amount, as_read, read }: AtPress): Promise<WentOn> => {
+export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, of, version, covers, wentOnBefore, amount, lastCheck, as_read, read }: AtPress): Promise<WentOn> => {
   const goesOn: WentOn = { went_on_version: version, to_go_on: false, changed_by: null };
   const row = await rowFor(ctx, kind, amount);
   if (!row) return goesOn;
@@ -97,7 +99,8 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   const writers = new Set([document.created_by, ...peopleOf(document.changed_by)].filter(Boolean).map(String));
   const approved = document.approved_version as Asked | null;
   const not_counted = approved && document.approved_by ? await whyNotCounted(ctx, document.approved_by, approved.asked_by, writers, row) : undefined;
-  if (approved && document.approved_by && !not_counted && covers(approved)) return goesOn;
+  const covered = approved && document.approved_by && covers(approved);
+  if (covered && !not_counted) return goesOn;
 
   const presser = ctx.user!.id!;
   const present = await approversAmong(ctx, row.approvers);
@@ -106,8 +109,9 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
 
   const people = present.filter((id) => id !== presser && (row.own_documents_too || !writers.has(id)));
   const names = { document: document[of.number] };
+  await lastCheck?.();
   if (!people.length) throw { code: 'NO_OTHER_APPROVER', ...(byPressing ? { reason: 'agent' } : {}), params: names };
-  press.ask = { people, version, as_read, read, ...(not_counted && document.approval === 'approved' ? { not_counted: { person: document.approved_by, why: not_counted } } : {}) };
+  press.ask = { people, version, as_read, read, ...(covered && not_counted ? { not_counted: { person: document.approved_by, why: not_counted } } : {}) };
   throw { code: 'WAITS_FOR_APPROVAL', params: { ...names, people: '' } }; // nobody reads it: it ends the transaction
 };
 

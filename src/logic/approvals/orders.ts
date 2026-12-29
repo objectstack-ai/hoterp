@@ -1,4 +1,5 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
+import { companyCurrency, organizationOf, rateOn } from '../exchange-rates.js';
 import type { AnyOrder } from '../goods/orders.js';
 import { taxedByRate, taxOfOrder, type OnOrder } from '../money/tax-on-orders.js';
 import type { Confirmed } from '../orders/confirm-order.js';
@@ -36,6 +37,12 @@ export const approvalOfOrder = async (
       return version(lines, total_with_tax);
     },
     amount: confirmed.some(({ line }) => line.price == null && whole(line.quantity) > 0) ? null : { total, currency: order.currency, day: today },
+    // Rule 343: Confirm of a purchase order keeps its exchange rate, and is refused without one (src/logic/costs/order-costs.ts).
+    lastCheck: async () => {
+      if (kind !== 'purchase_order' || !order.currency) return;
+      const company = await companyCurrency(ctx, organizationOf(ctx));
+      if (company && company !== order.currency && (await rateOn(ctx, order.currency, today, organizationOf(ctx))) == null) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: order.currency, date: today } };
+    },
     as_read: asText(party, order, confirmed.map(({ line }) => line)),
     read: async () => {
       const lines = await rowsOf(ctx, `${of.object}_line`).find({ where: { [of.field]: order.id }, fields: ['id', ...LINE], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
