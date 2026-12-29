@@ -550,7 +550,7 @@ export interface CheckingSide {
   /** Rule 403: refuses a closing, or gives what writes down how it was closed. */
   closing: (what: 'stock' | 'accounts', through: Day, anyway: boolean) => () => void;
   /** Rule 408: refuses a line of a correction whose unit holds something else than when the first document was posted. */
-  checkHeld: (draft: string, lines: NumberedLine[]) => void;
+  checkHeld: (draft: string, lines: { line: number; item: string; unit?: string }[]) => void;
   /** Rule 409: the number of the reversal that is only tried. It ends where everything has been checked. */
   trying: string | null;
 }

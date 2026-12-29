@@ -341,6 +341,7 @@ model.keeping.rebuild([1], 'A script went wrong');
 - A record that is missing and has no source is no difference.
 - A closing without a check in the last 24 hours asks for one also where *Close anyway* is ticked. It keeps who ticked it also where nothing needed it.
 - Which three differences a notice names first is no rule.
+- That a unit holds something else by now (rule 408) is looked at for a line of a bill too, also in the unit of its order line. `savedAnew` on the line saves it anew.
 - A draft of *Correct* keeps the numbers of its lines, and the tick *another paper*.
 
 It leaves out which version of HotERP found a difference, and the pages of *Checks* and *Differences*.

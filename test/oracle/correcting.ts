@@ -10,7 +10,7 @@ import { formatDecimal, parseDecimal } from './decimal';
 import type { Making } from './making';
 import type { Owed } from './money';
 import { ADMINISTRATOR, type Act, type PermissionSet } from './roles';
-import { keyOf, Refusal, refuse, Tried, type Answer, type Corrected, type Day, type NumberedLine, type Stock } from './stock';
+import { keyOf, Refusal, refuse, Tried, type Answer, type Corrected, type Day, type Stock } from './stock';
 import type { Trade } from './trade';
 
 interface Correction { document: string; draft: string; reversal: string; date: Day; isMoney: boolean }
@@ -51,6 +51,7 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
   /** By draft and line: the line as *Correct* wrote it, and what its unit held. */
   const held = new Map<string, Map<number, { wrote: string; perUnit: bigint }>>();
   const today = () => dayOf(now());
+  const written = (line: { line: number }) => JSON.stringify(line, (_, value: unknown) => (typeof value === 'bigint' ? formatDecimal(value) : value));
   const refuseHolds = (id: string, lines: { line: number; hold?: string }[]) => {
     const line = lines.find(({ hold }) => hold !== undefined);
     if (line) refuse(408, `Line ${line.line} of ${id} names ${line.hold}: reverse it, and decide about the hold anew`);
@@ -190,7 +191,8 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     const bill = bills.inside.billOf(id);
     const { side, kind, date, status, partner, due } = bill;
     return {
-      date, status, partner, isMoney: true, places: [], held: [], rights: ['reverse a bill or payment', side === 'sales' ? 'write a sales bill' : 'write a purchase bill'], check: () => {},
+      date, status, partner, isMoney: true, places: [], held: bill.posted.flatMap(({ line, unit, perUnit }) => (unit === null || perUnit == null ? [] : [{ line, perUnit }])),
+      rights: ['reverse a bill or payment', side === 'sales' ? 'write a sales bill' : 'write a purchase bill'], check: () => {},
       reverse: (as, day, by) => bills.calls.reverseBill(id, as, { date: day, by }), attempt: attemptMoney(bills.inside.tryReverse, id),
       draft: (as, day) => {
         const different: number[] = [];
@@ -289,19 +291,19 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     const lines = kind.draft(as, date) ?? [];
     reserve();
     if (kind.held.length > 0) {
-      const written = new Map(find(as)!.lines().map((line) => [line.line, JSON.stringify(line)]));
-      held.set(as, new Map(kind.held.map(({ line, perUnit }) => [line, { wrote: written.get(line)!, perUnit }])));
+      const wrote = new Map(find(as)!.lines().map((line) => [line.line, written(line)]));
+      held.set(as, new Map(kind.held.map(({ line, perUnit }) => [line, { wrote: wrote.get(line)!, perUnit }])));
     }
     corrections.push({ document: id, draft: as, reversal, date, isMoney: kind.isMoney });
     const corrected: Corrected = { draft: as, date, lines, costEntries, open: kind.isMoney ? whatIsOpen(id, matches) : [] };
     return { ...done, corrected };
   };
 
-  checking.checkHeld = (draft, lines: NumberedLine[]) => {
+  checking.checkHeld = (draft, lines) => {
     for (const line of lines) {
       const old = held.get(draft)?.get(line.line);
       const { unit: base, units } = itemOf(line.item);
-      if (!old || old.wrote !== JSON.stringify(line) || line.unit === undefined || line.unit === base) continue;
+      if (!old || old.wrote !== written(line) || line.unit === undefined || line.unit === base) continue;
       const holds = units.get(line.unit);
       if (holds !== undefined && holds !== old.perUnit) {
         refuse(408, `Line ${line.line} is in ${line.unit}, which held ${formatDecimal(old.perUnit)} ${base} when the first document was posted and holds ${formatDecimal(holds)} now: save it anew`);

@@ -661,6 +661,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       return;
     }
     if (bill.lines.length < 1 || bill.lines.length > MAX_LINES) refuse('document', `A bill is posted with 1 to ${MAX_LINES} lines, not ${bill.lines.length}`);
+    stock.checking.checkHeld(id, bill.lines.flatMap((line) => (line.item === null || line.unit === null ? [] : [{ ...line, item: line.item, unit: line.unit }])));
     const { lines, differs } = kind === 'credit' ? workOutCredit(bill) : workOutBill(bill);
     const { taxes, shares, total, beyond } = taxed(lines, currency, bill.typedTaxes);
     if (total < 0n) refuse(56, `The total is below zero: ${formatDecimal(total)}`);

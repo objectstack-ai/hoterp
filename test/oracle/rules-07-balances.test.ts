@@ -158,6 +158,19 @@ describe('what it checks, and rebuilding (rules 401 and 406)', () => {
       'quantity DESK': '9', 'value DESK': '0',
     });
   });
+  it('401: what a blanket order line has given, and the lines of a sale without an order', () => {
+    desks(20);
+    expect(model.blanket.save({ id: 'BA', kind: 'sales', partner: 'NORTH', from: T(-30), through: T(300), warehouse: 'MAIN', lines: [{ item: 'DESK', quantity: 100, price: 90 }, { item: 'SCREW', quantity: 50, price: 80 }] })).toEqual(OK);
+    expect(model.blanket.confirm('BA')).toEqual(OK);
+    for (const [id, number, quantity] of [['N', 1, 7], ['O', 1, 3], ['P', 2, 4]] as const) sold(id, [[number === 1 ? 'DESK' : 'SCREW', quantity, { blanket: { order: 'BA', line: number } }]]);
+    expect([1, 2].map((number) => keeping().kept('taken', { blanket: 'BA', line: number }))).toEqual(['10', '4']);
+    expect(move('issue', [['DESK', 2]], { id: 'S', partner: 'NORTH' })).toEqual(OK);
+    expect(move('issue', [['DESK', 1]], { id: 'U', reason: 'own use' })).toEqual(OK);
+    expect(model.save({ id: 'V', type: 'issue', reason: 'sale', from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] })).toEqual(OK);
+    expect(keeping().workedOut().filter(({ on }) => 'movement' in on || 'blanket' in on)).toEqual([
+      { of: 'billed', on: { movement: 'S', line: 1 }, value: '0' }, { of: 'taken', on: { blanket: 'BA', line: 1 }, value: '10' }, { of: 'taken', on: { blanket: 'BA', line: 2 }, value: '4' },
+    ]);
+  });
   it('401: a match with a reversal counts for nothing', () => {
     owes('B', 100);
     paid('Z', 40, [{ item: 'B', amount: 40 }]);
@@ -477,6 +490,86 @@ describe('*Correct*, goods (rule 408)', () => {
     model.costs.run();
     expect(model.costs.onDay('NEW')).toEqual({ quantity: '4', value: '400' });
   });
+  it('a delivery: several lines of one order line, a service, and lines of another order', () => {
+    beginOn(start());
+    desks(10);
+    model.saveItem({ code: 'FITTING', unit: 'hour', decimals: 1, kind: 'service' });
+    sold('A', [['DESK', 8], ['FITTING', 2, { warehouse: undefined }]], { reserve: 'by hand' });
+    sold('B', [['DESK', 2]], { reserve: 'by hand' });
+    expect(deliver([['A', 1, 2], ['A', 1, 3], ['A', 2, 2], ['B', 1, 1]], { id: 'D' })).toEqual(OK);
+    expect(correct('D')).toMatchObject(OK);
+    expect([line('A').reserved, line('B').reserved, line('A', 2).reserved, free()]).toEqual(['5', '1', '0', '4']);
+    expect(model.postDocument('NEW')).toEqual(OK);
+    expect([line('A').delivered, line('A', 2).delivered, free()]).toEqual(['5', '2', '4']);
+    // Of what comes back in a receipt nothing is reserved.
+    expect(sendBack('NEW', [[1, 2]], { id: 'F' })).toEqual(OK);
+    expect(correct('F', {}, 'NEW F')).toMatchObject(OK);
+    expect(line('A').reserved).toBe('0');
+  });
+  it('a unit that holds something else: of a receipt and of a bill, and none where the line has none', () => {
+    beginOn(startMoney());
+    bought('P', [['SCREW', 2, { unit: 'box', price: 10 }], ['DESK', 1]]);
+    expect(receive([['P', 1, 2, { unit: 'box' }], ['P', 2, 1]], { id: 'D' })).toEqual(OK);
+    expect(correct('D')).toMatchObject(OK);
+    expect(model.saveUnit('SCREW', 'box', 250)).toEqual(OK);
+    expect(model.postDocument('NEW')).toMatchObject({ rule: 408, says: expect.stringMatching(/Line 1.*200.*250/) });
+    expect(onHand('DESK')).toBe('0');
+    expect(model.saveUnit('SCREW', 'box', 200)).toEqual(OK);
+    expect(model.postDocument('NEW')).toEqual(OK);
+    expect(onHand('SCREW')).toBe('400');
+  });
+  it('409: the window names what was counted there on the day of the document or later', () => {
+    beginOn(start());
+    desks(5, 'R', { date: T(-1) });
+    expect(move('receipt', [['SCREW', 5]], { id: 'S', reason: 'opening stock', date: T(-1) })).toEqual(OK);
+    desks(5, 'U', { to: 'SHOP', date: T(-1) });
+    desks(5, 'V');
+    countOf('DESK', 10);
+    const counted = [{ item: 'DESK', warehouse: 'MAIN' }];
+    expect(['R', 'S', 'U', 'V'].map((id) => model.correcting.window(id).counted)).toEqual([counted, [], [], counted]);
+    moveTo(T(1));
+    desks(5, 'W');
+    expect(model.correcting.window('W').counted).toEqual([]);
+  });
+  it('says what is left to do only where goods of a receipt are gone', () => {
+    beginOn(start());
+    desks(5);
+    expect(move('transfer', [['DESK', 5]], { id: 'M' })).toEqual(OK);
+    expect(move('issue', [['DESK', 5]], { from: 'SHOP', reason: 'own use' })).toEqual(OK);
+    expect(correct('R')).toMatchObject({ ok: false, says: expect.stringContaining('a receipt or an issue of its own') });
+    expect(correct('M')).toMatchObject({ ok: false, says: expect.not.stringContaining('of its own') });
+    desks(5, 'S');
+    expect(correct('S', { date: T(-1) })).toMatchObject({ rule: 18, says: expect.not.stringContaining('of its own') });
+  });
+  it('410: *Replaces* only for the same customer or supplier, and what is posted is not deleted', () => {
+    beginOn(start());
+    desks(5);
+    expect(move('issue', [['DESK', 1]], { id: 'M', partner: 'NORTH' })).toEqual(OK);
+    expect([correct('R', {}, 'R2'), correct('M')]).toMatchObject([{ rule: 6 }, OK]);
+    expect(model.correcting.links('NEW')).toEqual({ corrects: 'M', correctedBy: null, replaces: 'M' });
+    const { reverses: _, status: _status, ...draft } = model.movement('NEW');
+    expect(model.save({ ...draft, partner: 'SOUTH' })).toEqual(OK);
+    expect(model.correcting.links('NEW')).toMatchObject({ corrects: 'M', replaces: null });
+    expect(model.post('NEW')).toEqual(OK);
+    expect(model.correcting.deleteDraft('NEW')).toEqual(refusedBy(8));
+    expect(move('receipt', [['DESK', 1]], { id: 'S', reason: 'other', note: 'Found' })).toEqual(OK);
+    expect(correct('S', {}, 'S2')).toMatchObject(OK);
+    expect(model.correcting.links('S2')).toMatchObject({ corrects: 'S', replaces: null });
+  });
+  it('403: which corrections a closing names', () => {
+    beginOn(startMoney({ billing: true, checksBalances: true }));
+    desks(5, 'R', { date: T(-2) });
+    desks(5, 'S', { date: T(-1) });
+    owes('B', 100, { date: T(-2) });
+    expect([correct('R', {}, 'R2'), correct('S', {}, 'S2'), correct('B', {}, 'B2')]).toMatchObject([OK, OK, OK]);
+    check();
+    const named = (answer: unknown) => (answer as { closing?: { corrections: string[] } }).closing?.corrections;
+    expect([named(model.close(T(-3))), named(model.close(T(-2))), named(model.close(T(-1)))]).toEqual([undefined, ['R2'], ['R2', 'S2']]);
+    expect(model.close(T(-1), undefined, { anyway: true })).toEqual(OK);
+    expect(named(model.closeAccounts(T(-2)))).toEqual(['R2', 'B2']);
+    expect([model.correcting.deleteDraft('R2'), model.money.postBill('B2')]).toEqual([OK, OK]);
+    expect(model.closeAccounts(T(-2))).toEqual(OK);
+  });
   it('without the right to write one there is no *Correct*', () => {
     beginOn(start());
     desks(1);
@@ -542,6 +635,48 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
     expect(model.money.postBill('NEW')).toEqual(refusedBy(71));
     expect([model.money.acceptDifference('NEW'), model.money.postBill('NEW')]).toEqual([OK, OK]);
     expect(correct('PB', {}, 'X')).toEqual(refusedBy(8));
+  });
+  it('names what is open again and nothing else', () => {
+    // Two orders and their deposits: the bill of one of them, and a match that somebody made with the deposit of the other.
+    sold('N', [['DESK', 1, { price: 100 }]]);
+    sold('O', [['DESK', 1, { price: 100 }]]);
+    holds([['DESK', 1]]);
+    paid('Z', 30, [{ order: 'N', amount: 30 }]);
+    paid('Y', 20, [{ order: 'O', amount: 20 }]);
+    owes('C', 70);
+    owes('A', 10);
+    paid('W', 5, [{ item: 'A', amount: 5 }]);
+    expect(deliver([['N', 1, 1]])).toEqual(OK);
+    const bill = billed('N');
+    expect(open(bill, 'Y/O')).toEqual(['70', '-20']);
+    expect(model.money.match([bill, 'Y/O'])).toEqual(OK);
+    expect(correct(bill)).toMatchObject({ corrected: { open: [{ item: 'Y/O', open: '-20' }] } });
+  });
+  it('a unit of a bill that holds something else is refused too, until its line is saved anew', () => {
+    sold('N', [['DESK', 1, { price: 5 }], ['SCREW', 2, { unit: 'box', price: 20 }]]);
+    holds([['SCREW', 1000], ['DESK', 1]]);
+    expect(deliver([['N', 1, 1], ['N', 2, 2, { unit: 'box' }]])).toEqual(OK);
+    const bill = billed('N');
+    expect(line('N', 2).billed).toBe('400');
+    expect(model.saveUnit('SCREW', 'box', 250)).toEqual(OK);
+    expect(correct(bill)).toMatchObject(OK);
+    expect(model.money.postBill('NEW')).toMatchObject({ rule: 408, says: expect.stringMatching(/Line 2.*200.*250/) });
+    const { lines, ...draft } = asSaved('NEW');
+    expect(model.money.saveBill({ ...draft, lines: [lines![0], { line: 2, goods: { order: 'N', line: 2 }, unit: 'piece', quantity: 400 }] })).toEqual(OK);
+    expect(model.money.postBill('NEW')).toEqual(OK);
+    expect(line('N', 2).billed).toBe('400');
+
+    bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+    expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);
+    const paper = billed('P', { number: 'M-1', paper: 40 });
+    expect(model.saveUnit('SCREW', 'box', 200)).toEqual(OK);
+    expect(correct(paper, {}, 'NEW P')).toMatchObject(OK);
+    expect(model.money.postBill('NEW P')).toMatchObject({ rule: 408 });
+    const again = asSaved('NEW P');
+    expect(model.money.saveBill({ ...again, lines: again.lines!.map((one) => ({ ...one, savedAnew: true })) })).toEqual(OK);
+    // Two boxes are fewer pieces by now, so each costs more than was agreed.
+    expect([model.money.acceptDifference('NEW P'), model.money.postBill('NEW P')]).toEqual([OK, OK]);
+    expect(line('P').billed).toBe('400');
   });
   it('409: closed accounts, and a bill to a customer that is dated today gets the due date of its terms', () => {
     expect(model.money.saveTerms({ code: 'net 10', days: 10 })).toEqual(OK);
