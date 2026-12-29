@@ -445,7 +445,7 @@ somebody switches it on. *Confirm*, *Submit* and *Post* stay the buttons they ar
 | Object | What it holds |
 |---|---|
 | `erp_approval_rule` | kind of document, above (an amount in the company currency), approvers (one or more people), *their own documents too* (off at first), active |
-| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*; *what was approved*, by whom and when; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
+| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*; *what was approved*, by whom, when, and whether the row then said *their own documents too*; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
 | `erp_purchase_request_line`, new field | that Purchasing set its item (rule 346) |
 
 *Approval* is the answer to the last request: empty, *pending*, *approved*, *rejected* or *withdrawn*. Whether an approval holds is read
@@ -483,7 +483,8 @@ The states of the four documents stay. Beside them:
      asked when no request is open.
 344. **While it waits** nobody changes the document or its lines, and every action that changes it is refused. Print and Copy stay. **Stop
      Asking**, for whoever asked, takes the request back and leaves the document as it is. A draft that may be deleted can be deleted, which
-     ends the request. An asking button pressed again, by anybody, while the request is open is refused, and the refusal names who is asked.
+     ends the request. If it comes back from the recycle bin, it waits no more: its *approval* is *withdrawn*. An asking button pressed
+     again, by anybody, while the request is open is refused, and the refusal names who is asked.
      Until the platform lets a colleague take a request back, an administrator of the organization does it when whoever asked is away, and
      the page says so.
 345. **Who decides.** One of those who were asked approves, and may add words, or rejects and says why; the platform takes no rejection
@@ -502,7 +503,7 @@ The states of the four documents stay. Beside them:
      asks again; the document then has no approval, an older one included. This is read at every press, as things are then. An approval
      counts only as long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a writer
      of the document, unless the row says *their own documents too* for them. The row that says so is the one by which it was approved, as
-     it said then and as the approval keeps it, also when another one counts by now because an exchange rate has moved. Who is in the row is
+     it was then, also when another one counts by now because an exchange rate has moved. Who is in the row is
      not read again (rule 350), and what went
      on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
      is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the

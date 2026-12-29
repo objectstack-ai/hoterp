@@ -249,8 +249,10 @@ unit, never by the database's collation.
     further unit, step or line where there is no room any more, a name
     that is inactive by now. Nothing on it is changed to make it fit. When it is let in, what the app keeps because of it is
     worked out anew, as after entering it: the total and the tax of a draft, the item code on a reorder level. A link to it that
-    was emptied when it was deleted comes back with it where it is still empty, and is checked as when a person sets it; where
-    that is refused, nothing comes back. A document comes back with its lines or not at all, and a
+    the app emptied when it was deleted stays empty. One that the platform emptied comes back where nothing else has taken its
+    place, and is checked as when a person sets it; where that is refused, nothing comes back. A line of an order comes back as
+    one that was never confirmed: nothing of its last Confirm counts for it any more. A document comes back with its lines or
+    not at all, and a
     line comes back only to a draft that may still be changed. A line that was counted is refused when its count has another
     warehouse by now than the one it was counted in, and when it does not say which that was, because it was counted before the
     app kept it.
@@ -381,7 +383,7 @@ database they are the check, and changing a code and changing it back writes eve
 - **One posting routine.** A body cannot import, so the routine is one source text that is put into every posting body when the app
   is built. ⛔ It is never copied by hand. A receipt, a count, a reversal and the documents of later stages all go through it.
 - **One version at a time.** Where several servers run HotERP, all of them are stopped, updated and started again. An old and a
-  new version never work beside each other on one database, nothing is built for that, and the page about updating says so.
+  new version never work beside each other on one database, nothing is built for that, and the page about updating is to say so.
 - **One app package.** All stages ship in the package `app.objectstack.hoterp`. The platform does not let independent packages
   relate their data, and customers get one thing to install and upgrade.
 
@@ -511,3 +513,7 @@ a stage measures this.
 9. Plain purchases and sales can be recorded from this stage, with the supplier or customer and their document number, without
    orders.
 10. One company per installation in the first version.
+11. **What was deleted is restored only by the owner of the installation, and only if it could be entered today** (rule 25a).
+    The disadvantages: whoever deletes a draft by mistake has to ask the owner, although the platform has a right to restore
+    what one has deleted oneself; and where a name on it is inactive or its barcode is taken by now, that has to be put right
+    first.

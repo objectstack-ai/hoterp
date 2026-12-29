@@ -1611,7 +1611,8 @@ One USD buys 0.09 EUR from T−10 on: a typing mistake for 0.90. A bill to NORTH
 The rate of T−10 is then corrected to 0.90. The bill is reversed, dated T, and entered again, dated T−5.
 
 **Answer.** The first bill keeps its company amount of 1,111.11. Its reversal counts −1,111.11, not −111.11. The new bill has
-111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00.
+111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00. No rate has to be entered again for the reversal
+(EX-03-270).
 
 Rules 55, 59, 89.
 

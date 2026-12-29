@@ -59,7 +59,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
 | `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines, and on each line for an order by how much it was above what was left to pay in advance, and the moment of the hold it was given under (rule 95a) |
 | `erp_cost_entry` | number, kind (added cost, set cost; none is preset, whoever makes the entry chooses), date, the supplier bill line it comes from (optional), amount, how it is spread (by value, by quantity), note, status, the document it reverses |
-| `erp_cost_entry_line` | a line of a posted receipt of stage 1 or 2; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
+| `erp_cost_entry_line` | a line of a receipt of stage 1 or 2, which has to be posted when the entry is; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
 | `erp_accounts_closing` | closed through (a date), note, and the *month in figures* as they were at that moment (rule 89). Only added to; the newest row is in force |
 | `erp_accounting_export` | number, through (a date), note, status (being made, made, being taken back, taken back), which closings its cost journals took |
 | `erp_export_file`, `erp_export_row` | the files of an export and their rows, stored when it is made, so that a file says the same whenever it is downloaded |
@@ -169,8 +169,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     a rate for that day cannot be saved, and the message says so: it names the currency and the day, and says that the accounts
     manager enters rates. Lines are converted with the same rate, each by itself. The company amounts of a posted document never
     change. A rate that is entered or corrected later reaches a draft when it is next saved, and Post works out the company
-    amounts of the bill and its lines anew. A bill that was posted with a wrong rate is reversed before the rate is corrected,
-    and entered again after it. Everything owed is kept in the currency of the bill. The difference between the rate of a bill and
+    amounts of the bill and its lines anew. A bill that was posted with a wrong rate is reversed, before or after the rate is
+    corrected, and is entered again once the rate is right. Everything owed is kept in the currency of the bill. The difference
+    between the rate of a bill and
     of its payment is the accounting software's business; that between a bill and its credit stays on the account of the line, for
     goods on cost of goods (rule 91).
 56. Posting a bill or a credit writes one open item with its total, above zero for a bill and below zero for a credit, a reversal
@@ -704,7 +705,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 85a. **Overdue at Confirm.** Confirm of a sales order whose customer has overdue items goes through, and its answer says so: for
     each currency a line of its own, with the sum of what is overdue and the days of the item that is overdue longest, as
     *Ageing* of today has them (rule 83). So a bill that is paid in part counts with what is open on it, and one that is due
-    today does not count. What is *not used yet* in that currency, such as a payment that nobody has matched, is not taken off;
+    today does not count. What is *not used yet* in that currency, such as a payment that nobody has matched or a deposit for
+    another order, is not taken off;
     it stands on the same line when there is any, because it can be that the customer has paid. The order's own currency makes
     no difference.
 
@@ -984,6 +986,8 @@ without them for everybody else.
   open, its main button makes a draft payment of that: **Pay**, or **Receive Payment** on a bill to a customer.
 - **Billed, not here** lists the lines of purchase orders and the plain lines that are billed and not received, with item,
   quantity and supplier (rule 70).
+- **Page of a draft or reopened sales order:** what the customer has overdue, for whoever holds the right `erp_see_credit` (rule
+  85a).
 - **Customer and supplier page:** what is open, overdue, deposits, the last payments, Match, Statement.
 - A draft payment has **Propose**: it fills the lines with open items by due date until the amount is used.
 - **Item page:** average now, value on hand and *valued through*, for whoever reads item costs. **Where and at Which Cost**, a
@@ -1039,7 +1043,7 @@ and the export stay the last steps of the script, so that later stages can add d
 | Rule 40 | a delivery is not reversed if more would then be *to credit* on one of its lines than before (rule 58), today or on any day from the reversal's date on, counted as in rule 52. A receipt can be. Neither is reversed as of a day before the date of the reversal of one of its returns: on those days more would have come back than had moved (rule 38). The message names the first day that is possible. A return can be reversed although its goods were credited: they are then *to bill* again |
 | Rule 43 | passes over orders of a customer on hold, see rule 85 |
 | Stage 2, orders | payment terms, tax rate per line, tax, total with tax, deposit; a line keeps the quantity, unit, price, discount and tax rate of its last Confirm (rule 51), hidden with the prices; purchase orders keep what each Confirm made of cost and exchange rate |
-| Confirm of a sales order; posting a delivery or an issue with the reason sale | rule 85; Confirm also rule 85a, a delivery also rule 61a, and Confirm takes *Deliver without Deposit* off when it asks for a higher deposit |
+| Confirm of a sales order; posting a delivery or an issue with the reason sale | rule 85; Confirm also rule 85a; a delivery also rule 61a, and Confirm takes *Deliver without Deposit* off when it asks for a higher deposit |
 | Confirm of a purchase order | from part 3C on: refused while the order's currency has no exchange rate for that day, and the message says so, as for a bill (rule 55); Confirm then keeps the order's cost and rate. Parts 3A and 3B ask for no rate at Confirm and keep none. Orders confirmed before part 3C follow *Upgrading* |
 | Confirm of a purchase order; posting or reversing a receipt, a return to a supplier or a stock movement that is a receipt | bring value rows to the state of rules 74 and 75, after the stock ledger rows. A clerk who posts sees nothing of it |
 | Stage 1, before anything is posted | the company's currency is chosen with the time zone (rule 93) |
@@ -1269,3 +1273,8 @@ targets, not measurements.
     one bill in dispute; the accounts manager can set it, approve a payment in spite of it and post that payment alone; and
     HotERP only records payments, so it cannot stop one that is made at the bank. Whoever reads suppliers sees the hold and its
     reason, Sales and stock clerks too.
+18. **Confirm of a sales order says what the customer has overdue, and does not stop** (rule 85a). The disadvantages: it is
+    easily read over, and nothing keeps that it was said; whoever may not see what customers owe is told nothing, not even that
+    something was left out; an approver (part 7C) gets no word of it with the request; and a customer whose payment is not
+    matched yet looks late, so that money stands beside the amount. To stop such orders the accounts manager puts the customer
+    on hold.
