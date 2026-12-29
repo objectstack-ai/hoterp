@@ -771,21 +771,15 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
   };
   const reverseBill = (bill: string, rest: { as: string; date: Day; by: MoneyWho }) => {
     const reversing = { do: 'reverse money bill', bill, ...rest } as const;
-    const lost = lostRate(bill);
-    if (!lost || slip(0.7)) {
-      const answer = tell(reversing);
-      if (answer.ok || !lost) return;
-    }
-    // Its rate was corrected since: the old one is entered again, and corrected again after the reversal.
-    tell({ do: 'save exchange rate', rate: { ...lost, buys: money.showBill(bill).rate! }, by: 'accounts manager' });
+    // Rule 59: it takes its own rate, also where no day has that any more. The accounts manager sees to such a one when somebody else is refused.
+    if ((!isRateGone(bill) || slip(0.7)) && (tell(reversing).ok || !isRateGone(bill))) return;
     tell({ ...reversing, by: 'accounts manager' });
-    tell({ do: 'save exchange rate', rate: lost, by: 'accounts manager' });
   };
-  /** The rate that is now where the one of a posted bill was, if that one is gone. */
-  const lostRate = (id: string): ExchangeRate | undefined => {
-    const { currency, date, rate } = money.showBill(id);
+  /** Whether a rate was corrected since the bill was posted, and is in force on no day any more. */
+  const isRateGone = (id: string) => {
+    const { currency, rate } = money.showBill(id);
     const all = money.exchangeRates().filter((one) => one.currency === currency);
-    return all.length === 0 || all.some(({ buys }) => Number(buys) === Number(rate)) ? undefined : all.filter(({ from }) => from <= date).at(-1);
+    return all.length > 0 && all.every(({ buys }) => Number(buys) !== Number(rate));
   };
   /** Goods without an order are taken back though they are billed: what was bought can be, what was sold only after its bill (rule 52). */
   const tellPlainBack = () => {
