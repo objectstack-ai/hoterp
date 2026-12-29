@@ -75,10 +75,12 @@ people in again.
 - One story of about 150 postings has at once: orders, requests, making, inspections and holds, bills, credits, payments and costs. The second calculation in
   `test/oracle` tells and answers it. ⛔ It is not changed for this. It tells outside work in stories apart, and knows no cost of work: both come
   into this story by a card of their own. Nothing is planned: every item is planned by level, which rule 251 leaves out of the plan.
-- It runs on the built app and PostgreSQL, like the main line, but on one day and with the real clock.
+- It runs on the built app and PostgreSQL, like the main line, but on one day and with the real clock. So it has no second day, and closes no accounts
+  and makes no export: closing waits for the costs, which are sure two minutes after
+  the newest posting (rule 88). Counts are left out too.
 - After each posting the answer, a refusal too, is the same in both; after every tenth and at the end all numbers are, and the reconciliation holds.
 - Twenty new seeds every night, and the seeds that ever failed, which are kept in a file. A failure prints its seed and the shortest beginning of the
-  story that still fails.
+  story that still fails. One story takes five to six minutes, so a night shares them out to five machines. By hand: `pnpm test:company:stories`.
 
 ### 4. In the browser
 
@@ -143,7 +145,7 @@ The test has each number beside its CT number, and a review of either file compa
 |---|---|
 | Main line, with eleven starts of the server | 12 minutes in CI, looked at again after the first measurement |
 | Update, with the build of the old version | 15 minutes, beside the main line |
-| A night | 60 minutes |
+| A night | 60 minutes on each of its machines |
 
 ## What this does not show
 
