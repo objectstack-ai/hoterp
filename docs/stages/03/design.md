@@ -273,7 +273,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
     whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
     the deposit is in, how much is missing, or who let it through, worked out when the page is opened, on a reopened order from
-    the deposit that the page shows, also when the percentage is changed and not confirmed yet; everybody else sees only
+    the deposit that the page shows: the percentage as it is saved, of the total of the last Confirm (rule 61). Who let it
+    through is said until a Confirm takes that off; everybody else sees only
     the message.
 
     Accepted, and not stopped: whoever changes orders can lower the percentage or empty it and confirm again; an issue with the

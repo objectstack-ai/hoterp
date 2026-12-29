@@ -450,8 +450,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      beside the losses in production, and so are what rule 133 takes off and what it lets go out at zero, each on a line of its own.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on the
      day or are settled on it, not from the bills. An order takes an item round on a day only when it used the item on that day and, on the
-     same day, made something or is settled. For this a report counts only if it has good pieces, and no longer from the date of its
-     reversal on; a Finish counts only for an order that has such a report. An order that is finished with nothing made takes nothing round:
+     same day, made something or is settled. For this a report counts only if it is of the last operation and has good pieces, and no longer
+     from the date of its reversal on; a Finish counts only for an order that has such a report, of that day or of an earlier one. An order
+     that is finished with nothing made takes nothing round:
      what it used leaves at the day's average and is its loss in production (rule 132). On a day on which it only used the item, that leaves
      at the day's average like any other
      issue.
@@ -472,7 +473,7 @@ amount below is rounded half away from zero to the decimals of the organization'
      charged, also when that is nothing, and the reversal alone changes nothing of the loss. It counts under *production* in rules 89 and 91
      and is
      listed beside the losses of rule 132. What is undone on its own day is worth its quantity × the average that then comes out for its item,
-     and nothing where the orders took the last of it.
+     and nothing where the orders took the last of it, whatever its last known cost.
 
 ## Who may do what
 
@@ -581,7 +582,7 @@ in by rule 78.
 | Rule 80 | an item is valued after the items it was made from (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
 | Rule 88 | closing accounts also waits until the job has settled every order finished in the period | 4C |
 | Rules 89 and 91, *production* | what was made counts with its work. No supplier's bill brings that work, so it stays on the account of production, and the accountant sets it against wages | 4C |
-| Rules 77, 79, 89 and 91 | an item that work orders take round in a circle is valued with what they leave of it, which can be below zero; the row *taken off* counts under *production* and stays out of what comes back later (rule 133) | 4C |
+| Rules 77, 78, 79, 89 and 91 | an item that work orders take round in a circle is valued with what they leave of it, which can be below zero, and rule 78 then finds nothing else there; the row *taken off* counts under *production* and stays out of what comes back later (rule 133) | 4C |
 | Lists | loss in production, what stands beside it, and work in progress (rule 132) | 4C |
 
 ## Left out of this stage

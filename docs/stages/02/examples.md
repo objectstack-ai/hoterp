@@ -1694,7 +1694,8 @@ Rule 47.
 A submitted request has a line of 10 DESK. Order A has two lines for it, 10 and 1, and is confirmed. A is reopened and its line of 10 is
 deleted. Order B, 9 for the same request line, is confirmed. The owner restores the deleted line from the recycle bin, and A is confirmed.
 
-**Answer.** After the deletion *ordered* on the request line is 1, open 9, and B is confirmed. After the restore *ordered* is 20, open 0. A
+**Answer.** After the deletion *ordered* on the request line is 1, open 9, and B is confirmed. After the restore *ordered* is 10 as before,
+open 0: the line that came back counts as never confirmed and orders nothing until A is confirmed. A
 is refused: B has ordered 9, and A asks for 11.
 
 Rules 46; 25a of stage 1.
