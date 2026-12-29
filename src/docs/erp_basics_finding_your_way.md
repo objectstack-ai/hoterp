@@ -46,4 +46,4 @@ Press **Edit**, change it and press **Save**. A movement or a count opens in a w
 ## On a Phone
 
 HotERP opens with the menu of the module you used last. Press the name at the top to choose another. At the bottom are **Home**, **Notifications**, **Approvals** and the search, and the circle at the top right
-is your account. **Approvals** stays empty unless your company has set up an approval of its own.
+is your account. **Approvals** shows what waits for your approval. It stays empty unless your company has [switched approvals on](./erp_setup_approvals.md) or built one of its own.

@@ -1,4 +1,3 @@
-import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /** Rule 341 of docs/stages/07/design.md: for which documents somebody else has to agree, from which amount, and who that is. Without a row nothing is asked. */
@@ -34,7 +33,6 @@ export const ApprovalRule = ObjectSchema.create({
       required: true,
       min: 0,
       defaultValue: 0,
-      readonlyWhen: P`has(record.kind) && record.kind in ['purchase_request', 'issue', 'transfer']`,
       inlineHelpText: "In the company's own currency, with tax. Zero: every order needs an approval. Requests, issues and transfers have no price, so all of them need it.",
     },
     approvers: {

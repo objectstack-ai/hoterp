@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { Role } from '../fixtures/stock-company';
 import { day } from '../fixtures/stock-company';
 import { billing } from '../money/bills/acts';
+import { approvalViews } from '../../src/views/approval-views';
 import { openApprovalRoom, type ApprovalRoom } from './approval-room';
 
 /** Rules 341 to 351 of docs/stages/07/design.md for orders, with the numbers of docs/stages/07/examples.md. */
@@ -365,6 +366,55 @@ describe('Approval of orders', () => {
       [false, 'There is an active row for this kind of document and this amount already. Change that one, or enter another amount.'],
       [false, 'Requests, issues and transfers have no price, so all of them need the approval. Set Above to zero.'],
     ]);
+  });
+
+  it('rule 341: a row with an amount becomes one for a kind without a price once its amount is zero', async () => {
+    const [{ id }] = await room.rows('erp_approval_rule', { kind: 'purchase_order', above: 1000 });
+    const change = (values: Record<string, unknown>) => room.call('accountsManager', 'PATCH', `/data/erp_approval_rule/${id}`, values);
+    expect(await change({ kind: 'transfer' })).toMatchObject({ ok: false, message: expect.stringContaining('Set Above to zero.') });
+    await saved(change({ kind: 'transfer', above: 0 }));
+    const [row] = await room.rows('erp_approval_rule', { id });
+    expect([row.kind, Number(row.above)]).toEqual(['transfer', 0]);
+  });
+
+  it('an order that is approved and then cancelled leaves the list of what can go on', async () => {
+    const { id } = await approved([desks(20)]);
+    const { filter } = approvalViews({}, 'order_number', []).approved_to_go_on;
+    const listed = async () => (await room.rows('erp_purchase_order', Object.fromEntries(filter.map(({ field, value }) => [field, value])))).map((one) => one.id);
+    expect(await listed()).toEqual([id]);
+    await saved(room.press('erp_purchase_order', 'erp_cancel_purchase_order', id, 'ANNA' as Role));
+    expect(await listed()).toEqual([]);
+  });
+
+  it('rule 346: a sales order that becomes larger after its approval asks again', async () => {
+    const { id, lines } = await sell([desks(100, 120)]);
+    expect(await confirmSale(id)).toBe('asks BOSS');
+    await room.approve('sales_order', id);
+    await line(lines[0], { quantity: 101 }, 'SAM', 'sales');
+    expect(await confirmSale(id)).toBe('asks BOSS');
+  });
+
+  it('rule 345: the approval of somebody who can no longer sign in does not count', async () => {
+    await room.changeRule({ kind: 'purchase_order', above: 1000 }, { approvers: ['BOSS', 'CHIEF'] });
+    const { id } = await buy([desks(20)]);
+    expect(await confirm(id)).toBe('asks BOSS, CHIEF');
+    await room.approve('purchase_order', id);
+    await room.write('sys_user', { id: room.personId('BOSS'), banned: true });
+    try {
+      expect(await confirm(id)).toBe('asks CHIEF (again_no_approver: BOSS)');
+    } finally {
+      await room.write('sys_user', { id: room.personId('BOSS'), banned: false });
+    }
+  });
+
+  it('rule 343: a press after the answer and before the flow has written it down asks nobody a second time', async () => {
+    const { id } = await approved([desks(20)]);
+    const { approved_version, approved_by, approved_at } = await order(id);
+    await room.write('erp_purchase_order', { id, approved_version: null, approved_by: null, approved_at: null, to_go_on: false });
+    expect(await confirm(id)).toBe('DRAFT_JUST_CHANGED');
+    expect(await room.requests('purchase_order', id)).toHaveLength(1);
+    await room.write('erp_purchase_order', { id, approved_version, approved_by, approved_at, to_go_on: true });
+    expect(await confirm(id)).toBe('went on');
   });
 
   // CHIEF, because BOSS holds Purchasing beside it in some of the examples above.

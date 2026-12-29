@@ -15,7 +15,7 @@ export const approvalOfMovement = async (ctx: Ctx, press: Press, movement: Row, 
   const { movement_type: type } = movement;
   if (type === 'receipt') return movement.to_go_on ? { to_go_on: false } : {};
   const version = versionOfMovement(
-    { type, reason: movement.reason ?? null, party: movement.customer ?? movement.supplier ?? null, from: movement.from_warehouse ?? null, to: movement.to_warehouse ?? null },
+    { type, reason: movement.reason ?? null, customer: movement.customer ?? null, supplier: movement.supplier ?? null, from: movement.from_warehouse ?? null, to: movement.to_warehouse ?? null },
     lines.map(({ line, base_quantity }) => ({ item: line.item, base_quantity })),
   );
   const { went_on_version: _, ...writes } = await approvalAtPress(ctx, press, {
@@ -27,5 +27,6 @@ export const approvalOfMovement = async (ctx: Ctx, press: Press, movement: Row, 
       await rowsOf(ctx, 'erp_stock_movement_line').find({ where: { stock_movement: movement.id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 }),
     ),
   });
-  return writes; // a posted movement never comes back, so what went on is not kept
+  // A posted movement never comes back, so what went on is not kept. What is there already is not written again: that write would start the hook once more.
+  return Object.fromEntries(Object.entries(writes).filter(([field, value]) => (value || null) !== (movement[field] || null)));
 };

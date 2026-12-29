@@ -82,6 +82,16 @@ describe('Approval of requests and movements', () => {
     expect(await room.askedFor('issue', sale.id)).toEqual(['BOSS']);
   });
 
+  it('rule 346: an issue that names a customer and a supplier asks again when either changes', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    await issues();
+    const { id } = await draft({ type: 'issue', reason: 'returned_to_supplier', from: 'MAIN', customer: room.idOf('NORTH'), supplier: room.idOf('MILL'), lines: [{ item: 'DESK', quantity: 2 }] });
+    expect(await post(id)).toBe('asks BOSS');
+    await room.approve('issue', id);
+    await saved(room.call('CARL' as Role, 'PATCH', `/data/erp_stock_movement/${id}`, { supplier: room.idOf('PAINTCO') }));
+    expect(await post(id)).toBe('asks BOSS');
+  });
+
   it('rule 341: a transfer has a row of its own, and a receipt needs nobody', async () => {
     await room.rules({ transfer: [{ approvers: ['BOSS'] }] });
     const receipt = await draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 10 }] });
@@ -155,10 +165,10 @@ describe('Approval of requests and movements', () => {
     expect((await room.head('issue', id)).changed_by).toEqual([room.personId('DORA')]);
   });
 
-  it.each<[string, string]>([['a', 'asks BOSS'], ['b', 'went on']])('EX-07-99 %s: the item comes later, and it %s', async (which, answer) => {
+  it.each<[string, string, string?]>([['a', 'asks BOSS', 'H87'], ['b', 'went on', 'H87'], ['b', 'went on']])('EX-07-99 %s: the item comes later, and it %s (unit in the request: %s)', async (which, answer, unit) => {
     await requests();
-    const lamp = (await room.stack.seed('erp_item', [{ code: `LAMP-${which}`, name: 'Lamp', base_unit: 'H87', decimals: 0 }]))[0].id as string;
-    const { id, lines } = await approvedRequest([[null, 2, { description: 'desk lamp', unit: 'H87' }], ['DESK', 3]]);
+    const lamp = (await room.stack.seed('erp_item', [{ code: `LAMP-${which}-${unit}`, name: 'Lamp', base_unit: 'H87', decimals: 0 }]))[0].id as string;
+    const { id, lines } = await approvedRequest([[null, 2, { description: 'desk lamp', ...(unit ? { unit } : {}) }], ['DESK', 3]]);
     if (which === 'a') await inRequest(lines[0], { item: room.idOf('DESK') });
     else {
       expect(await submit(id)).toBe('went on');

@@ -12,7 +12,7 @@ export const approvalViews = <D extends object>(data: D, number: string, about: 
     },
     approved_to_go_on: {
       label: 'Approved, to Go On', type: 'grid' as const, data, columns: columns(['approved_by', 'approved_at', 'asked_by']), sort: [{ field: 'approved_at', order: 'asc' as const }],
-      filter: [{ field: 'approval', operator: 'equals' as const, value: 'approved' }, { field: 'to_go_on', operator: 'equals' as const, value: true }],
+      filter: [{ field: 'approval', operator: 'equals' as const, value: 'approved' }, { field: 'to_go_on', operator: 'equals' as const, value: true }, { field: 'status', operator: 'equals' as const, value: 'draft' }],
     },
   };
 };

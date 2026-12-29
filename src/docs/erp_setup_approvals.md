@@ -29,7 +29,8 @@ Large payments, and large bills for something else than goods, have [an approval
 | **Transfer** | the stock manager | The same for goods that go to another warehouse. |
 
 The amount is the total with tax, in the currency of your company. Other currencies are converted at the exchange rate of today. **Above** zero means every order. Requests, issues and transfers have no price, so all of them need the
-approval. When an order has a line without a price, or its currency has no exchange rate, it goes to whoever approves the largest amount.
+approval. A purchase order that has a line without a price, and a sales order whose
+currency has no exchange rate, go to whoever approves the largest amount. A purchase order whose currency has no exchange rate cannot be confirmed.
 
 Most companies need the approval either on requests or on purchase orders above an amount. With both, somebody approves the same purchase twice.
 
@@ -37,7 +38,7 @@ Most companies need the approval either on requests or on purchase orders above 
 
 You do nothing new. Press **Confirm**, **Submit** or **Post** as always. If somebody has to approve, HotERP says who, and the document waits. They get a notice.
 
-- While it waits, nobody can change it. You can still print and copy it.
+- While it waits, nobody can change it. You can still copy it, and print it where a draft can be printed.
 - To change it after all, press **Recall** on its page. When whoever asked is away, an administrator of the organization can do that.
 - When it is approved, you get a notice. **Press the button once more**: only then is the order confirmed, the request submitted or the movement posted. HotERP checks the stock, the credit and everything else again.
 - When it is refused, the reason is on the tab **Approvals**. Change the document and press the button again.

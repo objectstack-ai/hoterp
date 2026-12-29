@@ -117,6 +117,12 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
 
 /** For the document as an asking button has taken it. */
 export const refuseWaitingAtPress = async (ctx: Ctx, press: Press, { object, number }: Document, document: Row) => {
+  if (document.approval === 'approved' && document.asked_at && !(new Date(document.approved_at ?? 0) >= new Date(document.asked_at))) {
+    // The platform has the answer, and the flow writes what was approved a moment later. Whoever presses in between would ask a second time.
+    const [last] = await rowsOf(ctx, 'sys_approval_request').find({ where: { object_name: object, record_id: document.id, status: 'approved' }, orderBy: [{ field: 'created_at', order: 'desc' }], limit: 1 });
+    const answer = last && (await rowsOf(ctx, 'sys_approval_action').findOne({ where: { request_id: last.id, action: 'approve' } }));
+    if (answer && Date.now() - new Date(answer.created_at as string).getTime() < 10_000) throw { code: 'DRAFT_JUST_CHANGED', params: { document: document[number] } };
+  }
   if (document.approval !== 'pending') return;
   // The request opens a moment after the document says that it waits.
   press.nobodyAsked = Date.now() - new Date(document.asked_at).getTime() > 10_000 && !(await openRequest(ctx, object, document.id));

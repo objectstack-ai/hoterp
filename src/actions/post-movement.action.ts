@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { postMovement } from '../logic/stock/post-movement.js';
-import { ASKING_REFUSALS, asked } from '../posting/approvals.js';
+import { ASKING_REFUSALS, asked, ASKS_FIRST } from '../posting/approvals.js';
 import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
@@ -31,7 +31,7 @@ export const PostMovement = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
+      'Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.' + ASKS_FIRST,
   },
   refusals: refusals(
     'DOCUMENT_NOT_FOUND',

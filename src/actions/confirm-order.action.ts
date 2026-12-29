@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { confirmPurchaseOrder, confirmPurchaseOrders, confirmSalesOrder, confirmSalesOrders } from '../logic/orders/confirm-order.js';
-import { ASKING_REFUSALS, asked } from '../posting/approvals.js';
+import { ASKING_REFUSALS, asked, ASKS_FIRST } from '../posting/approvals.js';
 import { ORDER_BUTTON_REFUSALS } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -52,7 +52,7 @@ export const ConfirmSalesOrder = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. Lines that are due far ahead can wait for their day before they reserve: the answer names them. To change a confirmed order, reopen it and confirm it again.',
+      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. Lines that are due far ahead can wait for their day before they reserve: the answer names them. To change a confirmed order, reopen it and confirm it again.' + ASKS_FIRST,
   },
   refusals: mayRefuseSales,
   handler: confirmSalesOrder,
@@ -79,7 +79,7 @@ export const ConfirmPurchaseOrder = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Confirms a draft purchase order: from then on goods can be received for it. To change a confirmed order, reopen it and confirm it again.',
+      'Confirms a draft purchase order: from then on goods can be received for it. To change a confirmed order, reopen it and confirm it again.' + ASKS_FIRST,
   },
   refusals: mayRefusePurchase,
   handler: confirmPurchaseOrder,

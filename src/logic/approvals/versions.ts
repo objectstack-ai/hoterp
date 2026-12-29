@@ -35,7 +35,8 @@ export interface RequestVersion {
 export interface MovementVersion {
   type: string;
   reason: string | null;
-  party: string | null;
+  customer: string | null;
+  supplier: string | null;
   from: string | null;
   to: string | null;
   items: Record<string, Quantity>;
@@ -99,11 +100,12 @@ export const coversOrder = (kind: 'purchase_order' | 'sales_order', before: Orde
 export const coversRequest = (before: RequestVersion, lines: Line[]): boolean => {
   const words = new Map(before.words.map((line) => [line.line, line]));
   const inWords = lines.filter((line) => !line.item || words.has(Number(line.line_number)));
+  // Without a unit in the request, Set Item writes the base unit of the item on the line.
   const same = (line: Line) => {
     const [was, is] = [words.get(Number(line.line_number)), wordsOf(line)];
-    return Boolean(was) && (!line.item || Boolean(line.item_set)) && was!.description === is.description && was!.unit === is.unit && counted(is.quantity) <= counted(was!.quantity);
+    return Boolean(was) && (!line.item || Boolean(line.item_set)) && was!.description === is.description && (was!.unit ?? (line.item_set ? line.base_unit : null)) === is.unit && counted(is.quantity) <= counted(was!.quantity);
   };
   return inWords.every(same) && atMost(versionOfRequest(lines.filter((line) => !inWords.includes(line))).items, before.items);
 };
 export const coversMovement = (before: MovementVersion, now: MovementVersion): boolean =>
-  (['type', 'reason', 'party', 'from', 'to'] as const).every((field) => (before[field] ?? null) === (now[field] ?? null)) && atMost(now.items, before.items);
+  (['type', 'reason', 'customer', 'supplier', 'from', 'to'] as const).every((field) => (before[field] ?? null) === (now[field] ?? null)) && atMost(now.items, before.items);
