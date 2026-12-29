@@ -256,23 +256,24 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   /** What a line of a bill names, or that of a credit: a line of an order or of a movement, or that of a bill. */
   type Named = Pick<StoredBillLine, 'goods' | 'credits'>;
   /** The unit of the line that a line names, and how much it held there. */
-  const unitOfNamed = ({ goods, credits: of }: Named): { unit: string; perUnit: bigint } | null => {
+  const unitOfNamed = ({ goods, credits: of }: Named): { item: string; unit: string; perUnit: bigint } | null => {
     if (of) {
       const { unit, perUnit, item } = billOf(of.bill).posted.find((one) => one.line === of.line)!;
-      return unit === null ? null : { unit, perUnit: perUnit ?? perUnitOf(item!, unit)! };
+      return unit === null ? null : { item: item!, unit, perUnit: perUnit ?? perUnitOf(item!, unit)! };
     }
     if (goods === null) return null;
-    if ('order' in goods) return { unit: agreedOn(goods).unit, perUnit: holdsOn(agreedOn(goods)) };
+    const item = itemOn(goods);
+    if ('order' in goods) return { item, unit: agreedOn(goods).unit, perUnit: holdsOn(agreedOn(goods)) };
     const { unit, baseUnitsPerUnit } = postedOf(goods);
-    return { unit: unit!, perUnit: parseDecimal(baseUnitsPerUnit)! };
+    return { item, unit: unit!, perUnit: parseDecimal(baseUnitsPerUnit)! };
   };
   /**
    * Rule 408: on what *Correct* made, the unit of the line that is named holds what it held there. `undefined` on any other draft and in any
-   * other unit: then it holds what it holds now.
+   * other unit: then it holds what it holds now. A unit that the item has lost is refused as on any draft.
    */
   const holdsAsNamed = (named: Named, unit: string | null, corrects: boolean) => {
     const its = corrects ? unitOfNamed(named) : null;
-    return its !== null && its.unit === unit ? its.perUnit : undefined;
+    return its !== null && its.unit === unit && perUnitOf(its.item, unit) !== null ? its.perUnit : undefined;
   };
   /** Rule 51: the order's price for the unit of the bill line. */
   const priceFrom = (goods: Goods, unit: string, { side, partner, currency, corrects }: Pick<StoredBill, 'side' | 'partner' | 'currency' | 'corrects'>) => {

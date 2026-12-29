@@ -801,8 +801,6 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
       box(250);
       expect(correct(bill)).toMatchObject({ ...OK, corrected: { lines: [] } });
       expect(model.money.showBill('NEW')).toMatchObject({ total: '40', lines: [{ quantity: '2', unit: 'box', price: '20' }] });
-      // The draft holds what it will bill, so *Bill* has nothing more to offer.
-      expect(model.money.toBill({ order: 'N', line: 1 })).toBe('400');
       expect(post()).toEqual(OK);
       expect(line('N').billed).toBe('400');
       expect(model.money.showBill('NEW').lines).toMatchObject([{ base: '400', amount: '40' }]);
@@ -824,6 +822,52 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
       expect(inUnit('NEW')).toEqual([['1', 'box', '20']]);
       expect(post()).toEqual(OK);
       expect(line('N').billed).toBe('200');
+    });
+    it('the draft holds what it will bill, so *Bill* makes no second one', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(100);
+      expect(correct(bill)).toMatchObject(OK);
+      expect(pressBill('N')).toEqual([]);
+    });
+    it('what does not come out is asked of the box of the order line too when the draft is saved', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(25);
+      expect(correct(bill)).toMatchObject(OK);
+      edit('NEW', {}, { quantity: '0.5' });
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('100');
+    });
+    it('the order line counts as last confirmed, also when somebody typed another unit and closed the order', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(250);
+      reopen('N');
+      setLine('N', 1, { unit: 'piece', quantity: 400 });
+      expect(model.closeOrder('N')).toEqual(OK);
+      expect(correct(bill)).toMatchObject(OK);
+      expect(inUnit('NEW')).toEqual([['2', 'box', '20']]);
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('400');
+    });
+    it('a unit that the item has lost is refused at Post, on a bill and on a credit', () => {
+      twoBoxes();
+      const bill = billed('N');
+      expect(sendBack('D', [[1, 200]])).toEqual(OK);
+      expect(model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill, line: 1 }, quantity: 1, unit: 'box' }] })).toEqual(OK);
+      expect(post('C')).toEqual(OK);
+      bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+      expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);
+      const paper = billed('P', { number: 'M-1', paper: 40 });
+      expect(model.deleteUnit('SCREW', 'box')).toEqual(OK);
+      expect(correct('C', {}, 'NEW C')).toMatchObject(OK);
+      expect(post('NEW C')).toEqual(refusedBy(2));
+      expect(correct(paper, {}, 'NEW P')).toMatchObject(OK);
+      expect(post('NEW P')).toEqual(refusedBy(2));
+      // The price of a customer's bill comes anew from the order, and there is none for a unit that is gone.
+      expect(correct(bill)).toMatchObject(OK);
+      expect(post()).toEqual(refusedBy(27));
     });
     it('a draft that *Correct* did not make goes by what the unit holds now', () => {
       twoBoxes();

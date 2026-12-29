@@ -337,7 +337,7 @@ model.keeping.rebuild([1], 'A script went wrong');
   differ, the cost entries that stay with the first document, and what is open again. `window(id)` is what the window shows, `links(id)` what the pages name.
 - **A unit that holds something else by now** (rule 408): a line of goods that move is refused at Post until it is saved anew. A bill and a credit that *Correct* made move nothing, so a line
   in the unit of the line it names is worked out with what the unit held there (the order line as last confirmed, the line of the movement, or that of the bill), its price is the one for that unit, and nobody is asked.
-  This holds for each line of such a draft, also one that was changed or added. In any other unit but the base unit rule 51 refuses it, with both numbers; `savedAnew` on the line saves it anew. A draft that
+  This holds for each line of such a draft, also one that was changed or added. A unit that the item has lost since is refused at Post, as on a copy. In any other unit but the base unit rule 51 refuses it, with both numbers; `savedAnew` on the line saves it anew. A draft that
   *Correct* did not make goes by what its units hold now, as before. The words of the rule come with the fifteenth batch of the design.
 - `story({ …, corrections: true })` corrects what the story has posted, `CORRECTING_STEPS` are its steps. A seed without the switch tells what it told before.
 
