@@ -825,3 +825,21 @@ MAIN holds 100 CASTOR. 40 people post an issue of 7 each at the same moment.
 **Answer.** 14 are posted, 26 are refused because there is not enough, 2 are left.
 
 Rules 6, 8.
+
+### EX-01-77 The barcode has another owner by now
+
+The item BOLT has the barcode 4001 and is deleted. The item NUT gets the barcode 4001. The owner of the installation restores
+BOLT from the recycle bin. Then the barcode of NUT is emptied, and BOLT is restored once more.
+
+**Answer.** The first time it is refused: 4001 belongs to NUT. The second time BOLT comes back with its barcode.
+
+Rule 25a.
+
+### EX-01-78 A counted line comes back
+
+A draft count of MAIN has one line, 5 TAPE counted. The line is deleted, and the count is given the warehouse SHOP. The owner
+restores the line. Then the count is given MAIN again, and the line is restored once more.
+
+**Answer.** The first time it is refused, because the 5 were counted in MAIN. The second time the line is back with 5.
+
+Rules 19, 25a.

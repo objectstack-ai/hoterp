@@ -41,8 +41,8 @@ describe('A draft of a cost entry', () => {
     expect([await call('PATCH', `erp_cost_entry/${theirs.id}`, { note: 'x' }, 'accountsManager'), await call('DELETE', `erp_cost_entry/${theirs.id}`, undefined, 'accountsManager')]).toEqual([true, true]);
   });
 
-  // Post writes the shares past the hook that keeps the lines of a posted entry.
-  it('nobody passes the hook of a line by sending a share', async () => {
+  // Post writes the share and the item past the hook that keeps the lines of a posted entry, and a return whether the goods are gone.
+  it('nobody passes the hook of a line by sending what the app writes past it', async () => {
     await room.currency('USD');
     const goods = [];
     for (const item of ['DESK', 'SCREW']) {
@@ -55,12 +55,18 @@ describe('A draft of a cost entry', () => {
     const entry = await room.entered({ kind: 'added_cost', amount: 50 }, [{ movement_line: first }]);
     await send({ movement_line: second, share: 7 });
     const changed = await line();
-    // The item is that of the goods, which only the hook writes.
-    expect([changed.item, changed.share]).toEqual([room.idOf(changed.movement_line === second ? 'SCREW' : 'DESK'), null]);
+    // The item is that of the goods. On a draft only the hook writes it.
+    expect([changed.movement_line, changed.item, changed.share]).toEqual([second, room.idOf('SCREW'), null]);
+    for (const own of [{ item: room.idOf('DESK') }, { goods_gone: true }, { item: room.idOf('DESK'), goods_gone: true }])
+      for (const [goods, item] of [[undefined, 'SCREW'], [first, 'DESK'], [second, 'SCREW']] as const) {
+        await send({ ...own, ...(goods && { movement_line: goods }) });
+        const { item: kept, goods_gone } = await line();
+        expect([kept, goods_gone], JSON.stringify([own, goods])).toEqual([room.idOf(item), false]);
+      }
     expect(await room.postEntry(entry)).toMatchObject({ ok: true });
     const posted = await line();
     expect(Number(posted.share)).toBe(50);
-    for (const values of [{ share: 7 }, { unit_cost: 3, share: 7 }, { movement_line: first, share: 7 }, { cost_entry: entry.id, share: null, unit_cost: 3 }]) expect(await send(values), JSON.stringify(values)).toMatchObject({ ok: false });
+    for (const values of [{ share: 7 }, { item: room.idOf('DESK') }, { goods_gone: true }, { unit_cost: 3, share: 7 }, { movement_line: first, share: 7 }, { cost_entry: entry.id, share: null, unit_cost: 3 }]) expect(await send(values), JSON.stringify(values)).toMatchObject({ ok: false });
     expect(await line()).toEqual(posted);
   });
 });

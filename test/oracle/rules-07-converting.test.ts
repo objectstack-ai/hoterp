@@ -1,8 +1,8 @@
 /** Points of rules 361 to 372 of docs/stages/07/design.md that no example reaches. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { countOf, model, OK, refusedBy, sold, T } from './bench';
+import { bought, countOf, model, OK, receive, refusedBy, sold, T } from './bench';
 import { amounts, beginConverting, conversionsOn, convert, converted, drafted, glue, has, onT, received, undone } from './converting-bench';
-import { addCost, billed, issued, missing, setCost } from './cost-bench';
+import { addCost, billed, issued, missing, ordered, setCost, worth } from './cost-bench';
 import { knots } from './fractions';
 
 beforeEach(beginConverting);
@@ -112,6 +112,18 @@ describe('rule 365', () => {
     expect(has('NEW')).toEqual([1, 365]);
   });
 
+  it('the last known cost of an item of a ring is what the books say, not the exact average of the equations', () => {
+    received('D', [['DESK', 3, 1]], { date: T(-3) });
+    received('N', [['NEW', 100, '0.01']], { date: T(-3) });
+    converted('A', [['DESK', 2]], [['NEW', 2]]);
+    converted('B', [['NEW', 102]], [['DESK', 102]]);
+    // 103 a = 4 and 102 b = 1 + 2 a: b = 0.010565, but NEW has 1.08 in the books for its 102.
+    expect([amounts('A'), amounts('B')]).toEqual([[-0.08, 0.08], [-1.08, 1.08]]);
+    onT(1);
+    expect(countOf('NEW', 1000)).toEqual(OK);
+    expect(has('NEW')).toEqual([1000, 10.59]);
+  });
+
   it('an empty ring gives on what came from outside it, and what is left takes the last line', () => {
     received('D', [['DESK', 10, 100]], { date: T(-3) });
     received('E', [['EMPTY', 1, 60]], { date: T(-3) });
@@ -145,6 +157,56 @@ describe('rule 365', () => {
     // NEW averages (100 + 11 d) ÷ 102 = 0.98, and keeps 100 + 0.01 − 2 × 0.98.
     expect([amounts('A'), amounts('E'), amounts('B')]).toEqual([[-0.01, 0.01], none, [-0.98, 0, 0.98]]);
     expect([has('DESK'), has('NEW')]).toEqual([[1, 0], [100, 98.05]]);
+  });
+
+  it('the line that takes the cent settles the average before the next one is looked at', () => {
+    received('D', [['DESK', 10, 347.67]], { date: T(-1) });
+    converted('A', [['DESK', 10]], [['NEW', 12], ['LARGE', 5]], { shareBy: 'quantity' });
+    converted('B', [['NEW', 12], ['LARGE', 5]], [['DESK', 3, { share: 2.25 }], ['CHAIR', 2, { share: 3 }]], TYPED);
+    issued('I', [['DESK', 3]], { date: T(-1) });
+    expect(amounts('A')).toEqual([-4258.95, 3006.32, 1252.63]);
+  });
+
+  it('a cent that no round can place is left over', () => {
+    received('D', [['DESK', 6, 0.03], ['NEW', 5, 0.07], ['CHAIR', 12, 0.01]], { date: T(-1) });
+    converted('A', [['NEW', 5]], [['CHAIR', 12, { share: 2.25 }], ['LARGE', 9, { share: 3 }]], TYPED);
+    converted('B', [['CHAIR', 24], ['LARGE', 9]], [['DESK', 15, { share: 1.5 }], ['NEW', 17, { share: 3 }], ['OLD', 3, { share: 0 }]], TYPED);
+    converted('C', [['DESK', 21], ['NEW', 17]], [['OLD', 14], ['LARGE', 8]], { shareBy: 'quantity' });
+    converted('E', [['OLD', 10], ['LARGE', 8]], [['CHAIR', 5]]);
+    issued('I', [['CHAIR', 5]], { date: T(-1) });
+    const sums = (id: string) => [-1, 1].map((sign) => amounts(id).filter((one) => one * sign > 0).reduce((all, one) => all + Math.round(one * 100), 0));
+    expect(['A', 'B', 'C', 'E'].map(sums).map(([out, into]) => out + into)).toEqual([0, 1, 0, -1]);
+    expect([sums('B'), sums('E')]).toEqual([[-217, 218], [-136, 135]]);
+  });
+
+  it('what leaves an item is rounded once for all of its lines', () => {
+    received('D', [['DESK', 3, 100], ['NEW', 4, 0.01]], { date: T(-1) });
+    for (const id of ['A', 'B']) converted(id, [['DESK', 1]], [['NEW', 1]]);
+    converted('C', [['NEW', 2]], [['DESK', 1]]);
+    expect(['A', 'B'].map((id) => amounts(id)[0])).toEqual([-90.01, -90]);
+  });
+
+  it('an added cost of the ring is no part of the average at which found goods come in', () => {
+    both();
+    expect(countOf('NEW', 12)).toEqual(OK);
+    converted('A', [['DESK', 10]], [['NEW', 10]]);
+    converted('B', [['NEW', 5]], [['DESK', 5]]);
+    const found = () => [...model.ledger()].filter(({ item, reason }) => item === 'NEW' && reason === 'count').map(({ document }) => worth(document).map(Number));
+    const before = found();
+    expect(before).toEqual([[260]]);
+    expect(model.costs.post({ id: 'W', kind: 'added cost', conversion: 'A', amount: 50 })).toEqual(OK);
+    expect(found()).toEqual(before);
+  });
+
+  it('an empty ring leaves the last known cost as it was', () => {
+    received('D', [['DESK', 10, 100], ['NEW', 1, 130]], { date: T(-3) });
+    issued('J', [['NEW', 1]], { date: T(-3) });
+    converted('A', [['DESK', 10]], [['NEW', 10]], { date: T(-1) });
+    converted('B', [['NEW', 10]], [['DESK', 10]], { date: T(-1) });
+    issued('I', [['DESK', 10]], { date: T(-3) });
+    expect([amounts('A'), amounts('B')]).toEqual([none, none]);
+    expect([countOf('DESK', 1), countOf('NEW', 1)]).toEqual([OK, OK]);
+    expect([has('DESK'), has('NEW')]).toEqual([[1, 100], [1, 130]]);
   });
 
   it('three items in a circle are one ring, and a share of 0 closes none', () => {
@@ -280,6 +342,33 @@ describe('rules 367 to 372', () => {
     expect(model.converting.reverse('A', 'X', { date: T(-1) })).toEqual(refusedBy(18));
     undone('A');
     expect([model.converting.reverse('A', 'X'), model.converting.reverse('A reversed', 'X')]).toEqual([refusedBy(8), refusedBy(18)]);
+  });
+
+  it('370: what goes back leaves at what it had cost on the day before the reversal', () => {
+    bought('P', [['DESK', 10, { price: 100 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', date: T(-3) })).toEqual(OK);
+    converted('A', [['DESK', 10]], [['NEW', 10]], { date: T(-2) });
+    billed('BILL', [{ goods: ordered('P'), quantity: 10, amount: 1100 }], { date: T(-1) });
+    undone('A');
+    expect([amounts('A'), amounts('A reversed'), has('DESK'), has('NEW')]).toEqual([[-1100, 1100], [1100, -1100], [10, 1100], none]);
+  });
+
+  it('370: what only the ring brought on its day is left out when it is reversed on a later one', () => {
+    received('D', [['DESK', 10, 100]], { date: T(-2) });
+    converted('A', [['DESK', 2]], [['NEW', 3]], { date: T(-1) });
+    converted('B', [['DESK', 5]], [['NEW', 5]], { date: T(-1) });
+    converted('C', [['NEW', 2]], [['DESK', 2]], { date: T(-1) });
+    undone('A');
+    expect(amounts('A')).toEqual([-195.12, 195.12]);
+    expect([has('DESK'), has('NEW'), conversionsOn(T())]).toEqual([[7, 682.93], [3, 256.09], -60.98]);
+  });
+
+  it('372: what came in at has the added cost in it', () => {
+    received('D', [['DESK', 1, 100], ['CHAIR', 1, 40]], { date: T(-1) });
+    converted('A', [['DESK', 1]], [['CHAIR', 1]]);
+    expect(model.costs.post({ id: 'W', kind: 'added cost', conversion: 'A', amount: 20 })).toEqual(OK);
+    model.costs.run();
+    expect(model.costs.conversions.report()).toMatchObject({ compared: { lines: [{ before: '40', cameInAt: '120', times: '3' }] } });
   });
 
   it('372: of one item and one period', () => {

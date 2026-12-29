@@ -331,6 +331,10 @@ describe('EX-04-149 ten desks count as ten, material alone', () => {
     model.costs.run();
     // With the 4 of the kind *average* on its row and the −4 of its reversal, which are not rows of what was made, 6 are left.
     expect(rows('Check 6', 'Check 4')).toEqual([first, second, ['Check 4', 'material', '-4', '-120']]);
+    done(model.making.finish('D', { anyway: true }));
+    model.costs.run();
+    // The 6 that were made carry all 305.00 of the material.
+    expect(rows('Check 6', 'Check 4')).toEqual([first, second, ['Check 4', 'material', '-4', '-120'], ['Check 6', 'material', '0', '125']]);
   });
 });
 

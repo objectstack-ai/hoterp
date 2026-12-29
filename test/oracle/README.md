@@ -5,8 +5,8 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
-[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders, approvals and
-converting an item, parts 7B, 7C and 7D of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders,
+approvals, converting an item and shelves, parts 7A to 7E of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -25,8 +25,13 @@ the design says who is right, and where the design is silent, the question goes 
 | `converting-cost.ts` | the window *What it is worth* and the report *Conversion Costs*: `model.costs.conversions` (rules 365 and 372) |
 | `fractions.ts` | exact fractions, equations, and which items are in one circle, for the rings of rule 365 |
 | `converting-holds.ts`, `converting-story.ts` | for conversions what `holds.ts` and `trade-story.ts` are for orders |
+| `shelves.ts` | shelves in a warehouse: everything under `model.shelves` (rules 381, 382, 386 and 392). Stock by shelf, *Fill In* and counting are in `stock.ts` (383 to 385 and 388), *Move* in `quality.ts` (389), what a report takes in `making.ts` (387) |
+| `shelves-holds.ts`, `shelves-story.ts` | for shelves what `holds.ts` and `story.ts` are for the rest |
+| `shelved.ts` | plays a story of another stage in a company whose goods all lie on shelves |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
+| `summary.ts` | the stock summary by period (part 7A, rules 301 to 308): its four pages, who reads and who exports them. The calls are in `model.summary` |
+| `summary-holds.ts` | what the four pages promise of each other, of the ledger and of the month in figures: `brokenSummary` |
 | `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92; what a cost journal books is in `cost.ts`), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
@@ -163,6 +168,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - *Confirm* of a purchase order asks before a request line is ordered twice (rule 46): it refuses with `orderedTwice`, which has for each request line what
   was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*. From
   the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
+  The model cannot bring a line back from the recycle bin: that such a line asks for all of its quantity is held by the app's own tests alone.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
@@ -250,15 +256,56 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
 - **Where the design does not say:**
   - The value rows of what a reversed conversion brought stay of the kind `converted`.
-  - An empty ring leaves the last known cost of its items as it was.
+  - The last known cost of an item of a ring is what is in the books that day, value in whole cents over quantity, and not the exact average of the equations. An empty ring leaves it as it was.
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
   - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
   - The expiry is *lost* as soon as one item without batches comes in and a batch that went out expires.
   - A share that is typed while the cost is shared by quantity is not looked at.
   - *Copy* keeps the note, the warehouse and *compare in*.
+  - A conversion that is reversed on a later day, where nothing but its ring brought the item on its day: the ring does not count as something else that was there (rule 370), so its lines stay at what they were worth.
+    10 DESK at 100.00, then 2 DESK → 3 NEW, 5 DESK → 5 NEW and 2 NEW → 2 DESK, the first one reversed the next day: 7 DESK are worth 682.93, 3 NEW 256.09, and *conversions* has −60.98.
+  - The added cost of a ring's own conversion is no part of the average at which found goods come in: with 10 NEW at 130.00, 2 found and an added cost of 50.00 they come in at 260.00.
 
 It leaves out work orders in the circle and EX-07-132, which wait for part 4C, *Convert* on *On hand*, the draft that *Add Cost* makes, deleting, prints and screens.
+
+## Checking shelves
+
+`model.shelves` has `save`, `delete`, `shelf`, `all`, `setUsual`, `usual`, `whatLiesHere`, `notOnAShelf`, `putAway` and `toPick`. A shelf has an `id` beside its code, because the code can change;
+lines, holds and counts name the id. `examples-07-shelves.test.ts` holds the model to EX-07-141 to 180 and 201, `rules-07-shelves.test.ts` to points of rules 381 to 392 that no example reaches.
+
+```ts
+model.shelves.save({ id: 'A1', warehouse: 'MAIN', standsIn: 'A', walk: 10 });
+model.save({ id: 'M', type: 'transfer', from: 'MAIN', to: 'MAIN', lines: [{ item: 'DESK', quantity: 5, shelf: 'A1', toShelf: 'B1' }] });
+model.fillBatches('I');                             // *Fill In*: batches and shelves
+model.startCount({ id: 'C', warehouse: 'MAIN', shelf: 'A' });
+model.quality.move('H', 'B1');                      // *Move* on a hold or an inspection
+expect(brokenShelves(shelfBooksOf(model, warehouses))).toEqual([]);   // after every step
+```
+
+- `shelf` and `toShelf` are on the lines of movements, receipts, deliveries, returns, issues of materials and conversions; a report chooses by itself (rules 386 and 387). Without them the goods are *not on a shelf*:
+  a company without shelves gets the same answers and the same ledger as before.
+- `shelfStory({ seed, today, length })` is a story of a warehouse with shelves; play it in `world(today, false, true, false, true)`. `brokenFillIn` looks at a draft before and after *Fill In*.
+- `onShelves(model, warehouses, items)` puts a story of any other stage on shelves: `gather` brings everything to the first shelf, `scatter` spreads it over three. `shelved-story.test.ts` plays each story twice and
+  compares everything that is asked of a warehouse as a whole (rule 384).
+- **When you compare after such a story:** a report that takes from several shelves has a row for each (rule 387), and each row is rounded to the cent for itself (rule 77), so values may differ by cents.
+  A batch that was carried has a row in the ledger, so rule 118 keeps its day.
+- What is to be counted again names the count of the same shelf, or the latest one that saw the goods where that shelf was not counted.
+- `balances(through)` of a past day shows no shelves.
+- **Where the design does not say:**
+  - A count that is still a draft asks for goods to be counted again only where some of them lie or lay on a shelf, or a count has looked for them on one (rule 388).
+  - A line of a count for one shelf can be emptied or counted after its own shelf was moved out of that one; a line for it is not added then (rule 388).
+  - A usual shelf that is no lowest and active one can be chosen, and counts as none until it is one (rule 386).
+  - *Put Away* where nothing is left to put away makes no draft and is not refused. Its drafts follow the order of the ticked rows.
+  - *Fill In*: a line without a batch leaves to later lines that name one what they want, and a line without a shelf to those that name one. Lines that name neither go in the order of their numbers.
+    A line that gets a shelf is written in the base unit; one that is covered as it stands stays as it is.
+  - A transfer within one warehouse does not take from the shelf to which it goes, once that is named.
+  - Such a transfer from a place to the same place is saved as a draft and refused by Post, with rule 9. *Put Away* makes such lines for items without a usual shelf.
+  - *Copy* of a conversion has no shelves.
+  - Where rule 23 refuses a line and names every line of the goods on the count (rule 388), it names those that were counted, as rule 21 has it, and not those left empty.
+  - Goods can come onto an inactive shelf by a count or a reversal.
+
+It leaves out the place text on printed pages, labels and screens. The races of EX-07-166 and 171 are tried one after the other.
 
 ## Checking bills and payments
 
@@ -399,6 +446,25 @@ What a return brings back from a work order comes in as rule 129 of stage 4 says
 value yet: the kinds *material* and *work* are left out, and no cost entry of a story names it. A story with `trade: true, costs: true,
 making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
 the job came.
+
+## Checking the stock summary
+
+`model.summary` has the four pages of part 7A: `byItem`, `byWarehouse`, `byBatch` and `atCost`, each for a period `{ from, through, item, group }`, the second narrowed to a `warehouse`
+too. Every number is there, 0 as well; what a page leaves out by rule 306 is not. `examples-07-summary.test.ts` holds it to EX-07-01 to 19.
+
+```ts
+const pages = summaryPagesOf(model, period); // or the pages of the app, in the same form
+expect(brokenSummary(pages, period, ledger, (item) => hasBatches(item), monthInFigures)).toEqual([]);
+```
+
+- A page is `null` for whoever cannot open it. `mayExport(page, by)` says who exports.
+- *At Cost* is that of the app after its costing job has run. Before, leave `atCost` out of `brokenSummary`: rule 307 says what differs until then.
+- `brokenSummary` compares with the ledger rows, one page with the other, and with the month in figures where it is given: start, end and the sum of the changes, and no other figure
+  (rule 308). `summary-story.test.ts` does this for the stories of buying, making and inspecting, in some with conversions too, for six periods each.
+- It does not see a wrong kind (rule 302) that stays on its side, goods under another warehouse or batch, or a value under another item or raised in *in* and *out* alike (rule 303). So a test of the app also compares each page with that of `model.summary`, line by line.
+
+It leaves out the current month as the first period, the unit beside a quantity (rule 305), what *at Cost* says before the costing job has run (rule 307), what a number opens, and the
+screens. Rule 309 is about the rows of the app's value ledger: the model takes the quantities at cost from the stock ledger.
 
 ## Checking work orders, issues and reports
 
