@@ -20,6 +20,10 @@ export const recipe = (id: string, item: string, lines: BillLine[], rest: Partia
 };
 export const beginMaking = (now?: () => number) => {
   beginAt(now);
+  makingThings();
+};
+/** The items and the bill, on the model that is there. */
+export const makingThings = () => {
   for (const code of ['TOP', 'LEG', 'BOARD']) expect(model.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK);
   expect(model.saveItem({ code: 'PANEL', unit: 'piece', decimals: 0, batches: true })).toEqual(OK);
   expect(model.saveItem({ code: 'PAINT', unit: 'litre', decimals: 3, batches: true, shelfLife: 90 })).toEqual(OK);

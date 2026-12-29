@@ -11,7 +11,7 @@ export const billedLines = async (ctx: Ctx, orderLines: string[]) => {
     naming.push(...(await allOf(ctx, 'erp_sales_bill_line', { order_line: { $in: some } }, [
       'sales_bill', 'order_line', 'credited_line', 'line_number', 'quantity', 'base_units_per_unit', 'base_quantity', 'price', 'discount', 'tax_rate', 'amount', 'tax', 'price_only',
     ])));
-  const bills = await byId(ctx, 'erp_sales_bill', naming.map((line) => line.sales_bill), ['status', 'kind', 'bill_number', 'currency']);
+  const bills = await byId(ctx, 'erp_sales_bill', naming.map((line) => line.sales_bill), ['status', 'kind', 'bill_number', 'bill_date', 'currency']);
   const billed: BillLine[] = [];
   const credits = new Map<string, BillLine[]>();
   for (const line of naming.filter(({ sales_bill }) => bills.get(sales_bill)!.status === 'posted')) {

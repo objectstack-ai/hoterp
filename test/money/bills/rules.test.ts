@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { day } from '../../fixtures/stock-company';
+import { day, UNITS } from '../../fixtures/stock-company';
 import { openBilling, type Billing } from './acts';
 import { stepsOf } from './steps';
 
@@ -18,13 +18,15 @@ describe('Bills to customers, refused and allowed', () => {
 
   const { sold, given, at, refused } = stepsOf(() => office);
 
-  it('a draft may name a line in another unit that was added to a reopened order: it has no price before the order is confirmed again', async () => {
+  it('a draft may name a line that was added to a reopened order: it has no price before the order is confirmed again', async () => {
     const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 100, price: 1 }] });
     expect(await office.press('erp_sales_order', 'erp_reopen_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
     const added = await office.create('sales', 'erp_sales_order_line', { sales_order: order.id, item: office.idOf('SCREW'), warehouse: office.idOf('MAIN'), quantity: 2, unit: 'XBX', price: 40 });
-    const bill = await office.draftSalesBill({ lines: [{ order_line: added.id, quantity: 1 }, { order_line: added.id, quantity: 1, unit: 'XBX' }, { order_line: added.id, quantity: 1, unit: 'H87' }] });
+    // Rule 51: in the base unit it has none either.
+    const pieces = await office.create('sales', 'erp_sales_order_line', { sales_order: order.id, item: office.idOf('DESK'), warehouse: office.idOf('MAIN'), quantity: 2, price: 180 });
+    const bill = await office.draftSalesBill({ lines: [{ order_line: added.id, quantity: 1 }, { order_line: added.id, quantity: 1, unit: 'XBX' }, { order_line: added.id, quantity: 1, unit: 'H87' }, { order_line: pieces.id, quantity: 1 }] });
     const lines = (await office.rows('erp_sales_bill_line', { sales_bill: bill.id })).sort((one, other) => Number(one.line_number) - Number(other.line_number));
-    expect(lines.map(({ unit, base_quantity, price }) => [unit, base_quantity, price ?? null])).toEqual([['XBX', 200, null], ['XBX', 200, null], ['H87', 1, null]]);
+    expect(lines.map(({ unit, base_quantity, price }) => [unit, base_quantity, price ?? null])).toEqual([['XBX', 200, null], ['XBX', 200, null], ['H87', 1, null], ['H87', 1, null]]);
   });
 
   describe('Post', () => {
@@ -358,6 +360,33 @@ describe('Bills to customers, refused and allowed', () => {
       await refused(bill, /Line 1: the unit of SCREW holds 200 on this line and 100 on SM-\d+\. Delete the line and enter it again\./);
       await office.posted(await office.draftSalesBill({ lines: [named] }));
       expect(await office.progress(moved, 'erp_stock_movement_line')).toEqual({ billed: 200, to_bill: 200 });
+    });
+
+    it('EX-03-271: is not posted when a unit of its own holds something else by now, until the line is saved anew', async () => {
+      await office.unitHolds('OIL', UNITS.can, 1);
+      const order = await office.ordered({ lines: [{ item: 'OIL', quantity: 10, price: 10 }] });
+      await office.delivered(order.lines[0], 10);
+      const [bill] = await office.made(office.bill(order));
+      const [line] = await office.billLines(bill);
+      const save = async () => expect(await office.editBillLine(line.id, { quantity: 2, unit: UNITS.can })).toMatchObject({ ok: true });
+      await save();
+      await office.unitHolds('OIL', UNITS.can, 5);
+      await refused(bill, /^Line 1: the unit of OIL held 1 when the line was saved and holds 5 now\. Enter the quantity again and save the line\.$/);
+      await save();
+      expect((await office.billLines(bill)).map(({ base_quantity }) => Number(base_quantity))).toEqual([10]);
+      expect(await office.lines(bill)).toEqual([[2, UNITS.can, 50, 100]]);
+      await office.posted(bill);
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 10, to_bill: 0 });
+    });
+
+    it('nor for goods of a movement, in a unit that the movement did not have', async () => {
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 400 }]);
+      const movement = await office.issue('MAIN', [{ item: 'SCREW', quantity: 400 }], { customer: office.idOf('NORTH') });
+      const bill = await office.draftSalesBill({ lines: [{ movement_line: movement.lines[0], quantity: 1, unit: 'XBX', price: 40 }] });
+      await office.unitHolds('SCREW', 'XBX', 100);
+      await refused(bill, /Line 1: the unit of SCREW held 200 when the line was saved and holds 100 now\./);
+      await office.unitHolds('SCREW', 'XBX', 200);
+      await office.posted(bill);
     });
 
     it('is what the unit held when the order was confirmed or the movement posted, whatever it holds now (rule 51)', async () => {

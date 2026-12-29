@@ -15,8 +15,8 @@ import { refuseInactiveRate } from './tax-rates.js';
  * For the hook of a line, before its amounts, and nothing where `bill` is null. What it writes goes to `line` and to `ctx.input`.
  *
  * - A line that names an **order line** has its item, description, price, discount and tax rate, as last confirmed and whatever is entered: a price for the unit of this line. They are read when the line gets the order
- *   line or another unit, and stay then. So Post can tell that they have changed on the order since (rule 52). Only what was *settled outside* may have a price and a discount of its own (rule 60).
- * - A **plain line** has the item of the movement. Its price is searched as on an order, with the date of the movement, when there is none, and when the unit changes and no new one is entered.
+ *   line or another unit, or its unit holds something else than when it was saved last, and stay then. So Post can tell that they have changed on the order since (rule 52). Only what was *settled outside* may have a price and a discount of its own (rule 60).
+ * - A **plain line** has the item of the movement. Its price is searched as on an order, with the date of the movement, when there is none, and when the unit or what it holds changes and no new one is entered.
  *   It takes the tax rate of the customer, else that of the item, and either can be changed.
  * - A line **without goods** takes the tax rate of the customer.
  * - Neither gets a rate anew that is inactive.
@@ -29,7 +29,8 @@ export const goodsOnSalesLine = async (ctx: LineHook, { bill, ...taken }: LineOn
   const { put, changed, entered, goods, named, item, others } = of;
   if (item && named) {
     const base_units_per_unit = await fillInGoods(ctx, line, of);
-    const anew = others || changed('unit');
+    // The same unit is another one when it holds something else by now (rule 51).
+    const anew = others || changed('unit') || Number(before.base_units_per_unit) !== Number(base_units_per_unit);
     if (goods === 'order_line') {
       const inThisUnit = (price: unknown, unit: number | null) => (price == null || unit == null ? null : priceInUnit(Number(price), unit, base_units_per_unit));
       const { tax_rate, ...values } = anew

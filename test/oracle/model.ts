@@ -9,6 +9,7 @@ import { createDocumentApprovals } from './document-approvals';
 import { createExports } from './export';
 import { createMaking } from './making';
 import { createOutside } from './outside';
+import { createMakingCosts } from './making-cost';
 import { createOutsideCosts } from './outside-cost';
 import { createPlanner } from './planner';
 import { createOwed } from './money';
@@ -46,12 +47,14 @@ export interface ModelOptions extends StockOptions {
   costs?: boolean;
   /** Whether part 4B is installed, from the beginning. `making.install()` does it later. */
   workOrderReservations?: boolean;
+  /** Whether part 4C is installed from the beginning. `costs.making.install()` does it later. Until then what is made is a receipt without a cost. */
+  workOrderCosts?: boolean;
   /** Whether part 7C is installed from the beginning, as it is when left out. `approval.install()` does it later. Without a row it asks nobody. */
   documentApprovals?: boolean;
 }
 export type Model = ReturnType<typeof createModel>;
 
-export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, documentApprovals = true, ...options }: ModelOptions = {}) {
+export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, workOrderCosts = false, documentApprovals = true, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
   /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const { undo } = stock.inside;
@@ -73,6 +76,8 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const summary = createSummary(stock.inside, (day) => costs.inside.through(day), (document) => (making.inside.issues.get(document) ?? making.inside.reports.get(document))?.order);
   const exports: ReturnType<typeof createExports> = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
   if (withCosts) costs.install();
+  const makingCosts = createMakingCosts(stock.inside, making.inside, costs.inside, currency);
+  if (workOrderCosts) makingCosts.install();
   const { inside: valuations, run, ...costCalls } = costs;
   const outsideCosts = createOutsideCosts(stock.inside, trade.inside, making.inside, data.inside, valuations, currency);
   return {
@@ -107,8 +112,11 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
       /** One run of the costing job, over all items and then over the work orders. */
       run: () => {
         run();
+        makingCosts.run();
         outsideCosts.run();
       },
+      /** What a product costs (part 4C). */
+      making: { ...makingCosts.calls, install: makingCosts.install },
       outside: outsideCosts.calls,
       conversions: createConvertingCosts(stock.inside, converting.inside, valuations.through, valuations.isValued),
       /** Makes an export as `money.makeExport` does, and shows its journals. */
