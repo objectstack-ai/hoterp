@@ -101,7 +101,7 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
 ### Who may do what
 
 No right is added. A page shows sums of rows that its reader can read one by one, and its entry is shown to whoever can read all it is made
-of.
+of. *Stock Summary at Cost* asks for *Sees costs* too, as *Stock Value on a Day* does (stage 3, *Who may do what*).
 
 | | Stock Summary, by Warehouse, by Batch | Stock Summary at Cost |
 |---|---|---|
@@ -530,12 +530,11 @@ The states of the four documents stay. Beside them:
      on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
      is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
      answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
-     the organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote the
-     document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two. When one of
-     them handed the request on, as administrator or because it had reached them, for example as a substitute, no answer counts:
-     the next press says so and asks anew, as when a request reached one of
-     the two; whether the answer of whoever gets it
-     counts is read as for everybody. An administrator's own answer
+     the organization, who can also decide any request, and hand on one that they were not asked about, so that it does not lie while
+     somebody is away; whether the answer of whoever gets it counts is read as for everybody. Not so when they wrote the document or asked
+     for it, which the platform does not stop: when one of those two handed the request on, as administrator or because it had reached them,
+     for example as a substitute, no answer counts, and the next press says so and asks anew, as when a request reached one of the two. An
+     administrator's own answer
      counts without the position
      *Approver*, but not on a document that they
      wrote. That is a role of the platform and not the position *HotERP Administrator*.
@@ -670,7 +669,7 @@ written all the same; rule 346 compares nothing of it.
 What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
 total or the number of lines, and *last changed*, which every change of a line moves on the document too.
 
-To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; that a window opened after another
+To try in the skeleton PR: how the page knows, before the press, that it would approve; an approval of an order on PostgreSQL with two people pressing at once; that a window opened after another
 person's change, from a page read before it, carries the older *last changed*; how the button knows who handed a request on; a flow that
 fails to start; a server that
 stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
@@ -834,8 +833,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      known cost from a day on which it was in a ring, that cost is rule 77's average of that day worked out from the books, and not the
      exact average of the ring: the value ÷ the quantity of what the item had at the start of the day (with a work order in the circle, of
      what rule 133 leaves of it) and of all that came in on it, each at the amount of its value rows, what the ring's conversions brought
-     too; what goes back, also of goods that came in on that day, is taken off both first where it leaves at what it came in at;
-     where nothing is left beside it, nothing is taken off, as in rule 77. A day on which the item was in an empty ring has
+     too; what goes back is taken off both first where it leaves at what it came in at. So goods that came in and went back on
+     that day are always taken off, and those of an earlier day unless they stay in the ring (below). A day on which the item
+     was in an empty ring has
      none. But
      three things stay out of the
      equations of a ring, quantity and value, because they have to cancel: what comes back to one of its items on the day it left; what a
@@ -847,14 +847,13 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      **What goes back** from an item of a ring (rule 77), of goods that came on an earlier day, leaves it before the ring is solved, at what
      it came in at, and the averages are
      those of what is left. It leaves at the average like everything else where nothing would be left without it but what goes round in the
-     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got
-     that day, with what the ring brought it, is not above what goes back, and from every item of the ring where the equations
-     would have not one answer without it, because all else goes round. The first of the four is looked at before the ring is
-     solved. The ring is
-     solved first with everything that goes back taken off. Where one of the four holds for some of its items, what goes back
-     from all of
-     these stays in, at once, and the ring is solved anew; and so again, until it
-     holds for no further item.
+     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got that day,
+     with what the ring brought it, is not above what goes back, and from every item of the ring where the equations would otherwise have
+     not one answer, because all else goes round. The first of the four is looked at before the ring is solved, and what goes back from an
+     item for which it holds stays in from the start. The ring is then solved with everything else that goes back taken off. Where it has
+     then not one answer, the fourth holds: everything that goes back stays in, from every item of the ring, and the ring is solved anew.
+     Otherwise, where the second or the third holds for some of its items, what goes back from all of these stays in, at once, and the ring
+     is solved anew; and so again, until neither holds for a further item.
 
      For each item the lines that go into conversions of the ring are then worth their quantity × its average, rounded once for all of them
      and shared over them in posting order by *Sharing an amount*; everything else that leaves it that day shares the rest by rule 77. Where
@@ -958,8 +957,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
 - An issue of a batch dated back before its expiry is for managers (rule 16), and so is a conversion of it.
 - The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion.
-  *Conversion Costs* is worked out in the same way. Both are for whoever may read the value ledger, and their actions ask for that right
-  themselves. That is the stock manager, Accounts, the accounts manager and the position *Sees Costs*, and not Purchasing, alone or with
+  *Conversion Costs* is worked out in the same way. Both are for whoever may read the value ledger and holds *Sees costs*, and
+  their actions ask for both themselves (stage 3, *Who may do what*). That is the stock manager, Accounts, the accounts manager
+  and the position *Sees Costs*, and not Purchasing, alone or with
   Stock clerk. *Sees costs* in the table is the capability of stage 3, which a stock manager holds too.
 - Batches typed on in lines are made with the right to post; the clerk may make batches already.
 
@@ -1420,7 +1420,7 @@ every night and lets a person put them right. It also makes a wrong document qui
 | Object | What it holds |
 |---|---|
 | `erp_check` | one run of the check: asked for by (empty for the nightly one), why (*night*, *closing*, *button*), version of HotERP, asked at, begun at, ended at, status (waiting, running, done, failed), whether it looked at all lines, how many numbers it looked at and how many differences it found |
-| `erp_difference` | what kind of number, the record it is kept on, item and warehouse or customer or supplier, *kept*, *worked out* (for the last row of rule 401 both as text, with which of the four differs), unit or currency, found at and by which check, status (open, gone, rebuilt), who rebuilt it and when, and a note. One open row for each record and kind, or, where the record is missing, for each kind and what it would be kept for |
+| `erp_difference` | what kind of number, the record it is kept on, item and warehouse or customer or supplier, *kept*, *worked out* (for the last row of rule 401 both as text, with which of the four differs), unit or currency, found at and by which check, status (open, gone, rebuilt), who rebuilt it and when, and a note. For the value of an item in the costs, *kept* and *worked out* stand in two fields of their own, which are read with *Sees costs* only (stage 3, *Who may do what*); without it the difference is read with its item and its quantities. One open row for each record and kind, or, where the record is missing, for each kind and what it would be kept for |
 | `erp_stock_closing`, `erp_accounts_closing` | *closed anyway* (who), how many differences were open, how many corrections were not posted, and whether no check was done. Stock is closed by adding a row (rule 13), so there the tick is a field of that row |
 | Stock movement, receipt, delivery, bill, credit, payment, issue and return of a work order, conversion | *corrects* and *corrected by*, two links |
 | Settings | *remind to close stock after* and *remind to close accounts after* (days, 45 at first; empty: never) |
@@ -1455,7 +1455,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      whoever asks while one is waiting or running gets that one; where *Check Now* was pressed and that one does not look at all
      lines, one check
      that does follows it, however often the button was pressed and however the first one ends. A check that a server stopped in
-     is begun again by the next run of the job; one that was begun three times and stopped each time has failed. Checks are kept
+     is begun again by the next run of the job; one that was begun three times and stopped each time has failed; the next run of
+     the job or the next press of *Check Now* writes that, whichever comes first. Checks are kept
      for 400 days, differences for good.
 403. **A closing asks for a check.** Closing stock or accounts is refused when no check has ended with the status *done* in the last 24
      hours: it asks for one and says to try again in some minutes. Where that is so and the newest check has failed, or has not
@@ -1510,7 +1511,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      A wrong price of such a bill is put right on the order first. The answer names each line whose price, discount or tax rate
      differs from the first bill, and each posted cost entry that names a line of the document, to be reversed and entered again
      (rule 76). A line of a
-     *settled outside* document keeps its typed amount. A supplier's bill keeps what was typed from the paper: prices, tax
+     *settled outside* document keeps its typed amount. A supplier's bill or credit keeps what was typed from the paper: prices,
+     tax
      rates, amounts
      and tax typed over, the total and the supplier's number, with the tick *Another paper* where it was set (rule 69); what was
      accepted is asked anew (rule 71). A line whose
@@ -1560,7 +1562,7 @@ every night and lets a person put them right. It also makes a wrong document qui
 |---|---|---|---|---|---|
 | Checks | read, *Check Now* | read, *Check Now* | read | | read, *Check Now* |
 | Differences of stock | read, *Rebuild* | read | | read | read |
-| Differences of money | | read, *Rebuild* | read | | read, as every record (stage 3); their notice names no amounts |
+| Differences of money | | read, *Rebuild* | read | | read, as every record (stage 3), without the two values of an item in the costs; their notice names no amounts |
 | *Correct* | as Reverse | as Reverse | as Reverse | as Reverse | |
 
 The position *HotERP Administrator* holds the sets of the stock manager and of the accounts manager, as before, and does here what they do.

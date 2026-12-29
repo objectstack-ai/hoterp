@@ -1542,7 +1542,7 @@ Rules 118, 366.
 ### EX-07-235 What is left of a ring goes back to the supplier
 
 On T−3 10 DESK are bought at 100.00, and on T−2 10 more are received for an order at 100.00. On T 20 DESK → 20 NEW, then 20 NEW → 10 DESK. The
-10 DESK of the receipt go back to the supplier, dated T.
+10 DESK of the second receipt go back to the supplier, dated T.
 
 **Answer.** Each conversion is worth the same on both sides, 4,000.00, and the return leaves at 2,000.00. *Conversions* of the month is 0,
 nothing says *cost not known*, and neither DESK nor NEW is left, in quantity or value.
@@ -1551,6 +1551,19 @@ Rules 365; 77 of stage 3.
 
 *Worked:* with the return taken off first at 1,000.00, 20a = 1,000 + 20b and 20b = 20a have no answer. With it left in, 30a = 2,000 + 20b and
 20b = 20a, so a = b = 200.00.
+
+### EX-07-236 Two items of a ring go back to their suppliers
+
+On T−3 10 DESK are bought at 100.00 and 10 NEW at 50.00, and on T−2 10 more of each are received for two orders at the same prices. On T−1 10
+of each are sold. On T 5 DESK → 5 NEW, then 10 NEW → 5 DESK. The 10 DESK of their order go back to the supplier, and 5 of the NEW of theirs.
+
+**Answer.** The DESK go back at 1,250.00 and the NEW at 250.00. The conversions are worth 625.00 and 875.00, each the same on both sides.
+Nothing is left of either item, in quantity or value.
+
+Rules 365; 77 of stage 3.
+
+*Worked:* without what goes back DESK has only what the ring brings, so its return stays in; that of NEW is taken off. 15a = 1,000 + 10b and
+10b = 250 + 5a, so a = 125.00 and b = 87.50.
 
 ## Part 7E: shelves in a warehouse
 

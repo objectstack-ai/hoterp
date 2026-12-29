@@ -1812,3 +1812,38 @@ converted into 10 PEG.
 came of the conversion are all left out.
 
 Rule 130; 364 of stage 7.
+
+### EX-04-169 Converted twice before the first run (4C)
+
+14 PEG at 8.00 and 10 BOARD at 5.00 are on hand, and no LEG. Order A makes 10 LEG of 1 PEG and 1 BOARD each, by hand. It is released, 10 PEG
+are issued, and it reports 10 LEG. 10 LEG → 10 PEG, then 10 PEG → 10 BOARD. Nothing has minutes. Only then the job runs, for the first time
+since the Release. In a second case it is as in the first case of EX-04-168, and after the conversion 10 PEG → 20 LEG is posted.
+
+**Answer.** The expected cost of A is 130.00, and not 138.57. In the second case it is 53.33.
+
+Rule 130; 364, 365 of stage 7.
+
+*Worked:* without the 10 PEG of the first conversion 4 were there, so the second took 6 of what is left out, and its 10 BOARD are left out:
+10 × 8.00 + 10 × 5.00. In the second case the 20 LEG are there without the report, so nothing is left out: 20a = 80.00 + 10b and
+20b = 10a, so a = 5.33…
+
+### EX-04-170 What comes back was of a report without a value (4C)
+
+At the end of T−1 MAIN holds 4 DESK worth 40.00. On T an order A for 10 DESK without a bill, DESK 1 by hand, is released and reports 10 before
+anything is issued. 3 DESK are sold, then 5 are issued for another order B. On T+1 B brings the 5 back. Nothing has minutes. Only then the
+job runs, for the first time since the Release.
+
+**Answer.** The expected cost of A is 100.00, and not 25.00.
+
+Rule 130.
+
+*Worked:* B's 5 were 1 of the 4 and 4 of the report, so 1 DESK worth 10.00 came back that counts.
+
+### EX-04-171 A material of which something goes back that day (4C)
+
+On T−5 10 LEG are bought at 10.00, and 10 more are received for an order at 10.00. On T−4 10 are received at 40.00. On T the 10 of the order go
+back to the supplier. An order that requires 10 LEG, by hand, and has no minutes is released, and the job runs.
+
+**Answer.** *Material* is 250.00, and not 200.00: the 10 leave at 100.00, and 20 worth 500.00 are left.
+
+Rule 130; 77 of stage 3.

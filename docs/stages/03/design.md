@@ -81,7 +81,7 @@ as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax 
 | `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), that document's reference (of a supplier's bill the supplier's number), kind, date, due date, currency, amount, open amount, how much of it was paid, credited and written off, whether a bill is paid, the order it is for (deposits only) |
 | `erp_receivable_entry`, `erp_payable_entry` | date, open item, amount, currency, kind (posted, matched, written off), match number, the item it was matched with, reason, source, the entry it reverses, who and when |
 | `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, the change of the quantity that the amount is for (zero when only the amount changes and on the rows *work* and *outside*, rule 130; minus for a return), company amount, kind (*price*, *added*, *average*; stage 4 adds *material*, *work* and *taken off*), expected yes/no, source (object, record, line, number), who and when |
-| `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity), *cost missing* yes/no, valued through (a moment) |
+| `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity, and whether it tells a cost, rule 78), *cost missing* yes/no, valued through (a moment) |
 | `erp_goods_without_cost` | what is behind *Costs missing* (rule 78): one row for each row of the stock ledger with which goods came in that have no cost, with date, quantity, reason and document. The job writes it when it values the item, and takes it away as soon as the goods have a cost |
 | `erp_sales_margin` | one row per line of a sales bill that is posted, reversed or a reversal: date, customer, item, item group, base quantity, company amount, cost, margin, *cost missing* yes/no |
 | `erp_purchase_order_cost` (*Expected Cost*) | what an order line is expected to cost from a day on: order line, date, amount with the tax that counts as cost, *ordered*, exchange rate. Written by Confirm, from part 3C on, dated that day, when the line has no row yet or the amount, *ordered* or the exchange rate differs from its newest row; a line without a price gets a row with an empty amount. A line's first row holds for every earlier day too; the first valuation writes it for orders confirmed before |
@@ -472,7 +472,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     a number of which nothing is left is alike to none. It refuses then and names the other document, the one posted last if
     there are several, with its date and total. Whoever sees that they are two papers ticks *Another paper* on the draft and
     posts. The tick lets a number through that is alike, never one that is the same. It goes with every save that changes the
-    number or the supplier, also one that sets it, and Copy does not take it. A bill or credit is posted only if the computed
+    number or the supplier, also one that sets it, and Copy does not take it; the draft that *Correct* makes keeps it (rule 408
+    of stage 7). A bill or credit is posted only if the computed
     total equals the paper's. To match the paper, the amount of a line may be typed over by up to five of the currency's
     smallest units, and the tax of each rate by up to that or 1 percent of the computed tax, whichever is more. On a credit
     with quantity the amount may be anything up to what is left.
@@ -621,10 +622,12 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     reasons that
     have no cost of their own, and goods found, or returned or brought back by a stock movement, that came in at zero because
     there was neither stock nor a last known cost, are listed under *Costs missing* until a cost is set or billed or a Confirm
-    gives the order line a price. Goods that come in at zero by the second step, because nothing else was there that day and
-    there was no last known cost, tell no cost. As long as an item has, or last had, nothing but such goods, as when its only
-    receipt was sent back or reversed, it counts as having neither stock nor a last known cost for the sentence before: goods
-    found then come in at zero as before, and are listed. The list has the items, and an item opens on the receipts and lines
+    gives the order line a price. Goods that the second step brings in at zero tell no cost when nothing else was there that day
+    and there was no last known cost, as when the only receipt of an item was sent back or reversed. An average that is worked
+    out from nothing but such goods tells no cost either, and neither does a last known cost that is taken from such an average;
+    what the second step brings in at one of them is such goods too. Goods found, or returned or brought back by a stock
+    movement, that come in at zero by such an average or such a last known cost are listed as if there had been neither stock
+    nor a last known cost. No amount changes by this. The list has the items, and an item opens on the receipts and lines
     that miss a cost. The line
     of a return document or of a reversal is never listed: it follows the row it names. Until part 4C of production is
     installed, goods made by a production report are such receipts, and a cost cannot be set for them. A receipt with the reason
@@ -781,7 +784,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     | Cause | What counts |
     |---|---|
     | bought | receipts for orders and with the reason purchase, less their reversals, and what bills changed later |
-    | sent back to suppliers | returns to suppliers, at what they left at (rule 77). It differs from what suppliers credit wherever the goods did not come in at their price (rule 78), also when nothing else was there that day |
+    | sent back to suppliers | returns to suppliers, at what they left at (rule 77). It differs from what suppliers credit wherever the goods did not come in at their price (rule 78) or left at the average (rule 77, and rule 365 of stage 7), also when nothing else was there that day |
     | added cost | cost entries of the kind *added cost*. A *set cost* counts with the line it values |
     | sold | deliveries and issues with the reason sale, less returns from customers and reversals |
     | own use, samples, scrap, opening stock, other | the reasons of stage 1 |
@@ -931,16 +934,19 @@ the demo company is loaded, asks nothing; nor does a restore from the recycle bi
 hold it, and so does Purchasing, which
 accepts a difference. *Bill* and *Credit* on purchase orders and receipts work for everybody who may enter a bill.
 
-Whoever does not hold *Sees costs* reads no amount of what goods cost, whatever set opens the list for them. This holds for the
-amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item cost, the amounts of
-the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report (stage 4), the month
-in figures and the cost journal in an export: the rows are read without them, and the files of an export, in which the journal
-stands, are not opened. The buttons and reports that show such an amount or work it out ask for *Sees
-costs* beside the right that they ask for otherwise: *Where and at Which Cost*, *Stock Value on a Day*, the three windows on a
-day, *Running Month*, *Month in Figures*, the reports of margins, *Close Accounts*, Post and Reverse of a cost entry, and the
-button that makes an export. A set of the customer's own that is meant to use them has to give *Sees costs* too. Whoever
-administers the installation and holds no
-position reads none of these amounts. Each set of HotERP that opens one of these lists gives it.
+Whoever does not hold *Sees costs* reads no amount of what goods cost, and enters none, whatever set opens the list for them.
+This holds for the amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item
+cost, the amounts of the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report
+(stage 4), the month in figures and the cost journal in an export: the rows are read without them, also in a download; a cost
+entry, or one of its lines, that is saved with an amount or a cost is refused; and of the files of an export the *Cost Journal*
+is not offered for download, while its other files stay as the table has them. The buttons and reports that show such an amount
+or work it out ask for *Sees costs* beside the right that they ask for otherwise, however they are called: *Where and at Which
+Cost*, *Stock Value on a Day*, the three windows on a day, *Delivered, Not Billed* on a closing, *Running Month*, *Month in
+Figures*, the reports of margins, *Close Accounts*, Post and Reverse of a cost entry, and the button that makes an export. What
+the app does by itself, as when it goes on with an export that had stopped (rule 90), asks nothing. A page, button or report of
+a later stage that shows what goods cost asks for it in the same way, and its design names it. A set of the customer's own that
+is meant to use them has to give *Sees costs* too. Whoever administers the installation and holds no position reads none of
+these amounts. Each set of HotERP that opens one of these lists gives it.
 
 | | Sales | Purchasing | Stock manager | Accounts | Accounts manager | Master data |
 |---|---|---|---|---|---|---|
