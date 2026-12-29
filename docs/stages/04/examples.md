@@ -18,7 +18,7 @@ is named. Work orders take materials from MAIN and bring the product into MAIN.
 | PANEL | piece | 0 | yes | |
 | PAINT | litre | 3 | yes, shelf life 90 days | |
 
-An item that the table does not name is a piece without batches.
+An item that the table does not name is a piece without batches, unless its example says otherwise or names batches of it.
 
 **The bill of DESK** makes 1 and may not make more. It is active.
 
@@ -1727,3 +1727,14 @@ reports 1 PANEL, and that PANEL is issued for A. T−1: the FRAME and 1 LEG wort
 in production. Further runs of the job change nothing.
 
 Rule 131.
+
+### EX-04-161 The report of a circle is reversed the next day (4C)
+
+At the end of T−1 MAIN holds 4 DESK worth 100.00 each. An order for 2 DESK without a bill, DESK 1 by hand, is released, and the job runs. On
+T 4 DESK are issued, 2 reported without minutes and 2 more issued. On T+1 2 DESK are received at 60.00 each, and the report is reversed.
+
+**Answer.** On T the issues go out at 400.00 and at zero, the report is worth 200.00 and 200.00 are taken off. From T+1 on there is no
+circle on T: the issues are worth 400.00 and 200.00, the report 200.00, nothing is taken off, and the rows dated T+1 for the lines of T add
+up to nothing. The reversal leaves at 120.00, and 80.00 are listed. The order has cost 600.00 and made nothing; MAIN holds none.
+
+Rules 132 and 133.

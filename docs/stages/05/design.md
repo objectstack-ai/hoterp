@@ -435,8 +435,9 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
      after every Confirm of a line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep
      theirs, also when a price is corrected after the work is done: then the expected cost of the rest changes until Finish settles it.
      Finish settles it as rule 131 does the others, and a bill that comes after Finish is a later change of cost. The rows *outside* of a
-     report are marked *expected* like the other two (rule 130); what a Finish adds is not. On these three kinds the mark means *valued from
-     the amounts of the order*, for good, and on the kind *price* that no bill has come yet (rule 74).
+     report are marked *expected* like the other two (rule 130); what a Finish adds is not. On these three kinds the mark says that the row
+     comes from the work order's expected amounts (rules 130 and 292), and it stays on the row also after Finish. On the kind *price*, and
+     in `erp_outside_cost`, it says that the goods or the work are not billed or settled outside yet (rules 74, 75 and 291).
 293. In rule 89 *production* holds outside work through what was made. Two lines of their own, *outside work received, not billed* and
      *outside work billed, not received*, have the *expected* part at the end and what is billed beyond the pieces kept (rule 74); neither
      is in the lines for goods. In the cost journal (rule 91) the change of the first goes to the account of *received, not billed*, as for

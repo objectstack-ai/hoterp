@@ -785,8 +785,12 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      one set of averages that is right for all its items: for each of them the average of rule 77, where what came from the ring counts at
      the averages of the items it came from. For an item of a ring both steps of rule 78 work out their average also without what the ring's
      conversions brought: goods found, received without a cost or brought back come into it at the average of what else it had that day, at
-     its last known cost when there was nothing else, else at zero, and are listed as rule 78 has it. The last known cost of an item of a
-     ring (rule 78) is what is in the books at the end of the day's coming in, its value ÷ its quantity, and not the exact average. But
+     its last known cost when there was nothing else, else at zero, and are listed as rule 78 has it. Where rule 78 takes an item's last
+     known cost from a day on which it was in a ring, that cost is rule 77's average of that day worked out from the books, and not the
+     exact average of the ring: the value ÷ the quantity of what the item had at the start of the day (with a work order in the circle, of
+     what rule 133 leaves of it) and of all that came in on it, each at the amount of its value rows, what the ring's conversions brought
+     too; what goes back is taken off both first where it leaves at what it came in at. A day on which the item was in an empty ring has
+     none. But
      three things stay out of the
      equations of a ring, quantity and value, because they have to cancel: what comes back to one of its items on the day it left; what a
      receipt or a customer's return brought to one and a reversal or a return to the supplier took back the same day; and what a conversion

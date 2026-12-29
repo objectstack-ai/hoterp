@@ -526,11 +526,15 @@ amount below is rounded half away from zero to the decimals of the organization'
      by a value row of its own, of the kind *taken off*, on the last of their lines that used it. It is no part of what the order cost (rule
      129),
      and rule 79 of stage 3 leaves it out: what comes back from that line on a later day comes in at its share of what the order was
-     charged, also when that is nothing, and this alone changes nothing of the loss. When a report by which an order took items round is
-     reversed on a later day, the day of the circle is valued without that report from the date of the reversal on: where no circle is left,
-     what had been taken off comes back, dated the day of the reversal. It counts under *production* in rules 89 and 91
-     and is
-     listed beside the losses of rule 132. What is undone on its own day is worth its quantity × the average that then comes out for its item,
+     charged, also when that is nothing, and this alone changes nothing of the loss. It counts under *production* in rules 89 and 91 and is
+     listed beside the losses of rule 132. When a report by which an order took items round is reversed on a later day, or a Finish by which
+     it did so is undone by a Reopen, it counts no more for the circle of that day from the date of the reversal, or of the Reopen, on, and
+     the day is valued anew (rule 73); the pieces of the reversed report stay in the day at what rule 130 gives them. Where no circle is
+     left, what the order used that day leaves at the day's average like any other issue, also what had gone out at zero, and what had been
+     taken off comes back; where one is left, what is taken off is worked out anew. All of this is dated the day of the reversal or of the
+     Reopen. Every item of that circle counts for rule 80 as touched by that reversal or Reopen, also one that it does not move, and closing
+     accounts waits for all of them (rule 88). What is undone on its own day is worth its quantity × the average that then comes out for its
+     item,
      and nothing where the orders took the last of it, whatever its last known cost. The same holds on a day without a circle for what a
      work order used and gave back on that day, by a return or a reversal: it leaves and comes in at one amount, its quantity × the average
      at which everything else leaves that day (rule 77), so that of what is left where something goes back, and not the average with what
@@ -793,6 +797,9 @@ changed rows) spends at most 6 of them on finding that out (rule 131). These are
     real cost in the pieces issues the item no later than the day of the first report, where choice 19 holds for that day, or makes an order
     for each day. Otherwise the cost would go round and grow at every run of the job. Where only a part of what was made comes back, an
     exact cost could be worked out as for a ring of conversions (rule 365); that was weighed, and is left until a company needs
-    it. With plain bills of materials no order is of this kind. Where a product goes back into its own materials, as regrind,
-    boxes that are opened again or a product taken apart for its parts, many are, and where that happens every day all orders
-    that run over more than a day.
+    it. An order that takes only what its bill names is never of this kind where no bill and no conversion leads from a product
+    back into its own materials. Where one does, as with regrind, boxes that are opened again or a product taken apart for its
+    parts, an order of that product is of this kind when, on or after the day of its first report, the product went back into
+    such a material and the order then took that material again, on a later day than that report. Where that happens every day,
+    this is every order that still takes the material after the day of its first report. An order that has all its material by
+    the day of its first report is settled, however long it runs.

@@ -1458,6 +1458,14 @@ NEW; three times 1 NEW → 1 DESK (share 45) and 1 OLD (share 55); the second re
 
 Rules 77, 365.
 
+### EX-07-233 Found after a ring
+
+As EX-07-113. On T+1 30 DESK are found in a count.
+
+**Answer.** They come in at 30 × 133.33 ÷ 2 = 1,999.95, and not at 2,000.00.
+
+Rules 78 and 365.
+
 ## Part 7E: shelves in a warehouse
 
 MAIN has the shelves A with A1 and A2 in it, and B with B1 in it; the walking order is A, A1, A2, B, B1. SHOP has none. "10 DESK on A1" means
