@@ -425,7 +425,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      *material* has the good pieces as its quantity and is written also when its amount is zero. The rows *work* and *outside* (rule 292),
      and every row that a Finish adds, have the quantity zero. When the report is reversed, its rows are taken back, *material* with the
      good pieces below zero, and its stock ledger row gets a row of the kind *average* with the good pieces, as that of a reversed receipt
-     does (rule 78). Where a report was valued by an *average* row before part 4C was installed, that row's quantity and amount are taken
+     does (rule 78). A report that is reversed before the job has met it gets only that row of the kind *average*, and none of the other
+     kinds. Where a report was valued by an *average* row before part 4C was installed, that row's quantity and amount are taken
      back when *material* is written. So the value rows of a row of the stock ledger always add up to its quantity once. A report whose
      order has no amounts yet is valued in the same run, after they are worked out. These rows stay until a Finish, also while the order is
      reopened. They alone depend on when the job ran; Finish settles them. A material without a value counts as zero, and the order says
