@@ -10,7 +10,7 @@ import { addDays, cent, type Exchange, type MoneyData } from './money-data';
 import type { Owed, Side } from './money';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
-import { compare, keyOf, Refusal, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
+import { compare, keyOf, Refusal, refuse, type Day, type Decimal, type Done, type Goods, type Stock } from './stock';
 import type { StoredOrder, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -165,7 +165,7 @@ export interface BillFigures {
 export type Bills = ReturnType<typeof createBills>;
 
 export function createBills(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], money: Owed['inside'], approvals: Approvals['inside'], { set, act }: Undo, homeCurrency: string) {
-  const { allow, known, convert, itemOf, movements, billing } = stock;
+  const { allow, known, convert, itemOf, movements, billing, now } = stock;
   const { orderOf, lineOf, partnerOf } = trade;
   const { today, amountIn } = money;
 
@@ -1058,8 +1058,37 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }));
   };
 
+  // ---- Deposits before goods (rules 61 and 61a) ----
+
+  const depositFirst = { isOn: false };
+  /** Rule 61: what an order asks for in advance, by its percentage and by what was confirmed, once something was (rule 32). `null` without a percentage. */
+  const depositOf = (order: StoredOrder) => {
+    if (order.deposit === null) return null;
+    const confirmed = order.firstConfirmedAt === null ? order.lines : order.lines.filter(({ agreed }) => agreed !== null).map(trade.asConfirmed);
+    return divide(worth({ ...order, lines: confirmed }).total * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
+  };
+  /** Rule 61a: of the deposits that name the order, what is still open and what bills of this order have used. */
+  const collectedFor = (id: string) => {
+    const isOfOrder = (document: string) => books.bills.get(document)?.posted.some(({ goods }) => goods !== null && 'order' in goods && goods.order === id) ?? false;
+    const deposits = [...money.books.items.values()].filter((item) => item.kind === 'deposit' && item.side === 'sales' && item.order === id && !item.reversed);
+    return sum(deposits.map((item) => -money.open(item.id) + sum(money.books.matches
+      .filter(({ items, undone, reason }) => undone === null && reason === null && items.includes(item.id) && items.some((one) => isOfOrder(money.itemOf(one).document)))
+      .map(({ amount }) => amount))));
+  };
+  const missingFor = (order: StoredOrder) => notBelowZero((order.askedDeposit ?? 0n) - collectedFor(order.id));
+  const salesOrderOf = (id: string) => {
+    const order = orderOf(id);
+    return order.kind === 'sales' ? order : refuse(61, `${id} is not a sales order`);
+  };
+
   Object.assign(billing, {
     billed, toCredit,
+    depositOf: (order: string) => depositOf(orderOf(order)),
+    checkDeposit: (id: string) => {
+      const order = orderOf(id);
+      if (!depositFirst.isOn || order.withoutDeposit !== null || missingFor(order) === 0n) return;
+      refuse(61, `The deposit of ${id} is not in yet: the accounts manager lets it through`);
+    },
     moreToCredit: (order: string, line: number, base: bigint, date: Day) => {
       const goods = { order, line };
       return daysOf(goods, date).find((day) => toCreditOn(goods, day, base) > toCreditOn(goods, day));
@@ -1256,6 +1285,42 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       set(order, { approved: null });
     }),
 
+    /** Rule 61a: the switch *deliver only after the deposit* in Settings. */
+    setDepositFirst: (isOn: boolean, by = ADMINISTRATOR) => act(() => {
+      allow(by, 'deliver only after the deposit');
+      set(depositFirst, { isOn });
+    }),
+    /** *Deliver without Deposit*, which says `depositIsIn` where it is, and writes nothing then. */
+    deliverWithoutDeposit: (id: string, by = ADMINISTRATOR) => act((): Done | void => {
+      allow(by, 'let an order through without its deposit');
+      const order = salesOrderOf(id);
+      if (!depositFirst.isOn) refuse(61, 'Nothing waits for a deposit');
+      if (order.status !== 'confirmed') refuse(61, `${id} is ${order.status}`);
+      if (!order.askedDeposit) refuse(61, `${id} asks for no deposit`);
+      if (missingFor(order) === 0n) return { depositIsIn: true };
+      set(order, { withoutDeposit: { by: [...by], at: now(), deposit: order.askedDeposit! } });
+    }),
+    /** *Ask for the Deposit Again*, in every state of the order. */
+    askForDepositAgain: (id: string, by = ADMINISTRATOR) => act(() => {
+      allow(by, 'let an order through without its deposit');
+      const order = salesOrderOf(id);
+      if (order.withoutDeposit === null) refuse(61, `Nobody let ${id} through without its deposit`);
+      set(order, { withoutDeposit: null });
+    }),
+    /**
+     * What the page of an order says of its deposit, whether the switch is on or not: that of the last Confirm, and on a reopened order the one
+     * that the page shows (`orderTotals`). `null` where that is none, and for whoever may not see it.
+     */
+    depositState: (id: string, by = ADMINISTRATOR) => {
+      const order = orderOf(id);
+      const asked = order.status === 'draft' && order.firstConfirmedAt !== null ? depositOf(order) : order.askedDeposit;
+      if (order.kind !== 'sales' || !asked || !may(by, 'see whether a deposit is in')) return null;
+      return {
+        asked: formatDecimal(asked), missing: formatDecimal(notBelowZero(asked - collectedFor(id))),
+        letThrough: order.withoutDeposit && { ...order.withoutDeposit, deposit: formatDecimal(order.withoutDeposit.deposit) },
+      };
+    },
+
     /**
      * A bill as it stands. Amounts and taxes are there once it is posted; a draft shows the total it comes to for now. A reversal has the
      * opposite amounts and base quantities.
@@ -1292,9 +1357,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     orderTotals: (id: string) => {
       const order = orderOf(id);
       const { tax, total } = worth(order);
-      // What is asked of the customer goes by what was confirmed (rule 32), once something was.
-      const confirmed = order.firstConfirmedAt === null ? order.lines : order.lines.filter(({ agreed }) => agreed !== null).map(trade.asConfirmed);
-      const deposit = order.deposit === null ? null : divide(worth({ ...order, lines: confirmed }).total * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
+      const deposit = depositOf(order);
       return { tax: formatDecimal(tax), total: formatDecimal(total), deposit: deposit === null ? null : formatDecimal(deposit) };
     },
     /** Rule 85: what counts against a customer's limit, in company currency. */
