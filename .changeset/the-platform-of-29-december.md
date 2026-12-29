@@ -12,6 +12,7 @@ What you notice:
 - **A button that was stopped after 30 seconds** says so in your language, and that nothing was saved.
 - **The audit log** also says who downloaded which file, and when.
 - **On a new line of a receipt or a delivery** you can type in *Item* as well. Nothing changes: the item of the order line is saved, whatever stands there.
+- **A sales order above the credit limit** is refused with the amounts only for whoever may see the credit of customers. Others read that it is above the limit.
 
 **If your company has permission sets of its own:** a set that hides a field no longer takes away a button only because its code uses the field. A field that the button's own window names still does. To keep a button from somebody, leave out its permission.
 

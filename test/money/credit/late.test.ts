@@ -134,6 +134,16 @@ describe('A customer who is late in paying', () => {
     });
   });
 
+  it('whoever may not see the credit of customers is refused above the limit, and is told no amount', async () => {
+    await office.setCredit('NORTH', { credit_limit: 5000 });
+    await desk.owes({ amount: 3000 });
+    const order = await draft();
+    const told = await office.act('sales', 'confirm', order, {}, seller);
+    expect(told).toMatchObject({ ok: false, status: 409, code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('North would owe more than the credit limit') });
+    expect(told.message).not.toMatch(/\d\.\d\d|USD/);
+    expect(await office.act('sales', 'confirm', order)).toMatchObject({ ok: false, status: 409, code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('North would owe 6000.00 USD, and the credit limit is 5000.00.') });
+  });
+
   it('whoever may not open the order gets no row of it, though they may see what customers owe', async () => {
     await desk.owes({ amount: 10, date: day(-9), due: day(-3) });
     const order = await draft();
