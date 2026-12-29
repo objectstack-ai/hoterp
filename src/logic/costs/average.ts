@@ -4,6 +4,7 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { valueDays, type Moved, type Pool, type Written } from './average-days.js';
 import { circlesOf } from './circles.js';
+import { withoutThese } from './left-out.js';
 import { FOR_ORDERS, madeAround, ordersBehind } from './order-making.js';
 import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 import { inForce } from './value-rows.js';
@@ -139,13 +140,13 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const written = (await writtenOf(ctx, item, first, [...ledger.values()].filter((row) => !inside(row)).map(({ id }) => id), coins)).filter(({ row, day }) => ledger.has(row) && !(through && day > through));
   const rows = sortedBy([...ledger.values()], (row) => dayText(row.ledger_date), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number), (row) => row.id);
   const { opening, last_known } = first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, before!, coins, through);
+  const moved = rows.map((row): Moved => ({
+    id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null, made_for: made_for.get(row.id), for_order: Number(row.quantity) < 0 && !row.reverses && isForOrder(row),
+    listed: isMade(row) ? 'never' : TAKES_THE_AVERAGE.includes(row.reason) ? 'when_nothing_there' : 'always',
+  }));
   const valued = valueDays({
-    rows: rows.map((row): Moved => ({
-      id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null, made_for: made_for.get(row.id), for_order: Number(row.quantity) < 0 && !row.reverses && isForOrder(row),
-      listed: isMade(row) ? 'never' : TAKES_THE_AVERAGE.includes(row.reason) ? 'when_nothing_there' : 'always',
-    })),
+    rows: withoutThese(moved, [...absent.values()].map((row) => ({ day: dayText(row.ledger_date), quantity: counted(row.quantity) })), first ?? '', opening.quantity),
     written, first: first ?? '', opening, last_known, from: from ?? '', open: force.open, ...(around.circles && { circles: around.circles }),
-    absent: [...absent.values()].map((row) => ({ day: dayText(row.ledger_date), quantity: counted(row.quantity) })),
   });
   return { ledger, rows, first, valued, made_for, opening, last_known };
 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { counted, fromCounted, sum } from '../../src/logic/amounts';
 import { valueDays, type Moved, type Pool, type Written } from '../../src/logic/costs/average-days';
+import { withoutThese } from '../../src/logic/costs/left-out';
 
 /** Rules 77 to 79 of docs/stages/03/design.md on plain data. Days are T−20 to T, written as the examples write them. */
 const day = (offset: number) => new Date(Date.UTC(2026, 5, 30 + offset)).toISOString().slice(0, 10);
@@ -27,8 +28,8 @@ const books = () => {
     /** The job, over the documents that there are, from the day of the first new one. */
     run(from: string | null = null, all = docs, absent: { day: string; quantity: bigint }[] = []) {
       const valued = valueDays({
-        rows: order(all), written: [...all.flatMap(({ written }) => written), ...said.map((row) => ({ ...row, kind: 'average' as const }))],
-        first: '', opening: { quantity: 0n, amount: 0n }, last_known: null, from: from ?? '', open: '', absent,
+        rows: withoutThese(order(all), absent, '', 0n), written: [...all.flatMap(({ written }) => written), ...said.map((row) => ({ ...row, kind: 'average' as const }))],
+        first: '', opening: { quantity: 0n, amount: 0n }, last_known: null, from: from ?? '', open: '',
       });
       said.push(...valued.added);
       return valued;
