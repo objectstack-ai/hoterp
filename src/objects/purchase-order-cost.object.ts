@@ -21,7 +21,7 @@ export const PurchaseOrderCost = ObjectSchema.create({
     // A line that was never received can be deleted from an order that was reopened, and its costs go with it: a hook takes them away first, because nobody may delete them.
     purchase_order_line: { type: 'lookup', label: 'Order Line', reference: 'erp_purchase_order_line', required: true, deleteBehavior: 'cascade' },
     valid_from: { type: 'date', label: 'From', required: true, inlineHelpText: 'The first row of a line holds for earlier days too.' },
-    amount: amountIn('currency', 'Amount', { inlineHelpText: 'For the whole line, with the tax that counts as cost. Empty when the line had no price.' }),
+    amount: amountIn('currency', 'Amount', { requiredPermissions: ['erp_see_costs'], inlineHelpText: 'For the whole line, with the tax that counts as cost. Empty when the line had no price.' }),
     currency: currencyOf(),
     ordered_quantity: inBaseUnit('Ordered', { required: true }),
     unit: { type: 'text', label: 'Unit', required: true },

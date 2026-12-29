@@ -144,9 +144,9 @@ describe('Fields that name a record which not everybody may open', () => {
       const own = (name: string, fields: Row = {}) => ({ ...clerk, name, label: name, fields });
       const names = own('own_names_order_line', { 'erp_delivery_line.order_line': { readable: true, editable: true } });
       // It opens what *Sees Costs* does, and may press what Accounts may.
-      const bills = (name: string, fields: Row = {}) => ({ ...sets.get('erp_sees_costs')!, name, label: name, systemPermissions: ['erp_enter_money'], fields });
+      const bills = (name: string, fields: Row = {}, more = ['erp_see_costs']) => ({ ...sets.get('erp_sees_costs')!, name, label: name, systemPermissions: ['erp_enter_money', ...more], fields });
       const shown = Object.fromEntries(['stock_ledger', 'source_record', 'source_line'].map((field) => [`erp_value_ledger.${field}`, { readable: true, editable: false }]));
-      room = await openHeldRoom({ ...config, permissions: [...config.permissions!, own('own_names_nothing'), names, bills('own_bills'), bills('own_bills_names_all', shown)] } as unknown as Parameters<typeof openHeldRoom>[0]);
+      room = await openHeldRoom({ ...config, permissions: [...config.permissions!, own('own_names_nothing'), names, bills('own_bills'), bills('own_bills_names_all', shown), bills('own_bills_without_costs', {}, [])] } as unknown as Parameters<typeof openHeldRoom>[0]);
     });
     afterAll(() => room?.close());
     /** Somebody who holds exactly these sets. */
@@ -216,6 +216,8 @@ describe('Fields that name a record which not everybody may open', () => {
       };
       // The third opens too, and says that this company has no currency yet.
       expect([await opens('own_bills'), await opens('own_bills', 'erp_sees_costs'), await opens('own_bills_names_all', 'erp_sees_costs')]).toEqual([[200, 200, 409], [200, 200, 409], [200, 200, 409]]);
+      // What these buttons show is what goods cost, so *Post bills and payments* alone is not enough.
+      expect(await opens('own_bills_without_costs')).toEqual([404, 404, 404]);
     });
   });
 });
