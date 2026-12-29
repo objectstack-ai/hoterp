@@ -38,7 +38,7 @@ const at = (moment: unknown) => new Date(moment as string).getTime();
  */
 const writtenOver = async (ctx: Ctx, object: string, order: string, ids: string[]) => {
   const logged = new Set<string>();
-  const found = new Map<string, { was: Record<string, any>; became: Record<string, any>; when: number; touched: boolean }>();
+  const found = new Map<string, { was: Record<string, any>; became: Record<string, any>; when: number; touched: boolean; converted?: boolean }>();
   for (const some of inChunks(ids, 100)) {
     const entries = (await rowsOf(ctx, 'sys_audit_log').find({
       where: { object_name: object, record_id: { $in: some } }, fields: ['id', 'record_id', 'action', 'user_id', 'old_value', 'new_value', 'created_at'], orderBy: [{ field: 'created_at', order: 'asc' }], limit: 10_000,
@@ -47,7 +47,12 @@ const writtenOver = async (ctx: Ctx, object: string, order: string, ids: string[
       if (action === 'create') logged.add(record_id);
       if (action !== 'update') continue;
       const hit = found.get(record_id);
-      if (hit && user_id) hit.touched = true;
+      if (hit && user_id) {
+        hit.touched = true;
+        // Somebody's button turned the quantity into another unit, by what the wrong unit holds.
+        const now = kept(new_value);
+        if ('unit' in now && now.base_units_per_unit != null) hit.converted = true;
+      }
       if (hit || user_id) continue;
       const [was, became] = [kept(old_value), kept(new_value)];
       if (was[order] == null && became[order] != null && ('item' in became || 'unit' in became)) found.set(record_id, { was, became, when: at(created_at), touched: false });
@@ -123,21 +128,22 @@ export const repairLines = async (ctx: JobContext) => {
         for (const row of (await rowsOf(ctx, 'erp_stock_ledger').find({ where: { source_object: document, source_line: { $in: some.map(({ id }) => id) } }, fields: ['id', 'source_line', 'item'], limit: 1000 })) as Row[]) ledger.set(row.source_line, row);
       for (const line of doubtful) {
         const { item, base_unit } = named.get(line.order_line)!;
-        const its = documents.get(line[field])!;
+        const its = documents.get(line[field]);
+        if (!its) continue; // a draft that somebody deleted since
         const posted = its.status !== 'draft';
         const hit = over.get(line.id);
         let unit: string | undefined = line.unit;
         if (hit) {
           // Nobody can have chosen another unit since then but by changing the line.
-          if ('unit' in hit.became && line.unit === hit.became.unit) unit = (posted ? at(its.posted_at) < hit.when : !hit.touched) ? hit.was.unit : undefined;
+          if (hit.converted) unit = undefined;
+          else if ('unit' in hit.became && line.unit === hit.became.unit) unit = (posted ? at(its.posted_at) < hit.when : !hit.touched) ? hit.was.unit : undefined;
         } else if (posted && line.base_units_per_unit != null) {
           const holds = whole(line.base_units_per_unit);
-          const all = [{ unit: base_unit, base_units_per_unit: 1, updated_at: null }, ...(units.get(item) ?? [])];
-          const fit = all.filter((one) => whole(one.base_units_per_unit) === holds).map((one) => one.unit);
-          const own = all.find((one) => one.unit === line.unit);
-          // What a unit holds can be changed. If that was after the posting, the line may be right.
-          const changed = own?.updated_at && at(own.updated_at) > at(its.posted_at);
-          unit = fit.includes(line.unit) ? line.unit : fit.length === 1 && !changed ? fit[0] : undefined;
+          const all: Row[] = [{ id: '', unit: base_unit, base_units_per_unit: 1 }, ...(units.get(item) ?? [])];
+          const fit = all.filter((one) => whole(one.base_units_per_unit) === holds);
+          // What a unit holds can be changed. If that was after the posting, of the unit that the line says or of the one that fits, the line may be right.
+          const changed = [...fit, ...all.filter((one) => one.unit === line.unit)].some((one) => one.updated_at && at(one.updated_at) > at(its.posted_at));
+          unit = fit.some((one) => one.unit === line.unit) ? line.unit : fit.length === 1 && !changed ? fit[0]!.unit : undefined;
         } else unit = undefined;
         const inLedger = ledger.get(line.id);
         const sure = !inLedger || inLedger.item === item;

@@ -13,6 +13,7 @@ export const Repair = ObjectSchema.create({
   color: 'teal',
   sharingModel: 'public_read_write',
   ownership: 'none',
+  tenancy: { enabled: false }, // one row for the installation, however many organizations it has
   enable: { apiEnabled: false, activities: false, feeds: false },
   nameField: 'key',
   fields: {

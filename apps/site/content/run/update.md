@@ -29,9 +29,10 @@ may still run on the same data. Until the job has finished, do not post, return 
 picking slip of such a delivery.
 
 When it has finished, its runs say *success*, or *degraded* with the documents and lines that you have to compare with the paper. It names what it cannot
-tell and does not guess: a draft that somebody has changed since, a document that was posted in the wrong unit, and every draft
-where the audit log from before is gone. Of more than 200 lines it names the documents alone. For 30 days every run names them again, also those that you have
-put right meanwhile. A line whose unit was wrong when it was posted has moved the wrong quantity of stock: reverse the document and enter it again.
+tell and does not guess: a draft that somebody has changed since, a document that was posted in the wrong unit, and, where the audit log from before is
+gone, every draft and each posted line whose unit does not follow from what was posted. Without that log, a posted line whose unit was deleted from the item
+since gets the unit that holds the same. Of more than 200 lines it names the documents alone. For 30 days every run names them again, also those that you
+have put right meanwhile. A line whose unit was wrong when it was posted has moved the wrong quantity of stock: reverse the document and enter it again.
 
 Do it when nobody works in HotERP: it is away for some minutes.
 

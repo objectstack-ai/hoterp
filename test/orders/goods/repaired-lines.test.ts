@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { repairLines } from '../../../src/logic/orders/repair-lines';
-import { UNITS } from '../../fixtures/stock-company';
+import { day, UNITS } from '../../fixtures/stock-company';
 import { returning } from '../returns/acts';
 import { openGoods, type Goodsroom, type Saved } from './acts';
 
@@ -165,6 +165,21 @@ describe('Lines that 0.3.0 has written over', () => {
     await engine().delete('erp_item_unit', { where: { id }, context: system });
   });
 
+  it('without the audit log a posted line is named when the unit that fits got its content after the posting', async () => {
+    const { lines: [screws] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 900 }] });
+    const { number } = await room.received({ with: 'MILL', lines: [{ for: screws!, quantity: 2, unit: UNITS.pail }] });
+    await engine().update('erp_purchase_receipt_line', { base_units_per_unit: 50 }, { multi: true, where: { id: { $ne: null } }, context: system });
+    const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
+    const holds = (base_units_per_unit: number) => engine().update('erp_item_unit', { base_units_per_unit }, { multi: true, where: { id: box!.id }, context: system });
+    await holds(50);
+    try {
+      await forgetLog('erp_purchase_receipt_line');
+      expect(await repair()).toEqual([1, 'degraded', named(`${number} line 1`)]);
+    } finally {
+      await holds(200);
+    }
+  });
+
   it('a log that begins after the mistake does not make a line right', async () => {
     const { receive } = await both();
     const receipt = await receive();
@@ -187,8 +202,11 @@ describe('Lines that 0.3.0 has written over', () => {
     const says = named(`${draft.number} line 1`);
     expect(await repair()).toEqual([1, 'degraded', says]);
     expect(await repair()).toEqual([2, 'degraded', says]);
-    await engine().update('erp_repair', { done_at: new Date(Date.now() - 31 * 86_400_000).toISOString() }, { multi: true, where: {}, context: system });
-    expect(await repair()).toEqual([3, 'success', null]);
+    const doneBefore = (days: number) => engine().update('erp_repair', { done_at: new Date(Date.now() - days * 86_400_000).toISOString() }, { multi: true, where: {}, context: system });
+    await doneBefore(29);
+    expect(await repair()).toEqual([3, 'degraded', says]);
+    await doneBefore(31);
+    expect(await repair()).toEqual([4, 'success', null]);
   });
 
   /** The clock of a job cannot be set, so this calls its function here. The time is over as soon as it has asked for `last`. */
@@ -265,7 +283,7 @@ describe('Lines that 0.3.0 has written over', () => {
   }, 120_000);
 
   /** Lets somebody do something between what the job reads and what it writes. */
-  const meanwhile = async (act: () => Promise<unknown>) => {
+  const meanwhile = async <Answer = Awaited<ReturnType<typeof repair>>>(act: () => Promise<unknown>, run = repair as () => Promise<Answer>) => {
     const { update } = engine();
     let first = true;
     engine().update = async function (this: unknown, object: string, ...rest: unknown[]) {
@@ -276,7 +294,7 @@ describe('Lines that 0.3.0 has written over', () => {
       return update.call(this, object, ...rest);
     };
     try {
-      const answer = await repair();
+      const answer = await run();
       expect(first, 'the job wrote nothing').toBe(false);
       return answer;
     } finally {
@@ -304,13 +322,27 @@ describe('Lines that 0.3.0 has written over', () => {
     await room.addsUp();
   });
 
-  it('a line gets its item and unit back also when the other job writes its status at that moment', async () => {
+  it('a server that is slower does not set the place back when another one has finished', async () => {
+    const { receive } = await both();
+    await receive();
+    const before = await linesOf('purchase');
+    await writeOver('purchase');
+    expect(await meanwhile(repair, () => timed().run('erp_purchase_receipt_line'))).toMatchObject({ reason: 'Not finished yet. The next run goes on from here.' });
+    const [row] = await room.rows('erp_repair') as Row[];
+    expect([Number(row!.part), row!.done_at]).toEqual([3, expect.anything()]);
+    expect(await linesOf('purchase')).toEqual(before);
+  });
+
+  it.each([
+    ['that has no status yet', async () => {}],
+    ['also when the other job writes its status at that moment', () => room.stack.kernel.getService<any>('job').trigger('erp_fill_in_orders')],
+  ] as const)('a line gets its item and unit back %s', async (_, act) => {
     const { receive } = await both();
     await receive();
     const before = await linesOf('purchase');
     await writeOver('purchase');
     for (const id of Object.keys(before)) await engine().update('erp_purchase_receipt_line', { document_status: null }, { multi: true, where: { id }, context: system });
-    expect(await meanwhile(() => room.stack.kernel.getService<any>('job').trigger('erp_fill_in_orders'))).toEqual([1, 'success', null]);
+    expect(await meanwhile(act)).toEqual([1, 'success', null]);
     expect(await linesOf('purchase')).toEqual(before);
   });
 
@@ -340,6 +372,36 @@ describe('Lines that 0.3.0 has written over', () => {
     await engine().insert('sys_audit_log', { ...entry, action: 'update', ...values }, { context: system });
     const before = await linesOf('purchase');
     expect(await repair()).toEqual([1, 'success', null]);
+    expect(await linesOf('purchase')).toEqual(before);
+  });
+
+  it.each(['draft', 'posted'] as const)('a line whose wrong unit was turned into another quantity by Fill in Batches is named: %s', async (state) => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 20 }]);
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'GLUE', quantity: 9 }] });
+    const draft = await room.draftGoods('sales', { with: 'NORTH', lines: [{ for: order.lines[0]!, quantity: 2, unit: UNITS.pail }, { for: order.lines[0]!, quantity: 1 }] });
+    const where = { id: draft.lines[1]! };
+    await engine().update('erp_delivery_line', { sales_order: null }, { multi: true, where, context: system });
+    await engine().update('erp_delivery_line', { sales_order: order.id, item: room.idOf('GLUE'), unit: UNITS.pail }, { multi: true, where, context: system });
+    expect(await room.fillIn(draft, 'sales')).toMatchObject({ ok: true });
+    expect((await linesOf('sales'))[where.id]).toMatchObject({ unit: UNITS.kilogram, quantity: 2.5 });
+    if (state === 'posted') expect(await room.postGoods('sales', draft)).toMatchObject({ ok: true });
+    expect(await repair()).toEqual([1, 'degraded', named(`${draft.number} line 2`)]);
+    expect((await linesOf('sales'))[where.id]).toMatchObject({ unit: UNITS.kilogram, quantity: 2.5 });
+  });
+
+  it('it works in an installation with two organizations', async () => {
+    const { receive } = await both();
+    await receive();
+    const before = await linesOf('purchase');
+    await writeOver('purchase');
+    const [other] = await room.stack.seed('sys_organization', [{ name: 'Elsewhere', slug: 'elsewhere' }]);
+    try {
+      expect(await repair()).toEqual([1, 'success', null]);
+      expect(await repair()).toEqual([2, 'success', null]);
+    } finally {
+      await engine().delete('sys_organization', { where: { id: other!.id }, context: system });
+    }
     expect(await linesOf('purchase')).toEqual(before);
   });
 
