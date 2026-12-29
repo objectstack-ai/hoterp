@@ -1512,7 +1512,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      (rule 76). A line of a
      *settled outside* document keeps its typed amount. A supplier's bill keeps what was typed from the paper: prices, tax
      rates, amounts
-     and tax typed over, the total and the supplier's number (rule 69); what was accepted is asked anew (rule 71). A line whose
+     and tax typed over, the total and the supplier's number, with the tick *Another paper* where it was set (rule 69); what was
+     accepted is asked anew (rule 71). A line whose
      item, unit or batch may no longer be entered comes along and is refused at Post, as on a copy. Where a unit holds something
      else by now than when the document was posted, Post refuses the draft line and names both numbers, until it is saved anew.
      All checks of Reverse hold; where it is

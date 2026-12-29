@@ -1805,7 +1805,10 @@ Rules 131, 132.
 
 10 PEG at 8.00 are on hand, and no LEG. Order A makes 10 LEG of 1 PEG each. It is released, the 10 PEG are issued, and it reports 10 LEG.
 They are converted into 10 PEG. Nothing has minutes, and nothing is finished. Only then the job runs, for the first time since the Release.
+In a second case 4 LEG worth 20.00 were on hand before the reports, the order makes 6 LEG of 1 PEG each and takes 6, and the 10 LEG are
+converted into 10 PEG.
 
-**Answer.** The expected cost of A is 80.00 and not 40.00, and the 10 LEG come in at 80.00.
+**Answer.** The expected cost of A is 80.00 and not 40.00, and the 10 LEG come in at 80.00. In the second case it is 48.00: the 10 PEG that
+came of the conversion are all left out.
 
 Rule 130; 364 of stage 7.

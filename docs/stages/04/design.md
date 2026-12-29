@@ -446,8 +446,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      made nothing, neither quantity nor value, also for rule 133: the
      order's own, and, where orders go round in a circle, those of the orders that come later. Where on a day more of the item has left than
      there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day
-     or on a later one. For this the lines of a day that took the item are taken in posting order, and what a conversion made of
-     these reports is left out as well, quantity and value. What comes back of what left that day counts first as come back of
+     or on a later one. For this the lines of a day that took the item are taken in posting order, and where any part of what a
+     conversion took out was of these reports, all that it brought in is left out as well, quantity and value, and so is what
+     was converted from that. What comes back of what left that day counts first as come back of
      the others, and beyond their quantity it is of these reports and is left out too. What a Finish settles in this way is
      settled again by the documents alone as soon as the run has valued those reports, also where the order is then not settled
      (rule 131); whether the first of the two is written and taken back in the run or never written makes no difference, because
