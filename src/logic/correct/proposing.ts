@@ -65,9 +65,3 @@ export const showCorrection = async (ctx: Ctx & { input?: unknown; result?: unkn
   const listed = names.map(({ item, batch, warehouse }, i) => `${item}${batch ? ` (${batch})` : ''} @ ${warehouse} (${counts.get(counted[i].balance!.last_stocktake)?.count_number ?? ''})`);
   ctx.result = [{ document_object: object, document: id, proposed_date, counted: listed.length ? listed.slice(0, 10).join(', ') + (listed.length > 10 ? ', …' : '') : null }];
 };
-
-/** The original is reversed for good, and nothing else corrects it: a document is corrected once. */
-export const correctionRestored = async (ctx: Ctx & { object: string; result?: unknown }) => {
-  const { id, corrects } = ctx.result as Row;
-  await rowsOf(ctx, ctx.object as AppObjectName).update({ corrected_by: id }, { multi: true, where: { id: corrects, corrected_by: null } });
-};

@@ -51,6 +51,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_purchase_receipt_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_reserved_beyond_notice: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   erp_late_customer: { employee: '', clerk: '', manager: '', masterData: '', seesCosts: '', sales: 'r', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  // What the window of *Correct* asks for (rule 409 of docs/stages/07/design.md): for whoever may reverse.
+  erp_correction: { ...NOBODY, manager: 'r', accounts: '', accountsManager: 'r' },
   // The role table of docs/stages/04/design.md. `w` edits only what one created.
   erp_work_center: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
   erp_bill_of_materials: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: 'r', accounts: '', accountsManager: '' },
@@ -131,7 +133,7 @@ const PLAN = ['erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_pla
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
-  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, 'erp_payment_terms', 'erp_tax_rate'].includes(object)), // whatever they may read, but for machines, and for the names of rates and terms
+  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, 'erp_payment_terms', 'erp_tax_rate', 'erp_correction'].includes(object)), // whatever they may read, but for machines, what is never stored, and for the names of rates and terms
   masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
   seesCosts: [],
   sales: ['erp_sales_order', 'erp_sales_order_line', 'erp_plan_late_line'],
@@ -197,6 +199,8 @@ describe('Who may do what, before posting is built', () => {
         return [{ item: await newItem(), warehouse: warehouses.MAIN }, { told: true }];
       case 'erp_late_customer':
         return [{ sales_order: await parent('erp_sales_order'), customer: 'North' }, { customer: 'South' }];
+      case 'erp_correction':
+        return [{ document_object: 'erp_stock_movement', document: 'none' }, { counted: 'x' }];
       case 'erp_stock_balance':
         return [{ item: await newItem(), warehouse: warehouses.MAIN, on_hand: 0, unit: 'H87' }, { on_hand: 5 }];
       case 'erp_stock_ledger':

@@ -1,5 +1,6 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson, type Saves } from '../context.js';
+import { linkOfCorrection } from '../drafts.js';
 import { machineOfMovement } from '../maintenance/parts.js';
 import { heldDocumentStays } from '../quality/held-line.js';
 
@@ -36,7 +37,7 @@ export const unusedOn = ({ movement_type: type, reason }: MovementAsIs): Unused[
  */
 export const movementSaved = async (ctx: HookContext<'erp_stock_movement', Saves>) => {
   const id = ctx.previous?.id;
-  if (id && isByPerson(ctx)) {
+  if (id && isByPerson(ctx) && !linkOfCorrection(ctx)) {
     const drafts = await ctx.api.object('erp_stock_movement').update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
     if (drafts !== 1) throw { code: 'JUST_POSTED', params: { document: ctx.previous!.movement_number } };
   }

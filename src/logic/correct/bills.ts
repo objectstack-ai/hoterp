@@ -15,7 +15,7 @@ import { answerDraft, correct, insertDraft, taken } from './correcting.js';
 
 /** What a person enters on a bill or credit, beside what its reversal takes over too. */
 export const BILL_FIELDS = { sales: [...COPIED, 'customer', ...POSTED.sales.kept, 'opening_amount'], purchase: [...COPIED, 'supplier', ...POSTED.purchase.kept, 'opening_amount', 'total_on_paper', 'another_paper'] };
-export const BILL_LINE_FIELDS = { sales: [...COPIED_ON_LINE, 'sales_order'], purchase: [...COPIED_ON_LINE, 'purchase_order', ...POSTED.purchase.kept_on_line] };
+export const BILL_LINE_FIELDS = { sales: [...COPIED_ON_LINE, 'sales_order'], purchase: [...COPIED_ON_LINE, 'purchase_order', ...POSTED.purchase.kept_on_line, 'amount'] };
 
 /** Rule 409. A bill to a customer keeps its due date only with its date, and gets one by its terms otherwise. That of a supplier is what the paper says, also with a later date, but not one before it. */
 const dueOf = (side: Side, { kind, due_date, bill_date }: Row, date: string) => {

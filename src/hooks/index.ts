@@ -70,7 +70,4 @@ export {
   MaintenancePlanPartIsBack, MaintenancePlanStepIsBack, MeterReadingComesBack, MeterReadingIsBack, PriceComesBack, PriceIsBack, ReorderLevelComesBack, ReorderLevelIsBack, StandstillComesBack, StandstillIsBack,
   SupplierComesBack, SupplierItemComesBack, SupplierItemIsBack,
 } from './restored.hook.js';
-export {
-  CustomerPaymentCorrectionIsBack, DeliveryCorrectionIsBack, IssueCorrectionIsBack, MovementCorrectionIsBack, PurchaseBillCorrectionIsBack, ReceiptCorrectionIsBack, SalesBillCorrectionIsBack, ShowCorrection,
-  SupplierPaymentCorrectionIsBack,
-} from './correction.hook.js';
+export { ShowCorrection } from './correction.hook.js';
