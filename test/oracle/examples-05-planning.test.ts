@@ -530,6 +530,9 @@ describe('accepting', () => {
     run();
     expect(suggested('BOLT', 'SCREW')).toEqual(screw);
     for (const way of ['order', 'request'] as const) expect(model.planning.accept(way, old, 'O')).toMatchObject({ ok: false, rule: 263, says: expect.stringContaining('1 of 2') });
+    // Also when the supplier that was chosen is inactive: that it is gone is said, and not both.
+    model.saveSupplier({ code: 'GONE', active: false });
+    expect(model.planning.accept('order', old, 'O', { supplier: 'GONE' })).toMatchObject({ ok: false, rule: 263, says: expect.stringContaining('1 of 2') });
     expect([model.orders(), suggested('SCREW')]).toEqual([['S', 'P'], screw]);
     expect(order('SCREW')).toEqual({ ok: true, made: ['O-1'], left: [] });
     expect(model.order('O-1').lines.map(({ item }) => item)).toEqual(['SCREW']);

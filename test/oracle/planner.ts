@@ -278,13 +278,14 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
   const accept = (way: keyof typeof ACTS, ids: number[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, ACTS[way]);
     if (writing !== null) refuse(264, 'A new plan is being written: try again');
-    trade.inside.checkChosen(chosen);
     if (ids.length > MOST_TICKED) refuse(263, `At most ${MOST_TICKED} suggestions at once, not ${ids.length}`);
     const left: { id: number; why: Why }[] = [];
     const there = [...new Set(ids)].map((id) => rows.find((one) => one.id === id));
     // A run has taken it away, and with it one that was accepted before that run.
     const gone = there.filter((row) => row === undefined).length;
     if (gone > 0) refuse(263, `${gone} of ${there.length} suggestions are not there any more`);
+    // Rule 263: said only when all that was ticked is there.
+    trade.inside.checkChosen(chosen);
     const ticked = there.flatMap((row) => {
       if (row!.status === 'open') return [row!];
       left.push({ id: row!.id, why: 'taken' });
