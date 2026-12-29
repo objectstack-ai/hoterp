@@ -73,9 +73,11 @@ export const goodsOnPurchaseLine = async (ctx: LineHook, { bill, ...taken }: Lin
   }
 };
 
-/** For the hook of a line, after its goods: only what is *price only* can be *for goods sent back* (rule 72). */
-export const sentBackOnLine = (ctx: LineHook, { line, bill }: { line: Row; bill: Row | null }) => {
-  if (bill && ctx.event !== 'beforeDelete' && line.for_goods_sent_back && !(line.credited_line && line.price_only && line.item)) ctx.input.for_goods_sent_back = line.for_goods_sent_back = false;
+/** For the hook of a line, after its goods: only what is *price only* and names the bill line of a stock item can be *for goods sent back* (rule 72). A service never was in stock. */
+export const sentBackOnLine = async (ctx: LineHook, { line, bill }: { line: Row; bill: Row | null }) => {
+  if (!bill || ctx.event === 'beforeDelete' || !line.for_goods_sent_back) return;
+  const goods = line.credited_line && line.price_only && line.item && (await ctx.api.object('erp_item').findOne({ where: { id: line.item }, fields: ['kind'] }));
+  if (!goods || goods.kind === 'service') ctx.input.for_goods_sent_back = line.for_goods_sent_back = false;
 };
 
 /** For the hook of a purchase order's line, as it is deleted. */

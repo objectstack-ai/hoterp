@@ -98,6 +98,17 @@ describe('What a supplier bills', () => {
     expect(await room.postEntry(await add(assembly, { entry_date: day(0) }))).toMatchObject({ ok: false, message: `${bill.number} is not a posted bill, or has been reversed. Choose another line.` });
   });
 
+  it('a credit of a service lowers what the service adds to goods, also when it was marked for goods sent back before HotERP took the mark off', async () => {
+    const receipt = await received(await bought(10, 100), -9, 10);
+    const service = await bought(1, 30, 'ASSEMBLY');
+    const bill = await bills.billed(-8, [{ order_line: service.line, quantity: 1, price: 30 }]);
+    const credit = await bills.credited(-7, [{ credited_line: bill.lines[0], price: 10, price_only: true }]);
+    await room.write('erp_purchase_bill_line', { id: credit.lines[0], for_goods_sent_back: true });
+    const entry = await room.entered({ kind: 'added_cost', entry_date: day(-5), purchase_bill_line: bill.lines[0] }, [{ receipt_line: receipt.lines[0] }]);
+    expect(await room.postEntry(entry)).toMatchObject({ ok: true });
+    expect((await room.rows('erp_cost_entry', { id: entry.id }))[0].amount).toBe(20);
+  });
+
   it('a bill is not reversed while a cost entry adds one of its lines to goods, and not as of an earlier day than that was reversed', async () => {
     const receipt = await received(await bought(10, 100), -9, 10);
     const bill = await bills.billed(-8, [{ price: 80 }, { price: 30 }]);

@@ -178,6 +178,16 @@ describe('The cost journal', () => {
     expect((await booked(id))['cost of goods']).toBe(0);
   });
 
+  it('does not count a credit for a service that was marked for goods sent back before HotERP took the mark off', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'opening_stock', date: day(-10) });
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'ASSEMBLY', quantity: 1, price: 40 }] });
+    const bill = await room.billed(-9, [{ order_line: order.lines[0], quantity: 1, price: 40 }]);
+    const credit = await room.credited(-7, [{ credited_line: bill.lines[0], price: 40, price_only: true }]);
+    await room.write('erp_purchase_bill_line', { id: credit.lines[0], for_goods_sent_back: true });
+    await room.closedThrough(day(-4));
+    expect(await linesOf(await room.exported())).toEqual([{ stock: 1000, 'opening stock': -1000 }]);
+  });
+
   it('says what the exchange rate made of a credit for goods sent back, and takes it back with its reversal', async () => {
     const { id: tax_rate } = await room.create('accountsManager', 'erp_tax_rate', { name: 'Duty abroad', percentage: 10, counts_as_cost: true });
     await room.exchange('EUR', 0.8, day(-30));
