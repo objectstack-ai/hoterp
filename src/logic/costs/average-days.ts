@@ -339,9 +339,12 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   comeBack(undone, before_undone, known);
   for (const row of day.rows) Object.assign(row, { off: 0n, free: 0n });
   const out = day.rows.filter((row) => row.quantity < 0n && !circle?.some((line) => line.row === row));
+  /** Of a circle: what else there was, without what was undone on the day. */
+  let around: Pool | null = null;
   if (circle) circles!.close(circle, whole, worth, () => {
     // At the average at which everything else leaves: what goes back that came in on an earlier day is taken off first.
     const { back, rest } = goBack(out.filter((row) => !at_once.some((undone) => undone.row.id === cameWith(row))), whole, all, holds);
+    around = { ...rest };
     comeBack(at_once, back.size ? rest : before_undone.quantity > 0n ? before_undone : { ...whole }, null);
   });
   const { back, rest } = goBack(out, whole, all, holds);
@@ -356,7 +359,8 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     for (const pool of [worth.get(row)!, row.gone, in_all]) add(pool, came);
     shared(came.amount, lines.map((line) => line.quantity)).forEach((amount, i) => { worth.get(lines[i].row)!.amount -= amount; });
   }
-  day.whole = rest.quantity > 0n ? rest : circle && whole.quantity <= 0n && day.opening.quantity > 0n ? day.opening : whole;
+  const average = around ?? rest;
+  day.whole = average.quantity > 0n ? average : circle && day.opening.quantity > 0n ? day.opening : whole;
   day.closing = { quantity: in_all.quantity + sum(out.map((row) => row.quantity)), amount: in_all.amount + sum(out.map((row) => worth.get(row)!.amount)) };
 
   // A return that is reversed leaves its share to the others, even where another one of the same quantity takes its place on that day and what is gone is the same.
