@@ -6,10 +6,13 @@ import { itemCodeRefused, itemCodeRestored } from '../logic/items/stored-codes.j
 import { readingRefused, readingRestored } from '../logic/maintenance/meters.js';
 import { jobPartRestored, planPartRestored } from '../logic/maintenance/parts.js';
 import { planRefused, planRestored, roomForPart, roomForStep } from '../logic/maintenance/plans.js';
+import { jobStepRestored } from '../logic/maintenance/steps.js';
 import { machineShowsStandstill, standstillRestored } from '../logic/maintenance/standstills.js';
 import { taxRateGiven } from '../logic/money/tax-rates.js';
+import { customerPaymentLineApproval, purchaseBillLineApproval, supplierPaymentLineApproval } from '../logic/money/approval-of-drafts.js';
 import { purchaseOrderLineRestored, salesOrderLineRestored } from '../logic/orders/orders-as-saved.js';
 import { billLineRestored, billOperationRefused, billRefused, billRestored } from '../logic/production/bills.js';
+import { issueRestored } from '../logic/production/issues-as-saved.js';
 import { materialRestored, operationRefused, operationRestored } from '../logic/production/orders-as-saved.js';
 import { roomForChecks } from '../logic/quality/plans.js';
 import { requestLineRestored } from '../logic/requests/requests-as-saved.js';
@@ -25,7 +28,7 @@ import { refusals } from '../posting/refusals.js';
 import { KeepCostEntryLineWithDraft } from './costs.hook.js';
 import { KeepCustomerPaymentLineWithDraft } from './customer-payment.hook.js';
 import { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
-import { KeepIssueLineWithDraft } from './material-issue.hook.js';
+import { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
 import { KeepPurchaseReceiptLineWithDraft } from './purchase-receipt-line.hook.js';
 import { KeepMovementLineWithDraft } from './stock-movement-line.hook.js';
 import { KeepSupplierPaymentLineWithDraft } from './supplier-payment.hook.js';
@@ -107,8 +110,8 @@ export const MaintenancePlanStepIsBack = defineHook({ ...after('erp_maintenance_
 export const InspectionPlanCheckIsBack = defineHook({ ...after('erp_inspection_plan_check'), refusals: refusals('INSPECTION_PLAN_FULL'), handler: roomForChecks });
 
 /** The lines of drafts. A line names its unit always, and most have the base unit, which every item has. */
-const goods = { condition: P`record.unit != null && record.unit != record.base_unit`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE'), handler: lineComesBack };
-const taxed = { condition: P`record.tax_rate != null || (record.unit != null && record.unit != record.base_unit)`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE'), handler: lineComesBack };
+const goods = { condition: P`record.unit != null`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
+const taxed = { condition: P`record.tax_rate != null || record.unit != null`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
 // Each after that takes the document, which somebody may have posted in the meantime.
 export const MovementLineIsBack = defineHook({ ...after('erp_stock_movement_line'), refusals: KeepMovementLineWithDraft.refusals, handler: movementLineIsBack });
 export const DeliveryLineIsBack = defineHook({ ...after('erp_delivery_line'), refusals: KeepDeliveryLineWithDraft.refusals, handler: deliveryLineIsBack });
@@ -118,6 +121,7 @@ export const CostEntryLineIsBack = defineHook({ ...after('erp_cost_entry_line'),
 export const MovementLineComesBack = defineHook({ ...before('erp_stock_movement_line'), ...goods, condition: P`record.unit != null` });
 export const DeliveryLineComesBack = defineHook({ ...before('erp_delivery_line'), ...goods });
 export const ReceiptLineComesBack = defineHook({ ...before('erp_purchase_receipt_line'), ...goods });
+export const IssueComesBack = defineHook({ ...before('erp_material_issue'), refusals: KeepIssueWithDraft.refusals, handler: issueRestored });
 export const IssueLineComesBack = defineHook({ ...before('erp_material_issue_line'), ...goods });
 export const RequestLineComesBack = defineHook({ ...before('erp_purchase_request_line'), ...goods });
 export const RequestLineIsBack = defineHook({
@@ -143,6 +147,12 @@ export const PurchaseCreditLineIsBack = defineHook({
 export const CustomerPaymentLineIsBack = defineHook({ ...after('erp_customer_payment_line'), refusals: KeepCustomerPaymentLineWithDraft.refusals, handler: customerPaymentLineIsBack });
 export const SupplierPaymentLineIsBack = defineHook({ ...after('erp_supplier_payment_line'), refusals: KeepSupplierPaymentLineWithDraft.refusals, handler: supplierPaymentLineIsBack });
 
+/** Rule 95 of stage 3, after those: the draft says whether it needs an approval, and one that was for less is taken off. */
+const says = <O extends AppObjectName>(object: O) => ({ ...after(object), name: `${object}_is_back_approval`, priority: 300, refusals: refusals('COMPANY_CURRENCY_MISSING') });
+export const CustomerPaymentLineBackSaysApproval = defineHook({ ...says('erp_customer_payment_line'), handler: customerPaymentLineApproval });
+export const SupplierPaymentLineBackSaysApproval = defineHook({ ...says('erp_supplier_payment_line'), handler: supplierPaymentLineApproval });
+export const PurchaseBillLineBackSaysApproval = defineHook({ ...says('erp_purchase_bill_line'), handler: purchaseBillLineApproval });
+
 const OF_BILL = ['BILL_JUST_ACTIVATED', 'DOCUMENT_BUSY', 'SERVICE_NOT_IN_STOCK', 'MADE_QUANTITY_NOT_POSSIBLE', 'MATERIAL_IS_PRODUCT'] as const;
 export const BillComesBack = defineHook({ ...before('erp_bill_of_materials'), refusals: refusals(...OF_BILL), handler: billRefused });
 export const BillIsBack = defineHook({ ...after('erp_bill_of_materials'), refusals: refusals(...OF_BILL), handler: billRestored });
@@ -161,6 +171,7 @@ const OF_OPERATION = refusals(...OF_WORK_ORDER, 'OPERATION_STAYS', 'WORK_CENTER_
 export const WorkOrderOperationComesBack = defineHook({ ...before('erp_work_order_operation'), refusals: OF_OPERATION, handler: operationRefused });
 export const WorkOrderOperationIsBack = defineHook({ ...after('erp_work_order_operation'), refusals: OF_OPERATION, handler: operationRestored });
 
+export const JobStepComesBack = defineHook({ ...before('erp_maintenance_job_step'), refusals: refusals('JOB_JUST_CLOSED', 'LINE_STAYS', 'STEP_STAYS', 'DOCUMENT_BUSY'), handler: jobStepRestored });
 export const JobPartComesBack = defineHook({
   ...before('erp_maintenance_job_part'),
   refusals: refusals('JOB_JUST_CLOSED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'PART_ASKED_FOR', 'QUANTITY_NOT_ABOVE_ZERO', 'TOO_MANY_DECIMALS', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'), handler: jobPartRestored,

@@ -73,5 +73,6 @@ export {
   SalesOrderLineIsBack, PurchaseOrderLineComesBack, PurchaseOrderLineIsBack, SalesBillLineComesBack, SalesBillLineIsBack, SalesCreditLineIsBack,
   PurchaseBillLineComesBack, PurchaseBillLineIsBack, PurchaseCreditLineIsBack, CustomerPaymentLineIsBack, SupplierPaymentLineIsBack, BillComesBack,
   BillIsBack, BillLineComesBack, BillLineIsBack, BillOperationComesBack, WorkOrderMaterialIsBack,
-  WorkOrderOperationComesBack, WorkOrderOperationIsBack, JobPartComesBack,
+  WorkOrderOperationComesBack, WorkOrderOperationIsBack, JobPartComesBack, JobStepComesBack, IssueComesBack,
+  CustomerPaymentLineBackSaysApproval, SupplierPaymentLineBackSaysApproval, PurchaseBillLineBackSaysApproval,
 } from './restored.hook.js';

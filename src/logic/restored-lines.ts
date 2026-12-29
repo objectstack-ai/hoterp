@@ -23,9 +23,11 @@ type Restored = LineHook & { object: string; result: any; dispatch?: { mode: 're
  * Before a line with goods comes back: a unit that its item does not have any more, and a tax rate that is inactive by now, are refused as if they were entered now. A bill takes the rate of an order line or of the line that it
  * credits as it is.
  */
-export const lineComesBack = async (ctx: LineHook) => {
+export const lineComesBack = async (ctx: LineHook & { object: string }) => {
   const line = ctx.input;
   const item = line.item && line.unit ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : null;
+  if (item?.kind === 'service' && ['erp_stock_movement_line', 'erp_material_issue_line'].includes(ctx.object))
+    throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { line: String(line.line_number), item: item.code } };
   if (item) await refuseUnitEntered(asEntered(ctx), line, item);
   if (!line.order_line && !line.credited_line) await refuseInactiveRate(ctx, line);
 };

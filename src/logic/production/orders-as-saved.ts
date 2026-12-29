@@ -307,6 +307,10 @@ export const operationSaved = async (ctx: HookContext<'erp_work_order_operation'
  * Rule 25a of docs/stages/01/design.md for what comes back from the recycle bin: a material and an operation are planned for the quantity that the order has by now. An operation is also refused as if it were entered now, and
  * then the materials of an order that was released follow it.
  */
-export const materialRestored = (ctx: HookContext<'erp_work_order_material', 'afterRestore'>) => asSavedAgain(ctx, materialSaved);
+export const materialRestored = async (ctx: HookContext<'erp_work_order_material', 'afterRestore'>) => {
+  // What was reserved for it was given up when it was deleted, and others can have it by now.
+  if (Number(ctx.result.reserved_quantity)) await ctx.api.object('erp_work_order_material').update({ id: ctx.result.id, reserved_quantity: 0 });
+  await asSavedAgain(ctx, materialSaved);
+};
 export const operationRefused = (ctx: HookContext<'erp_work_order_operation', 'beforeRestore'>) => operationSaved(asEntered(ctx));
 export const operationRestored = (ctx: HookContext<'erp_work_order_operation', 'afterRestore'>) => asSavedAgain(ctx, operationSaved);

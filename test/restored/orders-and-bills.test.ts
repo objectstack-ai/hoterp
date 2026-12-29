@@ -156,6 +156,35 @@ describe('The lines of orders, bills and payments come back from the recycle bin
     });
   });
 
+  it("a supplier's bill and a payment say that they need an approval again when a line comes back", async () => {
+    await office.write('erp_settings', { id: settings, approve_payments_above: 60, approve_bills_above: 60 });
+    const bill = await office.draftPurchaseBill({ lines: [{ price: 100 }, { price: 50 }] });
+    const says = async (object: string, id: string) => {
+      const { approval, approved_by } = await owner.one(object, id);
+      return [approval, Boolean(approved_by)];
+    };
+    expect(await says('erp_purchase_bill', bill.id)).toEqual(['needed', false]);
+    await owner.remove('erp_purchase_bill_line', bill.lines[1]);
+    expect(await office.press('erp_purchase_bill', 'erp_approve_purchase_bill', bill.id, 'accountsManager')).toMatchObject(back);
+    expect(await says('erp_purchase_bill', bill.id)).toEqual(['given', true]);
+    expect(await owner.restore('erp_purchase_bill_line', bill.lines[1])).toMatchObject(back);
+    expect(await says('erp_purchase_bill', bill.id)).toEqual(['needed', false]);
+
+    for (const [side, party, by] of [['purchase', 'MILL', 'purchasing'], ['sales', 'NORTH', 'sales']] as const) {
+      const PAYMENT = side === 'purchase' ? 'erp_supplier_payment' : 'erp_customer_payment';
+      const order = await office.draftOrder(side, { with: party, lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+      expect(await office.press(`erp_${side}_order`, `erp_confirm_${side}_order`, order.id, by)).toMatchObject(back);
+      const { id, lines } = await till(office, side).draftPayment({ amount: 100, lines: [{ order: order.id, amount: 100 }], ...(side === 'sales' ? { kind: 'paid_back' } : {}) } as never);
+      expect(await says(PAYMENT, id)).toEqual(['needed', false]);
+      await owner.remove(`${PAYMENT}_line`, lines[0]);
+      expect(await office.press(PAYMENT, `erp_approve_${PAYMENT.slice(4)}`, id, 'accountsManager')).toMatchObject(back);
+      expect(await says(PAYMENT, id)).toEqual(['given', true]);
+      expect(await owner.restore(`${PAYMENT}_line`, lines[0])).toMatchObject(back);
+      expect(await says(PAYMENT, id)).toEqual(['needed', false]);
+    }
+    await office.write('erp_settings', { id: settings, approve_payments_above: null, approve_bills_above: null });
+  });
+
   it('the line of a payment is of the supplier that the payment has by now, and an order on it was not approved', async () => {
     await office.write('erp_settings', { id: settings, approve_payments_above: 10 });
     const order = await office.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });

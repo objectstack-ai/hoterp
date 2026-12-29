@@ -1,11 +1,11 @@
 import type { HookContext } from '@objectstack/spec/data';
-import { asSavedAgain, isFirstBack, type LineHook, type Saves } from '../context.js';
+import { asSavedAgain, hasOtherBaseUnit, isFirstBack, type LineHook, type Saves } from '../context.js';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER, type LineOfDraft } from '../drafts.js';
 import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
 import { purchaseBillNamesLine } from '../money/supplier-bills-as-saved.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
 import { outsideOnOrderLine } from '../outside/ordering.js';
-import { requestOfLine } from '../requests/requests.js';
+import { refuseRequest, requestOfLine, takeRequestLines } from '../requests/requests.js';
 import { keptOnLine, keptOnOrder } from './confirmed-before.js';
 import { addressOnOrder, partyOnOrder } from './parties.js';
 import { priceOnLine } from './price-on-line.js';
@@ -78,9 +78,14 @@ const NEVER_CONFIRMED = {
 };
 export const salesOrderLineRestored = async (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) => {
   if (ctx.result.confirmed) await ctx.api.object('erp_sales_order_line').update({ id: ctx.result.id, ...NEVER_CONFIRMED, customer: null, reserved_quantity: 0 });
-  if (isFirstBack(ctx)) await asSavedAgain(ctx, salesOrderLineSaved);
+  if (isFirstBack(ctx) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, salesOrderLineSaved);
 };
 export const purchaseOrderLineRestored = async (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => {
   if (ctx.result.confirmed) await ctx.api.object('erp_purchase_order_line').update({ id: ctx.result.id, ...NEVER_CONFIRMED, supplier: null, asks_request_anew: false, not_here_quantity: null, work_to_do: null });
-  if (isFirstBack(ctx)) await asSavedAgain(ctx, purchaseOrderLineSaved);
+  if (isFirstBack(ctx) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, purchaseOrderLineSaved);
+  // A request that is closed by now takes no new line (rule 46).
+  if (ctx.result.purchase_request_line) {
+    const { lines, requests } = await takeRequestLines(ctx, [ctx.result.purchase_request_line]);
+    for (const { purchase_request } of lines.values()) refuseRequest({ line: String(ctx.result.line_number) }, requests.get(purchase_request)!);
+  }
 };

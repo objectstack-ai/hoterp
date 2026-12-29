@@ -60,5 +60,11 @@ export const asSavedAgain = async (ctx: Omit<LineHook, 'input' | 'previous'> & {
 
 /** Whether a line comes back by itself, or is the first of those that come back with their document. The totals are worked out once for all of them, or 500 lines would each read the 500. */
 export const isFirstBack = ({ dispatch }: { dispatch?: { mode: string; index: number } }) => dispatch?.mode !== 'per-row' || dispatch.index === 0;
+/** Whether the item of a line that is back has another base unit by now. Such a line is saved again also when it is not the first. */
+export const hasOtherBaseUnit = async (ctx: Ctx & { result: any }) => {
+  const { item, base_unit } = ctx.result;
+  const is = item && (await ctx.api.object('erp_item').findOne({ where: { id: item }, fields: ['id', 'base_unit'] }));
+  return Boolean(is && is.base_unit !== base_unit);
+};
 /** Whether it comes back by itself, and its document was there all the time. */
 export const isBackAlone = ({ dispatch }: { dispatch?: { mode: string } }) => dispatch?.mode !== 'per-row';
