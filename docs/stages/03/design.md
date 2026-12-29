@@ -272,7 +272,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     write only while the order is as it was read. Copy does not take it, and
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
     whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
-    the deposit is in, how much is missing, or who let it through, worked out when the page is opened; everybody else sees only
+    the deposit is in, how much is missing, or who let it through, worked out when the page is opened, on a reopened order from
+    the deposit that the page shows, also when the percentage is changed and not confirmed yet; everybody else sees only
     the message.
 
     Accepted, and not stopped: whoever changes orders can lower the percentage or empty it and confirm again; an issue with the
