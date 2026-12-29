@@ -301,6 +301,24 @@ describe('rule 388, counting', () => {
     expect(model.postCount('C')).toEqual(refusedBy(381));
   });
 
+  it('a line that is there can be emptied and counted after its shelf went elsewhere, and no other one is added', () => {
+    startCount('C', 'B');
+    enter('C', 2, 'B1');
+    expect(shelf('B1', 'A')).toEqual(OK);
+    expect([model.enter('C', 'DESK', null, null, undefined, 'B1'), model.enter('C', 'DESK', null, 1, undefined, 'B1')]).toEqual([OK, OK]);
+    expect(model.enter('C', 'BOARD', null, 1, undefined, 'B1')).toEqual(refusedBy(388));
+  });
+
+  it('a draft count of a shelf asks where goods only ever lay on none, and one without a shelf only when a shelf was looked at', () => {
+    onDay(-3, () => lie([['DESK', 9]]));
+    startCount('DRAFT');
+    enter('DRAFT', 9, null);
+    const again = () => (ok(takeOut([['DESK', 1]], { date: T(-1) })) as { again?: { shelf?: string }[] }).again?.map(({ shelf: on }) => on ?? '–');
+    expect(again()).toBeUndefined();
+    enter('DRAFT', 0, 'A2');
+    expect(again()).toEqual(['–', 'A2']);
+  });
+
   it('on a past day nobody says on which shelf something lay', () => {
     onDay(-3, () => lie([['DESK', 5, 'A1'], ['DESK', 5]]));
     expect(model.balances(T(-1))).toEqual([{ item: 'DESK', warehouse: 'MAIN', batch: null, onHand: '10' }]);

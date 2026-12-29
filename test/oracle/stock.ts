@@ -794,19 +794,19 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
   /**
    * Rules 22a and 388: marks the goods whose last counting may already have seen a movement, and names them. The countings of every shelf
-   * ask, and so do counted lines of draft counts where the goods lie on shelves. Marked is what the posting wrote, has stock or was counted then.
+   * ask, and so do counted lines of draft counts where the goods were or were looked for on shelves. Marked is what the posting wrote, has stock or was counted then.
    */
   const markAgain = (changes: Change[], postedAt: number, mayHaveSeen: (countedAt: number, goods: Change[]) => boolean): Again[] =>
     [...new Map(changes.map((change) => [keyOf(change.item, change.warehouse, change.batch), change])).values()].flatMap((goods) => {
       const its = changes.filter((change) => sameGoods(change, goods));
       const counted = [...countings.values()].filter((one) => sameGoods(one, goods) && mayHaveSeen(one.countedAt, its));
-      const hasShelves = rowsOf(goods).some(({ shelf }) => shelf);
-      const onDrafts = !hasShelves ? [] : [...counts.values()].filter(({ status, warehouse }) => status === 'draft' && warehouse === goods.warehouse)
+      const onDrafts = [...counts.values()].filter(({ status, warehouse }) => status === 'draft' && warehouse === goods.warehouse)
         .flatMap(({ id, countedAt, lines }) => lines.flatMap(({ item, batch, shelf, counted: quantity, countedOn }) => {
           const moment = countedAt ?? countedOn;
           return item === goods.item && batch === goods.batch && quantity !== null && moment !== null && mayHaveSeen(moment, its) ? [{ ...goods, shelf, countedAt: moment, count: id }] : [];
         }));
-      const asking = [...counted, ...onDrafts].sort((a, b) => b.countedAt - a.countedAt);
+      const isOnShelves = [...rowsOf(goods), ...[...countings.values()].filter((one) => sameGoods(one, goods)), ...onDrafts].some(({ shelf }) => shelf);
+      const asking = [...counted, ...(isOnShelves ? onDrafts : [])].sort((a, b) => b.countedAt - a.countedAt);
       if (asking.length === 0) return [];
       const places = [...its, ...sums().filter((sum) => sameGoods(sum, goods)), ...asking].map(({ item, warehouse, batch, shelf }) => ({ item, warehouse, batch, ...onShelf(shelf) }));
       return [...new Map(places.map((place) => [placeKey(place), place])).values()].sort((a, b) => shelves.place(a.shelf) - shelves.place(b.shelf)).map((place) => {
@@ -1177,12 +1177,15 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     allow(by, 'write a count');
     const count = draftCount(id);
     const item = itemOf(itemCode);
-    if (shelf) shelves.check(shelf, count.warehouse, false);
-    if (!isCountedOn(count, shelf)) refuse(388, `${id} is for ${count.shelf} and what is under it`);
     const counted = quantity === null ? null : limitDecimals(quantity, 1, 'The counted quantity');
     checkCountLine(item, batch, counted);
     let line = count.lines.find((other) => other.item === itemCode && other.batch === batch && (other.shelf ?? null) === (shelf || null));
-    if (!line) count.lines.push((line = { item: itemCode, batch, ...onShelf(shelf), counted: null, countedOn: null }));
+    if (!line) {
+      // A line that is there keeps its shelf, also when that stands elsewhere since.
+      if (shelf) shelves.check(shelf, count.warehouse, false);
+      if (!isCountedOn(count, shelf)) refuse(388, `${id} is for ${count.shelf} and what is under it`);
+      count.lines.push((line = { item: itemCode, batch, ...onShelf(shelf), counted: null, countedOn: null }));
+    }
     line.counted = counted;
     line.countedOn = counted === null ? null : (line.countedOn ?? now());
     if (counted === null) delete line.system;

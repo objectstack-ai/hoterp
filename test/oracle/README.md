@@ -290,7 +290,10 @@ expect(brokenShelves(shelfBooksOf(model, warehouses))).toEqual([]);   // after e
 - What is to be counted again names the count of the same shelf, or the latest one that saw the goods where that shelf was not counted.
 - `balances(through)` of a past day shows no shelves.
 - **Where the design does not say:**
-  - A count that is still a draft asks for goods to be counted again only where some of them lie or lay on a shelf (rule 388).
+  - A count that is still a draft asks for goods to be counted again only where some of them lie or lay on a shelf, or a count has looked for them on one (rule 388).
+  - A line of a count for one shelf can be emptied or counted after its own shelf was moved out of that one; a line for it is not added then (rule 388).
+  - A usual shelf that is no lowest and active one can be chosen, and counts as none until it is one (rule 386).
+  - *Put Away* where nothing is left to put away makes no draft and is not refused. Its drafts follow the order of the ticked rows.
   - *Fill In*: a line without a batch leaves to later lines that name one what they want, and a line without a shelf to those that name one. Lines that name neither go in the order of their numbers.
     A line that gets a shelf is written in the base unit; one that is covered as it stands stays as it is.
   - A transfer within one warehouse does not take from the shelf to which it goes, once that is named.
