@@ -52,7 +52,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await goTo(page, 'dashboard/erp_stock_home');
       // A press before the number has come opens nothing.
       await expect(async () => {
-        if (!(await dialog(page).isVisible())) await page.getByText('Movements Being Corrected').first().click({ timeout: 2_000 });
+        if (!(await dialog(page).isVisible())) await page.getByText('Movement Corrections').locator('xpath=ancestor::*[contains(., "Movements")][1]').getByText(/^\d+$/).first().click({ timeout: 2_000 });
         await expect(dialog(page)).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 30_000 });
       await expect(dialog(page)).toContainText(draft.movement_number);
