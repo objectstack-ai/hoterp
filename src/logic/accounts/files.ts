@@ -21,7 +21,7 @@ export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, s
   const Exports = ctx.api.object('erp_accounting_export');
   const emptyOne = async () => (await Exports.findOne({ where: { id: made.id }, fields: ['empty_sheet', 'empty_next'] }))!;
   const { empty_sheet: reached } = await emptyOne();
-  const begun = (EXPORT_SHEETS as readonly unknown[]).indexOf(reached);
+  const begun = EXPORT_SHEETS.findIndex((name) => name === reached);
   const Files = ctx.api.object('erp_export_file');
   for (const [index, sheet] of EXPORT_SHEETS.entries()) {
     if (sheet === 'cost_journal' || index < begun) continue; // the first is in journal.ts
@@ -33,7 +33,7 @@ export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, s
         const { empty_sheet, empty_next } = await emptyOne();
         const isRead = !last && empty_sheet === sheet;
         // Another server has read this one to its end meanwhile, and is at a later one. Its mark stays, or the two send each other back again and again.
-        if (!last && (EXPORT_SHEETS as readonly unknown[]).indexOf(empty_sheet) > index) {
+        if (!last && EXPORT_SHEETS.findIndex((name) => name === empty_sheet) > index) {
           isDone = true;
           return;
         }
