@@ -21,6 +21,7 @@ const inspections = new Map<string, string>();
 const holds = new Map<string, string>();
 /** What the app has of the story, for the acts of another card. */
 export const planIdOf = (name: string) => plans.get(name)!;
+export const inspectionIdOf = (name: string) => inspections.get(name)!;
 export const inspectionNameOf = (id: string) => [...inspections].find(([, own]) => own === id)?.[0];
 export const holdIdOf = (name: string) => holds.get(name)!;
 export const holdNameOf = (id: string) => [...holds].find(([, own]) => own === id)?.[0];
