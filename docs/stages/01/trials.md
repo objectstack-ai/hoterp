@@ -4,7 +4,7 @@ Measured on 2026-12-23 by the skeleton card ([#5](https://github.com/objectstack
 PostgreSQL 16 on one machine of 4 processors, with the real roles over HTTP. A trial body of the posting routine stood in for the one that
 [#7](https://github.com/objectstack-ai/hoterp/issues/7) has written since. Measure again after an upgrade of the platform: `pnpm test:trials`
 (`test/trials/`, needs `TEST_POSTGRES_URL` like the kit) repeats the races with the hooks and the posting times on the real app, in about
-15 minutes.
+15 minutes. With ten years of data: [`ten-years.md`](ten-years.md).
 
 | Tried | Answer |
 |---|---|

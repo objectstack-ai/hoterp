@@ -55,7 +55,7 @@ A month begins on the day after the last closing before it that still counts. Th
 | Table | What is in it |
 |---|---|
 | **Stock Value** | What the stock was worth at the start, what changed it, and what it is worth at the end. Start and changes always come to the end |
-| **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; and what was delivered and is not billed, at cost and at price |
+| **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; what was delivered and is not billed, at cost and at price; and what customers sent back and is still on a bill, at cost |
 | **Billed, without Tax** | What customers were billed and what suppliers billed, less credits. Below it the credits, of those what was for goods, what was open at the change to HotERP, and what the goods cost whose bills you entered as **Settled Outside** |
 | **Tax** | For each tax rate, less credits |
 | **Money** | What each money account received and paid, in its own currency. An account whose currency was changed has a row for each |
@@ -76,6 +76,8 @@ An example:
 
 **When the start has changed.** Something that was posted at the very moment of the closing can still be dated before it. Then the start of the next month is not the end that was kept, and the dialog shows both
 amounts.
+
+The button **Delivered, Not Billed** on a closing lists the goods behind these figures, as they are worked out now. **Costs › Reports › Delivered, Not Billed on a Day** does the same for any day.
 
 **Delivered, not billed, at price** takes the price with which the order was confirmed last, and for another currency the exchange rate of the last day. When the price changes later, the closing keeps the amount it
 had.

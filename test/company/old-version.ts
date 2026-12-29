@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import type { TestDatabase } from '../kit/database';
+import { ACCOUNTS } from './company-data';
 import type { Month, Row } from './month';
 import { sum } from './month';
 
@@ -12,11 +13,11 @@ import { sum } from './month';
 const HOLDS_FOR = 'v0.3.0';
 
 /** Jobs that it does not have. It makes no export. */
-const NO_JOBS = ['erp_work_on_exports'];
+const NO_JOBS = ['erp_work_on_exports', 'erp_clear_exports'];
 /** Tables that it does not have, which the reconciliation reads: no export, so no files and rows of one. */
 const NO_TABLES = ['erp_export_file', 'erp_export_row'];
-/** Settings that it does not have. Until CT-28 nobody pays a supplier, so nothing would be approved. The accounts manager enters them after the update. */
-const NO_SETTINGS = { approve_payments_above: 250 };
+/** Settings that it does not have. Until CT-28 nobody pays a supplier, so nothing would be approved, and it books nothing. The accounts manager enters them after the update. */
+const NO_SETTINGS = { approve_payments_above: 250, delivered_not_billed_account: ACCOUNTS.delivered_not_billed_account };
 
 export const jobsOf = (tag: string, jobs: string[]) => (tag === HOLDS_FOR ? jobs.filter((job) => !NO_JOBS.includes(job)) : jobs);
 

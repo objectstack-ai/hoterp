@@ -117,9 +117,9 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       const quantity = leftAfter(item, waiting - takes - waitsFor(ref, item), coming);
       if (quantity <= 0n) {
         const asking = waiting > takes ? coming.filter(({ isDraft }) => isDraft) : [];
-        // Rule 251: of a planned item only that is said, and no draft is named.
+        // Rule 251: of a planned item only that is said, also when nothing of it is missing, and no draft is named.
         if (!stock.planning.isPlanned(item)) for (const { id: draft } of asking) drafts.add(draft);
-        else if (asking.length > 0) left.push({ line: ref.line, item, warehouse, why: 'planned by need' });
+        else left.push({ line: ref.line, item, warehouse, why: 'planned by need' });
         continue;
       }
       if (stock.planning.isPlanned(item)) left.push({ line: ref.line, item, warehouse, why: 'planned by need' });
