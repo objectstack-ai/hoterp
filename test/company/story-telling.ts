@@ -164,20 +164,6 @@ const enterOrder = async (name: string, step: MakingStep, { room, orders }: Shop
   for (const [number, { id }] of steps) if (!operations.some((one) => one.number === number)) await ok(room.call(BY[by], 'DELETE', `/data/erp_work_order_operation/${id}`));
 };
 
-/**
- * The step as the second calculation is told it. Rule 72 of docs/stages/03/design.md: *for goods sent back* stays only on a line that is *price only* and credits a stock item, and saving takes it off any other. The app is
- * sent the mark, and has to take it off. The second calculation keeps it, and would leave such a credit out of what a bill for freight costs.
- * ⚠ Until #799 is done: then this goes.
- */
-const asSaved = (step: AnyStep, model: Model): AnyStep => {
-  if (step.do !== 'save money bill' || step.bill.side !== 'purchase') return step;
-  const isOfStock = ({ credits, quantity }: NonNullable<typeof step.bill.lines>[number]) => {
-    const item = credits && quantity === undefined && model.money.bills().includes(credits.bill) ? model.money.showBill(credits.bill).lines.find(({ line }) => line === credits.line)?.item : undefined;
-    return item != null && (model.item(item).kind ?? 'stock') === 'stock';
-  };
-  return { ...step, bill: { ...step.bill, lines: step.bill.lines?.map((line) => (line.forGoodsSentBack && !isOfStock(line) ? { ...line, forGoodsSentBack: false } : line)) } };
-};
-
 /** Tries to save a work order that the second calculation refuses, for who does it, what it is for or its bill: all of these are on the order itself. Answers what the app says. */
 const tryOrder = async ({ order, by }: Extract<MakingStep, { do: 'save work order' }>, { room, orders }: Shop, stage: Stage): Promise<Did> => {
   const old = orders.get(order.id);
@@ -371,7 +357,7 @@ export const tell = async (artifact: string, today: string, steps: AnyStep[], { 
       }
       now = did?.ok && HAS_MOMENT.has(step.do) ? await whenDone(step, from) : Date.now();
       moments.push(now);
-      const expected: Expected = play(model, asSaved(step, model), moments, places);
+      const expected: Expected = play(model, step, moments, places);
       // Production enters an order as the second calculation then has it. One that it refuses is refused here too.
       if (isOrder && expected.ok) await enterOrder(step.order.id, step, shop, stage, model);
       else if (isOrder) did = await tryOrder(step, shop, stage);

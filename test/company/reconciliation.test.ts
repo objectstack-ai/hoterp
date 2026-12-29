@@ -237,6 +237,9 @@ describe('8. value', () => each([
   // 40 metres are worth 124: the 30 that left first take 93, and 7.8 of the other 10 take 24.18 of 31.
   ['a cent of one issue on the other', [['erp_value_ledger', valued('MI-000001', 1, '2027-03-10'), { amount: -3.01 }], ['erp_value_ledger', valued('MI-000001', 2, '2027-03-10'), { amount: -0.77 }]],
     ['Value: TUBE on MI-000001 line 1: left at 93.01, and the average of 2027-03-09 gives 93', 'Value: TUBE on MI-000001 line 2: left at 24.17, and the average of 2027-03-09 gives 24.18']],
+  // The first two tops that went back to MILL.
+  ['a cent of what went back', [['erp_value_ledger', `kind = 'average' and quantity = -2 and stock_ledger = (select id from erp_stock_ledger where item = ${of('erp_item', 'code', 'TOP')} and quantity = -2 and source_object = 'erp_purchase_receipt' order by posted_at limit 1)`,
+    { amount: (was) => String(Number(was) - 0.01) }]], ['Value: TOP on PR-000004 line 1: went back at 40.63, and it had come in at 40.62', 'Value: TOP: its stock is worth 155.07, and its value rows add up to 155.06']],
 ], { costsAreWorkedOut: true }));
 
 const exported = (made: string, sheet: string, rest: string) => `export_file in (select id from erp_export_file where sheet = '${sheet}' and accounting_export = ${of('erp_accounting_export', 'export_number', made)}) and ${rest}`;
@@ -249,8 +252,8 @@ describe('9. the books', () => each([
   ['the end of a month', [['erp_accounts_closing', 'turn = 4', { figures: (was) => was.replaceAll(`"${WORTH}"`, '"591.43"') }]], [
     `Books: The month in figures through 2027-03-31: 591.43 at the end, and the value rows through that day add up to ${WORTH}`, `Books: The month in figures through 2027-03-31: 591.43 at the start, and the value rows before it add up to ${WORTH}`,
   ]],
-  ['a journal that does not balance', [['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'own_use'`), { debit: 0.37 }]], ['Books: AE-000001: the cost journal of 2027-03-31 through 2027-03-31 has 972.59 of debit and 972.58 of credit']],
-  ['a journal with another stock value', [['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'stock'`), { debit: 592.42 }], ['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'cost_of_goods'`), { credit: 348.58 }]],
+  ['a journal that does not balance', [['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'own_use'`), { debit: 0.37 }]], ['Books: AE-000001: the cost journal of 2027-03-31 through 2027-03-31 has 975.15 of debit and 975.14 of credit']],
+  ['a journal with another stock value', [['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'stock'`), { debit: 592.42 }], ['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'cost_of_goods'`), { credit: 351.14 }]],
     [`Books: The cost journals through 2027-03-31 book 592.42 of stock, and it is worth ${WORTH}`]],
   ['a bill that is in no export', [['erp_purchase_bill', `bill_number = 'PB-000002'`, { accounting_export: null }]],
     ['Books: AE-000001: PB-000002 is missing', 'Books: AE-000001: a row for PB-000002, which it does not hold', 'Books: AE-000003: PB-000002 is missing']],

@@ -178,8 +178,8 @@ describe('What material costs that comes back from a work order', () => {
       undone.push(reversal.id);
     }
     await run();
-    expect([await room.worth(back, T), await room.worth(undone[0], T), await room.worth(undone[1], T)]).toEqual([20, -26.67, 20]);
-    expect(await value('LEG')).toEqual([20, 53.33, false]);
+    expect([await room.worth(back, T), await room.worth(undone[0], T), await room.worth(undone[1], T)]).toEqual([20, -20, 20]);
+    expect(await value('LEG')).toEqual([20, 60, false]);
   });
 
   it('EX-04-147: the same where more of it came in on the day of the return', async () => {
@@ -197,8 +197,8 @@ describe('What material costs that comes back from a work order', () => {
       undone.push(reversal.id);
     }
     await run();
-    expect([await room.worth(back, day(-1)), await room.worth(back, T), await room.worth(undone[0], T), await room.worth(undone[1], T)]).toEqual([20, 40, -33.33, 20]);
-    expect(await value('LEG')).toEqual([20, 66.67, false]);
+    expect([await room.worth(back, day(-1)), await room.worth(back, T), await room.worth(undone[0], T), await room.worth(undone[1], T)]).toEqual([20, 40, -40, 20]);
+    expect(await value('LEG')).toEqual([20, 60, false]);
   });
 
   it('what a report made of the same item had not left for the order, and did not come back from it', async () => {

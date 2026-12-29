@@ -13,7 +13,7 @@ import { tell, WentApart, type Count } from './story-telling';
 //   STORIES_PART=2/5                                   of all of them the second fifth, for one of five machines; each has to be given the same FROM_SEED
 //
 // A story also goes by the day on which it is told: terms count from the end of a month. ⚠ So one that failed on the last day of a month need not fail on another day.
-// ⚠ A seed also tells another story when the teller in `test/oracle`, a switch in `story-steps.ts` or an answer of the second calculation changes. Then it may not reach what it once found: seed 40 does not reach point 2 of #799 any more.
+// ⚠ A seed also tells another story when the teller in `test/oracle`, a switch in `story-steps.ts` or an answer of the second calculation changes. Then it may not reach what it once found: seed 40 no longer reaches the two bills of #799, point 2.
 
 /** Stories that went apart, and the one that is told now: .github/workflows/nightly.yml keeps them with its run. */
 const KEPT = 'test-results/company-stories';

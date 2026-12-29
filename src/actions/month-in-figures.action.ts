@@ -27,7 +27,7 @@ export const ShowRunningMonth = defineAction({
   ai: { exposed: true, requiresConfirmation: false, description: `Works out the figures from the day after the last closing of the accounts through today: ${WHAT}` },
   resultDialog: {
     title: 'Running Month',
-    description: 'Everything dated since the accounts were closed last, through today. An amount without a currency beside it is in the currency of the company.',
+    description: 'Everything dated since the accounts were closed last, through today. An amount without a currency beside it is in the currency of the company. The lines behind delivered, not billed, are under Costs, Reports, Delivered, Not Billed on a Day.',
     acknowledge: 'Close',
     fields: MONTH_FIELDS,
   },
@@ -46,7 +46,7 @@ export const ShowClosedMonth = defineAction({
   resultDialog: {
     title: 'Month in Figures',
     description:
-      'As they were when the accounts were closed. Delivered, not billed, can come out differently when it is worked out again for this day, because it takes the price that the order was confirmed with last. An amount without a currency beside it is in the currency of the company.',
+      'As they were when the accounts were closed. Delivered, not billed, can come out differently when it is worked out again for this day, because it takes the price that the order was confirmed with last. The button Delivered, Not Billed of the closing shows its lines. An amount without a currency beside it is in the currency of the company.',
     acknowledge: 'Close',
     fields: MONTH_FIELDS,
   },

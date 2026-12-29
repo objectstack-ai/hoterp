@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { companyAmount } from './costs.js';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { atMostFiveDecimals, PRICE } from './quantity.js';
 
 const posted = [{ field: 'base_quantity', operator: 'gt' as const, value: 0 }];
@@ -16,6 +17,7 @@ export const CostEntryLine = ObjectSchema.create({
   icon: 'list',
   color: 'pink',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'receipt_line', 'movement_line', 'unit_cost', 'share'],
@@ -27,7 +29,7 @@ export const CostEntryLine = ObjectSchema.create({
     receipt_line: goods('Receipt Line', 'erp_purchase_receipt_line', 'Goods that were received for an order.', { lookupFilters: posted }),
     movement_line: goods('Movement Line', 'erp_stock_movement_line', 'Goods that a stock movement brought in.', { lookupFilters: posted }),
     count_line: goods('Count Line', 'erp_stock_count_line', 'Goods that were found in a count. Only to set a cost.'),
-    // From the line that it names. The line hook writes it.
+    // On a draft, from the line that it names: the line hook writes it. Post writes the item that came in, from the stock ledger.
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict', descriptionField: 'code' },
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.?item.?code.orValue(null)` },
     unit_cost: { ...PRICE, label: 'Cost per Base Unit', inlineHelpText: "To set a cost: what one of the item's base unit cost, in the company's own currency." },
