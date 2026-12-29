@@ -94,7 +94,7 @@ has to name the fields, otherwise they stay hidden:
 | Receipts | On a production report: **Receipt Line**. For reading |
 | Suppliers' bills | On a cost entry: **Line of a Supplier's Bill**. For editing if the set enters costs |
 
-This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
+This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. A button that names a hidden field is not there for them either, as **Order Outside Work** for somebody with a copy of *Purchasing* and the position *Shop Floor*. The inspection plans and the preferred supplier of items, the last count of goods on hand, what the line of a purchase request is for, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
 **Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day** need the capability **See and enter costs** beside **Post bills and payments**. **See and enter costs** is needed too for **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
 
