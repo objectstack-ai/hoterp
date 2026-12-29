@@ -16,10 +16,11 @@ export interface Asked {
   /** Why it needs an approval, as reasons of `APPROVAL_NEEDED`. Undefined while the amount in Settings is empty and payments to the supplier are not on hold: then nobody asks. */
   why?: Finding[];
   amount: number;
-  /** Not there while the amount in Settings is empty: then only a hold asks. */
   left_over?: number;
   /** The hold on payments to the supplier, of a payment that is paid to them (rule 95a). */
   held?: Held;
+  /** The amount in Settings is empty, so only the hold asks. The page and *Approve* still say what is left over and what is above an order, and nobody is asked about them (rule 95a). */
+  only_held?: boolean;
   /** The lines of a payment to a supplier that name an order: what is left to pay in advance on it, by how much the line is above that, and by how much it was when somebody approved it. */
   in_advance?: { line: Row; order: string; left: number; above: number; approved: number }[];
 }
@@ -45,13 +46,14 @@ export const above = async (ctx: Ctx, limit: number, { amount, currency, date }:
 };
 
 /** Why Post refuses it, and nothing when it may go. An approval holds for the amount it was given for, for what was left over then and for what each line was above its order then, whatever else asks for one. */
-export const missing = (document: Row, { why = [], amount, left_over = 0, in_advance = [], held }: Asked): Finding[] => {
+export const missing = (document: Row, { why = [], amount, left_over = 0, in_advance = [], held, only_held }: Asked): Finding[] => {
   if (!why.length || !isApproved(document)) return why;
   const { currency } = document;
   const found: Finding[] = [];
   const text = (value: unknown) => inWords(Number(value ?? 0), currency);
   if (held && !isUnder(held, document.approved_hold_at)) found.push({ reason: 'older_than_hold', params: { supplier: held.name, why: held.why } });
   if (amount > Number(document.approved_amount)) found.push({ reason: 'approved_for_less', params: { amount: text(amount), approved: text(document.approved_amount), currency } });
+  if (only_held) return found;
   if (left_over > Number(document.approved_left_over ?? 0)) found.push({ reason: 'more_left_over', params: { left_over: text(left_over), approved: text(document.approved_left_over), currency } });
   // Each by itself: what one order has to spare covers no other.
   for (const { line, order, left, above, approved } of in_advance)
