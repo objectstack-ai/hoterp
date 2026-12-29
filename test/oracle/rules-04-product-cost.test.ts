@@ -697,6 +697,37 @@ describe('rule 133: which items a posting touches', () => {
     reverse('PB', 2);
     expect([waiting(-1), waiting(1), waiting(2)]).toEqual([[], ['LEG', 'TOP'], ['LEG', 'TOP']]);
   });
+  it('a report of an order outside the circle is reversed: only its own item waits', () => {
+    received('Q', [['BOARD', 4, 5]], day(-1));
+    setUp();
+    make('PB', 1, 0, 'B');
+    without('C', 'TOP', 1, byHand('BOARD'));
+    issue('IC', 'BOARD', 1, 0, 'C');
+    make('PC', 1, 0, 'C');
+    run();
+    moveTo(T(2));
+    reverse('PC', 2);
+    expect([waiting(1), waiting(2)]).toEqual([[], ['TOP']]);
+  });
+  it('a return ends the circle, and one that was reversed later counts by the day looked at', () => {
+    received('R', [['LEG', 4, 100], ['TOP', 4, 10]], day(-1));
+    without('A', 'TOP', 1, byHand('LEG'));
+    without('B', 'LEG', 2, byHand('TOP'));
+    issue('IA', 'LEG', 1);
+    make('PA', 1);
+    issue('IB', 'TOP', 2, 0, 'B');
+    make('PB1', 1, 0, 'B');
+    run();
+    back('BA', 'LEG', 1);
+    expect(waiting(0)).toEqual(['LEG', 'TOP']);
+    moveTo(T(2));
+    reverse('BA', 2);
+    reverse('PB1', 2);
+    run();
+    // Through T the 1 LEG is back with A, and nothing goes round. From T+2 on it is not.
+    make('PB2', 1, 0, 'B');
+    expect([waiting(0), waiting(1), waiting(2)]).toEqual([['LEG'], ['LEG'], ['LEG', 'TOP']]);
+  });
   it('a posting that brings a circle about touches also an item that it does not move', () => {
     received('R', [['LEG', 4, 100], ['TOP', 4, 10], ['DESK', 4, 50]], day(-1));
     without('A', 'TOP', 1, byHand('LEG'));
