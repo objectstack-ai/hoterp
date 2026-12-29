@@ -1,7 +1,9 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { RESULTS_OF_RUN } from '../../objects/results-of-run.js';
-import { rowsOf, type Ctx } from '../context.js';
+import { asEntered, rowsOf, type Ctx } from '../context.js';
+import { taxRateGiven } from '../money/tax-rates.js';
 import { isOnBills, isOnWorkOrders } from '../production/items-in-making.js';
+import { plansOfItemSaved } from '../quality/plans.js';
 import { deleteEach, writeEach } from '../write-each.js';
 
 /**
@@ -101,3 +103,12 @@ export const unusedItemDeleted = async (ctx: HookContext<'erp_item', 'beforeDele
   if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) return;
   await deleteEach(ctx, 'erp_stock_balance', { item, on_hand: 0 });
 };
+
+/** Rule 25a for an item that comes back from the recycle bin: its barcode, its inspection plans and its tax rate as if it were entered now. */
+export const itemRestored = async (ctx: HookContext<'erp_item', 'beforeRestore'>) => {
+  const entered = asEntered(ctx);
+  await itemBarcodeSaved(entered);
+  await plansOfItemSaved(entered);
+  await taxRateGiven(entered);
+};
+export const itemUnitRestored = (ctx: HookContext<'erp_item_unit', 'beforeRestore'>) => itemUnitSaved(asEntered(ctx));
