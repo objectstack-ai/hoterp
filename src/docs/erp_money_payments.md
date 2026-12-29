@@ -92,6 +92,24 @@ The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Give
 - An accounts manager may approve what they entered themselves. If a second person is to look at every large payment, let somebody with the position **Accounts** enter it.
 - After a change in **HotERP Settings**, or when something else happened to an order that it names, a draft shows the old state until somebody saves it or presses **Post**. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings and the orders as they are now.
 
+## Hold Payments to a Supplier
+
+You have a dispute with a supplier, and nobody should pay them by mistake. An accounts manager opens the supplier, ticks **Hold Payments** and enters **Why Payments Are on Hold**. Everybody who reads suppliers sees the reason, Sales and stock clerks too, so
+write it for all of them. The view **Payments on Hold** of **Suppliers** lists these suppliers.
+
+While the hold is on:
+
+- **Payables** shows the reason under **Payments on Hold** on everything you owe them. **Pay** leaves them out, makes the drafts for the other suppliers, and names whom it left out.
+- **A payment that you enter by hand** needs an approval, whatever its amount, also when no amount is entered in **HotERP Settings** and also when it is for a purchase order. The draft shows the reason under **Payments on Hold**, and an accounts manager can press **Approve** on it. So you can still enter money that has left the bank already.
+- **Everything else goes on**: orders, receipts and bills, money that the supplier pays back, credits, **Match**, **Write Off** and **Reverse**.
+
+To end it, an accounts manager takes the tick away. The reason goes with it.
+
+- **An approval from before the hold does not count while the hold is on.** That is also so when it was given during an earlier hold. **Post** says that the approval is older than the hold, and an accounts manager presses **Approve** again. Once the hold is off, the old approval counts as before.
+- **Another reason** does not make a new hold.
+- The hold is for the whole supplier, not for one bill. A company that is entered twice, or that is a customer too, is held only where you ticked it.
+- HotERP cannot stop a payment that somebody makes at the bank.
+
 ## When Something Was Wrong
 
 | | |
@@ -116,4 +134,6 @@ The message names every line that has to change. The most frequent ones:
 | **… has been reversed** | Delete the line. |
 | **… has not been confirmed, or is cancelled** | No money is taken in advance for such an order. Post it without the line, or confirm the order. |
 | **… The accounts manager can press Approve on it** | The message says why: the payment is large, or it pays more in advance than the order has left, for example. Correct it, or ask an accounts manager to press **Approve**. |
+| **Payments to … are on hold** | There is a dispute with this supplier, and the message gives the reason. Ask an accounts manager to take the hold off or to press **Approve**: see [Hold Payments to a Supplier](#hold-payments-to-a-supplier). |
+| **The approval is older than the hold …** | The same: the payment was approved before payments were put on hold. |
 | **Enter the amount in …** | The money account has another currency. Enter what the bank shows. |

@@ -4,6 +4,7 @@ import type { Finding } from '../refusals.js';
 import { inWords } from './amounts.js';
 import { isApproved } from './approved.js';
 import { companyCurrency, inCompanyCurrency, ratesOn } from './currency.js';
+import { isUnder, paymentsHeld, type Held } from './supplier-hold.js';
 
 /**
  * When a payment and a supplier's bill wait for the accounts manager: rule 95 of docs/stages/03/design.md. Post, *Approve* and the hooks of the drafts all ask here, so that a draft says what Post will
@@ -12,10 +13,13 @@ import { companyCurrency, inCompanyCurrency, ratesOn } from './currency.js';
 
 /** What a draft comes to for the approval: `amount` in its own currency, and of a payment that takes money out what its lines leave over. */
 export interface Asked {
-  /** Why it needs an approval, as reasons of `APPROVAL_NEEDED`. Undefined while the amount in Settings is empty: then nobody asks. */
+  /** Why it needs an approval, as reasons of `APPROVAL_NEEDED`. Undefined while the amount in Settings is empty and payments to the supplier are not on hold: then nobody asks. */
   why?: Finding[];
   amount: number;
-  left_over: number;
+  /** Not there while the amount in Settings is empty: then only a hold asks. */
+  left_over?: number;
+  /** The hold on payments to the supplier, of a payment that is paid to them (rule 95a). */
+  held?: Held;
   /** The lines of a payment to a supplier that name an order: what is left to pay in advance on it, by how much the line is above that, and by how much it was when somebody approved it. */
   in_advance?: { line: Row; order: string; left: number; above: number; approved: number }[];
 }
@@ -29,6 +33,9 @@ export const limitOf = async (ctx: Ctx, kind: keyof typeof LIMITS): Promise<numb
   return limit == null ? null : Number(limit);
 };
 
+/** Whether nobody asks for an approval of it: neither an amount in Settings nor a hold on payments to its supplier (rule 95a). `paid` is a kind of payments to suppliers alone. */
+export const nobodyAsks = async (ctx: Ctx, { asks }: Pick<Approved, 'asks'>, { kind, supplier }: Row) => (await limitOf(ctx, asks)) === null && !(kind === 'paid' && (await paymentsHeld(ctx, [supplier])).size);
+
 /** Whether an amount is above the one in Settings, as reasons. Zero means that everything needs an approval, also what is less than the smallest coin of the company. */
 export const above = async (ctx: Ctx, limit: number, { amount, currency, date }: { amount: number; currency: string; date: string }, reason: 'payment_above' | 'bill_above'): Promise<Finding[]> => {
   const company = await companyCurrency(ctx);
@@ -41,11 +48,12 @@ export const above = async (ctx: Ctx, limit: number, { amount, currency, date }:
 };
 
 /** Why Post refuses it, and nothing when it may go. An approval holds for the amount it was given for, for what was left over then and for what each line was above its order then, whatever else asks for one. */
-export const missing = (document: Row, { why = [], amount, left_over, in_advance = [] }: Asked): Finding[] => {
+export const missing = (document: Row, { why = [], amount, left_over = 0, in_advance = [], held }: Asked): Finding[] => {
   if (!why.length || !isApproved(document)) return why;
   const { currency } = document;
   const found: Finding[] = [];
   const text = (value: unknown) => inWords(Number(value ?? 0), currency);
+  if (held && !isUnder(held, document.approved_hold_at)) found.push({ reason: 'older_than_hold', params: { supplier: held.name, why: held.why } });
   if (amount > Number(document.approved_amount)) found.push({ reason: 'approved_for_less', params: { amount: text(amount), approved: text(document.approved_amount), currency } });
   if (left_over > Number(document.approved_left_over ?? 0)) found.push({ reason: 'more_left_over', params: { left_over: text(left_over), approved: text(document.approved_left_over), currency } });
   // Each by itself: what one order has to spare covers no other.

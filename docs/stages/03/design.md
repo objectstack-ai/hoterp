@@ -40,7 +40,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | `erp_bill_category` | name, account in the accounting software, active: what a bill line without goods is for, such as freight, rent, repairs |
 | `erp_money_account` | name, kind (bank, cash, card, other), currency, account in the accounting software, active |
 | `erp_customer`, new fields | payment terms, tax rate (optional), credit limit (optional, company currency), on hold |
-| `erp_supplier`, new fields | payment terms, tax rate (optional), *hold payments* and its reason (rule 95a) |
+| `erp_supplier`, new fields | payment terms, tax rate (optional), *hold payments*, its reason and the moment it was last set (rule 95a) |
 | Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, *delivered, not billed*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production. Of the positions of HotERP only the accounts manager writes them. And *approve payments above* and *approve bills without goods above* (rule 95), and *deliver only after the deposit* (rule 61a), which the accounts manager alone writes |
 | `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty. Of the positions of HotERP only the accounts manager writes the accounts of a group; every member reads them |
 
@@ -57,7 +57,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, *another paper* yes/no (rule 69), *difference accepted by*, and the approval of rule 95: its state, who approved, when, and the amount; on a line what was accepted (rule 71); on a credit's line *for goods sent back* |
 | `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in, and the approval of rule 95: its state, who approved, when, the amount and what was left over after the lines |
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
-| `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines, and on each line for an order by how much it was above what was left to pay in advance |
+| `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines, and on each line for an order by how much it was above what was left to pay in advance, and the moment of the hold it was given under (rule 95a) |
 | `erp_cost_entry` | number, kind (added cost, set cost; none is preset, whoever makes the entry chooses), date, the supplier bill line it comes from (optional), amount, how it is spread (by value, by quantity), note, status, the document it reverses |
 | `erp_cost_entry_line` | a line of a posted receipt of stage 1 or 2; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
 | `erp_accounts_closing` | closed through (a date), note, and the *month in figures* as they were at that moment (rule 89). Only added to; the newest row is in force |
@@ -925,8 +925,8 @@ without them for everybody else.
   prices of its side. They press no button of this stage and write nothing that posting writes, until they give themselves a
   position. The manual says so where it explains the positions: this person can read everything and give out every position.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only*, and what
-  an approval keeps (rules 95 and 95a) and what *Deliver without Deposit* keeps (rule 61a), are written by the actions and the
-  job only, never by a person, an administrator included.
+  an approval keeps (rules 95 and 95a) and what *Deliver without Deposit* keeps (rule 61a), and the moment a supplier keeps of
+  its hold (rule 95a), are written by the actions and the job only, never by a person, an administrator included.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1.
 - A payment and a bill without goods need an approval only while the amounts in Settings are filled in (rule 95), except a
   payment to a supplier whose payments are on hold, which always needs one (rule 95a), and while *approve payments above* is
@@ -1235,4 +1235,5 @@ targets, not measurements.
     supplier is not asked about.
 17. **Payments to one supplier can be put on hold** (rule 95a). The disadvantages: it holds for the whole supplier and not for
     one bill in dispute; the accounts manager can set it, approve a payment in spite of it and post that payment alone; and
-    HotERP only records payments, so it cannot stop one that is made at the bank.
+    HotERP only records payments, so it cannot stop one that is made at the bank. Whoever reads suppliers sees the hold and its
+    reason, Sales and stock clerks too.
