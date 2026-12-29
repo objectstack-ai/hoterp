@@ -11,7 +11,7 @@ import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
-import { compare, keyOf, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
+import { compare, keyOf, isTransfer, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
 import type { LineRef, Trade } from './trade';
 import { createValuation, goodsKey, worthOf, type ConvertedLines, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
 
@@ -583,7 +583,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     /** What the lines of a document were worth on a day, now when it is left out: one amount for each stock ledger row. */
     worth: (document: string, day: Day = LAST_DAY) => {
       const { rows } = through(day);
-      return ledger.flatMap((row, index) => (row.document === document && row.date <= day && row.reason !== 'transfer' ? [formatDecimal(worthOf(rows.get(index)))] : []));
+      return ledger.flatMap((row, index) => (row.document === document && row.date <= day && !isTransfer(row) ? [formatDecimal(worthOf(rows.get(index)))] : []));
     },
     /** An item's quantity and value at the end of a day. */
     onDay: (item: string, day: Day = LAST_DAY) => {
