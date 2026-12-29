@@ -1,5 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson, type Ctx } from '../context.js';
+import { asEntered, isByPerson, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { takeMachine } from '../locks.js';
 import { machineOf } from './machines.js';
@@ -74,6 +74,9 @@ export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'befo
       const { read_on, entry: last } = new_meter ? previous! : other;
       const later = await Readings.findOne({ where: { equipment, $or: [{ read_on: { $gt: dayText(read_on) } }, { read_on: dayText(read_on), entry: { $gt: last! } }] }, fields: ['id'] });
       if (later) throw { code: 'METER_READ_SINCE', params: { machine: machineOf(machine!) } };
+      // Neither comes back from the recycle bin, and of the old meter's nothing else would say why.
+      if (!new_meter) await Readings.update({ id: previous!.id, of_replacement: true });
+      else await Readings.update({ id: other.id, of_replacement: true });
       await Readings.delete({ where: { id: other.id } });
     }
   }
@@ -85,7 +88,7 @@ export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'befo
  * ⛔ The neighbours are looked for here and not before the write, for the reason given above. A message says what the meter would have shown and not the run, which
  * nobody can read off the machine.
  */
-export const machineShowsReading = async (ctx: HookContext<'erp_meter_reading', 'afterInsert' | 'afterUpdate' | 'afterDelete'>) => {
+export const machineShowsReading = async (ctx: HookContext<'erp_meter_reading', 'afterInsert' | 'afterUpdate' | 'afterDelete' | 'afterRestore'>) => {
   const { id, equipment } = (ctx.previous || ctx.result) as Reading;
   const Machines = ctx.api.object('erp_equipment');
   if (ctx.event !== 'afterDelete') await refuseBesideOthers(ctx, id, equipment);
@@ -119,6 +122,30 @@ const refuseBesideOthers = async (ctx: Ctx, id: string, equipment: string) => {
     }
 };
 
+/**
+ * Rule 154 for a reading that comes back from the recycle bin, before the restore: one that a job or *Replace Meter* wrote does not, nor one in another unit than the meter has by now. Any other is refused as if it
+ * were entered now.
+ */
+export const readingRefused = async (ctx: HookContext<'erp_meter_reading', 'beforeRestore'>) => {
+  const { equipment, maintenance_job, new_meter, of_replacement, meter_unit } = ctx.input;
+  if (maintenance_job) throw { code: 'READING_NOT_BACK' };
+  if (new_meter || of_replacement) throw { code: 'READING_NOT_BACK', reason: 'replacement' };
+  await readingEntered(asEntered(ctx));
+  const machine = await ctx.api.object('erp_equipment').findOne({ where: { id: equipment! } });
+  if (machine && meter_unit !== machine.meter_unit) throw { code: 'READING_NOT_BACK', reason: 'unit' };
+};
+/** And after it: rule 152 at the place that it had. What is carried over is that of the reading before it by now: a replacement before it may have been deleted meanwhile. */
+export const readingRestored = async (ctx: HookContext<'erp_meter_reading', 'afterRestore'>) => {
+  const { id, equipment, entry, value, carried_over: had } = ctx.result;
+  const read_on = dayText(ctx.result.read_on);
+  const [before] = await ctx.api.object('erp_meter_reading').find({
+    where: { equipment, $or: [{ read_on: { $lt: read_on } }, { read_on, entry: { $lt: entry! } }] }, orderBy: [{ field: 'read_on', order: 'desc' }, { field: 'entry', order: 'desc' }], limit: 1,
+  });
+  const carried_over = before ? Number(before.carried_over) : 0;
+  if (carried_over !== Number(had)) await ctx.api.object('erp_meter_reading').update({ id, carried_over, run: plus(value, carried_over) });
+  await machineShowsReading(ctx);
+};
+
 /** For the hook of a machine whose unit of the meter changes, before update (rule 151). A plan counts whether it is active or not. */
 export const meterKeepsUnit = async (ctx: HookContext<'erp_equipment', 'beforeUpdate'>) => {
   const machine = await takeMachine(ctx, ctx.previous.id);
@@ -138,7 +165,7 @@ export const emptyMeterUnit = async (ctx: HookContext<'erp_equipment', 'beforeIn
  * For the hook of a plan, after insert, update and delete: whether an active plan of the machine goes by its meter, for *Meters Not Read for 30 Days*. The machine has
  * been taken before.
  */
-export const machineNeedsMeter = async (ctx: HookContext<'erp_maintenance_plan', 'afterInsert' | 'afterUpdate' | 'afterDelete'>) => {
+export const machineNeedsMeter = async (ctx: HookContext<'erp_maintenance_plan', 'afterInsert' | 'afterUpdate' | 'afterDelete' | 'afterRestore'>) => {
   const { equipment } = (ctx.previous || ctx.result) as AppRecord<'erp_maintenance_plan'>;
   const plan = await ctx.api.object('erp_maintenance_plan').findOne({ where: { equipment, active: true, every_run: { $ne: null } }, fields: ['id'] });
   const meter_needed = Boolean(plan);

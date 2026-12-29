@@ -27,18 +27,17 @@ export const KeepPurchaseOrderLineWithDraft = defineHook({
   timeoutMs: 30_000,
 });
 
-/** A line that comes back from the recycle bin counts for its request line again (rule 46). One that was never confirmed has ordered nothing. */
-export const CountRestoredPurchaseOrderLine = defineHook({
+/** Rule 25a of stage 1: nothing of its last Confirm counts for a line that comes back from the recycle bin. */
+export const RestoredPurchaseOrderLine = defineHook({
   name: 'erp_purchase_order_line_restored',
-  label: 'A restored line counts for its request again',
+  label: 'A restored line is as one that was never confirmed',
   object: 'erp_purchase_order_line',
   events: ['afterRestore'],
-  condition: P`record.confirmed == true && !isBlank(record.purchase_request_line)`,
-  refusals: refusals('DOCUMENT_BUSY'),
-  runAs: 'system',
+  onError: 'abort',
+  condition: P`record.confirmed == true`,
+  runAs: 'system', // what Confirm writes is read-only for a person
   handler: purchaseOrderLineRestored,
-  capabilities: ['api.read', 'api.write'],
-  timeoutMs: 30_000,
+  capabilities: ['api.write'],
 });
 
 /** What the order says of how far it is received and billed goes by the lines that are left. A line that was never confirmed changes neither, and the script is not entered for it. */

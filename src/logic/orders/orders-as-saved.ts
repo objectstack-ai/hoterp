@@ -7,7 +7,7 @@ import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
 import { purchaseBillNamesLine } from '../money/supplier-bills-as-saved.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
 import { outsideOnOrderLine } from '../outside/ordering.js';
-import { requestOfLine, requestOfRestoredLine } from '../requests/requests.js';
+import { requestOfLine } from '../requests/requests.js';
 import { keptOnLine, keptOnOrder } from './confirmed-before.js';
 import { addressOnOrder, partyOnOrder } from './parties.js';
 import { priceOnLine } from './price-on-line.js';
@@ -69,8 +69,6 @@ export const purchaseOrderLineSaved = async (ctx: HookContext<'erp_purchase_orde
   await taxOnOrderLine(ctx, taken, item, PURCHASE_ORDER, await priceOnLine(ctx, taken, item, PURCHASE_ORDER));
   if (taken.byPerson) await requestOfLine(ctx, taken);
 };
-/** And for one that came back from the recycle bin. */
-export const purchaseOrderLineRestored = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => requestOfRestoredLine(ctx, ctx.input);
 
 /**
  * After a line that was confirmed is deleted from a reopened order: how far the order is delivered or received, and billed, goes by the lines that are left. The hook before it holds the order. A line that
@@ -85,3 +83,16 @@ const orderLineGone = async (hook: { previous?: unknown }, { object, field }: ty
 };
 export const salesOrderLineGone = (ctx: HookContext<'erp_sales_order_line', 'afterDelete'>) => orderLineGone(ctx, SALES_ORDER);
 export const purchaseOrderLineGone = (ctx: HookContext<'erp_purchase_order_line', 'afterDelete'>) => orderLineGone(ctx, PURCHASE_ORDER);
+
+/**
+ * Rule 25a of docs/stages/01/design.md: a line that comes back from the recycle bin is as one that was never confirmed. What it had ordered and reserved was given up when
+ * it was deleted, and others can have it by now. So its request line needs no counting here: the deletion did that.
+ */
+const NEVER_CONFIRMED = {
+  confirmed: false, reopened: false, unit_changed: false, ordered_quantity: 0, open_quantity: 0, base_units_per_unit: null, base_quantity: null, to_bill_quantity: null, to_credit_quantity: null,
+  confirmed_quantity: null, confirmed_unit: null, confirmed_price: null, confirmed_discount: null, confirmed_tax_rate: null, search_text: null,
+};
+export const salesOrderLineRestored = (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) =>
+  ctx.api.object('erp_sales_order_line').update({ id: ctx.result!.id, ...NEVER_CONFIRMED, customer: null, reserved_quantity: 0 });
+export const purchaseOrderLineRestored = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) =>
+  ctx.api.object('erp_purchase_order_line').update({ id: ctx.result!.id, ...NEVER_CONFIRMED, supplier: null, asks_request_anew: false, not_here_quantity: null, work_to_do: null });
