@@ -18,9 +18,9 @@ Rates**: for today, and for the days on which your old purchase orders were conf
 there is no rate, and what you received before gets its cost from the rate of the day the order was first confirmed, or else from the first one after it.
 
 **From 0.3.0, on data from before it.** A mistake of 0.3.0 gave older receipt and delivery lines the item and the unit of another line of their order, and a receipt of outside work for two products gave all its production reports
-the product of one of them. The new version puts them right by itself within ten minutes of its start, when `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`. Until then, do not post,
-return or reverse receipts and deliveries from before the update. It does not guess. If it cannot tell what a line said, the run of `erp_repair_lines`
-in **Setup** under **Job Runs** has the status *degraded* and names the document and the line, to be compared with the paper. That is so for a draft that somebody has changed since, for one that was posted in the wrong unit, and where there is no
+the product of one of them. The new version puts them right by itself in a run that begins within ten minutes of its start, when `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`. Until a run of `erp_repair_lines` in **Setup** under **Job Runs** says *success* or *degraded*, do not post,
+return or reverse receipts and deliveries from before the update. It does not guess. If it cannot tell what a line said, that run
+has the status *degraded* and names the document and the line, to be compared with the paper. That is so for a draft that somebody has changed since, for one that was posted in the wrong unit, and where there is no
 audit log any more. A line whose unit was wrong when it was posted has moved the wrong quantity of stock: reverse the document and enter it again.
 
 Do it when nobody works in HotERP: it is away for some minutes.

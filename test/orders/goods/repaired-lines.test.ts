@@ -23,15 +23,18 @@ describe('Lines that 0.3.0 has written over', () => {
   const SIDES = { purchase: ['erp_purchase_receipt_line', 'purchase_order'], sales: ['erp_delivery_line', 'sales_order'] } as const;
   type Side = keyof typeof SIDES;
   const linesOf = async (side: Side) => Object.fromEntries((await room.rows(SIDES[side][0])).map(({ id, item, unit, base_unit, quantity, base_quantity }) => [id, { item: room.codeOf(item), unit, base_unit, quantity: Number(quantity), base_quantity }]));
-  /** What an update and the job of 0.3.0 left: the order was empty, and with it all lines of the order got the item of the last and the unit of the first. */
+  /** What an update and the job of 0.3.0 left: the order was empty, and with it all lines of the order got the item of the last and the unit of the first. The items here are all counted in pieces, so a line that gets another item gets kilograms as well. */
   const writeOver = async (side: Side) => {
     const [object, order] = SIDES[side];
     const lines = (await room.rows(object)).sort((a, b) => (a.id < b.id ? -1 : 1));
     for (const id of new Set(lines.map((line) => line[order]))) {
       const its = lines.filter((line) => line[order] === id);
-      const where = { id: { $in: its.map((line) => line.id) } };
-      await engine().update(object, { [order]: null }, { multi: true, where, context: system });
-      await engine().update(object, { [order]: id, item: its.at(-1)!.item, base_unit: its.at(-1)!.base_unit, unit: its[0]!.unit }, { multi: true, where, context: system });
+      const last = its.at(-1)!;
+      for (const line of its) {
+        const where = { id: line.id };
+        await engine().update(object, { [order]: null }, { multi: true, where, context: system });
+        await engine().update(object, { [order]: id, item: last.item, base_unit: line.item === last.item ? last.base_unit : UNITS.kilogram, unit: its[0]!.unit }, { multi: true, where, context: system });
+      }
     }
   };
   /** Runs the job, and answers what its run says. */
@@ -40,6 +43,8 @@ describe('Lines that 0.3.0 has written over', () => {
     const runs = (await room.rows('sys_job_run', { job_name: 'erp_repair_lines' })).sort((a, b) => (a.started_at < b.started_at ? -1 : 1)) as Row[];
     return [runs.length, runs.at(-1)!.status, runs.at(-1)!.error ?? null];
   };
+  /** The reason of a run that could not tell what these lines said. */
+  const named = (...lines: string[]) => `Compare the item and the unit of these lines with the paper: ${lines.sort().join(', ')}.`;
   const forgetLog = async (object: string) => { for (const { id } of await room.rows('sys_audit_log', { object_name: object })) await engine().delete('sys_audit_log', { where: { id }, context: system }); };
 
   const LINES = [{ item: 'DESK', quantity: 20 }, { item: 'SCREW', unit: UNITS.box, quantity: 9 }, { item: 'TOP', quantity: 20 }];
@@ -82,7 +87,7 @@ describe('Lines that 0.3.0 has written over', () => {
     expect(await room.editGoods('purchase', chosen.lines[hurt]!, { unit: right })).toMatchObject({ ok: true });
     const [runs, status, says] = await repair();
     expect([runs, status]).toEqual([1, 'degraded']);
-    expect(says).toBe(`Compare the item and the unit of these lines with the paper: ${[changed, posted].map(({ number }) => `${number} line ${hurt + 1}`).sort().join(', ')}.`);
+    expect(says).toBe(named(...[changed, posted].map(({ number }) => `${number} line ${hurt + 1}`)));
     expect([await units(changed), await units(posted), (await units(chosen))[hurt]]).toEqual([[wrong, wrong], [wrong, wrong], right]);
     await room.addsUp();
   });
@@ -101,5 +106,85 @@ describe('Lines that 0.3.0 has written over', () => {
     for (const id of Object.keys(before)) expect(after[id]).toEqual(before[id]);
     // The item is certain all the same.
     expect(draft.lines.map((id) => after[id]!.item)).toEqual(['DESK', 'SCREW', 'TOP']);
+  });
+
+  it('a posted line that has a log without such a write keeps its unit, also when the item has lost that unit since', async () => {
+    const { id } = await room.create('masterData', 'erp_item_unit', { item: room.idOf('DESK'), unit: UNITS.pail, base_units_per_unit: 1 });
+    const { lines: [desks] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 9 }] });
+    await room.received({ with: 'MILL', lines: [{ for: desks!, quantity: 4, unit: UNITS.pail }] });
+    await engine().delete('erp_item_unit', { where: { id }, context: system });
+    const before = await linesOf('purchase');
+    expect(await repair()).toEqual([1, 'success', null]);
+    expect(await linesOf('purchase')).toEqual(before);
+  });
+
+  it('without the log every line of a draft is named, also one whose item is right', async () => {
+    const { orders } = await both();
+    const draft = await room.draftGoods('purchase', { with: 'MILL', lines: [{ for: orders.purchase.lines[0]!, quantity: 4 }, { for: orders.purchase.lines[1]!, quantity: 3, unit: UNITS.box }] });
+    await writeOver('purchase');
+    await forgetLog('erp_purchase_receipt_line');
+    expect(await repair()).toEqual([1, 'degraded', named(`${draft.number} line 1`, `${draft.number} line 2`)]);
+  });
+
+  /** Lets somebody do something between what the job reads and what it writes. */
+  const meanwhile = async (act: () => Promise<unknown>) => {
+    const { update } = engine();
+    let first = true;
+    engine().update = async function (this: unknown, object: string, ...rest: unknown[]) {
+      if (first && object === 'erp_purchase_receipt_line') {
+        first = false;
+        await act();
+      }
+      return update.call(this, object, ...rest);
+    };
+    try {
+      const answer = await repair();
+      expect(first, 'the job wrote nothing').toBe(false);
+      return answer;
+    } finally {
+      engine().update = update;
+    }
+  };
+  it.each([
+    ['posts', (draft: Saved) => room.postGoods('purchase', draft)],
+    ['saves', (_: Saved, line: string) => room.editGoods('purchase', line, { quantity: 5 })],
+  ] as const)('a line of a document that somebody %s at that moment is left as it is and named', async (_, act) => {
+    const { orders } = await both();
+    const draft = await room.draftGoods('purchase', { with: 'MILL', lines: [{ for: orders.purchase.lines[1]!, quantity: 1, unit: UNITS.box }, { for: orders.purchase.lines[1]!, quantity: 3 }] });
+    await writeOver('purchase');
+    const units = async () => (await room.goodsLines('purchase', draft)).map(({ unit }) => unit);
+    const wrong = await units();
+    const hurt = wrong[0] === UNITS.box ? 1 : 0;
+    const [, status, says] = await meanwhile(async () => expect(await act(draft, draft.lines[hurt]!)).toMatchObject({ ok: true }));
+    expect([status, says]).toEqual(['degraded', named(`${draft.number} line ${hurt + 1}`)]);
+    expect(await units()).toEqual(wrong);
+    await room.addsUp();
+  });
+
+  it('what a person changed is not taken for the work of the job', async () => {
+    const { orders } = await both();
+    const draft = await room.draftGoods('purchase', { with: 'MILL', lines: [{ for: orders.purchase.lines[1]!, quantity: 3 }] });
+    const [log] = await room.rows('sys_audit_log', { object_name: 'erp_purchase_receipt_line', record_id: draft.lines[0]! });
+    const { id: _, ...entry } = log as Row;
+    const values = { old_value: JSON.stringify({ purchase_order: null, unit: UNITS.box }), new_value: JSON.stringify({ purchase_order: orders.purchase.id, unit: UNITS.piece }) };
+    expect(entry.user_id).toBeTruthy();
+    await engine().insert('sys_audit_log', { ...entry, action: 'update', ...values }, { context: system });
+    const before = await linesOf('purchase');
+    expect(await repair()).toEqual([1, 'success', null]);
+    expect(await linesOf('purchase')).toEqual(before);
+  });
+
+  it('a posted line whose ledger names another item than its order is named and left', async () => {
+    const { some } = await both();
+    const receipt = await room.received({ with: 'MILL', lines: some('purchase') });
+    const before = await linesOf('purchase');
+    await writeOver('purchase');
+    const after = await linesOf('purchase');
+    const hurt = receipt.lines.findIndex((id) => after[id]!.item !== before[id]!.item);
+    const line = receipt.lines[hurt]!;
+    const [row] = await room.rows('erp_stock_ledger', { source_line: line });
+    await engine().update('erp_stock_ledger', { item: room.idOf('GLUE') }, { multi: true, where: { id: row!.id }, context: system });
+    expect(await repair()).toEqual([1, 'degraded', named(`${receipt.number} line ${hurt + 1}`)]);
+    expect((await linesOf('purchase'))[line]).toEqual(after[line]);
   });
 });
