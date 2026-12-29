@@ -1,0 +1,68 @@
+name: Nightly
+
+# Layer 3 of the company test: docs/company-test/design.md, *The nightly run*. ⛔ Not a required check, because a new seed can find an old fault, and it opens no issue: whoever holds the card reads the last night.
+on:
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC, on `main`
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Tell only the story of this seed. Empty, twenty new ones and those that ever failed.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  stories:
+    name: Random stories (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Twenty stories take one machine more than the hour that a night has.
+        part: ${{ fromJSON(inputs.seed && '["1/1"]' || '["1/5", "2/5", "3/5", "4/5", "5/5"]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_POSTGRES_URL: postgres://postgres:test@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # Each run has twenty seeds of its own, the same again when it is run again. A story that goes apart writes its seed into the summary of the run.
+      - env:
+          SEED: ${{ inputs.seed }}
+          PART: ${{ matrix.part }}
+        run: |
+          if [ -n "$SEED" ]; then
+            export STORIES=1 FROM_SEED="$SEED"
+          else
+            export STORIES=20 FROM_SEED=$((1000 + 20 * GITHUB_RUN_NUMBER)) STORIES_PART="$PART"
+          fi
+          echo "STORIES=$STORIES FROM_SEED=$FROM_SEED STORIES_PART=${STORIES_PART:-}"
+          pnpm test:company:stories
+      # The number of the part: a name cannot have a slash.
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: stories-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: test-results/company-stories
+          if-no-files-found: ignore
