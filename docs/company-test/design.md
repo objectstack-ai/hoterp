@@ -139,7 +139,10 @@ The session that wrote the story does not write the test code, as [`AGENTS.md`](
 alone, by a session that did not see the answers: [`second-calculation.md`](second-calculation.md).
 
 When a test and the story differ, the code is not made to fit and neither is the story. The rule decides. A fault of the app becomes a card, and the pull
-request of that layer is merged only after its repair. ⛔ No step is skipped, and none expects the wrong number. A fault of the story is corrected in a pull request of its own that names the rule.
+request of that layer is merged only after its repair. A fault of the platform becomes a card there and one here that waits for it, as `AGENTS.md` asks, and
+nothing in `src/` goes around it. Where it stops the month on the screens, the test does what a person does who meets it, such as pressing *Refresh*: in one
+place for each fault, which names both cards, and still with the number of the story. The pull request that brings the repaired platform takes that place out.
+⛔ No step is skipped, and none expects the wrong number. A fault of the story is corrected in a pull request of its own that names the rule.
 The test has each number beside its CT number, and a review of either file compares the two.
 
 ## How long it may take
