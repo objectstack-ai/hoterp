@@ -13,4 +13,4 @@ export const asked = (number: string, button: string) => ({
 });
 
 /** What Confirm of an order says to an approver who approved it by pressing. */
-export const APPROVED_BY_PRESSING = { approved: 'You have approved {{ record.order_number }} for {{ result.total }}, and it is confirmed.' };
+export const APPROVED_BY_PRESSING = { approved: 'You have approved {{ record.order_number }} for {{ result.total }} with tax, and it is confirmed.' };

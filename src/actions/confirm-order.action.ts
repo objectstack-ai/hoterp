@@ -47,7 +47,7 @@ export const ConfirmSalesOrder = defineAction({
     ...asked('order_number', 'Confirm'),
     later: '{{ record.order_number }} is confirmed. Nothing more is reserved yet for these lines, because their day is more than {{ result.days }} days away: {{ result.lines }}.',
     ...APPROVED_BY_PRESSING,
-    approved_later: 'You have approved {{ record.order_number }} for {{ result.total }}, and it is confirmed. Nothing more is reserved yet for these lines, because their day is more than {{ result.days }} days away: {{ result.lines }}.',
+    approved_later: 'You have approved {{ record.order_number }} for {{ result.total }} with tax, and it is confirmed. Nothing more is reserved yet for these lines, because their day is more than {{ result.days }} days away: {{ result.lines }}.',
   },
   refreshAfter: true,
   ai: {
@@ -85,7 +85,10 @@ export const ConfirmPurchaseOrder = defineAction({
     },
   ],
   successMessage: '{{ record.order_number }} is confirmed.',
-  outcomeMessages: { ...asked('order_number', 'Confirm'), ...APPROVED_BY_PRESSING },
+  outcomeMessages: {
+    ...asked('order_number', 'Confirm'), ...APPROVED_BY_PRESSING,
+    approved_without_price: 'You have approved {{ record.order_number }}, and it is confirmed. These lines have no price: {{ result.lines }}. Without them it comes to {{ result.total }} with tax.',
+  },
   refreshAfter: true,
   ai: {
     exposed: true,

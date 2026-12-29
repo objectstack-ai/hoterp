@@ -240,6 +240,25 @@ describe('Approval of orders', () => {
       }
     });
 
+    it('the total that an approver reads is the one with tax at the rate of now, in the currency of the order, and lines without a price are named', async () => {
+      const press = (id: string) => room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'BOSS' as Role);
+      const nineteen = room.idOf(await room.rate(19));
+      await room.exchange('JPY', 100, day(-1));
+      await room.changeRule({ kind: 'purchase_order', above: 1000 }, { above: 0 });
+      const { id } = await buy([{ ...desks(3, 1000), tax_rate: nineteen } as never], 'ANNA', { currency: 'JPY' });
+      expect(await totalOf(id)).toBe(3570);
+      await saved(room.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${nineteen}`, { percentage: 20 }));
+      expect(await press(id)).toMatchObject({ ok: true, data: { outcome: 'approved', total: '3600 JPY' } });
+      const bare = await buy([desks(20), { item: 'SCREW', quantity: 1000, price: null }]);
+      await room.changeRule({ kind: 'purchase_order', above: 10_000 }, { approvers: ['BOSS'] });
+      expect(await press(bare.id)).toMatchObject({ ok: true, data: { outcome: 'approved_without_price', total: '2000.00 USD', lines: '2' } });
+      // An approval that holds already, and what went on before, are not approved once more.
+      const held = await approved([desks(20)]);
+      expect((await press(held.id)).data?.outcome).toBeUndefined();
+      await reopen(held.id);
+      expect((await press(held.id)).data?.outcome).toBeUndefined();
+    });
+
     it('EX-07-72: two approvers, one writes', async () => {
       await both();
       expect(await confirm((await buy([desks(20)])).id)).toBe('asks BOSS');

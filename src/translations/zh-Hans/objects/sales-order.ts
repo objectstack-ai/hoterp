@@ -50,7 +50,7 @@ export const erp_sales_order: ObjectTranslationData = {
         ...asked('order_number', '确认'),
         later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
         ...approvedByPressing,
-        approved_later: '你已批准 {{ record.order_number }}，金额 {{ result.total }}，订单已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+        approved_later: '你已批准 {{ record.order_number }}，含税合计 {{ result.total }}，订单已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
       },
       refusals: refusalsOf(ConfirmSalesOrder),
     },

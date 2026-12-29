@@ -256,7 +256,12 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => withApproval(c
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;
   await writeOrder(ctx, side, order, confirmed, { ...onOrder, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
-  if (press.approvedByPressing) return { outcome: 'approved', ...approvedFor({ order, onOrder }) };
+  if (press.approvedByPressing) {
+    // A line without a price counts for nothing in the total, so the answer names it.
+    const unpriced = confirmed.filter(({ line }) => line.price == null && whole(line.quantity) > 0).map(({ line }) => String(line.line_number));
+    const approved = approvedFor({ order, onOrder });
+    return unpriced.length ? { outcome: 'approved_without_price', ...approved, lines: [...unpriced.slice(0, 10), ...(unpriced.length > 10 ? ['…'] : [])].join(', ') } : { outcome: 'approved', ...approved };
+  }
 }, { require: true }));
 
 /** On the order itself, and in its row of a list. */

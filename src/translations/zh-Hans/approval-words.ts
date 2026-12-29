@@ -29,7 +29,7 @@ export const asked = (number: string, button: string) => ({
 });
 
 /** What Confirm of an order says to an approver who approved it by pressing. */
-export const approvedByPressing = { approved: '你已批准 {{ record.order_number }}，金额 {{ result.total }}，订单已确认。' };
+export const approvedByPressing = { approved: '你已批准 {{ record.order_number }}，含税合计 {{ result.total }}，订单已确认。' };
 
 /** The flow of one kind of document. */
 export const approvalFlow = (document: string) => ({

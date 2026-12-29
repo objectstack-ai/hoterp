@@ -36,7 +36,10 @@ export const erp_purchase_order: ObjectTranslationData = {
       submitText: CONFIRM.label,
       successMessage: CONFIRM.successMessage,
       params: { confirm_anyway: { label: '仍然确认', helpText: '即使别的订单已经为同一张采购申请订购，而这张订单要订的超过它们剩下的数量。' } },
-      outcomeMessages: { ...asked('order_number', '确认'), ...approvedByPressing },
+      outcomeMessages: {
+        ...asked('order_number', '确认'), ...approvedByPressing,
+        approved_without_price: '你已批准 {{ record.order_number }}，订单已确认。以下各行没有价格：{{ result.lines }}。不算这些行，含税合计 {{ result.total }}。',
+      },
       refusals: refusalsOf(ConfirmPurchaseOrder),
     },
     erp_confirm_purchase_orders: {
