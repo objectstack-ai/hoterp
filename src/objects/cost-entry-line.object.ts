@@ -32,8 +32,8 @@ export const CostEntryLine = ObjectSchema.create({
     // On a draft, from the line that it names: the line hook writes it. Post writes the item that came in, from the stock ledger.
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict', descriptionField: 'code' },
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.?item.?code.orValue(null)` },
-    unit_cost: { ...PRICE, label: 'Cost per Base Unit', inlineHelpText: "To set a cost: what one of the item's base unit cost, in the company's own currency." },
-    share: companyAmount('Share', { readonly: true, inlineHelpText: 'Of an added cost: the part that these goods got when it was posted.' }),
+    unit_cost: { ...PRICE, label: 'Cost per Base Unit', requiredPermissions: ['erp_see_costs'], inlineHelpText: "To set a cost: what one of the item's base unit cost, in the company's own currency." },
+    share: companyAmount('Share', { readonly: true, requiredPermissions: ['erp_see_costs'], inlineHelpText: 'Of an added cost: the part that these goods got when it was posted.' }),
     // Rule 76. Whoever posts the return, or takes it back, writes it.
     goods_gone: { type: 'boolean', label: 'Goods Are Gone', defaultValue: false, readonly: true, inlineHelpText: 'Of an added cost: all of these goods were sent back or reversed, so the cost was taken off again.' },
   },
