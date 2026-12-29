@@ -78,7 +78,8 @@ describe('Closing the accounts', () => {
       const works = (organizationId: unknown) => room.stack.apiAs(admin, 'POST', '/auth/organization/set-active', { organizationId });
       expect(await works(null)).toMatchObject({ ok: true });
       const [far] = await room.stack.seed('erp_accounts_closing', [{ organization_id: other.id, turn: 50, closed_through: day(-20), reopens: false }]);
-      expect(await room.stack.apiAs(admin, 'POST', '/data/erp_stock_closing', { closed_through: day(-8) })).toMatchObject({ ok: false });
+      const answer = await room.stack.apiAs(admin, 'POST', '/data/erp_stock_closing', { closed_through: day(-8) });
+      expect([answer.status, JSON.stringify(await answer.json())]).toEqual([500, expect.stringContaining('ERR_SYSTEM_WRITE_ORGANIZATION_REQUIRED')]);
       expect(await room.rows('erp_stock_closing')).toHaveLength(before.length + 3);
       expect(await works(organization_id)).toMatchObject({ ok: true });
       await room.stack.kernel.getService<any>('objectql').delete('erp_accounts_closing', { where: { id: far.id }, context: { isSystem: true } });
