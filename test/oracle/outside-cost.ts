@@ -18,8 +18,8 @@ const ONE = 10n ** BigInt(PLACES);
 const LAST_DAY = '9999-12-31';
 const KINDS = ['material', 'outside'] as const;
 export type MadeKind = (typeof KINDS)[number];
-/** A row of the value ledger for what a report made. */
-export interface MadeRow { date: Day; report: string; kind: MadeKind; amount: string }
+/** A row of the value ledger for what a report made. `quantity` is the good pieces that the amount is for: zero where only the amount changes. */
+export interface MadeRow { date: Day; report: string; kind: MadeKind; quantity: string; amount: string }
 /** Rule 130: what a whole order is expected to cost, for so many pieces. */
 interface Expected { revision: number; toMake: bigint; material: bigint; outside: bigint; confirms: string; withoutValue: string[]; withoutPrice: number[] }
 
@@ -36,7 +36,7 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
   /** Every Confirm of a purchase order line for an operation, oldest first. */
   const confirms: { order: string; operation: number; line: LineRef }[] = [];
   const expected = new Map<string, Expected>();
-  const rows: { date: Day; order: string; report: string; kind: MadeKind; amount: bigint }[] = [];
+  const rows: { date: Day; order: string; report: string; kind: MadeKind; quantity: bigint; amount: bigint }[] = [];
 
   /** Rule 292: without the lines that were deleted since or set to 0, and those of cancelled orders. */
   const inForce = (order: string) => confirms.filter((one) => one.order === order && trade.orderOf(one.line.order).status !== 'cancelled'
@@ -147,10 +147,11 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     return making.reportsOf(order).filter(({ status, operation, posted }) => (status === 'posted' || status === 'reversed') && operation === last?.line && posted!.good > 0n)
       .sort((a, b) => a.at! - b.at!);
   };
-  /** Adds what a report is missing on a day. */
-  const bring = (order: WorkOrder, report: string, kind: MadeKind, date: Day, target: bigint) => {
+  /** Adds what a report is missing on a day. Rule 130: the pieces count on *material* alone, whose row is there also without an amount. */
+  const bring = (order: WorkOrder, report: string, kind: MadeKind, date: Day, target: bigint, pieces = 0n) => {
     const amount = target - valueOf(report, kind, date);
-    if (amount !== 0n) rows.push({ date, order: order.id, report, kind, amount });
+    const quantity = kind === 'material' ? pieces : 0n;
+    if (amount !== 0n || quantity !== 0n) rows.push({ date, order: order.id, report, kind, quantity, amount });
   };
   const settle = (order: WorkOrder) => {
     const reports = madeBy(order).filter(({ status }) => status === 'posted');
@@ -177,9 +178,9 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
       const { toMake, ...amounts } = expected.get(order.id)!;
       for (const { id, date, posted, status } of madeBy(order)) {
         const isValued = rows.some(({ report }) => report === id);
-        if (!isValued && status === 'posted') for (const kind of KINDS) bring(order, id, kind, date, divide(amounts[kind] * posted!.good, toMake, step));
+        if (!isValued && status === 'posted') for (const kind of KINDS) bring(order, id, kind, date, divide(amounts[kind] * posted!.good, toMake, step), posted!.good);
         const reversal = [...making.reports.values()].find(({ reverses }) => reverses === id);
-        if (reversal) for (const kind of KINDS) bring(order, id, kind, reversal.date, 0n);
+        if (reversal) for (const kind of KINDS) bring(order, id, kind, reversal.date, 0n, -sum(rows.filter((row) => row.report === id && row.kind === kind).map(({ quantity }) => quantity)));
       }
       if (order.status === 'finished') settle(order);
       expect(order);
@@ -233,7 +234,7 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
         return show({ material, outside, together: material + outside });
       },
       /** The rows of the value ledger on what an order made, as the runs of the job have added them. */
-      rows: (order: string): MadeRow[] => rows.filter((row) => row.order === order).map(({ date, report, kind, amount }) => ({ date, report, kind, amount: formatDecimal(amount) })),
+      rows: (order: string): MadeRow[] => rows.filter((row) => row.order === order).map(({ date, report, kind, quantity, amount }) => ({ date, report, kind, quantity: formatDecimal(quantity), amount: formatDecimal(amount) })),
       /** *Outside work received, not billed*. */
       notBilled: (day: Day = LAST_DAY) => formatDecimal(notBilled(day)),
       /** *Outside work billed, not received*: it stays on the account of production, where its bill was booked. */
