@@ -194,19 +194,11 @@ describe('Opening bills, due dates and reversals of bills to customers, refused 
         expect(await inCompanyCurrency(bill)).toEqual([166.66, 125, 41.66]);
       });
 
-      it('when the rate itself was changed, only once it is there again', async () => {
+      it('when the rate itself was changed', async () => {
         const { bill, rate } = await posted();
-        const change = (value: number) => office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${rate}`, { rate: value });
-        expect(await change(0.9)).toMatchObject({ ok: true });
-        const before = await office.rows('erp_receivable_entry');
-        const answer = await office.reverseBill(bill);
-        expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_REVERSED' });
-        expect(answer.message).toContain(`the exchange rate 0.8, which EUR had on ${day(-5)}`);
-        expect((await office.head(bill)).status).toBe('posted');
-        expect(await office.rows('erp_receivable_entry')).toEqual(before);
-
-        expect(await change(0.8)).toMatchObject({ ok: true });
+        expect(await office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${rate}`, { rate: 0.9 })).toMatchObject({ ok: true });
         expect(await inCompanyCurrency(await office.reversed(bill))).toEqual([-166.66, -125, -41.66]);
+        expect(await inCompanyCurrency(bill)).toEqual([166.66, 125, 41.66]);
       });
     });
 

@@ -126,7 +126,7 @@ describe('A draft bill', () => {
     expect(await said(draft.id)).toEqual([200, 200]);
   });
 
-  it('is converted for its reversal by the rate date of the original, not by that of the day', async () => {
+  it('is converted for its reversal at the rate of the original, not at that of the day', async () => {
     await office.exchange('EUR', 0.8, day(-10));
     await office.exchange('EUR', 0.4, day(-2));
     const { id } = await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: [{ price: 100 }] });

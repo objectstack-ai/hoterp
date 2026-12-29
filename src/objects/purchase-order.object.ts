@@ -1,7 +1,7 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { documentsOfOrder, paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
+import { CURRENCY_STAYS, ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -68,7 +68,7 @@ export const PurchaseOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. Once there was a line, `CURRENCY_STAYS`
       inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
@@ -76,6 +76,7 @@ export const PurchaseOrder = ObjectSchema.create({
       type: 'text',
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
+      uiReadonlyWhen: CURRENCY_STAYS,
       defaultValue: cel`null`, // as on a sales order
       inlineHelpText: "That of the supplier, and your company's when they have none. It cannot change once the order has lines.",
     },

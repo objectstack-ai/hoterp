@@ -293,6 +293,11 @@ export const POSTED_CLOSED_STATES = { status: ['posted', 'reversed', 'reversal']
 export const postedAt = { type: 'datetime' as const, label: 'Posted At', readonly: true };
 
 /** The fields for the bodies, on every document. */
+/**
+ * Rule 94 of docs/stages/03/design.md, on the currency of an order, a bill and a payment: once the document has had a line, the form keeps the currency, also when another customer or supplier is chosen. For the
+ * form alone: `readonlyWhen` would drop another currency that a program sends without a word, and it is to be refused.
+ */
+export const CURRENCY_STAYS = P`record.last_line_number != null && record.last_line_number > 0`;
 export const forBodies = {
   // The highest number a line has had. The line hook gives a new line the next one.
   last_line_number: { type: 'number' as const, label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },

@@ -146,7 +146,6 @@ export const MONEY_REFUSALS = {
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
       order_cancelled: { message: '第 {{line}} 行：{{order}} 已取消，其内容不能冲销。' },
-      rate_gone: { message: '过账时使用的是 {{currency}} 在 {{date}} 的汇率 {{rate}}，该汇率后来已改变。财务主管可以先把当天的汇率改回，冲销之后再更正汇率。' },
       more: MORE,
     },
   },

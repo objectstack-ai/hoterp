@@ -372,22 +372,10 @@ const creditsOf = async (ctx: Ctx, { object, field }: Of, lines: Row[]) => {
     reversed_on: undone.map(({ bill_date }) => dayText(bill_date)).sort().pop(),
   };
 };
-/**
- * The date of the exchange rate for the reversal. The platform converts every amount by itself, with the rate that is in force on that date now, and a rate may have been entered or corrected since the
- * original was posted. Then it is another day on which the rate of the original is in force. Nothing when there is none any more.
- */
-const rateDateFor = async (ctx: Ctx, { currency, exchange_rate, rate_date }: Row) => {
-  const Rate = ctx.api.object('sys_exchange_rate');
-  const [now] = await Rate.find({ where: { currency, effective_date: { $lte: dayText(rate_date) } }, orderBy: [{ field: 'effective_date', order: 'desc' }], limit: 1 });
-  // The company's own currency has no rate, and is converted at 1.
-  if (now ? Number(now.rate) === Number(exchange_rate) : Number(exchange_rate) === 1) return dayText(rate_date);
-  const [same] = await Rate.find({ where: { currency, rate: Number(exchange_rate) }, orderBy: [{ field: 'effective_date', order: 'desc' }], limit: 1 });
-  return same && dayText(same.effective_date);
-};
 const COPIED = ['kind', 'currency', 'payment_terms', 'use_deposits', 'note', 'last_line_number'];
 const COPIED_ON_LINE = [
   'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', 'category', 'item', 'description', 'quantity', 'unit', 'base_units_per_unit', 'base_quantity', 'base_unit', 'price', 'discount',
-  'tax_rate',
+  'tax_rate', 'rate_date',
 ];
 const taken = (row: Row, fields: string[]) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null]));
 
@@ -422,27 +410,20 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
   const credits = await creditsOf(ctx, of, lines);
   if (credits.posted.length) found.push({ reason: 'has_credit', params: { credits: credits.posted.join(', ') } });
   else if (credits.reversed_on && credits.reversed_on > date) found.push({ reason: 'too_early', params: { date: credits.reversed_on } });
-  const rate_date = await rateDateFor(ctx, original);
-  const rateIsGone = { reason: 'rate_gone', params: { currency, rate: String(Number(original.exchange_rate)), date: dayText(original.rate_date) } };
-  if (!rate_date) found.push(rateIsGone);
   if (found.length) refuseAll('BILL_NOT_REVERSED', found, { document });
 
-  // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. With the rate of the original it has its company amounts too (rule 59).
+  // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. The platform takes the rate of what `reverses` and
+  // `reversed_line` name, whatever is in the list of rates by now, so the company amounts are the opposite too (rule 59).
   const books = await booksOfDocument(ctx, of.item, { source_object: of.object, source_record: id }, startAgain);
-  const rate = { currency, rate_date };
-  const reversal = (await converted(() => Bill.insert({
-    ...taken(original, [...COPIED, of.party, ...of.kept]), rate_date, status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
+  const reversal = (await Bill.insert({
+    ...taken(original, [...COPIED, 'rate_date', of.party, ...of.kept]), status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
     ...Object.fromEntries(of.amounts.map((field) => [field, minus(original[field])])),
-  }), rate)) as Row;
+  })) as Row;
   await BillLine.update({ document_status: 'reversed' }, { multi: true, where: { [of.field]: id } });
   for (const some of inChunks(lines, 100))
-    await converted(() => BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', rate_date, amount: minus(line.amount), tax: minus(line.tax) }))), rate);
+    await BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', reversed_line: line.id, amount: minus(line.amount), tax: minus(line.tax) })));
   for (const row of (await Tax.find({ where: { [of.field]: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 })) as Row[])
     await Tax.insert({ ...taken(row, ['tax_rate', 'percentage', ...of.kept_on_tax]), [of.field]: reversal.id, taxed_amount: minus(row.taxed_amount), tax: minus(row.tax) });
-
-  // Somebody may have entered a rate at this very moment.
-  const written = [[original, (await Bill.findOne({ where: { id: reversal.id } })) as Row], ...(await linesOfBill(ctx, of, reversal.id)).map((line, i) => [lines[i], line])];
-  if (written.some(([one, other]) => Number(other.company_amount) !== minus(one.company_amount))) refuseAll('BILL_NOT_REVERSED', [rateIsGone], { document });
 
   // 3. and 4. What the original was matched with is open again, and the two are matched with each other.
   const source = { source_object: of.object, source_record: reversal.id, source_document_number: reversal.bill_number, reference: original[of.number] };

@@ -1,7 +1,7 @@
 import { cel, F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { documentsOfOrder, paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
+import { CURRENCY_STAYS, ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -67,7 +67,7 @@ export const SalesOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. Once there was a line, `CURRENCY_STAYS`
       inlineHelpText: 'When you change the customer of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     customer_order_number: { type: 'text', label: 'Their Order Number', maxLength: 100, inlineHelpText: "The number on the customer's order." },
@@ -88,6 +88,7 @@ export const SalesOrder = ObjectSchema.create({
       type: 'text',
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
+      uiReadonlyWhen: CURRENCY_STAYS,
       defaultValue: cel`null`, // rule 94: else the form opens with the company's, and *New* on the page of a customer keeps it
       inlineHelpText: "That of the customer, and your company's when they have none. It cannot change once the order has lines.",
     },
