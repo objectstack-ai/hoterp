@@ -9,7 +9,7 @@ order: 12
 HotERP keeps who owes what. Your accountant keeps the books, in software of their own. An **export** gathers everything that was posted since the last one and gives it to you as
 spreadsheets, so that nobody types it a second time.
 
-Accounts makes exports and downloads them. Only an accounts manager can take one back.
+Accounts makes exports and downloads them. Only an accounts manager can take one back. Whoever may open exports sees what goods cost, because the [cost journal](#the-cost-journal) is in them.
 
 ## Before the First Export
 

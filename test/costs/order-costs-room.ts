@@ -19,8 +19,8 @@ export const DESK: BillOf = {
   ],
 };
 
-export const openOrderCosts = async () => {
-  const costs = await openCosting();
+export const openOrderCosts = async (app: object = {}) => {
+  const costs = await openCosting(app);
   const shop = { ...costs, ...workshop(costs) };
   const jobs = jobsIn(shop as never);
   const room = { ...shop, ...jobs, ...issueRoom(jobs) };

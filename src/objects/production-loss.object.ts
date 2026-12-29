@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { WRITTEN_BY_POSTING, baseUnit, companyAmount, inBaseUnit } from './costs.js';
+import { FOR_WHO_SEES_COSTS, WRITTEN_BY_POSTING, baseUnit, companyAmount, inBaseUnit } from './costs.js';
 
 /**
  * What work orders cost and no goods carry: rule 132 of docs/stages/04/design.md, with what stands beside it (rules 131 and 133). The costing job writes the rows when it works out an order or values an item, changes them when
@@ -34,7 +34,7 @@ export const ProductionLoss = ObjectSchema.create({
     work_order: { type: 'lookup', label: 'Work Order', reference: 'erp_work_order', required: true, deleteBehavior: 'cascade' },
     // Kept here too: who sees costs may not read work orders, as Accounts.
     order_number: { type: 'text', label: 'Work Order Number', required: true, maxLength: 100 },
-    amount: companyAmount('Amount', { required: true, inlineHelpText: "In the company's own currency. Below zero for a gain." }),
+    amount: companyAmount('Amount', { ...FOR_WHO_SEES_COSTS, required: true, inlineHelpText: "In the company's own currency. Below zero for a gain." }),
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', deleteBehavior: 'restrict', descriptionField: 'code', relatedList: false },
     quantity: inBaseUnit('Quantity', { inlineHelpText: 'How many of the item were used at zero.' }),
     unit: baseUnit,

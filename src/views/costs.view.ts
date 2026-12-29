@@ -5,9 +5,11 @@ const itemCosts = { provider: 'object' as const, object: 'erp_item_cost' };
 const costColumns = [
   { field: 'item', link: true }, { field: 'average' }, { field: 'value' }, { field: 'quantity' }, { field: 'item_code' }, { field: 'cost_missing' }, { field: 'last_known' }, { field: 'valued_through' },
 ];
+// ⛔ No list here is sorted by an amount: the page of an item takes the order of the first, and the platform refuses an order by a field that the reader may not see.
+// *Work in Progress* is, and picks its rows by one too: the menu shows it only to those who hold the capability.
 export const ItemCostViews = defineView({
   list: {
-    label: 'All Items', type: 'grid', data: itemCosts, columns: costColumns, sort: [{ field: 'value', order: 'desc' }],
+    label: 'All Items', type: 'grid', data: itemCosts, columns: costColumns, sort: [{ field: 'valued_through', order: 'desc' }],
     emptyState: { title: 'No costs yet', message: 'What an item costs is worked out by itself, once goods came in.' },
   },
   listViews: {

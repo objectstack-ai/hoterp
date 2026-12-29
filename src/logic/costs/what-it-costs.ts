@@ -11,7 +11,7 @@ import { grouped, inWords, rowsBy } from './reading.js';
 /**
  * The button *What It Costs* of an item cost: *Screens* of docs/stages/03/design.md. What the item is worth in each warehouse, what came in last at which cost, and whether the costing job runs.
  *
- * Who may see the record sees costs: `erp_item_cost` can be read by nobody else.
+ * It is for who holds `erp_see_costs`, as the amounts of the record are.
  */
 const HOUR = 3_600_000;
 const SHOWN = 50;

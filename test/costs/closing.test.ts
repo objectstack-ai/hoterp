@@ -73,6 +73,16 @@ describe('Closing the accounts', () => {
         expect(await entered({ closed_through: day(-8), ...own })).toMatchObject({ ok: false, message: expect.stringContaining('stock is not reopened to an earlier day') });
         expect(await entered({ closed_through: day(-4), ...own })).toMatchObject({ ok: true });
       }
+      // Who has chosen no company enters no closing where there are several.
+      const admin = await room.stack.signIn();
+      const works = (organizationId: unknown) => room.stack.apiAs(admin, 'POST', '/auth/organization/set-active', { organizationId });
+      expect(await works(null)).toMatchObject({ ok: true });
+      const [far] = await room.stack.seed('erp_accounts_closing', [{ organization_id: other.id, turn: 50, closed_through: day(-20), reopens: false }]);
+      const answer = await room.stack.apiAs(admin, 'POST', '/data/erp_stock_closing', { closed_through: day(-8) });
+      expect([answer.status, JSON.stringify(await answer.json())]).toEqual([500, expect.stringContaining('ERR_SYSTEM_WRITE_ORGANIZATION_REQUIRED')]);
+      expect(await room.rows('erp_stock_closing')).toHaveLength(before.length + 3);
+      expect(await works(organization_id)).toMatchObject({ ok: true });
+      await room.stack.kernel.getService<any>('objectql').delete('erp_accounts_closing', { where: { id: far.id }, context: { isSystem: true } });
       // The installation itself works in no company and says for which. A person without one may not.
       const objectql = room.stack.kernel.getService<any>('objectql');
       const inserted = (context: Record<string, unknown>) => objectql.insert('erp_stock_closing', { closed_through: day(-4), organization_id }, { context: { isSystem: true, ...context } });

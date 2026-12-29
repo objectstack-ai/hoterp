@@ -24,17 +24,17 @@ export const ItemCost = ObjectSchema.create({
     item_code: itemCode,
     quantity: inBaseUnit('Quantity', { inlineHelpText: 'What was in stock after the last day on which it moved.' }),
     unit: baseUnit,
-    value: companyAmount('Value'),
+    value: companyAmount('Value', { requiredPermissions: ['erp_see_costs'] }),
     // Never rounded in what is worked out: that takes value and quantity. This is to be read.
     average: {
-      type: 'formula', label: 'Average Cost', returnType: 'number', inlineHelpText: 'What one of the base unit costs, rounded to 5 decimals.',
+      type: 'formula', label: 'Average Cost', returnType: 'number', requiredPermissions: ['erp_see_costs'], inlineHelpText: 'What one of the base unit costs, rounded to 5 decimals.',
       expression: F`has(record.quantity) && record.quantity != null && double(record.quantity) > 0.0 && has(record.value) && record.value != null ? round(double(record.value) / double(record.quantity) * 100000.0) / 100000.0 : null`,
     },
     // The average of the last day on which there was any, as a value and the quantity it is for (rule 78).
-    last_value: companyAmount('Value of the Last Known Cost', { hidden: true }),
+    last_value: companyAmount('Value of the Last Known Cost', { hidden: true, requiredPermissions: ['erp_see_costs'] }),
     last_quantity: inBaseUnit('Quantity of the Last Known Cost', { hidden: true }),
     last_known: {
-      type: 'formula', label: 'Last Known Cost', returnType: 'number', inlineHelpText: 'What one cost on the last day on which there was any. What comes in without a cost of its own takes it.',
+      type: 'formula', label: 'Last Known Cost', returnType: 'number', requiredPermissions: ['erp_see_costs'], inlineHelpText: 'What one cost on the last day on which there was any. What comes in without a cost of its own takes it.',
       expression: F`has(record.last_quantity) && record.last_quantity != null && double(record.last_quantity) > 0.0 && has(record.last_value) && record.last_value != null ? round(double(record.last_value) / double(record.last_quantity) * 100000.0) / 100000.0 : null`,
     },
     cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false, inlineHelpText: 'Something of it came in without a cost.' },

@@ -26,7 +26,7 @@ export const ValueLedger = ObjectSchema.create({
     // By how much the quantity changes that is valued in this way. Those of one row of the stock ledger add up as its amounts do.
     quantity: inBaseUnit('Quantity', { required: true, inlineHelpText: 'How many of the goods the amount is for. Zero when only their cost changed.' }),
     unit: { ...baseUnit, required: true },
-    amount: companyAmount('Amount', { required: true, inlineHelpText: "In the company's own currency. Above zero for what came in." }),
+    amount: companyAmount('Amount', { required: true, requiredPermissions: ['erp_see_costs'], inlineHelpText: "In the company's own currency. Above zero for what came in." }),
     kind: {
       type: 'select',
       label: 'Kind',
