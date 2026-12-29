@@ -3050,3 +3050,14 @@ and the value ledger for reading and does not give *Sees costs*. Somebody who ho
 there, 1,000.00 in each of the three, and the button answers.
 
 *Who may do what*.
+
+### EX-03-279 Found after everything was sent back
+
+DESK is new. On T−3 10 are received for an order at 12.50, and on T−2 all 10 go back to the supplier. On T a count finds 3. Then *Set cost*
+gives the count line 12.50. In a second case the receipt is reversed on T−2 and not sent back. In a third the 10 were bought at 0.00, as goods
+that are supplied free of charge, and delivered to a customer on T−2.
+
+**Answer.** In the first two cases the 3 come in at 0.00 and DESK is listed under *Costs missing*; after *Set cost* they are worth 37.50, and it
+is listed no more. In the third the 3 come in at 0.00 and nothing is listed, because 0.00 is what they cost.
+
+Rules 75, 78.

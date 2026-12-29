@@ -621,7 +621,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     reasons that
     have no cost of their own, and goods found, or returned or brought back by a stock movement, that came in at zero because
     there was neither stock nor a last known cost, are listed under *Costs missing* until a cost is set or billed or a Confirm
-    gives the order line a price. The list has the items, and an item opens on the receipts and lines that miss a cost. The line
+    gives the order line a price. Goods that come in at zero by the second step, because nothing else was there that day and
+    there was no last known cost, tell no cost. As long as an item has, or last had, nothing but such goods, as when its only
+    receipt was sent back or reversed, it counts as having neither stock nor a last known cost for the sentence before: goods
+    found then come in at zero as before, and are listed. The list has the items, and an item opens on the receipts and lines
+    that miss a cost. The line
     of a return document or of a reversal is never listed: it follows the row it names. Until part 4C of production is
     installed, goods made by a production report are such receipts, and a cost cannot be set for them. A receipt with the reason
     *found* counts as goods found in a count, here and in rules 89 and 91.
