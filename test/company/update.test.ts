@@ -4,7 +4,7 @@ import { buildOnce, type Built } from './company';
 import { HAS_ROWS, keepRows, whatTheUpdateChanged, type Kept } from './kept';
 import { openMonth, type Month } from './month';
 import { OFTEN } from './often';
-import { asTold, enterWhatWasMissing, jobsOf } from './old-version';
+import { asTold, costsOfThisVersion, enterWhatWasMissing, jobsOf } from './old-version';
 import { buildPublished, newestPublished } from './published';
 import { addsUp, expectWorthThrough, STORY, type StoryDay } from './steps';
 
@@ -96,6 +96,7 @@ describe('the update', () => {
   step('everything is read and kept', async () => {
     await before.costsAreWorkedOut();
     await noJobHasFailed();
+    costsOfThisVersion();
     const moment = month.day.now();
     await month.company.stop();
     kept = await keepRows(month.company.database);

@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import type { TestDatabase } from '../kit/database';
 import { ACCOUNTS } from './company-data';
+import { useFigures } from './figures';
 import type { Month, Row } from './month';
 import { sum } from './month';
 
@@ -8,7 +9,7 @@ import { sum } from './month';
  * What the published version cannot do yet, and what stands for it until CT-28. This is the one place for that (docs/company-test/design.md, *The update*): the steps know nothing of it. ⛔ An assertion of the story is
  * never left out here only because it fails.
  *
- * It holds for one version. When a newer one is published, the month begins on that without any of this, and this file goes, with the three calls of it in update.test.ts and the entries marked "new:" in kept.ts.
+ * It holds for one version. When a newer one is published, the month begins on that without any of this, and this file goes, with the four calls of it in update.test.ts and the entries marked "new:" in kept.ts.
  */
 const HOLDS_FOR = 'v0.3.0';
 
@@ -24,6 +25,8 @@ export const jobsOf = (tag: string, jobs: string[]) => (tag === HOLDS_FOR ? jobs
 /** The month as the published version can tell it. The records and their names are those of the month itself. */
 export const asTold = (month: Month, tag: string): Month => {
   if (tag !== HOLDS_FOR) return month;
+  // What a work order makes comes in without a cost there (stage 4, part 4C).
+  useFigures('until 4C and 5C');
 
   const withoutTables = (query: TestDatabase['query']): TestDatabase['query'] => async (sql) => (NO_TABLES.some((table) => new RegExp(` from ${table}\\s*$`).test(sql)) ? [] : query(sql));
   const { database } = month.company;
@@ -45,6 +48,9 @@ export const asTold = (month: Month, tag: string): Month => {
   };
   return Object.assign(Object.create(month) as Month, { company, change, ask });
 };
+
+/** From the update on what work orders made has the cost of this version, also on the days before. */
+export const costsOfThisVersion = () => useFigures();
 
 /** After the update: what the accounts manager could not enter before. */
 export const enterWhatWasMissing = async (month: Month, tag: string) => {

@@ -3,10 +3,10 @@ import { ACCOUNTS, FREIGHT_ACCOUNT } from './company-data';
 /**
  * The figures of docs/company-test/story.md that depend on what work and outside work cost, in the three sets that the story has. ⛔ They were worked out by hand. None is ever taken from what the program answers.
  *
- * ⚠ The pull request that builds part 4C puts `with 4C alone` here, and the one that builds 5C `with 4C and 5C`. For the days that update.test.ts tells on a published version without these parts, old-version.ts then keeps the set `until 4C and 5C`.
+ * ⚠ The pull request that builds part 5C puts `with 4C and 5C` here. For the days that update.test.ts tells on a published version without these parts, old-version.ts keeps the set `until 4C and 5C`.
  */
 type Set = 'until 4C and 5C' | 'with 4C alone' | 'with 4C and 5C';
-const SET: Set = 'until 4C and 5C';
+const SET: Set = 'with 4C alone';
 
 /** Of an item what it is worth at the end of a day. Without stock it is not there. */
 export type Worth = Partial<Record<'SCREW' | 'TUBE' | 'TOP' | 'FRAME' | 'DESK' | 'All', number>>;
@@ -97,7 +97,9 @@ const SETS: Record<Set, Figures> = {
     journalSum: 497,
   },
 };
-export const FIGURES = SETS[SET];
+export const FIGURES: Figures = { ...SETS[SET] };
+/** For the days that are told on a published version without these parts, and back for the days after its update. */
+export const useFigures = (set: Set = SET) => void Object.assign(FIGURES, SETS[set]);
 
 /** *What was earned* on SO-3, which is billed in April. The same in all sets. */
 export const MARGIN_OF_APRIL: Margin = ['SO-3, 1 box SCREW', 15, 10.74, 4.26];
