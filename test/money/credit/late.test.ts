@@ -134,6 +134,14 @@ describe('A customer who is late in paying', () => {
     expect(data.succeeded.sort()).toEqual([first.id, second.id].sort());
   });
 
+  it('a draft of such a customer is deleted as any other', async () => {
+    await desk.owes({ amount: 10, date: day(-9), due: day(-3) });
+    const { id } = await draft();
+    const answer = await office.call('sales', 'DELETE', `/data/erp_sales_order/${id}`);
+    expect(answer.status, JSON.stringify(answer.data)).toBe(200);
+    expect(await office.rows('erp_sales_order', { id })).toEqual([]);
+  });
+
   it('money that is not used yet is no reason to say something', async () => {
     await desk.paid({ amount: 50 });
     await desk.owes({ amount: 100, due: day(5) });

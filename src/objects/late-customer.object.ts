@@ -15,14 +15,13 @@ export const LateCustomer = ObjectSchema.create({
   icon: 'clock-alert',
   color: 'amber',
   managedBy: 'engine-owned',
-  sharingModel: 'public_read_write',
+  sharingModel: 'controlled_by_parent',
   ownership: 'none',
   enable: { activities: false, feeds: false },
-  nameField: 'sales_order',
+  nameField: 'customer',
   fieldGroups: [{ key: 'late', label: 'Late in Paying', fields: ['sales_order', 'customer', 'late'] }],
   fields: {
-    // The id as text: a lookup would make a list of these beside each order.
-    sales_order: { type: 'text', label: 'Sales Order', required: true },
+    sales_order: { type: 'master_detail', label: 'Sales Order', reference: 'erp_sales_order', required: true, deleteBehavior: 'cascade', relatedList: false },
     // The page asks again when it is opened or refreshed, and not when another customer is saved on the order. So it says whom it means.
     customer: { type: 'text', label: 'Customer', requiredPermissions: ['erp_see_credit'] },
     late: { type: 'textarea', label: 'Overdue', requiredPermissions: ['erp_see_credit'] },

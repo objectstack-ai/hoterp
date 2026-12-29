@@ -196,7 +196,7 @@ describe('Who may do what, before posting is built', () => {
       case 'erp_reserved_beyond_notice':
         return [{ item: await newItem(), warehouse: warehouses.MAIN }, { told: true }];
       case 'erp_late_customer':
-        return [{ sales_order: 'none' }, { sales_order: 'other' }];
+        return [{ sales_order: await parent('erp_sales_order'), customer: 'North' }, { customer: 'South' }];
       case 'erp_stock_balance':
         return [{ item: await newItem(), warehouse: warehouses.MAIN, on_hand: 0, unit: 'H87' }, { on_hand: 5 }];
       case 'erp_stock_ledger':

@@ -51,6 +51,7 @@ const askedFor = (where: unknown): string | undefined => {
 
 /** For the hook of `erp_late_customer`: the one row of the order that is asked for. It is there when nothing is overdue too, or the page would say that something is missing. Of all orders at once nobody asks. */
 export const showLate = async (hook: Says & { input?: unknown; result?: unknown }) => {
+  if (hook.session?.isSystem) return;
   const id = askedFor((hook.input as { options?: { where?: unknown } } | undefined)?.options?.where);
   if (!id || !Array.isArray(hook.result)) return;
   const order = await hook.api.object('erp_sales_order').findOne({ where: { id }, fields: ['id', 'status', 'customer'] } as never) as Row | null;
