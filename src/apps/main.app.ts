@@ -142,12 +142,14 @@ const PRODUCTION: Entry[] = [
         requiredPermissions: ['erp_see_short_materials'],
       },
       {
+        // It totals by work center, and whoever only fetches materials is not told that.
         id: 'nav_minutes_used',
         type: 'report',
         reportName: 'erp_minutes_used_against_planned',
         label: 'Minutes Used',
         icon: 'chart-column',
         requiredPermissions: ['erp_see_short_materials'],
+        visible: "current_user.can('erp_work_center', 'read')",
       },
     ],
   },
@@ -296,7 +298,8 @@ const QUALITY: Entry[] = [
     icon: 'chart-column',
     expanded: false,
     children: [
-      { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: readsInspections },
+      // It totals by supplier, whom not everybody who reads inspections is told.
+      { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: `${readsInspections} && current_user.can('erp_supplier', 'read')` },
       { id: 'nav_workshop_quality', type: 'report', reportName: 'erp_workshop_quality', label: 'Workshop Quality', icon: 'chart-column', visible: readsInspections },
       { id: 'nav_hold_reasons', type: 'report', reportName: 'erp_hold_reasons', label: 'Reasons', icon: 'chart-column', visible: readsInspections },
     ],
