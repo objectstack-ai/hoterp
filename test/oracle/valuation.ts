@@ -763,11 +763,13 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         }
         const ofConversion = conversionOf(ledger[index].document) !== undefined;
         const gone = quantity - keeps(index, day);
+        // Rule 77: a return that was reversed since is an issue like any other. It takes nothing of this row back.
+        const backAtOnce = -sum((links().returned.get(index) ?? []).filter((one) => ledger[one].date === date && !isReversed(one, day)).map((one) => ledger[one].quantity));
         if (ofConversion && gone > 0n && !reversedToday(index)) {
           reversedLater.push(index);
           continue;
         }
-        if (gone > 0n) undone.push({ value, as: ofConversion ? 'converted' : 'gone', quantity: gone, cancels: smaller(gone, quantity - keeps(index, date)) });
+        if (gone > 0n) undone.push({ value, as: ofConversion ? 'converted' : 'gone', quantity: gone, cancels: reversedToday(index) ? gone : backAtOnce });
         if (ofConversion && gone === 0n) {
           const from = conversions.find(({ document }) => document === ledger[index].document)!;
           const at = from.in.indexOf(index);

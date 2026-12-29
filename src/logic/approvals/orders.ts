@@ -22,7 +22,7 @@ const LINE = ['line_number', 'item', 'quantity', 'unit', 'price', 'discount', 't
 const asText = (party: string, order: Row, lines: Line[]) => JSON.stringify([order[party], order.currency, lines.map((line) => LINE.map((field) => line[field] ?? null))]);
 
 export const approvalOfOrder = async (
-  ctx: Ctx, press: Press, of: OrderSide, { order, confirmed, onOrder, today, alsoOrdered }: { order: AnyOrder; confirmed: Confirmed[]; onOrder: OnOrder; today: string; alsoOrdered?: () => Promise<string | null> },
+  ctx: Ctx, press: Press, of: OrderSide, { order, confirmed, onOrder, today, alsoOrdered }: { order: AnyOrder; confirmed: Confirmed[]; onOrder: OnOrder; today: string; alsoOrdered?: string | null },
 ): Promise<WentOn> => {
   const [kind, party] = of.object === 'erp_purchase_order' ? (['purchase_order', 'supplier'] as const) : (['sales_order', 'customer'] as const);
   const total = onOrder.total_with_tax as number;
@@ -47,7 +47,7 @@ export const approvalOfOrder = async (
       if (company && company !== order.currency && (await rateOn(ctx, order.currency, today, organizationOf(ctx))) == null) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: order.currency, date: today } };
     },
     shows: { value: total, keep: (last_changed) => keepTaxed(ctx, of, { order, confirmed, onOrder, last_changed }) },
-    ...(alsoOrdered && { tell: async () => ({ asked_although: await alsoOrdered() }) }),
+    ...(alsoOrdered !== undefined && { tell: async () => ({ asked_although: alsoOrdered }) }),
     as_read: asText(party, order, confirmed.map(({ line }) => line)),
     read: async () => {
       const lines = await rowsOf(ctx, `${of.object}_line`).find({ where: { [of.field]: order.id }, fields: ['id', ...LINE], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });

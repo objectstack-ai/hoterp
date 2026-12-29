@@ -18,7 +18,7 @@ import { toBillOn } from '../money/to-bill.js';
 import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
-import { orderedTwiceIn, refuseOrderedTwice } from '../requests/ordered-twice.js';
+import { MOST_NAMED, namedOrders, orderedTwice, toldOfTwice } from '../requests/ordered-twice.js';
 import { refuseRequest, requestedBy, writeRequested, type TakenRequests } from '../requests/requests.js';
 import { createMissingBalances, lockStock, refuseFuture } from '../stock/posting.js';
 import { dayOfLine, daysAhead, placesOf, shareFree, waitsFor, waitsForDay } from '../stock/reserving.js';
@@ -245,10 +245,16 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
   const outside = await takeOutside(ctx, [id]);
   const side = purchase(requested, outside);
   const { order, today, confirmed, warehouses } = await read(ctx, id, side);
-  if (!anyway) await refuseOrderedTwice(ctx, id, requested, confirmed);
+  const twice = await orderedTwice(ctx, id, requested, confirmed);
+  if (twice.length && !anyway) refuseAll('ORDERED_TWICE', twice.map(({ named: _, ...finding }) => finding), {}, null, MOST_NAMED);
+  // Kept until the next Confirm, also when that one asks nothing.
+  const confirmed_anyway = {
+    confirmed_anyway_by: twice.length ? ctx.user!.id : null, confirmed_anyway_at: twice.length ? new Date().toISOString() : null,
+    ordered_already: namedOrders(twice, 'orders'), drafts_asking_too: namedOrders(twice, 'drafts'),
+  };
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
-  Object.assign(onOrder, await approvalOfOrder(ctx, press, PURCHASE_ORDER, { order, confirmed, onOrder, today, alsoOrdered: async () => (anyway ? orderedTwiceIn(ctx, id, requested, confirmed) : null) }));
+  Object.assign(onOrder, await approvalOfOrder(ctx, press, PURCHASE_ORDER, { order, confirmed, onOrder, today, alsoOrdered: toldOfTwice(twice) }));
   // What an earlier request has told the approver is not true of an order that goes on without the tick.
   if (!anyway && order.asked_although) Object.assign(onOrder, { asked_although: null });
   await writeLines(ctx, side, confirmed);
@@ -257,7 +263,7 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
   // The warehouses that something goes to, in the order of the lines, one in each line of the text.
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;
-  await writeOrder(ctx, side, order, confirmed, { ...onOrder, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
+  await writeOrder(ctx, side, order, confirmed, { ...onOrder, ...confirmed_anyway, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
   if (press.approvedByPressing) {
     // A line without a price counts for nothing in the total, so the answer names it.
     const unpriced = confirmed.filter(({ line }) => line.price == null && whole(line.quantity) > 0).map(({ line }) => String(line.line_number));

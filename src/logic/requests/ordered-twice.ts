@@ -2,7 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { askedQuantity, inDecimals, upToDecimals, whole } from '../quantities.js';
 import { byId, compare } from '../records.js';
-import { refuseAll, type Finding } from '../refusals.js';
+import type { Finding } from '../refusals.js';
 import { listed } from '../stock/low-levels.js';
 import { countedOf, orderLinesNaming, unitsOf, type TakenRequests } from './requests.js';
 
@@ -11,8 +11,17 @@ interface LineAsking {
   line: { purchase_request_line?: string | null; ordered_quantity?: number | null; confirmed?: boolean | null; asks_request_anew?: boolean | null };
   next: { ordered_quantity: number | null };
 }
-/** What other orders have ordered already, in the order of the requests and their lines: a finding for the refusal, and `named`, the numbers of the orders in it. */
-const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequests, asking: LineAsking[]): Promise<(Finding & { named: string[] })[]> => {
+/** `named`: the numbers of all the orders in a finding. */
+type Twice = Finding & { named: string[] };
+/**
+ * Rule 46, for Confirm of the purchase order `id`: other orders count for something in the *ordered* of a request line already, and this one asks for more than they have left of it. Nothing
+ * is asked where its lines ask for no more than those of them that were last confirmed for this request line have ordered: a new price or date is no new order.
+ *
+ * Answers what the refusal ORDERED_TWICE names, one finding for each such request line; none where nothing is asked.
+ *
+ * ⛔ After `requestedBy`, which holds the requests: of two orders that are confirmed at the same moment the second one reads here what the first has ordered.
+ */
+export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequests, asking: LineAsking[]): Promise<Twice[]> => {
   const asks = new Map<string, { now: number; before: number }>();
   for (const { line, next } of asking) {
     if (!lines.has(line.purchase_request_line!)) continue;
@@ -39,7 +48,7 @@ const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequ
   const items = await byId(ctx, 'erp_item', [...over.map(({ line }) => line.item), ...over.flatMap(({ drafts }) => drafts.map((line) => line.item))]);
   const units = await unitsOf(ctx, [...items.keys()]);
   const inOrder = over.sort((a, b) => compare(requests.get(a.line.purchase_request)!.request_number!, requests.get(b.line.purchase_request)!.request_number!) || a.line.line_number! - b.line.line_number!);
-  return inOrder.map(({ line, byOrder, drafts }) => {
+  return inOrder.map(({ line, byOrder, drafts }): Twice => {
     const item = items.get(line.item!)!;
     const inWords = (count: number) => inDecimals(count, Number(item.decimals));
     const listOf = (counts: [order: string, count: number][]) =>
@@ -59,23 +68,25 @@ const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequ
   });
 };
 
+/** As many request lines as the message names, and so as many as the order keeps. */
+export const MOST_NAMED = 20;
+
 /**
- * Rule 46, for Confirm of the purchase order `id`: other orders count for something in the *ordered* of a request line already, and this one asks for more than they have left of it. Nothing
- * is asked where its lines ask for no more than those of them that were last confirmed for this request line have ordered: a new price or date is no new order.
- *
- * ⛔ After `requestedBy`, which holds the requests: of two orders that are confirmed at the same moment the second one reads here what the first has ordered.
+ * What an order that was confirmed anyway keeps of that message: a line of text for each request line, such as `RQ-000001 / 1, DESK: PO-000001: 10`, and `(+5)` when the message left out five more.
+ * Without words, because everybody reads it in their own language.
  */
-export const refuseOrderedTwice = async (ctx: Ctx, id: string, taken: TakenRequests, asking: LineAsking[]) => {
-  const found = await orderedTwice(ctx, id, taken, asking);
-  if (found.length) refuseAll('ORDERED_TWICE', found.map(({ named: _, ...finding }) => finding), {}, null, 20);
+export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string | null => {
+  const has = ({ params }: Finding) => Boolean(params![what]);
+  const lines = found.slice(0, MOST_NAMED).filter(has).map(({ params }) => `${params!.request} / ${params!.request_line}, ${params!.item}: ${params![what]}`);
+  const more = found.slice(MOST_NAMED).filter(has).length;
+  return [...lines, ...(more ? [`(+${more})`] : [])].join('\n') || null;
 };
 
 /**
  * Rule 348 of docs/stages/07/design.md: with *Confirm Anyway* ticked, what the approver is told of what would have been refused, or null when nothing would. One line for each line of a request, with
  * numbers and codes only: it is stored, and people read it in either language.
  */
-export const orderedTwiceIn = async (ctx: Ctx, id: string, taken: TakenRequests, asking: LineAsking[]) => {
-  const found = await orderedTwice(ctx, id, taken, asking);
-  const lines = found.slice(0, 20).map(({ params, named }) => params!.request + ' · ' + params!.request_line + ' · ' + params!.item + ': ' + named.join(', '));
-  return lines.length ? [...lines, ...(found.length > 20 ? ['…'] : [])].join('\n') : null;
+export const toldOfTwice = (found: Twice[]) => {
+  const lines = found.slice(0, MOST_NAMED).map(({ params, named }) => params!.request + ' · ' + params!.request_line + ' · ' + params!.item + ': ' + named.join(', '));
+  return lines.length ? [...lines, ...(found.length > MOST_NAMED ? ['…'] : [])].join('\n') : null;
 };

@@ -8,7 +8,7 @@ order: 3
 
 ## The Menu
 
-HotERP is divided into modules, such as **Sales**, **Stock** and **Money**. The name at the top left says which one is open. Press it and choose another: HotERP opens the page you last had open there, or the first one.
+HotERP is divided into modules, such as **Sales**, **Stock** and **Money**. The name at the top left says which one is open. Press it and choose another. On a computer HotERP opens the page you last had open there, or the first one; on a phone, the menu of the module.
 You see only what your position lets you open, so a colleague may have more modules than you.
 
 The menu on the left has the pages of the module that is open. What is under **Reports**, **Ledgers** or **Settings** shows when you press that name. The module **Home** shows what needs attention today, and has your tasks,

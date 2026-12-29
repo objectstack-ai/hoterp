@@ -41,11 +41,13 @@ for (const [screen, use] of [['desktop', { viewport: { width: 1280, height: 800 
       await line.getByRole('cell').nth(heads.findIndex((head) => head.startsWith('Quantity'))).getByRole('spinbutton').fill('10');
       // The rest is behind the button that opens the whole line.
       await line.getByRole('button', { name: 'Open row' }).click();
-      await form.getByRole('spinbutton', { name: 'Scrapped' }).fill('1');
-      await form.getByRole('combobox', { name: 'Reason for the Scrap' }).click();
+      const whole = page.getByRole('dialog', { name: /^Line item/ });
+      await whole.getByRole('spinbutton', { name: 'Scrapped' }).fill('1');
+      await whole.getByRole('combobox', { name: 'Reason for the Scrap' }).click();
       await page.getByRole('option', { name: 'Work', exact: true }).click();
       await shot(page, 'form');
-      await form.getByRole('button', { name: 'Apply' }).click();
+      await whole.getByRole('button', { name: 'Apply' }).click();
+      await expect(whole).toBeHidden();
       await form.getByRole('button', { name: 'Update' }).click();
       await expect(form).toBeHidden();
       await press(page, 'Post');
