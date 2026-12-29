@@ -38,11 +38,18 @@ export interface Asked {
   hold: Hold | null;
 }
 
+/** Rule 95: what the page of a draft showed when it was read, as *Approve* on it carries it: its *last changed*. */
+export interface DraftPage { draft: object; writes: number }
+
 export type Approvals = ReturnType<typeof createApprovals>;
 
 export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData['inside'], { set, act }: Undo, homeCurrency: string) {
   const amounts: Record<keyof ApprovalAmounts, bigint | null> = { payments: null, bills: null };
 
+  /** How often an approval or a refusal has written into a draft. A save makes a draft anew. */
+  const writes = new WeakMap<object, number>();
+  const written = (draft: object) => void writes.set(draft, (writes.get(draft) ?? 0) + 1);
+  const pageOf = (draft: object): DraftPage => ({ draft, writes: writes.get(draft) ?? 0 });
   const suppliers = new Map<string, Hold>();
   let counted = 0;
 
@@ -120,7 +127,10 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
      */
     postingOf: (draft: () => { approvalState: ApprovalState }, post: () => Answer): Answer => {
       const answer = post();
-      if (!answer.ok && answer.rule === 95) draft().approvalState = 'needed';
+      if (!answer.ok && answer.rule === 95 && draft().approvalState !== 'needed') {
+        draft().approvalState = 'needed';
+        written(draft());
+      }
       return answer;
     },
   };
@@ -131,14 +141,23 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
       const draft = find(id);
       return draft.status === 'draft' ? draft : refuse(8, `${id} is already ${draft.status}`);
     };
-    const write = (draft: D, approval: Approval | null) => set(draft as Pick<D, 'approval' | 'approvalState'>, { approval, approvalState: inside.stateOf(approval, askedOf(draft)) });
+    const write = (draft: D, approval: Approval | null) => {
+      set(draft as Pick<D, 'approval' | 'approvalState'>, { approval, approvalState: inside.stateOf(approval, askedOf(draft)) });
+      written(draft);
+    };
     return {
-      approve: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act((): Done | void => {
+      page: (id: string) => pageOf(draftOf(id)),
+      /** `page`: what `page` gave when they read the draft. Left out, they have just opened it; `null`, the press does not say. */
+      approve: (id: string, by: PermissionSet[] = ADMINISTRATOR, { page }: { page?: DraftPage | null } = {}) => act((): Done | void => {
         allow(by, 'approve a payment or bill');
         const draft = draftOf(id);
         const asked = askedOf(draft);
         const approval = inside.approve(asked, by);
         if (asked === null || approval === null) return { needsNone: true };
+        const now = pageOf(draft);
+        if (page === null || (page && (page.draft !== now.draft || page.writes !== now.writes))) {
+          refuse(95, `${id} was changed since it was read: read it again`, { toRead: page === null ? 'not opened' : 'just changed' });
+        }
         write(draft, approval);
         return { approved: inside.told(asked) };
       }),

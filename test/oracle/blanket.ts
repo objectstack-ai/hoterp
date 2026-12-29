@@ -75,6 +75,7 @@ const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 const WRITE = { sales: 'write a blanket sales order', purchase: 'write a blanket purchase order' } as const satisfies Record<BlanketOrder['kind'], Act>;
 const READ = { sales: 'read a blanket sales order', purchase: 'read a blanket purchase order' } as const satisfies Record<BlanketOrder['kind'], Act>;
 const PRICES = { sales: 'see sales prices', purchase: 'see purchase prices' } as const satisfies Record<BlanketOrder['kind'], Act>;
+const CONTRACTS = { sales: 'see sales prices', purchase: 'read a contract of a blanket purchase order' } as const satisfies Record<BlanketOrder['kind'], Act>;
 
 export type Blankets = ReturnType<typeof createBlankets>;
 
@@ -324,7 +325,8 @@ export function createBlankets(stock: Stock['inside'], trade: Trade['inside'], h
       const isShown = seesPrices(id, by);
       return {
         ...head,
-        ...(isShown ? { total: formatDecimal(amounts.reduce<bigint>((sum, amount) => sum + (amount ?? 0n), 0n)), contracts: [...contracts] } : {}),
+        ...(isShown ? { total: formatDecimal(amounts.reduce<bigint>((sum, amount) => sum + (amount ?? 0n), 0n)) } : {}),
+        ...(may(by, CONTRACTS[head.kind]) ? { contracts: [...contracts] } : {}),
         lines: lines.map((line, index) => ({
           line: line.line, item: line.item, description: line.description, quantity: line.quantity, unit: line.unit, confirmed: line.confirmed,
           agreed: formatDecimal(line.agreed), taken: formatDecimal(taken({ blanket: blanketOf(id), line })), left: formatDecimal(left({ blanket: blanketOf(id), line })),

@@ -118,6 +118,7 @@ const REFUSALS = {
       'This line has no movement. If you import a file, its column Movement is empty in this row, or the columns were not matched: assign them before you start the import.',
     status: 400,
     reasons: {
+      deleted: { message: 'Its document has just been deleted, so the line does not come back. Restore the document first, and then the line.' },
       count: {
         message:
           'This line has no count. If you import a file, its column Count is empty in this row, or the columns were not matched: assign them before you start the import.',
@@ -457,7 +458,10 @@ const REFUSALS = {
     message: 'Line {{line}} was counted in {{counted_in}}, and {{document}} is for {{warehouse}} by now. The line comes back only when {{document}} is for {{counted_in}} again.',
     status: 409,
     params: ['document', 'line', 'warehouse', 'counted_in'],
-    reasons: { unknown: { message: 'Nothing says in which warehouse line {{line}} of {{document}} was counted, so it does not come back. Count it again.' } },
+    reasons: {
+      deleted: { message: 'The warehouse in which line {{line}} of {{document}} was counted has been deleted, so the line does not come back. Count it again.' },
+      unknown: { message: 'Nothing says in which warehouse line {{line}} of {{document}} was counted, so it does not come back. Count it again.' },
+    },
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {
