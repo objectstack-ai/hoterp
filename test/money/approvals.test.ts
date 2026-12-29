@@ -991,6 +991,29 @@ describe('Approvals', () => {
       expect(await pays(950)).toMatchObject(POSTED);
     });
 
+    it.each([[30.455, 'EX-03-252: the total of the order, in advance'], [30.457, 'EX-03-252, the other case: a roll whose length is rounded up']])('a roll of %f m: %s', async (metres) => {
+      const code = `CABLE-${metres}`;
+      const cable = await office.create('masterData', 'erp_item', { code, name: 'Cable', base_unit: 'MTR', decimals: 2 });
+      office.know(code, cable.id);
+      await office.create('masterData', 'erp_item_unit', { item: cable.id, unit: 'XRO', base_units_per_unit: metres });
+      await above({ payments: 10000 });
+      const ordered = () => bills.bought({ lines: [{ item: code, quantity: 0.8, unit: 'XRO', price: 1000 }] });
+      const pays = async (order: { id: string }, amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      const [first, second] = [await ordered(), await ordered()];
+      const refused = await pays(first, 800.01);
+      expect(refused).toMatchObject(REFUSED);
+      expect(refused.message).toMatch(/800\.01.*800\.00.*left to pay in advance on PO-/s);
+      expect(await pays(first, 800)).toMatchObject(POSTED);
+      expect(await pays(first, 0.01)).toMatchObject(REFUSED);
+      if (metres !== 30.455) return;
+      await goods(office).received({ with: 'MILL', lines: [{ for: second.lines[0], quantity: 12.18, unit: 'MTR' }] });
+      const [bill] = await bills.made(bills.bill(second));
+      await bills.posted(bill);
+      expect((await office.rows(BILL, { id: bill.id }))[0].total).toBe(399.93);
+      expect(await pays(second, 400.01)).toMatchObject(REFUSED);
+      expect(await pays(second, 400)).toMatchObject(POSTED);
+    });
+
     it('a line that was added to a reopened order in another unit adds nothing until the order is confirmed again', async () => {
       await office.create('masterData', 'erp_item_unit', { item: office.idOf('DESK'), unit: 'XBX', base_units_per_unit: 4 });
       await above({ payments: 10000 });
@@ -1013,6 +1036,54 @@ describe('Approvals', () => {
       // 5 boxes at 40.00 and 2 at 4.00.
       expect(await out.postPayment((await pays(208)).id)).toMatchObject(POSTED);
       expect(await out.postPayment((await pays(0.01)).id)).toMatchObject(REFUSED);
+    });
+
+    describe('an order that was confirmed before HotERP kept what was confirmed', () => {
+      const LINE = 'erp_purchase_order_line';
+      let made = 0;
+      /** 0.8 roll of 30.457 m, which is 24.37 m and not 24.3656. */
+      const old = async (price = 1000) => {
+        const code = `HOSE-${++made}`;
+        const hose = await office.create('masterData', 'erp_item', { code, name: 'Hose', base_unit: 'MTR', decimals: 2 });
+        office.know(code, hose.id);
+        for (const [unit, base_units_per_unit] of [['XRO', 30.457], ['XBX', 4]]) await office.create('masterData', 'erp_item_unit', { item: hose.id, unit, base_units_per_unit });
+        await above({ payments: 10000 });
+        const order = await bills.bought({ lines: [{ item: code, quantity: 0.8, unit: 'XRO', price }] });
+        await office.write(LINE, { id: order.lines[0], confirmed_quantity: null, confirmed_unit: null, confirmed_price: null, confirmed_discount: null, confirmed_tax_rate: null });
+        return order;
+      };
+      const pays = async (order: { id: string }, amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      const press = async (order: { id: string }, action: string) => expect(await office.press('erp_purchase_order', `erp_${action}_purchase_order`, order.id, 'purchasing')).toMatchObject(POSTED);
+
+      it('leaves its whole total, and no cent more', async () => {
+        const order = await old();
+        expect(await pays(order, 800.01)).toMatchObject(REFUSED);
+        expect(await pays(order, 800)).toMatchObject(POSTED);
+      });
+
+      it.each<[string, Record<string, unknown>, number]>([
+        ['nothing is changed', {}, 400], ['the quantity is a cent now', { quantity: 0.00001 }, 0.01], ['the quantity is higher', { quantity: 3 }, 1500], ['the price is another', { price: 900 }, 720],
+        ['the discount is another', { discount: 50 }, 200], ['the unit is another', { unit: 'XBX', quantity: 1, price: 40 }, 40],
+      ])('leaves nothing once it is reopened, until it is confirmed again: %s', async (_, values, total) => {
+        const order = await old(500);
+        await press(order, 'reopen');
+        if (Object.keys(values).length) await change(LINE, order.lines[0], values, 'purchasing');
+        expect(await pays(order, 0.01)).toMatchObject(REFUSED);
+        if (values.quantity === 0.00001) return; // rounds to nothing in the base unit, so it is not confirmed
+        await press(order, 'confirm');
+        expect(await pays(order, total + 0.01)).toMatchObject(REFUSED);
+        expect(await pays(order, total)).toMatchObject(POSTED);
+      });
+    });
+
+    it('the share of a line is rounded, half a cent up', async () => {
+      await above({ payments: 10000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 2, price: 5.005 }] });
+      await bills.came(order.lines[0], 1);
+      await bills.billed(order);
+      const pays = async (amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      expect(await pays(5.02)).toMatchObject(REFUSED);
+      expect(await pays(5.01)).toMatchObject(POSTED);
     });
 
     it('a deposit that is paid back can be paid once more, and a closed order leaves what came', async () => {

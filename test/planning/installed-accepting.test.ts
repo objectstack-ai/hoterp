@@ -280,6 +280,22 @@ describe('What is made, and what is left alone', () => {
     expect((await on.press('order', [id])).ok).toBe(false);
   });
 
+  it.each([false, true])('EX-05-132: the product was given up two levels higher, and planned again: %s', async (again) => {
+    await app.planned('DESK', { get_it_by: 'making', active: true });
+    await app.planned('TOP', { get_it_by: 'making' });
+    await app.planned('PIN', { ...supplier('MILL') });
+    await app.bill('DESK', [['TOP', 1]]);
+    await app.bill('TOP', [['PIN', 2]]);
+    await app.sold('S1', [{ item: 'DESK', quantity: 10, promised_on: T(20) }]);
+    expect((await app.plans()).suggested).toEqual(['order 20 PIN', 'make 10 DESK', 'make 10 TOP'].sort((a, b) => a.split(' ')[2].localeCompare(b.split(' ')[2])).map((one) => expect.stringContaining(one)));
+    await app.good(app.call('masterData', 'PATCH', `/data/erp_item/${app.idOf('DESK')}`, { active: false }));
+    if (again) return void expect((await app.plans()).suggested).toEqual([]);
+    expect(await on.accept('make', ['TOP'])).toMatchObject({ yes: [], no: { SUGGESTIONS_NOT_ACCEPTED: expect.stringContaining('or less is needed. Press Calculate.') } });
+    expect(await app.rows('erp_work_order')).toEqual([]);
+    const { yes, after } = await on.accept('order', ['PIN']);
+    expect([yes.length, await on.draftOf(after[0], 'P1')]).toEqual([1, [expect.stringMatching(/^draft: 20 PIN /)]]);
+  });
+
   it('EX-05-131: ticked, and gone', async () => {
     for (const code of ['BOLT', 'SCREW']) await app.planned(code, { days_to_get_it: 5, ...supplier('MILL') });
     await app.sold('S1', [{ item: 'BOLT', quantity: 4, promised_on: T(9) }, { item: 'SCREW', quantity: 7, promised_on: T(9) }]);
