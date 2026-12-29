@@ -144,9 +144,10 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
     id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null, made_for: made_for.get(row.id), for_order: Number(row.quantity) < 0 && !row.reverses && isForOrder(row),
     listed: isMade(row) ? 'never' : TAKES_THE_AVERAGE.includes(row.reason) ? 'when_nothing_there' : 'always',
   }));
+  const moves = withoutThese(moved, [...absent.values()].map((row) => ({ day: dayText(row.ledger_date), quantity: counted(row.quantity) })), first ?? '', opening.quantity);
+  const there = new Set(moves.map(({ id }) => id));
   const valued = valueDays({
-    rows: withoutThese(moved, [...absent.values()].map((row) => ({ day: dayText(row.ledger_date), quantity: counted(row.quantity) })), first ?? '', opening.quantity),
-    written, first: first ?? '', opening, last_known, from: from ?? '', open: force.open, ...(around.circles && { circles: around.circles }),
+    rows: moves, written: written.filter(({ row }) => there.has(row)), first: first ?? '', opening, last_known, from: from ?? '', open: force.open, ...(around.circles && { circles: around.circles }),
   });
   return { ledger, rows, first, valued, made_for, opening, last_known };
 };
