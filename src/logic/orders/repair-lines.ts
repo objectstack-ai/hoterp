@@ -35,7 +35,7 @@ const allPages = async (ctx: Ctx, object: string, where: object, fields: string[
   }
 };
 
-/** What the job wrote over, by the line. `touched` says whether a person changed the line afterwards. And which lines have a log at all: one that has, and no such write in it, is right. */
+/** What the job wrote over, by the line. `touched` says whether a person changed the line afterwards. And which lines have a log at all: one that has, and no such write in it, is right. The platform removes entries by age only where an archive is set up. */
 const writtenOver = async (ctx: Ctx, object: string, order: string, ids: string[]) => {
   const logged = new Set<string>();
   const found = new Map<string, { was: Record<string, any>; became: Record<string, any>; when: number; touched: boolean }>();
@@ -103,7 +103,10 @@ export const repairLines = async (ctx: JobContext) => {
         if (!Object.entries(right).some(([name, value]) => line[name] !== value)) continue;
         // Somebody may have saved or posted it since it was read. Then it is left as it is, and named.
         const written = await rowsOf(ctx, object).update(right, { multi: true, where: { id: line.id, item: line.item, unit: line.unit, quantity: line.quantity, document_status: line.document_status ?? null } });
-        if (written !== 1 && sure && unit) unsure.push(`${its[number]} line ${line.line_number}`);
+        if (written === 1 || !sure || !unit) continue;
+        // Another server at the same work may have put it right.
+        const [now] = (await rowsOf(ctx, object).find({ where: { id: line.id }, fields: ['id', 'item', 'base_unit', 'unit'], limit: 1 })) as Row[];
+        if (now && Object.entries(right).some(([name, value]) => now[name] !== value)) unsure.push(`${its[number]} line ${line.line_number}`);
       }
     });
   }

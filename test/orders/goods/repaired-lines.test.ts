@@ -161,6 +161,22 @@ describe('Lines that 0.3.0 has written over', () => {
     await room.addsUp();
   });
 
+  it('what another server has put right at that moment is not named', async () => {
+    const { some, receive } = await both();
+    await receive();
+    await room.draftGoods('purchase', { with: 'MILL', lines: some('purchase') });
+    const before = await linesOf('purchase');
+    await writeOver('purchase');
+    // The job of the other server begins and ends between what this one reads and what it writes.
+    await meanwhile(async () => {
+      await repair();
+      expect(await linesOf('purchase')).toEqual(before);
+    });
+    const runs = await room.rows('sys_job_run', { job_name: 'erp_repair_lines' });
+    expect(runs.map(({ status, error }) => [status, error ?? null])).toEqual([['success', null], ['success', null]]);
+    expect(await linesOf('purchase')).toEqual(before);
+  });
+
   it('what a person changed is not taken for the work of the job', async () => {
     const { orders } = await both();
     const draft = await room.draftGoods('purchase', { with: 'MILL', lines: [{ for: orders.purchase.lines[1]!, quantity: 3 }] });
