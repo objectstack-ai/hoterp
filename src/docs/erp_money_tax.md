@@ -86,7 +86,8 @@ A company can keep goods back until the deposit is in. An accounts manager opens
 delivery is posted only when the whole deposit of each order on it is in, the first delivery too, and also for orders that were confirmed before. Orders without a deposit are delivered as
 always. So are returns and reversals, and you can reserve, buy and make for the order meanwhile.
 
-**Missing of the Deposit** on the order says how much is still to come. Zero means that the deposit is in. Sales and Accounts see it, a stock clerk does not.
+**Still Missing** under **Deposit** on the order says how much is still to come. Zero means that the deposit is in. Sales and Accounts see it, a stock clerk does not.
+The page works it out when you open it: after a payment, press **Refresh** in the menu with the three dots.
 
 - Only money counts that was paid for this order: on the line of the [payment](./erp_money_payments.md), choose the order. A payment that names no order does not count.
 - What a bill of this order has used still counts. What was paid back, written off, reversed or used for a bill of another order does not.

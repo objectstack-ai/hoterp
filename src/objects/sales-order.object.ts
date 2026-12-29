@@ -1,4 +1,4 @@
-import { cel, F, P } from '@objectstack/spec';
+import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { documentsOfOrder, paidInAdvance } from './money.js';
 import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
@@ -51,7 +51,7 @@ export const SalesOrder = ObjectSchema.create({
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
-    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'deposit_missing', 'deposit_waived_amount', 'deposit_waived_by', 'deposit_waived_at', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
+    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'deposit_waived_amount', 'deposit_waived_by', 'deposit_waived_at', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
@@ -121,11 +121,7 @@ export const SalesOrder = ObjectSchema.create({
       inlineHelpText: 'What the customer pays in advance, as a percentage of the total with tax.',
     },
     deposit_amount: { ...orderTotal('erp_see_sales_prices'), label: 'Deposit Amount', inlineHelpText: 'Of the total with tax. When the order was reopened, of the total that was confirmed last.' },
-    // Rule 61a. What is missing is filled in when the page is read (`showDepositMissing`), and the rest says who let the order through without it, and up to what deposit.
-    deposit_missing: {
-      type: 'formula', label: 'Missing of the Deposit', returnType: 'currency', currencyConfig: { currencyMode: 'record', currencyField: 'currency' }, requiredPermissions: ['erp_see_credit'], expression: F`null`,
-      visibleWhen: P`has(record.deposit_missing) && record.deposit_missing != null`, inlineHelpText: 'Of the deposit that the last Confirm asks for. Zero: the deposit is in. Only money that was paid for this order counts.',
-    },
+    // Rule 61a: who let the order through without its deposit, and up to what deposit. What is missing of it is in `erp_order_deposit`.
     deposit_waived_amount: {
       ...orderTotal('erp_see_credit'), label: 'Delivered without a Deposit Of', visibleWhen: P`has(record.deposit_waived_amount) && record.deposit_waived_amount != null`,
       inlineHelpText: 'The accounts manager lets the goods of this order leave although this deposit is not in. It holds until Confirm asks for a higher one.',

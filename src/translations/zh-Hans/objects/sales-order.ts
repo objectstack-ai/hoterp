@@ -35,7 +35,6 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
     deposit_amount: { label: '定金金额', help: '按含税合计计算。订单重新打开后，按上次确认时的含税合计计算。' },
-    deposit_missing: { label: '定金还差', help: '按上次确认时要求的定金计算，零表示已经收齐。只计算写明为这张订单收的款项。' },
     deposit_waived_amount: { label: '不等定金发货：定金金额', help: '财务主管允许这张订单在这笔定金没有收齐时发货。确认时要求的定金更高，就不再有效。' },
     deposit_waived_by: { label: '放行人' },
     deposit_waived_at: { label: '放行时间' },

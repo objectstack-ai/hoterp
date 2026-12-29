@@ -32,9 +32,12 @@ describe('Deliver only after the deposit', () => {
   const deliver = (order: Order, quantity: number) => office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity }] });
   const letThrough = ({ id }: Order, by: Role = 'accountsManager') => office.press(ORDER, 'erp_deliver_without_deposit', id, by);
   const askAgain = ({ id }: Order, by: Role = 'accountsManager') => office.press(ORDER, 'erp_ask_for_deposit_again', id, by);
+  /** What the page of the order shows, which asks for the row of this order as the console does. */
   const missing = async ({ id }: Order, by: Role = 'accounts') => {
-    const { data } = await office.call(by, 'GET', `/data/${ORDER}/${id}`);
-    return (data as { record: Record<string, unknown> }).record.deposit_missing;
+    const { status, data } = await office.call(by, 'GET', `/data/erp_order_deposit?$top=1&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', id]]))}`);
+    if (status === 403) return 'not for them';
+    expect([status, data.records?.length], JSON.stringify(data)).toEqual([200, 1]);
+    return (data.records[0] as Record<string, unknown>).missing;
   };
   const pays = (order: Order, amount: number) => office.desk.paid({ amount, lines: [{ order: order.id, amount }] });
   const again = async (order: Order, quantity: number) => {
@@ -144,8 +147,11 @@ describe('Deliver only after the deposit', () => {
     expect(await letThrough(order)).toMatchObject(POSTED);
     for (const [role, sees] of [['sales', true], ['accounts', true], ['accountsManager', true], ['clerk', false], ['manager', false], ['purchasing', false]] as const) {
       const record = ((await office.call(role, 'GET', `/data/${ORDER}/${order.id}`)).data as { record: Record<string, unknown> }).record;
-      expect([role, record.deposit_missing != null, record.deposit_waived_amount != null, record.deposit_waived_by != null]).toEqual([role, sees, sees, sees]);
+      expect([role, await missing(order, role), record.deposit_waived_amount != null, record.deposit_waived_by != null]).toEqual([role, sees ? 648 : 'not for them', sees, sees]);
     }
+    // Nothing is stored, and no list has them.
+    expect(await office.rows('erp_order_deposit')).toEqual([]);
+    expect((await office.call('accounts', 'GET', '/data/erp_order_deposit')).data).toMatchObject({ records: [] });
   });
 
   it('the approval of credit does not stand for it, and a copy of the order does not take it', async () => {

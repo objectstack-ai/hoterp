@@ -9,10 +9,10 @@ import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 /**
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
- * The customer's own fields come after the last group.
+ * `worked` is what another object works out for this document as the page is read. The customer's own fields come after the last group.
  */
-export const documentPage = ({ object, first, lines, last, ...page }: {
-  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; lines: Parameters<typeof linesToRead>[0]; last?: string[];
+export const documentPage = ({ object, first, lines, worked, last, ...page }: {
+  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; lines: Parameters<typeof linesToRead>[0]; worked?: { object: string; names: string; fields: string[]; when: string; label: { en: string; 'zh-Hans': string } }; last?: string[];
 }) => definePage({
   ...page,
   object: object.name,
@@ -23,6 +23,12 @@ export const documentPage = ({ object, first, lines, last, ...page }: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: first }, ...(last ? [] : [OWN_FIELDS])] } },
       linesToRead(lines),
+      ...(worked ? [{
+        // Without the right to read the object the platform would write here that the record is missing.
+        type: 'record:details' as const, visibleWhen: `${worked.when} && current_user.can('${worked.object}', 'read')`,
+        dataSource: { object: worked.object, filter: [{ field: worked.names, operator: 'equals' as const, value: '{record_id}' }] },
+        properties: { sections: [{ label: worked.label, fields: worked.fields, hideEmpty: true }] },
+      }] : []),
       ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }, ownFieldsOf(object)] : []),
     ],
   },
@@ -38,6 +44,8 @@ export const SalesOrderPage = documentPage({
     relationshipField: 'sales_order',
     columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'discount', 'amount', 'tax_rate'],
   },
+  // Rule 61a of docs/stages/03/design.md
+  worked: { object: 'erp_order_deposit', names: 'sales_order', fields: ['missing'], when: 'record.first_confirmed_at != null && record.deposit_amount != null && record.deposit_amount > 0', label: { en: 'Deposit', 'zh-Hans': '定金' } },
   last: ['credit', 'delivery'],
 });
 
