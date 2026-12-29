@@ -54,9 +54,10 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       // Lines of one day are told apart by the bill and the line.
       await expect(main.getByText(`${uncosted} · 1`, { exact: true }).first()).toBeVisible();
       await shot(page, 'margins');
-      // On a computer the number leads to the line itself, and the customer to the margin.
+      // The number and the customer both open the margin. Its button leads to the line of the bill.
       const [{ id: margin }] = await room.rows('erp_sales_margin', { item: room.idOf('SCREW') });
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_sales_margin/record/${margin}`);
+      await expect(page.getByRole('heading', { name: `${uncosted} · 1` }).first()).toBeVisible();
       await press(page, 'Show the Line of the Bill');
       const [{ sales_bill_line: billed }] = await room.rows('erp_sales_margin', { id: margin });
       await expect(page).toHaveURL(new RegExp(`erp_sales_bill_line/record/${billed}`));
