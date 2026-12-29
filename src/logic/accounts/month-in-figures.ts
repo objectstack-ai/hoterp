@@ -1,7 +1,7 @@
 import type { Side } from '../../objects/money.js';
 import { fromCoins, inCoins, sum } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
-import { billedLines } from '../costs/billed.js';
+import { billedLines, FOR_GOODS_SENT_BACK } from '../costs/billed.js';
 import { billedNotHere, receivedNotBilledInAll } from '../costs/on-a-day.js';
 import { decimalsOf } from '../currencies.js';
 import { allOf, byId, compare, pagesOf } from '../records.js';
@@ -170,7 +170,7 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
   /** Of what suppliers credited, what was for goods. */
   const creditedForGoods = async () => {
     const of = (more: object) => total('erp_purchase_bill_line', 'company_amount', { purchase_bill: { status: { $ne: 'draft' }, kind: 'credit', bill_date: during }, ...more });
-    return (await of({ credited_line: { $ne: null }, price_only: { $ne: true }, item: { kind: { $ne: 'service' } } })) + (await of({ for_goods_sent_back: true }));
+    return (await of({ credited_line: { $ne: null }, price_only: { $ne: true }, item: { kind: { $ne: 'service' } } })) + (await of(FOR_GOODS_SENT_BACK));
   };
   // ---- Money ----
   // The currency of an account can be changed after it was used: then it has a row for each.
