@@ -7,6 +7,6 @@ export const BlanketPurchaseOrderLine = ObjectSchema.create({
   pluralLabel: 'Blanket Purchase Order Lines',
   description: 'One item of a blanket purchase order, with what is agreed, taken and left.',
   icon: 'list',
-  color: 'purple',
+  color: 'pink',
   ...blanketOrderLine(WITH_SUPPLIER),
 });
