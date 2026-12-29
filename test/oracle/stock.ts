@@ -143,10 +143,12 @@ export type Answer =
       receiptsPassedOver?: string[];
       /** What *Pay* says of bills whose goods are not all here, in the base unit (rule 70). */
       notHere?: { bill: string; item: string; quantity: string }[];
+      /** The suppliers that *Pay* passed over because payments to them are on hold (rule 95a). */
+      passedSuppliers?: { supplier: string; reason: string }[];
       /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
       needsNone?: true;
-      /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. */
-      approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[] };
+      /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. `hold`: where payments to the supplier are on hold (rule 95a). */
+      approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[]; hold?: { supplier: string; reason: string } };
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }
