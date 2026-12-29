@@ -55,7 +55,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 |---|---|
 | `erp_purchase_request` | number, requested by, note, status, reason of a rejection |
 | `erp_purchase_request_line` | item, or a description of something not in the item list yet, quantity, unit, base units per unit, base quantity, warehouse, needed by, the sales order line it is for (optional), ordered |
-| `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, deliver to (text), status, progress, total |
+| `erp_purchase_order` | number, revision, first confirmed at, confirmed anyway (who, when, and the orders that were named, with their quantities, rule 46), supplier, order date, currency, warehouse (default for its lines), note, deliver to (text), status, progress, total |
 | `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), whether it asks for its request line anew (rule 46), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
 | `erp_purchase_receipt_line` | the order line, its order and the status of the receipt (copies, so that the page of the order lists it), item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
@@ -294,11 +294,15 @@ a line that breaks rule 1 or 2 counts for nothing.
     though, *Confirm* of a purchase order is refused if the lines of this order that name it ask together for more than the
     others have left of it: its base quantity less what the others count there, never below zero. The message names each such
     request line with what was requested, the other orders with what each counts for it, and the other orders on which a line
-    never confirmed asks for it too, with how much. With *Confirm anyway* ticked it is confirmed all the same. Nothing is asked
+    never confirmed asks for it too, with how much; one whose quantity is zero in the base unit asks for nothing and is not
+    named. With *Confirm anyway* ticked, which stands in the window from the start, it is confirmed all the same, and the order
+    keeps who did so, when, and the orders that the message named, each with its quantity, until it is next confirmed.
+    Nothing is asked
     where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is anything
     asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
     line. A confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a
-    mark that it asks anew. Reopen of a closed order sets the mark, and so does saving the line with another request line or
+    mark that it asks anew. An order that was closed and reopened before the update has no mark. Reopen of a closed order sets
+    the mark, and so does saving the line with another request line or
     with none, and deleting it: one that comes back from the recycle bin asks for all of its quantity. Confirm takes the
     mark off. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in this way
     stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close of an order and a

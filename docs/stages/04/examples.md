@@ -1766,3 +1766,16 @@ As EX-04-156, but B needs PEG instead of LEG, and before the job runs the 10 LEG
 **Answer.** The expected cost of A is 80.00. The 10 PEG are worth 80.00, and so is the expected cost of B, and not nothing.
 
 Rules 130, 133.
+
+### EX-04-165 An issue of a circle is reversed later, dated its day (4C)
+
+At the end of T−1 MAIN holds 2 X worth 200.00 and 2 Y worth 20.00. On T an order A for 1 Y with a bill of 1 X, by hand, and an
+order B for 1 X with a bill of 1 Y, by hand, are released, both without operations, and the job runs. Then 1 X is issued for A
+and 1 Y reported, 1 Y is issued for B and 1 X
+reported, and the job runs. Neither is finished. On T+3 the issue for A is reversed, dated T.
+
+**Answer.** Before the reversal the 2 Y are worth 110.00. After it, with stock closed through T, closing accounts through T is
+refused and names X and Y until the job has
+run. Then the 2 Y are worth 80.00.
+
+Rules 133; 80, 88.
