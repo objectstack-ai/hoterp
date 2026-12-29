@@ -6,7 +6,7 @@ order: 10
 
 # Margins, and What a Day Looked Like
 
-This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other two are for Accounts alone.
+This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other two are for Accounts alone. **Stock Summary at Cost** is for whoever sees costs and also reads the stock ledger: stock managers, Accounts and accounts managers, and stock clerks and Production with the position **Sees Costs**.
 
 ## What Was Earned
 
@@ -62,3 +62,16 @@ These figures are for the end of a day that is over, such as the last one of a m
 - **Costs › Reports › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.
 
 The last two show the total, every supplier, and the 200 oldest lines. Choose a **Supplier** beside the day, and they show all lines of that one.
+
+## Stock Summary at Cost
+
+**Costs › Reports › Stock Summary at Cost** shows for a period what each item was worth at the start, what came in, what went out, and what it was worth at the end, each as quantity and value. It opens with the current month. The values have a total. The quantities have none, because pieces and kilograms cannot be added.
+
+- **In** and **Out** hold the same goods as the columns of the [Stock Summary](./erp_stock_enquiries.md#stock-summary): **In** is bought, made and other in, and **Out** is sold, used in making and other out. They too can be below zero.
+- **Freight and duty** are in the value of the goods to which they were added.
+- **A bill that comes later at another price** changes the values of the month of the bill, without a quantity. For example: 10 desks came in November at 100.00 and 4 of them were sold. In December the supplier bills 110.00 each. December has 100.00 in, and 40.00 out for the 4 that had left.
+- **What was posted a short while ago can be missing.** Costs are worked out every ten minutes. Until then the quantities can differ from *Stock Summary*.
+- **Goods without a cost** count with their quantity and with what they came in at, which may be nothing. **Costs Missing** lists them.
+- **It agrees with the closing.** For a month that is closed, the totals at the start and at the end are the stock value of the [month in figures](./erp_money_closing.md), and in less out is what changed in between.
+- Press a number to see the rows of the value ledger behind it.
+- Stock managers, Accounts and accounts managers can save it as a spreadsheet with **Export**.

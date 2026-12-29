@@ -10,3 +10,4 @@ export { StandstillsByMonth } from './standstills-by-month.report.js';
 export { HoldReasons, SupplierQuality, WorkshopQuality } from './quality.report.js';
 export { MarginsByCustomer, MarginsByItem, MarginsByMonth } from './margins.report.js';
 export { StockValueOnADay } from './stock-value-on-a-day.report.js';
+export { StockSummary, StockSummaryAtCost, StockSummaryByBatch, StockSummaryByWarehouse } from './stock-summary.report.js';
