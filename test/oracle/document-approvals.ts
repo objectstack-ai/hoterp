@@ -8,7 +8,7 @@
 import { formatDecimal, PLACES } from './decimal';
 import type { MoneyData } from './money-data';
 import { ADMINISTRATOR, type PermissionSet } from './roles';
-import { refuse, Waits, type Decimal, type Done, type NotCounted, type Stock } from './stock';
+import { refuse, Waits, type Decimal, type Done, type NotCounted, type Shown, type Stock } from './stock';
 import type { StoredLine, StoredOrder, Trade } from './trade';
 
 /** Rule 341. *Issue* and *transfer* are stock movements of these types. */
@@ -55,8 +55,11 @@ interface Approved {
   byPressing: boolean;
   /** Whether the row by which it was approved said *their own documents too* then, for whoever approved it. */
   ownToo: boolean;
+  /** Who asked, and who handed the request on as administrator. */
+  askedBy: string | null;
+  handedOnBy: string[];
 }
-interface ApprovalRequest { askedBy: string; askedOf: string[]; at: number; outcome: ApprovalAnswer | 'deleted'; by: string | null; words: string | null; version: Version; row: { id: string; approvers: string[] } }
+interface ApprovalRequest { handedOnBy: string[]; askedBy: string; askedOf: string[]; at: number; outcome: ApprovalAnswer | 'deleted'; by: string | null; words: string | null; version: Version; row: { id: string; approvers: string[] } }
 interface State {
   answer: ApprovalAnswer | null;
   creator: string;
@@ -64,6 +67,8 @@ interface State {
   approved: Approved | null;
   wentOn: Version | null;
   requests: ApprovalRequest[];
+  /** Counts what has moved the document's *last changed*. */
+  changes: number;
 }
 
 const sums = (lines: { item: string | null; base: bigint }[]) => {
@@ -116,6 +121,8 @@ export function createDocumentApprovals(
   const colleagues = new Map<string, Colleague>();
   const states = new Map<string, State>();
   let isInstalled = installed;
+  /** Confirm was pressed in a list. */
+  let ticked = false;
 
   const colleague = (who: string): Colleague => colleagues.get(who) ?? { who };
   const isActive = (who: string) => colleague(who).active !== false;
@@ -153,7 +160,8 @@ export function createDocumentApprovals(
   type Row = NonNullable<ReturnType<typeof rowFor>>;
   const mayDecide = (row: Row, state: State, who: string) => row.approvers.includes(who) && isApprover(who) && (row.ownToo || !isWriter(state, who));
   /** Rule 345: why the approval that a document has does not count, or `null`. The row that it was given by said whether a writer may, and not the one that counts by now. */
-  const whyNot = ({ by, ownToo }: Approved, state: State): NotCounted['why'] | null => {
+  const whyNot = ({ by, ownToo, askedBy, handedOnBy }: Approved, state: State): NotCounted['why'] | null => {
+    if (handedOnBy.some((one) => one === askedBy || isWriter(state, one))) return 'handed on';
     if (!isActive(by)) return 'inactive';
     if (isWriter(state, by) && !ownToo) return 'wrote it';
     return isApprover(by) || (administers(by) && !isWriter(state, by)) ? null : 'no approver';
@@ -170,7 +178,13 @@ export function createDocumentApprovals(
 
   /** The document goes on: nobody has changed it since. */
   const goesOn = (state: State, version: Version, approved: Approved | null) => {
-    if (isInstalled) set(state, { wentOn: version, changedBy: [], ...(approved ? { approved } : {}) });
+    if (isInstalled) set(state, { wentOn: version, changedBy: [], changes: state.changes + 1, ...(approved ? { approved } : {}) });
+  };
+  /** Rule 345: a press approves what the page showed. */
+  const checkShown = (id: string, version: Version, { changes }: State) => {
+    const { shown } = stock.approval.actor;
+    if (ticked || shown === null) refuse(345, `${id} is opened to be approved`, { toRead: 'not opened' });
+    if (shown && (shown.change !== changes || ('total' in version && shown.total !== version.total))) refuse(345, `${id} has just changed: read it again`, { toRead: 'just changed' });
   };
   /** Rule 343, the last check of an asking button. `before` is what went on last, where that still counts. */
   const press = (id: string, version: Version, before: Version | null, who: string) => {
@@ -184,13 +198,16 @@ export function createDocumentApprovals(
     if ((fits && why === null) || isCovered(before)) return goesOn(state, version, null);
     const canPress = mayDecide(row, state, who);
     const isAgent = stock.approval.actor.agent;
-    if (canPress && !isAgent) return goesOn(state, version, { version, by: who, at: now(), byPressing: true, ownToo: row.ownToo });
+    if (canPress && !isAgent) {
+      checkShown(id, version, state);
+      return goesOn(state, version, { version, by: who, at: now(), byPressing: true, ownToo: row.ownToo, askedBy: null, handedOnBy: [] });
+    }
     const saysOf = why === null ? {} : { notCounted: { who: approved!.by, why } };
     const askedOf = row.approvers.filter((one) => one !== who && mayDecide(row, state, one));
     if (askedOf.length === 0) refuse(345, canPress ? `${who} has to press it, and not an agent` : `The row of ${row.kind}s above ${formatDecimal(row.above)} needs another approver`, saysOf);
     throw new Waits(() => {
-      const request: ApprovalRequest = { askedBy: who, askedOf, at: now(), outcome: 'pending', by: null, words: null, version, row: { id: row.id, approvers: row.approvers } };
-      set(state, { answer: 'pending', requests: [...state.requests, request] });
+      const request: ApprovalRequest = { askedBy: who, askedOf, at: now(), outcome: 'pending', by: null, words: null, version, row: { id: row.id, approvers: row.approvers }, handedOnBy: [] };
+      set(state, { changes: state.changes + 1, answer: 'pending', requests: [...state.requests, request] });
       return { asked: [...askedOf], ...saysOf };
     });
   };
@@ -198,8 +215,11 @@ export function createDocumentApprovals(
   Object.assign(stock.approval, {
     checkFree,
     saved: (id, isNew, isChanged, who = stock.approval.actor.who) => {
-      if (isNew) put(states, id, { answer: null, creator: who, changedBy: [], approved: null, wentOn: null, requests: [] });
-      else if (isInstalled && isChanged && !stateOf(id).changedBy.includes(who)) set(stateOf(id), { changedBy: [...stateOf(id).changedBy, who] });
+      if (isNew) put(states, id, { answer: null, creator: who, changedBy: [], approved: null, wentOn: null, requests: [], changes: 0 });
+      else {
+        const state = stateOf(id);
+        set(state, { changes: state.changes + 1, ...(isInstalled && isChanged && !state.changedBy.includes(who) ? { changedBy: [...state.changedBy, who] } : {}) });
+      }
     },
     deleted: (id) => void states.delete(id),
     lastConfirmed: (order) => (order.firstConfirmedAt === null || !isInstalled ? null : lastConfirmed(order)),
@@ -213,7 +233,7 @@ export function createDocumentApprovals(
       const { wentOn } = state;
       const { who } = stock.approval.actor;
       if (!isInstalled) return;
-      set(state, { changedBy: [...new Set([...state.changedBy, who])] });
+      set(state, { changes: state.changes + 1, changedBy: [...new Set([...state.changedBy, who])] });
       if (wentOn?.kind === 'purchase request') set(state, { wentOn: { ...wentOn, lines: wentOn.lines.map((one) => (one.line === line ? { ...one, ...patch, isSet: true } : one)) } });
     },
     posting: ({ id, type, partner = null, reason = null, from = null, to = null }, lines) => {
@@ -242,7 +262,7 @@ export function createDocumentApprovals(
   };
   const end = (state: State, request: ApprovalRequest, outcome: ApprovalAnswer, by: string, words: string | null) => {
     set(request, { outcome, by, words });
-    set(state, { answer: outcome });
+    set(state, { answer: outcome, changes: state.changes + 1 });
   };
   const decide = (id: string, who: string, outcome: 'approved' | 'rejected', words: string | null): Done | void => {
     const { state, request } = waiting(id);
@@ -250,14 +270,15 @@ export function createDocumentApprovals(
     if (!request.askedOf.includes(who) && !administers(who)) refuse(345, `${who} is not asked`);
     if (outcome === 'rejected' && !words?.trim()) refuse(345, 'A rejection says why');
     end(state, request, outcome, who, words);
-    if (outcome === 'approved') set(state, { approved: { version: request.version, by: who, at: now(), byPressing: false, ownToo: request.row.approvers.includes(who) && rules.get(request.row.id)!.ownToo } });
+    if (outcome === 'approved') set(state, { approved: { version: request.version, by: who, at: now(), byPressing: false, askedBy: request.askedBy, handedOnBy: request.handedOnBy, ownToo: request.row.approvers.includes(who) && rules.get(request.row.id)!.ownToo } });
   };
 
   return {
-    /** Who works from here on in `work`. Everything outside it is done by *somebody*. An `agent` presses for them. */
-    as: <R>(who: string, work: () => R, { agent = false }: { agent?: boolean } = {}): R => {
-      const before = { ...stock.approval.actor };
-      Object.assign(stock.approval.actor, { who, agent });
+    /** Who works from here on in `work`. Everything outside it is done by *somebody*. An `agent` presses for them. `shown`: a `page` from before, or `null` for a press in a list. */
+    as: <R>(who: string, work: () => R, { agent = false, shown }: { agent?: boolean; shown?: Shown | null } = {}): R => {
+      const { shown: was, ...rest } = stock.approval.actor;
+      const before = { ...rest, shown: was };
+      Object.assign(stock.approval.actor, { who, agent, shown });
       try {
         return work();
       } finally {
@@ -276,14 +297,24 @@ export function createDocumentApprovals(
       if (who !== request.askedBy && !administers(who)) refuse(344, `${request.askedBy} asked, and takes it back`);
       end(state, request, 'withdrawn', who, null);
     }),
-    /** Somebody who is asked hands the request on, or a substitute stands in for them. */
-    handOn: (id: string, from: string, to: string) => act(() => {
+    /** Somebody who is asked hands the request on, or a substitute stands in for them. An administrator, `by`, hands on what others were asked. */
+    handOn: (id: string, from: string, to: string, by = from) => act(() => {
       const { request } = waiting(id);
       if (!request.askedOf.includes(from)) refuse(345, `${from} is not asked`);
-      set(request, { askedOf: [...new Set(request.askedOf.map((one) => (one === from ? to : one)))] });
+      if (by !== from && !administers(by)) refuse(345, `${by} is not asked`);
+      set(request, { handedOnBy: by === from ? request.handedOnBy : [...request.handedOnBy, by], askedOf: [...new Set(request.askedOf.map((one) => (one === from ? to : one)))] });
     }),
-    /** Several ticked orders: each by itself (rule 349). */
-    confirmTicked: (ids: string[], confirm: (id: string) => ReturnType<typeof act>) => ids.map((id) => ({ id, ...confirm(id) })),
+    /** What the page of a document carries now, for `shown`. The total of an order is that of the page, which Confirm may set anew. */
+    page: (id: string): Shown => ({ change: stateOf(id).changes, total: trade.orders.has(id) ? totalOf(trade.orderOf(id)) : null }),
+    /** Several ticked orders: each by itself (rule 349), and the list shows no page of them. `confirm` says who presses. */
+    confirmTicked: (ids: string[], confirm: (id: string) => ReturnType<typeof act>) => ids.map((id) => {
+      ticked = true;
+      try {
+        return { id, ...confirm(id) };
+      } finally {
+        ticked = false;
+      }
+    }),
     /** What the page of a document says. */
     of: (id: string) => {
       const state = stateOf(id);
@@ -291,7 +322,9 @@ export function createDocumentApprovals(
       return {
         approval: state.answer, askedOf: open ? [...open.askedOf] : [], askedBy: open?.askedBy ?? null, writers: [...new Set([state.creator, ...state.changedBy])],
         approvedBy: state.approved?.by ?? null, byPressing: state.approved?.byPressing ?? false,
-        requests: state.requests.map(({ version: _, row: _row, ...request }) => ({ ...request, askedOf: [...request.askedOf] })),
+        /** Rule 345: of what was approved, its total with tax, and for a purchase order the first ten lines without a price. */
+        approvedWhat: state.approved && 'total' in state.approved.version ? { total: formatDecimal(state.approved.version.total), currency: state.approved.version.currency, withoutPrice: state.approved.version.kind === 'purchase order' ? state.approved.version.lines.filter(({ price }) => price === null).slice(0, 10).map(({ line }) => line) : [] } : null,
+        requests: state.requests.map(({ version: _, row: _row, handedOnBy: _by, ...request }) => ({ ...request, askedOf: [...request.askedOf] })),
       };
     },
     documents: () => [...states.keys()],

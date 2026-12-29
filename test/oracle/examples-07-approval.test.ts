@@ -4,7 +4,7 @@ import { covers, type Version } from './document-approvals';
 import { may, type PermissionSet } from './roles';
 import type { Answer, ApprovalRule, Colleague } from './model';
 
-// The model against EX-07-61 to 100 and 241 to 243 of docs/stages/07/examples.md, part 7C. Each number below is the example's.
+// The model against EX-07-61 to 100 and 241 to 245 of docs/stages/07/examples.md, part 7C. Each number below is the example's.
 
 const SETS: Record<string, PermissionSet[]> = { ANNA: ['purchasing'], BEN: ['purchasing'], CARA: ['purchasing'], SAM: ['sales'], CARL: ['clerk'], EVE: ['employee'], BOSS: ['purchasing'], CHIEF: [] };
 const as = <R>(who: string, work: () => R) => model.approval.as(who, work);
@@ -794,5 +794,80 @@ describe('while an approval holds', () => {
     ask('R', [['LAMP', 4, { line: 1, description: 'desk lamp' }], ['LAMP', 3, { line: 2 }]], eve);
     expect(submits()).toEqual(OK);
     expect(state('R').requests).toHaveLength(1);
+  });
+});
+
+/** The thirteenth batch. */
+describe('what the page showed, and who handed on', () => {
+  const opened = (id = 'P') => model.approval.page(id);
+  const pressOn = (shown: ReturnType<typeof opened> | null, who = 'BOSS', id = 'P') => model.approval.as(who, () => model.confirm(id, SETS.BOSS), { shown });
+  const justChanged = { ok: false, rule: 345, toRead: 'just changed' };
+
+  it('EX-07-244 changed after the page was read', () => {
+    buys('BEN', 'P', DESKS(20));
+    const page = opened();
+    edits('BEN', 'P', { quantity: 90 });
+    expect(pressOn(page)).toMatchObject(justChanged);
+    expect([model.order('P').status, state('P').approvedBy, state('P').requests]).toEqual(['draft', null, []]);
+    expect(pressOn(opened())).toEqual(OK);
+    expect(state('P')).toMatchObject({ approvedBy: 'BOSS', byPressing: true, approvedWhat: { total: '9000', currency: 'USD', withoutPrice: [] } });
+
+    buys('BEN', 'Q', DESKS(20));
+    expect(model.approval.confirmTicked(['Q'], (id) => press('BOSS', id))).toMatchObject([{ id: 'Q', ok: false, rule: 345, toRead: 'not opened' }]);
+    expect([model.order('Q').status, state('Q').approvedBy]).toEqual(['draft', null]);
+  });
+  it('345: another change that leaves the same total, and a tax rate that makes another one', () => {
+    buys('BEN', 'P', DESKS(20));
+    let page = opened();
+    edits('BEN', 'P', { warehouse: 'SHOP' });
+    expect(pressOn(page)).toMatchObject(justChanged);
+    tax();
+    edits('BEN', 'P', { taxRate: 'VAT' });
+    page = opened();
+    tax(25);
+    expect(pressOn(page)).toMatchObject(justChanged);
+    expect(state('P').writers).toEqual(['BEN']);
+    expect(pressOn(opened())).toEqual(OK);
+    expect(state('P').approvedWhat?.total).toBe('2500');
+  });
+  it('345: the lines without a price are named, and a press that approves nothing is not held to a page', () => {
+    row('P0', 'purchase order', 0, ['BOSS']);
+    buys('BEN', 'P', [...DESKS(1), ['SCREW', 5, { price: undefined }]]);
+    const page = opened();
+    edits('BEN', 'P', { quantity: 2 });
+    // Without a price the highest row counts (rule 342).
+    expect(pressOn(page, 'ANNA')).toEqual(asks('CHIEF'));
+    expect(model.approval.stopAsking('P', 'ANNA')).toEqual(OK);
+    expect(pressOn(opened(), 'CHIEF')).toEqual(OK);
+    expect(state('P').approvedWhat).toEqual({ total: '200', currency: 'USD', withoutPrice: [2] });
+    // What went on goes on again, from a list too.
+    reopen('P');
+    expect(pressOn(null)).toEqual(OK);
+    buys('BEN', 'Q', DESKS(3));
+    expect(pressOn(null, 'ANNA', 'Q')).toEqual(asks('BOSS'));
+  });
+
+  it.each<[string, string, string, object]>([
+    ['by somebody who wrote nothing', 'EVE', 'CHIEF', OK],
+    ['to somebody who is no *Approver*', 'EVE', 'CARL', { ...asks('BOSS'), notCounted: { who: 'CARL', why: 'no approver' } }],
+    ['by whoever wrote it', 'ANNA', 'CHIEF', { ...asks('BOSS'), notCounted: { who: 'CHIEF', why: 'handed on' } }],
+  ])('EX-07-245 an administrator hands a request on: %s', (_, administrator, to, answer) => {
+    colleague(administrator, { administrator: true });
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    expect(model.approval.handOn('P', 'BOSS', to, 'BEN')).toEqual(refusedBy(345));
+    expect(model.approval.handOn('P', 'BOSS', to, administrator)).toEqual(OK);
+    approve('P', to);
+    expect(press('ANNA', 'P')).toEqual(answer);
+    if ('asked' in answer) isWaiting('P', 'BOSS');
+    else expect(state('P').approvedBy).toBe('CHIEF');
+  });
+  it('345: an administrator who asked for what somebody else wrote', () => {
+    colleague('BEN', { administrator: true });
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    expect(model.approval.handOn('P', 'BOSS', 'CHIEF', 'BEN')).toEqual(OK);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'CHIEF', why: 'handed on' } });
   });
 });

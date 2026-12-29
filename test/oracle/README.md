@@ -209,7 +209,7 @@ It leaves out the search, the prints, exports, the notes that a page shows, the 
 ## Checking approvals of documents
 
 The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`, and nothing else has changed. `examples-07-approval.test.ts`
-holds the model to EX-07-61 to 100 and 241 to 243, and to points of rules 341 to 351 beside them.
+holds the model to EX-07-61 to 100 and 241 to 245, and to points of rules 341 to 351 beside them.
 
 ```ts
 model.approval.saveColleague({ who: 'BOSS', approver: true });
@@ -222,6 +222,9 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - **`as(who, work)`** says who writes and presses in `work`; outside it, it is *somebody*, who is no *Approver*. `{ agent: true }`: an agent presses for them. What a person may
   write or press is still said by the permission sets that a call is given.
 - `of(id)` is what the page of a document says: the answer, who is asked, the writers, who approved, and the requests. `handOn`, `stopAsking` and `reject` are the inbox.
+- An approver who presses approves what the page showed (rule 345). Without more the page is the one of now; `as(who, work, { shown })` takes a `page(id)` from before, or `null` for a press
+  from a list or over the API, as `confirmTicked` is. `toRead` in the refusal says which of the two it was, and `approvedWhat` of `of` what was approved. `handOn(id, from, to, by)`: an
+  administrator hands on what others were asked.
 - `notCounted` in an answer: whose approval would cover the document and does not count, and why. `askedOf` in a refusal by rule 344: who is asked already.
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
   that lines keep of their last Confirm, for the lines that the order still has.

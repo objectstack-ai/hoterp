@@ -204,13 +204,17 @@ export type Answer =
       askedOf?: string[];
       /** Rule 345: whose approval would cover the document and does not count, where nobody else is left to ask. */
       notCounted?: NotCounted;
+      /** Rule 345: the press of an approver approves nothing. The document has changed since the page was read, or a list shows none. */
+      toRead?: 'just changed' | 'not opened';
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
       /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
       notUndone?: { match: number; rule: Broken; says: string }[];
     };
-/** Rule 345: whose approval does not count, and why. */
-export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' }
+/** Rule 345: whose approval does not count, and why. `handed on`: whoever asked, or wrote it, handed the request to them as administrator. */
+export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' | 'handed on' }
+/** What the page of a document carries for a press that approves it: which change it is from, and of an order the total with tax. */
+export interface Shown { change: number; total: bigint | null }
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */
 export type Work = () => Again[] | Done | void;
@@ -497,7 +501,8 @@ type RequestVersionLines = Extract<Version, { kind: 'purchase request' }>['lines
 /** Part 7C: what the approval of documents says to orders, requests and movements. `document-approvals.ts` puts its own here. */
 export interface ApprovalSide {
   /** Who works now, and whether an agent presses for them. */
-  actor: { who: string; agent: boolean };
+  /** `shown`: what the page showed that they press on, `null` for a list or the API, which show nothing, and left out for the page as it is now (rule 345). */
+  actor: { who: string; agent: boolean; shown?: Shown | null };
   /** Rule 344: refuses a change of a document that waits, or an asking button on it. */
   checkFree: (id: string) => void;
   /** A draft was saved: who creates it, or has changed it. */
