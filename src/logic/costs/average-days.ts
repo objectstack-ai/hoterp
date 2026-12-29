@@ -351,10 +351,10 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   const in_all = { ...whole };
   for (const { row, lines } of returned) {
     const at = rest.quantity > 0n ? rest : known;
-    const quantity = sum(lines.map((line) => line.quantity));
-    const came = { quantity, amount: at ? part(quantity, at) : 0n };
-    for (const pool of [worth.get(row)!, row.gone, in_all]) add(pool, came);
-    shared(came.amount, lines.map((line) => line.quantity)).forEach((amount, i) => { worth.get(lines[i].row)!.amount -= amount; });
+    // Each part is rounded by itself, so that its line leaves at what comes back of it.
+    const parts = lines.map((line) => ({ quantity: line.quantity, amount: at ? part(line.quantity, at) : 0n }));
+    for (const pool of [worth.get(row)!, row.gone, in_all]) for (const some of parts) add(pool, some);
+    parts.forEach(({ amount }, i) => { worth.get(lines[i].row)!.amount -= amount; });
   }
   const average = around ?? rest;
   day.whole = average.quantity > 0n ? average : circle && day.opening.quantity > 0n ? day.opening : whole;
