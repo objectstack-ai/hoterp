@@ -14,6 +14,8 @@ export const erp_accounting_export: ObjectTranslationData = {
     clearing: { label: '正在删除文件' },
     collected_at: { label: '收集完成时间' },
     closing_turn: { label: '最近一次关账' },
+    empty_sheet: { label: '没有行的表格' },
+    empty_next: { label: '继续读取的位置' },
     closings: { label: '财务关账' },
     failure: { label: '中断原因', help: 'HotERP 每分钟会自动重试。' },
     note: { label: '备注' },

@@ -32,12 +32,16 @@ export const refuseState = ({ order_number: document, status }: Pick<AnyOrder, '
  * then, and as `was` the state it had. `reason` is that of ORDER_IS_DRAFT.
  */
 export const takeOwn = async (ctx: Ctx, object: OrderSide['object'], id: string, moves: [from: OrderStatus, to: OrderStatus][], reason?: string): Promise<AnyOrder & { was: OrderStatus }> => {
-  let was: OrderStatus | undefined;
-  for (const [from, to] of moves) if (!was && (await takeDocument(ctx, object, id, from, to))) was = from;
-  const order = (await rowsOf(ctx, object).findOne({ where: { id } })) as AnyOrder | null;
-  if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
-  if (!was) return refuseState(order, reason);
-  return { ...order, was };
+  for (let tries = 1; ; tries++) {
+    let was: OrderStatus | undefined;
+    for (const [from, to] of moves) if (!was && (await takeDocument(ctx, object, id, from, to))) was = from;
+    const order = (await rowsOf(ctx, object).findOne({ where: { id } })) as AnyOrder | null;
+    if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
+    if (was) return { ...order, was };
+    if (!moves.some(([from]) => from === order.status)) return refuseState(order, reason);
+    // Somebody else brought it into one of these states since it was asked for them. Refused now, *Confirm* would say that the order is a draft and has to be confirmed.
+    if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order.order_number } };
+  }
 };
 
 /** Rule 32, step 5: nothing on the lines of this order is open any more, nor reserved, because no more is reserved than is open. So what was kept is all there is to bill. */

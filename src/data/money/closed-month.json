@@ -14,7 +14,7 @@
   {"id":"maple_lane_ce_000006","entry_number":"CE-000006","status":"posted","posted_at":"23 16:13:00","kind":"added_cost","entry_date":23,"amount":14,"note":"The courier for the knobs.","last_line_number":1,"created_at":"23 16:10:00","created_by":"Edith Varga"}
  ],
  "erp_accounting_export": [
-  {"id":"maple_lane_ae_000001","export_number":"AE-000001","through":31,"status":"made","collected_at":"1 20:50:00","closing_turn":1,"closings":["maple_lane_accounts_closing_month_1"],"created_at":"1 20:50:00","created_by":"Edith Varga"}
+  {"id":"maple_lane_ae_000001","export_number":"AE-000001","through":31,"status":"made","collected_at":"1 20:50:00","closing_turn":1,"closings":["maple_lane_accounts_closing_month_1"],"empty_sheet":"purchase_bill_taxes","created_at":"1 20:50:00","created_by":"Edith Varga"}
  ],
  "erp_purchase_order_line": [
   {"id":"maple_lane_po_000025_1","purchase_order":"maple_lane_po_000025","supplier":"S-1004","line_number":1,"item":"KNB-32","quantity":120,"unit":"H87","base_units_per_unit":1,"base_quantity":120,"base_unit":"H87","warehouse":"WORKSHOP","confirmed":true,"search_text":"PO-000025 KNB-32 Oak Knob 32 mm","price":0.95,"amount":114,"confirmed_quantity":120,"confirmed_unit":"H87","confirmed_price":0.95,"confirmed_discount":0,"ordered_quantity":120,"delivered_quantity":120,"returned_quantity":120,"to_bill_quantity":0,"to_credit_quantity":0,"not_here_quantity":0,"created_at":"26 09:15:00","created_by":"Greta Lindholm"}
