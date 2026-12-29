@@ -12,7 +12,7 @@ tellMakingStories('Orders that use what others made, and what comes back, agree 
   costs: costs(),
   productCosts: true,
   tale: { steps: ({ seed, today }) => productCostStory({ seed, today, conversions: false }), world: workshopWorld },
-  // What is undone beside a circle (43, 51) and where everything goes back (48); an order that is finished and had made nothing (308); a report that is reversed before its order is released again (352, 361), or with an earlier date than the Finish that settled it (106); orders in a circle of which one is finished between two runs (75), or is put into another circle by a later one (155), or finished before what it reported has a cost (192).
-  seeds: [43, 48, 51, 75, 106, 155, 192, 308, 352, 361],
+  // Orders of a circle that the job meets in one run (15, 19, 21, 23, 31, 405, 409, 416, 417): each differs when an order knows of the reports of those after it. 23 is told after others, which the job remembers. Many issues and reports without a Finish (45).
+  seeds: [15, 19, 21, 23, 31, 45, 405, 409, 416, 417],
   length: 0,
 });

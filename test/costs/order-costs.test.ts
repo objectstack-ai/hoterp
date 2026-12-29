@@ -526,6 +526,21 @@ describe('What a product costs', () => {
 
   const expectedFor = async (work_order: string) => Number((await room.rows('erp_work_order_cost', { work_order }))[0].expected_material);
 
+  it('an order that took its own reports into account is settled anew before the next one has its turn (rule 130)', async () => {
+    await room.receive(day(-6), 'DESK', 10, 100);
+    await room.receive(day(-1), 'DESK', 10, 40);
+    const [first, next] = [await rework(1), await rework(1)];
+    await room.issued(first, [{ item: 'DESK', quantity: 1 }], { date: day(-1) });
+    const { id: made } = await room.create('shopFloor', 'erp_production_report', { work_order: first, operation: (await room.operation(first, 10)).id, good_quantity: 1, report_date: day(-1) });
+    await room.good(room.press('erp_production_report', 'erp_post_production_report', made, 'shopFloor'));
+    await room.good(room.press('erp_work_order', 'erp_finish_work_order', first, 'production', { finish_anyway: true }));
+    await room.run();
+    // Without its own report the DESK left at the average of the day, 1,400.00 ÷ 20. With it the order took a DESK round, which leaves at the 100.00 of the day before (rule 133), and the Finish adds the 30.00.
+    expect(await room.valued(made)).toEqual({ material: [70, 30], work: [0, 0] });
+    // So 20 DESK are worth 1,400.00 when the next one is worked out, and not 1,370.00.
+    expect(await expectedFor(next)).toBe(70);
+  });
+
   it('what a Finish settles knows nothing of a report that has not had its turn, also when such orders were seen before (rule 130)', async () => {
     await room.receive(day(-6), 'TOP', 5, 10);
     await room.receive(day(-6), 'DESK', 1, 100);
