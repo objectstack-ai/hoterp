@@ -23,7 +23,7 @@ const bill = {
   description: 'Makes a draft of what was received and is not billed yet, to be compared with the paper.',
   resultDialog: draftBills('purchase'),
   texts: notBilled('purchase'),
-  refusals: refusals(...BILLING_REFUSALS),
+  refusals: refusals(...BILLING_REFUSALS, 'BILL_NEEDS_COSTS'),
 };
 const credit = {
   ...makes,
@@ -32,7 +32,7 @@ const credit = {
   description: 'Makes a draft credit of what was billed and went back or never came, to be compared with the paper.',
   resultDialog: draftCredits('purchase'),
   texts: NOT_CREDITED,
-  refusals: refusals(...CREDITING_REFUSALS),
+  refusals: refusals(...CREDITING_REFUSALS, 'BILL_NEEDS_COSTS'),
 };
 const forAgents = (what: string) => ({
   exposed: true,
@@ -76,7 +76,7 @@ const settle = {
   description: 'For goods that were billed in the old system, or that the supplier gave away. Makes drafts that take them off this list once they are posted. Nobody owes them.',
   submitText: 'Make Drafts',
   params: [{ name: 'note', label: 'Note', type: 'textarea' as const, required: true, helpText: 'Where this was billed, or why nothing is owed for it.' }],
-  refusals: refusals(...BILLING_REFUSALS, 'BILL_NOT_POSTED'),
+  refusals: refusals(...BILLING_REFUSALS, 'BILL_NEEDS_COSTS', 'BILL_NOT_POSTED'),
 };
 export const SettlePurchaseLines = defineAction({
   ...settle, name: 'erp_settle_purchase_lines', objectName: 'erp_purchase_order_line', visible: P`record.to_bill_quantity > 0`, handler: settlePurchaseLines,
