@@ -117,6 +117,22 @@ describe('What a press approves', () => {
     }
   });
 
+  it('a line does not come back to an order that waits, and one that comes back after the approval asks anew', async () => {
+    const owner = await ownerOf(room);
+    const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }, { item: 'DESK', quantity: 5, price: 100 }] }, 'BEN' as Role);
+    await owner.remove('erp_purchase_order_line', lines[1]);
+    expect(await room.pressed('purchase_order', id, 'BEN')).toBe('asks BOSS');
+    expect(await owner.restore('erp_purchase_order_line', lines[1])).toMatchObject({ ok: false, message: expect.stringContaining('locked while an approval is in progress') });
+    expect((await room.rows('erp_purchase_order_line', { purchase_order: id })).map((line) => line.id)).toEqual([lines[0]]);
+    await room.approve('purchase_order', id);
+    expect(await owner.restore('erp_purchase_order_line', lines[1])).toMatchObject({ ok: true });
+    expect(await room.pressed('purchase_order', id, 'BEN')).toBe('asks BOSS');
+    expect(await room.head('purchase_order', id)).toMatchObject({ status: 'draft', approval: 'pending' });
+    await room.approve('purchase_order', id);
+    expect(await room.pressed('purchase_order', id, 'BEN')).toBe('went on');
+    expect(Number((await room.head('purchase_order', id)).total)).toBe(2500);
+  });
+
   it('a draft that somebody has changed since the press keeps nothing of it', async () => {
     const [organization] = await room.rows('sys_organization');
     const ctx = { api: room.stack.kernel.getService<any>('objectql').createContext({ isSystem: true, tenantId: organization?.id }) } as never;
