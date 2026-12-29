@@ -79,6 +79,18 @@ describe('A report counts the pieces, and the last operation brings the product 
     expect([(await shop.progress(id, 10))[4], (await shop.progress(id, 20))[4]]).toEqual([0, 6]);
   });
 
+  it('a draft that is changed later is checked again', async () => {
+    await shop.activeBill(BILL_OF_TOP);
+    const [desk, top] = [await shop.released('DESK', 10), await shop.released('TOP', 8)];
+    const draft = await shop.draftReport(desk.id, 10, 5);
+    const change = (values: object) => shop.call('shopFloor', 'PATCH', `/data/erp_production_report/${draft}`, values);
+    const operation = (await shop.operation(top.id, 10)).id;
+    expect(await change({ operation })).toMatchObject({ ok: false, message: expect.stringMatching(/^10 Make is not an operation of WO-/) });
+    expect(await shop.reportOf(draft)).toMatchObject({ product: shop.idOf('DESK'), good_quantity: 5 });
+    expect(await change({ work_order: top.id, operation, good_quantity: 4 })).toMatchObject({ ok: true });
+    expect(await shop.reportOf(draft)).toMatchObject({ product: shop.idOf('TOP'), good_quantity: 4 });
+  });
+
   it('EX-04-28 no more than it was given', async () => {
     await shop.holds(FULL);
     const { id } = await shop.released('DESK', 10);
