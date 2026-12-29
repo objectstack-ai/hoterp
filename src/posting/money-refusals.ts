@@ -380,7 +380,7 @@ export const MONEY_REFUSALS = {
       approved_for_less: { message: 'It comes to {{amount}} {{currency}} now, and was approved for {{approved}}.' },
       more_left_over: { message: 'Its lines leave {{left_over}} {{currency}} over now, and it was approved with {{approved}} left over.' },
       more_in_advance: { message: 'Line {{line}}: {{left}} {{currency}} is left to pay in advance on {{order}} now, so the line is above it by {{above}}. It was above it by {{approved}} when it was approved.' },
-      more_in_advance_unseen: { message: 'Line {{line}}: less is left to pay in advance on {{order}} than when it was approved, or the line is higher now.' },
+      more_in_advance_unseen: { message: 'Line {{line}} is further above what is left to pay in advance on {{order}} than when it was approved.' },
       more: MORE,
     },
   },

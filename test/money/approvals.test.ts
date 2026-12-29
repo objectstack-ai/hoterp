@@ -940,7 +940,7 @@ describe('Approvals', () => {
       expect((await approve(large, approver)).data).toEqual({ document: (await head(large)).payment_number, amount: '800.00 USD', left_over: '0.00 USD' });
       expect((await approve(large)).data).toMatchObject({ orders: [{ line: 1, left: '730.00 USD', above: '70.00 USD' }] });
       expect(await out.postPayment(small.id)).toMatchObject(POSTED);
-      expect(await refused(poster)).toEqual([`Line 1: less is left to pay in advance on ${number} than when it was approved, or the line is higher now.`]);
+      expect(await refused(poster)).toEqual([`Line 1 is further above what is left to pay in advance on ${number} than when it was approved.`]);
       expect((await refused('accounts'))[0]).toContain('680.00 USD is left to pay in advance');
     });
 

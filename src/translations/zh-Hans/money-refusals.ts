@@ -276,7 +276,7 @@ export const MONEY_REFUSALS = {
       approved_for_less: { message: '现在金额为 {{amount}} {{currency}}，而批准的是 {{approved}}。' },
       more_left_over: { message: '明细之外现在还剩 {{left_over}} {{currency}}，而批准时剩余 {{approved}}。' },
       more_in_advance: { message: '第 {{line}} 行：{{order}} 现在还可以预付 {{left}} {{currency}}，该行超出 {{above}}；批准时超出 {{approved}}。' },
-      more_in_advance_unseen: { message: '第 {{line}} 行：{{order}} 还可以预付的金额比批准时少，或者该行的金额比批准时高。' },
+      more_in_advance_unseen: { message: '第 {{line}} 行：超出 {{order}} 还可以预付金额的部分，比批准时更多。' },
       more: MORE,
     },
   },

@@ -73,8 +73,14 @@ describe('Closing the accounts', () => {
         expect(await entered({ closed_through: day(-8), ...own })).toMatchObject({ ok: false, message: expect.stringContaining('stock is not reopened to an earlier day') });
         expect(await entered({ closed_through: day(-4), ...own })).toMatchObject({ ok: true });
       }
+      // The installation itself works in no company and says for which. A person without one may not.
+      const objectql = room.stack.kernel.getService<any>('objectql');
+      const inserted = (context: Record<string, unknown>) => objectql.insert('erp_stock_closing', { closed_through: day(-4), organization_id }, { context: { isSystem: true, ...context } });
+      const [{ id: userId }] = await room.rows('sys_user');
+      await expect(inserted({ userId })).rejects.toMatchObject({ code: 'CLOSING_OF_ANOTHER_COMPANY' });
+      await inserted({});
       const after = await room.rows('erp_stock_closing');
-      expect(after).toHaveLength(before.length + 3);
+      expect(after).toHaveLength(before.length + 4);
       expect(new Set(after.map((row) => row.organization_id))).toEqual(new Set([organization_id]));
       expect(new Set(after.map(({ turn }) => turn)).size).toBe(after.length);
     } finally {
