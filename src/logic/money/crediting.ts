@@ -87,7 +87,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
     const item = items.get(line.item);
     if (!line.price_only && (!item || rules.onlyPrice(line, item))) say('price_only', { goods: item?.code ?? categories.get(line.category)?.name ?? '' });
     return found;
-  }), ...(await unitsChanged(ctx, lines, (line) => left.get(line.credited_line)?.line.unit, items))]);
+  }), ...(await unitsChanged(ctx, bill, lines, (line) => left.get(line.credited_line)?.line.unit, items))]);
 
   // Rule 57: what is left is enough today, and on every day from the credit's date on.
   const had = new Map([...left].map(([credited_line, { amount, tax, quantity }]) => [credited_line, { amount, tax, quantity }]));

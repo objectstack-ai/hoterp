@@ -2,13 +2,15 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
+import { byId } from '../records.js';
+import { baseQuantity } from '../quantities.js';
 import { amountOnBill, priceInUnit } from '../money/amounts.js';
 import { APPROVED_PURCHASE_BILL } from '../money/approval-of-bills.js';
 import { sayApproval } from '../money/approval-of-drafts.js';
 import { insertBill } from '../money/billing.js';
 import { creditSteps } from '../money/crediting.js';
 import { billLinesLeft, creditAmounts } from '../money/left-to-credit.js';
-import { COPIED, COPIED_ON_LINE, POSTED, reverseBill, type CreditSteps, type ReversedBill } from '../money/posting-bills.js';
+import { COPIED, COPIED_ON_LINE, otherUnit, POSTED, reverseBill, type CreditSteps, type ReversedBill } from '../money/posting-bills.js';
 import { SALES_CREDITS } from '../money/sales-credits.js';
 import { SUPPLIER_CREDITS } from '../money/supplier-credits.js';
 import { creditTaxesOf, taxesOn, typedTaxes, writeTaxRows } from '../money/tax-rows.js';
@@ -31,20 +33,26 @@ const dueOf = (side: Side, { kind, due_date, bill_date }: Row, date: string) => 
  * What the lines of the draft say: what a person entered, and for a line of an order what nobody can change on it anew, as *Bill* takes it today (rule 51). A price that was wrong is put right on the order
  * first. The paper of a supplier says its own prices (rule 69), and what was settled outside its own amounts (rule 60).
  */
-const linesOf = (side: Side, { original, lines, goods }: ReversedBill): Row[] => {
+const linesOf = async (ctx: Ctx, side: Side, { original, lines, goods }: ReversedBill): Promise<Row[]> => {
+  const items = await byId(ctx, 'erp_item', lines.map(({ item }) => item), ['code', 'base_unit', 'decimals']);
   const outside = original.kind === 'settled_outside';
   return lines.map((line) => {
-    const copy: Row = taken(line, BILL_LINE_FIELDS[side]) as Row;
+    let copy: Row = taken(line, BILL_LINE_FIELDS[side]) as Row;
     const ofOrder = original.kind !== 'credit' && line.order_line && goods.order_line.get(line.order_line);
     if (!ofOrder) return copy;
     const ordered = lastConfirmed(ofOrder);
+    // A unit of the order line holds what it holds there, though the order was confirmed with another number since (rule 51): Post asks for that one, and refuses what it cannot count.
+    if (otherUnit(line, ordered.unit, ordered.holds)) {
+      const { base_units_per_unit, base_quantity } = baseQuantity(line as Row & { line_number: number; quantity: number }, items.get(line.item)!, { base_units_per_unit: ordered.holds });
+      copy = { ...copy, base_units_per_unit: base_units_per_unit ?? ordered.holds, base_quantity: base_quantity ?? line.base_quantity };
+    }
     // Of an order from before orders had tax, no rate was agreed.
     const agreed = goods.orderOfLine(line)!.total_with_tax != null;
     if (outside) return { ...copy, ...(agreed ? { tax_rate: ordered.tax_rate ?? null } : {}) };
     if (side === 'purchase') return copy;
     return {
       ...copy, item: ordered.item, description: ordered.description ?? null, discount: Number(ordered.discount ?? 0), tax_rate: ordered.tax_rate ?? null,
-      price: ordered.price == null || ordered.holds == null ? null : priceInUnit(Number(ordered.price), ordered.holds, Number(line.base_units_per_unit)),
+      price: ordered.price == null || ordered.holds == null ? null : priceInUnit(Number(ordered.price), ordered.holds, Number(copy.base_units_per_unit)),
     };
   });
 };
@@ -79,7 +87,7 @@ const correctBill = (ctx: ActionContext<'erp_sales_bill' | 'erp_purchase_bill', 
   return correct(ctx, { object: of.object, dated: 'bill_date', capabilities: ['erp_manage_money', 'erp_enter_money'], wanted }, (bill_date) =>
     reverseBill(ctx, side, { id: ctx.recordId!, number: ctx.record!.bill_number! }, bill_date, credit, async (done) => {
       const { original, lines: before, date, undone } = done;
-      const lines = linesOf(side, done);
+      const lines = await linesOf(ctx, side, done);
       const header = { ...taken(original, BILL_FIELDS[side]), bill_date: date, ...dueOf(side, original, date), currency: original.currency as string };
       let totals = {};
       const draft = await insertDraft(ctx, {
@@ -103,7 +111,7 @@ const correctBill = (ctx: ActionContext<'erp_sales_bill' | 'erp_purchase_bill', 
       // The hook said it when the draft had no lines yet, and leaves the lines of a button to the button.
       if (side === 'purchase') await sayApproval(ctx, APPROVED_PURCHASE_BILL, draft.id);
       const differs = (field: string, i: number) => String(lines[i][field] ?? '') !== String(before[i][field] ?? '') && (field === 'tax_rate' || Number(lines[i][field] ?? NaN) !== Number(before[i][field] ?? NaN));
-      const other_prices = before.filter((_, i) => ['price', 'discount', 'tax_rate'].some((field) => differs(field, i))).map(({ line_number }) => line_number).join(', ');
+      const other_prices = before.filter((_, i) => ['price', 'discount', 'tax_rate', 'base_units_per_unit'].some((field) => differs(field, i))).map(({ line_number }) => line_number).join(', ');
       return answerDraft(of.object, draft, 'bill_number', done, {
         other_prices: other_prices || undefined, to_match: undone.matches.join(', ') || undefined, written_off: undone.written_off ? original.bill_number : undefined,
       });

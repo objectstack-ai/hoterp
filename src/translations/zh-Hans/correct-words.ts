@@ -8,7 +8,7 @@ export const CORRECTIONS = { label: '未过账的更正' };
 
 const TOLD = {
   dated_today: '日期为今天，因为不能按原单据的日期冲销',
-  other_prices: '这些行的价格、折扣或税率与原来不同',
+  other_prices: '这些行与原来不同：价格、折扣、税率或单位换算',
   to_match: '重新变为未结：新单据过账后，请再与它们核销',
   written_off: '原来有冲减：如果仍然需要，请再次冲减',
   cost_entries: '引用了它的成本单：请冲销后重新录入',

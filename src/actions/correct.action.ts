@@ -21,7 +21,7 @@ import { ReversePurchaseBill } from './supplier-bills.action.js';
  */
 const said = {
   dated_today: { path: 'dated_today', label: 'Dated Today, Because It Cannot Be Reversed as of Its Own Day', format: 'text' as const },
-  other_prices: { path: 'other_prices', label: 'These Lines Have Another Price, Discount or Tax Rate Than Before', format: 'text' as const },
+  other_prices: { path: 'other_prices', label: 'These Lines Differ From Before: in Price, Discount, Tax Rate, or What Their Unit Holds', format: 'text' as const },
   to_match: { path: 'to_match', label: 'Open Again: Match Them With the New Document Once It Is Posted', format: 'text' as const },
   written_off: { path: 'written_off', label: 'Something Was Written Off: Write It Off Again if It Still Holds', format: 'text' as const },
   cost_entries: { path: 'cost_entries', label: 'Cost Entries That Name It: Reverse Them and Enter Them Again', format: 'text' as const },
@@ -74,6 +74,6 @@ export const CorrectReceipt = defineAction({ ...correct('erp_purchase_receipt', 
 export const CorrectDelivery = defineAction({ ...correct('erp_delivery', 'delivery_number', 'erp_enter_deliveries', ReverseDelivery, ['count_again']), handler: correctDelivery });
 export const CorrectMaterialIssue = defineAction({ ...correct('erp_material_issue', 'issue_number', 'erp_enter_issues', ReverseMaterialIssue, ['count_again']), handler: correctIssue });
 export const CorrectSalesBill = defineAction({ ...correct('erp_sales_bill', 'bill_number', 'erp_enter_money', ReverseSalesBill, ['other_prices', 'to_match', 'written_off']), handler: correctSalesBill });
-export const CorrectPurchaseBill = defineAction({ ...correct('erp_purchase_bill', 'bill_number', 'erp_enter_money', ReversePurchaseBill, ['to_match', 'written_off'], 'BILL_NEEDS_COSTS', 'COMPANY_CURRENCY_MISSING'), handler: correctPurchaseBill });
+export const CorrectPurchaseBill = defineAction({ ...correct('erp_purchase_bill', 'bill_number', 'erp_enter_money', ReversePurchaseBill, ['other_prices', 'to_match', 'written_off'], 'BILL_NEEDS_COSTS', 'COMPANY_CURRENCY_MISSING'), handler: correctPurchaseBill });
 export const CorrectCustomerPayment = defineAction({ ...correct('erp_customer_payment', 'payment_number', 'erp_enter_money', ReverseCustomerPayment, ['to_match', 'written_off'], 'COMPANY_CURRENCY_MISSING'), handler: correctCustomerPayment });
 export const CorrectSupplierPayment = defineAction({ ...correct('erp_supplier_payment', 'payment_number', 'erp_enter_money', ReverseSupplierPayment, ['to_match', 'written_off'], 'COMPANY_CURRENCY_MISSING'), handler: correctSupplierPayment });

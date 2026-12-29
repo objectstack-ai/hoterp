@@ -248,6 +248,60 @@ describe('Correct, on bills, credits and payments', () => {
     expect(await office.sums(draft as Bill)).toEqual([295, 39.5, 334.5]);
   });
 
+  describe('where a unit was changed since', () => {
+    afterEach(() => office.empty());
+    /** 4 XBX of 200 SCREW are ordered at 40.00 and delivered, and what is made of them is posted. Then the order is confirmed again with 100 in each. */
+    const billedThenOther = async (make: (order: { id: string; lines: string[] }) => ReturnType<typeof office.bill>, by: 'accounts' | 'accountsManager' = 'accounts') => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 4, unit: 'XBX', price: 40 }] });
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 2000 }]);
+      expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 1, unit: 'XBX' }] })).toMatchObject({ ok: true });
+      const [bill] = await office.made(make(order));
+      await office.posted(bill, by);
+      await office.did('sales', 'reopen', order);
+      await office.unitHolds('SCREW', 'XBX', 100);
+      for (const unit of ['H87', 'XBX']) await office.editOrderLine('sales', order.lines[0], { unit });
+      await office.editOrderLine('sales', order.lines[0], { price: 40 });
+      await office.did('sales', 'confirm', order);
+      return { order, bill };
+    };
+
+    it('a bill takes the number that the order line has now, and the answer names the line', async () => {
+      const { bill } = await billedThenOther((order) => office.bill(order));
+      const { draft, lines, said } = await office.corrected(SALES, bill);
+      expect(said.other_prices).toBe('1');
+      expect(lines.map(({ quantity, unit, base_units_per_unit, base_quantity, price }) => [quantity, unit, base_units_per_unit, base_quantity, price].map(String))).toEqual([['1', 'XBX', '100', '100', '40']]);
+      await office.posted(draft as Bill);
+    });
+
+    it('so does what was settled outside, which keeps its amount', async () => {
+      const { bill } = await billedThenOther((order) => office.settle(order.lines), 'accountsManager');
+      const { draft, lines, said } = await office.corrected(SALES, bill);
+      expect([said.other_prices, Number(lines[0].base_quantity), Number(lines[0].amount)]).toEqual(['1', 100, 40]);
+      await office.posted(draft as Bill, 'accountsManager');
+    });
+
+    it('is refused at Post when the item has lost the unit, until another one is chosen', async () => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 2, unit: 'XBX', price: 40 }] });
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 2000 }]);
+      expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 2, unit: 'XBX' }] })).toMatchObject({ ok: true });
+      const [bill] = await office.made(office.bill(order));
+      await office.posted(bill);
+      const [unit] = await office.rows('erp_item_unit', { item: office.idOf('SCREW'), unit: 'XBX' });
+      expect(await office.call('masterData', 'DELETE', `/data/erp_item_unit/${unit.id}`)).toMatchObject({ ok: true });
+      try {
+        const { draft, lines, said } = await office.corrected(SALES, bill);
+        expect(said.other_prices).toBeUndefined();
+        const refused = await office.call('accounts', 'POST', `/actions/${SALES}/erp_post_sales_bill/${draft.id}`, { params: {} });
+        expect(refused).toMatchObject({ ok: false, code: 'BILL_NOT_POSTED' });
+        expect(refused.message).toMatch(/Line 1: .* is no longer a unit of SCREW\. Choose another unit/);
+        expect(await office.call('accounts', 'PATCH', `/data/${SALES}_line/${lines[0].id}`, { unit: 'H87', quantity: 400 })).toMatchObject({ ok: true });
+        await office.posted(draft as Bill);
+      } finally {
+        await office.create('masterData', 'erp_item_unit', { item: office.idOf('SCREW'), unit: 'XBX', base_units_per_unit: 200 });
+      }
+    });
+  });
+
   it('what was settled outside takes the tax rate that the order has now, and keeps its amount', async () => {
     await office.rate(10);
     await office.rate(20);

@@ -49,6 +49,7 @@ The draft has the same date. A bill to a customer that gets another date is due 
 - **Bills to customers** take price, discount and tax rate from the order, as it is confirmed now. If the price of the order was wrong, reopen the order, change it and confirm it first, and then
   correct the bill. The window names the lines that have another price than before.
 - **Suppliers' bills** keep what you typed from the paper.
+- **Units.** If the order was confirmed again and the unit of a line holds another number there now, the bill takes that number. The window names these lines too: check their quantity.
 - **A payment** pays the same bills again when its draft is posted. Everything else that was matched with the document is open again. The window names it: match it with the new document.
 - **A delivery** keeps its goods for the order until the draft is posted.
 - **Counted since then.** If the goods were counted after the document, the window says so beforehand. The count may have found the mistake already. Then do not correct it a second time.
@@ -68,5 +69,6 @@ The draft has the same date. A bill to a customer that gets another date is due 
 | **These orders are closed: …** | Reopen the order and confirm it. Then correct the document. |
 | **Goods of … are billed on …** | The supplier's bill for these goods comes first: reverse it, correct the movement, and enter the bill again. |
 | **… when the first document was posted, the unit of … held …** | This one comes on **Post**: somebody has changed the unit since. Open the line, check the quantity, and save it. |
+| **… is no longer a unit of …** | This one comes on **Post** too. Choose another unit on the line, check the quantity, and save it. |
 
 A posted count is not corrected: count again. A work report is reversed and entered again. An order is reopened.

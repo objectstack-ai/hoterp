@@ -123,14 +123,18 @@ export const otherUnitOf = (line: Row, holds: unknown, order: string, items: Map
 /**
  * Rule 51: the lines in a unit that is neither the base unit nor that of the line they name, when that unit holds something else by now than when they were saved. `unitNamed` answers the unit of what a line names.
  * The paper would say so many of a unit and mean another quantity.
+ *
+ * Rule 408 of docs/stages/07/design.md: the draft of a correction (`corrects`) is refused as well where the item has lost the unit, whatever the line names, since nobody can enter it any more.
  */
-export const unitsChanged = async (ctx: Ctx, lines: Row[], unitNamed: (line: Row) => unknown, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>): Promise<Finding[]> => {
-  const third = lines.filter((line) => goodsKey(line) && !line.price_only && line.unit && line.unit !== line.base_unit && line.unit !== unitNamed(line));
-  if (!third.length) return [];
-  const units = await unitsOf(ctx, third.map((line) => line.item));
-  return third.flatMap((line) => {
+export const unitsChanged = async (ctx: Ctx, { corrects }: Row, lines: Row[], unitNamed: (line: Row) => unknown, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>): Promise<Finding[]> => {
+  const third = (line: Row) => line.unit !== unitNamed(line);
+  const asked = lines.filter((line) => goodsKey(line) && !line.price_only && line.unit && line.unit !== line.base_unit && (corrects || third(line)));
+  if (!asked.length) return [];
+  const units = await unitsOf(ctx, asked.map((line) => line.item));
+  return asked.flatMap((line): Finding[] => {
     const holds = units.get(line.item + '|' + line.unit)?.base_units_per_unit;
-    if (holds == null || Number(holds) === Number(line.base_units_per_unit)) return [];
+    if (corrects && holds == null) return [{ reason: 'unit_gone', params: { line: String(line.line_number), goods: items.get(line.item)?.code ?? '', unit: String(line.unit) } }];
+    if (!third(line) || holds == null || Number(holds) === Number(line.base_units_per_unit)) return [];
     const { goods, held, holds: now } = otherUnitOf(line, holds, '', items);
     return [{ reason: 'unit_changed', params: { line: String(line.line_number), goods, held, holds: now } }];
   });
@@ -333,7 +337,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await rowsById(ctx, `erp_${of.party}`, [bill[of.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => (one as Row)[of.party])], ['name']);
     const found = lines.flatMap((line) => wrongOnLine(side, line, bill, goods!, { items, categories, parties }));
-    found.push(...(await unitsChanged(ctx, lines, (line) => {
+    found.push(...(await unitsChanged(ctx, bill, lines, (line) => {
       const ordered = goods!.order_line.get(line.order_line);
       return ordered ? lastConfirmed(ordered).unit : goods!.movement_line.get(line.movement_line)?.unit;
     }, items)));
