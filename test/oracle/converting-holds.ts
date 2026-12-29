@@ -5,6 +5,7 @@
 import { costBooksOf, type CostBooks } from './cost-holds';
 import { formatDecimal, parseDecimal } from './decimal';
 import type { Model } from './model';
+import { isTransfer } from './stock';
 
 export interface ConvertingBooks extends CostBooks {
   /** The posted ones, those reversed since too, and no reversal. `rows` are those of the stock ledger. */
@@ -57,8 +58,8 @@ export function brokenConversions({ ledger, values, conversions }: ConvertingBoo
         // Nothing of it is left, and all that left it for good went into the ring.
         const its = today.filter(({ lines }) => lines.some((one) => one.side === 'out' && ring.includes(one.item)) && lines.some((one) => one.side === 'in' && !one.forNothing && ring.includes(one.item)));
         return ring.length > 0 && its.every(({ lines }) => lines.every((one) => one.side === 'out' || one.forNothing || ring.includes(one.item))) && ring.every((one) => {
-            const stock = ledger.filter((row) => row.item === one && row.date <= date && row.reason !== 'transfer').reduce((all, row) => all + number(row.quantity), 0n);
-            const left = ledger.filter((row) => row.item === one && row.date === date && row.reason !== 'transfer' && row.quantity.startsWith('-')
+            const stock = ledger.filter((row) => row.item === one && row.date <= date && !isTransfer(row)).reduce((all, row) => all + number(row.quantity), 0n);
+            const left = ledger.filter((row) => row.item === one && row.date === date && !isTransfer(row) && row.quantity.startsWith('-')
               && !its.some(({ lines }) => lines.some((line) => line.row === row.row)));
             return stock === 0n && left.every(({ row }) => worthOn(byRow, row, day) === 0n);
           });
@@ -79,7 +80,7 @@ export function brokenConversions({ ledger, values, conversions }: ConvertingBoo
       // Rule 77 once more: what left an item is its share of all that was there, to a cent for each amount that was rounded.
       for (const item of items) {
         if (isEmpty(item)) continue;
-        const rows = ledger.filter((row) => row.item === item && row.reason !== 'transfer' && row.date <= date);
+        const rows = ledger.filter((row) => row.item === item && !isTransfer(row) && row.date <= date);
         const [out, there] = [rows.filter((row) => row.date === date && row.quantity.startsWith('-')), rows.filter((row) => row.date < date || !row.quantity.startsWith('-'))];
         const sum = (some: typeof rows) => some.reduce((all, { row, quantity }) => ({ quantity: all.quantity + number(quantity), worth: all.worth + worthOn(byRow, row, day) + worthOn(added, row, day) }), { quantity: 0n, worth: 0n });
         const whole = sum(there);
