@@ -1,6 +1,5 @@
-import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { salesOrderLineRestored, salesOrderLineSaved } from '../logic/orders/orders-as-saved.js';
+import { salesOrderLineSaved } from '../logic/orders/orders-as-saved.js';
 import { KEPT_AT_CONFIRM, orderLineWrittenByHand } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -20,17 +19,4 @@ export const KeepSalesOrderLineWithDraft = defineHook({
   capabilities: ['api.read', 'api.write'],
   // Somebody may be saving a hundred lines of the same order, for which this one waits.
   timeoutMs: 30_000,
-});
-
-/** Rule 25a of stage 1: nothing of its last Confirm counts for a line that comes back from the recycle bin. */
-export const RestoredSalesOrderLine = defineHook({
-  name: 'erp_sales_order_line_restored',
-  label: 'A restored line is as one that was never confirmed',
-  object: 'erp_sales_order_line',
-  events: ['afterRestore'],
-  onError: 'abort',
-  condition: P`record.confirmed == true`,
-  runAs: 'system', // what Confirm writes is read-only for a person
-  handler: salesOrderLineRestored,
-  capabilities: ['api.write'],
 });

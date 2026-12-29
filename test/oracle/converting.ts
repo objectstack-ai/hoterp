@@ -122,6 +122,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
     }
     const dated: Batch[] = [];
     let replacedExpiry: Day | undefined;
+    let keptExpiry: Day | undefined;
     for (const { item, number, expires } of asked.values()) {
       const old = batches.get(keyOf(item, number));
       const [typed, another] = [...expires];
@@ -133,10 +134,11 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
       }
       if (typed !== undefined && earliest !== undefined && typed > earliest) refuse(366, `${number} cannot expire later than ${earliest}`);
       const until = typed ?? earliest ?? old?.expires;
+      if (typed === undefined && earliest === undefined) keptExpiry ??= old?.expires;
       dated.push({ item, number, made: date, ...(until === undefined ? {} : { expires: until }) });
       if (old?.expires !== until) replacedExpiry ??= old?.expires;
     }
-    return { numbers, dated, lost: isLost ? earliest : undefined, replacedExpiry };
+    return { numbers, dated, lost: isLost ? earliest : undefined, replacedExpiry, keptExpiry };
   };
 
   const post = (id: string, by: PermissionSet[]): Done => {
@@ -158,7 +160,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
       return { ...line, shelf: stock.shelfOf(line, 'shelf', warehouse, line.side === 'in'), ...stock.convert(line) };
     });
     const how = sharing(conversion);
-    const { numbers, dated, lost, replacedExpiry } = batchesFor(id, date, lines, how);
+    const { numbers, dated, lost, replacedExpiry, keptExpiry } = batchesFor(id, date, lines, how);
     if (lost !== undefined) allow(by, 'post a correction');
     for (const batch of dated) undo.put(batches, keyOf(batch.item, batch.number), batch);
 
@@ -172,7 +174,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
     ));
     const postedAt = stock.write(id, changes, stock.orders.protect);
     undo.set(conversion, { status: 'posted', posted, figures: compareLines(compareIn, posted) });
-    return { ...stock.told(stock.markLate(changes, postedAt, date), []), ...(lost === undefined ? {} : { expiryLost: lost }), ...(replacedExpiry === undefined ? {} : { replacedExpiry }) };
+    return { ...stock.told(stock.markLate(changes, postedAt, date), []), ...(lost === undefined ? {} : { expiryLost: lost }), ...(replacedExpiry === undefined ? {} : { replacedExpiry }), ...(keptExpiry === undefined ? {} : { keptExpiry }) };
   };
 
   /** Rule 370. */

@@ -246,7 +246,8 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     const valuedFrom = ({ id, status }: WorkOrder) => madeBy(id, LAST_DAY).filter((index) => status === 'finished' || !met.has(index)).map((index) => ledger[index].date).sort()[0];
     const changed = new Set(orders.filter(isChanged));
     const found = new Set(orders.filter((order) => !isKnown(order) || changed.has(order)));
-    const { orders: flows } = flowsOn(LAST_DAY);
+    const all = flowsOn(LAST_DAY);
+    const { orders: flows } = all;
     for (const from of changed) {
       const since = new Map([[from.product, valuedFrom(from)]]);
       for (let size = 0; size < since.size;) {
@@ -261,7 +262,7 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
         }
       }
       for (const order of orders) {
-        if (order.status !== 'finished' || !flows.has(order.id) || !flows.get(order.id)!.uses.some(({ item, date }) => since.has(item) && since.get(item)! <= date)) continue;
+        if (order.status !== 'finished' || !flows.has(order.id) || !flows.get(order.id)!.uses.some(({ item, date }) => since.has(item) && since.get(item)! <= date) || usedItsOwn(order.id, all)) continue;
         changed.add(order);
         found.add(order);
       }

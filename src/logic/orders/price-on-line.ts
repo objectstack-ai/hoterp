@@ -49,7 +49,7 @@ export const priceOnLine = async (ctx: LineHook, { line, byPerson, before }: Lin
   }
   const amount = item && String(line.description ?? '').length <= LONGEST_DESCRIPTION ? ctx.input.amount : null;
   const last = (order.last_line_number || 0) - (ctx.previous ? 0 : 1); // the newest line but this one
-  const others = !last || lines.some(({ line_number }) => line_number === last)
+  const others = ctx.restored || !last || lines.some(({ line_number }) => line_number === last)
     ? (lines.filter(({ id }) => id !== before?.id) as unknown as PricedLine['others'])
     : undefined;
   const amounts = others ? others.map((other) => other.amount) : [order.total, before?.amount == null ? null : -before.amount];
