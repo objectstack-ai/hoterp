@@ -34,12 +34,14 @@ A supplier calls: something is wrong with the glue you got in batch L1. Press **
 - **Work Orders** shows the way there. The orders on level 1 used the glue. The orders on level 2 used what level 1 made, and so on. Each row says how much of an item and batch the
   order used, or made. **Made** is what came into stock. Finished pieces that wait for inspection stand beside it under **Waiting**, and those that were rejected and are not decided
   yet under **Held**: see [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made). Nobody has delivered them, and you can still stop them.
+- **Conversions** lists the [conversions](./erp_stock_converting.md) on the way, with the same levels: what went out and what came in. Everything that came in counts as made from every batch that went out.
 
 ### What Is in It
 
 A customer brings back a panel of batch B. Press **What Is in It** on that batch.
 
 - **Work Orders** starts with the orders that made the panel, on level 1, and with all they used. Level 2 made what level 1 used in batches, and so on.
+- **Conversions** does the same for goods that came in with a conversion.
 - **Not Inspected Yet** and **Inspected** list the inspections of the panel and of every batch in it, when there are any: how much was inspected, on which day, and how much was accepted and
   rejected. Open one from **Quality › Inspections** to read what was measured.
 - **Two kinds of inspections are not on these lists**, because they name no batch. Those after an earlier operation are on the work order, on the tab **Inspections**: pieces have a batch only from

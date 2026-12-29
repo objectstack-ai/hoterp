@@ -3,7 +3,7 @@ import { dayOf } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { costsOfLines, keepConfirmedCosts, keepFirstCosts, LINE_FIELDS, ORDER_FIELDS } from './order-costs.js';
 import { rowsBy, sortedBy } from './reading.js';
-import { valueMovementLines, valueOrderLines } from './value-rows.js';
+import { valueConversionLines, valueMovementLines, valueOrderLines } from './value-rows.js';
 
 /**
  * What a posting costs, in the transaction of that posting: the hooks of src/hooks/costs.hook.ts. Each waits for the last write of an action, the moment on the document or the number of the Confirm. The
@@ -37,6 +37,19 @@ export const movementPosted = async (ctx: After<'erp_stock_movement'>) => {
   await valueMovementLines(ctx, [...lines.keys()], {
     posted_at: new Date(posted.posted_at!).toISOString(), posted_by: ctx.user?.id ?? null,
     of: (line) => ({ object: 'erp_stock_movement', record: posted.id, number: posted.movement_number!, line: lines.get(line) }),
+  }, posted.organization_id);
+};
+
+/** A conversion was reversed: what was added to the cost of what came in is taken off (rule 368 of docs/stages/07/design.md). */
+export const conversionReversed = async (ctx: HookContext<'erp_conversion', 'afterUpdate'>) => {
+  const posted = (await ctx.api.object('erp_conversion').findOne({ where: { id: ctx.previous!.id } }))!;
+  const linesOf = (conversion: string) => rowsBy(ctx, 'erp_conversion_line', 'conversion', [conversion], ['line_number'], { side: 'in' });
+  // A reversal keeps the numbers of the lines.
+  const own = new Map((await linesOf(posted.id)).map((line) => [Number(line.line_number), line]));
+  const lines = new Map((await linesOf(posted.reverses!)).map((line) => [line.id, own.get(Number(line.line_number))]));
+  await valueConversionLines(ctx, [...lines.keys()], {
+    posted_at: new Date(posted.posted_at!).toISOString(), posted_by: ctx.user?.id ?? null,
+    of: (line) => ({ object: 'erp_conversion', record: posted.id, number: posted.conversion_number!, line: lines.get(line) }),
   }, posted.organization_id);
 };
 

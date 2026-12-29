@@ -19,6 +19,7 @@ export const MONTH_TEXTS = {
   brought_back: { message: 'Brought back' },
   counts: { message: 'Found and missing in counts' },
   production: { message: 'Made, less what was used in making' },
+  conversions: { message: 'What came in from conversions, less what went out' },
   added_cost: { message: 'Freight, duty and other cost added' },
   other: { message: 'Other' },
   end: { message: 'Stock at the end' },

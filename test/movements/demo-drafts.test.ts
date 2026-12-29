@@ -111,3 +111,16 @@ it('a clerk can post them one after the other, and a restart brings nothing back
   const [forklift] = await stack.rows('erp_equipment', { code: 'LIFT-1' });
   expect((await drafts()).map(({ equipment, maintenance_job }) => [equipment ?? null, maintenance_job ?? null])).toEqual([...Array(6).fill([null, null]), [forklift.id, null]]);
 });
+
+it('a clerk can post both conversions: a desk of second quality, and glue in bottles with a loss', async () => {
+  const clerk = await stack.signUp('second-clerk@example.com');
+  const [{ id: user_id }] = await stack.rows('sys_user', { email: 'second-clerk@example.com' });
+  await stack.seed('sys_user_permission_set', [{ user_id, permission_set: 'erp_stock_clerk' }]);
+  for (const { id, status } of await stack.rows('erp_conversion')) {
+    expect(status).toBe('draft');
+    const answer = await stack.apiAs(clerk, 'POST', `/actions/erp_conversion/erp_post_conversion/${id}`, { params: {} });
+    expect(answer.status, `${id}: ${await answer.text()}`).toBe(200);
+  }
+  const posted = Object.fromEntries((await stack.rows('erp_conversion')).map(({ id, items_out, items_in, loss_quantity, loss_percentage, compared_in }) => [id, [items_out, items_in, Number(loss_quantity), Number(loss_percentage), compared_in]]));
+  expect(posted).toEqual({ maple_lane_draft_second_quality: ['DSK-120', 'DSK-120-2', 0, 0, 'H87'], maple_lane_draft_bottles: ['GLU-CONT', 'GLU-CONT-05', 0.5, 16.67, 'KGM'] });
+});

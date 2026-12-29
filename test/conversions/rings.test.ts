@@ -1,0 +1,280 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { billing } from '../costs/suppliers-bills';
+import { day } from '../fixtures/stock-company';
+import { examples, ok } from './checks';
+import type { Conversionroom, Goods } from './conversion-room';
+
+/** Items that become each other, and conversions that are reversed: rules 365, 370 and 371 of docs/stages/07/design.md. The arithmetic of a ring is in test/costs/rings.test.ts. */
+describe('What converted items are worth when they are converted back', () => {
+  const its = examples();
+  let bills: Awaited<ReturnType<typeof billing>>;
+  beforeAll(async () => { bills = await billing(its.room); });
+  /** `'10 DESK > 10 NEW'`. */
+  const convert = (text: string, on = 0, values: Record<string, unknown> = {}) => {
+    const [out, into] = text.split(' > ').map((side) => side.split(' + ') as Goods[]);
+    return its.room.converted(out, into, { ...(on && { date: day(on) }), ...values });
+  };
+  const at = (on: number) => ({ date: day(on) });
+  const ordered = async (quantity: number, price: number, on: number) => {
+    const order = await its.room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, price }] });
+    await its.room.received({ with: 'MILL', date: day(on), lines: [{ for: order.lines[0], quantity }] });
+    return order.lines[0];
+  };
+  const setCost = async (receipt: { id: string }, unit_cost: number) => {
+    const [{ id: movement_line }] = await its.room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    expect(await its.room.postEntry(await its.room.entered({ kind: 'set_cost' }, [{ movement_line, unit_cost }]), 'manager')).toMatchObject(ok);
+  };
+  /** What the documents of a reason are worth together: 0 when nothing counts as sold. */
+  const worthOfReason = async (room: Conversionroom, reason: string) => {
+    const ledger = new Set((await room.rows('erp_stock_ledger', { reason })).map(({ id }) => id));
+    return (await room.rows('erp_value_ledger')).filter((row) => ledger.has(row.stock_ledger)).reduce((sum, { amount }) => sum + Number(amount), 0);
+  };
+
+  it('EX-07-109: a chain on one day', async () => {
+    const { room } = its;
+    await room.bought('BOARD', 10, 30);
+    await convert('10 BOARD > 10 LARGE');
+    await convert('10 LARGE > 20 SMALL');
+    await room.valued();
+    expect(await room.stock('BOARD', 'LARGE', 'SMALL')).toEqual({ BOARD: [0, 0], LARGE: [0, 0], SMALL: [20, 300] });
+  });
+
+  it('EX-07-110: half of it back', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100);
+    await convert('10 DESK > 10 NEW');
+    await convert('4 NEW > 4 DESK');
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [4, 400], NEW: [6, 600] });
+  });
+
+  it('EX-07-111 and EX-07-112: a ring with stock on both sides, and somebody sells from it', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-1));
+    await room.bought('NEW', 10, 130, at(-1));
+    const [there, back] = [await convert('10 DESK > 10 NEW'), await convert('5 NEW > 5 DESK')];
+    await room.valued();
+    expect([await room.worthOf(there), await room.worthOf(back)]).toEqual([[1060, [1060]], [590, [590]]]);
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [5, 530], NEW: [15, 1770] });
+    const sale = await room.sale('DESK', 2);
+    await room.valued();
+    expect(await room.worth(sale.id, day(0))).toBe(-212);
+    expect([await room.worthOf(there), await room.worthOf(back)]).toEqual([[1060, [1060]], [590, [590]]]);
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [3, 318], NEW: [15, 1770] });
+  });
+
+  it('EX-07-113: a cent left in a ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 1, 100);
+    const all = [];
+    for (const one of ['1 DESK > 1 NEW', '1 NEW > 1 DESK', '1 DESK > 3 SECOND', '3 SECOND > 3 NEW']) all.push(await convert(one));
+    await room.valued();
+    expect(await Promise.all(all.map((one) => room.worthOf(one)))).toEqual([[66.67, [66.67]], [33.33, [33.33]], [66.66, [66.66]], [66.66, [66.66]]]);
+    expect(await room.stock('DESK', 'NEW', 'SECOND')).toEqual({ DESK: [0, 0], NEW: [3, 100], SECOND: [0, 0] });
+  });
+
+  it('EX-07-114: an issue dated back empties the ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-3));
+    const [there, back] = [await convert('10 DESK > 10 NEW', -1), await convert('10 NEW > 10 DESK', -1)];
+    await room.valued();
+    expect((await room.worthWindow(there)).data).not.toHaveProperty('not_known');
+    const issue = await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { reason: 'own_use', ...at(-3) });
+    await room.valued();
+    expect(await room.worth(issue.id, day(0))).toBe(-1000);
+    expect([await room.worthOf(there), await room.worthOf(back)]).toEqual([[0, [0]], [0, [0]]]);
+    for (const one of [there, back]) expect((await room.worthWindow(one)).data).toHaveProperty('not_known');
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [0, 0], NEW: [0, 0] });
+  });
+
+  it('EX-07-114, the second case: what was in the ring is lost, and the month says so', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-3));
+    await room.bought('DESK', 5, 100, at(-1));
+    const [there, back] = [await convert('15 DESK > 15 NEW', -1), await convert('15 NEW > 10 DESK', -1)];
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { reason: 'own_use', ...at(-3) });
+    await room.valued();
+    expect([await room.worthOf(there), await room.worthOf(back)]).toEqual([[500, [0]], [0, [0]]]);
+    expect(await room.conversionsInFigures(day(-1))).toBe(-500);
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [0, 0], NEW: [0, 0] });
+    const month = await room.call('accounts', 'POST', '/actions/erp_accounts_closing/erp_running_month', { params: {} });
+    expect(month).toMatchObject(ok);
+    const { from, through, stock } = month.data.figures;
+    expect(Number(stock.changes.conversions ?? 0)).toBe(await room.conversionsInFigures(from ?? '2000-01-01', through));
+  });
+
+  it('EX-07-114, the third case: another item got a cost from the ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-3));
+    await room.bought('DESK', 5, 100, at(-1));
+    await convert('15 DESK > 15 NEW', -1);
+    await convert('15 NEW > 10 DESK + 5 SECOND', -1, { share_by: 'quantity' });
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { reason: 'own_use', ...at(-3) });
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW', 'SECOND')).toEqual({ DESK: [0, 0], NEW: [0, 0], SECOND: [5, 500] });
+    expect(await room.conversionsInFigures(day(-1))).toBe(0);
+  });
+
+  it('EX-07-122: ten became a hundred, by mistake', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-1));
+    await room.bought('NEW', 10, 100, at(-1));
+    const mistake = await convert('10 DESK > 100 NEW');
+    await room.valued();
+    await room.undone(mistake);
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [10, 1000], NEW: [10, 1000] });
+    expect(await room.conversionsInFigures(day(0))).toBe(0);
+  });
+
+  it('EX-07-123: reversed days later', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-5));
+    const conversion = await convert('10 DESK > 10 NEW', -5);
+    await room.bought('NEW', 10, 120, at(-2));
+    await room.valued();
+    await room.undone(conversion);
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [10, 1000], NEW: [10, 1100] });
+    expect(await room.conversionsInFigures(day(0))).toBe(-100);
+  });
+
+  it('EX-07-124: partly sold', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100);
+    const conversion = await convert('10 DESK > 10 NEW');
+    const sale = await room.sale('NEW', 4);
+    const refusal = await room.reverse(conversion);
+    expect(refusal.ok).toBe(false);
+    expect(refusal.message).toContain('NEW');
+    await convert('6 NEW > 6 DESK');
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [6, 600], NEW: [0, 0] });
+    expect(await room.worth(sale.id, day(0))).toBe(-400);
+  });
+
+  it('EX-07-129: goods without a cost in a ring', async () => {
+    const { room } = its;
+    const receipt = await room.bought('DESK', 5);
+    await convert('5 DESK > 5 NEW');
+    await convert('2 NEW > 2 DESK');
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [2, 0], NEW: [3, 0] });
+    expect(await room.withoutCost()).toEqual(['DESK', 'NEW']);
+    await setCost(receipt, 80);
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [2, 160], NEW: [3, 240] });
+    expect(await room.withoutCost()).toEqual([]);
+  });
+
+  it('EX-07-129, the other case: goods without a cost come into a ring', async () => {
+    const { room } = its;
+    await room.bought('BOARD', 6, 20);
+    await convert('6 BOARD > 12 SMALL');
+    await room.bought('SMALL', 12);
+    await convert('24 SMALL > 6 BOARD');
+    await room.valued();
+    expect(await room.stock('BOARD', 'SMALL')).toEqual({ BOARD: [6, 120], SMALL: [0, 0] });
+    expect(await room.withoutCost()).toEqual(['BOARD', 'SMALL']);
+  });
+
+  it.each([false, true])('EX-07-130: a bill for a ring (the job ran before it: %s)', async (before) => {
+    const { room } = its;
+    const line = await ordered(10, 100, -2);
+    await room.bought('NEW', 10, 130, at(-2));
+    const [there, back] = [await convert('10 DESK > 10 NEW', -1), await convert('5 NEW > 5 DESK', -1)];
+    if (before) await room.valued();
+    await bills.billed(0, [{ order_line: line, quantity: 10, price: 103 }]);
+    await room.valued();
+    expect([await room.worthOf(there, day(-1)), await room.worthOf(back, day(-1))]).toEqual([[1060, [1060]], [590, [590]]]);
+    expect([await room.worthOf(there), await room.worthOf(back)]).toEqual([[1084, [1084]], [596, [596]]]);
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [5, 542], NEW: [15, 1788] });
+  });
+
+  it('EX-07-131: there and back on two days', async () => {
+    const { room } = its;
+    const line = await ordered(10, 100, -3);
+    const [there, back] = [await convert('10 DESK > 10 NEW', -3), await convert('10 NEW > 10 DESK', -2)];
+    await bills.billed(-1, [{ order_line: line, quantity: 10, price: 110 }]);
+    await room.valued();
+    for (const one of [there, back]) expect([await room.worthOf(one, day(-2)), await room.worthOf(one, day(-1))]).toEqual([[1000, [1000]], [1100, [1100]]]);
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [10, 1100], NEW: [0, 0] });
+  });
+
+  it('EX-07-133: reversed, with other stock on its day', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-5));
+    await room.bought('NEW', 10, 130, at(-5));
+    const conversion = await convert('10 DESK > 10 NEW', -5);
+    await room.valued();
+    await room.undone(conversion);
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [10, 1000], NEW: [10, 1300] });
+    expect(await room.conversionsInFigures(day(0))).toBe(0);
+  });
+
+  it('EX-07-221: undone at once, in a ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 1000);
+    await convert('10 DESK > 10 NEW');
+    await room.undone(await convert('10 NEW > 5 DESK'));
+    await convert('10 NEW > 2 DESK');
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [2, 10000], NEW: [0, 0] });
+    expect(await room.conversionsInFigures(day(0))).toBe(0);
+  });
+
+  it('EX-07-222: a receipt undone at once, in a ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 1000);
+    await room.reversedMovement(await room.bought('DESK', 5, 2000));
+    await convert('10 DESK > 10 NEW');
+    await convert('10 NEW > 2 DESK');
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [2, 10000], NEW: [0, 0] });
+  });
+
+  it('EX-07-223: a sale undone at once, in a ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 130, at(-1));
+    await convert('10 DESK > 2 NEW');
+    await convert('2 NEW > 3 DESK');
+    await room.reversedMovement(await room.sale('DESK', 3));
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [3, 1300], NEW: [0, 0] });
+    expect(await worthOfReason(room, 'sale')).toBeCloseTo(0, 5);
+  });
+
+  it('EX-07-224: undone, and nothing else there but the ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100);
+    await room.undone(await convert('2 DESK > 3 NEW'));
+    await convert('5 DESK > 5 NEW');
+    await convert('2 NEW > 2 DESK');
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [7, 700], NEW: [3, 300] });
+    expect(await room.conversionsInFigures(day(0))).toBe(0);
+  });
+
+  it('EX-07-225: a sale brought back, and the conversion reversed later', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-1));
+    const conversion = await convert('10 DESK > 10 NEW', -1);
+    await room.reversedMovement(await room.sale('NEW', 2, day(-1)), day(-1));
+    await room.undone(conversion);
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [10, 1000], NEW: [0, 0] });
+    expect(await worthOfReason(room, 'sale')).toBeCloseTo(0, 5);
+    expect(await room.conversionsInFigures(day(0))).toBe(0);
+  });
+
+  it('EX-07-226: an offcut goes back into use', async () => {
+    const { room } = its;
+    await room.bought('BOARD', 10, 30);
+    await room.converted(['10 BOARD'], [['4 LARGE', { share: 1 }], ['2 SMALL', { share: 0 }]], { share_by: 'shares' });
+    await convert('2 SMALL > 1 BOARD');
+    await room.valued();
+    expect(await room.stock('LARGE', 'BOARD', 'SMALL')).toEqual({ LARGE: [4, 272.73], BOARD: [1, 27.27], SMALL: [0, 0] });
+    expect(await room.withoutCost()).toEqual([]);
+  });
+});

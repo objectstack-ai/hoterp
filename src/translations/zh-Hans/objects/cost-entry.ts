@@ -16,6 +16,7 @@ export const erp_cost_entry: ObjectTranslationData = {
     },
     entry_date: { label: '日期', help: '可以早于今天，不能晚于今天。' },
     amount: { label: '金额', help: '按公司本币。来自供应商账单的明细行时，就是那一行的成本。' },
+    conversion: { label: '转换单', help: '用于属于某张转换单的加工费或账单：金额按转换单分摊成本的方式，分给转入的物料。填写时请不要添加明细行。' },
     spread: { label: '分摊方式', help: '按货物的成本，或按货物的数量。', options: { by_value: '按金额', by_quantity: '按数量' } },
     purchase_bill_line: { label: '供应商账单明细', help: '供应商开来的运费或关税。没有账单时留空。' },
     note: { label: '备注' },

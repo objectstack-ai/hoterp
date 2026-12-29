@@ -55,7 +55,7 @@ export { WriteSentencesOfRun } from './planning-run.hook.js';
 export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
 export { KeepPlansOfItem } from './item-plans.hook.js';
 export { FillInInspectionCheck } from './inspection-check.hook.js';
-export { DeleteCostOfOrderLine, KeepBillOfAddedCost, KeepCostEntryLineWithDraft, KeepCostEntryWithDraft, KeepCostOfConfirmedOrder, KeepCreditFromAddedCost, MarkCreditedShort, MarkCreditedShortAfterReversal, ValueBilledGoods, ValuePlainBilledGoods, ValuePostedMovement, ValuePostedReceipt, ValueReversedBill, ValueReversedPlainBill } from './costs.hook.js';
+export { DeleteCostOfOrderLine, KeepBillOfAddedCost, KeepCostEntryLineWithDraft, KeepCostEntryWithDraft, KeepCostOfConfirmedOrder, KeepCreditFromAddedCost, MarkCreditedShort, MarkCreditedShortAfterReversal, ValueBilledGoods, ValuePlainBilledGoods, ValuePostedMovement, ValuePostedReceipt, ValueReversedBill, ValueReversedConversion, ValueReversedPlainBill } from './costs.hook.js';
 export { KeepStockClosed } from './stock-closing.hook.js';
 export {
   SayApprovalOfCustomerPayment, SayApprovalOfPurchaseBill, SayApprovalOfSupplierPayment, SayApprovalWithCustomerPaymentLine, SayApprovalWithPurchaseBillLine, SayApprovalWithPurchaseBillTax,
@@ -63,3 +63,4 @@ export {
   SayApprovalWithSupplierPaymentLine,
 } from './money-approval.hook.js';
 export { ShowLeftOverOfCustomerPayment, ShowLeftOverOfSupplierPayment, ShowSupplierPaymentLineAboveOrder } from './approval-in-advance.hook.js';
+export { KeepConversionLineWithDraft, KeepConversionWithDraft } from './conversion.hook.js';

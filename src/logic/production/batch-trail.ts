@@ -8,7 +8,7 @@ import { fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
 
 /**
- * The trail of a batch: rules 122 and 123 of docs/stages/04/design.md, with what docs/stages/06-quality/design.md changes in rule 123.
+ * The trail of a batch: rules 122 and 123 of docs/stages/04/design.md, with what docs/stages/06-quality/design.md changes in rule 123, and rule 367 of docs/stages/07/design.md.
  *
  * It is worked out when somebody asks, and nothing of it is stored. It reads the orders of a whole level at once, so its time follows the number of levels and of
  * batches and not the size of the ledger: test/postgres/batch-trail-speed.test.ts. It holds nothing: what is posted while it reads can be on one level and
@@ -23,6 +23,8 @@ export interface Trail {
   batches: Map<string, string>;
   /** What the orders used and made, less what came back or was reversed. */
   moved: Map<string, { order: string; item: string; batch: string | null } & Counts>;
+  /** Rule 367 of docs/stages/07/design.md: a conversion counts like a work order. Those that were reached, by id, with their level. What went out of them is *used* in `moved`, and what came in *made*. */
+  conversions: Map<string, { level: number; number: string; date: string }>;
 }
 
 /** *Made* is what came into stock. Finished pieces that wait for inspection or are held stand beside it, and are not in it. */
@@ -43,6 +45,8 @@ interface OrderRow {
   waiting: string | null;
   held: string | null;
 }
+
+interface ConvertedRow { level: string; date: string; conversion: string; item: string; batch: string | null; went_out: string | null; came_in: string | null }
 
 interface MovedRow {
   reason: string;
@@ -80,6 +84,14 @@ const linesWith = async (ctx: Ctx, batches: string[]): Promise<UsedLine[]> => {
   return lines.map((line) => ({ ...line, issue: issues.get(line.material_issue)! })).filter(({ issue }) => issue.status === 'posted');
 };
 
+/** The conversions in force with these batches on that side, and all lines of each. */
+const convertedWith = async (ctx: Ctx, batches: string[], side: 'out' | 'in'): Promise<{ conversions: Map<string, Row>; lines: (known: Map<string, unknown>) => Promise<Row[]> }> => {
+  const named = await every(ctx, 'erp_conversion_line', 'batch', batches, ['conversion'], { side });
+  const found = (await byId(ctx, 'erp_conversion', named.map((line) => line.conversion), ['status', 'conversion_number', 'conversion_date'])) as unknown as Map<string, Row>;
+  const conversions = new Map([...found].filter(([, { status }]) => status === 'posted'));
+  return { conversions, lines: (known) => every(ctx, 'erp_conversion_line', 'conversion', [...conversions.keys()].filter((id) => !known.has(id)), ['side', 'item', 'batch', 'base_quantity']) };
+};
+
 type Made = Omit<Counts, 'used'>;
 const isAnything = ({ made, waiting, held }: Made) => made > 0 || waiting > 0 || held > 0;
 
@@ -102,6 +114,7 @@ const becameOf = async (ctx: Ctx, reports: Row[]): Promise<Map<string, Made>> =>
 /** The work orders that a batch went into and all that followed, or those it came from and all before them. */
 export const follow = async (ctx: Ctx, { id, item }: { id: string; item: string }, way: 'where_it_went' | 'what_is_in_it'): Promise<Trail> => {
   const levels = new Map<string, number>();
+  const conversions: Trail['conversions'] = new Map();
   const batches = new Map([[id, item]]);
   const moved: Trail['moved'] = new Map();
   const put = (order: string, item: string, batch: string | null, counts: Partial<Counts>) => {
@@ -137,7 +150,11 @@ export const follow = async (ctx: Ctx, { id, item }: { id: string; item: string 
       const issues = await every(ctx, 'erp_material_issue', 'work_order', orders, ['kind'], { status: 'posted' });
       putUsed(await linesOf(ctx, new Map(issues.map((issue) => [issue.id, issue]))));
     }
-    const here = new Set(orders);
+    const converted = await convertedWith(ctx, next, way === 'where_it_went' ? 'out' : 'in');
+    const lines = await converted.lines(conversions);
+    for (const [conversion, { conversion_number, conversion_date }] of converted.conversions) if (!conversions.has(conversion)) conversions.set(conversion, { level, number: conversion_number, date: dayText(conversion_date) });
+    for (const { conversion, side, item, batch, base_quantity } of lines) put(conversion, item, batch, { [side === 'out' ? 'used' : 'made']: whole(base_quantity || 0) });
+    const here = new Set([...orders, ...lines.map(({ conversion }) => conversion)]);
     next = [];
     for (const { order, item, batch, used, ...made } of moved.values()) {
       if (!here.has(order) || !batch || batches.has(batch) || !(way === 'where_it_went' ? isAnything(made) : used > 0)) continue;
@@ -158,7 +175,7 @@ export const follow = async (ctx: Ctx, { id, item }: { id: string; item: string 
   for (const { id: order, product, made_quantity } of plain)
     put(order, product, null, { made: whole(made_quantity || 0), waiting: whole(last.get(order)?.to_inspect_quantity || 0), held: whole(last.get(order)?.held_quantity || 0) });
   for (const { work_order, item, used_quantity } of materials) if (!items.get(item)!.batch_tracked) put(work_order, item, null, { used: whole(used_quantity) });
-  return { levels, batches, moved };
+  return { levels, batches, moved, conversions };
 };
 
 /** The batches of a trail that are blocked, by item and batch number, for the action to show first. Nothing when there are none. */
@@ -189,6 +206,20 @@ const orderRows = async (ctx: Ctx, { levels, moved }: Pick<Trail, 'levels' | 'mo
     }))
     .sort((a, b) => a.level - b.level || compare(a.order, b.order) || compare(a.item, b.item) || compare(a.batch || '', b.batch || ''))
     .map((row) => ({ ...row, level: String(row.level) }));
+};
+
+/** The conversions of a trail, by level, number, item and batch: what went out and what came in. Nothing when there are none. */
+const convertedRows = async (ctx: Ctx, { conversions, moved }: Pick<Trail, 'conversions' | 'moved'>): Promise<{ conversions?: ConvertedRow[] }> => {
+  const rows = [...moved.values()].filter(({ order }) => conversions.has(order));
+  if (!rows.length) return {};
+  const items = await byId(ctx, 'erp_item', rows.map(({ item }) => item), ['code']);
+  const batches = await byId(ctx, 'erp_batch', rows.map(({ batch }) => batch), ['batch_number']);
+  return {
+    conversions: rows
+      .map(({ order, item, batch, used, made }) => ({ ...conversions.get(order)!, item: items.get(item)!.code, batch: batch && batches.get(batch)!.batch_number, used, made }))
+      .sort((a, b) => a.level - b.level || compare(a.number, b.number) || Number(b.used > 0) - Number(a.used > 0) || compare(a.item, b.item) || compare(a.batch || '', b.batch || ''))
+      .map(({ level, date, number, item, batch, used, made }) => ({ level: String(level), date, conversion: number, item, batch, went_out: orEmpty(used), came_in: orEmpty(made) })),
+  };
 };
 
 /**
@@ -267,7 +298,7 @@ export const whereDidItGo = async (_input: unknown, ctx: ActionContext<'erp_batc
   const out = await movedRows(ctx, trail, 'out', ['sale', 'sample'], { erp_stock_movement: 'customer', erp_delivery: 'customer' });
   const because = (wanted: string) => out.filter(({ reason }) => reason === wanted).map(({ reason, ...row }) => row);
   const samples = because('sample');
-  return { ...(await blockedOf(ctx, trail)), sold: because('sale'), ...(samples.length ? { samples } : {}), orders: await orderRows(ctx, trail) };
+  return { ...(await blockedOf(ctx, trail)), sold: because('sale'), ...(samples.length ? { samples } : {}), orders: await orderRows(ctx, trail), ...(await convertedRows(ctx, trail)) };
 };
 
 /** The button *What Is in It*. */
@@ -276,5 +307,5 @@ export const whatIsInIt = async (_input: unknown, ctx: ActionContext<'erp_batch'
   const reasons = [...RECEIPT_REASONS, OTHER_REASON].map(({ value }) => value);
   const received: Record<string, Omit<MovedRow, 'reason'>[]> = { purchase: [] };
   for (const { reason, ...row } of await movedRows(ctx, trail, 'in', reasons, { erp_stock_movement: 'supplier', erp_purchase_receipt: 'supplier' })) (received[reason] ??= []).push(row);
-  return { ...(await blockedOf(ctx, trail)), orders: await orderRows(ctx, trail), ...(await inspectionsOf(ctx, trail)), received };
+  return { ...(await blockedOf(ctx, trail)), orders: await orderRows(ctx, trail), ...(await convertedRows(ctx, trail)), ...(await inspectionsOf(ctx, trail)), received };
 };

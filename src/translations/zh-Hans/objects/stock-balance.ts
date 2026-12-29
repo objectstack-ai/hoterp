@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { convertStock } from '../conversion-words.js';
 import { holdGoods } from './hold.js';
 import { inspectGoods } from './inspection.js';
 
@@ -24,6 +25,6 @@ export const erp_stock_balance: ObjectTranslationData = {
     count_again_since: { label: '需重新盘点起始时间', help: '那时起过账了一笔出入库，它可能已经算在最近一次盘点里。' },
     batch_key: { label: '批次标识' },
   },
-  _actions: { erp_hold_goods: holdGoods, erp_inspect_goods: inspectGoods },
+  _actions: { erp_convert_stock: convertStock, erp_hold_goods: holdGoods, erp_inspect_goods: inspectGoods },
   _views: { default: { label: '现有库存' } },
 };

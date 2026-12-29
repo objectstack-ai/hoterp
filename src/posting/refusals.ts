@@ -1,3 +1,4 @@
+import { CONVERSION_REFUSALS } from './conversion-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
@@ -12,7 +13,7 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
- * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts` and `cost-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
+ * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts` and `cost-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of converting items in `conversion-refusals.ts`, those of planning in
  * `planning-refusals.ts`, those of outside work in `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
  * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
@@ -155,6 +156,10 @@ const REFUSALS = {
       cost_entry: {
         message:
           'This line has no cost entry. If you import a file, its column Cost Entry is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
+      conversion: {
+        message:
+          'This line has no conversion. If you import a file, its column Conversion is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
     },
   },
@@ -368,6 +373,7 @@ const REFUSALS = {
       goods: { message: '{{document}} reverses another document and cannot be reversed itself. Receive or deliver the goods again.' },
       money: { message: '{{document}} reverses another document and cannot be reversed itself. Enter the bill or the payment again.' },
       cost_entry: { message: '{{document}} reverses another document and cannot be reversed itself. Make a new cost entry.' },
+      conversion: { message: '{{document}} reverses another conversion and cannot be reversed itself. Enter the conversion again.' },
     },
   },
   REVERSED_TOO_EARLY: {
@@ -420,6 +426,7 @@ const REFUSALS = {
       sales_bill: { message: 'A line does not move to another bill. Delete it here and add it there.' },
       payment: { message: 'A line does not move to another payment. Delete it here and add it there.' },
       cost_entry: { message: 'A line does not move to another cost entry. Delete it here and add it there.' },
+      conversion: { message: 'A line does not move to another conversion. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
       inspection: { message: 'A check stays on the inspection it was made for.' },
@@ -480,6 +487,7 @@ const REFUSALS = {
       through: { message: '{{group}} cannot belong to {{parent}}, because {{parent}} already belongs to {{group}}, directly or through other groups.' },
     },
   },
+  ...CONVERSION_REFUSALS,
   ...ORDER_REFUSALS,
   ...REQUEST_REFUSALS,
   ...MONEY_REFUSALS,

@@ -21,6 +21,7 @@ const texts = say({
   brought_back: '领用退回',
   counts: '盘点差异',
   production: '完工入库，已扣除生产用料',
+  conversions: '转换转入，已扣除转出',
   added_cost: '追加的运费、关税等成本',
   other: '其他',
   end: '期末库存价值',

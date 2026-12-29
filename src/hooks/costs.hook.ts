@@ -4,7 +4,7 @@ import { billPosted, billReversed, plainBillPosted, plainBillReversed } from '..
 import { billOrCreditReversed, creditPosted } from '../logic/costs/credited-short.js';
 import { creditChecked, reversalChecked } from '../logic/costs/entries-of-bills.js';
 import { costEntryLineSaved, costEntrySaved } from '../logic/costs/entry-drafts.js';
-import { movementPosted, orderConfirmed, orderLineDeleted, receiptPosted } from '../logic/costs/posting.js';
+import { conversionReversed, movementPosted, orderConfirmed, orderLineDeleted, receiptPosted } from '../logic/costs/posting.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -21,6 +21,10 @@ export const ValuePostedReceipt = defineHook({
 export const ValuePostedMovement = defineHook({
   ...follows, name: 'erp_movement_valued', label: 'What came in without an order has a cost', object: 'erp_stock_movement',
   condition: { dialect: 'cel', source: `record.movement_type == 'receipt' && ${JUST_POSTED}` }, handler: movementPosted,
+});
+export const ValueReversedConversion = defineHook({
+  ...follows, name: 'erp_conversion_reversal_valued', label: 'What was added to a reversed conversion is taken off', object: 'erp_conversion',
+  condition: { dialect: 'cel', source: `has(record.reverses) && record.reverses != null && ${JUST_POSTED}` }, handler: conversionReversed,
 });
 export const KeepCostOfConfirmedOrder = defineHook({
   ...follows, name: 'erp_order_cost_kept', label: 'A confirmed purchase order keeps its cost and exchange rate', object: 'erp_purchase_order',

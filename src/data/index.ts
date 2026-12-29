@@ -5,6 +5,7 @@ import { batchesOfTheWorkshop, makingOfTheCompany } from './making/company.js';
 import { materialIssues } from './making/issues.js';
 import { productionReports } from './making/reports.js';
 import { workOrders } from './making/work-orders.js';
+import { draftConversions } from './conversions.js';
 import { draftCounts } from './counts.js';
 import { maintenanceOfTheCompany } from './maintenance/company.js';
 import { maintenanceJobs } from './maintenance/jobs.js';
@@ -63,6 +64,7 @@ export const demoCompany: Seed[] = withExport(withApprovals([
   ...batchesOfTheWorkshop,
   ...postedStock,
   ...draftMovements,
+  ...draftConversions,
   ...draftCounts,
   ...orders,
   ...goods,

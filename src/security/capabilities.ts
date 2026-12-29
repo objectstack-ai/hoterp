@@ -4,25 +4,25 @@ import { defineCapability } from '@objectstack/spec';
 export const EnterStock = defineCapability({
   name: 'erp_enter_stock',
   label: 'Prepare stock documents',
-  description: 'Copy a movement, fill in batches and load stock into a count.',
+  description: 'Copy a movement or a conversion, fill in batches, convert what is on hand and load stock into a count.',
   scope: 'org',
 });
 export const PostMovement = defineCapability({
   name: 'erp_post_movement',
   label: 'Post stock movements',
-  description: 'Post receipts and deliveries for orders, and movements, except with the reasons opening stock, found, scrap and other, and except goods dated back of a batch that has expired since.',
+  description: 'Post receipts and deliveries for orders, and movements, except with the reasons opening stock, found, scrap and other, and except goods dated back of a batch that has expired since. Post conversions of items.',
   scope: 'org',
 });
 export const PostCorrection = defineCapability({
   name: 'erp_post_correction',
   label: 'Post stock corrections',
-  description: 'Post a movement with the reason opening stock, found, scrap or other, and an issue dated back of a batch that has expired since.',
+  description: 'Post a movement with the reason opening stock, found, scrap or other, an issue dated back of a batch that has expired since, and a conversion after which nobody knows any more when the goods expire.',
   scope: 'org',
 });
 export const ReverseMovement = defineCapability({
   name: 'erp_reverse_movement',
   label: 'Reverse stock movements',
-  description: 'Reverse a posted movement, receipt or delivery, and an issue or return of materials.',
+  description: 'Reverse a posted movement, conversion, receipt or delivery, and an issue or return of materials.',
   scope: 'org',
 });
 export const PostCount = defineCapability({
@@ -35,6 +35,12 @@ export const SeeCosts = defineCapability({
   name: 'erp_see_costs',
   label: 'See and enter costs',
   description: 'See and enter the unit cost on receipt lines, what suppliers ask: prices, discounts, amounts and totals in purchasing, and the hourly rates of work centers.',
+  scope: 'org',
+});
+export const SeeStockValue = defineCapability({
+  name: 'erp_see_stock_value',
+  label: 'See what conversions are worth',
+  description: 'Open what a conversion is worth, line by line, and the report Conversion Costs. For whoever reads the value ledger.',
   scope: 'org',
 });
 export const SeeSalesPrices = defineCapability({

@@ -1,0 +1,61 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { billing } from '../costs/suppliers-bills';
+import { day } from '../fixtures/stock-company';
+import { examples, ok } from './checks';
+
+/** Rule 372 of docs/stages/07/design.md. */
+describe('Conversion Costs', () => {
+  const its = examples();
+  let bills: Awaited<ReturnType<typeof billing>>;
+  beforeAll(async () => { bills = await billing(its.room); });
+
+  it('EX-07-227: what conversions cost', async () => {
+    const { room } = its;
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+    // One day earlier than the example, because nothing can be reversed on a day that is yet to come.
+    const [before, on] = [day(-2), day(-1)];
+    await room.received({ with: 'MILL', date: before, lines: [{ for: order.lines[0], quantity: 10 }] });
+    await room.bought('CHAIR', 10, 40, { date: before });
+    const all = [];
+    for (const [out, into] of [['1 DESK', '1 CHAIR'], ['2 DESK', '4 CHAIR'], ['4 DESK', '5 CHAIR'], ['1 DESK', '6 CHAIR'], ['1 DESK', '1 NEW']]) all.push(await room.converted([out], [into], { date: on }));
+    all.push(await room.converted(['1 DESK'], [['2 CHAIR', { share: 0 }], ['1 OLD', { share: 1 }]], { date: on, share_by: 'shares' }));
+    const [one, two, four, six, fresh, offcut] = all.map(({ number }) => number);
+    const opened = async (from = on, to = from) => {
+      const report = await room.costsReport({ from_date: from, to_date: to });
+      expect(report).toMatchObject(ok);
+      return report.data;
+    };
+    const compared = ({ compared }: { compared: Record<string, unknown>[] }) => compared.map(({ conversion, item, came_in_at, worth_before, times_before }) => [conversion, item, came_in_at, worth_before, times_before]);
+    const others = ({ others }: { others: Record<string, unknown>[] }) => others.map(({ conversion, item, came_in_at }) => [conversion, item, came_in_at]);
+
+    expect(await opened()).toMatchObject({ not_valued: 7, compared: [], others: [] });
+    await room.valued();
+    const first = await opened();
+    expect(first).not.toHaveProperty('not_valued');
+    expect(compared(first)).toEqual([[one, 'CHAIR', 100, 40, 2.5], [six, 'CHAIR', 16.66667, 40, 0.42], [four, 'CHAIR', 80, 40, 2], [two, 'CHAIR', 50, 40, 1.25], [offcut, 'CHAIR', 0, 40, 0]]);
+    expect(others(first)).toEqual([[fresh, 'NEW', 100], [offcut, 'OLD', 100]]);
+
+    await bills.billed(-2, [{ order_line: order.lines[0], quantity: 10, price: 130 }]);
+    await room.valued();
+    const second = await opened();
+    expect(compared(second)).toEqual([[one, 'CHAIR', 130, 40, 3.25], [four, 'CHAIR', 104, 40, 2.6], [six, 'CHAIR', 21.66667, 40, 0.54], [two, 'CHAIR', 65, 40, 1.63], [offcut, 'CHAIR', 0, 40, 0]]);
+    expect(others(second)).toEqual([[fresh, 'NEW', 130], [offcut, 'OLD', 130]]);
+
+    await room.undone(all[0], day(0));
+    await room.valued();
+    for (const report of [await opened(), await opened(day(0)), await opened(on, day(0))]) {
+      expect(JSON.stringify(report)).not.toContain(one);
+      expect(report).not.toHaveProperty('not_valued');
+    }
+    expect(compared(await opened()).map(([number]) => number)).toEqual([four, six, two, offcut]);
+    expect(compared((await room.costsReport({ from_date: on, item: room.idOf('CHAIR') })).data)).toHaveLength(4);
+    expect((await room.costsReport({ from_date: day(0), to_date: on })).code).toBe('PERIOD_BACKWARDS');
+  });
+
+  it('EX-07-227: who may open it', async () => {
+    const { room } = its;
+    expect((await room.costsReport({}, 'clerk')).ok).toBe(false);
+    expect((await room.costsReport({}, 'purchasing')).ok).toBe(false);
+    for (const by of ['manager', 'seesCosts', 'accountsManager'] as const) expect(await room.costsReport({}, by)).toMatchObject(ok);
+  });
+});

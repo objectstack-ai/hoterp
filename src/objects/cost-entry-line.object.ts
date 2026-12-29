@@ -27,6 +27,8 @@ export const CostEntryLine = ObjectSchema.create({
     receipt_line: goods('Receipt Line', 'erp_purchase_receipt_line', 'Goods that were received for an order.', { lookupFilters: posted }),
     movement_line: goods('Movement Line', 'erp_stock_movement_line', 'Goods that a stock movement brought in.', { lookupFilters: posted }),
     count_line: goods('Count Line', 'erp_stock_count_line', 'Goods that were found in a count. Only to set a cost.'),
+    // Of an added cost for a conversion. Only Post writes such lines.
+    conversion_line: { type: 'lookup', label: 'Conversion Line', reference: 'erp_conversion_line', readonly: true, deleteBehavior: 'restrict', descriptionField: 'item' },
     // From the line that it names. The line hook writes it.
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict', descriptionField: 'code' },
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.?item.?code.orValue(null)` },
@@ -36,5 +38,5 @@ export const CostEntryLine = ObjectSchema.create({
     goods_gone: { type: 'boolean', label: 'Goods Are Gone', defaultValue: false, readonly: true, inlineHelpText: 'Of an added cost: all of these goods were sent back or reversed, so the cost was taken off again.' },
   },
   validations: [atMostFiveDecimals('unit_cost', 'Line {{ record.line_number }}: the cost')],
-  indexes: [{ fields: ['cost_entry', 'line_number'] }, { fields: ['receipt_line'] }, { fields: ['movement_line'] }, { fields: ['count_line'] }, { fields: ['goods_gone'] }],
+  indexes: [{ fields: ['cost_entry', 'line_number'] }, { fields: ['receipt_line'] }, { fields: ['movement_line'] }, { fields: ['count_line'] }, { fields: ['conversion_line'] }, { fields: ['goods_gone'] }],
 });

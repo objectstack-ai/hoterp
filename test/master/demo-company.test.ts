@@ -17,7 +17,7 @@ afterAll(() => stack?.stop());
 
 it('Maple Lane Furniture has its items, units and partners, and the rules accept every one of them', async () => {
   const count = async (object: string) => (await stack.rows(object)).length;
-  expect([await count('erp_item'), await count('erp_supplier'), await count('erp_customer')]).toEqual([25, 8, 10]);
+  expect([await count('erp_item'), await count('erp_supplier'), await count('erp_customer')]).toEqual([27, 8, 10]);
   for (const { object, records } of data.filter(({ object }) => ['erp_item_group', 'erp_item_unit'].includes(object)))
     expect(await count(object), object).toBe(records.length);
 });

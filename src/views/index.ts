@@ -22,6 +22,7 @@ export { StockClosingViews } from './stock-closing.view.js';
 export { StockCountLineViews } from './stock-count-line.view.js';
 export { StockCountViews } from './stock-count.view.js';
 export { StockLedgerViews } from './stock-ledger.view.js';
+export { ConversionViews } from './conversion.view.js';
 export { StockMovementLineViews } from './stock-movement-line.view.js';
 export { StockMovementViews } from './stock-movement.view.js';
 export { SupplierItemViews } from './supplier-item.view.js';

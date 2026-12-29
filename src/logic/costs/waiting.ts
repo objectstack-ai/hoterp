@@ -22,7 +22,7 @@ export const lastPosted = async (ctx: Ctx, which: object, through?: string): Pro
   };
   const until = through && { $lte: through };
   await about('erp_stock_ledger', { ...(until && { ledger_date: until }) });
-  await about('erp_value_ledger', { kind: { $ne: 'average' }, ...(until && { value_date: until }) });
+  await about('erp_value_ledger', { kind: { $nin: ['average', 'converted'] }, ...(until && { value_date: until }) });
   return newest;
 };
 
@@ -69,3 +69,12 @@ export const waitingItems = async (ctx: Ctx, organization: Organization, through
 /** Whether no run of the job has finished for an hour. */
 export const jobIsOff = async (ctx: Ctx) =>
   (await ctx.api.object('sys_job_run').count({ where: { job_name: 'erp_work_out_costs', completed_at: { $gt: new Date(Date.now() - 60 * MINUTE).toISOString() } } })) === 0;
+
+/** The first day on which something counts that was posted after that moment. */
+export const firstNewDay = async (ctx: Ctx, item: string, after: string) => {
+  const [moved] = await ctx.api.object('erp_stock_ledger').find({ where: { item, posted_at: { $gt: after } }, orderBy: [{ field: 'ledger_date', order: 'asc' }], fields: ['ledger_date'], limit: 1 });
+  const [changed] = await ctx.api.object('erp_value_ledger').find({
+    where: { item, kind: { $nin: ['average', 'converted'] }, posted_at: { $gt: after } }, orderBy: [{ field: 'value_date', order: 'asc' }], fields: ['value_date'], limit: 1,
+  });
+  return [...(moved ? [dayText(moved.ledger_date)] : []), ...(changed ? [dayText(changed.value_date)] : [])].sort()[0] ?? null;
+};

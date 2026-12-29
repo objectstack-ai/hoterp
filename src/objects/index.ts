@@ -49,6 +49,8 @@ export { StockClosing } from './stock-closing.object.js';
 export { StockCount } from './stock-count.object.js';
 export { StockCountLine } from './stock-count-line.object.js';
 export { StockLedger } from './stock-ledger.object.js';
+export { Conversion } from './conversion.object.js';
+export { ConversionLine } from './conversion-line.object.js';
 export { StockMovement } from './stock-movement.object.js';
 export { StockMovementLine } from './stock-movement-line.object.js';
 export { Suggestion } from './suggestion.object.js';

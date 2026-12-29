@@ -62,6 +62,7 @@ The view **Costs Missing** of **Costs › Item Costs** lists the items of which 
 
 - For goods of a purchase order: reopen the order, enter the price and confirm it again.
 - For every other receipt, and for what a count found: set the cost, as below.
+- For goods that came in with a [conversion](./erp_stock_converting.md): the cost is missing on what went out. Set it there, and what it became follows.
 - For an order in another currency from before costs were kept: enter the exchange rate. HotERP takes it into account the next time it works out costs.
 
 ## Set a Cost
@@ -88,6 +89,8 @@ What it cost to bring goods here is part of what they cost. Accounts and the acc
 5. Save and press **Post**. Each line then shows its share.
 
 An example: freight of 50.00 for 10 desks that cost 1,000.00. The desks cost 105.00 each from then on.
+
+Work or a bill that belongs to a conversion is added there: press **Add Cost** on the [conversion](./erp_stock_converting.md#what-it-is-worth). The cost entry then has no lines to enter.
 
 The date may be earlier than the day on which the goods came, as the bill of a carrier often is. The freight counts from the day the goods are here.
 

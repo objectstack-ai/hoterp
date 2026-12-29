@@ -6,6 +6,8 @@ export { erp_bill_category } from './bill-category.js';
 export { erp_bill_of_materials } from './bill-of-materials.js';
 export { erp_bill_of_materials_line } from './bill-of-materials-line.js';
 export { erp_bill_of_materials_operation } from './bill-of-materials-operation.js';
+export { erp_conversion } from './conversion.js';
+export { erp_conversion_line } from './conversion-line.js';
 export { erp_cost_entry } from './cost-entry.js';
 export { erp_cost_entry_line } from './cost-entry-line.js';
 export { erp_customer } from './customer.js';

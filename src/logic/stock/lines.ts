@@ -39,6 +39,8 @@ interface DocumentOfLines<Line extends LineToCheck> {
   activeItems?: boolean;
   /** Which lines may have no quantity: one of outside work that has only scrapped pieces (rule 276 of docs/stages/05/design.md). */
   mayBeZero?: (line: Line) => boolean;
+  /** Which lines bring goods into a batch that is made for them: rule 366 of docs/stages/07/design.md. Whoever says so has checked the batch. */
+  makesBatch?: (line: Line, item: AppRecord<'erp_item'>) => boolean;
 }
 
 export interface CheckedLine<Line extends LineToCheck = LineToCheck> {
@@ -51,7 +53,7 @@ export interface CheckedLine<Line extends LineToCheck = LineToCheck> {
   base_quantity: number;
 }
 
-type LinesObject = 'erp_stock_movement_line' | 'erp_purchase_receipt_line' | 'erp_delivery_line' | 'erp_material_issue_line' | 'erp_stock_count_line';
+type LinesObject = 'erp_stock_movement_line' | 'erp_purchase_receipt_line' | 'erp_delivery_line' | 'erp_material_issue_line' | 'erp_stock_count_line' | 'erp_conversion_line';
 /** Rule 10: the lines of the document, in the order of their numbers. All of them count towards the 500, on a receipt or delivery also those of services. `object` is that of the lines, `where` finds them. */
 export const linesToPost = async <O extends LinesObject>(ctx: Ctx, object: O, where: Record<string, string>, document: string): Promise<AppRecord<O>[]> => {
   const Line = rowsOf(ctx, object);
@@ -74,7 +76,7 @@ export const checkBatch = (line: { line_number: number | null; item: string | nu
 
 /** Rules 11 (items), 15, 215, 16, 1 and 2 of all lines. Answers what each line is of and its base quantity as its unit is today. */
 export const checkLines = async <Line extends LineToCheck>(
-  ctx: Ctx, lines: Line[], { date, today, reason, issue, activeItems, mayBeZero }: DocumentOfLines<Line>,
+  ctx: Ctx, lines: Line[], { date, today, reason, issue, activeItems, mayBeZero, makesBatch }: DocumentOfLines<Line>,
 ): Promise<CheckedLine<Line>[]> => {
   const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
   const batches = await byId(ctx, 'erp_batch', lines.map((line) => line.batch));
@@ -88,7 +90,7 @@ export const checkLines = async <Line extends LineToCheck>(
     const item = items.get(line.item)!;
     const batch = line.batch ? batches.get(line.batch)! : null;
     if (activeItems && item.active === false) refuseLine(line, item, 'ITEM_INACTIVE');
-    checkBatch(line, item, batch);
+    if (!makesBatch?.(line, item)) checkBatch(line, item, batch);
     const expires_on = batch && batch.expires_on && dayText(batch.expires_on);
     if (issue && batch && batch.blocked_since && !LEAVES_UNUSED[reason]) await refuseBlocked(ctx, { line_number: line.line_number, item }, batch);
     if (issue && expires_on && today > expires_on && !LEAVES_UNUSED[reason]) {

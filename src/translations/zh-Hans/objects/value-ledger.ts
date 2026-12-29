@@ -25,7 +25,7 @@ export const erp_value_ledger: ObjectTranslationData = {
     quantity: { label: '数量', help: '这笔金额对应多少货物。只是成本变化时为零。' },
     unit: { label: '单位' },
     amount: { label: '金额', help: '按公司本币。入库的货物大于零。' },
-    kind: { label: '类型', options: { price: '价格', added: '附加成本', average: '平均成本' } },
+    kind: { label: '类型', options: { price: '价格', added: '附加成本', average: '平均成本', converted: '转换' } },
     expected: { label: '暂估', help: '按订单或入库单算出，直到供应商开来账单。' },
     source_object: { label: '来源类型' },
     source_record: { label: '来源记录' },
