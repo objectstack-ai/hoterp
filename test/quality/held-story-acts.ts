@@ -118,10 +118,11 @@ const byOperation = (rows: Record<string, any>[]) => {
 };
 /** The three reports of rule 219 as their pages ask for them, a month as 2026-12 and the share as the percentage it is shown as. */
 const reported = async ({ call }: Stage['room']) => {
-  const rowsOf = async ({ dataset, rows, values, runtimeFilter }: any) => {
+  const rowsOf = async ({ dataset, rows, values, runtimeFilter, hideZeroRows }: any) => {
     const answer = await call('qualityManager', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, runtimeFilter } });
     expect(answer.ok, answer.message).toBe(true);
-    return answer.data.rows as Record<string, any>[];
+    // As the page shows it: `hideZeroRows` leaves out a month in which there was nothing. The platform sends one as soon as a story goes from one month into the next.
+    return (answer.data.rows as Record<string, any>[]).filter((row) => !hideZeroRows || values.some((value: string) => Number(row[value] ?? 0) !== 0));
   };
   return {
     suppliers: sorted((await rowsOf(SupplierQuality)).map((row) => [row.supplier, row.item, row.month, exact(row.inspected), exact(row.not_ok), percent(row.not_ok_share)])),

@@ -21,7 +21,8 @@ Items used, unless an example says otherwise:
 | GLUE | stock | kilogram | 3 | yes | pail = 2.5 kilograms |
 | ASSEMBLY | service | hour | 2 | no | |
 
-No item may exceed its order. Warehouses: MAIN and SHOP; order lines are for MAIN. Customers NORTH and SOUTH, suppliers MILL and
+No item may exceed its order or be delivered above it. Warehouses: MAIN and SHOP; order lines are for MAIN. Customers NORTH and
+SOUTH, suppliers MILL and
 PAINTCO.
 
 ## From purchase to delivery
@@ -520,7 +521,7 @@ Rules 31, 35.
 
 ### EX-02-69 A line that got more than ordered
 
-DESK may exceed the order by 10 percent, MAIN holds 20. An order for 10 is confirmed and 11 are delivered. It is reopened and
+DESK may be delivered above the order by 10 percent, MAIN holds 20. An order for 10 is confirmed and 11 are delivered. It is reopened and
 confirmed unchanged; then reopened, set to 9 and confirmed.
 
 **Answer.** Done, open 0. Then refused: at most 9 with 9.9 rounded down, and 11 were delivered.
@@ -1179,7 +1180,7 @@ Rules 36, 41.
 
 ### EX-02-118 A percentage that is lowered
 
-DESK may exceed the order by 10 percent, MAIN holds 30. An order for 10 is confirmed and 11 are delivered. 1 is returned without
+DESK may be delivered above the order by 10 percent, MAIN holds 30. An order for 10 is confirmed and 11 are delivered. 1 is returned without
 replacement. Then the percentage is set to 0, and the return is reversed. A second order for 10 is confirmed, and a delivery of 11
 for it is posted.
 
@@ -1229,7 +1230,7 @@ Rules 26, 30, 36.
 
 Worked out before any example above was read, and run on the installed app ([acceptance.md](acceptance.md)). The answers stand in
 the steps: a number in a table or in bold is what comes out. Today is any day; orders reserve *when confirmed*, no item has other
-stock or orders, *may exceed the order by* is 0 and the currency is USD, unless it says otherwise. "The job" shares out free stock (rule 43).
+stock or orders, both percentages of rule 35 are 0 and the currency is USD, unless it says otherwise. "The job" shares out free stock (rule 43).
 
 ### EX-02-123 Three deliveries in two units
 
@@ -1656,3 +1657,16 @@ the request line. A is confirmed: nothing is asked. B's line gets the request li
 10.
 
 Rule 46 and the order of writes.
+
+### EX-02-151 More may come than may leave
+
+DESK may exceed the order by 10 percent. *May be delivered above the order by* is 0. MAIN is empty.
+
+| | What | Answer |
+|---|---|---|
+| 1 | A purchase order for 10 is confirmed, and 11 are received | posted, on hand 11 |
+| 2 | A sales order for 10 is confirmed, and a delivery of 11 is posted | refused: at most 10 |
+| 3 | *May be delivered above the order by* is set to 5, and the delivery is posted again | refused: at most 10, because 10.5 is rounded down |
+| 4 | It is set to 10, and the delivery is posted again | posted, on hand 0 |
+
+Rule 35.

@@ -25,7 +25,7 @@ type Order = Pick<WorkOrder, 'order_number' | 'product'>;
 export const goesTo = async (ctx: Ctx, operation: { id: string; supplier?: string | null }, kind: Issue['kind']) => {
   const supplier = operation.supplier && (await ctx.api.object('erp_supplier').findOne({ where: { id: operation.supplier } }));
   const [delivery, billing] = supplier ? [addressLines(supplier.delivery_address), addressLines(supplier.billing_address)] : [[], []];
-  // ⛔ Not with allOf: that makes the hook of an issue larger than the 8 KB of scripts/lint.mjs, and one operation is on order on few lines.
+  // ⛔ Not with allOf: that makes the hook of an issue larger than the 8 KB that the platform advises, and one operation is on order on few lines.
   const lines = await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: operation.id, open_quantity: { $gt: 0 } }, fields: ['purchase_order'], limit: 500 });
   const orders = await byId(ctx, 'erp_purchase_order', lines.map(({ purchase_order }) => purchase_order), ['order_number', 'status']);
   const numbers = [...orders.values()].filter(({ status }) => status === 'confirmed').map(({ order_number }) => order_number!).sort();

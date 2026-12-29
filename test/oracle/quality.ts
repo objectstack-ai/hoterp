@@ -512,6 +512,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const issue = (reason: string, partner?: string) => {
       const movement: Movement = { id: documentFor(id), type: 'issue', reason, from: warehouse!, ...(note === undefined ? {} : { note }), ...(partner === undefined ? {} : { partner }), lines: [] };
       put(stock.movements, movement.id, { ...movement, lines: [line], lastLine: 1, date: today(), status: 'draft' });
+      stock.approval.saved(movement.id, true, true);
       return movement.id;
     };
     switch (decision) {
