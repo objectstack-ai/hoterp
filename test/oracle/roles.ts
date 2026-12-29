@@ -72,6 +72,8 @@ const TABLE = {
   'take back an export': ['accounts manager'],
   'write terms, rates and accounts': ['accounts manager'],
   // Stage 3, part 3C
+  'export the stock summary': ['manager'],
+  'export the stock summary at cost': ['manager', 'accounts', 'accounts manager'],
   'read what goods cost': ['manager', 'sees costs', 'accounts', 'accounts manager'],
   'read margins': ['accounts manager'],
   'set a cost': ['manager', 'accounts manager'],

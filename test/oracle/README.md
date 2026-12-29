@@ -5,8 +5,8 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
-[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders, approvals and
-converting an item, parts 7B, 7C and 7D of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders,
+approvals and converting an item, parts 7A to 7D of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -27,6 +27,8 @@ the design says who is right, and where the design is silent, the question goes 
 | `converting-holds.ts`, `converting-story.ts` | for conversions what `holds.ts` and `trade-story.ts` are for orders |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
+| `summary.ts` | the stock summary by period (part 7A, rules 301 to 308): its four pages, who reads and who exports them. The calls are in `model.summary` |
+| `summary-holds.ts` | what the four pages promise of each other, of the ledger and of the month in figures: `brokenSummary` |
 | `approvals.ts` | money that goes out (rules 95 and 95a): which payments and suppliers' bills need an approval, when one still holds, and to whom payments are on hold. The calls are in `model.money` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92; what a cost journal books is in `cost.ts`), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
@@ -406,6 +408,25 @@ What a return brings back from a work order comes in as rule 129 of stage 4 says
 value yet: the kinds *material* and *work* are left out, and no cost entry of a story names it. A story with `trade: true, costs: true,
 making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
 the job came.
+
+## Checking the stock summary
+
+`model.summary` has the four pages of part 7A: `byItem`, `byWarehouse`, `byBatch` and `atCost`, each for a period `{ from, through, item, group }`, the second narrowed to a `warehouse`
+too. Every number is there, 0 as well; what a page leaves out by rule 306 is not. `examples-07-summary.test.ts` holds it to EX-07-01 to 19.
+
+```ts
+const pages = summaryPagesOf(model, period); // or the pages of the app, in the same form
+expect(brokenSummary(pages, period, ledger, (item) => hasBatches(item), monthInFigures)).toEqual([]);
+```
+
+- A page is `null` for whoever cannot open it. `mayExport(page, by)` says who exports.
+- *At Cost* is that of the app after its costing job has run. Before, leave `atCost` out of `brokenSummary`: rule 307 says what differs until then.
+- `brokenSummary` compares with the ledger rows, one page with the other, and with the month in figures where it is given: start, end and the sum of the changes, and no other figure
+  (rule 308). `summary-story.test.ts` does this for the stories of buying, making and inspecting, in some with conversions too, for six periods each.
+- It does not see a wrong kind (rule 302) that stays on its side, goods under another warehouse or batch, or a value under another item or raised in *in* and *out* alike (rule 303). So a test of the app also compares each page with that of `model.summary`, line by line.
+
+It leaves out the current month as the first period, the unit beside a quantity (rule 305), what *at Cost* says before the costing job has run (rule 307), what a number opens, and the
+screens. Rule 309 is about the rows of the app's value ledger: the model takes the quantities at cost from the stock ledger.
 
 ## Checking work orders, issues and reports
 
