@@ -4,7 +4,8 @@ import { addCost, begin as beginCosts, credited, plain, received, setCost } from
 import { beginConverting, converted } from './converting-bench';
 import { beginMaking, bringBack, full, issueFor, material, toMake } from './making-bench';
 import { createModel } from './model';
-import { asSaved, beginMoney, billed, goodwill, open, owes, paid, pay, startMoney, write } from './money-bench';
+import { asSaved, beginMoney, billed, goodwill, open, owes, paid, pay, startMoney, taxRate, write } from './money-bench';
+import { beginOutside, orderOutside, receiveWork, send } from './outside-bench';
 import { beginQuality, came, decide, finish, putAside } from './quality-bench';
 import type { PermissionSet } from './roles';
 
@@ -460,6 +461,28 @@ describe('*Correct*, goods (rule 408)', () => {
     expect(model.correcting.window('R').date).toBe(T());
     expect(correct('R')).toMatchObject({ corrected: { date: T() } });
   });
+  it('409: today where the product of a receipt for outside work would be short', () => {
+    beginOutside();
+    onDay(-3, () => {
+      holds([['BOARD', 5]]);
+      toMake('D', 5, 'DRAWER');
+      expect(orderOutside('D', 10)).toHaveLength(1);
+      confirm('P-1');
+      expect(model.making.postIssue(send('D', 10)[0].id)).toEqual(OK);
+      expect(receiveWork('P-1', 5, 0, { id: 'R', line: { batch: 'D-7' } })).toEqual(OK);
+    });
+    expect(move('issue', [['DRAWER', 2, 'D-7']], { reason: 'own use', date: T(-1) })).toEqual(OK);
+    expect(model.correcting.window('R').date).toBe(T());
+    expect(correct('R')).toMatchObject({ ok: false, rule: 6 });
+  });
+  it('409: each batch by itself', () => {
+    beginOn(start());
+    for (const number of ['A', 'B']) batch(number);
+    holds([['GLUE', 5, 'A'], ['GLUE', 5, 'B']], { id: 'R', date: T(-3) });
+    sold('N', [['GLUE', 4]], { reserve: 'by hand' });
+    expect(model.reserve('N')).toMatchObject(OK);
+    expect(model.correcting.window('R').date).toBe(T(-3));
+  });
   it('409: the day of the document where both days are refused for another reason than stock', () => {
     beginOn(start());
     desks(10, 'R', { date: T(-3) });
@@ -689,12 +712,26 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
     holds([['DESK', 3]]);
     expect(deliver([['N', 1, 1], ['N', 2, 1], ['N', 3, 1]])).toEqual(OK);
     const bill = billed('N');
-    // A tax rate cannot be another: it stays while its line is billed (rule 31).
     reopen('N');
     expect([setLine('N', 1, { discount: 5 }), setLine('N', 3, { price: 90 })]).toEqual([OK, OK]);
     confirm('N');
     expect(correct(bill)).toMatchObject({ corrected: { lines: [1, 3] } });
     expect(model.money.showBill('NEW').lines.map(({ price, discount }) => [Number(price), Number(discount ?? 0)])).toEqual([[100, 5], [100, 0], [90, 0]]);
+  });
+  it('a bill names a line whose tax rate was changed while a credit had it open', () => {
+    const [old, anew] = [taxRate(10), taxRate(20)];
+    sold('N', [['DESK', 1, { price: 100, taxRate: old }]]);
+    holds([['DESK', 1]]);
+    expect(deliver([['N', 1, 1]], { id: 'D' })).toEqual(OK);
+    const bill = billed('N');
+    expect(sendBack('D', [[1, 1]])).toEqual(OK);
+    credited('C', [{ bill, quantity: 1 }], { side: 'sales' });
+    reopen('N');
+    expect(setLine('N', 1, { taxRate: anew })).toEqual(OK);
+    confirm('N');
+    expect(model.money.reverseBill('C', 'credit back')).toEqual(OK);
+    expect(correct(bill)).toMatchObject({ corrected: { lines: [1] } });
+    expect(model.money.showBill('NEW').lines).toMatchObject([{ taxRate: anew }]);
   });
   it('a payment: another match and a deposit are not made again', () => {
     owes('B', 100);

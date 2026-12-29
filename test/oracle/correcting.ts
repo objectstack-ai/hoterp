@@ -251,8 +251,10 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
   /** Whether that day or a later one would be short of stock with the document taken back on its own day (rule 14), whatever else refuses it. */
   const isShort = (id: string) => {
     const back = new Map<string, Row[]>();
+    // The product that a receipt for outside work brings is on the rows of its reports (rule 276).
+    const isIts = (document: string) => document === id || (document.startsWith(`${id}/`) && making.inside.reports.get(document)?.received !== undefined);
     for (const row of stock.ledger) {
-      if (row.document !== id) continue;
+      if (!isIts(row.document)) continue;
       const key = keyOf(row.item, row.warehouse, row.batch);
       back.set(key, [...(back.get(key) ?? []), { ...row, quantity: -row.quantity }]);
     }
