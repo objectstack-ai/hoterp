@@ -31,6 +31,7 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   discount: { label: '折扣' },
   delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开账单的数量。已过账的账单保持原价。` },
   amount: { label: '金额' },
+  amount_now: { label: '金额' },
   ordered_quantity: { label: '已订数量', help: '订单最近一次确认时，这一行订购的数量。' },
   delivered_quantity: { label: `${moved}数量`, help: movedHelp },
   returned_quantity: { label: '已退数量', help: '已经退回的数量。' },

@@ -31,8 +31,8 @@ describe('Who may do what with orders', () => {
     expect(await room.ask('employee', 'GET', 'erp_sales_order')).toMatchObject(no);
     expect(await room.ask('employee', 'GET', head)).toMatchObject(no);
 
-    // Sales. To who does not see the prices, a button whose body names one does not exist: *Measured* in the design.
-    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject({ ok: false, status: 404 });
+    // Sales
+    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject(no);
     expect((await room.head('purchase', bought)).status).toBe('draft');
     expect(Number((await recordOf('sales', line)).price)).toBe(100);
     expect(await recordOf('sales', `erp_purchase_order_line/${bought.lines[0]}`)).not.toHaveProperty('price');
@@ -47,7 +47,7 @@ describe('Who may do what with orders', () => {
     expect(await recordOf('clerk', head)).not.toHaveProperty('total');
     expect(await recordOf('clerk', line)).not.toHaveProperty('price');
     const another = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] });
-    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject({ ok: false, status: 404 });
+    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject(no);
     expect((await room.head('sales', another)).status).toBe('draft');
     const kept = await room.line('sales', order.lines[0]);
     for (const field of ['delivered_quantity', 'reserved_quantity']) expect(await room.ask('clerk', 'PATCH', line, { [field]: 1 }), field).toMatchObject(no);
@@ -93,7 +93,10 @@ describe('Who may do what with orders', () => {
   // "Written by the actions and hooks only, never by a person, an administrator included."
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
     erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', deposit_waived_amount: 1, deposit_waived_by: 'clerk@example.com', deposit_waived_at: '2026-01-01T00:00:00.000Z', credit_approved_at: '2026-01-01T00:00:00.000Z' },
-    erp_purchase_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, ...MONEY_OF_ORDER },
+    erp_purchase_order: {
+      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, ...MONEY_OF_ORDER,
+      confirmed_anyway_by: 'clerk@example.com', confirmed_anyway_at: '2026-01-01T00:00:00.000Z', ordered_already: 'PO-000001: 1', drafts_asking_too: 'PO-000002: 1',
+    },
     erp_sales_order_line: {
       customer: 'SOUTH', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
       returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, reserved_quantity: 9, search_text: 'MINE', rate_found: 'x', reopened: true,
@@ -122,7 +125,7 @@ describe('Who may do what with orders', () => {
   it.each(Object.keys(WRITTEN_BY_ACTIONS))('what only actions write on %s, nobody writes, an administrator neither', async (object) => {
     const values = Object.fromEntries(Object.entries(WRITTEN_BY_ACTIONS[object]).map(([field, value]) => [field, ['customer', 'supplier'].includes(field) ? room.idOf(value as string) : value]));
     if ('confirmed_tax_rate' in values) values.confirmed_tax_rate = (await room.create('accountsManager', 'erp_tax_rate', { name: object, percentage: 20 })).id;
-    for (const by of ['credit_approved_by', 'deposit_waived_by']) if (by in values) values[by] = (await room.rows('sys_user', { email: values[by] }))[0].id;
+    for (const by of ['credit_approved_by', 'deposit_waived_by', 'confirmed_anyway_by']) if (by in values) values[by] = (await room.rows('sys_user', { email: values[by] }))[0].id;
     const side = /sales|delivery/.test(object) ? 'sales' : 'purchase';
     const party = side === 'sales' ? 'NORTH' : 'MILL';
     const order = await room.draftOrder(side, { with: party, lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
