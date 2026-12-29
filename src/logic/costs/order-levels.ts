@@ -10,12 +10,12 @@ import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 
 /** How many orders one round takes. The job keeps them all in its memory. */
 export const MOST_ORDERS = 20_000;
-export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id' | 'first_released_at' | 'finished_on'> & {
+export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id' | 'first_released_at' | 'finished_on' | 'made_quantity'> & {
   due: boolean;
   /** Whether it was released since its expected cost was worked out. */
   released: boolean;
 };
-const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on'] as const;
+const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on', 'made_quantity'] as const;
 
 /** Whether an order changed after the job looked at it: every posting for it, Release, Finish and Reopen write it. */
 export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: unknown } | undefined, before: number) => !(cost?.looked_at && moment(cost.looked_at) - before >= moment(order.updated_at));
@@ -93,11 +93,12 @@ export const newTurns = (circles: string[][]) => {
   let next = 0;
   return {
     has: (id: string) => known.has(id),
-    /** Lets those of these orders in that need something of their circle, or are finished and used it. */
+    /** Lets those of these orders in that need something of their circle, or are finished and used it. A Finish of an order that made nothing settles no report, so it takes no turn. */
     async take(ctx: Ctx, orders: DueOrder[]) {
+      const settles = ({ finished_on, made_quantity }: DueOrder) => finished_on && Number(made_quantity);
       const of = new Map(orders.filter(({ id, product }) => circle.has(product) && !known.has(id)).map((one) => [one.id, one]));
       const items = grouped((await rowsBy(ctx, 'erp_work_order_material', 'work_order', of.keys(), ['work_order', 'item', 'required_quantity', 'used_quantity']))
-        .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && (Number(required_quantity) || (of.get(work_order)!.finished_on && Number(used_quantity)))), ({ work_order }) => work_order);
+        .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && (Number(required_quantity) || (settles(of.get(work_order)!) && Number(used_quantity)))), ({ work_order }) => work_order);
       for (const [id, some] of items) {
         const { product, order_number, first_released_at } = of.get(id)!;
         known.add(id);
