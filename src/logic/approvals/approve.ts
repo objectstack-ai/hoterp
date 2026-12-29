@@ -33,6 +33,8 @@ interface ToAsk {
   /** What the document and its lines are, of what somebody is asked about. */
   as_read: string;
   read(): Promise<string>;
+  /** What the approver is told beside the document. */
+  also: Record<string, unknown>;
   /** The last answer, where it does not count. */
   not_counted?: { person: string; why: NotCounted };
 }
@@ -61,6 +63,8 @@ interface AtPress {
   amount?: { total: number; currency: string; day: string } | null;
   /** What would refuse the document only when it is written: nobody is asked about one that cannot go on. */
   lastCheck?(): Promise<void>;
+  /** Rule 348: fields of the document that tell the approver what whoever asks has ticked. */
+  tell?(): Promise<Record<string, unknown>>;
   /** What the button read of the document and its lines, and what they are when it is called. */
   as_read: string;
   read(): Promise<string>;
@@ -89,7 +93,7 @@ const whyNotCounted = async (ctx: Ctx, approver: string, asked_by: string | unde
 };
 
 /** The last check of an asking button, with the document as it is held. Answers what goes on it with everything else, or ends the transaction. */
-export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, of, version, covers, wentOnBefore, amount, lastCheck, as_read, read }: AtPress): Promise<WentOn> => {
+export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, of, version, covers, wentOnBefore, amount, lastCheck, tell, as_read, read }: AtPress): Promise<WentOn> => {
   const goesOn: WentOn = { went_on_version: version, to_go_on: false, changed_by: null };
   const row = await rowFor(ctx, kind, amount);
   if (!row) return goesOn;
@@ -111,7 +115,7 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   const names = { document: document[of.number] };
   await lastCheck?.();
   if (!people.length) throw { code: 'NO_OTHER_APPROVER', ...(byPressing ? { reason: 'agent' } : {}), params: names };
-  press.ask = { people, version, as_read, read, ...(covered && not_counted ? { not_counted: { person: document.approved_by, why: not_counted } } : {}) };
+  press.ask = { people, version, as_read, read, also: (await tell?.()) ?? {}, ...(covered && not_counted ? { not_counted: { person: document.approved_by, why: not_counted } } : {}) };
   throw { code: 'WAITS_FOR_APPROVAL', params: { ...names, people: '' } }; // nobody reads it: it ends the transaction
 };
 
@@ -146,7 +150,7 @@ export interface Waiting {
   people: string;
   person?: string;
 }
-const ask = async (ctx: Ctx, { object, number }: Document, id: string, { people, version, as_read, read, not_counted }: ToAsk): Promise<Waiting | undefined> => {
+const ask = async (ctx: Ctx, { object, number }: Document, id: string, { people, version, as_read, read, also, not_counted }: ToAsk): Promise<Waiting | undefined> => {
   const asked_at = new Date().toISOString();
   const asked_by = ctx.user!.id!;
   const waits = await ctx.api.transaction(async () => {
@@ -155,7 +159,7 @@ const ask = async (ctx: Ctx, { object, number }: Document, id: string, { people,
     const document = (await Document.findOne({ where: { id } })) as Row;
     await refuseWaiting(ctx, object, document, number);
     if ((await read()) !== as_read) throw { code: 'DRAFT_JUST_CHANGED', params: { document: document[number] } };
-    await Document.update({ id, approval: 'pending', asked_by, asked_at, asked_of: people, asked_version: { ...version, asked_by } });
+    await Document.update({ id, approval: 'pending', asked_by, asked_at, asked_of: people, asked_version: { ...version, asked_by }, ...also });
     return true;
   }, { require: true });
   if (!waits) return undefined;

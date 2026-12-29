@@ -417,6 +417,32 @@ describe('Approval of orders', () => {
     expect(await confirm(id)).toBe('went on');
   });
 
+  it('rule 348: the approver reads that Confirm Anyway was ticked, and what has ordered already', async () => {
+    const { number, lines: [asked] } = await room.requested([['DESK', 10]]);
+    const linked = (quantity: number, price: number) => buy([{ ...desks(quantity, price), purchase_request_line: asked }]);
+    const first = await linked(8, 10);
+    expect(await confirm(first.id)).toBe('went on');
+    const { id } = await linked(20, 100);
+    const press = (confirm_anyway: boolean) => room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway });
+    expect(await press(false)).toMatchObject({ ok: false, code: 'ORDERED_TWICE' });
+    expect(await room.requests('purchase_order', id)).toEqual([]);
+    expect(await press(true)).toMatchObject({ ok: true, data: { outcome: 'asked' } });
+    const told = `${number} · 1 · DESK: ${first.number}`;
+    expect((await order(id)).asked_although).toBe(told);
+    const [{ payload_json }] = await room.requests('purchase_order', id);
+    expect((typeof payload_json === 'string' ? JSON.parse(payload_json) : payload_json).asked_although).toBe(told);
+    await room.approve('purchase_order', id);
+    expect(await press(false)).toMatchObject({ ok: false, code: 'ORDERED_TWICE' });
+    expect(await press(true)).toMatchObject({ ok: true });
+    expect((await order(id)).status).toBe('confirmed');
+  });
+
+  it('rule 348: ticked where nothing has been ordered already, it tells nothing', async () => {
+    const { id } = await buy([desks(20)]);
+    expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway: true })).toMatchObject({ ok: true, data: { outcome: 'asked' } });
+    expect((await order(id)).asked_although).toBeNull();
+  });
+
   // CHIEF, because BOSS holds Purchasing beside it in some of the examples above.
   it('EX-07-85: what an approver sees', async () => {
     const [bought, sold] = [await buy([desks(2)]), await sell([desks(2, 120)])];

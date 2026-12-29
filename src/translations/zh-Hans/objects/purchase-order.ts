@@ -5,7 +5,7 @@ import {
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { ENTER_BILLS, ENTER_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
-import { approvalFields, approvalSection, approvalViews, asked, wentOnField } from '../approval-words.js';
+import { approvalFields, approvalSection, approvalViews, asked, askedAlthough, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const BILL = { erp_bill_purchase_orders: { label: '开账单' }, erp_credit_purchase_orders: { label: ENTER_CREDITS.label } };
@@ -17,6 +17,7 @@ export const erp_purchase_order: ObjectTranslationData = {
   description: '向供应商订购的货物和服务，以及已经收到多少。',
   fields: {
     ...approvalFields,
+    ...askedAlthough,
     ...wentOnField,
     ...orderFields,
     ...orderMoney,
@@ -29,7 +30,15 @@ export const erp_purchase_order: ObjectTranslationData = {
     has_outside_work: { label: '有外协加工', help: '确认订单时，其中有为工单订购的外协加工。' },
   },
   _actions: {
-    erp_confirm_purchase_order: { ...CONFIRM, outcomeMessages: asked('order_number', '确认'), refusals: refusalsOf(ConfirmPurchaseOrder) },
+    erp_confirm_purchase_order: {
+      label: CONFIRM.label,
+      description: CONFIRM.confirmText,
+      submitText: CONFIRM.label,
+      successMessage: CONFIRM.successMessage,
+      params: { confirm_anyway: { label: '仍然确认', helpText: '即使别的订单已经为同一张采购申请订购，而这张订单要订的超过它们剩下的数量。' } },
+      outcomeMessages: asked('order_number', '确认'),
+      refusals: refusalsOf(ConfirmPurchaseOrder),
+    },
     erp_confirm_purchase_orders: {
       ...CONFIRM_TICKED,
       description: '确认勾选的草稿。',

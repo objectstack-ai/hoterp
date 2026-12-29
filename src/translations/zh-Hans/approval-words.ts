@@ -14,6 +14,7 @@ export const approvalFields = {
   to_go_on: { label: '已批准，待继续' },
   changed_by: { label: '修改人' },
 } satisfies NonNullable<ObjectTranslationData['fields']>;
+export const askedAlthough = { asked_although: { label: '已勾选“仍然确认”：这些订单已经订购' } };
 export const wentOnField = { went_on_version: { label: '上次生效的内容' } };
 
 export const approvalSection = { approval: { label: '审批' } };

@@ -1,6 +1,6 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { approvalFields, approvalGroup, wentOnField } from './approval-fields.js';
+import { approvalFields, approvalGroup, askedAlthough, wentOnField } from './approval-fields.js';
 import { documentsOfOrder, paidInAdvance } from './money.js';
 import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
@@ -54,7 +54,7 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
-    approvalGroup,
+    { ...approvalGroup, fields: [...approvalGroup.fields, 'asked_although'] },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'has_outside_work', 'first_confirmed_at'] },
   ],
   fields: {
@@ -110,6 +110,7 @@ export const PurchaseOrder = ObjectSchema.create({
     ...orderTax('erp_see_costs'),
     ...forOrderBodies,
     ...approvalFields('erp_see_costs'),
+    ...askedAlthough,
     ...wentOnField('erp_see_costs'),
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['supplier', 'status'] }],

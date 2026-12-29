@@ -58,6 +58,20 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect.poll(async () => (await order(id)).status).toBe('confirmed');
     });
 
+    test('the request says that Confirm Anyway was ticked, and which order has ordered already', async ({ page }) => {
+      const { lines: [asked] } = await room.requested([['DESK', 10]]);
+      const linked = (quantity: number, price: number) => room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, price, purchase_request_line: asked }] }, 'ANNA' as Role);
+      const [first, second] = [await linked(8, 10), await linked(20, 100)];
+      expect(await room.pressed('purchase_order', first.id, 'ANNA')).toBe('went on');
+      expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', second.id, 'ANNA' as Role, { confirm_anyway: true })).toMatchObject({ ok: true });
+      await openAs(page, room.app, user('BOSS'), 'system/approvals');
+      await page.getByText(second.number).filter({ visible: true }).first().click();
+      await expect(page.getByText('Confirm Anyway Was Ticked: Already Ordered In').filter({ visible: true }).first()).toBeVisible();
+      await expect(page.getByText(`DESK: ${first.number}`).filter({ visible: true }).first()).toBeVisible();
+      if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-${screen.slice(2)}.png` });
+      await room.answered('purchase_order', second.id, 'ANNA', 'recall');
+    });
+
     test('an order is refused with words, asked about again and no longer asked', async ({ page, browser }) => {
       test.setTimeout(120_000);
       const { id } = await buy();

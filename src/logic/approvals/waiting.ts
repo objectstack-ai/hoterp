@@ -26,14 +26,11 @@ export const refuseWaiting = async (ctx: Ctx, object: string, document: Row, num
   throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: await namesOf(ctx, request ? askedNow(request) : peopleOf(document.asked_of)) } };
 };
 
-const asSaved = (value: unknown, before: unknown) => {
-  if (value == null || value === '') return null;
-  if (before != null && before !== '' && typeof value !== 'boolean' && typeof before !== 'boolean' && Number.isFinite(Number(before))) return Number(value);
-  return typeof value === 'object' ? JSON.stringify(value) : value;
-};
-/** Whether a save writes another value than there is: a form that is saved as it was opened changes nothing. PostgreSQL answers a number as text. */
-const changes = ({ event, input }: Partial<LineHook>, before: Record<string, any> | undefined) =>
-  event !== 'beforeUpdate' || !before || Object.keys(input).some((field) => !['id', 'updated_at', 'updated_by'].includes(field) && asSaved(input[field], before[field]) !== asSaved(before[field], input[field]));
+/** PostgreSQL answers a number as text. */
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '') || ((typeof a === 'number' || typeof b === 'number') && a != null && b != null && Number(a) === Number(b));
+/** Whether a save writes another value than there is: a form that is saved as it was opened changes nothing. */
+const changes = ({ event, input }: Partial<LineHook>, before?: Record<string, any>) =>
+  event !== 'beforeUpdate' || !before || Object.keys(input).some((field) => !/^(id|updated_..)$/.test(field) && !same(input[field], before[field]));
 
 /**
  * Rule 345: who has changed a document since it last went on. Answers what to write for whoever makes this change, or undefined when they are among them already or created it. ⛔ Only once the document is

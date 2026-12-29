@@ -7,7 +7,7 @@ import { purchaseBillNamesLine } from '../money/supplier-bills-as-saved.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
 import { outsideOnOrderLine } from '../outside/ordering.js';
 import { requestOfLine } from '../requests/requests.js';
-import { keptOnLine, keptOnOrder } from './confirmed-before.js';
+import { keptOnLine, keptOnOrder, loseLinks } from './confirmed-before.js';
 import { addressOnOrder, partyOnOrder } from './parties.js';
 import { priceOnLine } from './price-on-line.js';
 import { supplierCodeOnLine } from './supplier-codes.js';
@@ -50,6 +50,7 @@ export const salesOrderLineSaved = async (ctx: HookContext<'erp_sales_order_line
   const item = await itemOfLine(ctx, taken.line, SALES_ORDER);
   noteOtherUnit(ctx, taken);
   await keptOnLine(ctx, taken, SALES_ORDER, salesBillNamesLine);
+  if (ctx.event === 'beforeDelete') await loseLinks(ctx, taken.before.id);
   await taxOnOrderLine(ctx, taken, item, SALES_ORDER, await priceOnLine(ctx, taken, item, SALES_ORDER));
 };
 
