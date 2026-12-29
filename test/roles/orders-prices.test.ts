@@ -98,6 +98,8 @@ describe('A price never reaches somebody who may not see it', () => {
         ...party, order, kind: 'deposit', source_object: 'none', source_record: 'none', source_document_number: 'D1', currency: 'USD', amount: 5, open_amount: 5, item_date: '2026-01-01',
       });
     }
+    // The app never stores one. This one is there to be read.
+    await seed('erp_late_customer', { sales_order: ids.erp_sales_order });
     await seed('erp_purchase_order_cost', {
       purchase_order_line: ids.erp_purchase_order_line, valid_from: '2026-01-01', amount: 5, currency: 'USD', ordered_quantity: 3, unit: 'H87', exchange_rate: 1, confirmed_at: '2026-01-01T00:00:00.000Z',
     });
@@ -225,6 +227,7 @@ describe('A price never reaches somebody who may not see it', () => {
     { from: 'erp_supplier_payment_line', link: 'order', to: 'erp_purchase_order' },
     { from: 'erp_receivable', link: 'order', to: 'erp_sales_order' },
     { from: 'erp_payable', link: 'order', to: 'erp_purchase_order' },
+    { from: 'erp_late_customer', link: 'sales_order', to: 'erp_sales_order', reads: ['sales', ...ACCOUNTS, 'administrator', 'installer'] },
     // The plan has readers of its own.
     { from: 'erp_suggestion', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },
     { from: 'erp_plan_message', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },

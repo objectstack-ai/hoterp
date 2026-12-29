@@ -19,7 +19,8 @@ planning, quality and equipment. What is built, in which order and what "done" m
 - **A platform defect is never worked around.** File it at objectstack with the smallest metadata that shows it, one card for each gap,
   under [objectstack#44151](https://github.com/objectstack-ai/objectstack/issues/44151) (product owner's decision, 2026-12-23:
   「平台立一个专题卡吧，相关任务都挂在下面。」). Mark the card here `pm:blocked` with a `Blocked-by:` line, and resume when the fix is in the
-  installed version.
+  installed version. A test on the screens may do what a person does who meets the fault, as `docs/company-test/design.md` says under *Who writes
+  what* (product owner's decision, 2026-12-29: 「允许，修好后去掉」).
 - **The first version is for customers who host it themselves, on PostgreSQL.** The hosted cloud is not a target yet.
 - **Runs on the community edition.** Enterprise features may add to it, ⛔ never be required by it.
 
@@ -85,6 +86,30 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
 12. **Code never joins words.** Several findings are thrown as `reasons`, one declared sentence each: `refuseAll` in
     `src/posting/refusals.ts`. Text kept in a record comes from `ctx.text`. A parameter is a code, a number, a date, or names joined by
     `, `, ⛔ never a label.
+13. **A job never changes what a posted document or a ledger row says** (product owner's rule, 2026-12-29). A job here is whatever
+    runs without a person who asked for that change: a `job`, a flow on a schedule, a script or a command of an update, and
+    everything that one of them calls. A posted document is one that has been posted, with its lines, also when it is reversed by
+    now or is itself a reversal. What it says is what somebody entered and what its own posting wrote: item, unit, quantity, price,
+    amount, date, party, warehouse, batch. ⛔ Not to repair it either, and not by deleting it: a job finds what is wrong and names
+    it in the outcome of its run, and a person puts it right as rule 5 says.
+    A job never updates or deletes a ledger row (rule 3). It adds one only where the agreed design of a stage names the job and
+    the rows, as rule 80 does for the value ledger: beside posting (rule 5) nothing else writes to a ledger. ⛔ No other row, also
+    not one that reverses a row.
+    On a posted document a job writes only two kinds of fields, ⛔ and never one of those named above. One that the app writes
+    anew whenever something changes after the posting: *to bill*, *Credited Short*, the status of the document on its lines, the
+    export it is in. And one that an update added and that has no value yet: there it writes what follows from the documents
+    alone, never what a person would have entered, and only while the field is still empty. 0 and *no* are values, so a field
+    that a job is to fill in is added without a default.
+    Whoever adds or changes a job that writes on rows from before an update shows it in the update test, `pnpm test:company:update`
+    (`test/company/update.test.ts`, on PostgreSQL): the month begins on the version published last, the jobs of this version run
+    twice, and every row of every table of the app is compared with what it was. The job is on the list in `test/company/often.ts`,
+    every field that it may fill in is on the list in `test/company/kept.ts` with its reason, and nothing else has changed. Before
+    the update the story has documents that the job reads, with several lines that differ in item and unit. Where the published
+    version cannot write what the job is for, the same comparison is made in a trial of its own, and the PR names its output.
+    (A job of 0.3.0 gave lines of posted receipts the item and unit of other lines, and its test had one line on each order: #768.)
+    One exception, this once: the job of #802 writes item, unit and base unit on lines of receipts and deliveries, and product and
+    base unit on production reports, to give back what 0.3.0 wrote over (product owner's decision, 2026-12-29:
+    「只给 #802 一次例外」). The trial is owed for it too.
 
 ## Testing
 

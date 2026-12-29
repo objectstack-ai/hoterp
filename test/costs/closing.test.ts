@@ -5,7 +5,7 @@ import { deliveredNotBilled } from '../../src/logic/accounts/not-billed';
 import type { Ctx } from '../../src/logic/context';
 import { day, type Role } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
-import { openClosing, type Closingroom } from './closing-room';
+import { asRead, openClosing, type Closingroom } from './closing-room';
 
 /** Rules 86 to 89 of docs/stages/03/design.md. The random stories hold every figure of stock against the second calculation: stories.test.ts. */
 describe('Closing the accounts', () => {
@@ -113,6 +113,45 @@ describe('Closing the accounts', () => {
       from: null, through: T, currency: 'USD', received_not_billed: '400.00', billed_not_here: '0.00', delivered_not_billed: { at_cost: '106.00', at_price: '180.00' },
       customers: { billed: '540.00', open: [{ currency: 'USD', owed: '240.00', deposits: '0.00' }] }, suppliers: { billed: '660.00', open: [{ currency: 'USD', owed: '660.00', deposits: '0.00' }] },
       money: [{ name: 'Bank', currency: 'USD', received: '300.00', paid: '0.00' }],
+    });
+  });
+
+  // hoterp#857: the figures can be right and stand beside the wrong name. No two amounts of one table are the same here, so names that change places are noticed.
+  it('EX-03-73: every figure of the month stands beside its name, in English and in Chinese', async () => {
+    const { order, sale } = await month();
+    const [draft] = await room.made(room.bill(sale));
+    await room.editBill(draft, { bill_date: day(-5) });
+    await room.editBillLine((await room.billLines(draft))[0].id, { quantity: 3 });
+    await room.posted(draft);
+    await room.customersTill.paid({ with: 'NORTH', date: day(-4), amount: 300, lines: [{ for: draft.id, amount: 300 }] });
+    // More than in the example: money that both sides paid ahead.
+    await room.customersTill.paid({ with: 'NORTH', date: day(-3), amount: 50, lines: [{ order: sale.id, amount: 50 }] });
+    await room.suppliersTill.paid({ with: 'MILL', date: day(-3), amount: 70, lines: [{ order: order.id, amount: 70 }] });
+    await room.valued();
+    const { ok, data } = await room.act('erp_running_month', {}, 'accounts');
+    expect(ok).toBe(true);
+    expect(asRead(data, 'en')).toMatchObject({
+      'Stock Value': [
+        { What: 'Stock at the start', Amount: '0.00' }, { What: 'Bought', Amount: '1,060.00' }, { What: 'Sold, less what came back', Amount: '-424.00' }, { What: 'Scrap', Amount: '-106.00' },
+        { What: 'Stock at the end', Amount: '530.00' },
+      ],
+      'Goods without a Bill, and Bills without Goods': expect.arrayContaining([
+        { What: 'Received, not billed', Amount: '400.00' }, { What: 'Delivered, not billed, at cost', Amount: '106.00' }, { What: 'Delivered, not billed, at price', Amount: '180.00' },
+      ]),
+      'Billed, without Tax': expect.arrayContaining([{ What: 'Billed, less credits', Customers: '540.00', Suppliers: '660.00' }]),
+      Money: [{ 'Money Account': 'Bank', Currency: 'USD', Received: '350.00', Paid: '70.00' }],
+      'Open at the End': [{ Currency: 'USD', 'Customers Owe': '240.00', "Customers' Deposits": '50.00', 'Owed to Suppliers': '660.00', 'Deposits Paid to Suppliers': '70.00' }],
+    });
+    expect(asRead(data, 'zh-Hans')).toMatchObject({
+      库存价值: [
+        { 项目: '期初库存价值', 金额: '0.00' }, { 项目: '采购', 金额: '1,060.00' }, { 项目: '销售，已扣除退货', 金额: '-424.00' }, { 项目: '报废', 金额: '-106.00' }, { 项目: '期末库存价值', 金额: '530.00' },
+      ],
+      '未开账单的货物，未到货的账单': expect.arrayContaining([
+        { 项目: '已收货未开账单', 金额: '400.00' }, { 项目: '已发货未开账单，按成本', 金额: '106.00' }, { 项目: '已发货未开账单，按价格', 金额: '180.00' },
+      ]),
+      '已开账单，不含税': expect.arrayContaining([{ 项目: '已开账单，已扣除贷项单', 客户: '540.00', 供应商: '660.00' }]),
+      收付款: [{ 资金账户: 'Bank', 币种: 'USD', 收款: '350.00', 付款: '70.00' }],
+      期末未结: [{ 币种: 'USD', 客户欠款: '240.00', 客户定金: '50.00', 欠供应商: '660.00', 付给供应商的定金: '70.00' }],
     });
   });
 
