@@ -49,6 +49,8 @@ export const accountsOffice = ({ create, idOf, know, rows }: Room) => {
     },
     /** One USD buys so much of the currency from a day on. */
     exchange: (currency: string, rate: number, effective_date: string, by: Role = 'accountsManager') => create(by, 'sys_exchange_rate', { currency, rate, effective_date }),
+    /** What the page of a draft gives to *Approve*, when it has just been opened (rule 95). */
+    asRead: async (object: string, id: string) => ({ updated_at: new Date((await rows(object, { id }))[0].updated_at as string).toISOString() }),
     /** What a document says, with its amounts as numbers. */
     async amounts(object: 'erp_sales_bill' | 'erp_purchase_bill', id: string) {
       const [{ net, tax, total, company_amount }] = await rows(object, { id });

@@ -44,7 +44,7 @@ describe('Approvals', () => {
   const PAYMENT = 'erp_supplier_payment';
   const BILL = 'erp_purchase_bill';
   type Document = { id: string };
-  const approve = ({ id }: Document, by: Role = 'accountsManager', object = PAYMENT) => office.press(object, `erp_approve_${object.slice(4)}`, id, by);
+  const approve = async ({ id }: Document, by: Role = 'accountsManager', object = PAYMENT) => office.press(object, `erp_approve_${object.slice(4)}`, id, by, await office.asRead(object, id));
   const takeBack = ({ id }: Document, by: Role = 'accountsManager', object = PAYMENT) => office.press(object, `erp_take_${object.slice(4)}_approval_back`, id, by);
   const head = async ({ id }: Document, object = PAYMENT) => (await office.rows(object, { id }))[0];
   const says = async (document: Document, object = PAYMENT) => (await head(document, object)).approval ?? null;
@@ -869,6 +869,64 @@ describe('Approvals', () => {
       expect((await approve(paidBack, 'accountsManager', 'erp_customer_payment')).data).toEqual({ document: paidBack.number, amount: '500.00 USD', left_over: '500.00 USD' });
       const bill = await office.draftPurchaseBill({ lines: [{ price: 200, tax: await office.rate(10) }] });
       expect((await approve(bill, 'accountsManager', BILL)).data).toMatchObject({ amount: '220.00 USD' });
+    });
+
+    describe('approves what was read (rule 95)', () => {
+      const press = ({ id }: Document, params: Record<string, unknown>, object = PAYMENT) => office.press(object, `erp_approve_${object.slice(4)}`, id, 'accountsManager', params);
+      const untouched = { approved_by: null, approved_at: null, approved_amount: null };
+      const CHANGED = { ok: false, status: 409, code: 'CHANGED_SINCE_READ' };
+
+      it('EX-03-277: a payment that changed after the page was read', async () => {
+        await above({ payments: 1000 });
+        const draft = await out.draftPayment({ amount: 1500 });
+        const page = await office.asRead(PAYMENT, draft.id);
+        await change(PAYMENT, draft.id, { amount: 1900 });
+        const refused = await press(draft, page);
+        expect(refused).toMatchObject(CHANGED);
+        expect(refused.message).toContain(draft.number);
+        expect(await head(draft)).toMatchObject({ ...untouched, approval: 'needed' });
+        expect(await press(draft, await office.asRead(PAYMENT, draft.id))).toMatchObject({ ok: true, data: { amount: '1900.00 USD' } });
+        expect(Number((await head(draft)).approved_amount)).toBe(1900);
+      });
+
+      it('a press that does not name what was read is refused, and says where to press', async () => {
+        await above({ payments: 100 });
+        const draft = await out.draftPayment({ amount: 500 });
+        for (const params of [{}, { updated_at: null }, { updated_at: '' }]) expect(await press(draft, params)).toMatchObject({ ...CHANGED, message: expect.stringContaining('Open its page') });
+        expect((await press(draft, { updated_at: 'yesterday' })).ok).toBe(false);
+        expect(await press(draft, { updated_at: new Date(Date.now() + 60_000).toISOString() })).toMatchObject(CHANGED);
+        expect(await head(draft)).toMatchObject(untouched);
+      });
+
+      it('a line that is added, changed or deleted counts as a change of the draft, and so does any other field of it', async () => {
+        await above({ payments: 100 });
+        const [one, two] = [(await owed(300)).id, (await owed(200)).id];
+        const draft = await out.draftPayment({ amount: 500, lines: [{ for: one, amount: 300 }] });
+        const after = async (does: () => Promise<unknown>) => {
+          const page = await office.asRead(PAYMENT, draft.id);
+          await does();
+          expect(await press(draft, page)).toMatchObject(CHANGED);
+          expect(await approve(draft)).toMatchObject({ ok: true });
+        };
+        const [payable] = await office.rows('erp_payable', { source_record: two });
+        await after(async () => expect(await ask('accounts', 'POST', `${PAYMENT}_line`, { supplier_payment: draft.id, payable: payable.id, amount: 200 })).toMatchObject({ ok: true }));
+        await after(() => change(`${PAYMENT}_line`, draft.lines[0], { amount: 250 }));
+        await after(async () => expect(await ask('accounts', 'DELETE', `${PAYMENT}_line/${draft.lines[0]}`)).toMatchObject({ ok: true }));
+        await after(() => change(PAYMENT, draft.id, { note: 'By cheque' }));
+      });
+
+      it('it holds for money that goes back to a customer and for a bill, a tax that is typed over too', async () => {
+        await above({ payments: 100, bills: 100 });
+        const paidBack = await back.draftPayment({ kind: 'paid_back', amount: 500 });
+        const bill = await office.draftPurchaseBill({ lines: [{ price: 200, tax: await office.rate(10) }] });
+        const pages = [await office.asRead('erp_customer_payment', paidBack.id), await office.asRead(BILL, bill.id)];
+        await change('erp_customer_payment', paidBack.id, { amount: 600 });
+        expect(await bills.typeTax(bill, 21)).toMatchObject({ ok: true });
+        expect(await press(paidBack, pages[0], 'erp_customer_payment')).toMatchObject(CHANGED);
+        expect(await press(bill, pages[1], BILL)).toMatchObject(CHANGED);
+        expect(await approve(paidBack, 'accountsManager', 'erp_customer_payment')).toMatchObject({ ok: true });
+        expect(await approve(bill, 'accountsManager', BILL)).toMatchObject({ ok: true });
+      });
     });
 
     it('the page says what is to be approved only of a draft that needs it as things are now, and nothing of it is stored', async () => {
