@@ -60,11 +60,18 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
 
     test('the accounts manager, who reads no work orders, sees what is in progress and what was lost, by order', async ({ page }) => {
       await openAs(page, room.app, people.erp_accounts_manager!, 'dashboard/erp_stock_home');
+      const home = page.url();
       const main = page.getByRole('main');
       for (const [entry, number, amount] of [['Work in Progress', numbers.working, '180'], ['Losses in Production', numbers.lost, '66']] as const) {
+        // On a phone a list covers the button that changes the module.
+        await page.goto(home);
         await openModule(page, 'Production');
         const link = page.getByRole('link', { name: entry });
-        if (!(await link.isVisible())) await page.getByRole('button', { name: 'Reports', exact: true }).click();
+        // The group of the page that was open last opens by itself, a moment after the menu is there. Then a click would close it.
+        await expect(async () => {
+          if (!(await link.isVisible())) await page.getByRole('button', { name: 'Reports', exact: true }).click({ timeout: 2_000 });
+          await expect(link).toBeVisible({ timeout: 2_000 });
+        }).toPass({ timeout: 20_000 });
         await link.click();
         await expect(main.getByText(number).first()).toBeVisible();
         await expect(main.getByText(amount).first()).toBeVisible();
