@@ -53,6 +53,13 @@ export const makingsOf = async (ctx: Ctx, ids: Iterable<string>, more: AppFieldN
   }));
 };
 
+/** Rule 130: what reports of these orders made that the job has not met yet. Not what is reversed by now: that never gets a price of its own. */
+export const notMet = async (ctx: Ctx, orders: Iterable<string>) => {
+  const made = [...(await makingsOf(ctx, orders)).values()].flatMap(({ making }) => making.made.filter(({ reversed }) => !reversed).map(({ row, day }) => ({ order: making.id, row, day })));
+  const met = new Set((await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', made.map(({ row }) => row), ['stock_ledger'], { kind: 'material' })).map((row) => row.stock_ledger));
+  return made.filter(({ row }) => !met.has(row));
+};
+
 const lowest = (days: Iterable<string>) => [...days].sort()[0];
 const highest = (days: Iterable<string>) => [...days].sort().at(-1)!;
 

@@ -27,14 +27,8 @@ describe('The costs of the demo company', () => {
     expect([...costs.keys()].sort()).toEqual([...moved].sort());
     expect([...costs].filter(([, { cost_missing }]) => cost_missing).map(([code]) => code).sort()).toMatchInlineSnapshot(`
       [
-        "CHR-OAK",
-        "DSK-120",
-        "DSK-140",
         "DSK-160",
-        "DSK-180",
-        "OIL-MPL",
         "TBL-180",
-        "TOP-180",
       ]
     `);
     // The overview of Accounts counts them.
@@ -53,11 +47,11 @@ describe('The costs of the demo company', () => {
           372,
         ],
         "CHR-OAK": [
-          null,
-          null,
-          null,
-          null,
-          null,
+          408,
+          200,
+          -20,
+          375.33,
+          466.21,
         ],
         "CHR-UPH": [
           292,
@@ -65,9 +59,9 @@ describe('The costs of the demo company', () => {
           292,
         ],
         "DSK-120": [
-          null,
-          null,
-          null,
+          496,
+          496,
+          369.18,
         ],
         "DSK-160": [
           null,

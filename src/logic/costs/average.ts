@@ -73,11 +73,11 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
  * What an item costs, worked out from what is stored. `from` as in `ToValue`. With `through` from what is dated through that day: so a report says what a day looked like then, and what was posted later about it
  * is in it, but nothing that is dated later. `round` finds the circles of rule 133 of docs/stages/04/design.md: only for the job, because an export has no room for them.
  */
-const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: { currency: string; open: string }, through?: string, round?: typeof aroundItem) => {
+const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: { currency: string; open: string }, through?: string, round?: typeof aroundItem, without?: Set<string>) => {
   const none: Awaited<ReturnType<typeof aroundItem>> = { orders: [], circles: undefined };
   const coins = (amount: unknown) => inCoins(amount, force.currency);
   const ledger = new Map<string, LedgerRow>();
-  const read = (rows: LedgerRow[]) => rows.filter(({ id }) => !ledger.has(id)).map((row) => (ledger.set(row.id, row), row));
+  const read = (rows: LedgerRow[]) => rows.filter(({ id }) => !ledger.has(id) && !without?.has(id)).map((row) => (ledger.set(row.id, row), row));
   const between = (since: string | null, before: string | null) =>
     every(ctx, 'erp_stock_ledger', item, LEDGER, { ...NOT_MOVED_WITHIN, ...((since ?? before ?? through) && { ledger_date: { ...(since && { $gte: since }), ...(before ? { $lt: before } : through && { $lte: through }) } }) });
   /** By the id of a ledger row, the one with which its goods had come or gone, if a return says so. */
@@ -123,7 +123,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const outside = (await rowsOfLedger(ctx, left, ledger)).concat([...ledger.values()].filter((row) => left.includes(row.id) && !inside(row)));
   await nameReturns(ctx, outside, returns, ledger);
   // What came back from a work order takes its value from everything that had left for that order.
-  const around = (await round?.(ctx, item, [...ledger.values()].filter(inside))) ?? none;
+  const around = (await round?.(ctx, item, [...ledger.values()].filter(inside), without)) ?? none;
   const orders = await ordersOf(ctx, item, [...ledger.values()].filter(inside), 'returned', around.orders);
   read(orders.rows);
   for (const [row, order] of orders.of) made_for.set(row, order);
@@ -142,7 +142,16 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
     })),
     written, first: first ?? '', opening, last_known, from: from ?? '', open: force.open, ...(around.circles && { circles: around.circles }),
   });
-  return { ledger, rows, first, valued, made_for };
+  return { ledger, rows, first, valued, made_for, opening, last_known };
+};
+
+/**
+ * Rule 130 of docs/stages/04/design.md: the average of an item as if these reports were not there, or its last known one. `rows`: what they made, by row of the stock ledger. `from`: the first day of those. It
+ * writes nothing.
+ */
+export const averageWithout = async (ctx: Ctx, item: string, rows: Set<string>, from: string, force: { currency: string; open: string }): Promise<Pool | null> => {
+  const { rows: others, first, valued, opening, last_known } = await workOutItem(ctx, item, from, force, undefined, aroundItem, rows);
+  return others.some((row) => dayText(row.ledger_date) >= first!) ? valued.last_known : opening.quantity > 0n ? opening : last_known;
 };
 
 /** What of these receipts had no cost on a day, and at how much it came in: rule 89 has it under *received, not billed*. By the row of the stock ledger. */
@@ -152,10 +161,11 @@ export const withoutCostOn = async (ctx: Ctx, item: string, from: string, throug
 };
 
 /** Rule 133 of docs/stages/04/design.md: the orders that can take the item round on a day on which some of it was made and some used for work orders. */
-const aroundItem = async (ctx: Ctx, item: string, rows: LedgerRow[]) => {
+const aroundItem = async (ctx: Ctx, item: string, rows: LedgerRow[], without?: Set<string>) => {
   const used = new Set(rows.filter((row) => Number(row.quantity) < 0 && !row.reverses && isForOrder(row)).map((row) => dayText(row.ledger_date)));
   const both = new Set(rows.filter(isMade).map((row) => dayText(row.ledger_date)).filter((day) => used.has(day)));
-  const around = both.size ? await madeAround(ctx, item, both) : [];
+  const all = both.size ? await madeAround(ctx, item, both) : [];
+  const around = without ? all.map((order) => ({ ...order, made: order.made.filter(({ row }) => !without.has(row)) })) : all;
   const circles = around.some((order) => order.used.some((some) => some.item === item && both.has(some.day))) ? circlesOf(around, item) : undefined;
   return { orders: circles ? around.map(({ id }) => id) : [], circles };
 };

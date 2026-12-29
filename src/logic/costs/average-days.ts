@@ -250,13 +250,13 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   const at_once: typeof undone = [];
   /** What left for a work order on this day and was undone on it, elsewhere than in a circle: it leaves and comes in at one amount, the average of the day without either, and changes nothing. */
   const returned: { row: Row; lines: { row: Row; quantity: bigint }[] }[] = [];
-  const stays_out = new Map(day.rows.filter((row) => row.for_order && !circle).map((row) => [row, holds(row) ? -row.quantity : 0n]));
+  const stays_out = new Map(day.rows.filter((row) => row.for_order && !circle).map((row) => [row, row.reversed === row.day && row.day <= on ? 0n : -row.quantity]));
   /** How much of what a return brings back left on this day: of the line posted last first. */
   const undoes = (row: Row, quantity: bigint) => {
     const lines = [];
     let left = quantity;
     for (const [line, still] of [...stays_out].reverse()) {
-      const some = line.made_for === row.made_for ? least(left, still) : 0n;
+      const some = line.made_for === row.made_for && holds(line) ? least(left, still) : 0n;
       if (!some) continue;
       lines.push({ row: line, quantity: some });
       stays_out.set(line, still - some);

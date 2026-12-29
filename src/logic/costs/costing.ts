@@ -11,7 +11,7 @@ import { holdBehind } from './holding.js';
 import { grouped, inParts, moment, rowsBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
 import { FOR_ORDERS, ordersBehind } from './order-making.js';
-import { workOutOrders, type WorkedOut } from './order-figures.js';
+import { workOutOrders, type Round, type WorkedOut } from './order-figures.js';
 import { circleOf, dueOrders, levelsOf, lookedAt, MOST_ORDERS, ordersById, readLevels, type DueOrder } from './order-levels.js';
 import { firstBack, firstGone, isDue, lastPosted, lastRate, NOT_BY_THE_AVERAGE, STILL_NEW } from './waiting.js';
 
@@ -172,10 +172,10 @@ const valueAll = async (run: Run) => {
   let done = false;
 
   const more = await dueOrders(ctx, before, (found) => orders.set(found.id, found));
-  const { first, round: circling } = await readLevels(ctx, [...orders.values()], levels);
+  const { first, round: circling, not_met } = await readLevels(ctx, [...orders.values()], levels);
   for (const item of first) at(0).items.add(item);
   // Those of a circle wait until everything else of their level is done, and take turns.
-  const turns = new Set(circling);
+  const turns = new Map(circling.map((id, i) => [id, i]));
   const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (turns.has(id) ? 0.5 : 0)).orders.add(id);
   for (const id of orders.keys()) toWork(id);
 
@@ -211,7 +211,8 @@ const valueAll = async (run: Run) => {
       const some = (Number.isInteger(level) ? [...these].slice(0, 50) : circling.filter((id) => these.has(id)).slice(0, 1)).map((id) => orders.get(id)!);
       for (const { id } of some) these.delete(id);
       const looked_at = new Date().toISOString();
-      const answer = await workSome(run, some, levels);
+      const turn = turns.get(some[0].id) ?? 0;
+      const answer = await workSome(run, some, levels, Number.isInteger(level) ? undefined : { items: first, not_met: not_met.filter(({ order }) => turns.get(order)! >= turn) });
       for (const product of answer.changed) at(levels.get(product)!).items.add(product);
       done ||= answer.made.length > 0;
       const plain: string[] = [];
@@ -248,7 +249,7 @@ const changedSince = async (ctx: Ctx, { item, orders_from }: Pick<ItemCost, 'ite
 };
 
 /** Works these orders out, in one transaction, or each by itself when one of them fails. */
-const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>): Promise<WorkedOut> => {
+const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round?: Round): Promise<WorkedOut> => {
   const { ctx } = run;
   const answer: WorkedOut = { made: [], changed: new Set() };
   const Costs = ctx.api.object('erp_work_order_cost');
@@ -262,7 +263,7 @@ const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number
     for (const { id, product } of others) await Costs.insert({ work_order: id, item: product, making_level: levels.get(product), ...(organization_id && { organization_id }) }).catch(unlessThere);
     const costs = others.length ? await costsOf() : there;
     const work = async (some: DueOrder[]) => {
-      const { made, changed } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)! }] : [])), organization_id), { require: true });
+      const { made, changed } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)! }] : [])), organization_id, round), { require: true });
       answer.made.push(...made);
       for (const item of changed) answer.changed.add(item);
     };

@@ -33,7 +33,7 @@ export const WorkOrderCost = ObjectSchema.create({
     expected_work: companyAmount('Expected Work'),
     expected_quantity: inBaseUnit('Expected For', { inlineHelpText: 'How many pieces the expected material and work are for: the quantity to make when the order was last released.' }),
     unit: baseUnit,
-    cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false, inlineHelpText: 'A material had no cost when the expected cost was worked out, and counts as zero in it.' },
+    cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false, inlineHelpText: 'A material had no cost, or some of it had none, when the expected cost was worked out. What has no cost counts as zero in it.' },
     // The revision of the order that the expected amounts belong to.
     revision: { type: 'number', label: 'Revision', scale: 0, hidden: true },
     // How many steps of making its product is from what is bought. The job values what is made after what it is made from.

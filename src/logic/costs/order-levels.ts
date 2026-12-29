@@ -2,8 +2,8 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { inPages } from '../pages.js';
 import type { Making } from './circles.js';
-import { bothOn, madeAround } from './order-making.js';
-import { inParts, moment, rowsBy, sortedBy } from './reading.js';
+import { bothOn, madeAround, notMet } from './order-making.js';
+import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 
 /** Which work orders the costing job works out, and in what order: rule 133 of docs/stages/04/design.md. */
 
@@ -49,19 +49,19 @@ export const levelsOf = async (ctx: Ctx, items: string[], levels: Map<string, nu
  * The levels of what these orders make: one above the highest of their materials, and the same for all items that these orders make from each other, as in rework. An order whose materials got a higher level since is not asked
  * again: its product follows with its next order, and until then the job only does some of it twice.
  *
- * Answers, for the orders that need their expected cost and are in such a circle, in what order they get it: the one released first comes first (rule 130). And the items of those circles that they use, which are valued once
- * before, so that there is a cost to expect.
+ * Answers, for the orders in such a circle that need their expected cost or have a report without one, in what order they take their turns (rule 130). And the items of those circles that they use, which are valued once before,
+ * so that there is a cost to expect; and `not_met`, what their reports made that has no cost yet.
  */
 export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>) => {
   const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
   const of = new Map(orders.map((order) => [order.id, order]));
   const uses = new Map<string, Set<string>>();
   for (const some of inParts([...of.keys()], 1000))
-    for (const { work_order, item } of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item'])) {
-      const { id, product, released } = of.get(work_order)!;
+    for (const { work_order, item, required_quantity } of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item', 'required_quantity'])) {
+      const { id, product } = of.get(work_order)!;
       from.get(product)!.add(item);
       // Only of what these orders make: what is bought is in no circle.
-      if (released && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
+      if (Number(required_quantity) && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
     }
   await levelsOf(ctx, [...new Set([...from].flatMap(([product, items]) => [product, ...items]))], levels);
   const circles = inCircles(from);
@@ -71,11 +71,44 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
     for (const item of items) level = Math.max(level, levels.get(item) ?? 0, ...[...from.get(item)!].filter((one) => circle.get(one) !== circle.get(item)).map((one) => 1 + (levels.get(one) ?? 0)));
     for (const item of items) levels.set(item, level);
   }
-  const round = [...uses].map(([id, items]) => ({ order: of.get(id)!, items: [...items].filter((item) => circle.get(item) === circle.get(of.get(id)!.product)) })).filter(({ items }) => items.length);
+  const all = [...uses].map(([id, items]) => ({ order: of.get(id)!, items: [...items].filter((item) => circle.get(item) === circle.get(of.get(id)!.product)) })).filter(({ items }) => items.length);
+  const not_met = await notMet(ctx, all.map(({ order }) => order.id));
+  const reported = new Set(not_met.map(({ order }) => order));
+  const round = all.filter(({ order }) => order.released || reported.has(order.id));
   return {
+    not_met,
     first: new Set(round.flatMap(({ items }) => items)),
-    round: sortedBy(round.map(({ order }) => order), ({ first_released_at }) => (first_released_at ? moment(first_released_at) : 0), ({ order_number }) => order_number ?? '').map(({ id }) => id),
+    round: turnsOf(sortedBy(round, ({ order }) => (order.first_released_at ? moment(order.first_released_at) : 0), ({ order }) => order.order_number ?? '').map(({ order: { id, product }, items }) => ({ id, product, items }))),
   };
+};
+
+interface InCircle {
+  id: string;
+  product: string;
+  items: string[];
+}
+/** Rule 130: an order comes after those that make its materials. Where they go round in a circle the first of them comes first, and the others follow as if it were not there. `orders`: the one released first is the first. */
+export const turnsOf = (orders: InCircle[]): string[] => {
+  const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
+  for (const { product, items } of orders) for (const item of items) from.get(product)!.add(item);
+  const circles = inCircles(from);
+  const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
+  const own = grouped(orders, ({ product }) => String(circle.get(product)));
+  return circles.flatMap((_, i) => {
+    const inside = ({ product, items }: InCircle) => items.some((item) => circle.get(item) === circle.get(product));
+    const [plain, round] = [own.get(String(i))!.filter((order) => !inside(order)), own.get(String(i))!.filter(inside)];
+    // As long as another one makes the same of the same, nothing changes for those that are left.
+    const same = ({ product, items }: InCircle) => [product, ...[...items].sort()].join(' ');
+    const left = new Map<string, number>();
+    for (const order of round) left.set(same(order), (left.get(same(order)) ?? 0) + 1);
+    let taken = 0;
+    while (taken < round.length) {
+      const one = same(round[taken++]);
+      left.set(one, left.get(one)! - 1);
+      if (!left.get(one)) break;
+    }
+    return [...plain, ...round.slice(0, taken)].map(({ id }) => id).concat(taken < round.length ? turnsOf(round.slice(taken)) : []);
+  });
 };
 
 /** The items that can become each other, each circle after those that it is made from: the way of Tarjan. An item that is in no circle is one by itself. */

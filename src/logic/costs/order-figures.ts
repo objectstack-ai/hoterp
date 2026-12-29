@@ -4,6 +4,8 @@ import type { Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
 import { plannedMinutesOf } from '../production/order-numbers.js';
+import { averageWithout } from './average.js';
+import type { Pool } from './average-days.js';
 import { usesItsOwn } from './circles.js';
 import { madeSince, makingsOf, type LedgerRow, type Made } from './order-making.js';
 import { grouped, inParts, rowsBy } from './reading.js';
@@ -26,7 +28,13 @@ export interface WorkedOut {
   changed: Set<string>;
 }
 
-export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined): Promise<WorkedOut> => {
+/** Rule 130, for an order of a circle: the items of circles, and what was made by reports that have no cost yet, its own and those of the orders after it. */
+export interface Round {
+  items: Set<string>;
+  not_met: { row: string; day: string }[];
+}
+
+export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, round?: Round): Promise<WorkedOut> => {
   const Costs = ctx.api.object('erp_work_order_cost');
   const answer: WorkedOut = { made: [], changed: new Set() };
   const taken = [...orders].sort((a, b) => (a.cost.id < b.cost.id ? -1 : 1));
@@ -40,7 +48,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
   const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', ids, ['work_order', 'revision', 'expected_material', 'expected_work', 'expected_quantity', 'cost_missing'])).map((cost) => [cost.work_order, cost]));
   const work = await workOf(ctx, ids, decimalsOf(currency));
   const values = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', [...made.values()].flatMap(({ ledger }) => [...ledger.keys()]), ['stock_ledger', 'value_date', 'kind', 'expected', 'quantity', 'amount']), (row) => row.stock_ledger);
-  const newest = await expectedOf(ctx, [...made.values()].filter(({ order }) => costs.get(order.id)!.revision !== order.revision).map(({ order }) => order), currency);
+  const newest = await expectedOf(ctx, [...made.values()].filter(({ order }) => costs.get(order.id)!.revision !== order.revision).map(({ order }) => order), force, round);
 
   const posted_at = new Date().toISOString();
   const added: AppRecordWrite<'erp_value_ledger'>[] = [];
@@ -109,11 +117,16 @@ const workOf = async (ctx: Ctx, orders: string[], decimals: number) => {
 const costOfMinutes = (minutes: number, rate: unknown, decimals: number) => divided(counted(minutes) * counted(rate ?? 0) * 10n ** BigInt(decimals), 60n * 10_000_000_000n);
 
 type Expected = Record<Kind, bigint> & { pieces: bigint; missing: boolean };
-/** Rule 130: what these orders are expected to cost, at what the items cost now and at the rates of now. */
-const expectedOf = async (ctx: Ctx, orders: Made['order'][], currency: string) => {
+/** Rule 130: what these orders are expected to cost, at what the items cost now and at the rates of now. In a circle without what the reports made that the job has not met yet. */
+const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: string; open: string }, round?: Round) => {
+  const { currency } = force;
   const ids = orders.map(({ id }) => id);
   const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', ids, ['work_order', 'item', 'required_quantity']);
   const items = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', materials.map(({ item }) => item), ['item', 'last_value', 'last_quantity', 'cost_missing'])).map((cost) => [cost.item, cost]));
+  const without = new Map<string, Pool | null>();
+  if (round?.not_met.length)
+    for (const item of new Set(materials.filter(({ item, required_quantity }) => Number(required_quantity) && round.items.has(item)).map(({ item }) => item)))
+      without.set(item, await averageWithout(ctx, item, new Set(round.not_met.map(({ row }) => row)), round.not_met.map(({ day }) => day).sort()[0], force));
   const operations = await rowsBy(ctx, 'erp_work_order_operation', 'work_order', ids, ['work_order', 'setup_minutes', 'minutes', 'work_center'], { reported: true, service: null });
   const rates = new Map((await rowsBy(ctx, 'erp_work_center', 'id', operations.flatMap(({ work_center }) => work_center ?? []), ['hourly_rate'])).map((center) => [center.id, center.hourly_rate]));
   const found = new Map<string, Expected>(orders.map(({ id, to_make_quantity }) => [id, { material: 0n, work: 0n, pieces: counted(to_make_quantity ?? 0), missing: false }]));
@@ -121,10 +134,10 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], currency: string) =
     const required = counted(required_quantity ?? 0);
     if (!required) continue;
     const cost = items.get(item);
-    const [amount, quantity] = [inCoins(cost?.last_value ?? 0, currency), counted(cost?.last_quantity ?? 0)];
+    const { amount, quantity } = (without.has(item) ? without.get(item) : { amount: inCoins(cost?.last_value ?? 0, currency), quantity: counted(cost?.last_quantity ?? 0) }) ?? { amount: 0n, quantity: 0n };
     const order = found.get(work_order)!;
     if (quantity > 0n) order.material += divided(required * amount, quantity);
-    if (quantity <= 0n || (amount === 0n && cost!.cost_missing)) order.missing = true;
+    if (quantity <= 0n || cost?.cost_missing) order.missing = true;
   }
   const of = new Map(orders.map((order) => [order.id, order]));
   for (const { work_order, work_center, setup_minutes, minutes } of operations) {
