@@ -53,11 +53,20 @@ export const makingsOf = async (ctx: Ctx, ids: Iterable<string>, more: AppFieldN
   }));
 };
 
-/** Rule 130: what reports of these orders made that the job has not met yet. Not what is reversed by now: that never gets a price of its own. */
-export const notMet = async (ctx: Ctx, orders: Iterable<string>) => {
-  const made = [...(await makingsOf(ctx, orders)).values()].flatMap(({ making }) => making.made.filter(({ reversed }) => !reversed).map(({ row, day }) => ({ order: making.id, row, day })));
-  const met = new Set((await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', made.map(({ row }) => row), ['stock_ledger'], { kind: 'material' })).map((row) => row.stock_ledger));
-  return made.filter(({ row }) => !met.has(row));
+/** What a report made whose cost is not what it will be in this run. `reversed`: it has the cost still that its order takes back. Otherwise the job has not met it yet. */
+export interface Unsettled {
+  order: string;
+  row: string;
+  day: string;
+  reversed: boolean;
+}
+/** Rule 130: what reports of these orders made that the job has not met yet, and what is reversed by now and has its cost still. What was reversed before the job met it never gets one. */
+export const notMet = async (ctx: Ctx, orders: Iterable<string>): Promise<Unsettled[]> => {
+  const made = [...(await makingsOf(ctx, orders)).values()].flatMap(({ making }) => making.made.map(({ row, day, reversed }) => ({ order: making.id, row, day, reversed: reversed !== null })));
+  const met = new Map<string, number>();
+  for (const { stock_ledger, quantity } of await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', made.map(({ row }) => row), ['stock_ledger', 'quantity'], { kind: 'material' }))
+    met.set(stock_ledger, (met.get(stock_ledger) ?? 0) + Number(quantity));
+  return made.filter(({ row, reversed }) => (reversed ? Boolean(met.get(row)) : !met.has(row)));
 };
 
 const lowest = (days: Iterable<string>) => [...days].sort()[0];

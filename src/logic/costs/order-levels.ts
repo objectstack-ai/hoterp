@@ -52,7 +52,7 @@ export const levelsOf = async (ctx: Ctx, items: string[], levels: Map<string, nu
  * again: its product follows with its next order, and until then the job only does some of it twice.
  *
  * Answers the circles in which an order needs its expected cost or has a report without one: there the orders take turns. And the items of those circles, which are valued once before, so that there is a cost to expect; and
- * `not_met`, what their reports made that has no cost yet.
+ * `not_met`, what their reports made that has no cost yet, or one that is still to be taken back.
  */
 export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>, carrying: Carrying) => {
   const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
@@ -78,7 +78,7 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   }
   const all = [...uses].map(([id, items]) => ({ order: of.get(id)!, items: [...items].filter((item) => circle.get(item) === circle.get(of.get(id)!.product)) })).filter(({ items }) => items.length);
   const not_met = await notMet(ctx, all.map(({ order }) => order.id));
-  const reported = new Set(not_met.map(({ order }) => order));
+  const reported = new Set(not_met.filter(({ reversed }) => !reversed).map(({ order }) => order));
   const round = all.filter(({ order }) => order.released || reported.has(order.id));
   const taking_turns = [...new Set(round.map(({ order }) => circles[circle.get(order.product)!]))];
   return { not_met, first: new Set(taking_turns.flat()), circles: taking_turns };

@@ -477,6 +477,29 @@ describe('What a product costs', () => {
     expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20], [day(0), 'used_again', -20]]);
   });
 
+  const expectedFor = async (work_order: string) => Number((await room.rows('erp_work_order_cost', { work_order }))[0].expected_material);
+
+  it('what a material costs on a day on which nothing moves is what is there at what it is worth (rule 130)', async () => {
+    await room.receive(day(-2), 'LEG', 3, 0.3333);
+    await room.moved({ type: 'issue', from: 'MAIN', reason: 'own_use', date: day(-1), lines: [{ item: 'LEG', quantity: 1 }] });
+    await room.run();
+    expect(await room.inStock('LEG')).toEqual([2, 0.67]);
+    const { id } = await room.released('DESK', 300, { lines: [{ item: 'LEG', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true, minutes: 1 }] });
+    await room.run();
+    expect(await expectedFor(id)).toBe(100.5); // 0.67 / 2 × 300, and not 1.00 / 3 × 300 as on the day before
+  });
+
+  it('a report that is reversed counts no more for what its order is expected to cost when it is released again (rule 130)', async () => {
+    await room.receive(day(-1), 'TOP', 2, 10);
+    const { id } = await room.released('TOP', 2, { lines: [{ item: 'TOP', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Sand', reported: true, minutes: 0 }] });
+    const report = await room.did(id, 10, 2, 0);
+    expect((await room.valued(report)).material).toEqual([20, 0]);
+    await room.receive(T, 'TOP', 2, 40);
+    for (const action of ['erp_reopen_work_order', 'erp_release_work_order']) await room.good(room.press('erp_work_order', action, id, 'production'));
+    await room.undo(report);
+    expect(await expectedFor(id)).toBe(50); // 4 pieces are worth 100.00
+  });
+
   it('what an order lost ends when it is reopened, and the days before keep it (rule 131)', async () => {
     await room.receive(day(-3), 'DESK', 2, 100);
     const order = await rework(4);
