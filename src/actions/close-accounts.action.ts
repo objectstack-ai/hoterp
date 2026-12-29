@@ -12,7 +12,7 @@ export const CloseAccounts = defineAction({
   type: 'script',
   variant: 'primary',
   locations: ['list'],
-  requiredPermissions: ['erp_manage_money'],
+  requiredPermissions: ['erp_manage_money', 'erp_see_costs'],
   description: 'No bill, payment or cost dated through this day is posted any more, and the figures of the month are kept as they are. To open days again, enter an earlier day.',
   submitText: 'Close Accounts',
   params: [

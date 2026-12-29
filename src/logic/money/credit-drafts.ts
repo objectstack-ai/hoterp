@@ -11,6 +11,7 @@ import { priceInUnit } from './amounts.js';
 import { answerBills, BILLS, inUnitOf, insertBill, listed, MOST_LINES, onDrafts, type Left, type NewDraft, type Proposed } from './billing.js';
 import { billLinesLeft, creditAmounts, type LeftOfLine } from './left-to-credit.js';
 import { rowsNaming } from './goods-days.js';
+import { newestFirst } from './newest-bill.js';
 import { creditTaxesOn, writeTaxRows } from './tax-rows.js';
 import { plainToBill, toBillOn } from './to-bill.js';
 
@@ -80,9 +81,7 @@ export const proposeCredits = async (ctx: Ctx, side: Side, ids: string[], bill?:
     return status === 'posted' && ['bill', 'settled_outside'].includes(kind) && (!bill || id === bill);
   });
   const left = await billLinesLeft(ctx, side, inForce.map(({ id }) => id));
-  // The newest first.
-  const ofBills = [...left.values()].sort((a, b) =>
-    compare(dayText(b.bill.bill_date), dayText(a.bill.bill_date)) || compare(b.bill.bill_number, a.bill.bill_number) || b.line.line_number - a.line.line_number);
+  const ofBills = [...left.values()].sort(newestFirst);
   const items = await byId(ctx, 'erp_item', [...ofOrders, ...plain].map((line) => line.item));
   const units = await unitsOf(ctx, [...items.keys()]);
   const held = new Map([...(await onDrafts(ctx, side, 'order_line', ids, ['credit'])), ...(await onDrafts(ctx, side, 'movement_line', movementLines, ['credit']))]);

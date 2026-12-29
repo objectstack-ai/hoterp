@@ -80,3 +80,5 @@ export const partsOfDeletedLine = async (ctx: Ctx, movement_line: string): Promi
 
 /** Rule 25a for a plan's part that comes back from the recycle bin. */
 export const planPartRestored = (ctx: HookContext<'erp_maintenance_plan_part', 'beforeRestore'>) => planPartSaved(asEntered(ctx));
+/** And for a job's part. */
+export const jobPartRestored = (ctx: HookContext<'erp_maintenance_job_part', 'beforeRestore'>) => jobPartSaved(asEntered(ctx));

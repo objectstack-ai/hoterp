@@ -64,7 +64,9 @@ const takeLine = async (
   if (joins && !id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: called };
   for (let tries = 1; joins || byPerson; tries++) {
     const found = await rowsOf(ctx, object).findOne({ where: { id } });
-    if (!found) break; // the platform refuses a line of a document that does not exist
+    // The platform refuses a new line of a document that does not exist. One that comes back by itself had its document when the platform looked, and somebody has deleted it since.
+    if (!found && ctx.restored) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'deleted' };
+    if (!found) break;
     const { status, last_line_number, [number]: document } = found;
     if (byPerson && status !== 'draft') throw { code: refusal, params: { document } };
     const last = (last_line_number || 0) + (giveNumber && joins ? 1 : 0);

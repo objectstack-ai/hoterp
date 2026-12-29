@@ -10,6 +10,7 @@ import { amountOnBill, priceInUnit, sumOf, taxOf, type Taxed } from './amounts.j
 import { billedLines } from './billed-lines.js';
 import { inUnitOf } from './billing.js';
 import { companyCurrency, inCompanyCurrency, ratesOn } from './currency.js';
+import { newestFirst } from './newest-bill.js';
 import { steady } from './open-items.js';
 import { lastConfirmed } from './to-bill.js';
 
@@ -61,10 +62,7 @@ const billedAbove = async (ctx: Ctx, above: Map<string, number>) => {
       taxOf(own, percentages, bills.get(bill)!.currency!).ofLines.forEach((tax, i) => { if (taxes.has(own[i].id)) taxes.set(own[i].id, tax); });
     }
   }
-  billed.sort((a, b) => {
-    const [one, other] = [bills.get(a.sales_bill)!, bills.get(b.sales_bill)!];
-    return compare(dayText(other.bill_date), dayText(one.bill_date)) || compare(other.bill_number!, one.bill_number!) || b.line_number! - a.line_number!;
-  });
+  billed.sort((a, b) => newestFirst({ bill: bills.get(a.sales_bill)!, line: a }, { bill: bills.get(b.sales_bill)!, line: b }));
   for (const line of billed) {
     const orderLine = line.order_line!;
     const currency = bills.get(line.sales_bill)!.currency!;

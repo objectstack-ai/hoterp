@@ -11,7 +11,7 @@ const shown = {
   objectName: 'erp_accounts_closing',
   icon: 'calculator',
   type: 'script' as const,
-  requiredPermissions: ['erp_enter_money'],
+  requiredPermissions: ['erp_enter_money', 'erp_see_costs'],
   texts: MONTH_TEXTS,
   capabilities: ['api.read' as const],
   timeoutMs: 30_000,
