@@ -1758,3 +1758,11 @@ then the job runs. In a second case A reports its 5 only now as well, so that th
 **Answer.** In both cases *material* of B is 200.00.
 
 Rules 130, 131.
+
+### EX-04-164 Two orders met by one run, and a conversion between them (4C)
+
+As EX-04-156, but B needs PEG instead of LEG, and before the job runs the 10 LEG are converted into 10 PEG.
+
+**Answer.** The expected cost of A is 80.00. The 10 PEG are worth 80.00, and so is the expected cost of B, and not nothing.
+
+Rules 130, 133.

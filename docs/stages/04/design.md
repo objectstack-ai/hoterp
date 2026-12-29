@@ -435,8 +435,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      orders for which it works out amounts or values reports one after the other, and is done with each, first its amounts, then its
      reports, and then what a Finish settles (rule 131), before it goes on. What a Finish settles for an order that needs neither, and what
      a later change of cost settles anew, is in the averages from the start. An order whose product is a material of another of them, with
-     something *required*, comes before that
-     other; so the amounts of an order contain what such an order made, also when both are met for the first time. The averages for an
+     something *required*, or was converted into such a material, directly or over other items, by conversions in force and not with a share
+     of 0, comes before that other; so the amounts of an order contain what such an order made, also when both are met for the first time.
+     The averages for an
      order's amounts are worked out without the reports that the run has not valued yet when it comes to that order, quantity and value: the
      order's own, and, where orders go round in a circle, those of the orders that come later. Where on a day more of the item has left than
      there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day or on a later
