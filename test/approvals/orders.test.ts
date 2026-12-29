@@ -437,6 +437,17 @@ describe('Approval of orders', () => {
     expect((await order(id)).status).toBe('confirmed');
   });
 
+  it('rule 348: an order that goes on without the tick no longer says that it was ticked', async () => {
+    const { lines: [asked] } = await room.requested([['DESK', 10]]);
+    expect(await confirm((await buy([{ ...desks(8, 10), purchase_request_line: asked }])).id)).toBe('went on');
+    const { id, lines: [only] } = await buy([{ ...desks(20, 100), purchase_request_line: asked }]);
+    expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway: true })).toMatchObject({ ok: true, data: { outcome: 'asked' } });
+    await room.answered('purchase_order', id, 'ANNA', 'recall');
+    await line(only!, { purchase_request_line: null, quantity: 2 });
+    expect(await confirm(id)).toBe('went on');
+    expect(await order(id)).toMatchObject({ status: 'confirmed', asked_although: null });
+  });
+
   it('rule 348: ticked where nothing has been ordered already, it tells nothing', async () => {
     const { id } = await buy([desks(20)]);
     expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway: true })).toMatchObject({ ok: true, data: { outcome: 'asked' } });

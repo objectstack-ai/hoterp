@@ -42,7 +42,7 @@ You do nothing new. Press **Confirm**, **Submit** or **Post** as always. If some
 
 - While it waits, nobody can change it. You can still copy it, and print it where a draft can be printed.
 - To change it after all, press **Recall** on its page. When whoever asked is away, an administrator of the organization can do that.
-- When you ticked **Confirm Anyway** on a purchase order because other orders have ordered for the same request already, the approver sees that and the numbers of those orders. Tick it again when you press the button once more.
+- When you ticked **Confirm Anyway** on a purchase order because other orders have ordered for the same request already, the approver sees that, with the numbers of those orders and of the drafts that ask for it too. Tick it again when you press the button once more.
 - When it is approved, you get a notice. **Press the button once more**: only then is the order confirmed, the request submitted or the movement posted. HotERP checks the stock, the credit and everything else again.
 - When it is refused, the reason is on the tab **Approvals**. Change the document and press the button again.
 

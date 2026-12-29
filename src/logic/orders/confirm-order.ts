@@ -240,6 +240,8 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => withApproval(c
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
   Object.assign(onOrder, await approvalOfOrder(ctx, press, PURCHASE_ORDER, { order, confirmed, onOrder, today, alsoOrdered: async () => (anyway ? orderedTwiceIn(ctx, id, requested, confirmed) : null) }));
+  // What an earlier request has told the approver is not true of an order that goes on without the tick.
+  if (!anyway && order.asked_although) Object.assign(onOrder, { asked_although: null });
   await writeLines(ctx, side, confirmed);
   await writeRequested(ctx, requested);
   await writeOnOrder(ctx, outside);

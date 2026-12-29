@@ -2,7 +2,7 @@
 export const ASKING_REFUSALS = ['WAITS_FOR_APPROVAL', 'NO_OTHER_APPROVER', 'APPROVAL_NOT_STARTED', 'DRAFT_JUST_CHANGED'] as const;
 
 /** For the description that an AI agent reads. */
-export const ASKS_FIRST = ' Where the company wants an approval, it can answer an `outcome` that begins with `asked`: then nothing has gone on, the document waits for the `people` it names, and once they have approved it the button is pressed again.';
+export const ASKS_FIRST = ' Where the company wants an approval, it can answer an `outcome` that begins with `asked`: then nothing has gone on, the document waits for the `people` it names, and once one of them has approved it the button is pressed again.';
 
 /** What an asking button says when it has asked somebody, instead of that the document went on. `number` is the field with the number of the document, and `button` what it is called. */
 export const asked = (number: string, button: string) => ({

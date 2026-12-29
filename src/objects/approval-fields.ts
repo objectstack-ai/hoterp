@@ -45,7 +45,7 @@ export const approvalFields = (capability?: string) => ({
 
 /** Of a purchase order (rule 348): the orders because of which Confirm would have been refused, had *Confirm Anyway* not been ticked. It is in the request, where the approver reads it under this label. */
 export const askedAlthough = {
-  asked_although: { type: 'textarea' as const, label: 'Confirm Anyway Was Ticked: Already Ordered In', readonly: true, visibleWhen: P`has(record.asked_although) && record.asked_although != null` },
+  asked_although: { type: 'textarea' as const, label: 'Confirm Anyway Was Ticked: Other Orders and Drafts for the Same Request', readonly: true, visibleWhen: P`has(record.asked_although) && record.asked_although != null` },
 };
 
 export const approvalGroup = { key: 'approval', label: 'Approval', fields: ['approval', 'asked_of', 'asked_by', 'asked_at', 'approved_by', 'approved_at'] };
