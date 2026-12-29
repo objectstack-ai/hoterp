@@ -304,12 +304,12 @@ describe('What a product costs', () => {
 
   it('EX-04-162: reported before it has taken anything, and sold out', async () => {
     await room.receive(day(-1), 'DESK', 1, 100);
-    await room.leaves(day(-1), 'DESK', 1);
+    await room.moved({ type: 'issue', from: 'MAIN', reason: 'own_use', date: day(-1), lines: [{ item: 'DESK', quantity: 1 }] });
     await room.receive(day(0), 'DESK', 2, 150);
     const by_hand = { lines: [{ item: 'DESK', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] };
     const order = await room.released('DESK', 2, by_hand);
     const report = await room.did(order.id, 10, 2);
-    await room.leaves(day(0), 'DESK', 3);
+    await room.moved({ type: 'issue', from: 'MAIN', reason: 'own_use', date: day(0), lines: [{ item: 'DESK', quantity: 3 }] });
     await room.run();
     expect(Number((await room.rows('erp_work_order_cost', { work_order: order.id }))[0].expected_material)).toBe(300);
     expect(await room.valued(report)).toEqual({ material: [300, 0], work: [0, 0] });

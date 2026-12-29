@@ -3,7 +3,7 @@ import { ACCOUNTS, FREIGHT_ACCOUNT } from './company-data';
 /**
  * The figures of docs/company-test/story.md that depend on what work and outside work cost, in both sets that the story has. ⛔ They were worked out by hand. None is ever taken from what the program answers.
  *
- * ⚠ The pull request that builds the last of the parts 4C and 5C puts `with 4C and 5C` here, and nothing else in this folder.
+ * ⚠ The pull request that builds the last of the parts 4C and 5C puts `with 4C and 5C` here. For the days that update.test.ts tells on a published version without these parts, old-version.ts then keeps the other set.
  */
 type Set = 'until 4C and 5C' | 'with 4C and 5C';
 const SET: Set = 'until 4C and 5C';

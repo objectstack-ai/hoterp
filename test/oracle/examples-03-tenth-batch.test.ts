@@ -240,3 +240,28 @@ describe('goods cost something when they are billed', () => {
     expect(closed('2027-02-28')).toEqual([isBilled ? {} : { [DNB]: '400', 'cost of goods': '-400' }]);
   });
 });
+
+describe('rule 77, what goes back, where no example reaches', () => {
+  it('leaves with everything else where the rest would be worth exactly nothing', () => {
+    received('R1', [['DESK', 10, 10]], day(-5));
+    received('R2', [['DESK', 10, 12]], day(-5));
+    received('R3', [['DESK', 10, 0]], day(-4));
+    issued('X', [['DESK', 15]], day(-4));
+    done(model.reverse('R2', 'R2 reversed', day(-1)));
+    // R2 came in at 100.00, and that is what the 15 are worth.
+    expect(model.costs.wentBack()).toMatchObject([{ cameInAt: '100', leftAt: '66.67' }]);
+    expect(left()).toEqual(stock(5, 33.33));
+  });
+
+  it('is shared by date, and not in the order of posting', () => {
+    received('R1', [['DESK', 2, '0.025']], day(-5));
+    bought('P', [['DESK', 2, { price: 20 }]]);
+    done(receive([['P', 1, 2]], { id: 'R2', ...day(-5) }));
+    back(1, -1, 'S1');
+    back(1, -2, 'S2');
+    // The 2 came in at 0.05.
+    const amounts = Object.fromEntries(model.costs.wentBack().map(({ date, leftAt }) => [date, leftAt]));
+    expect(amounts).toEqual({ [T(-2)]: '0.03', [T(-1)]: '0.02' });
+    expect(left()).toEqual(stock(2, 0.05));
+  });
+});

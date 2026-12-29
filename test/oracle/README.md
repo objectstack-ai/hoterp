@@ -251,8 +251,8 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
 - **Where the design does not say:**
   - The value rows of what a reversed conversion brought stay of the kind `converted`.
   - An empty ring leaves the last known cost of its items as it was.
-  - What goes back of an earlier day leaves an item of a ring before the equations, so that they are for the rest. Where only what goes round would be left, all that goes back leaves with
-    everything else; otherwise that of each item whose average would not be above zero does, until there is none. What came in and goes back on the day stays out of the equations.
+  - The two exceptions of rule 77 in a ring. Where only what goes round would be left, all that goes back leaves with everything else. Otherwise that of each item does whose average would not
+    be above zero, or whose value in whole cents would not be above what goes back of it, until there is no such item.
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
   - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
@@ -391,6 +391,7 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - `wentBack(day)` names every row that takes back what came in before, with what that came in at and what it leaves at (rule 77): the same but
   when everything goes back or too little value would be left. `notBilled(day)` has the lines behind *delivered, not billed* at cost, those
   that came back and are still billed as minus (rule 89). `beforeDeliveredNotBilled(work)` closes and exports as the version before did (*Upgrading*).
+  The first part of *Upgrading*, that an item of which goods went back is worked out again after the update, is not in the model: it works out everything each time.
 - `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` makes an
   export through a day as `model.money.makeExport` does, and gives its journals. A closing after that day waits for a later one, a closing is refused while an earlier day that had a journal is open (rule 87), and a journal without lines
   says that nothing has changed. The bills and money of a month are `model.money.monthOfMoney`.

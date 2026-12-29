@@ -92,9 +92,9 @@ const eachPart = async (ctx: Ctx, on: OnDay, part: (lines: Lines) => Promise<voi
   for (const orderLines of inChunks(changed.orderLines, 2000)) await add({ orderLines });
   for (const movementLines of inChunks(changed.movementLines, 2000)) await add({ movementLines });
   for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, to_bill_quantity: { $gt: 0 } }, [])) await add({ orderLines: first(some) });
-  // More is billed than delivered: what came back is to credit, or others are still to come for it (rule 58).
-  for (const where of [{ to_credit_quantity: { $gt: 0 } }, { to_replace_quantity: { $gt: 0 }, open_quantity: { $gt: 0 } }])
-    for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, ...where }, [])) await add({ orderLines: keep(notSeen(idsOf(some))) });
+  // More is billed than delivered: what came back is to credit, or others are still to come for it (rule 58). ⛔ One question for both: a line whose order is closed goes from one to the other.
+  const cameBack = { $or: [{ to_credit_quantity: { $gt: 0 } }, { to_replace_quantity: { $gt: 0 }, open_quantity: { $gt: 0 } }] };
+  for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, ...cameBack }, [])) await add({ orderLines: keep(notSeen(idsOf(some))) });
   for await (const some of pagesOf(ctx, 'erp_stock_movement_line', { ...own, to_bill_quantity: { $gt: 0 }, customer: { $ne: null } }, [])) await add({ movementLines: first(some) });
   // What was billed with a later day while this read is not to bill any more, and was not changed yet when it began. Whoever closes would not notice: only what is dated through the day counts there.
   const late = await changedSince(ctx, on);

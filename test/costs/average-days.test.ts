@@ -274,6 +274,25 @@ describe('The average of an item', () => {
     }
   });
 
+  it('a return that is reversed, and entered again on that day: the first leaves at the average, whenever the job works it out', () => {
+    const b = books();
+    const bought = chairs(b);
+    const back = sendBack(b, -3, 5, bought);
+    const issue = b.issue(-3, 10);
+    b.run();
+    b.moved(-2, 5, { reverses: back });
+    b.price(-2, bought, 5, 100);
+    const again = sendBack(b, -2, 5, bought);
+    const now = () => [back, issue, again].map((row) => b.worth(row));
+    expect(left(b.run(day(-2)).closing)).toEqual([15, 377.78]);
+    expect(now()).toEqual([-111.11, -222.22, -66.67]);
+    // A cent of freight that is dated before all of it leaves with the issue and changes nothing else, and neither does working out everything anew.
+    b.price(-4, bought, 0, 0.01, 'added');
+    expect(left(b.run(day(-4)).closing)).toEqual([15, 377.78]);
+    expect(now()).toEqual([-111.11, -222.23, -66.67]);
+    expect(b.run().added).toEqual([]);
+  });
+
   it('EX-03-254, EX-03-265: the last goods go back at all that is left, and what was known last is the average of the rest', () => {
     const b = books();
     const bought = chairs(b);

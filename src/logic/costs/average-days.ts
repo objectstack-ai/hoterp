@@ -359,7 +359,8 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   day.whole = rest.quantity > 0n ? rest : circle && whole.quantity <= 0n && day.opening.quantity > 0n ? day.opening : whole;
   day.closing = { quantity: in_all.quantity + sum(out.map((row) => row.quantity)), amount: in_all.amount + sum(out.map((row) => worth.get(row)!.amount)) };
 
-  const changed = [...worth].filter(([row, value]) => !same(row.average, value) || !same(row.gone, gone.get(row)!) || row.reversed === on).map(([row]) => row);
+  // A return that is reversed leaves its share to the others, even where another one of the same quantity takes its place on that day and what is gone is the same.
+  const changed = [...worth].filter(([row, value]) => !same(row.average, value) || !same(row.gone, gone.get(row)!) || row.reversed === on || row.back.some((back) => back.reversed === on)).map(([row]) => row);
   for (const [row, value] of worth) row.average = value;
   return changed;
 };

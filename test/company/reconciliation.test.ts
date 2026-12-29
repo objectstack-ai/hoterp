@@ -206,6 +206,19 @@ describe('7. tax and totals', () => each([
   ['the total on the paper', [['erp_purchase_bill', `bill_number = 'PB-000001'`, { total_on_paper: 136.41 }]], ['Tax and totals: PB-000001: 136.41 is its total on the paper, and its total is 136.4']],
   // 0.11 euros at 0.8 euros for a dollar are 0.1375 dollars.
   ['the amount in company currency', [['erp_purchase_bill', `bill_number = 'PB-000002'`, { company_amount: 0.13 }]], ['Tax and totals: PB-000002: 0.13 is its company amount, and its exchange rate gives 0.14']],
+  // 4.00 were billed and 1.05 credited before.
+  ['more credited than is left', [['erp_purchase_bill_line', lineOf('purchase_bill', 'PB-000013'), { amount: 2.96 }]], [
+    'Tax and totals: PB-000013: 2.95 is its company amount of line 1, and its exchange rate gives 2.96', 'Tax and totals: PB-000013: 2.95 is its net, and its lines give 2.96',
+    'Tax and totals: PB-000013: 2.95 is its taxed amount of 10 percent, and its lines give 2.96', 'Tax and totals: PB-000013: 3.24 is its total, and its lines and rates give 3.25',
+    'Tax and totals: PB-000013: line 1 credits 2.96, and only 2.95 is left on the bill line',
+  ]],
+  // A line of a credit takes off what is left of its bill line, so it is not below zero.
+  ['a credit below zero', [['erp_purchase_bill_line', lineOf('purchase_bill', 'PB-000013'), { amount: -0.01 }]], [
+    'Tax and totals: PB-000013: 0.29 is its tax of 10 percent, and its lines give 0', 'Tax and totals: PB-000013: 0.29 is its tax of line 1, and its part of what is left on the bill line is 0',
+    'Tax and totals: PB-000013: 2.95 is its company amount of line 1, and its exchange rate gives -0.01', 'Tax and totals: PB-000013: 2.95 is its net, and its lines give -0.01',
+    'Tax and totals: PB-000013: 2.95 is its taxed amount of 10 percent, and its lines give -0.01', 'Tax and totals: PB-000013: 3.24 is its total, and its lines and rates give 0.28',
+    'Tax and totals: PB-000013: line 1 credits -0.01, which is below zero',
+  ]],
   // Of 4 desks at 300 with 120 of tax one was credited, then another, whose credit is reversed, and between the two this third one: half of the 600 and 60 that were left.
   ['the tax of a credit', [['erp_sales_bill_line', lineOf('sales_bill', 'SB-000009'), { tax: 29.9 }]], ['Tax and totals: SB-000009: 29.9 is its tax of line 1, and its part of what is left on the bill line is 30']],
   ['the amount of a credit', [['erp_sales_bill_line', lineOf('sales_bill', 'SB-000009'), { base_quantity: 2 }]],

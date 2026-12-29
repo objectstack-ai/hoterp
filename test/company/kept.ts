@@ -1,0 +1,83 @@
+import type { TestDatabase } from '../kit/database';
+
+/** Of each table its rows by their id, and of each row its columns as text. */
+export type Kept = Map<string, Map<string, Record<string, string | null>>>;
+
+/** What a company has at CT-28 and an update must not touch: every posted document with its lines, the ledgers, the open items with their entries, the orders and work orders, and the inspections with what was found and decided. */
+export const HAS_ROWS = [
+  'erp_stock_movement', 'erp_stock_movement_line', 'erp_purchase_receipt', 'erp_purchase_receipt_line', 'erp_delivery', 'erp_delivery_line', 'erp_material_issue', 'erp_material_issue_line', 'erp_production_report',
+  'erp_purchase_bill', 'erp_purchase_bill_line', 'erp_purchase_bill_tax', 'erp_customer_payment', 'erp_customer_payment_line', 'erp_cost_entry', 'erp_cost_entry_line',
+  'erp_stock_ledger', 'erp_stock_balance', 'erp_value_ledger', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry',
+  'erp_sales_order', 'erp_sales_order_line', 'erp_purchase_order', 'erp_purchase_order_line', 'erp_work_order', 'erp_work_order_material', 'erp_work_order_operation',
+  'erp_inspection', 'erp_inspection_check', 'erp_hold', 'erp_hold_decision',
+];
+
+/** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. */
+const MAY_BE_FILLED_IN: Record<string, string> = {
+  'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
+  'erp_item_cost.returns_counted': 'new: the costing job has let go what went back at what it had come in at, which 0.3.0 did not (rule 77)',
+  'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
+  'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
+};
+/** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */
+const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];
+/** Tables that may get rows by the update alone, each with the reason. */
+const MAY_GET_ROWS: Record<string, string> = {
+  erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
+  erp_goods_without_cost: 'new: the costing job lists which goods are behind *Costs missing* (rule 78)',
+};
+
+/** Every row of every table of the app, whatever it is. So a table that nobody thought of is looked at too. */
+export const keepRows = async (database: TestDatabase): Promise<Kept> => {
+  const kept: Kept = new Map();
+  await database.atOnce(async ({ query }) => {
+    await query('set transaction isolation level repeatable read, read only');
+    for (const { name } of await query<{ name: string }>(`select tablename as name from pg_tables where schemaname = 'public' and tablename like 'erp\\_%' order by 1`)) {
+      const rows = await query<{ id: string; row: Record<string, string | null> }>(`select r.id::text as id, (select jsonb_object_agg(key, value) from jsonb_each_text(to_jsonb(r))) as row from "${name}" r`);
+      kept.set(name, new Map(rows.map(({ id, row }) => [id, row])));
+    }
+  });
+  return kept;
+};
+
+/** What people call a row: by its own number or code, or by that of its document and its line. */
+const nameOf = (kept: Kept, table: string, id: string): string => {
+  const row = kept.get(table)!.get(id)!;
+  const parent = table.slice('erp_'.length).replace(/_(line|tax|check|entry|material|operation|decision)$/, '');
+  // The counts alone name their document otherwise.
+  const document = row[parent] ?? row.stocktake;
+  if (document && `erp_${parent}` !== table && kept.get(`erp_${parent}`)?.has(document)) {
+    const position = row.line_number ?? row.operation_number ?? row.position;
+    return `${nameOf(kept, `erp_${parent}`, document)}, ${table}${position ? ` ${Number(position)}` : ''}`;
+  }
+  const own = row.source_document_number ?? row.code ?? Object.entries(row).find(([field, value]) => value && field === `${parent.split('_').at(-1)}_number`)?.[1];
+  return `${table} ${own ?? id}`;
+};
+/** One sentence for each thing that an update has changed and may not. */
+export const whatTheUpdateChanged = (before: Kept, after: Kept): string[] => {
+  const found: string[] = [];
+  for (const [table, rows] of before) {
+    const now = after.get(table);
+    if (!now) {
+      found.push(`The table ${table} is gone`);
+      continue;
+    }
+    for (const [id, row] of rows) {
+      const name = nameOf(before, table, id);
+      const is = now.get(id);
+      if (!is) {
+        found.push(`${name} is gone`);
+        continue;
+      }
+      for (const field of new Set([...Object.keys(row), ...Object.keys(is)])) {
+        const [was, value] = [row[field] ?? '', is[field] ?? ''];
+        if (field in row && !(field in is)) found.push(`${name}: its ${field} is gone, which was ${was || 'empty'}`);
+        else if (was !== value && !(was === '' && `${table}.${field}` in MAY_BE_FILLED_IN) && !MOVES_ON.includes(`${table}.${field}`)) found.push(`${name}: its ${field} was ${was || 'empty'} and is ${value || 'empty'}`);
+      }
+    }
+    if (table in MAY_GET_ROWS) continue;
+    for (const [id, row] of now) if (!rows.has(id)) found.push(`${table} has a new row: ${JSON.stringify(row)}`);
+  }
+  for (const [table, rows] of after) if (!before.has(table) && rows.size && !(table in MAY_GET_ROWS)) found.push(`${table}, which is new, has ${rows.size} rows`);
+  return found;
+};
