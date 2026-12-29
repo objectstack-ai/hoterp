@@ -10,6 +10,7 @@ import { customerPaymentLineSaved, supplierPaymentLineSaved } from './money/paym
 import { refuseInactiveRate } from './money/tax-rates.js';
 import { issueLineSaved } from './production/issues-as-saved.js';
 import { movementLineSaved } from './stock/movement-line-as-saved.js';
+import { baseQuantity } from './quantities.js';
 import { refuseUnitEntered } from './units-entered.js';
 
 /**
@@ -41,10 +42,23 @@ export const purchaseCreditLineIsBack = (ctx: Restored) => once(ctx, purchaseCre
 
 /** After a line of goods or costs is back in a draft that was there. Post works out the rest. */
 const alone = async (ctx: Restored, hook: (ctx: any) => unknown) => { if (isBackAlone(ctx)) await asSavedAgain(ctx, hook); };
-export const movementLineIsBack = (ctx: Restored) => alone(ctx, movementLineSaved);
+/**
+ * A line of a movement or of an issue says its base quantity while it is a draft. Post writes what it is by then, and until Post a line that comes back with its document must not say what its unit held before: it is saved
+ * again when that has changed.
+ */
+const inBaseUnits = async (ctx: Restored, hook: (ctx: any) => unknown) => {
+  if (isBackAlone(ctx)) return asSavedAgain(ctx, hook);
+  const line = ctx.result;
+  const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
+  if (!item) return;
+  const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
+  const base = baseQuantity(line, item as typeof item & { code: string }, unit);
+  if (Number(line.base_quantity ?? 0) !== (base.refusal ? 0 : base.base_quantity)) await asSavedAgain(ctx, hook);
+};
+export const movementLineIsBack = (ctx: Restored) => inBaseUnits(ctx, movementLineSaved);
 export const deliveryLineIsBack = (ctx: Restored) => alone(ctx, deliveryLineSaved);
 export const receiptLineIsBack = (ctx: Restored) => alone(ctx, receiptLineSaved);
-export const issueLineIsBack = (ctx: Restored) => alone(ctx, issueLineSaved);
+export const issueLineIsBack = (ctx: Restored) => inBaseUnits(ctx, issueLineSaved);
 export const costEntryLineIsBack = (ctx: Restored) => alone(ctx, costEntryLineSaved);
 
 /** After the line of a payment is back in its draft: it is of the customer or supplier that the payment has by now, and what it pays of an order was not approved with the rest (rule 95 of docs/stages/03/design.md). */
