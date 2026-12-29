@@ -51,7 +51,7 @@ Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion
 | `erp_stock_movement` | number, type (receipt, issue, transfer), reason, date, from warehouse, to warehouse, supplier or customer (optional), their document number (optional), note (required for the reason *other*), attachments, status, the movement it reverses |
 | `erp_stock_movement_line` | item, `scanned_barcode` (label *Barcode*; only to enter an item and its unit, always saved empty), batch, quantity, unit, base units per unit as they were at posting, base quantity (computed), unit cost (receipts only, optional) |
 | `erp_stock_count` | number, warehouse, item group (optional, narrows what is loaded), counted at (optional, for a paper sheet), note, status |
-| `erp_stock_count_line` | item, `scanned_barcode` (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time (written by Work Out Differences and by Post), difference (computed from the two). The last two are shown to managers only. One line per item and batch |
+| `erp_stock_count_line` | item, `scanned_barcode` (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), the warehouse it was counted in (set with *counted on*, read-only), quantity in the system at counting time (written by Work Out Differences and by Post), difference (computed from the two). The last two are shown to managers only. One line per item and batch |
 | `erp_stock_closing` | closed through (a date), note. A list that is only added to; the newest row is the one in force |
 
 Reasons for a receipt: purchase, returned by customer, made, brought back, opening stock, found, other. For an issue: sale, returned to
@@ -245,12 +245,15 @@ unit, never by the database's collation.
 
 25a. **Back from the recycle bin.** Only the owner of the installation can restore a deleted record there. What comes back is
     checked as if it were entered now, with everything as it is now, and is refused with the sentence that entering it would
-    bring: a barcode that another item or unit has by now, a further unit, step or line where there is no room any more, a name
+    bring, or with that of the platform where the platform refuses first: a barcode that another item or unit has by now, a
+    further unit, step or line where there is no room any more, a name
     that is inactive by now. Nothing on it is changed to make it fit. When it is let in, what the app keeps because of it is
-    worked out anew, as after entering it: the total and the tax of a draft, the item code on a reorder level. What was emptied
-    elsewhere when it was deleted, such as a link to it, stays empty. A document comes back with its lines or not at all, and a
+    worked out anew, as after entering it: the total and the tax of a draft, the item code on a reorder level. A link to it that
+    was emptied when it was deleted comes back with it where it is still empty, and is checked as when a person sets it; where
+    that is refused, nothing comes back. A document comes back with its lines or not at all, and a
     line comes back only to a draft that may still be changed. A line that was counted is refused when its count has another
-    warehouse by now than when it was counted.
+    warehouse by now than the one it was counted in, and when it does not say which that was, because it was counted before the
+    app kept it.
 
 ## Who may do what
 

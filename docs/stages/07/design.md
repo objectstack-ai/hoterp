@@ -501,8 +501,9 @@ The states of the four documents stay. Beside them:
      or as a substitute, their answer does not count. Neither does the answer of somebody who is no *Approver*. The next press says so and
      asks again; the document then has no approval, an older one included. This is read at every press, as things are then. An approval
      counts only as long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a writer
-     of the document, unless the row says *their own documents too* for them. The row that says so is the one by which it was approved, also
-     when another one counts by now because an exchange rate has moved. Who is in the row is not read again (rule 350), and what went
+     of the document, unless the row says *their own documents too* for them. The row that says so is the one by which it was approved, as
+     it said then and as the approval keeps it, also when another one counts by now because an exchange rate has moved. Who is in the row is
+     not read again (rule 350), and what went
      on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
      is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
      answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
@@ -810,11 +811,12 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
      **A work order in the circle.** Where work orders and conversions together take items round in a circle on one day, rule 133 holds:
      what the circle's work orders used of its items goes first, for no more of an item than it had at the end of the day before, and those
-     amounts stand. Such an item is then valued, by itself or in a ring of conversions, with what is left of it that day, quantity and
-     value. What is undone on its own day stays out there too: it is worth its quantity × the average that comes out, and nothing where the
-     orders took the last of the item. Where the orders took the last of it, what is left of its value is taken off by a value row of its
-     own on the last of their
-     lines for it, which is no part of what the order cost (rule 129): it counts under *production* in rules 89 and 91 and is listed beside
+     amounts stand. Such an item is then valued, by itself or in a ring of conversions, with what rule 133 leaves of it that day, quantity
+     and value. What is undone on its own day stays out there too: it is worth its quantity × the average that comes out, and nothing where
+     the
+     orders took the last of the item. Where the orders took the last of it, what is left of its value is taken off as there, by a row of
+     its own on the last of their lines for it, which is no part of what the order cost (rule 129): it counts under *production* in rules 89
+     and 91 and is listed beside
      the losses in production (rule 132).
 366. **Batches that come in.** An in line for an item with batches names a batch, or a number for a new one, or neither: then the batch has
      the number of the conversion. A new batch is made on the date of the conversion. It expires on the earliest day on which one of the out

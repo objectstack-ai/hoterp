@@ -1611,8 +1611,7 @@ One USD buys 0.09 EUR from T−10 on: a typing mistake for 0.90. A bill to NORTH
 The rate of T−10 is then corrected to 0.90. The bill is reversed, dated T, and entered again, dated T−5.
 
 **Answer.** The first bill keeps its company amount of 1,111.11. Its reversal counts −1,111.11, not −111.11. The new bill has
-111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00. Until the platform takes over the rate of the
-original, the bill is reversed only after 0.09 has been entered again (EX-03-174).
+111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00.
 
 Rules 55, 59, 89.
 
@@ -1697,6 +1696,9 @@ owes EUR 350.50.
 Rule 60.
 
 ### EX-03-174 The rate was overwritten
+
+**Withdrawn on 29 December 2026.** A reversal takes the rate of its original (rule 59), so the first Reverse is not refused.
+EX-03-270 takes its place.
 
 One USD buys 0.80 EUR from T−10 on. A bill to NORTH of EUR 80.00, without tax, is dated T−5 and posted. The rate of T−10 is overwritten with 0.90,
 and there is no other. The bill is reversed. The accounts manager enters 0.80 for T−10 again, the bill is reversed, and the rate is set to 0.90.
@@ -2954,7 +2956,7 @@ Rules 95, 95a.
 
 ### EX-03-270 The rate was corrected before the reversal
 
-A bill of EUR 133.33 is posted on T−5, when one USD is EUR 0.80. Then the rate of T−5 is corrected to 0.90, and there is no day
+In place of EX-03-174. A bill of EUR 133.33 is posted on T−5, when one USD is EUR 0.80. Then the rate of T−5 is corrected to 0.90, and there is no day
 left with 0.80. The bill is reversed.
 
 **Answer.** The bill has the company amount 166.66, and its reversal −166.66 with the rate 0.80. No rate has to be entered for

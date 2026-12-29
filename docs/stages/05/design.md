@@ -273,7 +273,7 @@ receipt makes is posted and reversed with the receipt and never alone.
      button is pressed, so that date is the person's to check. At most 500 at once. When one that was ticked is not there any more, because
      a run has taken it away since the list was opened, nothing is accepted: the message says how many are gone, and the list is loaded
      anew. A supplier that was chosen and is inactive is refused, and nothing is made, as in rule 47. When a suggestion is gone and the
-     supplier is inactive too, one of the two is named. Left alone and named are a suggestion
+     supplier is inactive too, the message is that it is gone. Left alone and named are a suggestion
      whose own supplier is missing or inactive when no supplier was chosen (not for *Request*, which names none), one without an active
      bill, one whose item is inactive by now, one that was accepted already, also when its draft has been deleted since, one whose item is
      not planned by need any more or whose place is no longer one, and one that is **not the earliest** open one of its item and place,
