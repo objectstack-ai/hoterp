@@ -40,6 +40,9 @@ export const AccountingExport = ObjectSchema.create({
     closing_turn: { type: 'number', label: 'Newest Closing', scale: 0, readonly: true, hidden: true },
     // The closings whose cost journals it holds, so that no other export makes them again (rule 91).
     closings: { type: 'lookup', label: 'Closings', reference: 'erp_accounts_closing', multiple: true, deleteBehavior: 'restrict' },
+    // The last spreadsheet that had no row so far, and where it is read on: empty at its end. src/logic/accounts/files.ts.
+    empty_sheet: { type: 'text', label: 'Sheet Without a Row', maxLength: 50, readonly: true, hidden: true },
+    empty_next: { type: 'number', label: 'Read From', scale: 0, readonly: true, hidden: true },
     // Until a step after it is done: src/logic/accounts/export.ts.
     failure: { type: 'textarea', label: 'What Stopped It', readonly: true, maxLength: 1000, visibleWhen: P`has(record.failure) && record.failure != null`, inlineHelpText: 'HotERP tries again every minute.' },
     note: { type: 'text', label: 'Note', maxLength: 500 },
