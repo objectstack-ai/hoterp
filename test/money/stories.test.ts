@@ -64,6 +64,8 @@ describe('Stories of bills and payments come out as the second calculation has t
           const [line] = await office.stack.seed(`${order}_line`, [{ [order.slice(4)]: id, line_number: 1, item: idOf('DESK'), warehouse: idOf('MAIN'), quantity: 1, unit: 'H87', base_unit: 'H87' }]);
           orders.set(name, { id: id as string, line: line.id as string, status });
         }
+        // Confirm writes this on every line: one that was never confirmed gives a bill no price (rule 51).
+        if (status === 'confirmed') await write(`${order}_line`, { id: orders.get(name)!.line, confirmed: true });
         orders.get(name)!.status = status;
       }
     };

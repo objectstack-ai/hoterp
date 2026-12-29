@@ -86,4 +86,5 @@ line with the same category and tax rate, above zero.
 | **… is credited with Price Only** | It is a service, or was sold without an order. Switch on **Price Only** on the line. |
 | **Use the day they came back, or a later one** | The credit is dated before the return. Change its bill date. |
 | **… is being changed** | Somebody has reopened the order. Confirm it first. |
+| **the unit of … held … when the line was saved and holds … now** | Somebody corrected how much the unit holds. Look at the quantity and the price on the line, and save it again. |
 | **… is not posted, or has been reversed** | Its bill no longer counts. Delete the line. |
