@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { wrongOnTabsOfOrders } from '../../orders/balance-of-orders';
+import { UNITS } from '../../fixtures/stock-company';
 import { goods } from '../../orders/goods/acts';
 import { returning } from '../../orders/returns/acts';
 import { openAccountsOffice, type AccountsOffice } from '../accounts-office';
@@ -116,6 +117,22 @@ describe('The documents of an order', () => {
     expect(await tab('erp_purchase_receipt', order, 'clerk')).toHaveLength(1);
   });
 
+  /** All lines as they are, and by which user and when they were last written left out. */
+  const linesNow = () => Promise.all(DOCUMENTS.map((object) => office.rows(`${object}_line`)));
+  const known = (all: Record<string, any>[][]) => all.map((lines) => Object.fromEntries(lines.map(({ updated_at: _at, updated_by: _by, ...line }) => [line.id, line])));
+  /** Empties what the update added, as the platform adds a new column. */
+  const asBefore = async () => {
+    const engine = office.stack.kernel.getService<any>('objectql');
+    for (const object of DOCUMENTS)
+      await engine.update(`${object}_line`, { [/delivery|sales/.test(object) ? 'sales_order' : 'purchase_order']: null, document_status: null }, { multi: true, where: {}, context: { isSystem: true } });
+    expect(await wrongOnTabsOfOrders(office.rows, DOCUMENTS)).not.toEqual([]);
+  };
+  const job = async () => {
+    await office.stack.kernel.getService<any>('job').trigger('erp_fill_in_orders');
+    expect((await office.rows('sys_job_run', { job_name: 'erp_fill_in_orders' })).filter(({ status }) => status !== 'success')).toEqual([]);
+    return linesNow();
+  };
+
   it('documents from before the update are filled in by the job, and the second time it writes nothing', async () => {
     const order = await suppliers.bought(desks(9));
     await suppliers.came(order.lines[0], 3);
@@ -125,20 +142,32 @@ describe('The documents of an order', () => {
     const sold = await customers.ordered(desks(2));
     await customers.delivered(sold.lines[0], 2);
     await customers.billed({ id: sold.id });
-    const before = await Promise.all(DOCUMENTS.map((object) => office.rows(`${object}_line`)));
+    const before = await linesNow();
 
-    const engine = office.stack.kernel.getService<any>('objectql');
-    for (const object of DOCUMENTS)
-      await engine.update(`${object}_line`, { [/delivery|sales/.test(object) ? 'sales_order' : 'purchase_order']: null, document_status: null }, { multi: true, where: {}, context: { isSystem: true } });
-    expect(await wrongOnTabsOfOrders(office.rows, DOCUMENTS)).not.toEqual([]);
-    const job = async () => {
-      await office.stack.kernel.getService<any>('job').trigger('erp_fill_in_orders');
-      expect((await office.rows('sys_job_run', { job_name: 'erp_fill_in_orders' })).filter(({ status }) => status !== 'success')).toEqual([]);
-      return Promise.all(DOCUMENTS.map((object) => office.rows(`${object}_line`)));
-    };
+    await asBefore();
     const filled = await job();
-    const known = (all: Record<string, any>[][]) => all.map((lines) => Object.fromEntries(lines.map(({ updated_at: _at, updated_by: _by, ...line }) => [line.id, line])));
     expect(known(filled)).toEqual(known(before));
     expect(await job()).toEqual(filled);
+  });
+
+  it('the job writes the order and the status of a line and nothing else, whatever other items and units the order has (#768)', async () => {
+    const lines = [{ item: 'DESK', quantity: 9, price: 100 }, { item: 'SCREW', unit: UNITS.box, quantity: 3, price: 10 }, { item: 'SCREW', quantity: 500, price: 1 }, { item: 'TOP', quantity: 9, price: 20 }];
+    const bought = await suppliers.bought({ lines });
+    const sold = await customers.ordered({ lines });
+    // The third line is ordered by the piece, and moved by the box.
+    const some = (order: { lines: string[] }) => [
+      { for: order.lines[0], quantity: 2 }, { for: order.lines[1], quantity: 1, unit: UNITS.box }, { for: order.lines[2], quantity: 2, unit: UNITS.box }, { for: order.lines[3], quantity: 4 },
+    ];
+    const receipt = await moving.received({ with: 'MILL', lines: some(bought) });
+    const delivery = await moving.delivered({ with: 'NORTH', lines: some(sold) });
+    await moving.reversed('sales', delivery);
+    await moving.cameBack('purchase', receipt, { lines: [{ of: receipt.lines[1], quantity: 1 }] });
+    await suppliers.billed({ id: bought.id });
+    const drafts = { purchase: await moving.draftGoods('purchase', { with: 'MILL', lines: some(bought).slice(0, 2) }), sales: await moving.draftGoods('sales', { with: 'NORTH', lines: some(sold) }) };
+    for (const side of ['purchase', 'sales'] as const) expect(new Set((await moving.goodsLines(side, drafts[side])).map(({ unit }) => unit)).size).toBe(2);
+    const before = await linesNow();
+
+    await asBefore();
+    expect(known(await job())).toEqual(known(before));
   });
 });

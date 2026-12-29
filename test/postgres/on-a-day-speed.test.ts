@@ -25,8 +25,8 @@ describe('Billed, not here on a day long ago', () => {
   it.each([
     ['today', 0, 0],
     ['before the last goods came', 14, 500],
-    ['100 days ago', 94, ITEMS],
-    ['the first day with a bill', 196, ITEMS],
+    ['94 days ago', 94, ITEMS],
+    ['two days after the first bill', 194, ITEMS],
   ])('%s', async (_what, ago, items) => {
     const start = performance.now();
     const answer = await room.call('accountsManager', 'POST', '/actions/erp_value_ledger/erp_billed_not_here_on', { params: { day: day(-ago) } });
@@ -35,6 +35,7 @@ describe('Billed, not here on a day long ago', () => {
     // 20 of each item in each of 5 warehouses, at 2.00.
     const { total, suppliers, goods } = answer.data;
     expect([total, suppliers.reduce((lines: number, supplier: { lines: number }) => lines + supplier.lines, 0), goods.length]).toEqual([`${(items * 5 * 20 * 2).toFixed(2)} USD`, items * 5, items ? 200 : 0]);
+    // The design names no time for this list: 4 s is a limit of this test.
     expect(took).toBeLessThan(onThisMachine(4_000));
   });
 });

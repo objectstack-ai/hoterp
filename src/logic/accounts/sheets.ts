@@ -7,13 +7,15 @@ import { taxOf } from '../money/amounts.js';
 import { allOf, byId, compare, inChunks, rowsById } from '../records.js';
 import type { AccountsOf } from './account-names.js';
 import { SIDES, documentsOf, ofCompany, type Export, type Named } from './collecting.js';
+import { accountsOfLines, accountsOfPayments } from './exported-accounts.js';
 import { LONGEST, type ExportSheet } from './sheet-names.js';
 
 /**
  * What the spreadsheets of an export say: rules 91 and 92 of docs/stages/03/design.md. Each is read in pieces, from a position on, because an export may hold thousands of documents. Everything that is read was posted and
- * does not change, except names: of customers and suppliers, of accounts, rates and terms. They are as they are when the file is written.
+ * does not change, except names: of customers and suppliers, of accounts, rates and terms. They are as they are when the file is written, but for the account of what takes back something exported (exported-accounts.ts).
  *
- * A credit has its amounts above zero, as on the paper, and says that it is a credit. A reversal has everything with a minus.
+ * A credit has its amounts above zero, as on the paper, and says that it is a credit. A reversal has everything with a minus. A match is above zero, and a write-off has the sign of its open item: a minus on a credit, on a
+ * deposit and on what was paid too much. The Undo of either has the opposite sign.
  */
 type Values = Record<string, unknown>;
 export interface Piece {
@@ -127,7 +129,8 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
     const partner = await parties(ctx, side, documents.map((one) => one[partyOf(side)]));
     const { of, rates, isCost } = await partsOf(side, documents);
     const all = [...of.values()].flatMap((parts) => parts.lines);
-    const { items, categories, accountOf } = await accounts(side, all);
+    const { items, categories } = await accounts(side, all);
+    const booked = await accountsOfLines(ctx, made, accounts, side, all);
     const credited = await rowsById(ctx, `${bill}_line`, all.map(({ credited_line }) => credited_line), [field(bill)]);
     const creditedBills = await rowsById(ctx, bill, [...credited.values()].map((line) => line[field(bill)]), ['bill_number', 'kind']);
     return documents.flatMap((one) => of.get(one.id)!.lines.map((line) => {
@@ -136,7 +139,7 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
       return {
         document: one.bill_number, line_number: line.line_number, kind: one.kind, date: day(one.bill_date), ...partner(one[partyOf(side)]), credited_document: corrects?.bill_number ?? null, credited_is: corrects?.kind ?? null,
         item: items.get(line.item)?.code ?? null, category: categories.get(line.category)?.name ?? null, description: line.description ?? null, quantity: signed(one, line.quantity), unit: line.unit ?? null,
-        price: line.price ?? null, discount: line.discount || null, account: accountOf(line), currency: one.currency, amount: plus(line.amount, of.get(one.id)!.costs.get(line.id) ?? 0, one.currency),
+        price: line.price ?? null, discount: line.discount || null, account: booked.get(line.id) ?? null, currency: one.currency, amount: plus(line.amount, of.get(one.id)!.costs.get(line.id) ?? 0, one.currency),
         tax_rate: rate?.name ?? null, tax_code: rate?.accounting_code ?? null,
       };
     }));
@@ -182,19 +185,20 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
       const text = `${other.item.source_document_number}${earlier ? ` (${earlier})` : ''} ${amount.toFixed(decimalsOf(one.currency))}`;
       texts.get(items.get(one[item])!.source_record)![other.document.kind === 'opening' ? 'settled_opening' : 'settled'].push(text);
     }
+    const accountOf = await accountsOfPayments(ctx, side, documents, (one) => moneyAccounts.get(one.money_account)?.account ?? null);
     return documents.map((one) => {
       const money = moneyAccounts.get(one.money_account);
       // As it was when the payment was posted: the account may have another currency since.
       const isOther = one.account_currency && one.account_currency !== one.currency;
       return {
-        document: one.payment_number, kind: one.kind, reverses: reversed(one.reverses), date: day(one.payment_date), ...partner(one[partyOf(side)]), money_account: money?.name ?? null, account: money?.account ?? null, method: one.method,
+        document: one.payment_number, kind: one.kind, reverses: reversed(one.reverses), date: day(one.payment_date), ...partner(one[partyOf(side)]), money_account: money?.name ?? null, account: accountOf(one), method: one.method,
         reference: one.reference ?? null, currency: one.currency, amount: signed(one, one.amount), account_currency: isOther ? one.account_currency : null, account_amount: isOther ? signed(one, one.account_amount) : null,
         ...Object.fromEntries(Object.entries(texts.get(one.id)!).map(([column, those]) => [column, inOneCell(those)])),
       };
     });
   };
 
-  /** A match stands in one row, that of the item above zero. */
+  /** A match stands in one row, that of the item above zero. The entry of a write-off takes off what is open, so it has the other sign than its open item. */
   const matches = async (side: Side, position: number): Promise<Piece> => {
     const { item, entry } = SIDES[side];
     const [page, party] = [100, partyOf(side)];
@@ -211,7 +215,7 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
       return {
         date: day(one.entry_date), kind: one.kind === 'matched' ? 'match' : 'write_off', undo: Boolean(one.reverses), side: party, ...partner(own.item[party]),
         document: own.item.source_document_number, document_is: own.item.kind, document_before: before(own), other_document: other?.item.source_document_number ?? null, other_is: other?.item.kind ?? null,
-        other_before: before(other), currency: one.currency, amount: (one.reverses ? -1 : 1) * Math.abs(Number(one.amount)), reason: one.reason ?? null,
+        other_before: before(other), currency: one.currency, amount: one.kind === 'written_off' ? minus(one.amount) : (one.reverses ? -1 : 1) * Math.abs(Number(one.amount)), reason: one.reason ?? null,
       };
     });
     return { rows, next: found.length < page ? null : position + page };
