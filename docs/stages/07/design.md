@@ -847,9 +847,12 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      **What goes back** from an item of a ring (rule 77), of goods that came on an earlier day, leaves it before the ring is solved, at what
      it came in at, and the averages are
      those of what is left. It leaves at the average like everything else where nothing would be left without it but what goes round in the
-     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got that day,
-     with what the ring brought it, is not above what goes back. The first of the three is looked at before the ring is solved. The ring is
-     solved first with everything that goes back taken off. Where one of the three holds for some of its items, what goes back from all of
+     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got
+     that day, with what the ring brought it, is not above what goes back, and from every item of the ring where the equations
+     would have not one answer without it, because all else goes round. The first of the four is looked at before the ring is
+     solved. The ring is
+     solved first with everything that goes back taken off. Where one of the four holds for some of its items, what goes back
+     from all of
      these stays in, at once, and the ring is solved anew; and so again, until it
      holds for no further item.
 
@@ -865,7 +868,8 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      into work orders of the circle (below), and those conversions give no cost to an item outside the ring. What stayed out of the
      equations, and the line that it cancels, do not count as having left; in an empty ring both are worth nothing. Then, and only then, the
      equations have not one answer. That takes a document dated back to before the day, because rule 14 looks at the end of each day and not
-     at the order within it, a reversal or a return to the supplier dated on the day, or a work order of the circle that took the rest.
+     at the order within it, a reversal or a return to the supplier, dated on the day, of goods that came on it, or a work order
+     of the circle that took the rest.
      Everything that the ring's conversions take out of its items goes at zero, but for what the next sentence says, and the window *What it
      is worth* says *cost not known*. An out line for an item outside the ring leaves at its own average, and what it brings counts as got
      from elsewhere. What an item had at the start of the day or got from elsewhere leaves with its last line into the ring, and what came
@@ -910,8 +914,10 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      Inspections and holds of what came in are finished or decided first. What had gone out comes back at what it left at (rules 78 and 79).
      What had come in is worth, from the date of the reversal on, the average of its day without it, as rule 78 has it for a reversed
      receipt, so that a mistyped quantity does not stay in the average; if nothing else was there that day, it stays at what it was worth on
-     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and counts for
-     rule 78 as goods with a cost of their own (where several such conversions brought the item that day, each stays so); and, when it is
+     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later (the
+     window *What it is worth* then shows two amounts that differ, and says that the conversion was reversed and what came in
+     stays at what it was worth), and counts for rule 78 as goods with a cost of their own (where several such conversions
+     brought the item that day, each stays so); and, when it is
      reversed on its own day, at its last known cost, else at zero, as rule 78 has it. In an item of a ring, what a conversion reversed on
      its own day brought is worth what rule 365 says, whatever else was there that day. What the other conversions of a ring brought is
      nothing else that was there, when the reversal is dated on a later day. The reversal takes it out at that worth and not at
@@ -943,7 +949,7 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
 ### Who may do what
 
-| | Employee | Stock clerk | Stock manager | Sees costs, accounts manager |
+| | Employee | Stock clerk | Stock manager | Sees costs, Accounts, accounts manager |
 |---|---|---|---|---|
 | Conversions | | read, create, edit drafts, delete own drafts, post | the same, delete any draft, reverse | read |
 | Shares and percentages | | read, write | read, write | read |

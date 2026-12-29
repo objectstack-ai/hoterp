@@ -1539,6 +1539,19 @@ second case *expires on* is T+20.
 
 Rules 118, 366.
 
+### EX-07-235 What is left of a ring goes back to the supplier
+
+On T−3 10 DESK are bought at 100.00, and on T−2 10 more are received for an order at 100.00. On T 20 DESK → 20 NEW, then 20 NEW → 10 DESK. The
+10 DESK of the receipt go back to the supplier, dated T.
+
+**Answer.** Each conversion is worth the same on both sides, 4,000.00, and the return leaves at 2,000.00. *Conversions* of the month is 0,
+nothing says *cost not known*, and neither DESK nor NEW is left, in quantity or value.
+
+Rules 365; 77 of stage 3.
+
+*Worked:* with the return taken off first at 1,000.00, 20a = 1,000 + 20b and 20b = 20a have no answer. With it left in, 30a = 2,000 + 20b and
+20b = 20a, so a = b = 200.00.
+
 ## Part 7E: shelves in a warehouse
 
 MAIN has the shelves A with A1 and A2 in it, and B with B1 in it; the walking order is A, A1, A2, B, B1. SHOP has none. "10 DESK on A1" means
