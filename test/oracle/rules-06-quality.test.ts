@@ -838,6 +838,25 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     });
   });
 
+  describe('what a report finds usable (rules 116 and 204)', () => {
+    beforeEach(() => model.making.install());
+    it('is not what waits for its inspection', () => {
+      has([['PANEL', 1]]);
+      arrives('PANEL', 5);
+      without('A', 'DESK', 10, [{ item: 'PANEL', quantity: 4 }]);
+      expect(did('A', 10, 1, 0, { anyway: true })).toEqual(OK);
+      expect([material('PANEL').taken, onHand('PANEL')]).toEqual(['1', '5']);
+    });
+    it('is counted in the warehouse of the line, whatever is held elsewhere', () => {
+      has([['LEG', 6]]);
+      has([['LEG', 6]], { to: 'SHOP' });
+      ok(putAside('LEG', 5));
+      without('A', 'DESK', 10, [{ item: 'LEG', quantity: 4, warehouse: 'SHOP' }]);
+      expect(did('A', 10, 1)).toEqual(OK);
+      expect([material('LEG').taken, model.onHand('LEG', 'SHOP'), onHand('LEG')]).toEqual(['4', '2', '6']);
+    });
+  });
+
   it('a replacement is only asked for where an order can give it', () => {
     const hold = reject(arrives('PANEL', 10), 4);
     expect(decide(hold, 'Return to Supplier', 1, { replacement: true })).toEqual(refusedBy(213));
