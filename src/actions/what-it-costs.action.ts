@@ -28,7 +28,7 @@ export const WhatItCosts = defineAction({
       table('came_in', 'Came In', { date: 'Date', document: 'Document', quantity: 'Quantity', each: 'Cost of One', cost: 'Cost', expected: 'Expected', line: 'Line' }),
     ],
   },
-  refusals: refusals('DOCUMENT_NOT_FOUND'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
   handler: whatItCosts,
   capabilities: ['api.read'],
   timeoutMs: 30_000,

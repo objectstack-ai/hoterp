@@ -6,13 +6,24 @@ import { SalesOrder } from '../objects/sales-order.object.js';
 import { linesToRead } from './lines.js';
 import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
+/** Fields of the row that another object, named by `object`, works out for this document as the page is read. `names` is the field by which it names the document. */
+type WorkedOut = { object: string; names: string; fields: string[]; when: string; label: { en: string; 'zh-Hans': string } };
+const workedOut = (block?: WorkedOut) => (block ? [{
+  // Without the right to read the object the platform would write here that the record is missing.
+  type: 'record:details' as const, visibleWhen: `${block.when} && current_user.can('${block.object}', 'read')`,
+  dataSource: { object: block.object, filter: [{ field: block.names, operator: 'equals' as const, value: '{record_id}' }] },
+  // It can be several lines, which the platform would write one behind the other.
+  responsiveStyles: { large: { whiteSpace: 'pre-line' } },
+  properties: { sections: [{ label: block.label, fields: block.fields, hideEmpty: true }] },
+}] : []);
+
 /**
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
- * `notice` says something only now and then, above the lines: fields of the row that another object has for this document. The customer's own fields come after the last group.
+ * `notice` says something only now and then, above the lines, and `worked` stands below them: see `WorkedOut`. The customer's own fields come after the last group.
  */
-export const documentPage = ({ object, first, notice, lines, last, ...page }: {
-  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: { object: string; names: string; fields: string[]; when: string; label: { en: string; 'zh-Hans': string } }; lines: Parameters<typeof linesToRead>[0]; last?: string[];
+export const documentPage = ({ object, first, notice, lines, worked, last, ...page }: {
+  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: WorkedOut; lines: Parameters<typeof linesToRead>[0]; worked?: WorkedOut; last?: string[];
 }) => definePage({
   ...page,
   object: object.name,
@@ -22,15 +33,9 @@ export const documentPage = ({ object, first, notice, lines, last, ...page }: {
   slots: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: first }, ...(last ? [] : [OWN_FIELDS])] } },
-      ...(notice ? [{
-        // Without the right to read the object the platform would write here that the record is missing.
-        type: 'record:details' as const, visibleWhen: `${notice.when} && current_user.can('${notice.object}', 'read')`,
-        dataSource: { object: notice.object, filter: [{ field: notice.names, operator: 'equals' as const, value: '{record_id}' }] },
-        // It can be several lines, which the platform would write one behind the other.
-        responsiveStyles: { large: { whiteSpace: 'pre-line' } },
-        properties: { sections: [{ label: notice.label, fields: notice.fields, hideEmpty: true }] },
-      }] : []),
+      ...workedOut(notice),
       linesToRead(lines),
+      ...workedOut(worked),
       ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }, ownFieldsOf(object)] : []),
     ],
   },
@@ -48,6 +53,8 @@ export const SalesOrderPage = documentPage({
     relationshipField: 'sales_order',
     columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'discount', 'amount', 'tax_rate'],
   },
+  // Rule 61a of docs/stages/03/design.md
+  worked: { object: 'erp_order_deposit', names: 'sales_order', fields: ['missing'], when: 'record.first_confirmed_at != null && record.deposit_amount != null && record.deposit_amount > 0', label: { en: 'Deposit', 'zh-Hans': '定金' } },
   last: ['credit', 'delivery'],
 });
 

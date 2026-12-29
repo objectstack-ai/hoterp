@@ -32,6 +32,14 @@ const APPROVALS = {
   ),
 };
 
+/** Rule 61a of docs/stages/03/design.md. The accounts manager alone writes it, as the amounts above. */
+const DEPOSITS = {
+  deliver_after_deposit: {
+    type: 'boolean' as const, label: 'Deliver Only After the Deposit', defaultValue: false, requiredPermissions: ['erp_see_approval_limits'],
+    inlineHelpText: 'A delivery is posted only when the deposit that its order asks for is in, or the accounts manager lets the order through.',
+  },
+};
+
 /**
  * What a company decides once for HotERP, in one row. Every stage that has something to ask adds a field group of its own here. A row that is missing means that
  * nothing is set, so whoever reads it goes on without. The seed in src/data/settings.ts makes the row on every installation, and `key` keeps it the only one.
@@ -50,7 +58,7 @@ export const Settings = ObjectSchema.create({
   highlightFields: ['main_warehouse', 'reserve_days_ahead'],
   fieldGroups: [
     { key: 'planning', label: 'Planning', fields: ['main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'] },
-    { key: 'approvals', label: 'Approvals', fields: Object.keys(APPROVALS) },
+    { key: 'approvals', label: 'Approvals', fields: [...Object.keys(APPROVALS), ...Object.keys(DEPOSITS)] },
     { key: 'accounts', label: 'Accounts in the Accounting Software', fields: Object.keys(ACCOUNTS) },
   ],
   fields: {
@@ -104,6 +112,7 @@ export const Settings = ObjectSchema.create({
       inlineHelpText: 'Stock is held only for orders that are due within so many days, and for later ones when their day has come near. Reserve on an order takes stock whatever its day. Orders follow a change here within ten minutes. Empty: for all orders.',
     },
     ...APPROVALS,
+    ...DEPOSITS,
     ...ACCOUNTS,
   },
   indexes: [{ fields: ['key'], unique: 'organization' }],
