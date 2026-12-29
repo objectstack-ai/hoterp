@@ -1,9 +1,9 @@
 # The ledgers after ten years of a large company
 
 Measured on 2026-12-29 for [#834](https://github.com/objectstack-ai/hoterp/issues/834), to find out what becomes slow with ten years of data and which indexes help. `pnpm test:trials test/trials/ten-years.test.ts`
-repeats most of it in about a quarter of an hour.
+repeats the lists, issues, counts, the two reports and the costing job, with the indexes, in about a quarter of an hour.
 
-**Posting, counting and reversing keep their targets. The lists and the costing job were too slow, and six indexes repair them. Three things stay too slow, and no index helps them: two reports, and the month in figures of a
+**Posting and counting keep their targets. The lists and the costing job were too slow, and six indexes repair them. Three things stay too slow, and no index helps them: two reports, and the month in figures of a
 company that never closed its accounts.**
 
 ## The data
@@ -43,7 +43,7 @@ run each.
 - `item, posted_at`, in the value ledger with the `kind` between them: when something was posted about an item last, and what since then. The costing job asks this for every item in every run, and a count for its 500.
 - `item, id`, in both: the costing job reads the rows of an item a thousand at a time in the order of their ids. Without it every thousand cost 0.4 s, however few rows were left.
 
-**What they cost.** 1.7 GB on 10 GB. They are built one after the other at the first start after the update, in 63 seconds, and nobody can sign in until then. A posting of 500 lines takes up to 0.3 seconds longer, and stays far
+**What they cost.** 1.7 GB on 10 GB. They are built one after the other at the first start after the update, in 63 seconds, and nobody can sign in until then. The platform ends a start after 120 seconds. The next one goes on with the indexes that are missing. A posting of 500 lines takes up to 0.3 seconds longer, and stays far
 below its target. Postings with and without the indexes were measured in turns, two rounds of three each; here is the middle of each round:
 
 | Target | | Without | With the indexes |
@@ -88,6 +88,7 @@ Sums kept at the end of each month would repair all of it but the search. They a
 
 ## Not measured
 
+- Reversing a document.
 - *Stock Summary* (stage 7), which was not merged on that day. It adds up the same ledger.
 - Orders, bills and margins of ten years: the data has none.
 - A server with less memory than the database, or with slower disks.
