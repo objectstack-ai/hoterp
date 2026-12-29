@@ -1,4 +1,8 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+
+/** Otherwise the page of the order would show both without a value, once somebody presses *Show empty fields*. */
+const IS_LATE = P`has(record.late) && record.late != null`;
 
 /**
  * Rule 85a of docs/stages/03/design.md: what the page of a draft of a sales order says the customer has overdue. Nothing is ever stored here. Whoever asks for the row of an order gets one that
@@ -23,7 +27,7 @@ export const LateCustomer = ObjectSchema.create({
   fields: {
     sales_order: { type: 'master_detail', label: 'Sales Order', reference: 'erp_sales_order', required: true, deleteBehavior: 'cascade', relatedList: false },
     // The page asks again when it is opened or refreshed, and not when another customer is saved on the order. So it says whom it means.
-    customer: { type: 'text', label: 'Customer', requiredPermissions: ['erp_see_credit'] },
-    late: { type: 'textarea', label: 'Overdue', requiredPermissions: ['erp_see_credit'] },
+    customer: { type: 'text', label: 'Customer', visibleWhen: IS_LATE, requiredPermissions: ['erp_see_credit'] },
+    late: { type: 'textarea', label: 'Overdue', visibleWhen: IS_LATE, requiredPermissions: ['erp_see_credit'] },
   },
 });
