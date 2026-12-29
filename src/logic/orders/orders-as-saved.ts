@@ -1,6 +1,8 @@
 import type { HookContext } from '@objectstack/spec/data';
-import type { LineHook, Saves } from '../context.js';
+import { rowsOf, type Ctx, type LineHook, type Row, type Saves } from '../context.js';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER, type LineOfDraft } from '../drafts.js';
+import { writeProgress } from '../goods/moving.js';
+import type { AnyOrder } from '../goods/orders.js';
 import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
 import { purchaseBillNamesLine } from '../money/supplier-bills-as-saved.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
@@ -69,3 +71,17 @@ export const purchaseOrderLineSaved = async (ctx: HookContext<'erp_purchase_orde
 };
 /** And for one that came back from the recycle bin. */
 export const purchaseOrderLineRestored = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => requestOfRestoredLine(ctx, ctx.input);
+
+/**
+ * After a line that was confirmed is deleted from a reopened order: how far the order is delivered or received, and billed, goes by the lines that are left. The hook before it holds the order. A line that
+ * was never confirmed changes neither.
+ */
+const orderLineGone = async (hook: { previous?: unknown }, { object, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
+  const ctx = hook as unknown as Ctx;
+  const id = (hook.previous as Row | undefined)?.[field];
+  const order = id ? ((await rowsOf(ctx, object).findOne({ where: { id } })) as AnyOrder | null) : null;
+  // It is gone when the lines go with their order.
+  if (order) await writeProgress(ctx, object, [order]);
+};
+export const salesOrderLineGone = (ctx: HookContext<'erp_sales_order_line', 'afterDelete'>) => orderLineGone(ctx, SALES_ORDER);
+export const purchaseOrderLineGone = (ctx: HookContext<'erp_purchase_order_line', 'afterDelete'>) => orderLineGone(ctx, PURCHASE_ORDER);

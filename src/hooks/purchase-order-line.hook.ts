@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { purchaseOrderLineRestored, purchaseOrderLineSaved } from '../logic/orders/orders-as-saved.js';
+import { purchaseOrderLineGone, purchaseOrderLineRestored, purchaseOrderLineSaved } from '../logic/orders/orders-as-saved.js';
 import { ORDERED_LINE_REFUSALS } from '../outside/ordering.js';
 import { KEPT_AT_CONFIRM, orderLineWrittenByHand } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
@@ -37,6 +37,19 @@ export const CountRestoredPurchaseOrderLine = defineHook({
   refusals: refusals('DOCUMENT_BUSY'),
   runAs: 'system',
   handler: purchaseOrderLineRestored,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
+});
+
+/** What the order says of how far it is received and billed goes by the lines that are left. A line that was never confirmed changes neither, and the script is not entered for it. */
+export const CountWithoutPurchaseOrderLine = defineHook({
+  name: 'erp_purchase_order_line_gone',
+  label: 'A deleted line no longer counts for how far its order is',
+  object: 'erp_purchase_order_line',
+  events: ['afterDelete'],
+  condition: P`previous.ordered_quantity != null && previous.ordered_quantity > 0`,
+  runAs: 'system',
+  handler: purchaseOrderLineGone,
   capabilities: ['api.read', 'api.write'],
   timeoutMs: 30_000,
 });
