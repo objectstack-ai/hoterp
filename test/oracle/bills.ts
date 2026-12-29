@@ -858,9 +858,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     };
   };
 
-  /** The lines of bills in force that bill the goods, the newest first. */
-  const billLinesOf = (goods: Goods) => allBills().filter((bill) => bill.status === 'posted' && bill.kind !== 'credit').sort((a, b) => b.turn - a.turn)
-    .flatMap((bill) => bill.posted.filter((line) => isSame(line.goods, goods)).reverse().map((line) => ({ bill, line })));
+  /** The lines of bills in force that bill the goods, the newest first: by the date of the bill, then its number, then that of the line (rule 58). */
+  const billLinesOf = (goods: Goods) => allBills().filter((bill) => bill.status === 'posted' && bill.kind !== 'credit')
+    .sort((a, b) => compare(b.date, a.date) || compare(b.id, a.id))
+    .flatMap((bill) => bill.posted.filter((line) => isSame(line.goods, goods)).sort((a, b) => b.line - a.line).map((line) => ({ bill, line })));
 
   /** Rule 58: *Credit* on ticked orders, newest bill line first, or on one posted bill, for its goods alone. */
   const proposeCredit = (orders: string[] | StoredBill, as: string, by: PermissionSet[]) => {
