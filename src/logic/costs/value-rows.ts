@@ -31,7 +31,7 @@ const LEDGER = ['item', 'unit', 'ledger_date', 'quantity', 'reason', 'source_lin
 const ledgerOf = async (ctx: Ctx, object: string, lines: string[]) =>
   sortedBy(await rowsBy(ctx, 'erp_stock_ledger', 'source_line', lines, [...LEDGER], { source_object: object }), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number));
 const cameIn = (row: LedgerRow, reversed: string | undefined, entries?: OfEntries): CameIn => ({
-  ledger: row.id, line: row.source_line, day: dayText(row.ledger_date), quantity: counted(row.quantity), reversed: reversed ?? null, returns: [], ...(entries ?? { set: [], added: [] }),
+  ledger: row.id, line: row.source_line, item: row.item, day: dayText(row.ledger_date), quantity: counted(row.quantity), reversed: reversed ?? null, returns: [], ...(entries ?? { set: [], added: [] }),
 });
 /** Every day from which something about these goods counts, but no bill. */
 const daysOf = (goods: CameIn[]) =>

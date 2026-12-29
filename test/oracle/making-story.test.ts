@@ -304,6 +304,9 @@ describe('random stories with work orders', () => {
         if (rows.some(({ reverses }) => reverses !== null)) met.reversed++;
         expect(rows.filter(({ date }) => through(date) < 0n), `seed ${seed}, ${key} came back before it had left`).toEqual([]);
         if (through('9999') !== 0n) continue;
+        // Rule 77: on a day on which goods go back, what comes in at the average does so at another one than the rest leaves at.
+        const wentBack = model.costs.wentBack().filter(({ item }) => item === rows[0].item).map(({ date }) => date);
+        if (rows.some((one) => wentBack.includes(one.date) && one.reverses === null && rows.some(({ date, row, reverses, reason }) => date === one.date && row !== one.row && (reverses === one.row || reason === 'brought back')))) continue;
         met.orders++;
         const cost = rows.reduce((sum, { row }) => sum - (worth.get(row) ?? 0n), 0n);
         const cents = cost < 0n ? -cost : cost;

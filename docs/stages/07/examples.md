@@ -198,6 +198,14 @@ the run as in EX-07-02.
 
 Rule 307.
 
+### EX-07-20 The days the wrong way round
+
+*Stock Summary* from 31 December through 1 December.
+
+**Answer.** Refused; the message names both days.
+
+Rule 301.
+
 ## Part 7B: blanket orders
 
 **T** is the day the test runs, and orders are dated T unless a date is given. Items, units, customers and suppliers are those of stage 2's
@@ -596,9 +604,24 @@ Rule 327.
 
 100 are left of BA. The saved line 1 of a draft order asks for all 100. One import turns line 1 into SCREW and brings a new line of 5 DESK.
 
-**Answer.** The new line names none and has the price 120.00, because line 1 still asks for the 100 when the app looks.
+**Withdrawn on 29 December 2026.** A line that the same import changes counts as it is after the change (rule 324). EX-07-186 takes its place.
+
+### EX-07-186 One import changes a line and brings another
+
+As EX-07-185. In a second case the import brings the new line first and then turns line 1 into SCREW, in a third it brings only the new line.
+
+**Answer.** In the first two cases the new line names BA and has the price 90.00, because line 1 no longer asks for the 100. In the third it names
+none and has the price 120.00.
 
 Rule 324.
+
+### EX-07-187 A return is reversed after the blanket order was cancelled
+
+An order of 10 DESK takes 10 of BA, is delivered and closed. All 10 come back for good. BA is cancelled. The return is reversed.
+
+**Answer.** Before the reversal BA has taken 0, afterwards 10. BA stays cancelled.
+
+Rule 325.
 
 ## Part 7C: approval of documents
 
@@ -982,6 +1005,30 @@ first line. EVE withdraws the request, changes the lines to 4 and 3, and submits
 
 Rules 346, 347.
 
+### EX-07-244 Changed after the page was read
+
+BOSS also holds *Purchasing*. A purchase order that BEN wrote has 20 DESK at 100.00. BOSS opens it. BEN sets its quantity to 90.
+BOSS presses Confirm on the page that is
+still open, then reads the order again and presses. In a second case BOSS ticks the order in the list and presses there.
+
+**Answer.** The first press is refused as *just changed*; the order is a draft and nothing is approved. At the second the window names
+9,000.00, the order is confirmed, and the answer says that BOSS approved 9,000.00. In the second case the order stays a draft and is
+named.
+
+Rule 345.
+
+### EX-07-245 An administrator hands a request on
+
+ANNA's order for 2,000.00 waits for BOSS, who is away. Somebody who administers the organization and wrote nothing of it and did
+not ask for it hands the request
+on to CHIEF, who approves. ANNA presses Confirm. In a second case it is handed on to CARL, who approves. In a third ANNA administers the
+organization herself and hands it on to CHIEF, who approves.
+
+**Answer.** Confirmed, with the name of CHIEF as approver. In the second case it says that CARL is no *Approver*, and asks BOSS again.
+In the third the answer of CHIEF does not count, and BOSS is asked again.
+
+Rule 345.
+
 ## Part 7D: converting an item
 
 Further items: EMPTY (an empty bottle, piece), GLUEB (glue in a bottle, piece, batches, a kilogram = 2 pieces), SECOND (a desk of second quality,
@@ -1178,6 +1225,8 @@ On T−1 10 DESK and 10 NEW are received at 100.00. T: 10 DESK → 100 NEW. The 
 Rules 370, 371.
 
 ### EX-07-123 Reversed days later
+
+**Withdrawn on 29 December 2026.** What a reversed conversion brought in leaves at what it came in at (rule 370). EX-07-229 takes its place.
 
 On T−5 10 DESK are received at 100.00 and 10 DESK → 10 NEW. On T−2 10 NEW are received at 120.00. On T the conversion is reversed.
 
@@ -1413,6 +1462,65 @@ In a second case EMPTY has a share above 0.
 expiry.
 
 Rules 363, 366.
+
+### EX-07-229 Reversed days later, and bought dearer since
+
+In place of EX-07-123. On T−5 10 DESK are received at 100.00 and 10 DESK → 10 NEW. On T−2 10 NEW are received at 120.00. On T the conversion
+is reversed.
+
+**Answer.** NEW leaves at what it came in at, 1,000.00. DESK 10 worth 1,000.00, NEW 10 worth 1,200.00. *Conversions* on T is 0.
+
+Rules 77, 370, 371.
+
+### EX-07-230 A ring, and one of its conversions reversed later
+
+At the end of T−1 there are 10 DESK worth 100.00 each. T: 2 DESK → 3 NEW; 5 DESK → 5 NEW; 2 NEW → 2 DESK. On T+1 the first is reversed.
+
+**Answer.** On T the first is worth 195.12. On T+1 its NEW leave at 195.12, and its DESK come back at that. DESK 7 worth 682.93, NEW 3 worth
+317.07, together 1,000.00 as before. *Conversions* is 0.
+
+*Worked:* from T+1 on the first conversion is of no ring, and its 3 NEW count at 195.12 as goods with a cost of their own. The ring of T is
+then 12 × a = 1,000.00 + 2 × b and 8 × b = 195.12 + 5 × a: the second conversion is worth 487.80, the third 170.73, and the 2 DESK of the
+first leave at 195.12 of the 682.93 that are left. End of T: DESK 5 worth 487.81, NEW 6 worth 512.19.
+
+Rules 365, 370, 371.
+
+### EX-07-231 A receipt goes back from an item of a ring
+
+On T−2 10 DESK are received at 100.00 each and on T−1 10 at 130.00 each. T: 10 DESK → 10 NEW; 5 NEW → 5 DESK; 4 DESK of the first receipt
+are returned to the supplier.
+
+**Answer.** The 4 leave at 400.00. Both average (2,300.00 − 400.00) ÷ 16 = 118.75. DESK 11 worth 1,306.25, NEW 5 worth 593.75.
+
+Rules 77, 365.
+
+### EX-07-232 A ring that is worth single cents
+
+T−4: two receipts of 10 DESK at 0.01 each. T−3: 80 DESK are received at 0.00 and 55 are issued as scrap; 100 NEW are received at 0.01. So 45
+DESK are worth 0.09. T−1: 1 DESK → 1
+NEW; three times 1 NEW → 1 DESK (share 45) and 1 OLD (share 55); the second receipt of T−4 is reversed.
+
+**Answer.** Without the 10 the average of DESK would be a little above zero, but in whole cents 0.09 are there, the ring brings DESK 0.00, and
+0.10 would leave. So the 10 leave at the average like everything else, at 0.02. DESK 37 worth 0.07, NEW 98 worth 0.97, OLD 3 worth 0.03.
+
+Rules 77, 365.
+
+### EX-07-233 Found after a ring
+
+As EX-07-113. On T+1 30 DESK are found in a count.
+
+**Answer.** They come in at 30 × 133.33 ÷ 2 = 1,999.95, and not at 2,000.00.
+
+Rules 78 and 365.
+
+### EX-07-234 A batch that has a day already
+
+GLUE has the batch L9 without a ledger row, which expires on T+40. DESK has no batches. 1 DESK → 1 GLUE, batch L9, *expires on* empty. In a
+second case *expires on* is T+20.
+
+**Answer.** L9 keeps T+40, and the answer names the day. In the second case it expires on T+20.
+
+Rules 118, 366.
 
 ## Part 7E: shelves in a warehouse
 
@@ -1766,3 +1874,204 @@ and then one of 5 from B1 to SHOP.
 **Answer.** The first is posted, and nobody is asked. The second waits, and the answer names who was asked.
 
 Rule 341 of part 7C, as part 7E changes it.
+
+## Part 7F: checking what is kept, *Correct*, and a reminder to close
+
+"Changed underneath" means that the test writes the kept number itself, past every action. **T** is the day the test runs.
+
+### EX-07-261 Nothing is wrong
+
+The company of the examples of stages 1 to 6 after all its documents. *Check Now*.
+
+**Answer.** The check is done, and there is no difference and no notice.
+
+Rules 401, 402.
+
+### EX-07-262 On hand is wrong
+
+MAIN: 10 DESK received, 3 issued. On hand is changed underneath to 9. The nightly check runs, and once more the next night. Then *Rebuild from the
+Ledger* with a note, and *Check Now*.
+
+**Answer.** One difference: DESK in MAIN, kept 9, worked out 7. The stock manager gets one notice, and none the second night. After *Rebuild* on hand
+is 7, *usable here* 7; the difference is *rebuilt* and keeps 9, 7, who and when. The stock ledger has the same 2 rows as before. The last check
+finds nothing.
+
+Rules 401, 404, 405, 406.
+
+### EX-07-263 It goes by itself
+
+As EX-07-262 up to the first check. Then on hand is changed underneath back to 7. The next check runs.
+
+**Answer.** The difference is *gone*. Nobody is told.
+
+Rule 404.
+
+### EX-07-264 Held
+
+10 DESK in MAIN, 4 of them on an open hold. *Held* is changed underneath to 0. *Check Now*, then *Rebuild*.
+
+**Answer.** Kept 0, worked out 4. Before *Rebuild* 10 can be issued, afterwards 6.
+
+Rules 401, 406; 204.
+
+### EX-07-265 The ledger itself is wrong
+
+10 DESK in MAIN. A row of −15 is written into the stock ledger underneath. *Check Now*, then *Rebuild*.
+
+**Answer.** Kept 10, worked out −5. *Rebuild* is refused, on hand stays 10, and the difference stays open.
+
+Rule 406.
+
+### EX-07-266 An open amount
+
+A bill of NORTH over 1,000.00, 400.00 paid. Its open amount is changed underneath to 1,000.00. *Check Now*. The stock manager, then the accounts
+manager press *Rebuild*.
+
+**Answer.** Kept 1,000.00, worked out 600.00. The stock manager neither sees it nor is told. After *Rebuild* by the accounts manager 600.00 are open.
+
+Rules 401, 405, 406.
+
+### EX-07-267 A line that says something else than the ledger
+
+A posted receipt of 10 DESK. The item of its line is changed underneath to BOARD. *Check Now*. Its difference is ticked, *Rebuild*. The
+check of the next night runs.
+
+**Answer.** One difference that names the receipt, its line, BOARD and DESK. *Rebuild* is refused: neither is a sum. That check leaves the
+difference open and tells nobody.
+
+Rules 401, 404, 406.
+
+### EX-07-268 People post while it checks
+
+40 people post an issue of 1 DESK each while a check runs. 100 DESK were there.
+
+**Answer.** All are posted, on hand 60, and the check finds no difference.
+
+Rule 404.
+
+### EX-07-269 A closing asks for a check
+
+The last check ended 30 hours ago. The stock manager closes stock through T−1; again after the check has run. In a second case that check finds
+one difference of stock; the closing is tried without and then with *Close anyway*.
+
+**Answer.** The first is refused and asks for a check; the second goes through. In the second case it is refused and says that one difference is open;
+then it goes through and keeps who ticked it, and 1.
+
+Rule 403.
+
+### EX-07-270 The wrong quantity
+
+On T−3 10 DESK were received at 100.00, and it should have been 12. Nothing is closed. *Correct* with the date that is proposed. The quantity on the
+draft is changed to 12, Post.
+
+**Answer.** The reversal and the draft are dated T−3. Before Post on hand is 0, afterwards 12, on T−3 too. The first receipt is *reversed* and says
+*corrected by* the new one, the new one *corrects* the first. The 12 are worth 1,200.00.
+
+Rules 408, 409, 410.
+
+### EX-07-271 The day is closed
+
+As EX-07-270, with stock closed through T−2.
+
+**Answer.** Today is proposed for the reversal, and the draft is dated T.
+
+Rule 409.
+
+### EX-07-272 Some are gone already
+
+As EX-07-270, but 3 DESK were delivered on T−1. *Correct*.
+
+**Answer.** Refused as Reverse is: 7 are there. The message says to enter what is missing as a receipt of its own. There is no draft, and nothing is
+posted.
+
+Rule 408.
+
+### EX-07-273 A bill with a wrong price
+
+A bill of T−5 to NORTH, 2 DESK of an order at 250.00, tax 10 percent, net 30 days, and nothing is paid. The price should have been 205.00:
+the order is reopened, its price is set to 205.00, and it is confirmed. *Correct* on the bill with the date that is proposed; Post of the
+draft. The export through T is made afterwards. In a second case an export through T was also made before *Correct*.
+
+**Answer.** The reversal has −550.00. The draft names the same order line and has the price 205.00; posted, it has 451.00, is dated T−5 and
+due T+25. The order line is *billed* 2. The export holds the new bill alone: the first bill and its reversal are dated in one month and are
+both left out. In the second case today is proposed: the first export holds the first bill, and the second holds its reversal, with −550.00,
+and the new bill, both dated T, the new bill due T+30. The new bill prints *Replaces* and the number of the first.
+
+Rules 408, 409, 410; 51, 52, 90.
+
+### EX-07-274 The draft is thrown away
+
+As EX-07-270, but the draft is deleted.
+
+**Answer.** On hand 0. The receipt stays *reversed*, and *corrected by* is empty.
+
+Rule 410.
+
+### EX-07-275 Who may
+
+A stock clerk opens a posted issue, and then a stock manager does. Somebody of Accounts opens a posted sales bill, and then the accounts
+manager does.
+
+**Answer.** The clerk and Accounts see neither *Reverse* nor *Correct*. The stock manager may correct the issue, and the accounts manager
+the bill.
+
+Rule 408.
+
+### EX-07-276 Not closed for 45 days
+
+Stock is closed through T−45, accounts through T−46. The next day comes. Then stock is closed through T−1. Both settings of rule
+411 are emptied.
+
+**Answer.** On T the accounts manager sees the line on the *Accounts Overview*, the stock manager sees none on *Home*. On T+1 both do. After the closing the stock manager does
+not. With them empty nobody does.
+
+Rule 411.
+
+### EX-07-277 A later day would be short
+
+10 DESK were received on T−3, and it should have been 12. 3 were delivered on T−2, 5 received on T−1. *Correct* on the first receipt with
+the date that is proposed, 12 on the draft, Post.
+
+**Answer.** Today is proposed, because T−2 would be 3 short. The reversal and the draft are dated T. On hand is 2 before Post and 14 after
+it; T−3 to T−1 stay at 10, 7 and 12.
+
+Rules 408, 409.
+
+### EX-07-278 The due date of a supplier's bill
+
+A supplier's bill of T−5, net 30 days, is in an export and was typed with a wrong price. *Correct* with the date that is proposed. In a
+second case the bill is of T−40.
+
+**Answer.** Today is proposed. The draft is dated T and stays due T+25. In the second case the bill was due T−10, before the new date, so
+the draft is due T.
+
+Rule 409.
+
+### EX-07-279 A payment is corrected
+
+NORTH paid 400.00, and a line of the payment names a bill of 1,000.00. The payment was posted on the wrong money account. *Correct*, the
+right account on the draft, Post.
+
+**Answer.** After *Correct* 1,000.00 are open on the bill. After Post 600.00 are open, and nothing of the payment is left over.
+
+Rules 408; 63, 68.
+
+### EX-07-280 The goods stay with the order
+
+10 DESK are in MAIN. Order A for 10 and order B for 10, both of customers and both reserving when confirmed, are confirmed in this order. 10
+are delivered for A, and it should have been 9. *Correct* on the delivery. Ten minutes later the draft is set to 9 and posted.
+
+**Answer.** After *Correct* 10 are reserved for A and none for B, also ten minutes later. After Post A has 9 delivered and 1 reserved, and 1
+is on hand.
+
+Rule 408; 40, 42, 43.
+
+### EX-07-281 Closed while a correction waits
+
+As EX-07-270, but the draft is not posted. The costs are worked out, and a check has ended an hour ago without a difference. The
+stock manager closes stock through T−1,
+then the accounts manager accounts, each without and then with *Close anyway*.
+
+**Answer.** Both are refused without the tick and name the draft. With it both go through and keep who ticked it, and 1 correction.
+
+Rule 403.

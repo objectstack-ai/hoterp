@@ -40,6 +40,8 @@ export function createMeters(refuse: Refuse, today: () => Day) {
   const kept = new Map<string, StoredReading[]>();
   /** Those that a job wrote, by the job. */
   const written = new Map<string, StoredReading>();
+  /** Those that were deleted and may come back. */
+  const deleted = new Map<string, StoredReading & { unit: string }>();
   let entered = 0;
   const of = (equipment: string) => kept.get(equipment) ?? [];
   const find = (id: string) => [...kept.values()].flat().find((one) => one.id === id);
@@ -83,8 +85,8 @@ export function createMeters(refuse: Refuse, today: () => Day) {
       const run = runOf(of(equipment).at(-1)!);
       return [old, put(of(equipment).length, { equipment, day: today(), value: begins, carried: run - begins, newMeter: true, job: null, by })];
     },
-    /** Rule 154. */
-    delete: (id: string) => {
+    /** Rule 154. `unit`: of the meter. */
+    delete: (id: string, unit: string) => {
       const reading = find(id)!;
       if (reading.job !== null) refuse(154, `${id} was written by ${reading.job}`);
       const list = of(reading.equipment);
@@ -92,7 +94,20 @@ export function createMeters(refuse: Refuse, today: () => Day) {
       const first = reading.newMeter ? place : list[place + 1]?.newMeter ? place + 1 : null;
       if (first !== null && first < list.length - 1) refuse(154, `There are readings later than the new meter of ${list[first].day}`);
       remove(first === null ? [reading] : [list[first - 1], list[first]]);
+      if (first === null) deleted.set(id, { ...reading, unit });
     },
+    /** Rule 154: one that was deleted by itself comes back to the place it had, by its day and within a day by its entry. */
+    restore: (id: string, unitNow: string) => {
+      const { unit, ...reading } = deleted.get(id) ?? refuse(154, `${id} does not come back`);
+      if (unit !== unitNow) refuse(154, `${id} is in ${unit}, and the meter shows ${unitNow} by now`);
+      const list = of(reading.equipment);
+      const place = list.filter((one) => one.day < reading.day || (one.day === reading.day && one.id < id)).length;
+      const back = { ...reading, carried: list[place - 1]?.carried ?? 0n };
+      checkRun(runOf(back), back.day, list[place - 1], list[place], unit === 'hours');
+      kept.set(reading.equipment, [...list.slice(0, place), back, ...list.slice(place)]);
+      deleted.delete(id);
+    },
+    deletedFrom: (id: string) => deleted.get(id)?.equipment ?? refuse(154, `${id} does not come back`),
     /** Rule 154: replaces the value of a reading that a job wrote, and gives by how much its run has changed. */
     correct: (id: string, value: Decimal, inHours: boolean): bigint => {
       const reading = find(id)!;

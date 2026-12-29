@@ -279,7 +279,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       // The design says it of reorder levels and of what is missing: up to the item's decimals. Here too nobody could order the other half.
       const quantity = leftAfter(item, openOn({ request, line }), holding);
       if (quantity <= 0n) {
-        leave('nothing left to order');
+        leave(holding.length > 0 && itemOf(item).active === false ? 'inactive' : 'nothing left to order');
         for (const one of holding) drafts.add(one.id);
         continue;
       }

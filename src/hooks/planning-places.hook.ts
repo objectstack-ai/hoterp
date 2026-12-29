@@ -19,7 +19,7 @@ export const KeepPlanningPlace = defineHook({
   name: 'erp_planning_place',
   label: 'A warehouse is planned with one that is planned by itself, and the main one as the main one',
   object: 'erp_warehouse',
-  events: ['beforeInsert', 'beforeUpdate'],
+  events: ['beforeInsert', 'beforeUpdate', 'beforeRestore'], // it writes nothing on a warehouse that comes back (rule 25a of stage 1): that has been through it before
   condition: P`(previous == null && has(record.planned) && record.planned != 'with_main') || (previous != null && (record.planned != previous.planned || record.planned_with != previous.planned_with))`,
   runAs: 'system',
   refusals: refusals('WAREHOUSE_NOT_PLANNED_SO'),

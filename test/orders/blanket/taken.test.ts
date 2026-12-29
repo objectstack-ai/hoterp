@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ownerOf } from '../../restored/bin';
 import { openBlanketroom, type Blanketroom } from './acts';
 
 /** What orders take of a blanket order: rules 322, 325 and 326 of docs/stages/07/design.md, through the app as the role that does the work. */
@@ -313,6 +314,33 @@ describe('What is taken of a blanket order', () => {
     await room.reversed('sales', second);
     expect(await room.takes('sales', order.lines[0])).toBe(100);
     expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 100, left: 0 });
+  });
+
+  it('EX-07-187 a return is reversed after the blanket order was cancelled', async () => {
+    const ba = await room.ba();
+    const order = await room.ordered(10);
+    const delivery = await deliver(order, 10);
+    await room.did('sales', 'close', order);
+    const back = await room.cameBack('sales', delivery);
+    expect(await room.state('sales', ba)).toMatchObject({ taken: 0 });
+    await room.didBlanket('sales', 'cancel', ba);
+    await room.reversed('sales', back);
+    expect(await room.state('sales', ba)).toMatchObject({ taken: 10, left: 0 });
+    expect((await room.rows('erp_blanket_sales_order', { id: ba.id }))[0].status).toBe('cancelled');
+  });
+
+  it('a line that comes back from the recycle bin is as one that was never confirmed', async () => {
+    // Rule 25a of docs/stages/01/design.md. Until its next Confirm the link can be emptied (rule 324).
+    const ba = await room.ba();
+    const order = await room.ordered(10, { lines: [{ item: 'DESK', quantity: 10, price: null }, { item: 'SCREW', quantity: 1, price: 1 }] });
+    expect(await room.again('sales', order, 0)).toMatchObject({ ok: true });
+    await room.did('sales', 'reopen', order);
+    const owner = await ownerOf(room);
+    await owner.remove('erp_sales_order_line', order.lines[0]);
+    expect(await owner.restore('erp_sales_order_line', order.lines[0])).toMatchObject({ ok: true });
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ from: ba.lines[0] });
+    await room.change('sales', order.lines[0], { blanket_order_line: null });
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 120, from: null });
   });
 
   it('EX-07-182 a wrong link is taken back', async () => {

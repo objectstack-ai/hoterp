@@ -757,7 +757,13 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     /** One of the two of a replacement takes the other with it. */
     deleteReading: (id: string, by = ADMIN) => answer(() => {
       allow(by, readingOf(id).by === by.user ? 'delete an own reading' : 'delete a reading of somebody else');
-      meters.delete(id);
+      meters.delete(id, machineOf(readingOf(id).equipment).meter!);
+    }),
+    /** From the recycle bin, by the owner of the installation: checked as if it were entered now (rules 25a and 154). */
+    restoreReading: (id: string) => answer(() => {
+      const equipment = meters.deletedFrom(id);
+      mustTakeReadings(equipment);
+      meters.restore(id, machineOf(equipment).meter!);
     }),
     /** **Correct Reading**, for one that a done job wrote. */
     correctReading: (id: string, value: Decimal, by = ADMIN) => answer(() => correctReading(id, value, by)),

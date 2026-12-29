@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openBlanketroom, type Blanketroom } from './acts';
 
 /** Order lines that come from a spreadsheet find a blanket order: rule 324 of docs/stages/07/design.md. */
@@ -44,5 +44,43 @@ it('a line that was there counts for the lines of a file', async () => {
   await load(`Order,Item,Quantity,Warehouse\n${order.number},DESK,5,MAIN\n`);
   expect(await linesOf(order.id)).toEqual([{ price: 90, discount: 0, amount: 9000, from: ba.lines[0] }, { price: 120, discount: 0, amount: 600, from: null }]);
 });
-// The platform saves the lines that a file changes before it runs the hook of its new ones, whatever their order in the file, so the new line finds the 100 free.
-it.todo('EX-07-185 one import changes a line and brings another: waits for the design, see #762');
+describe('a file that also changes lines', () => {
+  /** Line 1, which is saved and has all 100, becomes SCREW. */
+  const changed = { line_number: 1, item: 'SCREW' };
+  const added = { line_number: 2, item: 'DESK', quantity: 5, warehouse: 'MAIN' };
+  /** What the lines cost after a file with these rows, by their numbers. */
+  const after = async (rows: { line_number: number; item: string; quantity?: number; warehouse?: string }[], saved = 100) => {
+    const ba = await room.ba();
+    const { id } = await room.typed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: saved, warehouse: 'MAIN' }] });
+    const answer = await room.call('sales', 'POST', '/data/erp_sales_order_line/import', {
+      format: 'json', writeMode: 'upsert', matchFields: ['sales_order', 'line_number'],
+      rows: rows.map(({ item, warehouse, ...row }) => ({ ...row, sales_order: id, item: room.idOf(item), ...(warehouse ? { warehouse: room.idOf(warehouse) } : {}) })),
+    });
+    expect(answer).toMatchObject({ ok: true, data: { errors: 0 } });
+    const lines = (await room.rows('erp_sales_order_line', { sales_order: id })).sort((a, b) => a.line_number - b.line_number);
+    return { ba: ba.lines[0], line: async (number: number) => room.costs('sales', lines[number - 1].id) };
+  };
+  const NONE = { price: 120, discount: 0, amount: 600, from: null };
+
+  it.each([['changes the line first', [changed, added]], ['brings the new line first', [added, changed]]])('EX-07-186 it %s', async (_, rows) => {
+    const { ba, line } = await after(rows);
+    expect(await line(1)).toMatchObject({ from: null });
+    expect(await line(2)).toEqual({ price: 90, discount: 0, amount: 450, from: ba });
+  });
+  it('EX-07-186 it brings only the new line', async () => {
+    expect(await (await after([added])).line(2)).toEqual(NONE);
+  });
+
+  // Rule 324: an import saves 200 rows together.
+  const between = Array.from({ length: 199 }, (_, i) => ({ line_number: i + 3, item: 'SCREW', quantity: 1, warehouse: 'MAIN' }));
+  it('a change that stands 200 rows later is not seen', async () => {
+    const { line } = await after([added, ...between, changed]);
+    expect(await line(1)).toMatchObject({ from: null });
+    expect(await line(2)).toEqual(NONE);
+  });
+  it('a new line that stands 200 rows before counts as saved', async () => {
+    const { ba, line } = await after([{ ...added, quantity: 100 }, ...between, { ...added, line_number: 202 }], 0);
+    expect(await line(2)).toMatchObject({ from: ba });
+    expect(await line(202)).toEqual(NONE);
+  });
+});

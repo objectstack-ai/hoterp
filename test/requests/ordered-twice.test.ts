@@ -200,7 +200,7 @@ describe('EX-02-150 requested once, ordered twice', () => {
     expect(said[20]).toBe('And 2 more.');
   });
 
-  it('a line that was deleted from a reopened order and comes back from the recycle bin asks for all of it', async () => {
+  it('a line that was deleted from a reopened order and comes back from the recycle bin is as one that was never confirmed', async () => {
     const { line } = await requested();
     const a = await confirmed([10, 1], line);
     await reopen(a);
@@ -209,10 +209,13 @@ describe('EX-02-150 requested once, ordered twice', () => {
     const b = await confirmed(9, line);
     const [entry] = await room.rows('sys_recycle_bin', { object_name: 'erp_purchase_order_line', record_id: a.lines[0] });
     expect((await room.stack.apiAs(owner, 'POST', `/data/erp_purchase_order_line/recycle-bin/${entry.id}/restore`, {})).status).toBe(200);
-    // It counts for the request line again, as every line of the order does.
-    expect(await room.stillAsked(line)).toEqual([20, 0]);
+    // It is as one that was never confirmed, and counts for nothing until Confirm.
+    expect(await room.stillAsked(line)).toEqual([10, 0]);
+    const [[restored], [fresh]] = await Promise.all([a.lines[0], (await draft(10, line)).lines[0]].map((id) => room.rows('erp_purchase_order_line', { id })));
+    const { id, purchase_order, line_number, name, created_at, created_by, updated_at, updated_by, ...as } = fresh;
+    expect(restored).toMatchObject(as);
     await twice(a, `Ordered already: ${b.number}: 9. This order asks for 11.`);
-    await edit(a, { quantity: 0 });
+    expect(await room.call('purchasing', 'DELETE', `/data/erp_purchase_order_line/${a.lines[0]}`)).toMatchObject({ ok: true });
     expect(await confirm(a)).toMatchObject({ ok: true });
   });
 

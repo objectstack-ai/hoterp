@@ -214,10 +214,11 @@ describe('Fields that name a record which not everybody may open', () => {
     it('a set of the company with *Post bills and payments* opens the value of a day beside Sees Costs when it names what the buttons read, and not without', async () => {
       const opens = async (...held: string[]) => {
         const by = await joins(...held);
-        return Promise.all(['erp_received_not_billed_on', 'erp_billed_not_here_on'].map(async (action) => (await room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: new Date().toISOString().slice(0, 10) } })).status));
+        return Promise.all(['erp_received_not_billed_on', 'erp_billed_not_here_on', 'erp_delivered_not_billed_on'].map(async (action) => (await room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: new Date().toISOString().slice(0, 10) } })).status));
       };
+      // The third opens too, and says that this company has no currency yet.
       // ⛔ The 404 is a gap of the platform (objectstack#46075): once that is repaired, it becomes 200 here.
-      expect([await opens('own_bills'), await opens('own_bills', 'erp_sees_costs'), await opens('own_bills_names_all', 'erp_sees_costs')]).toEqual([[200, 200], [404, 404], [200, 200]]);
+      expect([await opens('own_bills'), await opens('own_bills', 'erp_sees_costs'), await opens('own_bills_names_all', 'erp_sees_costs')]).toEqual([[200, 200, 409], [404, 404, 404], [200, 200, 409]]);
     });
   });
 });

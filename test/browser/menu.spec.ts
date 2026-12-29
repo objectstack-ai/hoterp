@@ -70,7 +70,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
       ],
       Costs: [
         'Item Costs', 'Cost Entries', 'Added to Goods That Are Gone', 'Credited Short', 'Margins',
-        'Reports: Stock Value on a Day, Received, Not Billed on a Day, Billed, Not Here on a Day, Margins by Customer, Margins by Item, Margins by Month', 'Ledgers: Value Ledger',
+        'Reports: Stock Value on a Day, Received, Not Billed on a Day, Billed, Not Here on a Day, Delivered, Not Billed on a Day, Margins by Customer, Margins by Item, Margins by Month', 'Ledgers: Value Ledger',
       ],
     },
   },

@@ -250,14 +250,16 @@ overdue; on 31 March both are not due.
 | Stock | 80.25 | | the same |
 | Scrap | 66.30 | | none |
 | Count differences | 0.11 | | the same |
-| Cost of goods | 498.59 | | credit 363.26 |
+| Delivered, not billed | 10.74 | | the same |
+| Cost of goods | 487.85 | | credit 374.00 |
 | Production | | 522.25 | debit 405.90 |
 | Opening stock | | 86.00 | the same |
 | Received, not billed | | 24.00 | the same |
 | Freight | | 13.00 | the same |
-| Together | 645.25 | 645.25 | 486.26 on each side |
+| Together | 645.25 | 645.25 | 497.00 on each side |
 
-With the suppliers' bills for TUBE and TOP, 384.00, cost of goods stands at 882.59, what was sold; until 4C and 5C at 20.74.
+With the suppliers' bills for TUBE and TOP, 384.00, cost of goods stands at 871.85, the cost of what was billed to customers; until 4C and 5C at 10.00. SO-3's 10.74
+stand on *delivered, not billed* until April (rule 91).
 
 **The export** holds 3 bills and 1 credit to customers, 3 bills from suppliers, 5 payments, 7 matches (the deposit, NORTH's two, SOUTH's
 payment and credit, METALCO, MILL), 1 write-off and 1 cost journal. The payment of CT-42 and its reversal are both left out (rule 90).

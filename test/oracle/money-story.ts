@@ -32,6 +32,8 @@ export type MoneyStep =
   | { do: 'set approval amounts'; payments: string | null; bills: string | null; by: MoneyWho }
   | { do: 'approve payment' | 'take payment approval back'; payment: string; by: MoneyWho }
   | { do: 'approve money bill' | 'take bill approval back'; bill: string; by: MoneyWho }
+  /** Rule 95a, told only where `payment holds` is asked for. No reason takes the hold off. */
+  | { do: 'hold payments'; supplier: string; reason: string | null; by: MoneyWho }
   | { do: 'close accounts'; through: Day; by: MoneyWho }
   | { do: 'make export'; as: string; through: Day; by: MoneyWho }
   | { do: 'take back money export'; export: string; by: MoneyWho };
@@ -106,6 +108,7 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
     case 'take payment approval back': return money.takePaymentApprovalBack(step.payment, by);
     case 'approve money bill': return money.approveBill(step.bill, by);
     case 'take bill approval back': return money.takeBillApprovalBack(step.bill, by);
+    case 'hold payments': return money.holdPayments(step.supplier, step.reason, by);
     case 'close accounts': return model.closeAccounts(step.through, by);
     case 'make export': return money.makeExport(step.as, step.through, by);
     case 'take back money export': return money.takeBackExport(step.export, by);
@@ -115,8 +118,10 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
 export const APPROVAL_STEPS = [
   'set approval amounts', 'approve payment', 'take payment approval back', 'approve money bill', 'take bill approval back',
 ] as const satisfies MoneyStep['do'][];
+/** The step that only a story with `payment holds` has. */
+export const HOLD_STEP = 'hold payments' satisfies MoneyStep['do'];
 export const MONEY_STEPS = new Set<string>([
-  ...APPROVAL_STEPS,
+  ...APPROVAL_STEPS, HOLD_STEP,
   'bill', 'credit', 'save money bill', 'post money bill', 'delete money bill', 'accept difference', 'reverse money bill', 'change due', 'save payment', 'post payment',
   'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'take approval back', 'close accounts', 'make export', 'take back money export',
 ] satisfies MoneyStep['do'][]);
@@ -127,7 +132,7 @@ export const MONEY_KINDS = [
 ] as const;
 export type MoneyKind = (typeof MONEY_KINDS)[number];
 /** What a story tells only where it is asked for: without, a seed tells what it told before. */
-export const MONEY_EXTRAS = ['alike numbers', 'approvals'] as const;
+export const MONEY_EXTRAS = ['alike numbers', 'approvals', 'payment holds'] as const;
 export type MoneyExtra = (typeof MONEY_EXTRAS)[number];
 
 /** What `story()` lends to the tellers below. */
@@ -527,6 +532,16 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     const one = () => pick(low ? ['0', decimal(between(1, 50_000), 2)] : [null, '0', ...[100_000, 5_000_000, 100_000_000].map((most) => decimal(between(1, most), 2))]);
     tell({ do: 'set approval amounts', payments: one(), bills: one(), by: chief() });
   };
+  /** Payments to a supplier are put on hold, for another reason too, or the hold is taken off. */
+  const tellHold = (supplier = pick(['SU1', 'SU2'])) => {
+    const isHeld = money.paymentHold(supplier) !== null;
+    const reason = isHeld && chance(0.6) ? null : slip(0.1) ? ' ' : pick(['Two desks were broken', 'The price is in dispute', 'Waiting for their credit']);
+    tell({ do: 'hold payments', supplier, reason, by: chief() });
+  };
+  /** In the middle of a payment, for the one who is paid. Without the switch no chance is drawn, so that other stories stay as they were. */
+  const maybeHold = (supplier: string, share: number) => {
+    if (isAskedFor('payment holds') && chance(share)) tellHold(supplier);
+  };
   /** Saves a draft payment again with something changed. A line keeps its number. */
   const changePayment = (id: string) => {
     const draft = money.payment(id);
@@ -582,12 +597,14 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       payment = { id, kind: side === 'purchase' ? 'paid' : 'paid back', partner, currency, date: isOpen(date) ? date : today(), amount: formatDecimal(lines.reduce((sum, line) => sum + parseDecimal(line.amount)!, 0n)), lines };
     }
     const { by, from } = throughBank(payment.currency);
-    if (chance(0.25)) tellAmounts(true);
+    if (isAskedFor('approvals') && chance(0.25)) tellAmounts(true);
+    if (payment.kind === 'paid') maybeHold(payment.partner, 0.3);
     if (!tell({ do: 'save payment', payment: { ...payment, ...from }, by }).ok) return;
     if (chance(0.7)) tell({ do: 'approve payment', payment: id, by: chief() });
+    if (payment.kind === 'paid') for (const share of [0.3, 0.5, 0.5]) maybeHold(payment.partner, share);
     for (let times = between(0, 2); times > 0; times--) changePayment(id);
     if (money.payment(id).approval ? chance(0.3) : slip(0.1)) tell({ do: 'take payment approval back', payment: id, by: chief() });
-    if (chance(0.1)) tellAmounts();
+    if (isAskedFor('approvals') && chance(0.1)) tellAmounts();
     // Another payment in advance on the same order, which may be taken back again.
     const [{ order: again } = {}] = money.payment(id).lines;
     if (again !== undefined && chance(0.85)) {
@@ -792,5 +809,6 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     ...(does('closed accounts') ? [[1, tellClosing]] satisfies [number, () => void][] : []),
     ...(does('exports') ? [[3, tellExport]] satisfies [number, () => void][] : []),
     ...(isAskedFor('approvals') ? [[3, () => tellAmounts()], [12, tellApprovedPayment], [6, tellApprovedBill], [6, tellMoneyOut]] satisfies [number, () => void][] : []),
+    ...(isAskedFor('payment holds') ? [[2, () => tellHold()], [isAskedFor('approvals') ? 4 : 10, tellApprovedPayment]] satisfies [number, () => void][] : []),
   ];
 }
