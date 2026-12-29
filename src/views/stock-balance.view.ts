@@ -13,10 +13,10 @@ export const StockBalanceViews = defineView({
       { field: 'item', link: true, width: 260 },
       { field: 'warehouse' },
       { field: 'batch' },
-      { field: 'shelf' },
       { field: 'expires_on' },
-      // A phone shows the columns up to this one. The item no wider than that, so that long names do not push the quantity off a screen of 1280.
+      // A phone shows the columns up to this one, and the shelf in the name. The item no wider than that, so that long names do not push the quantity off a screen of 1280.
       { field: 'on_hand' },
+      { field: 'shelf' },
       { field: 'item_code' },
       { field: 'usable_here' },
       { field: 'waiting' },

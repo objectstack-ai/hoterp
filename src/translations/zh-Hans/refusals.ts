@@ -272,7 +272,7 @@ const REFUSALS: Translated = {
       inactive: { message: '货架 {{shelf}} 已停用，不能再放货。' },
       same: { message: '货物已经在那里了，请另选一个货架。' },
       pieces: { message: '这些工件还在工序上，没有放到任何货架。' },
-      space: { message: '编码 {{shelf}} 中间有空格，请去掉，例如 A-01。' },
+      space: { message: '编码 {{shelf}} 中间有空格，请去掉，例如 01-02。' },
       warehouse_stays: { message: '{{shelf}} 不能换仓库。请在另一个仓库新建货架。' },
       used: { message: '{{shelf}} 上放过货物，里面不能再设货架。请把新货架建在它旁边。' },
       inside_itself: { message: '{{shelf}} 不能放在自己里面，也不能放在它里面的货架里。' },

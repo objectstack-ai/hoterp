@@ -27,6 +27,11 @@ describe('Shelves, as they are saved', () => {
     expect((await shelfNamed('B1')).path).toBe('A / A1 / L3 / B / B1');
   });
 
+  it('the name of what is on hand has the shelf, and none where the goods are on none', async () => {
+    await room.put('DESK', { A1: 2, '–': 1 });
+    expect((await room.rows('erp_stock_balance')).filter(({ on_hand }) => Number(on_hand)).map(({ name }) => name).sort()).toEqual(['DESK · Main Warehouse · A1 · Desk', 'DESK · Main Warehouse · Desk']);
+  });
+
   it('a new code of the warehouse stands on its shelves, and not on those of another', async () => {
     await room.shelf('S1', undefined, { warehouse: 'SHOP' });
     const recode = async (code: string) => room.well(await room.call('masterData', 'PATCH', `/data/erp_warehouse/${room.idOf('MAIN')}`, { code }));

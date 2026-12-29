@@ -727,6 +727,9 @@ const writeTaking = async (ctx: Ctx, { today, rows, locks, releases }: { today: 
   }
   const { late, beside } = await lookAtCountings(ctx, rows.filter((row) => !row.up_to || expected.shares[asked.indexOf(row)]), today);
   alsoWrite(changes, beside);
+  // Goods may come in before the balance is held, for a row that would have taken nothing. What it would ask to be counted again is held too, and asked only when it does take some.
+  const then = expected.shares.includes(0) ? await lookAtCountings(ctx, rows, today) : { late, beside };
+  alsoWrite(changes, then.beside);
 
   const { written, shortages } = await writeBalances(ctx, changes, today, late);
   if (shortages.length) return { written, shortages, rows, taken: [] as Taken[] };
@@ -741,9 +744,14 @@ const writeTaking = async (ctx: Ctx, { today, rows, locks, releases }: { today: 
     // The date of the row: where there was nothing to take before, the balance was written without one.
     if (some !== balance.taking) corrections.set(key, { ...balance, date: dates.get(placeOf(balance)), change: balance.taking - some, waits: 0, holds: 0, taking: 0, lock: false });
   }
-  for (const { after, change, ...balance } of (await writeBalances(ctx, corrections, today, late)).written) {
+  const takesNow = new Set(asked.filter((_, i) => shares[i] && !expected.shares[i]).map(placeOf));
+  for (const row of then.beside) {
+    const balance = held.get(balanceKey(row));
+    if (balance && takesNow.has(placeOf(row)) && !corrections.has(balanceKey(row))) corrections.set(balanceKey(row), { ...balance, change: 0, waits: 0, holds: 0, taking: 0, lock: true });
+  }
+  for (const { after, change, ...balance } of (await writeBalances(ctx, corrections, today, then.late)).written) {
     const was = held.get(balanceKey(balance))!;
-    held.set(balanceKey(balance), { ...was, date: balance.date, lock: false, after, change: was.change + change, overtaken: was.overtaken || balance.overtaken, asked_by: was.asked_by ?? balance.asked_by });
+    held.set(balanceKey(balance), { ...was, date: balance.date, lock: balance.lock && was.lock, after, change: was.change + change, overtaken: was.overtaken || balance.overtaken, asked_by: was.asked_by ?? balance.asked_by });
   }
   // One row of the ledger for each shelf, and one of zero for a row that takes nothing. What a row takes comes first from where the row before it left off.
   const splitRow = (row: PostingRow): PostingRow[] => {

@@ -25,14 +25,14 @@ export const StockBalance = ObjectSchema.create({
   enable: { activities: false, feeds: false },
   nameField: 'name',
   // A phone shows the first three after what is in the name, but only where a list declares no columns: a card follows the columns of its list. The quantity is one of them.
-  highlightFields: ['item', 'warehouse', 'batch', 'shelf', 'expires_on', 'on_hand', 'usable_here', 'waiting', 'held', 'batch_blocked'],
+  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand', 'shelf', 'usable_here', 'waiting', 'held', 'batch_blocked'],
   fields: {
     name: {
       type: 'formula',
       label: 'Name',
       returnType: 'text',
-      // A phone cuts it off at the end: whatever the length of the item's name, its code and the warehouse stay readable.
-      expression: F`record.item.code + ' · ' + record.warehouse.name + ' · ' + record.item.name`,
+      // A phone cuts it off at the end: whatever the length of the item's name, its code, the warehouse and the shelf stay readable. The card of the list has no room for a column more.
+      expression: F`record.item.code + ' · ' + record.warehouse.name + (record.shelf.?code.orValue('') == '' ? '' : ' · ' + record.shelf.code) + ' · ' + record.item.name`,
     },
     item: {
       type: 'lookup',

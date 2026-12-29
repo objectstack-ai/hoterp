@@ -130,6 +130,10 @@ test.describe('on a phone', () => {
     await press(page, 'What Lies Here');
     await expect(page.getByRole('dialog').last()).toContainText('BOARD');
     await page.screenshot({ path: test.info().outputPath('here.png') });
+    // How much, and on which shelf: a card has room for five columns.
+    await go(page, 'erp_stock_balance');
+    await expect(page.getByRole('button', { name: /^BOARD · Main Warehouse · A1 · .* On Hand \d/ }).first()).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('on-hand.png') });
     await go(page, 'erp_shelf/view/tree');
     await expect(page.getByRole('main').getByText('B', { exact: true }).first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
