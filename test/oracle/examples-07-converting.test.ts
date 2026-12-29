@@ -1,4 +1,4 @@
-/** Part 7D of docs/stages/07/examples.md: EX-07-101 to 140 and 221 to 227. EX-07-132 waits for part 4C of production. */
+/** Part 7D of docs/stages/07/examples.md: EX-07-101 to 140 and 221 to 228. EX-07-132 waits for part 4C of production. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bought, countOf, model, OK, onHand, receive, refusedBy, sold, T } from './bench';
 import { amounts, beginConverting, conversionsOn, convert, converted, drafted, glue, has, onT, received, undone, type Side } from './converting-bench';
@@ -385,6 +385,26 @@ describe('part 7D', () => {
     const lose = (id: string, by: 'clerk' | 'manager') => convert(id, [['GLUE', 5, { batch: 'G2' }]], [['PASTE', 5]], { by: [by] });
     expect(lose('A', 'clerk')).toEqual(refusedBy('role'));
     expect(lose('B', 'manager')).toEqual({ ok: true, expiryLost: T(5) });
+  });
+  it('EX-07-228 bottles, and an empty drum', () => {
+    glue('G2', 90, 50);
+    const drum = (id: string, share: number, by: 'clerk' | 'manager') => convert(
+      id, [['GLUE', 25, { batch: 'G2' }]], [['GLUEB', 48, { share: 1 }], ['EMPTY', 1, { share }]], { shareBy: 'typed shares', by: [by] },
+    );
+    expect(drum('A', 0, 'clerk')).toEqual(OK);
+    expect(expiry('GLUEB', 'A')).toBe(T(90));
+    expect(drum('B', 0.1, 'clerk')).toEqual(refusedBy('role'));
+    expect(drum('B2', 0.1, 'manager')).toEqual({ ok: true, expiryLost: T(90) });
+  });
+  it('366: a share of 0 loses the expiry where nothing with batches has a share above 0', () => {
+    glue('G2', 90, 50);
+    const into = (id: string, bottles: number, paste: number) => convert(
+      id, [['GLUE', 5, { batch: 'G2' }]], [['GLUEB', 9, { share: bottles }], ['EMPTY', 1, { share: 0 }], ['PASTE', 1, { share: paste }]], { shareBy: 'typed shares', by: ['manager'] },
+    );
+    expect(into('A', 0, 1)).toEqual({ ok: true, expiryLost: T(90) });
+    expect(convert('B', [['GLUE', 5, { batch: 'G2' }]], [['EMPTY', 1, { share: 0 }], ['PASTE', 1, { share: 1 }]], { shareBy: 'typed shares', by: ['clerk'] })).toEqual(refusedBy('role'));
+    // A share that is typed says nothing while the cost is shared by quantity.
+    expect(convert('C', [['GLUE', 5, { batch: 'G2' }]], [['EMPTY', 1, { share: 0 }], ['GLUEB', 9]], { shareBy: 'quantity', by: ['clerk'] })).toEqual(refusedBy('role'));
   });
 
   it('EX-07-137 more than went out, and nothing to compare', () => {
