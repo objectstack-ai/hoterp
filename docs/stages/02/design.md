@@ -318,8 +318,10 @@ a line that breaks rule 1 or 2 counts for nothing.
     with nothing left are not on the draft. The answer names every draft that asks for a part of what was ticked, whatever
     its quantity, also when something was made beside it; of drafts that the caller may not read it gives only the number.
     Lines without an item, with an item that has been made inactive since (Confirm would refuse it), without an active
-    supplier, or of a stock item without a warehouse are left alone and named in the answer, and so is every draft that asks
-    for a part of them already. On lines of requests the dialog also asks for a *warehouse for lines without one*, which may
+    supplier, or of a stock item without a warehouse are left alone and named in the answer, and so is every draft that asks for
+    a part of them already. A line whose item is inactive says so also when drafts ask for all of it, and says nothing of a
+    warehouse or a supplier that is missing too. On lines of requests the dialog also asks for a *warehouse for lines without
+    one*, which may
     stay empty. A chosen one counts only for ticked lines of stock items that have no warehouse and that no purchase order
     line names (rule 46): it is written on the line of the request, as *Set Item* writes it, and on the draft, and only when
     the line gets onto a draft. A line that has a warehouse keeps it, and a line of a service gets none. A line that is for
@@ -456,9 +458,9 @@ None of it changes a number in stage 1's examples.
 
 **One percentage becomes two.** *May exceed the order by* held for receipts and deliveries both. From the version on that has *may be
 delivered above the order by*, it holds for receipts alone, and the new one is 0 for every item. So a company that lets an item be delivered
-above its orders enters the new percentage after the update; until then a delivery above the order is refused, and on a line that got more
-than ordered before the update also the reversal of a return with a replacement (rule 40) and a Confirm with a lower quantity (rule 31). The
-notes of the version say so.
+above its orders enters the new percentage after the update; until then a delivery above the order is refused, and so are the reversal of a
+return with a replacement (rule 40) and a Confirm with a lower quantity (rule 31), wherever more than the order would then stand as delivered.
+The notes of the version say so.
 
 ## Left out of this stage
 

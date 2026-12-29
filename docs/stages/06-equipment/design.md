@@ -146,7 +146,10 @@ posted movement stays for good and is made inactive. A group that has machines i
      it. The job's reading follows. If that job is the one from which rule 156 counts, *next due at* is worked out again, and
      the *due at* of the plan's unfinished job, where it has one, moves by as much as the run of the reading has changed;
      nothing else of that job changes (rule 161). The two readings of a replacement are deleted together, and not while there
-     are later ones. After a deletion or a correction the machine shows its newest reading again. No *next due* is worked out
+     are later ones. A reading comes back from the recycle bin by rule 25a of stage 1: rule 152 holds for it at the place it
+     had, and it is refused when the unit of the meter is another by now. A reading that a done job wrote, and one of a
+     replacement, never comes back; Finish and *Replace Meter* write new ones. After a deletion or a correction the machine
+     shows its newest reading again. No *next due* is worked out
      again because a reading that no job wrote is entered or deleted, and a job that was made meanwhile stays. So does what a
      cancelled job was *skipped at* (rule 157), also when the reading that the machine showed then is corrected or deleted.
      Where a wrong reading was behind it, the manager reopens the job and cancels it again.

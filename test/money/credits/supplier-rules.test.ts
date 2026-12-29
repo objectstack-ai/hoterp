@@ -37,7 +37,7 @@ describe('Credits from suppliers, refused and allowed', () => {
 
     const refused = await office.postBill(credit);
     expect(refused).toMatchObject(NOT_POSTED);
-    expect(refused.message).toMatch(/Line 1: the unit of SCREW holds 200 on this line and 100 on PB-\d+\. Delete the line and enter it again\./);
+    expect(refused.message).toContain(`Line 1: the unit of SCREW holds 200 on this line and 100 on ${(await office.head(bill)).bill_number}. Delete the line and enter it again.`);
     expect(await office.postBill(lower)).toMatchObject({ ok: true });
     expect(await office.postBill(await office.draftCredit(bill, [{ quantity: 1 }]))).toMatchObject({ ok: true });
   });
@@ -240,6 +240,10 @@ describe('Credits from suppliers, refused and allowed', () => {
     await office.editBillLine(line.id, { for_goods_sent_back: true });
     expect((await office.billLines(credit))[0].for_goods_sent_back).toBeFalsy();
     const other = await office.draftCredit(bill, [{ price: 20, for_goods_sent_back: true }]);
+    const [marked] = await office.billLines(other);
+    expect(marked.for_goods_sent_back).toBe(true);
+    // Whatever else is changed on it, it stays.
+    await office.editBillLine(marked.id, { price: 10 });
     expect((await office.billLines(other))[0].for_goods_sent_back).toBe(true);
   });
 

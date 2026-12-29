@@ -28,8 +28,11 @@ export interface Books {
     status: string;
     lines: { order: string; orderLine: number; baseQuantity?: string; replacement?: boolean }[];
   }[];
-  /** `mayExceed`: the highest percentage the item has had, as one that is lowered makes nothing wrong that was posted before. */
-  items: { code: string; decimals: number; mayExceed: string }[];
+  /**
+   * The highest percentages the item has had for receipts and for deliveries, as one that is lowered makes nothing wrong that was posted
+   * before. The one percentage from before there were two counts for both.
+   */
+  items: { code: string; decimals: number; mayExceed: string; mayBeDeliveredAbove: string }[];
   /** Purchase requests; `baseQuantity` from Submit on, `null` without an item. */
   requests?: { id: string; status: string; lines: { line: number; item: string | null; baseQuantity: string | null; ordered: string; open: string }[] }[];
   /** Free stock, for every item and warehouse that has any or is on an order line or a material of a work order. */
@@ -70,10 +73,11 @@ export function broken({ orders, documents, items, requests = [] }: Books): stri
       say(toBeReplaced >= 0n && toBeReplaced <= returned, `to be replaced is ${line.toBeReplaced} of ${line.returned} returned`);
       say(returned <= delivered, `returned is ${line.returned} of ${line.delivered} delivered`);
 
-      const { decimals, mayExceed } = items.find(({ code }) => code === line.item)!;
+      const { decimals, ...item } = items.find(({ code }) => code === line.item)!;
+      const percent = number(order.kind === 'sales' ? item.mayBeDeliveredAbove : item.mayExceed);
       const step = 10n ** BigInt(PLACES - decimals);
       const hundred = number('100');
-      const most = (ordered * (hundred + number(mayExceed))) / hundred / step * step;
+      const most = (ordered * (hundred + percent)) / hundred / step * step;
       say(delivered - toBeReplaced <= most, `rule 35: ${line.delivered} delivered, ${line.toBeReplaced} to be replaced, at most ${formatDecimal(most)}`);
     }
   }
@@ -124,7 +128,7 @@ export function booksOf(model: Model): Books {
     documents: model.documents().map((id) => model.document(id)),
     requests: model.requests().map((id) => model.request(id)),
     items: [...new Set(orders.flatMap(({ lines }) => lines.map(({ item }) => item)))].map((code) => (
-      { code, decimals: model.item(code).decimals, mayExceed: model.highestExceed(code) }
+      { code, decimals: model.item(code).decimals, ...model.highestExceed(code) }
     )),
     free: [...goods.values()].map(({ item, warehouse }) => ({ item, warehouse, free: model.available(item, warehouse).free })),
   };

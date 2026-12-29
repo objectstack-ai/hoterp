@@ -5,6 +5,8 @@ import { confirming, openConfirming } from '../confirming/acts';
 import { runOrderroom, type OrderOf, type Orderroom } from '../orderroom';
 
 type Side = 'sales' | 'purchase';
+/** Rule 35: the percentage of an item for what is delivered, and for what is received. */
+const MAY_EXCEED = { sales: 'may_be_delivered_above_percent', purchase: 'may_exceed_percent' };
 /** A receipt or a delivery as the examples write it: customer or supplier, warehouse and batches by code, and each line with the order line it is for. */
 export interface GoodsOf {
   with: string;
@@ -83,8 +85,9 @@ export const goods = (room: Orderroom) => {
     /** Tries a delivery to NORTH from MAIN with one line. */
     deliver: (line: string, quantity: number, others: Partial<GoodsOf> = {}) =>
       acts.tried('sales', { with: 'NORTH', lines: [{ for: line, quantity }], ...others }),
-    async mayExceed(item: string, may_exceed_percent: number) {
-      well(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { may_exceed_percent }), 'item');
+    /** What more than ordered may be received or delivered of an item, in percent. */
+    async mayExceed(side: Side, item: string, percent: number) {
+      well(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { [MAY_EXCEED[side]]: percent }), 'item');
     },
   };
   return acts;
@@ -97,7 +100,7 @@ export const openGoods = async (...app: Parameters<typeof openConfirming>) => {
   /** Before every example. One that changed what an item may exceed its order by has changed it for its own story only. */
   const start = async () => {
     await room.empty();
-    for (const item of await room.rows('erp_item')) if (Number(item.may_exceed_percent ?? 0)) await acts.mayExceed(room.codeOf(item.id)!, 0);
+    for (const item of await room.rows('erp_item')) for (const side of ['sales', 'purchase'] as const) if (Number(item[MAY_EXCEED[side]] ?? 0)) await acts.mayExceed(side, room.codeOf(item.id)!, 0);
   };
   return { ...room, ...acts, movedGoods: moved, start };
 };

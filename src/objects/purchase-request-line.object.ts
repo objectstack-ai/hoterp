@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { LONGEST_DESCRIPTION } from './longest-description.js';
 import { lineValidations, orderedItem, orderLinesToPick, requestQuantities, searchText } from './order-lines.js';
@@ -15,6 +16,7 @@ export const PurchaseRequestLine = ObjectSchema.create({
   icon: 'list',
   color: 'amber',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   searchableFields: ['search_text', 'description'],
