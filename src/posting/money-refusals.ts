@@ -63,7 +63,7 @@ export const MONEY_REFUSALS = {
   BILL_NOT_POSTED: {
     message: '{{document}} was not posted.',
     status: 409,
-    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'entries', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
+    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'entries', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'held', 'holds', 'count'],
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
@@ -82,6 +82,7 @@ export const MONEY_REFUSALS = {
       not_delivered: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{delivered}} have been delivered, and {{billed}} of them are billed already.' },
       not_delivered_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later bill date.' },
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
+      other_unit: { message: 'Line {{line}}: the unit of {{goods}} holds {{held}} on this line and {{holds}} on {{order}}. Delete the line and enter it again.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
       credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
@@ -123,7 +124,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} are here or still to come.' },
       higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
-      no_price: { message: 'Line {{line}}: {{goods}} was ordered without a price.' },
+      no_price: { message: 'Line {{line}}: {{goods}} has no price to compare with: none was confirmed on its order, or it came without an order and without a cost.' },
       amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },
       tax_typed: { message: 'The tax {{amount}} is too far from {{expected}}, which the lines come to.' },
       more: MORE,

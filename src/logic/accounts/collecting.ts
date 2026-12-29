@@ -3,13 +3,14 @@ import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
+import { newestClosing } from '../newest-closing.js';
 import { allOf, inChunks, rowsById } from '../records.js';
 
 /**
  * What an export collects: rule 90 of docs/stages/03/design.md. A document says itself in which export it is (`accounting_export`), and `erp_export_match` says it for a match or a write-off.
  *
- * It goes in small steps, each in a transaction of its own, because one that held thousands of documents would keep everybody who posts waiting. So somebody may post in between. That does no harm: whatever is in no
- * export when it is looked at is collected by this export or by the next one. A step that is done twice changes nothing. Whoever goes on after a stop begins again at the documents, and whatever was reversed or undone
+ * It goes in small steps, each in a transaction of its own, because one that held thousands of documents would keep everybody who posts waiting. So somebody may post in between, also behind the place that it has reached.
+ * It looks once more at what was posted since it began, until it finds nothing (`collect`). A step that is done twice changes nothing. Whoever goes on after a stop begins again at the documents, and whatever was reversed or undone
  * since then in the same month is taken out again.
  */
 export interface Export {
@@ -54,15 +55,18 @@ const matchesOf = async (ctx: Ctx, made: Export, side: Side, object: string, doc
   return [...own, ...(await rowsWith(ctx, entry, 'match_number', own.map(({ match_number }) => match_number), ['match_number'], ofCompany(made)))].map(({ id }) => id);
 };
 
-/** Every bill, credit and payment that was posted, dated through the day, and is in no export. Answers false when the time is over before it is done. */
-export const collectDocuments = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<boolean> => {
+/** What one look brought: how many it took in or out, or false when the time was over before it was done. */
+type Found = number | false;
+/** Every bill, credit and payment that was posted, dated through the day, and is in no export; only those posted since a time when it is given. */
+const collectDocuments = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean, since?: string): Promise<Found> => {
+  let count = 0;
   for (const { side, object, date, kinds } of DOCUMENTS) {
     const Documents = rowsOf(ctx, object);
     const fields = ['id', 'status', 'reverses', 'accounting_export', date];
     for (let last = ''; ;) {
       if (!isTime()) return false;
       const page = (await Documents.find({
-        where: { ...ofCompany(made), ...kinds, status: { $in: ['posted', 'reversed', 'reversal'] }, accounting_export: null, [date]: { $lte: made.through }, id: { $gt: last } },
+        where: { ...ofCompany(made), ...kinds, status: { $in: ['posted', 'reversed', 'reversal'] }, accounting_export: null, [date]: { $lte: made.through }, id: { $gt: last }, ...(since ? { posted_at: { $gte: since } } : {}) },
         fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: SIZE,
       })) as Row[];
       if (!page.length) break;
@@ -83,6 +87,7 @@ export const collectDocuments = async (ctx: Ctx, made: Export, step: Step, isTim
           // It was reversed after it was collected a moment ago.
           else if (other.accounting_export) freed.push(other.id);
         }
+        count += ids.length + freed.length;
         // Its matches may be in the export already, and they stay out with it.
         if (freed.length) await leaveOut(ctx, made, side, await matchesOf(ctx, made, side, object, freed));
         // One by one in the order of the ids, as whoever posts takes them.
@@ -92,7 +97,7 @@ export const collectDocuments = async (ctx: Ctx, made: Export, step: Step, isTim
       if (!goesOn) return false;
     }
   }
-  return true;
+  return count;
 };
 
 /** What a document is in a file, for an open item of it. */
@@ -109,6 +114,8 @@ export const documentsOf = async (ctx: Ctx, side: Side, items: (string | null | 
   return new Map([...found].flatMap(([id, item]) => (documents.has(item.source_record) ? [[id, { item, document: documents.get(item.source_record)! }]] : [])));
 };
 
+/** Two minutes for a posting that had begun and could not be seen yet, and for the clocks of the servers. */
+const IN_BETWEEN = 120_000;
 /**
  * Since when a match may have been written that no export has looked at. Every export looks at all that is dated through its day. So the newest one whose day is not after
  * this one's has left nothing for this one that was there then and is dated through its day.
@@ -117,13 +124,13 @@ const lookedAt = async (ctx: Ctx, made: Export) => {
   const [before] = await ctx.api.object('erp_accounting_export').find({
     where: { ...ofCompany(made), status: 'made', id: { $ne: made.id }, through: { $lte: made.through } }, fields: ['id', 'through', 'created_at'], orderBy: [{ field: 'export_number', order: 'desc' }], limit: 1,
   });
-  // Two minutes for a posting that had begun and could not be seen yet, and for the clocks of the servers.
-  return before ? { through: dayText(before.through), at: new Date(new Date(before.created_at!).getTime() - 120_000).toISOString() } : null;
+  return before ? { through: dayText(before.through), at: new Date(new Date(before.created_at!).getTime() - IN_BETWEEN).toISOString() } : null;
 };
 
-/** Every match and write-off dated through the day that is in no export, after the documents. Answers false when the time is over before it is done. */
-export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<boolean> => {
-  const since = await lookedAt(ctx, made);
+/** Every match and write-off dated through the day that is in no export, after the documents. */
+const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean, begun?: string): Promise<Found> => {
+  let count = 0;
+  const since = begun ? null : await lookedAt(ctx, made);
   for (const side of ['sales', 'purchase'] as Side[]) {
     const { entry, item } = SIDES[side];
     const link = linkOf(side);
@@ -135,7 +142,7 @@ export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime:
       const page = (await Entries.find({
         where: {
           ...ofCompany(made), kind: { $in: ['matched', 'written_off'] }, entry_date: { $lte: made.through }, id: { $gt: last },
-          ...(since ? { $or: [{ posted_at: { $gte: since.at } }, { entry_date: { $gt: since.through } }] } : {}),
+          ...(begun ? { posted_at: { $gte: begun } } : since ? { $or: [{ posted_at: { $gte: since.at } }, { entry_date: { $gt: since.through } }] } : {}),
         },
         orderBy: [{ field: 'id', order: 'asc' }], limit: SIZE,
       })) as Row[];
@@ -173,13 +180,31 @@ export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime:
         const wholeOf = (ids: Set<string>) => own.filter((one) => sidesOf(one).every(({ id }) => ids.has(id)));
         const rows = wholeOf(goes);
         // It was undone after it was collected a moment ago.
-        await leaveOut(ctx, made, side, wholeOf(pairs).map(({ id }) => undone.get(id)!.id));
+        const undoneSince = wholeOf(pairs).map(({ id }) => undone.get(id)!.id).filter((id) => inExport.has(id));
+        count += rows.length + undoneSince.length;
+        await leaveOut(ctx, made, side, undoneSince);
         if (rows.length) await Exported.insert(rows.map(({ id, match_number }) => ({ ...ofCompany(made), accounting_export: made.id, [link]: id, match_number })) as never);
       });
       if (!goesOn) return false;
     }
   }
-  return true;
+  return count;
+};
+
+/**
+ * Collects until nothing is left. Answers when the last look began, which found nothing more: what was entered before that is in the export, and what is entered later goes into the next one. And which closing was the newest
+ * one then, by its turn and by no clock: the journals are those of the closings up to it. Null when the time is over before that.
+ */
+export const collect = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<{ collected_at: string; closing_turn: number } | null> => {
+  for (let since: string | undefined; ;) {
+    const begun = new Date();
+    const newest = await newestClosing(ctx, 'erp_accounts_closing', made.organization_id);
+    const documents = await collectDocuments(ctx, made, step, isTime, since);
+    const matches = documents === false ? false : await collectMatches(ctx, made, step, isTime, since);
+    if (documents === false || matches === false) return null;
+    if (since && !documents && !matches) return { collected_at: begun.toISOString(), closing_turn: Number(newest?.turn ?? 0) };
+    since = new Date(begun.getTime() - IN_BETWEEN).toISOString();
+  }
 };
 
 /** Takes everything out of an export again, for the next one. Answers false when the time is over before it is done. */

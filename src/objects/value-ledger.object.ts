@@ -39,7 +39,8 @@ export const ValueLedger = ObjectSchema.create({
     },
     expected: { type: 'boolean', label: 'Expected', required: true, defaultValue: false, inlineHelpText: 'Worked out from the order or the receipt, until the supplier bills it.' },
     // The document that brought the row, as in the stock ledger: a receipt, a return, a reversal, an order that was confirmed again, later a bill or a cost entry. Of the costing job the movement itself.
-    source_object: { type: 'text', label: 'Source Object', required: true, maxLength: 100 },
+    // The name of the object is technical. Hidden, or its line stands on the page of whoever may not read the record that it belongs to.
+    source_object: { type: 'text', label: 'Source Object', required: true, hidden: true, maxLength: 100 },
     source_record: { type: 'text', label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
     source_line: { type: 'text', label: 'Source Line', maxLength: 100 },
     source_line_number: { type: 'number', label: 'Line', scale: 0 },

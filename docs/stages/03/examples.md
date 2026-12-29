@@ -740,8 +740,9 @@ NORTH has a delivered order for 2 DESK at 180.00. For each attempt a separate us
 
 The month of EX-03-73 is closed and exported.
 
-**Answer.** Debit stock 530.00 and scrap 106.00, credit *received, not billed* 400.00 and cost of goods 236.00. With MILL's bill
-of 660.00 cost of goods stands at 424.00, what was sold.
+**Answer.** Debit stock 530.00, scrap 106.00 and *delivered, not billed* 106.00, credit *received, not billed* 400.00 and cost of
+goods 342.00. With MILL's bill of 660.00 cost of goods stands at 318.00: the 3 DESK that NORTH was billed for. The fourth has left and
+is not billed.
 
 Rule 91.
 
@@ -841,9 +842,11 @@ Rule 79.
 10 DESK are in stock at 10.00 since T−9. T−5: 10 are received for an order at 20.00, and billed. T−4: 10 more are received at
 40.00. T−3: 5 of the 10 for the order are sent back and credited.
 
-**Answer.** The return −111.11, MILL's credit 100.00. Left 25, worth 555.56.
+**Answer.** The return −66.67, MILL's credit 100.00. Left 25, worth 600.00. The 5 came in at 66.67: without them there are 15 on T−5,
+worth 200.00. The 10 at 40.00 change nothing for them, and what stays is worth what it would be if the 5 had never come. The cost
+journal has nothing on the line for goods sent back.
 
-Rules 77, 78.
+Rules 77, 78, 91.
 
 ### EX-03-91 Tax that is a cost, on three lines
 
@@ -954,7 +957,7 @@ The month of EX-03-79 was exported. It is reopened, MILL bills the other 4 DESK 
 exported again.
 
 **Answer.** The second journal: debit *received, not billed* 400.00, credit cost of goods 400.00. With MILL's bills of 1,060.00
-cost of goods still stands at 424.00.
+cost of goods still stands at 318.00.
 
 Rule 91.
 
@@ -1234,10 +1237,11 @@ Rules 78, 89, 91.
 18: 2 delivered. 9 February: 1 delivered. January and February are closed and exported. Accounts are reopened to 15 January, MILL
 bills the other 4 at 105.00, accepted and dated 20 January, and January is closed and exported again; then February.
 
-**Answer.** The first two journals: debit stock 318.00 and scrap 106.00, credit *received, not billed* 400.00 and cost of goods
-24.00; credit stock 106.00, debit cost of goods 106.00. The third: debit stock 6.00, scrap 2.00 and *received, not billed* 400.00,
-credit cost of goods 408.00. The fourth: debit cost of goods 2.00, credit stock 2.00. With MILL's bills of 1,080.00 cost of goods
-stands at 756.00. Stock value on 15 January is 530.00 before and after.
+**Answer.** The first two journals: debit stock 318.00, scrap 106.00 and *delivered, not billed* 636.00, credit *received, not
+billed* 400.00 and cost of goods 660.00; credit stock 106.00, debit *delivered, not billed* 106.00. The third: debit stock 6.00, scrap
+2.00, *delivered, not billed* 12.00 and *received, not billed* 400.00, credit cost of goods 420.00. The fourth: debit *delivered, not
+billed* 2.00, credit stock 2.00. With MILL's bills of 1,080.00 cost of goods stands at 0.00, because NORTH was billed for nothing, and
+*delivered, not billed* at 756.00. Stock value on 15 January is 530.00 before and after.
 
 Rules 73, 89, 91.
 
@@ -1995,12 +1999,13 @@ through 6 April.
 
 | Export through | Documents | Cost journal |
 |---|---|---|
-| 31 January | the supplier's bill of 1,000.00 | January: debit stock 600.00, credit cost of goods 600.00 |
-| 28 February | none | February: credit stock 300.00, debit cost of goods 300.00 |
+| 31 January | the supplier's bill of 1,000.00 | January: debit stock 600.00 and *delivered, not billed* 400.00, credit cost of goods 1,000.00 |
+| 28 February | none | February: credit stock 300.00, debit *delivered, not billed* 300.00 |
 | 31 March | none | March has no change and no rows; the answer says that the export is empty, and it keeps that it took March |
 | 6 April | refused: it lies after today | |
 
-Cost of goods stands at 400.00 after the first and at 700.00 after the second.
+NORTH is billed for nothing: cost of goods stands at 0.00 after both, and *delivered, not billed* at 400.00 after the first and at 700.00
+after the second.
 
 Rules 90, 91.
 
@@ -2543,16 +2548,16 @@ Rules 62, 63, 68, 69, 95.
 
 ### EX-03-240 Closed through a day in between
 
-All in company currency. 5 January: 10 DESK received for an order at 100.00. 9: MILL bills all 10 at 100.00. 12: 4 delivered. 25: 2 delivered. 9 February: 1
+All in company currency, and NORTH is billed for nothing. 5 January: 10 DESK received for an order at 100.00. 9: MILL bills all 10 at 100.00. 12: 4 delivered. 25: 2 delivered. 9 February: 1
 delivered. January and February are closed and exported, each month before the next is closed. Then accounts and stock are opened again to 15 January. Before
 each closing below, stock is closed through the same day, and each export is made through the day that was just closed. Each row goes on from the one before.
 
 | | What | The journals of the export |
 |---|---|---|
-| 1 | January, then February, as above | 31 January: debit stock 400.00, credit cost of goods 400.00. 28 February: credit stock 100.00, debit cost of goods 100.00 |
-| 2 | Nothing is changed. Closed through 20 January and exported | 20 January: debit stock 600.00, credit cost of goods 600.00. 31 January: credit stock 600.00, debit cost of goods 600.00 |
+| 1 | January, then February, as above | 31 January: debit stock 400.00 and *delivered, not billed* 600.00, credit cost of goods 1,000.00. 28 February: credit stock 100.00, debit *delivered, not billed* 100.00 |
+| 2 | Nothing is changed. Closed through 20 January and exported | 20 January: debit stock 600.00 and *delivered, not billed* 400.00, credit cost of goods 1,000.00. 31 January: the opposite |
 | 3 | Closed through 31 January and exported | no rows |
-| 4 | Closed through 10 February and exported | 10 February: credit stock 100.00, debit cost of goods 100.00. 28 February: debit stock 100.00, credit cost of goods 100.00 |
+| 4 | Closed through 10 February and exported | 10 February: credit stock 100.00, debit *delivered, not billed* 100.00. 28 February: the opposite |
 | 5 | Closed through 28 February and exported | no rows |
 | 6 | Accounts and stock are opened again to 15 January, 1 DESK is scrapped on 18 January. Closed through 20 January and exported | 20 January: credit stock 100.00, debit scrap 100.00, and nothing for a later day: 20 January had a journal |
 | 7 | Closed through 31 January, 10 February and 28 February, each exported before the next | no rows |
@@ -2564,7 +2569,7 @@ In another case everything is the same through the reopening, and 1 DESK is scra
 
 | | What | The journals of the export |
 |---|---|---|
-| 2 | Closed through 20 January and exported | 20 January: debit stock 500.00 and scrap 100.00, credit cost of goods 600.00. 31 January: credit stock 500.00 and scrap 100.00, debit cost of goods 600.00 |
+| 2 | Closed through 20 January and exported | 20 January: debit stock 500.00, scrap 100.00 and *delivered, not billed* 400.00, credit cost of goods 1,000.00. 31 January: the opposite |
 | 3 | Closed through 28 February | refused: 31 January had a journal and is open, and is closed first |
 | 4 | Closed through 31 January and exported | 31 January: credit stock 100.00, debit scrap 100.00 |
 | 5 | Closed through 28 February and exported | no rows |
@@ -2573,11 +2578,12 @@ After row 2 the stock is 500.00 on 20 January, still 400.00 on 31 January and 30
 February.
 
 In a third case the same scrap is there, accounts are closed through 20 January and then through 31 January, and one export is made for both. 20 January:
-debit stock 500.00 and scrap 100.00, credit cost of goods 600.00. 31 January, for the closing through 20 January: the opposite. 31 January, for its own closing:
-credit stock 100.00, debit scrap 100.00. The export is taken back and made again: the same rows.
+debit stock 500.00, scrap 100.00 and *delivered, not billed* 400.00, credit cost of goods 1,000.00. 31 January, for the closing through 20 January: the
+opposite. 31 January, for its own closing: credit stock 100.00, debit scrap 100.00. The export is taken back and made again: the same rows.
 
-In a fourth case January and February are closed in one step and exported. 28 February: debit stock 300.00, credit cost of goods 300.00. Opened again to 15
-January, nothing is changed, closed through 20 January and exported. 20 January: debit stock 600.00, credit cost of goods 600.00. 28 February: the opposite.
+In a fourth case January and February are closed in one step and exported. 28 February: debit stock 300.00 and *delivered, not billed* 700.00, credit cost of
+goods 1,000.00. Opened again to 15 January, nothing is changed, closed through 20 January and exported. 20 January: debit stock 600.00 and *delivered, not billed*
+400.00, credit cost of goods 1,000.00. 28 February: the opposite.
 
 Rules 73, 87, 89, 91.
 
@@ -2752,3 +2758,134 @@ open.
 In another case a roll holds 30.457 m, so the first order is for 24.37 m. 800.00 are left on it, not 800.14.
 
 Rule 95.
+
+### EX-03-253 Sent back and delivered on one day
+
+EX-03-90, and on T−3, the day of the return, 10 DESK are delivered too.
+
+**Answer.** The return −66.67. It is taken off first: 25 are left, worth 600.00. The delivery −240.00. Left 15, worth 360.00. The answer is the
+same whichever of the two was posted first.
+
+Rule 77.
+
+### EX-03-254 The last goods go back
+
+EX-03-90, and 25 DESK are delivered on T−4, so that the return on T−3 takes the last 5.
+
+**Answer.** The delivery −555.56, the return −111.11: all that is left, at the average, so that no value stays without goods. On T−4 the delivery was −583.33; +27.77 is dated T−3. Left 0, worth 0.00.
+The 5 had come in at 66.67, and the cost journal has the 44.44 on the line for goods sent back.
+
+Rules 77, 91.
+
+### EX-03-255 Hardly any value is left
+
+EX-03-90, but the 10 DESK of T−4 come at another cost, and 24 DESK are delivered on T−4. 6 are left before the return, and 1 after it. The return
+came in at 66.67 in each case.
+
+| Cost of the 10 on T−4 | The 6 are worth | The return | The piece that stays |
+|---|---|---|---|
+| 7.00 | 67.33 | −66.67: the 6 are worth more | 0.66 |
+| 6.60 | 66.53 | −55.44, at the average: the 6 are worth less | 11.09 |
+| 1.00 | 55.33 | −46.11, at the average | 9.22 |
+
+So 0.80 less in stock leaves the last piece 10.43 dearer. That step is meant.
+
+Rule 77.
+
+### EX-03-256 Two returns of one receipt line
+
+EX-03-90, but 2 of the 10 are sent back on T−3 and 3 more on T−2.
+
+**Answer.** On T−3 the first return is −28.89: without the 2 there are 18, worth 260.00. From T−2 on 5 have gone back, and they came in at 66.67
+together: the first return is −26.67, by a row of 2.22 dated T−2, and the second −40.00. Left 25, worth 600.00.
+
+Rules 77, 78.
+
+### EX-03-257 The return to the supplier was a mistake
+
+EX-03-90, and on T−2 the return is reversed, and with it the credit.
+
+**Answer.** From T−2 on the return no longer goes back: nothing of the receipt was returned, so the 10 are worth 200.00 again. The return leaves at
+the average, −116.67, by a row of −50.00 dated T−2, and its reversal comes in at 116.67. Left 30, worth 700.00.
+
+Rules 77, 78, 79.
+
+### EX-03-258 The price changes after the return
+
+EX-03-90. On T−1 MILL's bill and its credit are reversed, and MILL bills the 5 DESK that were kept at 22.00.
+
+**Answer.** On T−1 the 5 that stay cost 110.00. Without the 5 that went back there are 15 on T−5, worth 210.00, so these came in at 70.00. The
+return is −70.00, by a row of −3.33 dated T−1. Left 25, worth 610.00.
+
+Rules 73, 77, 78.
+
+### EX-03-259 A customer's return was entered by mistake
+
+T−9: 10 DESK are received at 10.00. T−8: 6 are delivered. T−7: 4 are received at 25.00. T−6: 3 of the 6 come back. T−4: 9 are received at 30.00.
+T−2: the return is reversed.
+
+**Answer.** The delivery −60.00. The return 30.00, and from T−2 on 52.50: 3 at the average of T−6 without them, 140.00 for 8. Its reversal −52.50.
+Left 17, worth 410.00: what the 4, the 4 and the 9 cost.
+
+Rules 77, 78, 79.
+
+### EX-03-260 Sent back after it was billed
+
+10 DESK were received at 106.00 and billed in December, which is closed and exported. SOUTH orders 10 DESK. In January 10 are delivered and billed, 1,800.00. On 30 January 2 come back. SOUTH is credited for them on
+5 February. January and February are closed and exported. Nothing else moves.
+
+**Answer.** On 31 January *came back, still billed* is 212.00. January has debit cost of goods 1,060.00, credit stock 848.00 and *delivered, not
+billed* 212.00: SOUTH is still billed for 10. February has debit *delivered, not billed* 212.00, credit cost of goods 212.00. When SOUTH gets 2
+others in February instead of the credit, February has debit *delivered, not billed* 212.00, credit stock 212.00.
+
+Rules 82, 89, 91.
+
+### EX-03-261 Billed and not billed at two costs
+
+4 DESK were received at 100.00 and billed in December, which is closed and exported. In January the 4 are delivered to NORTH for an order of 10 and
+billed. In February 6 are received at 110.00, billed by MILL and delivered; NORTH is not billed for them. Both months are closed and exported.
+
+**Answer.** January: credit stock 400.00, debit cost of goods 400.00. February: debit *delivered, not billed* 636.00, credit cost of goods 636.00; with
+MILL's bill of 660.00 cost of goods has 24.00 more. The part that was billed costs 424.00 now, as in the margin of NORTH's bill.
+
+Rules 82, 89, 91.
+
+### EX-03-262 Delivered and never billed
+
+4 DESK were received at 100.00 and billed in December, which is closed and exported. In January they are delivered to NORTH, and the order is closed. Nobody bills them. In March the accounts manager posts
+a document *settled outside* for the 4.
+
+**Answer.** January: credit stock 400.00, debit *delivered, not billed* 400.00. February has no rows: Close of an order takes nothing off. March:
+debit cost of goods 400.00, credit *delivered, not billed* 400.00.
+
+Rule 91.
+
+### EX-03-263 The first journal after the update
+
+A company exported January with the version from before. In January 10 DESK had come and were billed at 100.00, 4 were delivered, and none of the 4
+billed: debit stock 600.00, credit cost of goods 600.00. After the update February is closed and exported. In February the 4 are neither billed nor
+returned, and nothing moves.
+
+**Answer.** February: debit *delivered, not billed* 400.00, credit cost of goods 400.00. The journal of January is not touched. When the 4 are billed
+in February instead, February has no rows.
+
+Rule 91, *Upgrading*.
+
+### EX-03-264 The last piece becomes dear
+
+T−9: 10 DESK are received for an order at 10.00. T−7: 10 are received for another at 40.00. T−6: 10 are delivered. T−3: 9 of the first 10 are sent
+back. In another case DESK is new: 10 are received at 20.00 on T−9 and 4 delivered on T−8; on T−6 the right receipt, 10 at 20.00, is entered and the
+first one reversed. In a third case the right receipt is dated T−9.
+
+**Answer.** The delivery −250.00, the return −90.00. Left 1, worth 160.00. In the other case the first receipt, its reversal and the delivery are 0.00
+from T−6 on; left 6, worth 200.00. In the third the delivery is −80.00 and the reversal −200.00; left 6, worth 120.00.
+
+Rules 77, 78.
+
+### EX-03-265 The last known cost after a return
+
+EX-03-90, and on T−3 the other 25 DESK are delivered. On T−1 a count finds 1.
+
+**Answer.** The return −66.67, the delivery −600.00. The DESK that was found comes in at 24.00. Found on T−3 instead, it comes in at 22.22.
+
+Rules 77, 78.
