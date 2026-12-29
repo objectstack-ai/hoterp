@@ -39,6 +39,8 @@ new one under **Reverses**, which is also a column of the list of movements.
 - **All or nothing.** A movement is reversed as a whole, not line by line.
 - **After a count.** When goods of the movement were counted since it was posted, the message asks you to count them again: see
   [To Be Counted Again](./erp_stock_counting.md#to-be-counted-again).
+- **The day of the right receipt.** When you reverse a receipt after some of its goods have left, the message may name a day and the items: there was nothing else of them on that day. Give the right receipt
+  that date. With a later one, what left in between has no right cost.
 
 What Reverse may say:
 

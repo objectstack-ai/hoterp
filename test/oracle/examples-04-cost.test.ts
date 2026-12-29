@@ -5,7 +5,7 @@ import type { Material } from './model';
 import { bringBack, did, issueFor, recipe, toMake, without } from './making-bench';
 
 // The model against EX-04-108, 131, 145 to 147 and 149 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
-// order. Each number of an example is the example's. What work costs, and with it the rows *work* of EX-04-149, is not in this model.
+// order. Each number of an example is the example's. What work costs, and with it the rows *work* of EX-04-149, is in `examples-04-product-cost.test.ts`.
 
 const done = (answer: unknown) => expect(answer).toMatchObject(OK);
 const day = (n: number) => ({ date: T(n) });

@@ -104,6 +104,9 @@ describe('EX-03-268 payments to a supplier are on hold', () => {
     expect(model.money.payBill('M', 'Q', { account: 'BANK', by: ACCOUNTS })).toMatchObject({ ok: false, rule: 95, says: expect.stringMatching(/Two desks were broken.*entered by hand waits for the accounts manager/) });
     expect(model.money.payBill('N', 'Q', { account: 'BANK', by: ACCOUNTS })).toEqual({ ok: true, made: ['Q-1'] });
     expect(pay('S', 'M')).toEqual({ ok: true, made: [], passedSuppliers: [{ supplier: 'MILL', reason: BROKEN }] });
+    // MILL would have got no draft: it owes us more than M is.
+    opening('X', -600, { side: 'purchase', partner: 'MILL', reference: 'old' });
+    expect(pay('S', 'M', 'X')).toEqual({ ok: true, made: [] });
     hold(null);
     expect(model.money.payBill('M', 'T', { account: 'BANK', by: ACCOUNTS })).toEqual({ ok: true, made: ['T-1'] });
     expect(posts('T-1')).toEqual(OK);

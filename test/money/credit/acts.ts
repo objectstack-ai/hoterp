@@ -10,8 +10,8 @@ import { till } from '../till';
 import { credit } from './credit';
 
 /** In this process, on an empty database: orders, goods, bills and payments, and what is owed for them. */
-export const openCredit = async () => {
-  const office = await openAccountsOffice(app);
+export const openCredit = async (of: Parameters<typeof openAccountsOffice>[0] = app) => {
+  const office = await openAccountsOffice(of);
   const { delivered: _, ...moving } = goods(office);
   const selling = { ...office, ...billing(office), ...moving, ...returning({ ...office, ...moving }) };
   return {

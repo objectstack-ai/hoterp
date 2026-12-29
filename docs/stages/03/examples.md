@@ -3030,3 +3030,12 @@ is pressed again.
 worth 0.50.
 
 Rule 75.
+
+### EX-03-277 A payment changed after the page was read
+
+*Approve payments above* is 1,000.00. A draft of a payment to a supplier has 1,500.00. The accounts manager opens it; then its amount is set
+to 1,900.00. The manager presses *Approve* on the page that is still open, then reads the draft again and presses.
+
+**Answer.** The first press is refused and nothing is approved. The second approves 1,900.00.
+
+Rule 95.
