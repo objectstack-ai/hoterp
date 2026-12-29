@@ -61,7 +61,7 @@ export const PurchaseOrderPage = documentPage({
     relationshipField: 'purchase_order',
     columns: ['line_number', 'item', 'work_to_do', 'quantity', 'open_quantity', 'expected_on', 'price', 'discount', 'amount', 'tax_rate', 'sales_order_line'],
   },
-  last: ['more'],
+  last: ['more', 'anyway'],
 });
 
 const movedColumns = ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'];

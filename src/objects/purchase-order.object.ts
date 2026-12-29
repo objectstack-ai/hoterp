@@ -3,6 +3,9 @@ import { ObjectSchema } from '@objectstack/spec/data';
 import { documentsOfOrder, paidInAdvance } from './money.js';
 import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
+/** Rule 46 of docs/stages/02/design.md. Shown where the last Confirm was with *Confirm Anyway* and that was needed. */
+const CONFIRMED_ANYWAY = P`has(record.confirmed_anyway_at) && record.confirmed_anyway_at != null`;
+
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
   name: 'erp_purchase_order',
@@ -54,6 +57,7 @@ export const PurchaseOrder = ObjectSchema.create({
       ],
     },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'has_outside_work', 'first_confirmed_at'] },
+    { key: 'anyway', label: 'Confirmed Anyway', fields: ['confirmed_anyway_by', 'confirmed_anyway_at', 'ordered_already', 'drafts_asking_too'], visibleWhen: CONFIRMED_ANYWAY },
   ],
   fields: {
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PO-{000000}' },
@@ -103,6 +107,19 @@ export const PurchaseOrder = ObjectSchema.create({
       defaultValue: false,
       visibleWhen: P`has(record.has_outside_work) && record.has_outside_work == true`, // a draft does not know it yet
       inlineHelpText: 'When it was confirmed, it ordered work for a work order.',
+    },
+    confirmed_anyway_by: {
+      type: 'user', label: 'Who Confirmed Anyway', reference: 'sys_user', readonly: true, deleteBehavior: 'set_null', visibleWhen: CONFIRMED_ANYWAY,
+      inlineHelpText: 'Who confirmed it although other orders had ordered for the same purchase request. The next Confirm writes this anew.',
+    },
+    confirmed_anyway_at: { type: 'datetime', label: 'When Confirmed Anyway', readonly: true, visibleWhen: CONFIRMED_ANYWAY },
+    ordered_already: {
+      type: 'textarea', label: 'Ordered Already', readonly: true, visibleWhen: CONFIRMED_ANYWAY,
+      inlineHelpText: 'For each line of a request, the other orders with what they had ordered for it at that moment, in the base unit of the item.',
+    },
+    drafts_asking_too: {
+      type: 'textarea', label: 'Drafts That Asked Too', readonly: true, visibleWhen: P`has(record.drafts_asking_too) && !isBlank(record.drafts_asking_too)`,
+      inlineHelpText: 'For each line of a request, the drafts with what they asked for it at that moment, in the base unit of the item.',
     },
     total: orderTotal('erp_see_costs'),
     ...orderTax('erp_see_costs'),
