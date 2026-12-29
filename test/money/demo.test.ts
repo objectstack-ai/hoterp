@@ -103,6 +103,18 @@ describe('Money at Maple Lane Furniture', () => {
     expect(states).toEqual(expect.arrayContaining(['open', 'paid']));
   });
 
+  it('has a supplier whose payments are on hold, with an overdue bill that Pay leaves alone (rule 95a)', async () => {
+    const [{ id, code, payments_held_because: why, payments_held_at }, ...others] = await office.rows('erp_supplier', { payments_on_hold: true });
+    expect([others.length, code, payments_held_at != null]).toEqual([0, 'S-1007', true]);
+    expect(why).toContain('wet');
+    const bills = (await office.rows('erp_purchase_bill', { supplier: id, status: 'posted' })).filter(({ due_date }) => String(due_date).slice(0, 10) < day());
+    expect(bills.map(({ total }) => Number(total))).toEqual([199.81]);
+    const [{ id: money_account }] = await office.rows('erp_money_account');
+    const answer = await office.press('erp_purchase_bill', 'erp_pay_purchase_bill', String(bills[0].id), 'accounts', { money_account });
+    expect(answer).toMatchObject({ ok: false, status: 409 });
+    expect(answer.message).toContain(String(why));
+  });
+
   // The README says so to whoever signs in as the accounts manager.
   it('has drafts that can be posted, and a bill that waits until Purchasing accepts what it costs', async () => {
     const draft = async (object: string, more: Record<string, unknown> = {}) => (await office.rows(object, { status: 'draft', ...more }))[0].id as string;

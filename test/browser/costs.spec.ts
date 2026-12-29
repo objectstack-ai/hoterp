@@ -24,6 +24,13 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
   test.describe(`on a ${screen}`, () => {
     test.use(use);
 
+    for (const [object, view, empty] of [['erp_cost_entry_line', 'goods_gone', 'Nothing is gone'], ['erp_purchase_bill_line', 'credited_short', 'Nothing is credited short']] as const)
+      test(`${view} is a list to read, and offers to add no line`, async ({ page }) => {
+        await openAs(page, room.app, user, `${object}/view/${view}`);
+        await expect(page.getByText(empty)).toBeVisible();
+        await expect(page.getByRole('button', { name: /^(New|Create|Add record|\+)/ })).toHaveCount(0);
+      });
+
     test('somebody of Accounts spreads freight over what came in, and the goods cost more', async ({ page }) => {
       const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
       const receipt = await room.received({ with: 'MILL', lines: [{ for: order.lines[0], quantity: 10 }] });
@@ -43,6 +50,8 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
 
       const [entry] = (await room.rows('erp_cost_entry')).sort((a, b) => String(b.entry_number).localeCompare(String(a.entry_number)));
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_cost_entry/record/${entry.id}`);
+      // A line is made here, on its document.
+      if (screen === 'computer') await expect(page.getByRole('main').getByRole('button', { name: 'New', exact: true }).first()).toBeVisible();
       await press(page, 'Post');
       await page.getByRole('alertdialog').getByRole('button', { name: 'Post', exact: true }).click();
       const main = page.getByRole('main');
@@ -53,7 +62,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
 
       // The job of this app runs every three seconds.
       await expect(async () => {
-        const [{ value, quantity }] = await room.rows('erp_item_cost');
+        const [{ value, quantity }] = await room.rows('erp_item_cost', { item: room.idOf('DESK') });
         expect(Number(value) / Number(quantity)).toBe(105);
       }).toPass({ timeout: 20_000 });
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_item_cost`);
