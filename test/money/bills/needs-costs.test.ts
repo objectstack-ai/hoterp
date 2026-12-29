@@ -129,9 +129,11 @@ describe("Who enters suppliers' bills sees costs", () => {
     await bills.withPaper(draft);
     const refused = { ok: false, status: 409, code: 'DIFFERENCE_NOT_ACCEPTED' };
     expect(await bills.postBill(draft, both)).toMatchObject({ ...refused, message: expect.stringContaining('Line 1: 800 for DESK is more than the 730 it was ordered at.') });
-    const unseen = await bills.postBill(draft, without);
-    expect(unseen).toMatchObject({ ...refused, message: expect.stringContaining('Line 1: 800 for DESK is more than it was ordered at.') });
-    expect(JSON.stringify(unseen)).not.toContain('730');
+    for (const by of [without, manager]) {
+      const unseen = await bills.postBill(draft, by);
+      expect(unseen).toMatchObject({ ...refused, message: expect.stringContaining('Line 1: 800 for DESK is more than it was ordered at.') });
+      expect(JSON.stringify(unseen)).not.toContain('730');
+    }
     // What was accepted holds for whoever posts.
     expect(await bills.accept(draft)).toMatchObject({ ok: true });
     const read = async (by: Role) => (await ask(by, 'GET', `${BILL}/${draft.id}`)).data.record;

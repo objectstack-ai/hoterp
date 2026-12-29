@@ -428,6 +428,12 @@ describe('Who may do what, before posting is built', () => {
     expect(may(object)).toEqual(['erp_accounts', 'erp_accounts_manager']);
     expect(may(object.replace('_tax', ''))).toEqual(may(object));
   });
+  it('nobody has the right to make a tax row, and the two sets that enter suppliers\' bills have the right to change theirs', () => {
+    const may = (name: string, right: 'allowCreate' | 'allowEdit') => config.permissions!.filter(({ objects }) => objects?.[name]?.[right]).map(({ name: set }) => set).sort();
+    for (const object of WITH_THEIR_BILL) expect(may(object, 'allowCreate')).toEqual([]);
+    expect(may('erp_sales_bill_tax', 'allowEdit')).toEqual([]);
+    expect(may('erp_purchase_bill_tax', 'allowEdit')).toEqual(['erp_accounts', 'erp_accounts_manager']);
+  });
 
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {
     for (const role of ROLES) {
