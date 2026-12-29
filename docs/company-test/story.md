@@ -122,7 +122,7 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 |---|---|---|---|
 | CT-36 | Stock clerk | *Deliver* on SO-1, 4 DESK, posted; then on SO-2, 4 DESK, posted | none on hand; nothing open on either order |
 | CT-37 | Accounts | *Bill* on both orders | SO-1 1,200.00 + 120.00 = 1,320.00; SO-2 1,216.00 + 121.60 = 1,337.60; due on 21 April |
-| CT-38 | Accounts, then Purchasing | COATCO bills 14 at 6.50: 91.00 + 9.10 = 100.10. *Accept difference*, post | due on 21 April; every frame, and so every desk, costs 0.50 more |
+| CT-38 | Accounts, then Purchasing | COATCO bills 14 at 6.50: 91.00 + 9.10 = 100.10. *Accept difference*, post | due on 21 April; with 5C every frame, and so every desk, costs 0.50 more |
 
 ## Wednesday 24 March: a desk comes back, and money moves
 

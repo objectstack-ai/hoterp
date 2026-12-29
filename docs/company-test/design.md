@@ -2,8 +2,8 @@
 
 Tests of single steps are many and exact. This one asks what they cannot: does a whole company come through a month, from the order to the closed
 books, with every step done by the person whose work it is, and does everything still add up at the end? Card:
-[#771](https://github.com/objectstack-ai/hoterp/issues/771). It adds tests only; nothing of the app changes. What work and outside work cost is not built yet
-(parts 4C and 5C), so the story has a second set of the figures that depend on it, and the test checks that one until they are.
+[#771](https://github.com/objectstack-ai/hoterp/issues/771). It adds tests only; nothing of the app changes. What work and outside work cost comes in
+two parts (4C and 5C), so the story has three sets of the figures that depend on it, and the test checks the one for the parts that are built.
 
 ## What is missing today
 
