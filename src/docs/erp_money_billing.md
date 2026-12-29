@@ -118,6 +118,7 @@ The message names the line and what to do. The most frequent ones:
 | **… are too many** | Fewer were delivered, or a part is on another bill. Enter a smaller quantity. |
 | **Use a later bill date** | The goods were delivered after the date of the bill. |
 | **… has changed on …** | The order got another price since. Delete the line and press **Bill** on the order again. |
+| **the unit of … held … when the line was saved and holds … now** | Somebody corrected how much the unit holds. Enter the quantity again and save the line: a price from the order is then worked out for the new unit. For goods sold without an order, check the price too: one that you typed is looked up anew. |
 | **… is being changed** | Somebody has reopened the order. Confirm it first. |
 | **Confirmed before orders had tax** | The order is older than tax in HotERP. Reopen it and confirm it once. |
 | **The currency of your company is not chosen yet** | An administrator chooses it in **Setup**, under **Company Settings › Language & Region**. All amounts are counted in it, and it cannot be changed afterwards. |

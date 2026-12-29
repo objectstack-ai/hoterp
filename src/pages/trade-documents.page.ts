@@ -6,13 +6,24 @@ import { SalesOrder } from '../objects/sales-order.object.js';
 import { linesToRead } from './lines.js';
 import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
+/** Fields of the row that another object, named by `object`, works out for this document as the page is read. `names` is the field by which it names the document. */
+type WorkedOut = { object: string; names: string; fields: string[]; when: string; label: { en: string; 'zh-Hans': string } };
+const workedOut = (block?: WorkedOut) => (block ? [{
+  // Without the right to read the object the platform would write here that the record is missing.
+  type: 'record:details' as const, visibleWhen: `${block.when} && current_user.can('${block.object}', 'read')`,
+  dataSource: { object: block.object, filter: [{ field: block.names, operator: 'equals' as const, value: '{record_id}' }] },
+  // It can be several lines, which the platform would write one behind the other.
+  responsiveStyles: { large: { whiteSpace: 'pre-line' } },
+  properties: { sections: [{ label: block.label, fields: block.fields, hideEmpty: true }] },
+}] : []);
+
 /**
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
- * `worked` is what another object works out for this document as the page is read. The customer's own fields come after the last group.
+ * `notice` says something only now and then, above the lines, and `worked` stands below them: see `WorkedOut`. The customer's own fields come after the last group.
  */
-export const documentPage = ({ object, first, lines, worked, last, ...page }: {
-  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; lines: Parameters<typeof linesToRead>[0]; worked?: { object: string; names: string; fields: string[]; when: string; label: { en: string; 'zh-Hans': string } }; last?: string[];
+export const documentPage = ({ object, first, notice, lines, worked, last, ...page }: {
+  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: WorkedOut; lines: Parameters<typeof linesToRead>[0]; worked?: WorkedOut; last?: string[];
 }) => definePage({
   ...page,
   object: object.name,
@@ -22,13 +33,9 @@ export const documentPage = ({ object, first, lines, worked, last, ...page }: {
   slots: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: first }, ...(last ? [] : [OWN_FIELDS])] } },
+      ...workedOut(notice),
       linesToRead(lines),
-      ...(worked ? [{
-        // Without the right to read the object the platform would write here that the record is missing.
-        type: 'record:details' as const, visibleWhen: `${worked.when} && current_user.can('${worked.object}', 'read')`,
-        dataSource: { object: worked.object, filter: [{ field: worked.names, operator: 'equals' as const, value: '{record_id}' }] },
-        properties: { sections: [{ label: worked.label, fields: worked.fields, hideEmpty: true }] },
-      }] : []),
+      ...workedOut(worked),
       ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }, ownFieldsOf(object)] : []),
     ],
   },
@@ -39,6 +46,8 @@ export const SalesOrderPage = documentPage({
   label: 'Sales Order',
   object: SalesOrder,
   first: 'order',
+  // Rule 85a of docs/stages/03/design.md: what Confirm says, before anybody presses it.
+  notice: { object: 'erp_late_customer', names: 'sales_order', fields: ['customer', 'late'], when: "record.status == 'draft'", label: { en: 'Late in Paying', 'zh-Hans': '逾期款项' } },
   lines: {
     objectName: 'erp_sales_order_line',
     relationshipField: 'sales_order',

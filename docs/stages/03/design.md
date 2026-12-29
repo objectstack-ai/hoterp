@@ -366,7 +366,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
       closed order no more is left than what is *to bill*. What was matched of a deposit, with a bill of this order or with any
       other, is used up and is taken off no more; the rest of that deposit still is. A line that is deleted from a reopened
       order adds nothing, also before the order is confirmed again; a line that was changed or added there counts as last
-      confirmed, so a new one adds nothing until then. While *approve payments above* is filled in, what a payment that takes
+      confirmed, so a new one adds nothing until then. A line of an order that has been reopened since its last Confirm,
+      of which nothing was kept at that Confirm because an early version made it, adds nothing until the order is
+      confirmed again either, also when it was closed meanwhile. While *approve payments above* is filled in, what a
+      payment that takes
       money out leaves over after its lines needs it too, however little: it is money in advance that names no bill and no
       order. What is left over is the payment's amount less its paying items and its orders, plus its used items (rule 62), and
       never below zero; what a line writes off is not paid and counts for nothing here.
@@ -387,7 +390,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     shows nothing of this. The page of a draft of a payment back to a customer that needs an approval shows what is left
     over in the same way. *Approve* answers what it has approved: the amount, what is left over, and for each line that
     names an order what is left to pay in advance on it and by how much the line is above that, worked out anew, because
-    something may have been posted since the page was opened. An approval that was not meant is taken back. The approval is
+    something may have been posted since the page was opened. Whoever does not see purchase prices reads no amount of an
+    order, in this answer and in every message of Post under this rule, also the one for an approval that holds no longer:
+    in place of what is left on an order, and of by how much a line is or was above it, the message names only the line and
+    its order. An approval
+    that was not meant is taken back. The approval is
     taken off by the save that brings the amount above the one the approval keeps, however little, also when only the tax of
     these lines moved by the smallest unit of the currency because another line of the same rate was saved or deleted, or
     the tax of the rate was typed over; that makes the customer, the supplier, the currency or the kind another, or on a
@@ -406,7 +413,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     draft and names the order, what is left on it, by how much the line is above that now and by how much it was when it was
     approved, and *Approve* writes a new approval over the old one; once no line is above by more than is kept on it, the
     approval holds as before. On one bill *Approve* and *Accept difference* do not take each other away. Copy does not take
-    it. On a draft that needs none *Approve* says so and writes nothing. On every other draft it writes a new approval, also
+    it. On a draft that needs none *Approve* says so and writes nothing. *Approve* is refused, and asks to read the draft
+    again, when its *last changed*, which every change of it or of a line moves, is not the one that the page had from which
+    it was pressed, or when the press does not name that one. On every other draft it writes a new approval, also
     over one that still holds, for what the draft says now and with the name of whoever pressed. **Take Approval Back**
     takes it off a draft; a posted document keeps it, and is reversed when it was wrong. A draft says whether an approval is
     *not needed*, *needed* or *given*, as of the last save of it or the last change of one of its lines, a deletion too, or
@@ -729,7 +738,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 87. Accounts are closed only through a day before today that stock is closed through, and stock is not reopened to a day
     before the accounts are. A closing through a day is refused while an earlier day is open that a cost journal was made for
     (rule 91): it names the earliest such day, which is closed first. Otherwise the journal of the later day would book what
-    was changed on the earlier one, and the earlier day's own journal would book it once more.
+    was changed on the earlier one, and the earlier day's own journal would book it once more. A closing of stock is entered
+    for the organization of whoever enters it, and an entry that names another one is refused.
 88. Closing accounts waits for the costs: it is refused while an item was last valued before the newest posting that touches it
     and is dated on or before the day closed, or has such a posting and was never valued. It names such items and says when to
     try again. A posting with a later date is not waited for: it changes nothing through the day closed (rule 73). Draft bills
@@ -908,6 +918,14 @@ Two sets are added, *Accounts* and *Accounts manager*. Stock manager, Accounts a
 1 and 2 and see what goods cost: they read item costs and the value ledger. Purchasing holds *Sees costs* for its prices and
 reads neither. A new capability of the same kind, *Sees margins*, covers margins; only the accounts manager holds it. "Read" is
 without them for everybody else.
+
+Whoever enters suppliers' bills sees purchase prices: creating or changing a supplier's bill or credit of any kind, or
+one of its lines, asks for *Sees costs* beside the right on the document, and without it the save is refused and says
+which right is missing. It is asked of whoever saves one, through a form, an import or the API, and of whoever presses
+*Bill*, *Credit*, Copy or *Correct*, which make one. What the app writes on one by itself, at a Post, by a job or when
+the demo company is loaded, asks nothing; nor does a restore from the recycle bin. The sets of HotERP that enter them
+hold it, and so does Purchasing, which
+accepts a difference. *Bill* and *Credit* on purchase orders and receipts work for everybody who may enter a bill.
 
 | | Sales | Purchasing | Stock manager | Accounts | Accounts manager | Master data |
 |---|---|---|---|---|---|---|
@@ -1167,6 +1185,9 @@ draft guard, line amounts, the document's tax and total. The parts they share (r
 matching) are functions in `src/logic/money`, which the build puts into every body that calls them. The figures of ageing
 and of the running month are worked out when the page is opened; those of a statement are worked out when **Statement** is
 pressed, and kept.
+
+A hook does not get the capabilities of whoever saves (stage 2, *Who may do what*). The save of a supplier's bill that
+asks for *Sees costs* therefore reads the sets that this person holds; that is to be tried before it is built.
 
 | Missing in the platform | In stage 3 |
 |---|---|

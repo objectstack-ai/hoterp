@@ -317,8 +317,9 @@ a hold can be written at any time, also after it is decided.
        pressed for, again without what waits of a batch that has expired or is blocked: nobody may use it, so it is asked for again.
      - *Deliver* (rule 36) and *Issue* (rule 112) put no more on their drafts than is usable, also when more is reserved, where something of
        the item waits, is held or is blocked in that warehouse; they name it in their answer. Where nothing does, for example after a count,
-       they work as before. From what is usable they take off what drafts already hold for the same order line or material and what the same
-       press has put on its drafts, not the drafts of others: who posts first is served.
+       they work as before. From what is usable they take off what drafts already hold for the same item and warehouse on the same order or
+       work order, whichever of its lines they name, and what the same
+       press has put on its drafts, not the drafts for other orders: who posts first is served.
      - Goods that were rejected stay *received* on their order until their return is posted. With a replacement wanted they are open again
        then (rule 38).
      - *Bill* on purchase orders (stage 3) names in its answer the lines of which something waits or is held, and makes its draft

@@ -1,6 +1,6 @@
 /** Points of rules 361 to 372 of docs/stages/07/design.md that no example reaches. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, countOf, model, OK, receive, refusedBy, sold, T } from './bench';
+import { bought, countOf, model, OK, receive, refusedBy, sendBack, sold, T } from './bench';
 import { amounts, beginConverting, conversionsOn, convert, converted, drafted, glue, has, onT, received, undone } from './converting-bench';
 import { addCost, billed, issued, missing, ordered, setCost, worth } from './cost-bench';
 import { knots } from './fractions';
@@ -408,6 +408,19 @@ describe('rules 367 to 372', () => {
     expect(conversionsOn(T())).toBe(0);
   });
 
+  it('365: what goes back on the day it came leaves an item of a ring at what the ring makes it worth, and the rest of it by itself', () => {
+    received('D', [['DESK', 10, 100]], { date: T(-2) });
+    bought('P', [['DESK', 10, { price: 160 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', date: T(-1) })).toEqual(OK);
+    converted('A', [['DESK', 2]], [['NEW', 3]], { date: T(-1) });
+    converted('B', [['NEW', 2]], [['DESK', 2]], { date: T(-1) });
+    expect(sendBack('R', [[1, 3]], { id: 'S3', date: T(-1) })).toEqual(OK);
+    expect(sendBack('R', [[1, 2]], { id: 'S2', date: T() })).toEqual(OK);
+    // Without the ring a DESK is worth 1,800.00 ÷ 15: the 2 that go back tomorrow are 240.00. With them the ring has 19 × DESK = 2,040.00 + 2 × NEW
+    // and 3 × NEW = 2 × DESK, so a DESK is worth 115.4717.
+    expect([worth('S3'), worth('S2')]).toEqual([['-346.42'], ['-240']]);
+  });
+
   it('370: a reversal is not reversed, and dated no earlier than its conversion', () => {
     received('R', [['DESK', 10, 100]]);
     converted('A', [['DESK', 10]], [['NEW', 10]]);
@@ -432,7 +445,7 @@ describe('rules 367 to 372', () => {
     converted('C', [['NEW', 2]], [['DESK', 2]], { date: T(-1) });
     undone('A');
     expect(amounts('A')).toEqual([-195.12, 195.12]);
-    expect([has('DESK'), has('NEW'), conversionsOn(T())]).toEqual([[7, 682.93], [3, 256.09], -60.98]);
+    expect([has('DESK'), has('NEW'), conversionsOn(T())]).toEqual([[7, 682.93], [3, 317.07], 0]);
   });
 
   it('372: what came in at has the added cost in it', () => {
