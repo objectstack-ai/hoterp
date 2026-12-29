@@ -118,6 +118,8 @@ export interface StoredLine {
   wanted: Day | null;
   for: ForRef | null;
   request: RequestRef | null;
+  /** Rule 46: the request line it was last confirmed for. */
+  confirmedFor: RequestRef | null;
   /** The day it was entered. */
   entered: Day;
   confirmed: boolean;
@@ -180,6 +182,7 @@ const HUNDRED = 100n * ONE;
 const MAX_LINES = 500;
 const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
+export const isSameRequest = (a: RequestRef | null | undefined, b: RequestRef | null | undefined) => !!a && !!b && a.request === b.request && a.line === b.line;
 /** The world's list of currencies: two decimals for USD, none for JPY, three for KWD. */
 export const currencyDecimals = (currency: string) =>
   new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -194,6 +197,8 @@ export interface RequestSide {
   /** Rule 29: refuses a line of a request that is not submitted. */
   checkNamed: (ref: RequestRef) => void;
   itemOn: (ref: RequestRef) => string | null;
+  /** Rule 46, for *Confirm*: refuses what is asked for a request line beyond what other orders have left of it. */
+  checkOrdered: (order: string, asked: { line: StoredLine; base: bigint }[]) => void;
   /** Rule 48: open on submitted requests for the warehouse. */
   coming: (item: string, warehouse: string) => bigint;
   /** Rule 47: what draft requests ask for. */
@@ -241,7 +246,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   const requests: RequestSide = {
     checkNamed: ({ request }) => { throw new Error(`The model does not know request ${request}`); },
-    itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
+    checkOrdered: () => {}, itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
   };
   const blankets: BlanketSide = {
     find: () => null, checkChosen: ({ order }) => { throw new Error(`The model does not know blanket order ${order}`); }, priceFor: () => null, checkLeft: () => {}, beyondLeft: () => [],
@@ -307,17 +312,19 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     .reduce((sum, { line }) => (line.item === item && line.warehouse === warehouse ? sum + line.reserved : sum), stock.making.reserved(item, warehouse));
   const free = (item: string, warehouse: string) => usable(item, warehouse) - reservedIn(item, warehouse);
 
-  /** Rule 35, for a line that asks for `ordered`. */
-  const fits = (ref: LineRef, ordered = lineOf(ref).ordered) => {
+  /** Rule 35: the most of a line that asks for `ordered`. Each side has a percentage of its own. */
+  const mostOf = (ref: LineRef, ordered = lineOf(ref).ordered) => {
     const item = itemOf(lineOf(ref).item);
-    const percent = parseDecimal(item.mayExceed ?? 0)!;
+    const percent = parseDecimal((orderOf(ref.order).kind === 'sales' ? item.mayBeDeliveredAbove : item.mayExceed) ?? 0)!;
     const step = stepOf(item);
-    const most = (ordered * (HUNDRED + percent)) / HUNDRED / step * step;
+    return (ordered * (HUNDRED + percent)) / HUNDRED / step * step;
+  };
+  const fits = (ref: LineRef, ordered?: bigint) => {
     const { delivered, toBeReplaced } = moved(ref);
-    return delivered - toBeReplaced <= most;
+    return delivered - toBeReplaced <= mostOf(ref, ordered);
   };
   const checkFits = (lines: StoredDocumentLine[], rule: Broken) => {
-    for (const line of lines) if (!fits(refOf(line))) refuse(rule, `More ${line.item} than ${line.order} allows`);
+    for (const line of lines) if (!fits(refOf(line))) refuse(rule, `More ${line.item} than ${line.order} allows, which is ${formatDecimal(mostOf(refOf(line)))} at most`);
   };
 
   // ---- Prices ----
@@ -428,7 +435,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (line.request) {
         if (given.kind === 'sales') throw new Error('Only a purchase order line names a request line');
         // The link of a line that had it before is not looked at again until Confirm.
-        if (old?.request?.request !== line.request.request || old.request.line !== line.request.line) requests.checkNamed(line.request);
+        if (!isSameRequest(old?.request, line.request)) requests.checkNamed(line.request);
         requests.itemOn(line.request);
       }
       const sameGoods = old !== undefined && old.item === line.item && old.unit === unit;
@@ -437,6 +444,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const saved: StoredLine = {
         line: line.line, item: line.item, quantity: formatDecimal(quantity), unit, warehouse, discount: discount!,
         due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null, request: line.request ?? null,
+        confirmedFor: isSameRequest(old?.confirmedFor, line.request) ? old!.confirmedFor : null,
         price: sameGoods ? old.price : null,
         entered: old?.entered ?? dayOf(now()), confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null, agreed: old?.agreed ?? null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
@@ -582,7 +590,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     for (const { ref, item, more } of named.values()) if (more > 0n) blankets.checkLeft(ref, order, item, more);
   };
 
-  const confirm = (id: string, by: PermissionSet[]) => {
+  const confirm = (id: string, by: PermissionSet[], anyway: boolean) => {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
     if (order.status !== 'draft') refuse(30, `${id} is ${order.status}`);
@@ -625,8 +633,15 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     });
     if (worked.every(({ base }) => base === 0n)) refuse(29, 'Nothing is ordered');
     checkBlankets(order, worked);
+    // After every refusal that *Confirm anyway* does not pass.
+    if (!anyway) requests.checkOrdered(id, worked);
 
-    for (const { line, perUnit, base } of worked) set(line, { ordered: base, perUnit, confirmed: true, confirmedFrom: line.blanket, taken: line.blanket === null ? 0n : takesWhenConfirmed(order, line, base) });
+    for (const { line, perUnit, base } of worked) {
+      set(line, {
+        ordered: base, perUnit, confirmed: true, confirmedFor: line.request && { ...line.request },
+        confirmedFrom: line.blanket, taken: line.blanket === null ? 0n : takesWhenConfirmed(order, line, base),
+      });
+    }
     if (billing.installed && order.isBeforeTax) {
       // *Upgrading*: also a line of which something is settled outside, and an order that was never confirmed.
       for (const line of order.lines) if (line.taxRate === null) set(line, { taxRate: findTaxRate(order.kind, order.partner, line.item) });
@@ -653,6 +668,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (order.status !== 'confirmed' && order.status !== 'closed') refuse(30, `${id} is ${order.status}`);
     // Rule 325: what a closed order takes stays as it is now until the next Confirm.
     for (const line of order.lines) set(line, { taken: takes(order, line) });
+    // Rule 46.
+    if (order.status === 'closed') for (const line of order.lines) set(line, { confirmedFor: null });
     set(order, { status: 'draft' });
   };
 
@@ -1340,7 +1357,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     /** An import: its lines do not count each other when they look for a blanket order (rule 324). */
     importOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by, { isImport: true })),
     deleteOrder: (id: string, by = ADMINISTRATOR) => act(() => deleteOrder(id, by)),
-    confirm: (id: string, by = ADMINISTRATOR) => act(() => confirm(id, by)),
+    /** `anyway`: *Confirm anyway* is ticked (rule 46). */
+    confirm: (id: string, by = ADMINISTRATOR, { anyway = false } = {}) => act(() => confirm(id, by, anyway)),
     reopen: (id: string, by = ADMINISTRATOR) => act(() => reopen(id, by)),
     closeOrder: (id: string, by = ADMINISTRATOR) => act(() => end(id, 'closed', by)),
     cancel: (id: string, by = ADMINISTRATOR) => act(() => end(id, 'cancelled', by)),

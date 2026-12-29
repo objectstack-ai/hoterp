@@ -7,7 +7,9 @@ import type { ForRef } from './stock';
 export type OrderWho = 'sales' | 'purchasing' | 'clerk' | 'manager';
 export type TradeStep =
   | { do: 'save order'; order: Order & { date: Day }; by: OrderWho }
-  | { do: 'delete order' | 'confirm' | 'reopen' | 'close order' | 'cancel' | 'reserve'; order: string; by: OrderWho }
+  /** `anyway`: *Confirm anyway* is ticked (rule 46). */
+  | { do: 'confirm'; order: string; anyway?: true; by: OrderWho }
+  | { do: 'delete order' | 'reopen' | 'close order' | 'cancel' | 'reserve'; order: string; by: OrderWho }
   /** Of ticked lines, or of the whole order. */
   | { do: 'release'; order: string; lines?: number[]; by: OrderWho }
   | { do: 'change dates'; order: string; lines: number[]; due: Day | null; by: OrderWho }
@@ -21,8 +23,9 @@ export type TradeStep =
   | { do: 'save return'; back: Return & { date: Day }; by: OrderWho }
   | { do: 'fill delivery' | 'delete document' | 'post document'; document: string; by: OrderWho }
   | { do: 'reverse document'; document: string; as: string; date: Day; by: OrderWho }
-  /** By the administrator: how much an item may exceed the order by, in percent. */
+  /** By the administrator: how much of an item may be received above the order, in percent, or delivered above it. */
   | { do: 'may exceed'; item: string; mayExceed: string }
+  | { do: 'may be delivered above'; item: string; mayBeDeliveredAbove: string }
   /** By the administrator: *active* of a customer or supplier. */
   | { do: 'switch partner'; kind: 'customer' | 'supplier'; partner: Partner }
   /** By a stock manager: another expiry than the batch had. Like a batch that expires, it may take free stock below zero. */
@@ -72,7 +75,7 @@ export function playTrade(model: Model, step: TradeStep): Answer {
   switch (step.do) {
     case 'save order': return model.saveOrder(step.order, by);
     case 'delete order': return model.deleteOrder(step.order, by);
-    case 'confirm': return model.confirm(step.order, by);
+    case 'confirm': return model.confirm(step.order, by, { anyway: step.anyway });
     case 'reopen': return model.reopen(step.order, by);
     case 'close order': return model.closeOrder(step.order, by);
     case 'cancel': return model.cancel(step.order, by);
@@ -91,6 +94,7 @@ export function playTrade(model: Model, step: TradeStep): Answer {
     case 'post document': return model.postDocument(step.document, by);
     case 'reverse document': return model.reverseDocument(step.document, step.as, { date: step.date, by });
     case 'may exceed': return model.saveItem({ ...model.item(step.item), mayExceed: step.mayExceed });
+    case 'may be delivered above': return model.saveItem({ ...model.item(step.item), mayBeDeliveredAbove: step.mayBeDeliveredAbove });
     case 'switch partner': return step.kind === 'customer' ? model.saveCustomer(step.partner) : model.saveSupplier(step.partner);
     case 'correct batch': return model.saveBatch({ item: step.item, number: step.number, expires: step.expires });
     case 'make a service': return model.saveItem({ ...model.item(step.item), kind: 'service' });
@@ -359,7 +363,9 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
       if (most <= 0) return [];
       const whole = slip(0.05) ? most * 2 + 1 : chance(0.4) ? most : between(1, most);
       // A little more than ordered, where that is allowed.
-      const extra = kind === 'receipt' && Number(model.item(line.item).mayExceed ?? 0) > 0 && chance(0.3) ? Math.floor(whole / 50) : 0;
+      const { mayExceed = 0, mayBeDeliveredAbove = 0 } = model.item(line.item);
+      const extra = kind === 'delivery' ? (whole === wholeOf(line, 'open') ? Math.floor((whole * Number(mayBeDeliveredAbove)) / 100) : 0)
+        : Number(mayExceed) > 0 && chance(0.3) ? Math.floor(whole / 50) : 0;
       const unitOfOrder = Number(line.quantity) > 0 && chance(0.2) && whole === most && line.delivered === '0' && line.ordered === line.open;
       return [{
         order: id, orderLine: line.line, ...(batch === undefined ? {} : { batch }),
@@ -419,7 +425,13 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     if (chance(0.5)) postIt(id);
     else tell({ do: 'delete document', document: id, by: 'manager' });
   };
-  const tellMore = () => void tell({ do: 'may exceed', item: pick(['WIRE', 'BOLT']), mayExceed: decimal(chance(0.2) ? 0 : between(1, 1000), 2) });
+  const tellMore = () => {
+    const [item, hundredths] = [pick(['WIRE', 'BOLT']), chance(0.2) ? 0 : between(1, 1000)];
+    const percent = decimal(hundredths, 2);
+    // 0 takes back what is there, by nothing that would take a die more.
+    const isReceived = hundredths === 0 ? Number(model.item(item).mayBeDeliveredAbove ?? 0) === 0 : hundredths % 2 === 0;
+    tell(isReceived ? { do: 'may exceed', item, mayExceed: percent } : { do: 'may be delivered above', item, mayBeDeliveredAbove: percent });
+  };
 
   const tellMasterData = () => {
     const what = between(1, 3);

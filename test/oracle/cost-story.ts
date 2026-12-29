@@ -4,9 +4,11 @@ import type { MoneyStep } from './money-story';
 import type { PermissionSet } from './roles';
 
 export type CostWho = 'clerk' | 'manager' | 'accounts' | 'accounts manager';
+/** That of a conversion is told by `converting-story.ts`. */
+type OnReceipts = Omit<AddedCost, 'conversion'> & Required<Pick<AddedCost, 'spread' | 'lines'>>;
 export type CostStep =
   | { do: 'save exchange rate'; rate: ExchangeRate; by: CostWho }
-  | { do: 'cost entry'; entry: (AddedCost | SetCost) & { date: Day }; by: CostWho }
+  | { do: 'cost entry'; entry: (OnReceipts | SetCost) & { date: Day }; by: CostWho }
   | { do: 'reverse cost entry'; entry: string; date: Day; by: CostWho }
   /** One run of the costing job, over all items. Also the app is to run it here: a closing looks at when it last did. */
   | { do: 'value' }

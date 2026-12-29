@@ -200,14 +200,40 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
       item: line.item!, ...partOf(line.item!, 60 * 10 ** items.find(({ code }) => code === line.item)!.decimals),
       warehouse: line.warehouse ?? undefined, request: { request, line: line.line }, ...(line.for ? { for: line.for } : {}),
     }));
-    const id = newId('P');
-    if (tell({ do: 'save order for requests', order: { id, kind: 'purchase', partner: pick(suppliers).code, date: today(), lines }, by: decider() }).ok) confirm(id);
+    const write = () => {
+      const id = newId('P');
+      return tell({ do: 'save order for requests', order: { id, kind: 'purchase', partner: pick(suppliers).code, date: today(), lines }, by: decider() }).ok ? id : null;
+    };
+    // Now and then somebody else has written it too, and a third one stays a draft.
+    const written = Array.from({ length: chance(0.2) ? 3 : 1 }, write);
+    for (const id of written.slice(0, 2)) if (id !== null) confirm(id);
   };
   /** An order for requests of which something came is closed: the rest is asked for again. */
   const tellRestNotComing = () => {
     const begun = model.orders().map((id) => model.order(id))
       .filter(({ status, lines }) => status === 'confirmed' && lines.some(({ request, delivered, open }) => request && Number(delivered) > 0 && Number(open) > 0));
     if (begun.length > 0) tell({ do: 'close order', order: pick(begun).id, by: 'purchasing' });
+  };
+  /** Rule 46: an order for a request line that is ordered twice is confirmed again, now and then for more or for less. */
+  const tellTwice = () => {
+    const isTwice = ({ request, line }: RequestRef) => {
+      const { baseQuantity, ordered } = model.request(request).lines.find((one) => one.line === line)!;
+      return baseQuantity !== null && Number(ordered) > Number(baseQuantity);
+    };
+    const known = model.orders().map((id) => model.order(id)).filter(({ status, lines }) => (status === 'confirmed' || status === 'closed') && lines.some(({ request }) => request && isTwice(request)));
+    if (known.length === 0) return;
+    const { id, partner, date, lines } = pick(known);
+    if (!tell({ do: 'reopen', order: id, by: 'purchasing' }).ok) return;
+    if (chance(0.4)) {
+      const { line: changed } = pick(lines);
+      const more = between(-3, 3);
+      const kept = lines.map(({ line, item, quantity, unit, warehouse, discount, due, for: link, request }) => ({
+        line, item, unit, discount, warehouse: warehouse ?? undefined, due: due ?? undefined, for: link ?? undefined, request: request ?? undefined,
+        quantity: line === changed && Number(quantity) + more > 0 && Number.isInteger(Number(quantity)) ? String(Number(quantity) + more) : quantity,
+      }));
+      tell({ do: 'save order for requests', order: { id, kind: 'purchase', partner, date, lines: kept }, by: 'buyer' });
+    }
+    tell({ do: 'confirm', order: id, by: 'purchasing' });
   };
   const tellLow = () => {
     const known = levels.filter(({ item }) => items.some(({ code }) => code === item));
@@ -219,7 +245,7 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
   };
 
   return [
-    [8, tellRequest], [3, tellDraft], [2, tellDecision], [3, tellSetting], [7, tellOrder], [3, tellOrderByHand], [1, tellLow], [4, tellMissing], [3, tellRestNotComing],
+    [8, tellRequest], [3, tellDraft], [2, tellDecision], [3, tellSetting], [7, tellOrder], [3, tellOrderByHand], [1, tellLow], [4, tellMissing], [3, tellRestNotComing], [2, tellTwice],
     ...(inactiveWarehouse === undefined ? [] : [[6, tellWithoutWarehouse] as [number, () => void]]),
   ];
 }
