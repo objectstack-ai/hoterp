@@ -255,10 +255,13 @@ export const orderActs: Acts = {
     const { room, unitOf } = stage;
     const side = document.kind === 'delivery' ? 'sales' : 'purchase';
     const { object, field, party, date } = DOCUMENTS[side];
-    const lines = await Promise.all(document.lines.map(async ({ line, order, orderLine: number, quantity, unit, batch }) => ({
+    const lines = await Promise.all(document.lines.map(async ({ line, order, orderLine: number, quantity, unit, batch }) => {
+      const order_line = await orderLine(stage, { order, line: number });
+      const [of] = batch ? await room.rows(`erp_${side}_order_line`, { id: order_line }) : [];
+      return {
       line,
-      values: { order_line: await orderLine(stage, { order, line: number }), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), batch: batch ? room.idOf(batch) : null },
-    })));
+      values: { order_line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), batch: batch ? room.batchOf(batch, of && room.codeOf(of.item)) : null },
+    }; }));
     const head = { [party]: room.idOf(document.partner), [date]: document.date, warehouse: document.warehouse ? room.idOf(document.warehouse) : null };
     const old = documents.get(document.id);
     if (old) return saveLines(stage, by, `${object}_line`, field, old.id, head, lines);

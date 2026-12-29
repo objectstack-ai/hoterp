@@ -25,6 +25,8 @@ const CAUSES = {
   brought_back: ['brought_back'],
   counts: ['count', 'found'],
   production: ['made', 'used_in_making'],
+  // Rule 371 of docs/stages/07/design.md: nothing but reversals, cents and what was converted in a circle until nothing was left.
+  conversions: ['converted'],
 } as const;
 export type Cause = keyof typeof CAUSES | 'added_cost' | 'other';
 type WriteOffs = { currency: string } & Partial<Record<string, string>>;

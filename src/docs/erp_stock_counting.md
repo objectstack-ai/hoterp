@@ -15,7 +15,7 @@ moment. If 100 desks were there, you counted 97 and ten were sold afterwards, po
 ## Before You Count
 
 Post what has already happened. Goods that have come in or gone out while their movement is still a draft look like a difference. The
-page of a count lists the draft movements of its warehouse under **Outgoing Drafts** and **Incoming Drafts**.
+page of a count lists the draft movements of its warehouse under **Outgoing Drafts** and **Incoming Drafts**, and its draft conversions under **Conversion Drafts**.
 
 **Count everything that is in the warehouse**, also goods that wait for inspection, goods that are held and blocked batches. They are part of what is on hand. The page of a count
 lists what waits and what is held in its warehouse, with where it stands, so that nobody misses it. Pieces that lie at an operation of a work order are not in the stock yet: do not

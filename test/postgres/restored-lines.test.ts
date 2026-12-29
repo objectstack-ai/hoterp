@@ -132,4 +132,18 @@ describe('A line comes back from the recycle bin while its draft is confirmed or
     }
     await room.addsUp();
   });
+
+  it('a conversion is held while its line comes back', async () => {
+    const { id: found } = await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'found', to_warehouse: room.idOf('MAIN') });
+    await room.create('manager', 'erp_stock_movement_line', { stock_movement: found, item: room.idOf('SCREW'), quantity: ROUNDS });
+    expect(await room.press('erp_stock_movement', 'erp_post_movement', found, 'manager')).toMatchObject({ ok: true });
+    for (let round = 0; round < ROUNDS; round++) {
+      const { id } = await room.create('manager', 'erp_conversion', { warehouse: room.idOf('MAIN'), share_by: 'quantity' });
+      const add = (side: 'out' | 'in', item: string) => room.create('manager', 'erp_conversion_line', { conversion: id, side, item: room.idOf(item), quantity: 1 });
+      const [, , line] = [await add('out', 'SCREW'), await add('in', 'DESK'), await add('in', 'LEG')];
+      const there = await beside('erp_conversion_line', line.id, round, () => room.press('erp_conversion', 'erp_post_conversion', id, 'manager'));
+      expect(await room.rows('erp_stock_ledger', { source_record: id })).toHaveLength(there ? 3 : 2);
+    }
+    await room.addsUp();
+  });
 });

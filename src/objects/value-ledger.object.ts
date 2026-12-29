@@ -35,6 +35,7 @@ export const ValueLedger = ObjectSchema.create({
         { value: 'price', label: 'Price', color: 'blue' },
         { value: 'added', label: 'Added Cost', color: 'purple' },
         { value: 'average', label: 'Average', color: 'gray' },
+        { value: 'converted', label: 'Converted', color: 'orange' },
       ],
     },
     expected: { type: 'boolean', label: 'Expected', required: true, defaultValue: false, inlineHelpText: 'Worked out from the order or the receipt, until the supplier bills it.' },

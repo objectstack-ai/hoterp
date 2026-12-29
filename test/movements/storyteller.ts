@@ -7,6 +7,7 @@ import type { RequestStep } from '../oracle/request-story';
 import type { MoneyExtra, MoneyKind, MoneyStep } from '../oracle/money-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
+import type { ConvertingStep } from '../oracle/converting-story';
 import type { CostKind, CostStep } from '../oracle/cost-story';
 import type { Answer } from '../kit/app';
 import { reserveAhead } from '../orders/reserving/settings';
@@ -30,7 +31,7 @@ export interface Stage {
   unitOf: (name: string) => string;
 }
 /** Of the steps that cost goods, a story of bills has the one that corrects a rate. */
-type AnyStep = Step | TradeStep | RequestStep | MoneyStep | QualityStep | CostStep;
+type AnyStep = ConvertingStep | Step | TradeStep | RequestStep | MoneyStep | QualityStep | CostStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. `left`: the items that left what was reversed without a cost, each with the day of the right receipt. `late`: what the customer has overdue. */
 type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string; left?: { item: string; date: string }[]; late?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
@@ -44,6 +45,8 @@ export interface Trade {
   halfPieces?: boolean;
   /** With requests: *Order* with a warehouse for the lines without one, and lines that have none. */
   warehouseForLines?: boolean;
+  /** Conversions too: `test/conversions/story-acts.ts`. */
+  conversions?: boolean;
   /** Bills and payments too: `test/money/storyteller.ts`. */
   money?: Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Before every story, before the stockroom is emptied. */
@@ -178,12 +181,12 @@ const named = (again: Again[] = []) =>
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
  * row. Without options they are of receipts, issues, transfers, closings and master data. A card that builds more switches its `kinds`
- * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between, and with `ahead` stock is reserved at most so many days ahead. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
+ * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between, and with `ahead` stock is reserved at most so many days ahead. `told` tells a story of another kind. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, costs, blocking = false, meanwhile, ahead = null }:
-    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; costs?: Costs; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, costs, blocking = false, meanwhile, ahead = null, told: tell }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; costs?: Costs; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null; told?: (options: { seed: number; today: string }) => AnyStep[] } = {},
 ) => describe(title, () => {
   const today = day();
   const billing = trade?.money !== undefined || costs !== undefined;
@@ -240,7 +243,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
+    const told = tell ? tell({ seed, today }) : story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false, conversions: trade?.conversions ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;
@@ -284,11 +287,11 @@ export const tellStories = (
       if (ok && step.do === 'close accounts') costs!.closed?.(stage, model);
       if (step.do === 'value' && !costs!.upgrade) await costs!.valued(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       vi.setSystemTime(Date.now() + 1000);
-      if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
+      if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document', 'post conversion', 'reverse conversion'].includes(step.do)) posted++;
       if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
     }
     // Orders take many of the steps.
-    expect(posted).toBeGreaterThan(trade ? 10 : 20);
+    if (!tell) expect(posted).toBeGreaterThan(trade ? 10 : 20);
 
     await expectSameStock(room, model, documents);
     if (costs) {

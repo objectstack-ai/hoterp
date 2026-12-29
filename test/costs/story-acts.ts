@@ -18,7 +18,7 @@ const GOODS = [['erp_purchase_receipt_line', 'purchase_receipt', 'receipt_line']
 const codes = (action: { refusals?: object }) => [...Object.keys(action.refusals!), 'PERMISSION_DENIED', 'FORBIDDEN'];
 
 /** The cost entries of the story that is told now, in the app. */
-const entries = new Map<string, string>();
+export const entries = new Map<string, string>();
 /** *Delivered, not billed, at price* of every closing of that story in the second calculation, worked out when it was made: later, orders are confirmed with other prices. */
 const atPrices: number[] = [];
 /** What costs were when they were last looked at. */
@@ -171,7 +171,10 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
     const moved = model.ledger()[row - 1];
     return `${moved.item} ${date} row ${row}: ${moved.document} line ${moved.line} of ${moved.date} (${moved.reason}, ${moved.quantity}) ${kind}${expected ? ', expected' : ''} ${amount}`;
   });
-  const [inApp, inModel] = [inWords(summed(books.values)), inWords(model.costs.valueRows())];
+  // What a conversion brought that was reversed since is worth an average: here it has that kind, and in the second calculation still *converted*.
+  const reversed = new Set(model.ledger().filter(({ reason, reverses }) => reason === 'converted' && reverses !== null).map(({ reverses }) => reverses));
+  const alike = (rows: ValueRow[]) => (reversed.size ? summed(rows.map((row) => (row.kind === 'converted' && reversed.has(row.row) ? { ...row, kind: 'average' as const } : row))) : rows);
+  const [inApp, inModel] = [inWords(alike(summed(books.values))), inWords(alike(model.costs.valueRows()))];
   expect(inApp).toEqual(inModel);
   expect(brokenCosts(books)).toEqual([]);
   if (before) expect(changedWhenClosed(before, books)).toEqual([]);

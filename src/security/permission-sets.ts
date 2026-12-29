@@ -10,7 +10,7 @@ import { Supplier } from '../objects/supplier.object.js';
 import { WorkOrderOperation } from '../objects/work-order-operation.object.js';
 
 // The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/03/design.md, docs/stages/04/design.md, docs/stages/05/design.md,
-// docs/stages/06-equipment/design.md and docs/stages/06-quality/design.md. An object is open to its whole organization (`sharingModel`), so what a set
+// docs/stages/06-equipment/design.md, docs/stages/06-quality/design.md and docs/stages/07/design.md. An object is open to its whole organization (`sharingModel`), so what a set
 // leaves out is what its holder cannot do. `allowDelete` alone removes only what one created: `deletesAll` adds the rest.
 const read = { allowRead: true };
 const enter = { allowRead: true, allowCreate: true, allowEdit: true };
@@ -117,6 +117,8 @@ const behindMoney = {
 };
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
 const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read };
+/** Converting items (docs/stages/07/design.md, part 7D). Whoever sees what goods cost sees where that comes from. */
+const conversions = <R extends object>(rights: R) => ({ erp_conversion: rights, erp_conversion_line: rights });
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
 const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
@@ -282,6 +284,7 @@ export const StockClerkPermissions = defineSet({
     erp_stock_ledger: read,
     erp_stock_movement: { ...enter, ...remove },
     erp_stock_movement_line: { ...enter, ...remove },
+    ...conversions({ ...enter, ...remove }),
     erp_stock_count: enter,
     erp_stock_count_line: { ...enter, ...remove },
     erp_stock_closing: read,
@@ -316,6 +319,7 @@ export const StockManagerPermissions = defineSet({
     erp_stock_ledger: { ...read, ...exportable },
     erp_stock_movement: { ...enter, ...remove, ...exportable },
     erp_stock_movement_line: { ...enter, ...remove, ...exportable },
+    ...conversions({ ...enter, ...remove, ...exportable }),
     erp_stock_count: { ...enter, ...remove, ...exportable },
     erp_stock_count_line: { ...enter, ...remove, ...exportable },
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
@@ -330,6 +334,7 @@ export const StockManagerPermissions = defineSet({
     'erp_reverse_movement',
     'erp_post_count',
     'erp_see_costs',
+    'erp_see_stock_value',
     'erp_set_costs',
     'erp_enter_deliveries',
     'erp_enter_receipts',
@@ -345,7 +350,7 @@ export const StockManagerPermissions = defineSet({
     'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits',
   ],
   // `closedStates` keeps posted and reversed documents from being deleted by anyone.
-  rowLevelSecurity: [...deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue'), ...costEntriesOf('set_cost', "kind == 'set_cost'")],
+  rowLevelSecurity: [...deletesAll('erp_stock_movement', 'erp_conversion', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue'), ...costEntriesOf('set_cost', "kind == 'set_cost'")],
 });
 
 export const MasterDataPermissions = defineSet({
@@ -544,9 +549,9 @@ export const AccountsPermissions = defineSet({
   name: 'erp_accounts',
   label: 'Accounts',
   description: 'Bills customers, enters what suppliers bill, and what is received and paid, keeps what is open, adds freight and duty to what goods cost, and exports for the accounting software.',
-  objects: { ...masterData, ...behindMoney, ...exported({ ...moneyMasterData, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED), ...costs, ...costEntries, ...closingAndExport }) },
+  objects: { ...masterData, ...behindMoney, ...exported({ ...moneyMasterData, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED), ...costs, ...costEntries, ...closingAndExport }), ...conversions(read) },
   fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS },
-  systemPermissions: ['erp_enter_money', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],
+  systemPermissions: ['erp_enter_money', 'erp_see_costs', 'erp_see_stock_value', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],
   // `closedStates` keeps posted and reversed documents.
   rowLevelSecurity: [...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'), ...costEntriesOf('added_cost', "kind == 'added_cost'")],
 });
@@ -568,10 +573,11 @@ export const AccountsManagerPermissions = defineSet({
       erp_payment_terms: ENTERED, erp_tax_rate: ENTERED, erp_bill_category: ENTERED, erp_money_account: ENTERED, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED),
       ...costs, ...costEntries, ...closingAndExport, erp_sales_margin: read,
     }),
+    ...conversions(read),
     sys_exchange_rate: ENTERED,
   },
   fields: { ...READS_NO_PLANS, ...sharedWithAccounts('accounts manager') },
-  systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],
+  systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_see_stock_value', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],
   rowLevelSecurity: [
     ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account'),
     // The platform's own object, and not open as ours are: without these, a rate is changed and deleted by the one who entered it only.
@@ -620,6 +626,6 @@ export const SeesCostsPermissions = defineSet({
   name: 'erp_sees_costs',
   label: 'Sees Costs',
   description: 'Adds seeing and entering costs: what items cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
-  systemPermissions: ['erp_see_costs'],
-  objects: { ...reportCosts, ...costs },
+  systemPermissions: ['erp_see_costs', 'erp_see_stock_value'],
+  objects: { ...reportCosts, ...costs, ...conversions(read) },
 });

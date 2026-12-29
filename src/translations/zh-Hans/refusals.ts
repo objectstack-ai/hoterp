@@ -1,4 +1,5 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { CONVERSION_REFUSALS } from './conversion-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
@@ -74,6 +75,7 @@ const REFUSALS: Translated = {
       sales_bill: { message: '这一行没有账单。如果是在导入文件，说明这一行的“账单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       payment: { message: '这一行没有收付款单。如果是在导入文件，说明这一行的“收付款单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       cost_entry: { message: '这一行没有成本单。如果是在导入文件，说明这一行的“成本单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
+      conversion: { message: '这一行没有转换单。如果是在导入文件，说明这一行的“转换单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
     },
   },
   ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
@@ -175,6 +177,7 @@ const REFUSALS: Translated = {
       goods: { message: '{{document}} 是冲销单，不能再冲销。请重新收货或发货。' },
       money: { message: '{{document}} 是冲销单，不能再冲销。请重新录入账单或收付款单。' },
       cost_entry: { message: '{{document}} 是冲销单，不能再冲销。请新建一张成本单。' },
+      conversion: { message: '{{document}} 是冲销单，不能再冲销。请重新录入原来的转换单。' },
     },
   },
   REVERSED_TOO_EARLY: {
@@ -209,6 +212,7 @@ const REFUSALS: Translated = {
       sales_bill: { message: '明细行不能移到另一张账单。请在这里删除，再到那张账单添加。' },
       payment: { message: '明细行不能移到另一张收付款单。请在这里删除，再到那张单据添加。' },
       cost_entry: { message: '明细行不能移到另一张成本单。请在这里删除，再到那张成本单添加。' },
+      conversion: { message: '明细行不能移到另一张转换单。请在这里删除，再到那张转换单添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
       inspection: { message: '检验项目不能移到另一张检验单。' },
@@ -257,6 +261,7 @@ const REFUSALS: Translated = {
     reasons: { through: { message: '{{group}} 不能属于 {{parent}}，因为 {{parent}} 已经直接或间接属于 {{group}}。' } },
   },
 
+  ...CONVERSION_REFUSALS,
   ...ORDER_REFUSALS,
   ...REQUEST_REFUSALS,
   ...MONEY_REFUSALS,

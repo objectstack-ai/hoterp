@@ -29,6 +29,8 @@ export const COST_REFUSALS: Pick<Translated, keyof typeof ENGLISH> = {
       bill_used_then: { message: '附加了 {{bill}} 第 {{bill_line}} 行的 {{other}} 在 {{date}} 被冲销。请使用这一天或之后的日期。' },
       bill_nothing_left: { message: '{{bill}} 第 {{bill_line}} 行已全部退账，没有剩余金额。' },
       bill_amount: { message: '{{bill}} 第 {{bill_line}} 行的成本是 {{cost}}，而这里填的是 {{amount}}。请把金额留空。' },
+      conversion_and_lines: { message: '既选了 {{receipt}}，又有明细行。请删除明细行，或清空转换单。' },
+      conversion_not_in_force: { message: '{{receipt}} 不是已过账的转换单，或者已被冲销。请选择其他转换单。' },
       more: { message: '还有 {{count}} 条。' },
     },
   },

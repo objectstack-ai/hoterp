@@ -29,6 +29,7 @@ describe('The costs of the demo company', () => {
       [
         "CHR-OAK",
         "DSK-120",
+        "DSK-120-2",
         "DSK-140",
         "DSK-160",
         "DSK-180",
@@ -40,7 +41,7 @@ describe('The costs of the demo company', () => {
     // The overview of Accounts counts them.
     const { dataset, values, filter } = AccountsHome.widgets.find(({ id }) => id === 'costs_missing')!;
     const counted = await room.call('accounts', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: [], measures: values, runtimeFilter: filter } });
-    expect(Number(counted.data.rows[0][values![0]])).toBe(8);
+    expect(Number(counted.data.rows[0][values![0]])).toBe(9);
     // What the bills earned, by item. The lines without a figure are left out of the reports.
     const earned = new Map<string, unknown[]>();
     for (const { item, margin } of await room.rows('erp_sales_margin')) earned.set(room.codeOf(item) ?? '-', [...(earned.get(room.codeOf(item) ?? '-') ?? []), margin == null ? null : Number(margin)]);

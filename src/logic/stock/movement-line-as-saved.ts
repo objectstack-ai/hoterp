@@ -4,6 +4,7 @@ import { partsOfDeletedLine } from '../maintenance/parts.js';
 import { heldLineStays } from '../quality/held-line.js';
 import { baseQuantity } from '../quantities.js';
 import { refuseUnitEntered } from '../units-entered.js';
+import { scannedOn } from './scanned.js';
 
 type Line = AppRecord<'erp_stock_movement_line'>;
 /**
@@ -65,34 +66,9 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
   const Item = ctx.api.object('erp_item');
   const Unit = ctx.api.object('erp_item_unit');
   const params = { line: String(line.line_number) };
-  let item: AppRecord<'erp_item'> | null = null;
-  const barcode = typeof line.scanned_barcode === 'string' && line.scanned_barcode.trim(); // what is not a text the platform refuses
-  if (barcode) {
-    const where = { barcode };
-    item = await Item.findOne({ where });
-    const other = item ? null : await Unit.findOne({ where });
-    if (!item && !other) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
-    item = item || (await Item.findOne({ where: { id: other!.item } }))!;
-    const found = { item: item.id, unit: other ? other.unit : item.base_unit };
-    const changes = (field: 'item' | 'unit') => line[field] && line[field] !== ctx.previous?.[field];
-    if (changes('item') || changes('unit')) {
-      // The grid sends what has changed only. When the old unit is the base unit of the new item too, the grid may have filled it in.
-      const unit = changes('item') && !ctx.input.unit && line.unit === item.base_unit ? null : line.unit;
-      const otherItem = line.item && line.item !== found.item;
-      if (otherItem || (unit && unit !== found.unit)) {
-        const named = line.item && (await Item.findOne({ where: { id: line.item } }));
-        if (line.item && !named) return; // the platform refuses a line of an item that does not exist
-        const says: Record<string, string> = { ...params, barcode, item: item.code, unit: found.unit };
-        if (named) says.named_item = named.code;
-        if (unit) says.named_unit = String(unit);
-        const reason = !named ? 'unit' : !unit ? 'item' : !otherItem && unit === item.base_unit ? 'base_unit' : undefined;
-        throw { code: 'BARCODE_CONTRADICTS', ...(reason ? { reason } : {}), params: says };
-      }
-    }
-    Object.assign(line, found);
-    Object.assign(ctx.input, found);
-  }
-  if (barcode !== false) ctx.input.scanned_barcode = null;
+  const scanned = await scannedOn(ctx, line, ctx.previous);
+  if (scanned === 'no such item') return; // the platform refuses a line of an item that does not exist
+  let item = scanned;
   if (!line.item) throw { code: 'ITEM_MISSING', params };
   if (ctx.input.unit_cost != null && line.stock_movement) {
     const movement = await Movement.findOne({ where: { id: line.stock_movement } });

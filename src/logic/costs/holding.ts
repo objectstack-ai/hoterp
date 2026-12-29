@@ -2,7 +2,7 @@ import { rowsOf, type Ctx } from '../context.js';
 import { inParts, rowsBy } from './reading.js';
 
 /** The documents behind goods, in the order in which *How it is posted* of docs/stages/03/design.md takes them. Nobody posts, reverses or changes one that is held before this transaction ends. */
-const ORDER = ['erp_purchase_bill', 'erp_purchase_receipt', 'erp_stock_movement', 'erp_stock_count', 'erp_purchase_order'] as const;
+const ORDER = ['erp_purchase_bill', 'erp_purchase_receipt', 'erp_stock_movement', 'erp_stock_count', 'erp_conversion', 'erp_purchase_order'] as const;
 export type Behind = (typeof ORDER)[number];
 
 /** Holds documents by writing the status that each has, of one kind after the other and by id. That write waits for whoever holds one, so ⛔ read again afterwards what it says. `document`: the number of what somebody works on. */

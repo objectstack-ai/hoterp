@@ -17,6 +17,21 @@ const draftsWith = (relationshipField: string, title: { en: string; 'zh-Hans': s
     title,
   },
 });
+/** Those of conversions take goods out and bring others in: rule 361 of docs/stages/07/design.md. */
+const draftConversions = {
+  type: 'record:related_list' as const,
+  visibleWhen: "record.status == 'draft'",
+  properties: {
+    objectName: 'erp_conversion',
+    relationshipField: 'warehouse',
+    relationshipValueField: 'warehouse',
+    filter: [{ field: 'status', operator: 'equals' as const, value: 'draft' }],
+    columns: ['conversion_number', 'conversion_date', 'note', 'created_by'],
+    sort: [{ field: 'created_at', order: 'desc' as const }],
+    limit: 5,
+    title: { en: 'Conversion Drafts', 'zh-Hans': '转换草稿' },
+  },
+};
 /** Rule 217 of docs/stages/06-quality/design.md: goods that wait or are held are counted with the rest, and often stand somewhere else. Pieces that an operation still has are in no stock. */
 const setAside = (objectName: string, status: string[], columns: string[], title: { en: string; 'zh-Hans': string }) => ({
   type: 'record:related_list' as const,
@@ -35,7 +50,7 @@ const setAside = (objectName: string, status: string[], columns: string[], title
 
 /**
  * The page of a count. Rule 22 takes an ordinary movement as having happened when it was posted, so what already left or came in on
- * paper is posted before the counting: the page lists the warehouse's draft movements above the count, and then what waits for inspection or is held there.
+ * paper is posted before the counting: the page lists the warehouse's draft movements and conversions above the count, and then what waits for inspection or is held there.
  *
  * While the count is a draft, who counts types the quantities into a grid on the page and saves every few lines. Who may post it finds Post
  * and Work Out Differences on the page, and they must not stand beside quantities that are not saved. They read the lines, with what the
@@ -66,6 +81,7 @@ export const CountPage = definePage({
       // A phone cuts these titles off after some seven letters, so they differ from the first one on.
       draftsWith('from_warehouse', { en: 'Outgoing Drafts', 'zh-Hans': '出库草稿' }),
       draftsWith('to_warehouse', { en: 'Incoming Drafts', 'zh-Hans': '入库草稿' }),
+      draftConversions,
       setAside('erp_inspection', ['open', 'in_progress'], ['inspection_number', 'item', 'quantity', 'where_they_stand', 'batch', 'status'], { en: 'Waiting for Inspection', 'zh-Hans': '待检的货物' }),
       setAside('erp_hold', ['open'], ['hold_number', 'item', 'left_quantity', 'where_they_stand', 'batch', 'what_is_wrong'], { en: 'Held Goods', 'zh-Hans': '已扣留的货物' }),
     ],

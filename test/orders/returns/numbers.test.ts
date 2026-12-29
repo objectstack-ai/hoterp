@@ -25,6 +25,7 @@ let BANK: string;
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
+  erp_conversion: ['clerk', () => ({ warehouse: room.idOf('WORKSHOP') })],
   erp_stock_count: ['clerk', () => ({ warehouse: room.idOf('WORKSHOP') })],
   erp_sales_order: ['sales', () => ({ customer: room.idOf('C-2001'), currency: 'USD' })],
   erp_purchase_order: ['purchasing', () => ({ supplier: room.idOf('S-1004'), currency: 'USD' })],

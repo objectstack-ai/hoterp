@@ -13,7 +13,7 @@ export const erp_stock_ledger: ObjectTranslationData = {
     batch: { label: '批次' },
     quantity: { label: '数量', help: '按基本单位：正数为入库，负数为出库。' },
     unit: { label: '单位', help: '物料的基本单位。' },
-    reason: { label: '原因', options: { ...REASONS, count: '盘点', transfer: '调拨' } },
+    reason: { label: '原因', options: { ...REASONS, count: '盘点', transfer: '调拨', converted: '转换' } },
     source_object: { label: '来源类型' },
     source_record: { label: '来源记录' },
     source_line: { label: '来源明细' },

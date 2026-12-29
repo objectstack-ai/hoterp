@@ -41,7 +41,7 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: /^Reports/ }).click();
     await expect(page.getByText('Batches Expiring Soon', { exact: true })).toBeVisible();
     await expect(page.getByText('On Hand', { exact: true })).toBeVisible();
-    for (const hidden of ['Movements', 'Counts', 'Ledger', 'Stock on a Past Date', 'Closing']) await expect(page.getByText(hidden, { exact: true })).toBeHidden();
+    for (const hidden of ['Movements', 'Conversions', 'Counts', 'Ledger', 'Stock on a Past Date', 'Closing']) await expect(page.getByText(hidden, { exact: true })).toBeHidden();
     await openModule(page, 'Home');
     await page.getByRole('link', { name: 'Home' }).first().click();
 

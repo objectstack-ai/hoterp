@@ -5,7 +5,7 @@ import type { Model } from '../oracle/model';
 
 const CAUSES = {
   bought: 'bought', sent_back: 'sent back to suppliers', sold: 'sold', own_use: 'own use', samples: 'samples', scrap: 'scrap', opening_stock: 'opening stock', brought_back: 'brought back', counts: 'counts',
-  production: 'production', added_cost: 'added cost', other: 'other',
+  production: 'production', added_cost: 'added cost', conversions: 'conversions', other: 'other',
 } as const;
 const numbers = (amounts: Record<string, string | undefined>, name = (key: string) => key) =>
   Object.fromEntries(Object.entries(amounts).filter(([, amount]) => Number(amount)).map(([key, amount]) => [name(key), Number(amount)]).sort(([a], [b]) => (a < b ? -1 : 1)));

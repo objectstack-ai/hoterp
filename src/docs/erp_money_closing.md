@@ -64,6 +64,9 @@ A month begins on the day after the last closing before it that still counts. Th
 
 An amount without a currency beside it is in the currency of your company.
 
+**What came in from conversions, less what went out** is zero as a rule, because what a [conversion](./erp_stock_converting.md) brings in is worth what it took, also when it is reversed. It is not when
+the goods of a reversed one left at the average, or when a document with an earlier date left nothing of the goods.
+
 An example:
 
 | What | Amount |

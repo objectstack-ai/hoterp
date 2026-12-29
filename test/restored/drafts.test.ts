@@ -20,7 +20,7 @@ describe('The lines of any draft come back from the recycle bin', () => {
   });
   afterAll(() => room?.close());
   beforeEach(async () => {
-    for (const object of ['erp_customer_payment_line', 'erp_customer_payment', 'erp_supplier_payment_line', 'erp_supplier_payment', 'erp_maintenance_job_step', 'erp_maintenance_job_part', 'erp_maintenance_job', 'erp_equipment', 'erp_cost_entry_line', 'erp_cost_entry'])
+    for (const object of ['erp_customer_payment_line', 'erp_customer_payment', 'erp_supplier_payment_line', 'erp_supplier_payment', 'erp_maintenance_job_step', 'erp_maintenance_job_part', 'erp_maintenance_job', 'erp_equipment', 'erp_cost_entry_line', 'erp_cost_entry', 'erp_conversion_line', 'erp_conversion'])
       await engine().delete(object, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
     await room.begin();
   });
@@ -50,6 +50,10 @@ describe('The lines of any draft come back from the recycle bin', () => {
     const id = await owner.enter('erp_stock_movement', { movement_type: 'receipt', reason: 'found', to_warehouse: room.idOf('MAIN') });
     return [id, await owner.enter('erp_stock_movement_line', { stock_movement: id, item: room.idOf('SCREW'), quantity: 1, unit: UNITS.box, ...values })];
   };
+  const conversion = async (item = room.idOf('SCREW'), unit: string = UNITS.box) => {
+    const id = await owner.enter('erp_conversion', { warehouse: room.idOf('MAIN') });
+    return [id, await owner.enter('erp_conversion_line', { conversion: id, side: 'in', item, quantity: 1, unit, share: 3 })];
+  };
   const issue = async () => {
     await room.holds(FULL);
     const order = await room.released('DESK', 1);
@@ -70,6 +74,7 @@ describe('The lines of any draft come back from the recycle bin', () => {
   /** The document and its line, whose unit is a box where it names one. */
   const DRAFTS: Record<string, () => Promise<string[]>> = {
     erp_stock_movement: () => movement(),
+    erp_conversion: () => conversion(),
     erp_delivery: () => goodsOf('sales'),
     erp_purchase_receipt: () => goodsOf('purchase'),
     erp_material_issue: issue,
@@ -150,7 +155,25 @@ describe('The lines of any draft come back from the recycle bin', () => {
     expect(await owner.one('erp_material_issue', draft)).toBeUndefined();
   });
 
-  it.each(['erp_stock_movement', 'erp_material_issue'])('a whole %s has the base quantity of what its unit holds by now', async (object) => {
+  it('a whole conversion whose item is a service by now stays away, and a line that is back counts among the shares again', async () => {
+    const item = await make('HELP');
+    const [id, line] = await conversion(item, UNITS.piece);
+    await owner.enter('erp_conversion_line', { conversion: id, side: 'in', item: room.idOf('SCREW'), quantity: 1, share: 1 });
+    const shares = async () => Number((await owner.one('erp_conversion', id)).shares_together);
+    await owner.remove('erp_conversion_line', line);
+    expect(await shares()).toBe(1);
+    expect(await owner.restore('erp_conversion_line', line)).toMatchObject(back);
+    expect(await shares()).toBe(4);
+    await owner.remove('erp_conversion', id);
+    await owner.change('erp_item', item, { kind: 'service' });
+    expect(await owner.restore('erp_conversion', id)).toMatchObject(refused('HELP'));
+    expect([await owner.one('erp_conversion', id), await room.rows('erp_conversion_line', { conversion: id })]).toEqual([undefined, []]);
+    await owner.change('erp_item', item, { kind: 'stock' });
+    expect(await owner.restore('erp_conversion', id)).toMatchObject(back);
+    expect([await shares(), (await room.rows('erp_conversion_line', { conversion: id })).length]).toEqual([4, 2]);
+  });
+
+  it.each(['erp_stock_movement', 'erp_conversion', 'erp_material_issue'])('a whole %s has the base quantity of what its unit holds by now', async (object) => {
     const [id, line] = await DRAFTS[object]();
     const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
     const holds = Number(box.base_units_per_unit);

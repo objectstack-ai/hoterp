@@ -4,6 +4,7 @@ import { batches } from '../../src/data/batches';
 import { masterData } from '../../src/data/master-data';
 import { moneyMasterData } from '../../src/data/money/master-data';
 import { fillingIn } from '../batches/filling-in';
+import { conversionActs, withConversions } from '../conversions/story-acts';
 import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
 import type { Answer } from '../kit/app';
@@ -16,13 +17,14 @@ import { prices } from '../../src/data/orders/prices';
 import { createModel, type Answer as InModel, type Movement } from '../oracle/model';
 import { playTrade, type TradeStep } from '../oracle/trade-story';
 import { billActs, billsOfBothSides, paymentActs } from '../money/storyteller';
+import { playConverting, type ConvertingStep } from '../oracle/converting-story';
 import { playMoney, type MoneyStep } from '../oracle/money-story';
 import { goodsActs } from '../orders/goods/story-acts';
 import { shareOut } from '../orders/reserving/share-out';
 import { returnActs } from '../orders/returns/story-acts';
 import { documentOf, orderActs, orderOf, trade } from '../orders/storyteller';
 import { reversing } from '../reverse/reversing';
-import { STORY, type Moved } from './maple-lane';
+import { STORY, type Converted, type Moved } from './maple-lane';
 import type { MoneyEvent } from './maple-lane-money';
 import { STAFF } from './maple-lane-outside';
 import { workshopStory } from './workshop-story';
@@ -236,6 +238,19 @@ describe('The story of Maple Lane Furniture', () => {
       await billsOfBothSides().same(stage, model);
     };
 
+    const convert = async ({ name, warehouse, compareIn, note, out, into }: Converted) => {
+      const line = (side: 'out' | 'in', [item, quantity, { unit, batch } = {}]: Converted['out']) => ({ side, item, quantity: String(quantity), unit, batch });
+      const steps: ConvertingStep[] = [
+        { do: 'save conversion', by: 'clerk', conversion: { id: name, date: new Date().toISOString().slice(0, 10), warehouse, compareIn, note, lines: [line('out', out), line('in', into)] } },
+        { do: 'post conversion', by: 'clerk', conversion: name },
+      ];
+      for (const what of steps) {
+        both({ status: 200, ...(await (conversionActs[what.do] as (step: ConvertingStep, stage: Stage) => Promise<{ ok: boolean }>)(what, stage)) }, playConverting(model, what));
+        later(2);
+      }
+      await withConversions(trade()).same(stage, model);
+    };
+
     const workshop = await workshopStory(room.floor, room.issues, model, stage, later);
     const named = new Map<string, Awaited<ReturnType<typeof move>>>();
     for (const event of STORY) {
@@ -252,7 +267,8 @@ describe('The story of Maple Lane Furniture', () => {
       } else if ('stopsMaking' in event) {
         const item = event.stopsMaking;
         both(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { active: false }), modelItem(item, false));
-      } else if ('corrects' in event) {
+      } else if ('converts' in event) await convert(event.converts);
+      else if ('corrects' in event) {
         const { corrects, item, quantity } = event;
         const { id, movement } = named.get(corrects)!;
         const number = (await room.rows('erp_stock_movement', { id }))[0].movement_number;
@@ -357,6 +373,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const [purchaseOrders, purchaseOrderLines] = await documentsOf('erp_purchase_order', 'order_number');
   const [receipts, receiptLines] = await documentsOf('erp_purchase_receipt', 'receipt_number');
   const [deliveries, deliveryLines] = await documentsOf('erp_delivery', 'delivery_number');
+  const [conversions, conversionLines] = await documentsOf('erp_conversion', 'conversion_number');
 
   /**
    * A bill and its open item name each other. The item has no id here before the bill has one, and is loaded before it: so the bill gets the form of an id that the loader takes as it is, like the production reports below.
@@ -430,6 +447,8 @@ const saved = async (room: Stage['room'], midnight: number) => {
       id: idOf(row.id), item: code(row.item), item_code: row.item_code, warehouse: code(row.warehouse), batch: code(row.batch), on_hand: row.on_hand, unit: row.unit,
       last_counted_at: row.last_counted_at && at(row.last_counted_at), last_stocktake: idOf(row.last_stocktake),
     })),
+    // The sum of the shares is worked out from the lines and never loaded.
+    conversions: conversions.map((row) => ({ ...row, shares_together: undefined })), conversionLines,
     salesOrders, salesOrderLines, purchaseOrders, purchaseOrderLines, receipts, receiptLines, deliveries, deliveryLines,
     madeBatches, workOrders, workOrderOperations, workOrderMaterials, materialIssues, materialIssueLines, productionReports, reportCosts,
   };

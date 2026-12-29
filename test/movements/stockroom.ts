@@ -49,10 +49,14 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     if (!answer.ok) assert.fail(`create ${object}: ${answer.status} ${answer.code} ${answer.message}`);
     return answer.data.record ?? answer.data;
   };
+  /** A batch by its number. Two items may have one of the same number, as when a conversion names both after itself: then it is known by its item too, `GLUE V0001`. */
+  const batchOf = (batch: string, item?: string | null) => ids[`${item} ${batch}`] ?? idOf(batch);
+  /** Before another story, in which other batches have these numbers. */
+  const forgetBatches = () => { for (const code of Object.keys(ids)) if (code.includes(' ')) delete ids[code]; };
   const lineOf = (stock_movement: string, { item, batch, ...line }: LineOf) => ({
     stock_movement,
     ...(item === undefined ? {} : { item: idOf(item) }),
-    ...(batch === undefined ? {} : { batch: idOf(batch) }),
+    ...(batch === undefined ? {} : { batch: batchOf(batch, item) }),
     ...line,
   });
 
@@ -63,6 +67,8 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     create,
     know,
     idOf,
+    batchOf,
+    forgetBatches,
     codeOf,
     /** Saves a draft with its lines. Fails the test when it cannot be saved. */
     async draft({ type, reason, from, to, date, lines, ...others }: MovementOf, by: Role | User = 'clerk') {
@@ -169,7 +175,7 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
 export type Stockroom = ReturnType<typeof stockroom>;
 
 // Each before what it names. An inspection and a hold may name each other, so `empty` takes that away first.
-const EMPTIED = ['erp_sales_margin', 'erp_goods_without_cost', 'erp_cost_entry_line', 'erp_cost_entry', 'erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost', 'erp_accounts_closing', 'erp_material_issue_line', 'erp_purchase_receipt_line', 'erp_stock_movement_line', 'erp_hold_decision', 'erp_inspection_check', 'erp_hold', 'erp_inspection', 'erp_production_report_cost', 'erp_production_report', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order', 'erp_bill_of_materials_line', 'erp_bill_of_materials_operation', 'erp_bill_of_materials', 'erp_work_center', 'erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_purchase_request_line', 'erp_purchase_request', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
+const EMPTIED = ['erp_sales_margin', 'erp_goods_without_cost', 'erp_cost_entry_line', 'erp_cost_entry', 'erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost', 'erp_accounts_closing', 'erp_conversion_line', 'erp_conversion', 'erp_material_issue_line', 'erp_purchase_receipt_line', 'erp_stock_movement_line', 'erp_hold_decision', 'erp_inspection_check', 'erp_hold', 'erp_inspection', 'erp_production_report_cost', 'erp_production_report', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order', 'erp_bill_of_materials_line', 'erp_bill_of_materials_operation', 'erp_bill_of_materials', 'erp_work_center', 'erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_purchase_request_line', 'erp_purchase_request', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
 /** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
 export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {

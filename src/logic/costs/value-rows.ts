@@ -22,7 +22,7 @@ import { addedTo, keeps, missing, worthForOrder, worthOfFound, worthOfPlain, typ
 export interface Source {
   posted_at: string;
   posted_by: string | null;
-  of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
+  of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry' | 'erp_conversion'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
 }
 type LedgerRow = AppRecord<'erp_stock_ledger'>;
 const LEDGER = ['item', 'unit', 'ledger_date', 'quantity', 'reason', 'source_line', 'source_line_number', 'source_document_number', 'posted_at', 'reverses'] as const;
@@ -109,6 +109,13 @@ const reversalsOf = async (ctx: Ctx, lines: { id: string; stock_movement: string
   const days = new Map(reversals.map((movement) => [movement.reverses!, dayText(movement.movement_date)]));
   return new Map(lines.flatMap(({ id, stock_movement }) => (days.has(stock_movement) ? [[id, days.get(stock_movement)!] as const] : [])));
 };
+/** By these lines of conversions, the day on which the conversion was reversed. */
+const conversionsReversed = async (ctx: Ctx, ids: string[]) => {
+  const lines = await rowsBy(ctx, 'erp_conversion_line', 'id', ids, ['conversion']);
+  const reversals = await rowsBy(ctx, 'erp_conversion', 'reverses', lines.map((line) => line.conversion), ['reverses', 'conversion_date']);
+  const days = new Map(reversals.map((conversion) => [conversion.reverses!, dayText(conversion.conversion_date)]));
+  return new Map(lines.flatMap(({ id, conversion }) => (days.has(conversion) ? [[id, days.get(conversion)!] as const] : [])));
+};
 /** For a cost entry: what came in with these lines, by line. */
 export const cameWith = async (ctx: Ctx, goods: Goods, ids: string[], currency: string): Promise<Map<string, CameIn>> => {
   if (!ids.length) return new Map();
@@ -116,7 +123,7 @@ export const cameWith = async (ctx: Ctx, goods: Goods, ids: string[], currency: 
     const { receipts } = await receivedFor(ctx, (await rowsBy(ctx, goods, 'id', ids, ['order_line'])).map((line) => line.order_line!), currency);
     return new Map(receipts.map((some) => [some.line, some]));
   }
-  const reversed = goods === 'erp_stock_movement_line' ? await reversalsOf(ctx, await rowsBy(ctx, goods, 'id', ids, ['stock_movement'])) : undefined;
+  const reversed = goods === 'erp_conversion_line' ? await conversionsReversed(ctx, ids) : goods === 'erp_stock_movement_line' ? await reversalsOf(ctx, await rowsBy(ctx, goods, 'id', ids, ['stock_movement'])) : undefined;
   return new Map((await broughtBy(ctx, goods, ids, currency, reversed)).came.map((some) => [some.line, some]));
 };
 const daysOfBills = (bills: BilledGoods[]) => bills.flatMap(daysOfBill);
@@ -177,6 +184,14 @@ export const valueCountLines = async (ctx: Ctx, countLines: string[], source: So
   const written = await writtenOf(ctx, 'price', [...ledger.keys()], force.currency);
   await add(ctx, 'price', came.flatMap((some) => missing([some.ledger], daysOf([some]), force.open, written.get(some.ledger) ?? [], (day) => [worthOfFound(some, force.currency, day)]).map((row) => ({ ...row, goods: some.goods }))),
     ledger, source, force.currency);
+};
+
+/** Rule 368 of docs/stages/07/design.md, for these lines of conversions that brought goods in: only what was added to their cost. What they cost themselves is what went out, and the costing job writes that. */
+export const valueConversionLines = async (ctx: Ctx, conversionLines: string[], source: Source, organization: Organization) => {
+  const force = conversionLines.length ? await inForce(ctx, organization) : null;
+  if (!force) return;
+  const { came, ledger } = await broughtBy(ctx, 'erp_conversion_line', conversionLines, force.currency, await conversionsReversed(ctx, conversionLines));
+  await writeAdded(ctx, came, ledger, source, force);
 };
 
 /** What day it is where the company is. */

@@ -18,6 +18,8 @@ const received = {
   'received.other': '其他原因入库',
 };
 
+const conversions = { level: '级别', conversion: '转换单', date: '日期', item: '物料', batch: '批次', went_out: '转出', came_in: '转入' };
+
 export const erp_batch: ObjectTranslationData = {
   label: '批次',
   pluralLabel: '批次',
@@ -35,25 +37,25 @@ export const erp_batch: ObjectTranslationData = {
   _actions: {
     erp_where_did_it_go: {
       label: '批次去向',
-      description: '列出哪些工单用了这个批次、做出了什么，再逐级往下，以及卖给了谁。',
+      description: '列出哪些工单和转换单用了这个批次、做出了什么，再逐级往下，以及卖给了谁。',
       resultDialog: {
         title: '批次去向',
-        description: '第 1 级用了这个批次，第 2 级用了第 1 级做出的产品，依此类推。数量按物料的基本单位。退回的和已冲销的不计。“产量”是已经入库的数量，待检和已扣留的产品另列。',
+        description: '第 1 级用了这个批次，第 2 级用了第 1 级做出的产品，依此类推。转换单也算一级：每个转出的批次都在所有转入的物料里。数量按物料的基本单位。退回的和已冲销的不计。“产量”是已经入库的数量，待检和已扣留的产品另列。',
         acknowledge: '关闭',
-        fields: { blocked: '这些批次已冻结', sold: '已售', samples: '作为样品送出', orders: '工单' },
-        columns: { blocked, sold: moved('客户'), samples: moved('客户'), orders },
+        fields: { blocked: '这些批次已冻结', sold: '已售', samples: '作为样品送出', orders: '工单', conversions: '转换单' },
+        columns: { blocked, sold: moved('客户'), samples: moved('客户'), orders, conversions },
       },
       refusals: refusalsOf(WhereDidItGo),
     },
     erp_what_is_in_it: {
       label: '批次来源',
-      description: '列出哪些工单生产了这个批次、用了什么，再逐级往上，以及来自哪个供应商。',
+      description: '列出哪些工单和转换单产生了这个批次、用了什么，再逐级往上，以及来自哪个供应商。',
       resultDialog: {
         title: '批次来源',
-        description: '第 1 级生产了这个批次，第 2 级生产了第 1 级用的物料，依此类推。数量按物料的基本单位。生产退料和已冲销的不计。“产量”是已经入库的数量，待检和已扣留的产品另列。',
+        description: '第 1 级生产了这个批次，第 2 级生产了第 1 级用的物料，依此类推。转换单也算一级：每个转出的批次都在所有转入的物料里。数量按物料的基本单位。生产退料和已冲销的不计。“产量”是已经入库的数量，待检和已扣留的产品另列。',
         acknowledge: '关闭',
-        fields: { blocked: '这些批次已冻结', orders: '工单', to_inspect: '尚未检验', inspected: '已检验', ...received },
-        columns: { blocked, orders, to_inspect, inspected, ...Object.fromEntries(Object.keys(received).map((path) => [path, moved('供应商')])) },
+        fields: { blocked: '这些批次已冻结', orders: '工单', conversions: '转换单', to_inspect: '尚未检验', inspected: '已检验', ...received },
+        columns: { blocked, orders, conversions, to_inspect, inspected, ...Object.fromEntries(Object.keys(received).map((path) => [path, moved('供应商')])) },
       },
       refusals: refusalsOf(WhatIsInIt),
     },

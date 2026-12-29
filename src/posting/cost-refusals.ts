@@ -34,6 +34,8 @@ export const COST_REFUSALS = {
       bill_used_then: { message: `{{other}}, which added line {{bill_line}} of {{bill}}, was reversed on {{date}}. ${NOT_BEFORE}` },
       bill_nothing_left: { message: 'Nothing is left of line {{bill_line}} of {{bill}}: it has been credited.' },
       bill_amount: { message: 'Line {{bill_line}} of {{bill}} costs {{cost}}, and here it says {{amount}}. Leave the amount empty.' },
+      conversion_and_lines: { message: 'It names {{receipt}} and has lines too. Delete the lines, or leave the conversion empty.' },
+      conversion_not_in_force: { message: '{{receipt}} is not a posted conversion, or has been reversed. Choose another one.' },
       more: { message: 'And {{count}} more.' },
     },
   },

@@ -1,5 +1,6 @@
 import { asEntered, asSavedAgain, isBackAlone, isFirstBack, rowsOf, type LineHook, type Row } from './context.js';
 import { CUSTOMER_PAYMENT, SUPPLIER_PAYMENT } from './drafts.js';
+import { conversionLineSaved } from './conversions/as-saved.js';
 import { costEntryLineSaved } from './costs/entry-drafts.js';
 import { deliveryLineSaved } from './goods/deliveries-as-saved.js';
 import { receiptLineSaved } from './goods/receipts-as-saved.js';
@@ -27,7 +28,7 @@ type Restored = LineHook & { object: string; result: any; dispatch?: { mode: 're
 export const lineComesBack = async (ctx: LineHook & { object: string }) => {
   const line = ctx.input;
   const item = line.item && line.unit ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : null;
-  if (item?.kind === 'service' && ['erp_stock_movement_line', 'erp_material_issue_line'].includes(ctx.object))
+  if (item?.kind === 'service' && ['erp_stock_movement_line', 'erp_material_issue_line', 'erp_conversion_line'].includes(ctx.object))
     throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { line: String(line.line_number), item: item.code } };
   if (item) await refuseUnitEntered(asEntered(ctx), line, item);
   if (!line.order_line && !line.credited_line) await refuseInactiveRate(ctx, line);
@@ -43,7 +44,7 @@ export const purchaseCreditLineIsBack = (ctx: Restored) => once(ctx, purchaseCre
 /** After a line of goods or costs is back in a draft that was there. Post works out the rest. */
 const alone = async (ctx: Restored, hook: (ctx: any) => unknown) => { if (isBackAlone(ctx)) await asSavedAgain(ctx, hook); };
 /**
- * A line of a movement or of an issue says its base quantity while it is a draft. Post writes what it is by then, and until Post a line that comes back with its document must not say what its unit held before. Only that is
+ * A line of a movement, of a conversion or of an issue says its base quantity while it is a draft. Post writes what it is by then, and until Post a line that comes back with its document must not say what its unit held before. Only that is
  * written: the hook of a changed line would refuse things that Post says better, and with one line the whole document would stay away. A line that takes goods from a hold keeps its base quantity, which is the most that a person
  * may enter there (rule 214 of docs/stages/06-quality/design.md).
  */
@@ -59,6 +60,7 @@ const inBaseUnits = async (ctx: Restored, hook: (ctx: any) => unknown) => {
   await asSavedAgain(ctx, (saved) => Object.assign(saved.input, now));
 };
 export const movementLineIsBack = (ctx: Restored) => inBaseUnits(ctx, movementLineSaved);
+export const conversionLineIsBack = (ctx: Restored) => inBaseUnits(ctx, conversionLineSaved);
 export const deliveryLineIsBack = (ctx: Restored) => alone(ctx, deliveryLineSaved);
 export const receiptLineIsBack = (ctx: Restored) => alone(ctx, receiptLineSaved);
 export const issueLineIsBack = (ctx: Restored) => inBaseUnits(ctx, issueLineSaved);

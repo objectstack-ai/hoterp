@@ -21,10 +21,10 @@ export interface OfEntries {
   set: SetCost[];
   added: AddedCost[];
 }
-export const NAMES = { erp_purchase_receipt_line: 'receipt_line', erp_stock_movement_line: 'movement_line', erp_stock_count_line: 'count_line' } as const;
+export const NAMES = { erp_purchase_receipt_line: 'receipt_line', erp_stock_movement_line: 'movement_line', erp_stock_count_line: 'count_line', erp_conversion_line: 'conversion_line' } as const;
 export type Goods = keyof typeof NAMES;
 
-/** Those that are posted and those that were reversed since, by the id of the line of a receipt, a movement or a count that they name. Each list is in the order in which they were posted. */
+/** Those that are posted and those that were reversed since, by the id of the line of a receipt, a movement, a count or a conversion that they name. Each list is in the order in which they were posted. */
 export const entriesAbout = async (ctx: Ctx, goods: Goods, ids: Iterable<string>, company: string): Promise<Map<string, OfEntries>> => {
   const field = NAMES[goods];
   const about = new Map<string, OfEntries>();

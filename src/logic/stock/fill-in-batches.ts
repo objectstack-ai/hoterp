@@ -19,9 +19,9 @@ import { compare, inChunks } from '../records.js';
  * comes from `Filled`.
  */
 interface Filled {
-  object: 'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue';
+  object: 'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue' | 'erp_conversion';
   /** The line's field for its document. */
-  field: 'stock_movement' | 'delivery' | 'material_issue';
+  field: 'stock_movement' | 'delivery' | 'material_issue' | 'conversion';
   /** The fields of the document with its number, its date, and the warehouse that the goods leave. */
   number: string;
   date: string;
@@ -32,6 +32,8 @@ interface Filled {
   refuse?(movement: Row, lines: Row[]): void;
   /** What is refused when something needs a batch. */
   refuseWithout?(movement: Row): void;
+  /** Which lines take goods out, where some of them bring goods in. */
+  leaving?(line: Row): boolean;
   /** Fields that a new line has from the line it was split off. */
   kept?: string[];
 }
@@ -63,7 +65,7 @@ const recordsOf = async <O extends AppObjectName>(ctx: Ctx, object: O, field: Ap
 
 const placeOf = (item: string, batch: string | null) => item + '|' + batch;
 
-const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue', unknown>, { object, field, number, date: dated, warehouse: leaves, capability, refuse, refuseWithout, kept: keeps = [] }: Filled) => {
+const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue' | 'erp_conversion', unknown>, { object, field, number, date: dated, warehouse: leaves, capability, refuse, refuseWithout, leaving = () => true, kept: keeps = [] }: Filled) => {
   pressedBy(ctx, capability);
   const Line = rowsOf(ctx, `${object}_line`);
   const id = ctx.recordId!;
@@ -85,7 +87,7 @@ const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' |
       const { refusal, base_quantity } = baseQuantity(line as Row & { line_number: number; quantity: number }, items.get(line.item)!, units.get(line.item + '|' + line.unit));
       return refusal ? 0 : whole(base_quantity);
     };
-    const without = lines.filter((line) => !line.batch && items.get(line.item)!.batch_tracked);
+    const without = lines.filter((line) => leaving(line) && !line.batch && items.get(line.item)!.batch_tracked);
     if (without.length) refuseWithout?.(movement);
 
     // What is free: usable here now (rule 204 of docs/stages/06-quality/design.md), less what the lines of this movement that name a batch take.
@@ -199,4 +201,16 @@ export const fillInIssue = (_input: unknown, ctx: ActionContext<'erp_material_is
   capability: 'erp_enter_issues',
   refuse: ({ kind }) => { if (kind !== 'issue') throw { code: 'NOTHING_TO_FILL' }; },
   kept: ['material', 'base_unit'],
+});
+
+/** The same of a conversion: rule 369 of docs/stages/07/design.md. What comes in gets its batch from Post. */
+export const fillInConversion = (_input: unknown, ctx: ActionContext<'erp_conversion', unknown>) => fillIn(ctx, {
+  object: 'erp_conversion',
+  field: 'conversion',
+  number: 'conversion_number',
+  date: 'conversion_date',
+  warehouse: 'warehouse',
+  capability: 'erp_enter_stock',
+  leaving: ({ side }) => side === 'out',
+  kept: ['side'],
 });

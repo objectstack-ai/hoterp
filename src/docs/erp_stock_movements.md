@@ -63,6 +63,9 @@ first and the issue after it.
 
 **Other** is there for both, for what fits nowhere else. It needs a **Note** that says what happened.
 
+Goods that become another item, such as a drum that is filled into bottles, are not issued and received: use a [conversion](./erp_stock_converting.md). It
+keeps both sides together, and what comes in costs what went out.
+
 *Opening Stock*, *Found*, *Scrap* and *Other* are **corrections**: they put right what the system holds. Everyone who enters movements can
 save such a draft, and a stock manager posts it.
 

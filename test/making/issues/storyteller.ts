@@ -226,10 +226,11 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     });
     if (!saved.ok) return said(saved);
     const id = old ?? ((saved.data.record ?? saved.data).id as string);
-    const materials = new Map((await room.materials(work_order)).map((line) => [line.line_number, line.id]));
+    const its = await room.materials(work_order);
+    const materials = new Map(its.map((line) => [line.line_number, line.id]));
     const answer = await saveRows(shop, by, 'erp_material_issue_line', { material_issue: id }, lines.map(({ line, material, item, batch, quantity, unit }) => ({
       line, values: {
-        ...(material === undefined ? {} : { material: materials.get(material) }), ...(item === undefined ? {} : { item: room.idOf(item) }), batch: batch === undefined ? null : room.idOf(batch),
+        ...(material === undefined ? {} : { material: materials.get(material) }), ...(item === undefined ? {} : { item: room.idOf(item) }), batch: batch === undefined ? null : room.batchOf(batch, item ?? room.codeOf(its.find((line) => line.line_number === material)?.item)),
         quantity: Number(quantity), ...(unit === undefined ? {} : { unit: unitOf(unit) }),
       },
     })));
@@ -375,12 +376,16 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  * The batches are those that the story began with and those that a report posted into, also where nothing of one is in stock. `mayBeEmpty` are those of reports
  * that were refused after their batch was made, for missing materials or a closed period, which may leave an empty batch (docs/stages/04/design.md, EX-04-81).
  */
-const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, places: ReturnType<typeof world>, mayBeEmpty: Set<string>) => {
+const expectSameBatches = async ({ room, batchInApp }: Shop, { making, converting }: Model, places: ReturnType<typeof world>, mayBeEmpty: Set<string>) => {
+  // A conversion makes its batches before it posts, so one that was refused for its stock leaves them empty, and a draft may name one that a refused posting made.
+  const came = converting.all().flatMap((name) => converting.conversion(name)!.lines.filter(({ side }) => side === 'in').map((line) => ({ ...line, posted: converting.conversion(name)!.status !== 'draft' })));
+  const converted = came.flatMap(({ item, batch, posted }) => (batch && posted ? [`${item} ${batch}`] : []));
+  for (const { item, newBatch } of came) if (newBatch) mayBeEmpty.add(`${item} ${newBatch.trim()}`);
   const reported = making.reports().map((name) => making.reportOf(name))
     .flatMap((report) => ('into' in report && report.into ? [`${making.order(report.order).product} ${batchInApp(report.into)}`] : []));
-  const inModel = new Set([...places.batches.map(({ item, number }) => `${item} ${number}`), ...reported]);
+  const inModel = new Set([...places.batches.map(({ item, number }) => `${item} ${number}`), ...reported, ...converted]);
   const inApp = (await room.rows('erp_batch')).map(({ item, batch_number }) => `${room.codeOf(item)} ${batch_number}`);
-  expect(inApp.filter((batch) => inModel.has(batch) || !mayBeEmpty.has(batch)).sort()).toEqual([...inModel].sort());
+  expect(inApp.filter((batch) => inModel.has(batch) || !(mayBeEmpty.has(batch) || / CV-\d+$/.test(batch))).sort()).toEqual([...inModel].sort());
 };
 
 /**
@@ -517,7 +522,7 @@ export const tellMakingStories = (
     const posted: Record<string, number> = {};
     const steps = story({
       seed, today, length, kinds, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
-      quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false,
+      quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false, conversions: trade?.conversions ?? false,
     }) as AnyStep[];
     const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;

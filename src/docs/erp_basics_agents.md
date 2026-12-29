@@ -55,7 +55,7 @@ An assistant can misunderstand you. Look at the number and the lines of a draft 
 
 ## What It Leaves to You
 
-**An assistant that you connected by signing in cannot post** a movement or a count, and cannot reverse a movement. That changes your
+**An assistant that you connected by signing in cannot post** a movement, a conversion or a count, and cannot reverse a movement or a conversion. That changes your
 stock, so you do it yourself: open the document in HotERP, look at it and press **Post** or **Reverse**. An assistant that tries is refused,
 also when it says that you have agreed, and nothing changes. It cannot change what is on hand in any other way either.
 

@@ -23,7 +23,7 @@ interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'sales_bill' | 'payment' | 'cost_entry';
+  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'sales_bill' | 'payment' | 'cost_entry' | 'conversion';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
 }
@@ -152,6 +152,8 @@ export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_num
 export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery', called: 'delivery' } as const;
 export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'receipt_number', refusal: 'JUST_POSTED', field: 'purchase_receipt', called: 'receipt' } as const;
 export const PURCHASE_REQUEST = { object: 'erp_purchase_request', number: 'request_number', refusal: 'REQUEST_JUST_CHANGED', field: 'purchase_request', called: 'request' } as const;
+// Converting items (docs/stages/07/design.md, part 7D)
+export const CONVERSION = { object: 'erp_conversion', number: 'conversion_number', refusal: 'JUST_POSTED', field: 'conversion', called: 'conversion' } as const;
 // Making (docs/stages/04/design.md). A bill and a work order have two kinds of lines each.
 export const BILL = { object: 'erp_bill_of_materials', number: 'version', refusal: 'BILL_JUST_ACTIVATED', field: 'bill', called: 'bill' } as const;
 /** A document with lines of another name. ⛔ With the mark of a call that does nothing else: what a button does not use is then left out of it. */

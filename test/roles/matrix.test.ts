@@ -37,6 +37,9 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: 'r' },
   erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: 'r' },
   erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  // The role table of docs/stages/07/design.md, part 7D
+  erp_conversion: { ...NOBODY, clerk: 'rceo', manager: 'rced', seesCosts: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_conversion_line: { ...NOBODY, clerk: 'rced', manager: 'rced', seesCosts: 'r', accounts: 'r', accountsManager: 'r' },
   // The role table of docs/stages/02/design.md
   erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
   erp_sales_price: { employee: '', clerk: '', manager: '', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
@@ -217,6 +220,10 @@ describe('Who may do what, before posting is built', () => {
         const stock_movement = await seed('erp_stock_movement', (await sample('erp_stock_movement'))[0]);
         return [{ stock_movement, line_number: 1, item: items.DESK, quantity: 1, unit: 'H87' }, { quantity: 2 }];
       }
+      case 'erp_conversion':
+        return [{ warehouse: warehouses.MAIN }, { note: 'Bottles' }];
+      case 'erp_conversion_line':
+        return [{ conversion: await seed('erp_conversion', { warehouse: warehouses.MAIN }), line_number: 1, side: 'out', item: items.DESK, quantity: 1, unit: 'H87' }, { quantity: 2 }];
       case 'erp_stock_count':
         return [{ warehouse: warehouses.MAIN }, { warehouse: warehouses.SHOP }];
       case 'erp_stock_count_line':

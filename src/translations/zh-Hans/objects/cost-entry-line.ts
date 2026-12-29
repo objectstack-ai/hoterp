@@ -12,6 +12,7 @@ export const erp_cost_entry_line: ObjectTranslationData = {
     receipt_line: { label: '收货明细', help: '按订单收到的货物。' },
     movement_line: { label: '出入库明细', help: '由出入库单入库的货物。' },
     count_line: { label: '盘点明细', help: '盘点时盘盈的货物。只用于设定成本。' },
+    conversion_line: { label: '转换单明细' },
     item: { label: '物料' },
     item_code: { label: '物料编码' },
     unit_cost: { label: '单位成本', help: '用于设定成本：一个基本单位的成本，按公司本币。' },

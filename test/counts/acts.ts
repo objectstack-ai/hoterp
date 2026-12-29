@@ -22,9 +22,9 @@ export const countingActs: Acts = {
   },
   async enter({ count, item, batch, quantity, by }, stage) {
     const { linesOf, addLine, editLine } = countroom(stage.room);
-    const { idOf } = stage.room;
+    const { idOf, batchOf } = stage.room;
     const id = countOf(stage, count);
-    const place = { item: idOf(item), batch: batch === null ? null : idOf(batch) };
+    const place = { item: idOf(item), batch: batch === null ? null : batchOf(batch, item) };
     const find = async () => (await linesOf(id)).find((line) => line.item === place.item && line.batch === place.batch);
     const line = await find();
     const counted_quantity = quantity === null ? null : Number(quantity);

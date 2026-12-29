@@ -41,7 +41,7 @@ type Entry = Module['navigation'][number];
  * read the object, and in a menu of modules it reads the objects of the open module and those that an entry of any module requires. test/menu-and-pages.test.ts finds one that is missing here.
  * PLATFORM-GAP objectstack-ai/objectstack#46443: when the page asks for them itself, this list goes.
  */
-const LISTED_ON_OTHER_PAGES = ['erp_stock_movement', 'erp_inspection', 'erp_hold', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry'];
+const LISTED_ON_OTHER_PAGES = ['erp_stock_movement', 'erp_inspection', 'erp_hold', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry', 'erp_conversion'];
 const withWhatPagesRead = (entries: Entry[]): Entry[] =>
   entries.map((entry) => {
     if (entry.type === 'object' && LISTED_ON_OTHER_PAGES.includes(entry.objectName!)) return { ...entry, requiresObject: entry.objectName };
@@ -87,6 +87,7 @@ const PURCHASING: Entry[] = [
 const STOCK: Entry[] = [
   { id: 'nav_on_hand', type: 'object', objectName: 'erp_stock_balance', icon: 'boxes' },
   { id: 'nav_movements', type: 'object', objectName: 'erp_stock_movement', label: 'Movements', icon: 'arrow-left-right' },
+  { id: 'nav_conversions', type: 'object', objectName: 'erp_conversion', label: 'Conversions', icon: 'replace' },
   { id: 'nav_counts', type: 'object', objectName: 'erp_stock_count', label: 'Counts', icon: 'clipboard-check' },
   { id: 'nav_reorder_levels', type: 'object', objectName: 'erp_reorder_level', label: 'Reorder Levels', icon: 'bell-ring' },
   { id: 'nav_batches', type: 'object', objectName: 'erp_batch', label: 'Batches', icon: 'layers' },
