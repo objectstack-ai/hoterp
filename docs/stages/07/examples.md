@@ -1404,6 +1404,25 @@ has no button and is refused when calling the action, also one who is Purchasing
 
 Rule 372.
 
+### EX-07-228 A ring, and one of its conversions reversed later
+
+At the end of T−1 there are 10 DESK worth 100.00 each. T: 2 DESK → 3 NEW; 5 DESK → 5 NEW; 2 NEW → 2 DESK. On T+1 the first is reversed.
+
+**Answer.** The first stays at 195.12. DESK 7 worth 682.93, NEW 3 worth 256.09, and *conversions* has −60.98. Reversed on T it is EX-07-224, and
+nothing is lost.
+
+Rules 365, 370, 371.
+
+### EX-07-229 Bottles, and an empty drum
+
+25 GLUE of a batch that expires on T+90 → 48 GLUEB, an item with batches, and 1 EMPTY without batches, with the share 0. A stock clerk posts it.
+In a second case EMPTY has a share above 0.
+
+**Answer.** The first is posted, and the batch of GLUEB expires on T+90. The second is refused for the clerk: a part of the glue would lose its
+expiry.
+
+Rules 363, 366.
+
 ## Part 7E: shelves in a warehouse
 
 MAIN has the shelves A with A1 and A2 in it, and B with B1 in it; the walking order is A, A1, A2, B, B1. SHOP has none. "10 DESK on A1" means

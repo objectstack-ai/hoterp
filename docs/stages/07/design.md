@@ -825,7 +825,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      that is there already is taken as it is when it expires on that day or before; otherwise the conversion is refused and asks for another
      number. One without a ledger row is dated as a new one (rule 118). Who may change batches can correct the day afterwards, as for every
      batch. *Expires on* typed for a batch that has a ledger row is refused. When an item with an expiry becomes one without batches, the
-     expiry is lost: the answer says so, and only who may post corrections posts such a conversion.
+     expiry is lost: the answer says so, and only who may post corrections posts such a conversion. An in line with a share of 0, such as an
+     offcut or an empty drum, loses nothing where another in line with a share above 0 is for an item with batches: the expiry goes on
+     there.
 367. **Where did it go.** For rules 122 and 123 a conversion counts like a work order: every batch that went out is in everything that came
      in. Both lists show it with its number, date, and what went out and came in. A batch that is blocked blocks none that came from it, as
      with work orders; *Where did it go* finds them.
@@ -845,7 +847,10 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and counts for
      rule 78 as goods with a cost of their own (where several such conversions brought the item that day, each stays so); and, when it is
      reversed on its own day, at its last known cost, else at zero, as rule 78 has it. In an item of a ring, what a conversion reversed on
-     its own day brought is worth what rule 365 says, whatever else was there that day. The reversal takes it out at the average of its own
+     its own day brought is worth what rule 365 says, whatever else was there that day. One that is reversed on a later day stays at what it
+     was worth also when its ring alone brought the item that day; then the values of the ring change without it, and a difference can leave
+     the stock, which *conversions* shows (rule 371). That is accepted, because it takes a ring on one day and a reversal on another. The
+     reversal takes it out at the average of its own
      day. From the date of its reversal on, a reversed conversion and its reversal belong to no ring. An added cost is taken off and listed
      (rule 76).
 371. **In the figures.** The month in figures (rule 89) gets the cause *conversions*: what came in less what went out, reversals included.
