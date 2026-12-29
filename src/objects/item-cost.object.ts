@@ -45,6 +45,8 @@ export const ItemCost = ObjectSchema.create({
     looked_at: { type: 'datetime', label: 'Looked At', hidden: true },
     // Empty on what a version before rule 129 of docs/stages/04/design.md valued: it did not look for what a return from a work order had left at.
     orders_counted: { type: 'boolean', label: 'Work Orders Counted', hidden: true },
+    // The same for rule 77 of docs/stages/03/design.md, *What goes back*: before, everything left at the average.
+    returns_counted: { type: 'boolean', label: 'Returns Counted', hidden: true },
     // Since when what was posted about the item is not in its margins yet. Empty when all of it is.
     margins_from: { type: 'datetime', label: 'Margins From', hidden: true },
   },

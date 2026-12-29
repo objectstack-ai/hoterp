@@ -128,11 +128,80 @@ describe('What an item costs on average', () => {
     await run();
     const back = await room.cameBack('purchase', bought, { ...room.some(bought, 5), date: day(-3) });
     await run();
-    expect([await room.worth(back.id, T), await desk()]).toEqual([-111.11, [25, 555.56, false]]);
+    expect([await room.worth(back.id, T), await desk()]).toEqual([-66.67, [25, 600, false]]);
     await room.reversed('purchase', back, { receipt_date: day(-2) });
     await run();
     expect(await desk()).toEqual([30, 700, false]);
     expect(await room.worth(old.id, T)).toBe(100);
+  });
+
+  /** Goods bought for an order, with a price or without one. */
+  const bought = async (at: number, quantity: number, price: number | null) => {
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, price }] });
+    return room.received({ with: 'MILL', date: day(at), lines: [{ for: order.lines[0], quantity }] });
+  };
+  const sentBack = (receipt: Parameters<typeof room.some>[0], quantity: number, at: number) => room.cameBack('purchase', receipt, { ...room.some(receipt, quantity), date: day(at) });
+  /** Nothing of what there is by now is new for the next run. */
+  const settled = async () => {
+    await room.earlier(10);
+    await run();
+    await room.earlier(10);
+  };
+
+  // The run begins on the day of the second receipt, whose return is after the new posting. The goods of the first came before that and went back after it.
+  it.each([
+    ['all of it with a cost', 20, [-49.09, -49.09]],
+    ['what stayed without a cost', null, [-50, -50]],
+  ] as const)('a run that begins after the goods had come still knows at what they came in that go back, %s', async (_what, price, worth) => {
+    await receive(day(-12), 10, 10);
+    const first = await bought(-10, 6, price);
+    await receive(day(-10), 10, 40);
+    const early = await sentBack(first, 2, -9);
+    const second = await bought(-8, 5, 30);
+    const late = await sentBack(first, 2, -6);
+    await sentBack(second, 2, -2);
+    await settled();
+    const before = [await room.worth(early.id, T), await room.worth(late.id, T)];
+    const issued = await issue(day(-4), 3);
+    await run();
+    expect([await room.worth(early.id, T), await room.worth(late.id, T)]).toEqual(before);
+    expect(before).toEqual(worth);
+    expect(await room.worth(issued.id, T)).toBeLessThan(0);
+  });
+
+  it('EX-03-265: a run that begins after the last goods went still knows the average of those that did not go back', async () => {
+    await receive(day(-9), 10, 10);
+    const receipt = await bought(-5, 10, 20);
+    await receive(day(-4), 10, 40);
+    const back = await sentBack(receipt, 5, -3);
+    const delivery = await issue(day(-3), 25);
+    await settled();
+    expect([await room.worth(back.id, T), await room.worth(delivery.id, T), await desk()]).toEqual([-66.67, -600, [0, 0, false]]);
+    const found = await receive(day(-1), 1, null, { reason: 'found' });
+    await run();
+    expect(await room.worth(found.id, T)).toBe(24);
+  });
+
+  it('after an update: goods that went back at the average are put right by the next run, once', async () => {
+    await receive(day(-9), 10, 10);
+    const receipt = await bought(-5, 10, 20);
+    await receive(day(-4), 10, 40);
+    const back = await sentBack(receipt, 5, -3);
+    await run();
+    const right = await averages();
+    await room.earlier(60);
+    await run();
+    // As the version before left it.
+    const [{ id }] = await room.rows('erp_value_ledger', { source_record: back.id, kind: 'average' });
+    await room.write('erp_value_ledger', { id, amount: -111.11 });
+    await room.write('erp_item_cost', { id: (await room.itemCosts()).get('DESK')!.id, returns_counted: null, value: 555.56 });
+    await room.earlier(60);
+    await run();
+    expect([await averages(), await desk(), (await room.itemCosts()).get('DESK')!.returns_counted]).toEqual([right, [25, 600, false], true]);
+    await room.earlier(60);
+    const { valued_through } = (await room.itemCosts()).get('DESK')!;
+    await run();
+    expect((await room.itemCosts()).get('DESK')!.valued_through).toEqual(valued_through);
   });
 
   it('EX-03-59, EX-03-60, EX-03-119: a customer brings goods back at what they left at', async () => {

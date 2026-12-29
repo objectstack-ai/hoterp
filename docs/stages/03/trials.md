@@ -137,6 +137,19 @@ A run of the job ends after 8 minutes and the next one goes on where it stopped,
 `Aborted(Assertion failed: list_empty(&rt->gc_obj_list) … JS_FreeRuntime)`: the script engine stops while it is put away (objectstack-ai/objectstack#45453). The next run finds nothing to do. It repeats without HotERP, with `QuickJSScriptRunner` and a script that keeps 75,000
 records of twelve fields at once; with 70,000 it does not, and `memoryMb` makes no difference. A script that reads 1,000,000 records and keeps 1,000 at a time ends well, so a long run over many items is not concerned.
 
+### What went back, worked out again after an update
+
+2026-12-29, in the PR of card #796 (`test/trials/costs/upgraded.test.ts`). 1,000 items with 100 stock ledger rows each; of 500 of them, three receipts were entered and reversed ten days later.
+The version before values everything, then this one starts on the same database.
+
+| Tried | Answer |
+|---|---|
+| The version before values everything | 144 s |
+| This version values the same in a new database | 150 s |
+| This version after the update: once more the 500 items of which something went back | 53 s |
+| The next run, with nothing new | under 0.1 s |
+| The values after the update, against those of the new database | the same for all 1,000 items; 500 differ from those of the version before |
+
 ### Margins and the figures of a day, with 100,000 bills to customers
 
 1,000,000 stock ledger rows, 2,000,000 value rows, 100,000 bills to customers and as many of suppliers, of 5 lines each, over 200 days (`test/trials/costs/margins.test.ts`). The second and third time each was asked:
