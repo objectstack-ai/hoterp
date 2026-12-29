@@ -22,7 +22,7 @@ interface Kind {
   partner?: string | null;
   /** The items and warehouses of rule 408's word about counts. */
   places: { item: string; warehouse: string }[];
-  /** The number of its draft lines and what the unit of each held when it was posted. */
+  /** The number of its draft lines and what the unit of each held when it was posted. A bill asks rule 51 instead. */
   held: { line: number; perUnit: bigint }[];
   rights: Act[];
   /** What only *Correct* refuses. */
@@ -191,17 +191,17 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     const bill = bills.inside.billOf(id);
     const { side, kind, date, status, partner, due } = bill;
     return {
-      date, status, partner, isMoney: true, places: [], held: bill.posted.flatMap(({ line, unit, perUnit }) => (unit === null || perUnit == null ? [] : [{ line, perUnit }])),
+      date, status, partner, isMoney: true, places: [], held: [],
       rights: ['reverse a bill or payment', side === 'sales' ? 'write a sales bill' : 'write a purchase bill'], check: () => {},
       reverse: (as, day, by) => bills.calls.reverseBill(id, as, { date: day, by }), attempt: attemptMoney(bills.inside.tryReverse, id),
       draft: (as, day) => {
         const different: number[] = [];
         const lines = bill.lines.map((line) => {
           const { goods: named, unit } = line;
-          // Rule 51: what the unit held then stays with the line until it is saved anew.
+          // Rule 51: what the unit held then stays with the line until it is saved anew. In that of the line it names nobody asks.
           const perUnit = bill.posted.find((one) => one.line === line.line)?.perUnit ?? line.held;
           if (side !== 'sales' || kind !== 'bill' || named === null || !('order' in named)) return { ...line, held: line.held === null ? null : perUnit };
-          const anew = { price: bills.inside.priceFrom(named, unit!, bill), discount: bills.inside.agreedOn(named).discount, taxRate: bills.inside.taxRateFrom(named, side, partner) };
+          const anew = { price: bills.inside.priceFrom(named, unit!, { ...bill, corrects: true }), discount: bills.inside.agreedOn(named).discount, taxRate: bills.inside.taxRateFrom(named, side, partner) };
           if (anew.price !== line.price || anew.discount !== line.discount || anew.taxRate !== line.taxRate) different.push(line.line);
           return { ...line, held: perUnit, item: bills.inside.itemOn(named), ...anew };
         });
@@ -209,7 +209,7 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
         const isDue = due !== null && (day === date || (side === 'purchase' && due >= day));
         const draft = {
           ...bill, id: as, date: day, lines, due: due === null || isDue ? due : side === 'purchase' || kind === 'opening' ? day : bills.inside.dueBy(day, bill.terms),
-          status: 'draft' as const, reverses: null, accepted: null, approval: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
+          status: 'draft' as const, reverses: null, corrects: true, accepted: null, approval: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
         };
         bills.inside.put({ ...draft, approvalState: approvals.stateOf(null, bills.inside.askedOf(draft)) });
         return different;

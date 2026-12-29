@@ -335,6 +335,10 @@ model.keeping.rebuild([1], 'A script went wrong');
 - `close` and `closeAccounts` take `{ anyway: true }`. `closing` in a refusal by rule 403 says why. Without the part, or `checksBalances`, a closing asks for nothing.
 - **`correcting.correct(id, as, { date, by })`** reverses a document and makes the draft `as`. The reversal is called `<id>, reversed for <as>`. `corrected` in the answer has the date, the lines of a bill that
   differ, the cost entries that stay with the first document, and what is open again. `window(id)` is what the window shows, `links(id)` what the pages name.
+- **A unit that holds something else by now** (rule 408): a line of goods that move is refused at Post until it is saved anew. A bill and a credit that *Correct* made move nothing, so a line
+  in the unit of the line it names is worked out with what the unit held there (the order line as last confirmed, the line of the movement, or that of the bill), its price is the one for that unit, and nobody is asked.
+  This holds for each line of such a draft, also one that was changed or added. In any other unit but the base unit rule 51 refuses it, with both numbers; `savedAnew` on the line saves it anew. A draft that
+  *Correct* did not make goes by what its units hold now, as before. The words of the rule come with the fifteenth batch of the design.
 - `story({ …, corrections: true })` corrects what the story has posted, `CORRECTING_STEPS` are its steps. A seed without the switch tells what it told before.
 
 **Where the design does not say:**
@@ -344,7 +348,6 @@ model.keeping.rebuild([1], 'A script went wrong');
 - A record that is missing and has no source is no difference.
 - A closing without a check in the last 24 hours asks for one also where *Close anyway* is ticked. It keeps who ticked it also where nothing needed it.
 - Which three differences a notice names first is no rule.
-- That a unit holds something else by now (rule 408) is looked at for a line of a bill too, also in the unit of its order line. `savedAnew` on the line saves it anew.
 - A draft of *Correct* keeps the numbers of its lines, and the tick *another paper*.
 
 It leaves out which version of HotERP found a difference, and the pages of *Checks* and *Differences*.
