@@ -1611,8 +1611,8 @@ One USD buys 0.09 EUR from T−10 on: a typing mistake for 0.90. A bill to NORTH
 The rate of T−10 is then corrected to 0.90. The bill is reversed, dated T, and entered again, dated T−5.
 
 **Answer.** The first bill keeps its company amount of 1,111.11. Its reversal counts −1,111.11, not −111.11. The new bill has
-111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00. Until the platform takes over the rate of the
-original, the bill is reversed only after 0.09 has been entered again (EX-03-174).
+111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00. No rate has to be entered again for the reversal
+(EX-03-270).
 
 Rules 55, 59, 89.
 
@@ -1697,6 +1697,9 @@ owes EUR 350.50.
 Rule 60.
 
 ### EX-03-174 The rate was overwritten
+
+**Withdrawn on 29 December 2026.** A reversal takes the rate of its original (rule 59), so the first Reverse is not refused.
+EX-03-270 takes its place.
 
 One USD buys 0.80 EUR from T−10 on. A bill to NORTH of EUR 80.00, without tax, is dated T−5 and posted. The rate of T−10 is overwritten with 0.90,
 and there is no other. The bill is reversed. The accounts manager enters 0.80 for T−10 again, the bill is reversed, and the rate is set to 0.90.
@@ -2951,3 +2954,79 @@ In another case the hold stays, and the accounts manager approves the payment on
 approved while the hold is on, and the hold is taken off and set again before it is posted: refused, as in row 1.
 
 Rules 95, 95a.
+
+### EX-03-270 The rate was corrected before the reversal
+
+In place of EX-03-174. A bill of EUR 133.33 is posted on T−5, when one USD is EUR 0.80. Then the rate of T−5 is corrected to 0.90, and there is no day
+left with 0.80. The bill is reversed.
+
+**Answer.** The bill has the company amount 166.66, and its reversal −166.66 with the rate 0.80. No rate has to be entered for
+it.
+
+Rules 55, 59.
+
+### EX-03-271 A can that holds more
+
+OIL is kept in litres and can be handled in cans of 1 litre. An order for 10 litres at 10.00 is delivered. On the draft bill the
+line is changed to 2 cans. Then the can is corrected to 5 litres, and the bill is posted. The line is saved with 2 cans once
+more, and the bill is posted.
+
+**Answer.** The first time it is refused and names 1 and 5 litres. Then the line is 10 litres at 50.00 a can, and the bill is
+posted with 100.00.
+
+Rules 51; 3 of stage 1.
+
+### EX-03-272 Which bill is the newest
+
+On T−4 5 DESK are delivered on one order line. Two are billed with the date T, and that bill is posted first and has the lower
+number. The other 3 are billed with the date T−3. On T 3 DESK come back without a replacement. *Credit* is pressed on the order.
+
+**Answer.** 2 are credited on the bill dated T and 1 on the bill dated T−3.
+
+Rule 58.
+
+### EX-03-273 The first receipt was a mistake
+
+DESK is new. T−9: 10 are received at 20.00. T−8: 4 are delivered. T−6: the right receipt, 10 at 20.00, is entered with the date
+T−6, and the first one is reversed. In another case the right receipt has the date T−9.
+
+**Answer.** *Reverse* is done, and its answer says that DESK has left since and that the right receipt belongs on T−9. In the
+other case it says nothing of this.
+
+Rule 77.
+
+### EX-03-274 A customer with overdue bills orders again
+
+NORTH has a credit limit of 10,000.00 and nothing else open but two bills: 3,000.00, due 75 days ago, and 1,500.00, due 20 days
+ago, of which 500.00 is paid. An order of 3,000.00 with tax is confirmed by Sales.
+
+**Answer.** It is confirmed, because 4,000.00 + 3,000.00 is not above the limit. The answer says that 4,000.00 is overdue, the
+longest for 75 days. The page of the draft said so before. Without a credit limit it is the same. With the two bills due today
+instead, nothing is said.
+
+Rules 83, 85, 85a.
+
+### EX-03-275 Overdue in two currencies, and money nobody has matched
+
+The company currency is USD. SOUTH has a bill of USD 800.00, due 10 days ago, a bill of EUR 600.00, due 40 days ago, and a
+payment of EUR 600.00 that is not matched with anything. An order in USD is confirmed.
+
+In a second case the payment is matched with the bill in EUR first. In a third, whoever confirms may confirm orders and does not
+hold the right to see what customers owe.
+
+**Answer.** The order is confirmed each time. In the first case there are two lines: USD 800.00 overdue, the longest for 10
+days; EUR 600.00 overdue, the longest for 40 days, and EUR 600.00 not used yet. In the second only the line in USD is there. In
+the third nothing is said.
+
+Rules 83, 85a.
+
+### EX-03-276 The goods became another item
+
+A draft receipt has 10 DESK without a unit cost. A draft *set cost* names its line with 5.00. Then the line of the receipt is
+changed to 10 SCREW, the receipt is posted, and *Post* is pressed on the *set cost*. Then the line is saved with 0.05, and *Post*
+is pressed again.
+
+**Answer.** The first time it is refused and names the line, DESK and SCREW. The second time it is posted, and the 10 SCREW are
+worth 0.50.
+
+Rule 75.

@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, model, OK, T } from './bench';
 import { begin, left, missing, received, valueRows, worth } from './cost-bench';
 import type { Material } from './model';
-import { bringBack, did, issueFor, without } from './making-bench';
+import { bringBack, did, issueFor, recipe, toMake, without } from './making-bench';
 
-// The model against EX-04-108, 131 and 145 to 147 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
-// order. Each number of an example is the example's. What work costs and what was made is worth is not in this model.
+// The model against EX-04-108, 131, 145 to 147 and 149 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
+// order. Each number of an example is the example's. What work costs, and with it the rows *work* of EX-04-149, is not in this model.
 
 const done = (answer: unknown) => expect(answer).toMatchObject(OK);
 const day = (n: number) => ({ date: T(n) });
@@ -304,4 +304,47 @@ describe('rule 129, beside the examples', () => {
     reverse('B', -6);
     expect(model.costs.figures(null, T()).changes).toEqual({ counts: '10', production: '-10' });
   });
+});
+
+describe('EX-04-149 ten desks count as ten, material alone', () => {
+  const rows = (...reports: string[]) => model.costs.outside.rows('D').filter(({ report }) => reports.includes(report)).map(({ report, kind, quantity, amount }) => [report, kind, quantity, amount]);
+  const [first, second] = [['Check 6', 'material', '6', '180'], ['Check 4', 'material', '4', '120']];
+  /** The bill makes 10 DESK of 300.00, and 2 LEG of 2.50 more are used, as in EX-04-60. */
+  beforeEach(() => {
+    received('R', [['LEG', 200, 2.5]], day(-3));
+    recipe('DESK 60', 'DESK', [{ item: 'LEG', quantity: 12 }], { operations: [{ number: 10, name: 'Assemble', minutes: 1, reported: true }, { number: 20, name: 'Check', minutes: 1, reported: true }] });
+    toMake('D', 10);
+    issue('extra', 2, 0, 'D');
+    done(did('D', 10, 10));
+    done(did('D', 20, 6, 0, { id: 'Check 6' }));
+    done(did('D', 20, 4, 0, { id: 'Check 4' }));
+    model.costs.run();
+    expect(rows('Check 6', 'Check 4')).toEqual([first, second]);
+  });
+  it('both are finished', () => {
+    done(model.making.finish('D', { anyway: true }));
+    model.costs.run();
+    expect(rows('Check 6', 'Check 4')).toEqual([first, second, ['Check 6', 'material', '0', '3'], ['Check 4', 'material', '0', '2']]);
+  });
+  it('Check 4 is reversed before Finish', () => {
+    done(model.making.reverse('Check 4', 'Check 4 reversed'));
+    model.costs.run();
+    // With the 4 of the kind *average* on its row and the −4 of its reversal, which are not rows of what was made, 6 are left.
+    expect(rows('Check 6', 'Check 4')).toEqual([first, second, ['Check 4', 'material', '-4', '-120']]);
+  });
+});
+
+it('rule 130: a report whose material has no value gets its row all the same, and keeps it until Finish', () => {
+  without('E', 'DESK', 5, [{ item: 'LEG', quantity: 5, how: 'by hand' }], { operations: [{ number: 10, name: 'Assemble', minutes: 1, reported: true }] });
+  done(did('E', 10, 5, 0, { id: 'one' }));
+  const rows = () => model.costs.outside.rows('E').map(({ kind, quantity, amount }) => [kind, quantity, amount]);
+  model.costs.run();
+  expect(rows()).toEqual([['material', '5', '0']]);
+  received('R', [['LEG', 10, 2]], day(0));
+  model.costs.run();
+  expect(rows()).toEqual([['material', '5', '0']]);
+  issue('I', 5, 0, 'E');
+  done(model.making.finish('E', { anyway: true }));
+  model.costs.run();
+  expect(rows()).toEqual([['material', '5', '0'], ['material', '0', '10']]);
 });

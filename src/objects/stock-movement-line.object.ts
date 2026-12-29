@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { billedBy } from './money.js';
 import { notHere, toBill } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
@@ -14,6 +15,7 @@ export const StockMovementLine = ObjectSchema.create({
   icon: 'list',
   color: 'amber',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'base_quantity'],

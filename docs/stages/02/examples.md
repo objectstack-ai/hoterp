@@ -1670,3 +1670,32 @@ DESK may exceed the order by 10 percent. *May be delivered above the order by* i
 | 4 | It is set to 10, and the delivery is posted again | posted, on hand 0 |
 
 Rule 35.
+
+### EX-02-152 A line of a draft comes back
+
+A draft sales order has 1 DESK at 100.00 and 2 CHAIR at 25.00. The line with CHAIR is deleted, and the owner restores it. In a
+second case the order is confirmed before the line is restored.
+
+**Answer.** The total is 150.00, then 100.00, then 150.00 again. In the second case it is refused: the order is confirmed.
+
+Rule 25a of stage 1.
+
+### EX-02-153 Inactive, and asked for already
+
+A submitted request asks for 10 SCREW without a warehouse. A draft purchase order holds all 10. SCREW is made inactive. The line
+is ticked and *Order* pressed.
+
+**Answer.** Nothing is made. The answer says that SCREW is inactive and names the draft. It says nothing of the warehouse.
+
+Rule 47.
+
+### EX-02-154 A deleted order line comes back, and its request is ordered twice
+
+A submitted request has a line of 10 DESK. Order A has two lines for it, 10 and 1, and is confirmed. A is reopened and its line of 10 is
+deleted. Order B, 9 for the same request line, is confirmed. The owner restores the deleted line from the recycle bin, and A is confirmed.
+
+**Answer.** After the deletion *ordered* on the request line is 1, open 9, and B is confirmed. After the restore *ordered* is 10 as before,
+open 0: the line that came back counts as never confirmed and orders nothing until A is confirmed. A
+is refused: B has ordered 9, and A asks for 11.
+
+Rules 46; 25a of stage 1.
