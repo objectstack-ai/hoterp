@@ -7,7 +7,7 @@ import { allowedOutcomes } from './orders';
 import type { BlanketLine, BlanketOrder, OrderLine } from './model';
 import type { PermissionSet } from './roles';
 
-// The model against EX-07-21 to 60 and 181 to 185 of docs/stages/07/examples.md, part 7B. Each number below is the example's.
+// The model against EX-07-21 to 60, 181 to 184, 186 and 187 of docs/stages/07/examples.md, part 7B. Each number below is the example's.
 
 /** A blanket order with NORTH, or with a supplier when `kind` says so, that is confirmed. */
 type Agreed = [item: string, quantity: number, price: number | string, more?: Partial<BlanketLine>];
@@ -383,6 +383,14 @@ describe('part 7B', () => {
     for (const by of ['sales', 'accounts'] as const) expect(seenBy('BA', [by])).toEqual(ALL);
     for (const by of ['purchasing', 'clerk', 'manager'] as const) expect(seenBy('BA', [by])).toEqual(WITHOUT);
     expect(seenBy('BA', ['employee'])).toBeNull();
+  });
+
+  it('role table: the contract of a purchase blanket order is not for whoever sees the prices only by *Sees Costs*', () => {
+    expect(model.blanket.save({ id: 'BP', kind: 'purchase', partner: 'MILL', from: T(), through: T(9), lines: [{ item: 'DESK', quantity: 10, price: 5 }] })).toEqual(OK);
+    expect(model.blanket.addContract('BP', 'contract.pdf', ['purchasing'])).toEqual(OK);
+    for (const by of ['purchasing', 'manager', 'accounts', 'accounts manager'] as const) expect(seenBy('BP', [by])).toEqual(ALL);
+    for (const more of ['sees costs', 'approver'] as const) expect(seenBy('BP', ['clerk', more])).toEqual({ prices: true, contract: undefined });
+    expect(seenBy('BP', ['clerk'])).toEqual(WITHOUT);
   });
 
   it('EX-07-47 closed after goods came back, and confirmed again', () => {

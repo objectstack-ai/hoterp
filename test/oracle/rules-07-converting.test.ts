@@ -124,6 +124,18 @@ describe('rule 365', () => {
     expect(has('NEW')).toEqual([1000, 10.59]);
   });
 
+  it.each([0, 10])('and what a conversion brought that was reversed the same day is no part of it, with DESK at %i', (cost) => {
+    received('R', [['DESK', 6, cost]], { date: T(-3) });
+    converted('A', [['DESK', 6]], [['NEW', 2]]);
+    converted('B', [['NEW', 2]], [['DESK', 5]]);
+    converted('C', [['DESK', 5]], [['NEW', 3]]);
+    converted('D', [['NEW', 3]], [['DESK', 7]]);
+    undone('D');
+    issued('I', [['NEW', 3]]);
+    // 11 a = 60 + 2 b and 5 b = 11 a: b = 20 and a = 100 / 11. The 7 of D came and went at that, also when it is nothing.
+    expect(model.costs.average('DESK')).toEqual({ value: String(cost * 10), quantity: '11' });
+  });
+
   it('an empty ring gives on what came from outside it, and what is left takes the last line', () => {
     received('D', [['DESK', 10, 100]], { date: T(-3) });
     received('E', [['EMPTY', 1, 60]], { date: T(-3) });

@@ -319,11 +319,37 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     for (const item of movedItems()) if (!wanting.has(item)) valued.set(item, new Set(postingsOf(item).keys()));
     seenThrough = ledger.length;
   };
-  /** Rule 133: the items of the circles that the postings since the last run have brought about, changed or ended, as they were and as they are. */
+  /**
+   * Rule 133: the items of the circles that one posting has brought about, changed or ended, as they were and as they are, on its date or, by what
+   * was posted before and is dated later, on a later day; and those of the circle that a report was in which it reverses. By the day on which it counts.
+   * A posting changes nothing of an earlier one, so what is found of one stays.
+   */
+  const touchedBy = new Map<number, { on: Day; items: string[] }[]>();
+  const touchesOf = (from: number, to: number) => {
+    const known = touchedBy.get(from);
+    if (known) return known;
+    const { date } = ledger[from];
+    const found = [...new Set(ledger.slice(0, to).map((row) => row.date))].filter((one) => one >= date).sort(compare).map((on) => {
+      const [before, after] = [from, to].map((length) => new Map(valuations.circlesOn(on, length).map((one) => [JSON.stringify(one), one])));
+      const reversed = ledger.slice(from, to).flatMap(({ reverses }) => (reverses !== null && valuations.isMade(ledger[reverses - 1]) ? [ledger[reverses - 1]] : []));
+      const wasIn = [...before.values()].filter((one) => reversed.some((row) => row.date === one.date && one.items.includes(row.item)));
+      const changed = [...before, ...after].filter(([key]) => !before.has(key) || !after.has(key)).map(([, one]) => one);
+      return { on, items: [...wasIn, ...changed].flatMap(({ items }) => items) };
+    });
+    touchedBy.set(from, found);
+    return found;
+  };
+  /** By all postings since the last run. The rows of one follow each other. */
   const touched = (day: Day) => {
-    if (seenThrough === ledger.length || !making.isInstalled()) return new Set<string>();
-    const [before, after] = [seenThrough, ledger.length].map((length) => new Map(valuations.circlesOn(day, length).map((one) => [JSON.stringify(one), one.items])));
-    return new Set([...before, ...after].filter(([key]) => !before.has(key) || !after.has(key)).flatMap(([, items]) => items));
+    const items = new Set<string>();
+    if (!making.isInstalled()) return items;
+    for (let from = seenThrough; from < ledger.length;) {
+      let to = from + 1;
+      while (to < ledger.length && ledger[to].document === ledger[from].document) to++;
+      for (const { on, items: some } of touchesOf(from, to)) if (on <= day) for (const item of some) items.add(item);
+      from = to;
+    }
+    return items;
   };
   /** Rule 88: the items with a posting dated through a day that no run has seen. A later one changes nothing through that day. */
   const notValued = (day: Day = LAST_DAY) => {

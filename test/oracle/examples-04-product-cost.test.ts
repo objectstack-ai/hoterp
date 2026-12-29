@@ -6,7 +6,7 @@ import { converted } from './converting-bench';
 import { decide, reject } from './quality-bench';
 import type { Material, Operation } from './model';
 
-// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
+// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161, 164 and 165 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
 // EX-07-132 of stage 7: part 4C, what a product costs. Each number of an example is the example's. "The costing job runs after every posting": `done` runs it.
 
 const done = (answer: unknown) => {

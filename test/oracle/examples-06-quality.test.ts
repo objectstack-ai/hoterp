@@ -1309,6 +1309,12 @@ describe('added after the acceptance', () => {
     ok(model.deliver('S', 'D'));
     expect(model.document('D-1').lines.map(({ quantity }) => quantity)).toEqual(['4', '1']);
     expect(ok(model.deliver('S', 'E'))).toMatchObject({ made: [], keptBy: ['HG-000001'] });
+    // Who posts first is served.
+    ok(model.deleteDocument('D-1'));
+    sold('Z', [['LEG', 1]]);
+    ok(model.deliver('Z', 'F'));
+    ok(model.deliver('S', 'G'));
+    expect(model.document('G-1').lines.map(({ quantity }) => quantity)).toEqual(['4', '1']);
   });
 
   it('EX-06-213 the same item on two materials', () => {

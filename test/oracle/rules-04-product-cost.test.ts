@@ -667,6 +667,49 @@ describe('rule 133: circles', () => {
   });
 });
 
+describe('rule 133: which items a posting touches', () => {
+  /** A makes 2 TOP of 2 LEG in two reports, all on T. */
+  const setUp = () => {
+    received('R', [['LEG', 4, 100], ['TOP', 4, 10]], day(-1));
+    without('A', 'TOP', 2, byHand('LEG'));
+    without('B', 'LEG', 1, byHand('TOP'));
+    issue('IA', 'LEG', 2);
+    make('PA1', 1);
+    make('PA2', 1);
+    issue('IB', 'TOP', 1, 0, 'B');
+  };
+  const waiting = (n: number) => model.costs.notValued(T(n));
+  it('one of two reports is reversed: the circle goes on, and all of it waits', () => {
+    setUp();
+    make('PB', 1, 0, 'B');
+    run();
+    moveTo(T(2));
+    reverse('PA2', 2);
+    expect([waiting(1), waiting(2)]).toEqual([[], ['LEG', 'TOP']]);
+    run();
+    expect(waiting(2)).toEqual([]);
+  });
+  it('a report comes after the run and is reversed before the next: the circle that there was in between', () => {
+    setUp();
+    run();
+    make('PB', 1, 0, 'B');
+    moveTo(T(2));
+    reverse('PB', 2);
+    expect([waiting(-1), waiting(1), waiting(2)]).toEqual([[], ['LEG', 'TOP'], ['LEG', 'TOP']]);
+  });
+  it('a posting that brings a circle about touches also an item that it does not move', () => {
+    received('R', [['LEG', 4, 100], ['TOP', 4, 10], ['DESK', 4, 50]], day(-1));
+    without('A', 'TOP', 1, byHand('LEG'));
+    without('B', 'DESK', 1, byHand('TOP'));
+    without('C', 'LEG', 1, byHand('DESK'));
+    for (const [id, item] of [['A', 'LEG'], ['B', 'TOP'], ['C', 'DESK']]) issue(`I${id}`, item, 1, 0, id);
+    for (const id of ['A', 'B']) make(`P${id}`, 1, 0, id);
+    run();
+    make('PC', 1, 0, 'C');
+    expect(waiting(0)).toEqual(['DESK', 'LEG', 'TOP']);
+  });
+});
+
 describe('rule 133: what is undone on its own day', () => {
   /** The order `P` of 4 DESK at 25.00, of which 2 go back to the supplier on T−1, and 4 at 5.00. The job runs before that: a DESK is expected to cost 15.00. */
   const setUp = () => {
@@ -692,6 +735,19 @@ describe('rule 133: what is undone on its own day', () => {
     expect(worth('R')).toEqual(['104.48']);
     const { row } = model.ledger().find(({ document }) => document === 'today')!;
     expect(model.costs.wentBack().find((one) => one.row === row)).toMatchObject({ cameInAt: '33.23', leftAt: '33.23' });
+  });
+  it('rules 77 and 78: two returns of one receipt line on its day share one amount', () => {
+    setUp();
+    issue('I', 'DESK', 2, -1);
+    make('M', 1, -1);
+    done(receive([['P', 2, 5]], { id: 'R', ...day(-1) }));
+    goBack('one', 'R', 1, -1);
+    goBack('other', 'R', 1, -1);
+    goBack('later', 'R', 2, 0);
+    goBack('D back', 'D', 2, -1);
+    run();
+    // As before: 2 at 132.92 ÷ 8 are 33.23, and not twice 16.62.
+    expect([worth('one'), worth('other'), worth('later'), worth('R')]).toEqual([['-16.62'], ['-16.61'], ['-31.25'], ['104.48']]);
   });
   it('without a circle only what an order used and got back is worth the same both ways', () => {
     setUp();

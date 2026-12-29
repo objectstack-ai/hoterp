@@ -178,7 +178,11 @@ export function blanketTellers(tools: BlanketTools): [weight: number, teller: ()
     // Without a discount: a line that names no blanket order would lose the one it has.
     const withDiscounts = kept.map((line) => ({ discount: lines.find((one) => one.line === line.line)!.discount, ...line }));
     const other = revision === 0 && chance(0.2) ? pick(kind === 'sales' ? customers : suppliers).code : partner;
-    tell({ do: 'save order from blanket', order: { id, kind, partner: other, date: chance(0.15) ? today() : date, lines: withDiscounts }, by: writer(kind) });
+    // An import that changes the line brings another one for the same item.
+    const isImport = other === partner && itemOf(target.item) !== undefined && chance(0.25);
+    const brought = isImport ? [{ item: target.item, ...partOf(target.item, 20 * 10 ** itemOf(target.item)!.decimals), ...(target.warehouse ? { warehouse: target.warehouse } : {}) }] : [];
+    const order: Order = { id, kind, partner: other, date: chance(0.15) ? today() : date, lines: isImport && chance(0.5) ? [...brought, ...withDiscounts] : [...withDiscounts, ...brought] };
+    tell({ do: 'save order from blanket', order, ...(isImport ? { isImport } : {}), by: writer(kind) });
     if (chance(0.7)) tell({ do: 'confirm', order: id, by: writer(kind) });
   };
   const tellCallOff = () => {

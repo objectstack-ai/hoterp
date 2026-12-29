@@ -864,6 +864,46 @@ describe('what the page showed, and a request that an administrator hands on', (
     expect(onHand()).toBe('5');
     expect(posts('I', 'BOSS')).toEqual({ ...OK, byPressing: { who: 'BOSS', lines: 1 } });
   });
+  it('345: whatever moves *last changed*: asked, answered, taken back, confirmed and reopened, and by no one a save that changes nothing', () => {
+    buys('BEN', 'P', DESKS(20));
+    const seen = [model.approval.page('P').changes];
+    const moved = (work: () => unknown) => {
+      expect(work()).toMatchObject(OK);
+      seen.push(model.approval.page('P').changes);
+      return seen.at(-1)! > seen.at(-2)!;
+    };
+    expect(moved(() => as('BEN', () => setLine('P', 1, { quantity: 20 })))).toBe(false);
+    expect(moved(() => press('BEN', 'P'))).toBe(true);
+    expect(moved(() => model.approval.reject('P', 'BOSS', 'too dear'))).toBe(true);
+    expect(moved(() => press('BOSS', 'P'))).toBe(true);
+  });
+  it('345: an administrator hands on for the one who is named, a person beside them stays asked', () => {
+    colleague('ADA', { administrator: true });
+    colleague('BEN');
+    colleague('CARA');
+    SMALL(['BOSS', 'CHIEF']);
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('CARA', 'P')).toEqual(asks('BOSS', 'CHIEF'));
+    expect(model.approval.handOn('P', 'ADA', 'BEN', 'CHIEF')).toEqual(OK);
+    expect(state('P').askedOf).toEqual(['BOSS', 'BEN']);
+    expect(model.approval.handOn('P', 'ADA', 'EVE', 'CHIEF')).toEqual(refusedBy(345));
+  });
+  it('345: a writer who did not ask hands on: no answer counts', () => {
+    colleague('BEN', { administrator: true });
+    buys('BEN', 'P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    expect(model.approval.handOn('P', 'BEN', 'CHIEF')).toEqual(OK);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'CHIEF', why: 'handed on' } });
+  });
+  it('345: Submit answers what was approved', () => {
+    row('R', 'purchase request', 0, ['BOSS'], { ownToo: true });
+    as('BOSS', () => ask('R', [['DESK', 2], ['SCREW', 5]], { who: 'BOSS' }));
+    expect(as('BOSS', () => model.submit('R'))).toEqual({ ...OK, byPressing: { who: 'BOSS', lines: 2 } });
+    const { changes } = model.approval.page('R');
+    expect(as('ANNA', () => model.setRequestLine({ request: 'R', line: 1 }, { item: 'SCREW' }))).toEqual(OK);
+    expect(model.approval.page('R').changes).toBeGreaterThan(changes);
+  });
   const onHandForIssue = () => {
     expect(model.save({ id: 'START', type: 'receipt', reason: 'opening stock', to: 'MAIN', lines: [{ item: 'DESK', quantity: 5 }] })).toEqual(OK);
     expect(model.post('START')).toEqual(OK);

@@ -173,7 +173,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
   the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
   The model cannot bring a line back from the recycle bin: that such a line asks for all of its quantity is held by the app's own tests alone.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
-- It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
+- It leaves out orders that were closed and reopened before the update (rule 46), the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
   drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
   up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names every
@@ -237,7 +237,7 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
   Batches* does; a save that changes nothing does not, and moves *last changed* only when it changes the total with tax. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
 
-It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
+It leaves out *Confirm anyway* (rule 348), restoring a line or a document that was deleted while it waited (rule 344), an approval that a company has built itself (rule 351), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
 which has no approvals: EX-07-98 posts an ordinary draft in its place.
 
 ## Checking conversions
@@ -406,7 +406,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
-It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
+It leaves out that entering a supplier's bill asks for *Sees costs*, the lines of an order that an early version had confirmed (rule 95), the organization of a closing (rule 87),
+what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
 currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, and what
 `make export` writes into files. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
 `matches` the matches, write-offs and their Undo. The cost journal is on neither: it has its own file.
@@ -503,7 +504,7 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
 - The lists of the days before a Reopen keep an order that was finished on them, as a loss or as not settled (rules 131 and 132).
 - With an inspection plan every row that comes into stock carries its own part (stage 6).
 
-`product-cost-story.test.ts` plays some hundreds of stories; EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164, EX-06-155, EX-06-178 and
+`product-cost-story.test.ts` plays some hundreds of stories; EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161, 164 and 165, EX-06-155, EX-06-178 and
 EX-07-132 are in `examples-04-product-cost.test.ts`, EX-04-162, 163 and points of the rules in `rules-04-product-cost.test.ts`, EX-04-108, 131, 145 to 147 in `examples-04-cost.test.ts`.
 
 Where the design does not say, the model takes it so:

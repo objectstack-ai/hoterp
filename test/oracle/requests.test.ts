@@ -358,6 +358,8 @@ describe('the worked examples', () => {
       reopen('B');
       // Kept until it is confirmed the next time, not until it is reopened.
       expect(model.confirmedAnyway('B')).toMatchObject(kept);
+      expect(setLine('B', 1, { price: 7 })).toEqual(OK);
+      expect(model.confirmedAnyway('B')).toMatchObject(kept);
       expect(by('Another', false)).toEqual(OK);
       expect(model.confirmedAnyway('B')).toBeNull();
     });
