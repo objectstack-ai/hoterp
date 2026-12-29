@@ -300,15 +300,24 @@ describe('What a press approves', () => {
       expect(await own()).toEqual(['cancelled']);
     });
 
-    it('holds a request when Order writes the warehouse on its lines', async () => {
-      const request = await room.wanted([['DESK', 1, { warehouse: null }]] as never, 'BOSS' as Role);
-      expect(await room.pressed('purchase_request', request.id, 'BOSS')).toBe('went on');
-      await room.stack.kernel.getService<any>('objectql').update('erp_purchase_request', { id: request.id, note: 'locks it' }, { context: { isSystem: true } });
-      const order = () => room.order([request.lines[0]], 'MILL', 'BOSS' as Role, 'MAIN');
-      expect(await order()).toMatchObject(waits);
+    it.each([null, 'MAIN'])('holds the lines of a request from Order, and names them (warehouse: %s)', async (warehouse) => {
+      const submitted = async (note?: string) => {
+        const request = await room.wanted([['DESK', 1, { warehouse }]] as never, 'BOSS' as Role);
+        expect(await room.pressed('purchase_request', request.id, 'BOSS')).toBe('went on');
+        if (note) await room.stack.kernel.getService<any>('objectql').update('erp_purchase_request', { id: request.id, note }, { context: { isSystem: true } });
+        return request;
+      };
+      const locked = await submitted('locks it');
+      const order = (...lines: string[]) => room.order(lines, 'MILL', 'BOSS' as Role, 'MAIN');
+      const line = `${locked.number} · 1 DESK`;
+      expect(await order(locked.lines[0])).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining(`wait for an approval that your company has set up: ${line}. Asked: chief.`) });
       expect(await room.rows('erp_purchase_order')).toEqual([]);
-      await answers(request.id);
-      expect(await order()).toMatchObject({ ok: true });
+      const [free, open] = [await submitted(), await submitted('does not lock it')];
+      expect(await order(locked.lines[0], free.lines[0], open.lines[0])).toMatchObject({ ok: true, data: { made: [{ lines: '2' }], waits: [{ line, people: 'chief' }] } });
+      expect((await room.rows('erp_purchase_request_line', { id: locked.lines[0] }))[0].warehouse).toBe(warehouse && room.idOf(warehouse));
+      await answers(locked.id);
+      await answers(open.id);
+      expect(await order(locked.lines[0])).toMatchObject({ ok: true });
     });
   });
 

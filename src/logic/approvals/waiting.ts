@@ -34,17 +34,21 @@ export const refuseWaiting = async (ctx: Ctx, object: string, document: Row, num
   const request = await openRequest(ctx, object, document.id);
   throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: await namesOf(ctx, request ? askedNow(request) : peopleOf(document.asked_of)) } };
 };
+/** Who is asked by an approval of the company's own that locks this document, or undefined. */
+export const lockedFor = async (ctx: Ctx, object: string, id: string) => {
+  const request = await openRequest(ctx, object, id, {});
+  if (!request || request.process_name === ours(object).process_name) return undefined;
+  const { node_config_json } = request;
+  return (typeof node_config_json === 'string' ? JSON.parse(node_config_json) : node_config_json)?.lockRecord === false ? undefined : askedNames(ctx, request);
+};
 /**
  * The same for a button, which also refuses a document that a request of the company's own locks (rule 351). For what people save the platform does that itself, but a button writes as the system. ⛔ Not for
  * what posting another document writes on this one.
  */
 export const refuseHeld = async (ctx: Ctx, object: string, document: Row, number: string) => {
   await refuseWaiting(ctx, object, document, number);
-  const request = await openRequest(ctx, object, document.id, {});
-  if (!request || request.process_name === ours(object).process_name) return;
-  const { node_config_json } = request;
-  if ((typeof node_config_json === 'string' ? JSON.parse(node_config_json) : node_config_json)?.lockRecord === false) return;
-  throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: await askedNames(ctx, request) } };
+  const people = await lockedFor(ctx, object, document.id);
+  if (people !== undefined) throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people } };
 };
 
 /** PostgreSQL answers a number as text. */

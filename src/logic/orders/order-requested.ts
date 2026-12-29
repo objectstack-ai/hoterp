@@ -1,6 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
-import { refuseHeld } from '../approvals/waiting.js';
+import { lockedFor } from '../approvals/waiting.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { askedQuantity, fromWhole, leftBeside, whole } from '../quantities.js';
 import { byId, compare, inChunks } from '../records.js';
@@ -49,6 +49,12 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
           orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
           fields: ['id', 'line_number', 'item', 'quantity', 'unit', 'purchase_order', 'purchase_request_line'],
         });
+    // A submitted request waits only for an approval that the company has built itself: rule 351 of docs/stages/07/design.md.
+    const waitsFor = new Map<string, string>();
+    for (const { id, status } of requests.values()) {
+      const people = status === 'submitted' ? await lockedFor(ctx, 'erp_purchase_request', id) : undefined;
+      if (people !== undefined) waitsFor.set(id, people);
+    }
     const named = await namedByOrders(ctx, picked.filter((line) => !line.warehouse).map(({ id }) => id));
     const orders = await byId(ctx, 'erp_purchase_order', naming.map((line) => line.purchase_order));
     const held = new Map<string, { quantity: bigint; drafts: string[] }>();
@@ -78,8 +84,9 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       line: string;
       drafts: string[];
     }
-    const left = { not_open: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], item_inactive: [] as Left[], no_warehouse: [] as Left[], named: [] as Left[], no_supplier: [] as Left[] };
+    const left = { not_open: [] as Left[], waits: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], item_inactive: [] as Left[], no_warehouse: [] as Left[], named: [] as Left[], no_supplier: [] as Left[] };
     const partly: Left[] = [];
+    const waiting: { line: string; people: string }[] = [];
     const bySupplier = new Map<string, LineToOrder[]>();
     /** Lines that get the warehouse, by their units. */
     const placed = new Map<string, string[]>();
@@ -94,6 +101,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       if (!item || line.base_quantity == null) { leave('no_item'); continue; }
       const quantity = leftBeside(whole(line.open_quantity), there, item);
       if (quantity <= 0) { leave(one.drafts.length ? 'drafts' : 'not_open'); continue; }
+      if (waitsFor.has(line.purchase_request)) { leave('waits'); waiting.push({ line: line_name, people: waitsFor.get(line.purchase_request)! }); continue; }
       if (item.active === false) { leave('item_inactive'); continue; } // made inactive after it was asked for: Confirm would refuse the draft
       const without = item.kind !== 'service' && !line.warehouse;
       if (without && named.has(line.id)) { leave('named'); continue; }
@@ -109,17 +117,13 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       }]);
     }
     /** Left alone for another reason, and drafts ask for a part of them. */
-    const besides = [...left.no_item, ...left.item_inactive, ...left.no_warehouse, ...left.named, ...left.no_supplier].filter(({ drafts }) => drafts.length);
+    const besides = [...left.no_item, ...left.waits, ...left.item_inactive, ...left.no_warehouse, ...left.named, ...left.no_supplier].filter(({ drafts }) => drafts.length);
     const lineNames = (some: Left[]) => (some.length ? listed(some.map(({ line }) => line)) : undefined);
     if (!bySupplier.size) {
       const found = (Object.keys(left) as (keyof typeof left)[]).filter((why) => left[why].length)
-        .map((why): Finding => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
+        .map((why): Finding => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}), ...(why === 'waits' ? { people: [...new Set(waiting.map(({ people }) => people))].join(', ') } : {}) } }));
       if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: lineNames(besides)!, drafts: allDrafts(besides) } });
       refuseAll('NOTHING_TO_ORDER', found, {}, null, 8); // all there are: each of them names lines or drafts that the reader has to know
-    }
-    if (placed.size) {
-      const written = new Set([...placed.values()].flat());
-      for (const request of new Set(picked.filter(({ id }) => written.has(id)).map(requestOf))) await refuseHeld(ctx, 'erp_purchase_request', request, 'request_number');
     }
     // ⛔ Only lines with the same units at once: the hook of the line writes its units into what is saved, and all lines of one write get those of one of them.
     for (const ids of placed.values())
@@ -127,6 +131,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
     return makeOrders(ctx, bySupplier, suppliers, {
       on_drafts: withDrafts(left.drafts),
       partly: withDrafts(partly),
+      waits: waiting.length ? waiting : undefined,
       no_supplier: lineNames(left.no_supplier),
       no_warehouse: lineNames(left.no_warehouse),
       named: lineNames(left.named),

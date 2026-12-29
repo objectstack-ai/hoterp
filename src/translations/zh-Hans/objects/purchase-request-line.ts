@@ -44,6 +44,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
         fields: {
           on_drafts: '未重复订购：草稿中已有',
           partly: '仅订购其余部分：草稿中已有一部分',
+          waits: '未订购：采购申请正在等待审批',
           no_supplier: '未订购：没有启用的首选供应商',
           no_warehouse: '未订购：没有仓库，请在按“订购”时选择，或在明细上指定',
           named: '未订购：没有仓库，且已有订单对应。其余的请手工订购',
@@ -52,7 +53,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
           not_open: '未订购：没有未订数量',
           part_on_drafts: '未订购，但草稿中已有一部分',
         },
-        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { line: '申请明细', drafts: '草稿' }, partly: { line: '申请明细', drafts: '草稿' }, part_on_drafts: { line: '申请明细', drafts: '草稿' } },
+        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { line: '申请明细', drafts: '草稿' }, partly: { line: '申请明细', drafts: '草稿' }, part_on_drafts: { line: '申请明细', drafts: '草稿' }, waits: { line: '申请明细', people: '审批人' } },
       },
       refusals: refusalsOf(OrderRequested),
     },

@@ -83,7 +83,7 @@ What went on once counts as approved, too. So you can reopen a confirmed order t
 ## Before You Switch It On
 
 - Orders that you bring over from another program: [import and confirm them](./erp_setup_orders.md) first. Otherwise each of them asks for an approval.
-- If your company has built an approval of its own on one of these documents, switch that one off first. As long as it is asked about a document and locks it, **Confirm**, **Submit**, **Post** and every other button that changes the document wait for its answer too. A draft can still be deleted, which ends the request.
+- If your company has built an approval of its own on one of these documents, switch that one off first. As long as it is asked about a document and locks it, **Confirm**, **Submit**, **Post** and every other button that changes the document wait for its answer too. A draft can still be deleted, which ends the request. **Order** leaves out the lines of a purchase request that is locked, and names who is asked.
 
 ## When It Is Refused
 
