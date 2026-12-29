@@ -436,8 +436,10 @@ amount below is rounded half away from zero to the decimals of the organization'
      reports, before it goes on. An order whose product is a material of another of them, with something *required*, comes before that
      other; so the amounts of an order contain what such an order made, also when both are met for the first time. The averages for an
      order's amounts are worked out without the reports that the run has not valued yet when it comes to that order, quantity and value: the
-     order's own, and, where orders go round in a circle, those of the orders that come later. Where more of the item has left by then than
-     there was without them, the rest left of these reports and changes no average. In a circle the order whose first Release is
+     order's own, and, where orders go round in a circle, those of the orders that come later. Where on a day more of the item has left than
+     there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day or on a later
+     one. When the run comes to the order, the item has stock, for the last known cost below, only as far as something of it is left without
+     them. In a circle the order whose first Release is
      the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. What was valued by
      an earlier run is in the
      average like all other stock, also for a later Release of the same order. An order that is reopened when the job first meets it has

@@ -1011,8 +1011,8 @@ Rules 130, 292.
 
 As EX-05-53, but no purchase order was confirmed when the job ran and Bright Coating has no price for COATING.
 
-**Withdrawn on 29 December 2026.** *Pack* can report only what came back coated, and that takes a confirmed purchase order (rules 115 and
-276).
+**Withdrawn on 29 December 2026.** *Pack* can report only what came back coated, and that takes a confirmed purchase order (rules 115, 276
+and 277).
 EX-05-134 takes its place.
 
 ### EX-05-55 The account of production
@@ -1455,8 +1455,16 @@ Rules 88, 293.
 ### EX-05-134 A purchase order without a price
 
 As EX-05-53, but the purchase order was confirmed without a price, and Bright Coating has no price for COATING. The job runs. Then the
-purchase order is reopened and confirmed with the price 6.00, *Pack* reports the other 16, and the work order is finished.
+purchase order is reopened and confirmed with the price 6.00, *Pack* reports the other 16, the work order is finished, and the job runs.
 
 **Answer.** The 4 are worth 28.00, and the work order says that outside work has no price. After Finish everything is as in EX-05-51.
+
+Rules 31, 130, 291, 292.
+
+### EX-05-135 The other order is cancelled before the job has run
+
+As the second case of EX-05-59, but the job does not run between the report of the 4 and the cancellation of the second order.
+
+**Answer.** The 4 are worth 52.00: the run that values them works out the amount first.
 
 Rules 130, 292.
