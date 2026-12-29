@@ -2,6 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { holdAtDelivery } from '../money/credit-limit.js';
+import { depositAtDelivery } from '../money/deposit-first.js';
 import { returnByDay } from '../money/sales-credits.js';
 import { lookAtReports, meantAfter, outsideReports, stampReports, takeWithReports, withReports, writeReports } from '../outside/receipt-reports.js';
 import { countsAsDelivered, mayBeZero, onlyTakesOwed, refusePiecesReturned } from '../outside/receiving.js';
@@ -29,6 +30,8 @@ const HELD = { takeHeldLines, takeSource, leftBehind, refuseLeftBehind };
 const OUTSIDE = {
   countsAsDelivered, lookAtReports, mayBeZero, meantAfter, onlyTakesOwed, outsideReports, refusePiecesReturned, stampReports, takeWithReports, withReports, writeReports,
 };
+/** What a delivery is asked for its customer and its orders: rules 61a and 85 of docs/stages/03/design.md. ⛔ Handed over, as those above, because the script of a receipt is near the limit of 128 KB. */
+const LEAVING = { holdAtDelivery, depositAtDelivery };
 
 /**
  * Posts one receipt, delivery or return: rules 33 to 35, 38, 39, 42, 44 and 45 of docs/stages/02/design.md, in its *Order of writes*. Whatever it
@@ -36,7 +39,7 @@ const OUTSIDE = {
  * Sales, who enters deliveries, posts one of services only. Only of a receipt do goods wait or lie on a hold, so only that one comes with `held`,
  * and only it can bring outside work, so with `outside`.
  */
-const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outside?: typeof OUTSIDE) => {
+const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outside?: typeof OUTSIDE, leaving?: typeof LEAVING) => {
   refuseUnseen(ctx);
   const { DOC, isReturn, comesIn, id, Document, Line, linesOfOrders } = documentOf(ctx, kind);
   const postsGoods = callerMay(ctx, 'erp_post_movement');
@@ -190,7 +193,11 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     }
     const now = await read(true);
     const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;
-    if (kind === 'delivery' && !isReturn) await holdAtDelivery(ctx, { document: document[DOC.number], checked, orders, named });
+    if (leaving && !isReturn) {
+      const goods = { document: document[DOC.number], checked, orders, named };
+      await leaving.holdAtDelivery(ctx, goods);
+      await leaving.depositAtDelivery(ctx, goods);
+    }
     // Only a return is posted on a closed order.
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
     // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
@@ -227,5 +234,5 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
 };
 
 /** The buttons *Post* of a delivery and of a receipt, which their returns have too. */
-export const postDelivery = (_input: unknown, ctx: ActionContext<'erp_delivery', unknown>) => post(ctx, 'delivery');
+export const postDelivery = (_input: unknown, ctx: ActionContext<'erp_delivery', unknown>) => post(ctx, 'delivery', undefined, undefined, LEAVING);
 export const postReceipt = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => post(ctx, 'receipt', HELD, OUTSIDE);
