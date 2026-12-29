@@ -476,7 +476,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
    * needed and the reversal made it free in the material's warehouse, whichever way the order reserves.
    */
   const reserveAgain = (id: string) => {
-    const { kind, posted, order: number } = issueOf(id);
+    const { kind, order: number } = issueOf(id);
     const order = orderOf(number);
     if (!connected || kind !== 'issue') return () => {};
     const placesOf = () => new Map(order.materials.flatMap(({ item, warehouse }) => (warehouse === null ? [] : [[keyOf(item, warehouse), free(item, warehouse)] as const])));
@@ -485,11 +485,8 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       if (order.status !== 'released') return;
       const made = new Map([...placesOf()].map(([key, now]) => [key, now - before.get(key)!]));
       const asked = new Map<number, bigint>();
-      for (const line of issueOf(draft).lines) {
-        // A line that names no material asks for the one that the issue was posted on.
-        const material = line.material ?? posted.find((one) => one.line === line.line)!.material;
-        asked.set(material, (asked.get(material) ?? 0n) + (baseOf(line) ?? 0n));
-      }
+      // Rule 112: a line that names no material counts for the one it would be posted on.
+      for (const { id: one, material, base } of heldBy('issue', number)) if (one === draft && material) asked.set(material.line, (asked.get(material.line) ?? 0n) + base);
       for (const material of order.materials) {
         if (material.warehouse === null) continue;
         const key = keyOf(material.item, material.warehouse);

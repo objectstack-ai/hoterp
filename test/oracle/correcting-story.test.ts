@@ -12,7 +12,7 @@ import { play, settle, story, world, type AnyStep, type StoryOptions } from './s
 const TODAY = '2026-12-23';
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 /** Every fourth story is of stock and orders alone, every fourth with bills, with work orders, or with costs and conversions. */
-const partsOf = (seed: number): Partial<StoryOptions> => [{}, { money: true }, { making: true }, { money: true, costs: true, conversions: true }][seed % 4];
+const partsOf = (seed: number): Partial<StoryOptions> => [{}, { money: true }, { making: true, workOrderReservations: true }, { money: true, costs: true, conversions: true }][seed % 4];
 
 const stateOf = (model: Model) => JSON.stringify([
   model.ledger(), model.orders().map((id) => model.order(id)), correctable(model), model.movements().map((id) => model.movement(id)), model.documents().map((id) => model.document(id)), model.balances(),
@@ -27,6 +27,8 @@ const net = (rows: Row[], isDated = false) => {
   }
   return [...sums].filter(([, sum]) => sum !== 0n).map(([key, sum]) => `${key}: ${formatDecimal(sum)}`).sort();
 };
+/** What the materials of all work orders have reserved together. */
+const reservedOf = ({ making }: Model) => making.orders().flatMap((id) => making.order(id).materials).reduce((sum, { reserved }) => sum + parseDecimal(reserved ?? '0')!, 0n);
 const freeOf = (model: Model) => new Map(booksOf(model).free.map(({ item, warehouse, free }) => [`${item} ${warehouse}`, parseDecimal(free)!]));
 
 /** Plays a story with corrections, the way a card's test does. `before` looks at the model just before a step. */
@@ -36,7 +38,7 @@ function retell(seed: number, { before, after }: { before?: (model: Model, step:
   const moments: number[] = [];
   const places = world(TODAY, true, Boolean(parts.making), Boolean(parts.money));
   let moment = Date.parse(TODAY);
-  const model = createModel({ now: () => moment, billing: Boolean(parts.money), costs: Boolean(parts.costs) });
+  const model = createModel({ now: () => moment, billing: Boolean(parts.money), workOrderReservations: parts.workOrderReservations, costs: Boolean(parts.costs) });
   settle(model, places);
   for (const step of steps) {
     moments.push((moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000));
@@ -55,11 +57,13 @@ describe('random corrections', () => {
     let state = '';
     let window: Day | undefined;
     let free = new Map<string, bigint>();
+    let reserved = 0n;
     let last: { document: string; as: string; reversal: string; date: Day } | undefined;
     const { model } = retell(seed, {
       before: (now, step) => {
         if (step.do !== 'correct') return;
         free = freeOf(now);
+        reserved = reservedOf(now);
         state = stateOf(now);
         const all = Object.values(correctable(now)).flat();
         window = all.some(({ id, status, isReversal }) => id === step.document && status === 'posted' && !isReversal) ? now.correcting.window(step.document, [step.by]).date : undefined;
@@ -87,7 +91,10 @@ describe('random corrections', () => {
           expect(now.correcting.links(document).correctedBy).toBe(as);
           expect(now.correcting.notPosted()).toContain(as);
           const delivery = what === 'document' ? now.document(as) : undefined;
-          if (delivery?.kind === 'delivery') {
+          const isIssue = what === 'issue' && now.making.issue(as).kind === 'issue';
+          if (isIssue && reservedOf(now) > reserved) meet('reserved for a work order again');
+          if (what === 'issue' && !isIssue) expect(reservedOf(now) <= reserved, say).toBe(true);
+          if (delivery?.kind === 'delivery' || isIssue) {
             const then = freeOf(now);
             for (const { item, warehouse } of now.ledger().filter((row) => row.document === document)) {
               const key = `${item} ${warehouse}`;
@@ -137,7 +144,7 @@ describe('random corrections', () => {
   it('are of every kind of document, and meet most of what refuses them', () => {
     const often = ['movement', 'document', 'bill', 'payment', 'issue', 'conversion', 'on another day', 'posted again as it was', 'draft deleted'];
     // Rights, too little there, a reversal before its document, already reversed, a date that is closed or too early, and what only *Correct* refuses.
-    const seldom = ['refused role', 'refused 6', 'refused 18', 'refused 40', 'refused 42', 'refused 59', 'refused 408', 'to be saved anew'];
+    const seldom = ['refused role', 'refused 6', 'refused 18', 'refused 40', 'refused 42', 'refused 59', 'refused 408', 'to be saved anew', 'reserved for a work order again'];
     expect(often.filter((what) => (met.get(what) ?? 0) < 10)).toEqual([]);
     expect(seldom.filter((what) => !met.has(what))).toEqual([]);
   });

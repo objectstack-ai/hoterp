@@ -630,6 +630,40 @@ describe('*Correct*, goods (rule 408)', () => {
       expect(correct('I')).toMatchObject(OK);
       expect([material('GLUE').reserved, material('GLUE', 'B').reserved]).toEqual(['2', '4']);
     });
+    it('a line that names no material reserves for the one that its draft will take, not for the one that the issue took', () => {
+      holds([['TOP', 8]]);
+      without('A', 'DESK', 4, [{ item: 'TOP', quantity: 1, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      for (const id of ['K', 'I']) {
+        expect(model.making.saveIssue({ id, kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ item: 'TOP', quantity: 4 }] })).toEqual(OK);
+        expect(model.making.postIssue(id)).toEqual(OK);
+      }
+      expect(bringBack('A', [['TOP', 4]])).toEqual(OK);
+      sold('S', [['TOP', 4]]);
+      expect(line('S').reserved).toBe('4');
+      expect(correct('I')).toMatchObject(OK);
+      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['4', '0']);
+      expect(model.making.postIssue('NEW')).toEqual(OK);
+    });
+    it('counts what the unit of the line holds', () => {
+      full();
+      without('A', 'DESK', 10, [{ item: 'SCREW', quantity: 50, how: 'by hand' }], { reserve: 'by hand' });
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: 1, quantity: 2, unit: 'box' }] })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(material('SCREW').reserved).toBe('400');
+    });
+    it('what came free is given once: of two materials of one item the second gets what the first left', () => {
+      batch('OLD', T());
+      batch('GOOD', T(90));
+      holds([['GLUE', 5, 'OLD'], ['GLUE', 10, 'GOOD']]);
+      without('A', 'DESK', 5, [{ item: 'GLUE', quantity: 1, how: 'by hand' }, { item: 'GLUE', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      const lines = ['OLD', 'GOOD'].map((number, at) => ({ material: at + 1, quantity: 5, batch: number }));
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      moveTo(T(1));
+      expect(correct('I')).toMatchObject(OK);
+      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['5', '0']);
+    });
     it('two materials of one item share what came free in the order of their lines', () => {
       full({ TOP: 10 });
       without('A', 'DESK', 5, [{ item: 'TOP', quantity: 1, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
