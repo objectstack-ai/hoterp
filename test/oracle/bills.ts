@@ -1084,8 +1084,9 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   /** Rule 61: what an order asks for in advance, by its percentage and by what was confirmed, once something was (rule 32). `null` without a percentage. */
   const depositOf = (order: StoredOrder) => {
     if (order.deposit === null) return null;
+    // An order confirmed before stage 3 kept no total: its lines still say what was confirmed.
     const confirmed = order.firstConfirmedAt === null ? order.lines : order.lines.filter(({ agreed }) => agreed !== null).map(trade.asConfirmed);
-    return divide(worth({ ...order, lines: confirmed }).total * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
+    return divide((order.confirmedTotal ?? worth({ ...order, lines: confirmed }).total) * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
   };
   /** Rule 61a: of the deposits that name the order, what is still open and what bills of this order have used. */
   const collectedFor = (id: string) => {
@@ -1104,6 +1105,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   Object.assign(billing, {
     billed, toCredit,
     depositOf: (order: string) => depositOf(orderOf(order)),
+    totalOf: (order: string) => worth(orderOf(order)).total,
     checkDeposit: (id: string) => {
       const order = orderOf(id);
       if (!depositFirst.isOn || order.withoutDeposit !== null || missingFor(order) === 0n) return;

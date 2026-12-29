@@ -344,6 +344,8 @@ export interface BillingSide {
   totalToApprove: (order: string) => bigint;
   /** Rule 61: the deposit that a Confirm now asks for, `null` for none. */
   depositOf: (order: string) => bigint | null;
+  /** The total of an order with tax as it stands. */
+  totalOf: (order: string) => bigint | null;
   /** Rule 61a: refuses a delivery before the deposit is in. */
   checkDeposit: (order: string) => void;
 }
@@ -566,7 +568,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `bills.ts` here. */
   const billing: BillingSide = {
     installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalToApprove: () => 0n,
-    depositOf: () => null, checkDeposit: () => {},
+    depositOf: () => null, totalOf: () => null, checkDeposit: () => {},
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
