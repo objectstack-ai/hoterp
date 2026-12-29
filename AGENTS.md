@@ -85,6 +85,15 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
 12. **Code never joins words.** Several findings are thrown as `reasons`, one declared sentence each: `refuseAll` in
     `src/posting/refusals.ts`. Text kept in a record comes from `ctx.text`. A parameter is a code, a number, a date, or names joined by
     `, `, ⛔ never a label.
+13. **A job never changes what a posted document or a ledger row says** (product owner's rule, 2026-12-29). That is what somebody entered or
+    what posting wrote: item, unit, quantity, price, amount, date, party, warehouse, batch. ⛔ Not to repair it either: a job finds and names what
+    is wrong, and a person puts it right as rule 5 says. A job may add ledger rows. On a posted document it writes only a field that the app keeps
+    up to date after posting, such as *to bill*, or one that is still empty because an update added it.
+    A job that fills in or repairs data after an update is first run on data that the last released version wrote, on PostgreSQL, with
+    documents of several lines that differ in item and unit. Every row is compared before and after, and the PR names the output: nothing
+    but the fields that the job is for has changed. (A job of 0.3.0 gave lines of posted receipts the item and unit of other lines, and its
+    test had one line on each order: #768.)
+    One exception: the job of #802, which gives back what 0.3.0 wrote over.
 
 ## Testing
 
