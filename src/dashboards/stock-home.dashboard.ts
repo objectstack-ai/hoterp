@@ -1,6 +1,7 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { correctionsNotPosted } from './corrections.js';
 
-/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, and goods to be counted again. */
+/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, corrections not posted, and goods to be counted again. */
 export const StockHome: Dashboard = {
   name: 'erp_stock_home',
   label: 'Home',
@@ -47,6 +48,7 @@ export const StockHome: Dashboard = {
       filter: { status: 'draft' },
       layout: { x: 9, y: 0, w: 3, h: 2 },
     },
+    ...correctionsNotPosted(2, { movements: 'erp_stock_movement', receipts: 'erp_purchase_receipt', deliveries: 'erp_delivery', material_issues: 'erp_material_issue' }),
     {
       // Rule 22a: each of them with the count that a movement has overtaken, those at zero on hand too. Its number is read from the count, so
       // who may not see counts does not get this list.
@@ -61,7 +63,7 @@ export const StockHome: Dashboard = {
       filter: { count_again_since: { $ne: null } },
       // With a limit the table has no line of totals, which would be the latest of these moments.
       options: { sortBy: 'last_counted', sortOrder: 'desc', limit: 500 },
-      layout: { x: 0, y: 2, w: 12, h: 4 },
+      layout: { x: 0, y: 4, w: 12, h: 4 },
     },
   ],
 };

@@ -1,5 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { corrections, replaces } from './corrects.js';
 import { QUALITY_LISTS } from './quality-fields.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
@@ -31,7 +32,7 @@ export const StockMovement = ObjectSchema.create({
     {
       key: 'movement',
       label: 'Movement',
-      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'reverses'],
+      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'reverses', 'corrects', 'corrected_by'],
     },
     {
       key: 'lines',
@@ -183,6 +184,8 @@ export const StockMovement = ObjectSchema.create({
       deleteBehavior: 'restrict',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
+    ...corrections('erp_stock_movement'),
+    ...replaces('movement_number', ['supplier', 'customer']),
   },
   // The options of `reason` are checked when it is written, not when only the type changes.
   validations: [

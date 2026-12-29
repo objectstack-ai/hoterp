@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { AcceptDifference, ApprovePurchaseBill, ChangePurchaseBillDueDate, CreditPurchaseBill, PayPurchaseBill, PostPurchaseBill, ReversePurchaseBill, TakePurchaseBillBack } from '../../../actions/index.js';
+import { AcceptDifference, ApprovePurchaseBill, ChangePurchaseBillDueDate, CorrectPurchaseBill, CreditPurchaseBill, PayPurchaseBill, PostPurchaseBill, ReversePurchaseBill, TakePurchaseBillBack } from '../../../actions/index.js';
+import { correct, correctionFields, CORRECTIONS } from '../correct-words.js';
 import { approvalFields, approve, billFields, billLists, billSections, CHANGE_DUE_DATE, ENTER_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL, takeApprovalBack, TO_APPROVE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
@@ -8,6 +9,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
   pluralLabel: '供应商账单',
   description: '供应商开来的账单，以及供应商退账的贷项单。',
   fields: {
+    ...correctionFields,
     ...billFields('purchase'),
     supplier: { label: '供应商' },
     supplier_bill_number: { label: '对方账单号', help: '供应商单据上的号码。同一供应商的同一号码只能过账一次。' },
@@ -21,6 +23,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
     accepted_differences: { label: '接受的差异' },
   },
   _actions: {
+    erp_correct_purchase_bill: { ...correct('bill_number', ['to_match', 'written_off']), refusals: refusalsOf(CorrectPurchaseBill) },
     erp_approve_purchase_bill: {
       ...approve('bill_number', '账单'), confirmText: '确定批准 {{ record.bill_number }} 中不含货物的部分？批准只对现在的金额有效，改成更高的金额后需要重新批准。',
       successMessage: '{{ record.bill_number }} 中不含货物的部分已批准，含税共 {{ result.amount }}。', refusals: refusalsOf(ApprovePurchaseBill),
@@ -57,7 +60,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
     erp_only_openings_from_spreadsheet: { message: '只能导入期初账单，每一行的 Kind 都要写 Opening。' },
     erp_number_from_spreadsheet: { message: '缺少对方账单号，每一行都要写。' },
   },
-  _views: { default: { label: '全部供应商账单' }, drafts: { label: '草稿', bulkActions: { erp_post_purchase_bill: POST_TICKED } }, to_approve: TO_APPROVE },
+  _views: { default: { label: '全部供应商账单' }, drafts: { label: '草稿', bulkActions: { erp_post_purchase_bill: POST_TICKED } }, to_approve: TO_APPROVE, corrections: CORRECTIONS },
   _sections: billSections('purchase'),
   _relatedLists: billLists('purchase'),
 };

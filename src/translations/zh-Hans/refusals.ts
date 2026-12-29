@@ -37,6 +37,7 @@ const REFUSALS: Translated = {
   },
 
   QUANTITY_NOT_ABOVE_ZERO: { message: '第 {{line}} 行：{{item}} 的数量必须大于零。' },
+  UNIT_HOLDS_OTHERWISE: { message: '第 {{line}} 行：原单据过账时，{{item}} 的这个单位等于 {{held}} 个基本单位，现在等于 {{holds}} 个。请核对数量，并重新保存这一行。' },
   UNIT_NOT_OF_ITEM: {
     message: '第 {{line}} 行：{{item}} 不使用这个单位。请改用基本单位，或先给物料添加这个单位。',
     reasons: {
@@ -98,6 +99,7 @@ const REFUSALS: Translated = {
         message:
           '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。请联系 {{ask}}。',
       },
+      correcting: { message: '这些货物已经不在了，所以单据保持不变。请另外录入一张入库单或出库单来补上差额。' },
       more: MORE,
     },
   },
@@ -144,6 +146,7 @@ const REFUSALS: Translated = {
     reasons: {
       item: { message: '{{warehouse}} 的 {{item}} 在 {{date}} 库存不足：当天结存会变成 {{ending}}。' },
       batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 在 {{date}} 库存不足：当天结存会变成 {{ending}}。' },
+      correcting: { message: '这些货物已经不在了，所以单据保持不变。请另外录入一张入库单或出库单来补上差额。' },
       more: MORE,
     },
   },
@@ -174,6 +177,14 @@ const REFUSALS: Translated = {
       goods: { message: '{{document}} 是冲销单，不能再冲销。请重新收货或发货。' },
       money: { message: '{{document}} 是冲销单，不能再冲销。请重新录入账单或收付款单。' },
       cost_entry: { message: '{{document}} 是冲销单，不能再冲销。请新建一张成本单。' },
+    },
+  },
+  NOT_CORRECTED: {
+    message: '{{document}} 没有更正。',
+    reasons: {
+      held: { message: '{{document}} 的第 {{line}} 行执行的是 {{hold}} 上的处理决定。请冲销 {{document}}，再到扣留单上重新处理。' },
+      order_closed: { message: '以下订单已关闭：{{orders}}。请先重新打开并确认，再更正 {{document}}。' },
+      billed: { message: '{{document}} 的货物已在 {{bills}} 上开票。请先冲销那张单据，更正 {{document}}，再为新的单据重新录入账单。' },
     },
   },
   REVERSED_TOO_EARLY: {

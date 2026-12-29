@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { CORRECTS } from './corrections.js';
 import { TO_APPROVE } from './payments.view.js';
 
 /** Bills and credits of customers and of suppliers. Card 8 of stage 3 owns this file. */
@@ -8,6 +9,7 @@ const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, la
   const columns = [
     { field: 'bill_number', link: true }, { field: party }, { field: 'total' }, { field: 'status' }, { field: 'kind' }, { field: 'bill_date' }, { field: 'due_date' },
     ...(object === 'erp_purchase_bill' ? [{ field: 'supplier_bill_number' }] : [{ field: 'reference' }]),
+    { field: 'corrects' }, { field: 'corrected_by' },
   ];
   const draft = { field: 'status', operator: 'equals' as const, value: 'draft' };
   const approved = object === 'erp_purchase_bill';
@@ -25,6 +27,7 @@ const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, la
     listViews: {
       drafts: { label: 'Drafts', type: 'grid', data, columns: approved ? [...columns, { field: 'approval' }] : columns, sort, bulkActionDefs, filter: [draft] },
       ...(approved && { to_approve: { label: 'To Approve', type: 'grid' as const, data, columns: [...columns, { field: 'approval' }], sort, filter: [draft, TO_APPROVE] } }),
+      corrections: { label: 'Corrections Not Posted', type: 'grid', data, columns, sort, filter: [draft, CORRECTS] },
     },
   });
 };

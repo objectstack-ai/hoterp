@@ -2,6 +2,7 @@ import { F, P, cel } from '@objectstack/spec';
 import { POSTED_CLOSED_STATES, forBodies, ofDocument, orderOfLine, postedAt, postedStatus } from './order-lines.js';
 import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
 import { WRITE_OFF_REASONS } from './write-off-reasons.js';
+import { corrections, replaces } from './corrects.js';
 
 /**
  * Bills, payments and what is owed, which customers and suppliers have in common. The words are those of docs/stages/03/design.md, *Words used here*, and a
@@ -182,6 +183,8 @@ export const billFields = (side: Side) => {
     ...companyAmount("The total in the company's own currency, at the exchange rate of the bill date."),
     ...ofOpenItem(side),
     reverses: reversal(bill),
+    ...corrections(bill),
+    ...(side === 'sales' ? replaces('bill_number', ['customer']) : {}),
     ...accountingExport,
     ...forBodies,
   };
@@ -199,7 +202,7 @@ export const billLists = (side: Side) => {
 export const billGroups = (side: Side, more: string[], paper: string[] = []) => {
   const { bill, party } = SIDES[side];
   return [
-    { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'open_amount', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
+    { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'open_amount', 'currency', 'use_deposits', 'opening_amount', 'reverses', 'corrects', 'corrected_by'] },
     {
       key: 'lines', label: 'Lines', relatedList: `${bill}_line`,
       // What a line without goods needs comes first: goods are put on the bill by the button. Narrow enough for a phone.
@@ -375,6 +378,8 @@ export const paymentFields = (side: Side) => {
     }),
     left_over_now: { ...amountAsRead('currency', 'Left Over'), inlineHelpText: 'What its lines leave over, for no bill and no order.' },
     reverses: reversal(payment),
+    ...corrections(payment),
+    ...(side === 'sales' ? replaces('payment_number', ['customer']) : {}),
     ...accountingExport,
     ...forBodies,
   };
@@ -388,7 +393,7 @@ export const paymentLists = (side: Side) => {
   ];
 };
 export const paymentGroups = (side: Side) => [
-  { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', ...(side === 'purchase' ? ['payments_held_because'] : []), ...APPROVAL, 'approved_left_over', ...(side === 'purchase' ? ['approved_hold_at'] : []), 'reverses'] },
+  { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', ...(side === 'purchase' ? ['payments_held_because'] : []), ...APPROVAL, 'approved_left_over', ...(side === 'purchase' ? ['approved_hold_at'] : []), 'reverses', 'corrects', 'corrected_by'] },
   {
     key: 'lines', label: 'Lines', relatedList: `${SIDES[side].payment}_line`,
     formColumns: [

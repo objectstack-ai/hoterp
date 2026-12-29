@@ -62,6 +62,12 @@ const REFUSALS = {
     status: 400,
     params: ['line', 'item'],
   },
+  // Rule 408 of docs/stages/07/design.md, on a draft that *Correct* made
+  UNIT_HOLDS_OTHERWISE: {
+    message: 'Line {{line}}: when the first document was posted, the unit of {{item}} held {{held}} base units, and now it holds {{holds}}. Check the quantity and save the line again.',
+    status: 409,
+    params: ['line', 'item', 'held', 'holds'],
+  },
   UNIT_NOT_OF_ITEM: {
     message: 'Line {{line}}: {{item}} is not handled in this unit. Use its base unit, or add the unit to the item.',
     status: 400,
@@ -209,6 +215,8 @@ const REFUSALS = {
         message:
           'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand. {{waiting}} of them wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}.',
       },
+      // Rule 408 of docs/stages/07/design.md: Correct says it after the others
+      correcting: { message: 'These goods are gone already, so the document stays as it is. Enter the difference as a receipt or an issue of its own.' },
       more: MORE,
     },
   },
@@ -306,6 +314,8 @@ const REFUSALS = {
     reasons: {
       item: { message: 'Not enough {{item}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
+      // Rule 408 of docs/stages/07/design.md: Correct says it after the others
+      correcting: { message: 'These goods are gone already, so the document stays as it is. Enter the difference as a receipt or an issue of its own.' },
       more: MORE,
     },
   },
@@ -368,6 +378,19 @@ const REFUSALS = {
       goods: { message: '{{document}} reverses another document and cannot be reversed itself. Receive or deliver the goods again.' },
       money: { message: '{{document}} reverses another document and cannot be reversed itself. Enter the bill or the payment again.' },
       cost_entry: { message: '{{document}} reverses another document and cannot be reversed itself. Make a new cost entry.' },
+    },
+  },
+  // Rule 408 of docs/stages/07/design.md
+  NOT_CORRECTED: {
+    message: '{{document}} is not corrected.',
+    status: 409,
+    params: ['document', 'line', 'hold', 'orders', 'bills'],
+    reasons: {
+      held: { message: 'Line {{line}} of {{document}} carries out a decision on {{hold}}. Reverse {{document}}, and decide again on the hold.' },
+      // orders: 'SO-000012, SO-000013'
+      order_closed: { message: 'These orders are closed: {{orders}}. Reopen and confirm them, then correct {{document}}.' },
+      // bills: numbers of suppliers' bills and of what was settled outside
+      billed: { message: 'Goods of {{document}} are billed on {{bills}}. Reverse that first, correct {{document}}, and then enter the bill again for the new movement.' },
     },
   },
   REVERSED_TOO_EARLY: {

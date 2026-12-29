@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Side } from '../../objects/money.js';
 import { refuseClosedAccounts } from '../accounts/closed.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
+import type { AfterReverse, Reversed } from '../correct/correcting.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
@@ -17,7 +18,7 @@ import { askedOfBill } from './approval-of-bills.js';
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
 import { differencesOn, notAccepted } from './differences.js';
-import { booksOfDocument, depositsFor, openBooks, settle, type Books, type Item } from './matching.js';
+import { booksOfDocument, depositsFor, openBooks, settle, type Books, type Item, type Undone } from './matching.js';
 import { taxesOn, typedTaxes, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
 
@@ -384,15 +385,21 @@ const rateDateFor = async (ctx: Ctx, { currency, exchange_rate, rate_date }: Row
   const [same] = await Rate.find({ where: { currency, rate: Number(exchange_rate) }, orderBy: [{ field: 'effective_date', order: 'desc' }], limit: 1 });
   return same && dayText(same.effective_date);
 };
-const COPIED = ['kind', 'currency', 'payment_terms', 'use_deposits', 'note', 'last_line_number'];
-const COPIED_ON_LINE = [
+export const COPIED = ['kind', 'currency', 'payment_terms', 'use_deposits', 'note', 'last_line_number'];
+export const COPIED_ON_LINE = [
   'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', 'category', 'item', 'description', 'quantity', 'unit', 'base_units_per_unit', 'base_quantity', 'base_unit', 'price', 'discount',
   'tax_rate',
 ];
 const taken = (row: Row, fields: string[]) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null]));
 
-/** Rule 59, for a caller who may reverse. `wanted` is the date asked for, or nothing for today. `number` is that of the bill as the caller read it. */
-export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted: string | undefined, credit: CreditSteps): Promise<Answer> => settle(ctx, number, async (startAgain) => {
+/** With the goods behind it as they were taken, and what was undone. */
+export interface ReversedBill extends Reversed {
+  goods: Goods;
+  undone: Undone;
+}
+
+/** Rule 59, for a caller who may reverse. `after` is what *Correct* does then, in the same transaction. `wanted` is the date asked for, or nothing for today. `number` is that of the bill as the caller read it. */
+export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted: string | undefined, credit: CreditSteps, after?: AfterReverse<ReversedBill>): Promise<Answer | object> => settle(ctx, number, async (startAgain) => {
   const of = POSTED[side];
   const [Bill, BillLine, Tax] = [rowsOf(ctx, of.object), rowsOf(ctx, `${of.object}_line`), rowsOf(ctx, `${of.object}_tax`)];
   // 1. The document's own status.
@@ -450,6 +457,7 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
   await books.writeItems(source);
   await writeAllBilled(ctx, of, lines, kind === 'credit' ? 1 : -1);
   await books.writeEntries(source);
+  if (after) return after({ original, lines, date, today, reversal: reversal.bill_number, goods, undone: books.undone });
   return { id: reversal.id, bill_number: reversal.bill_number };
 });
 

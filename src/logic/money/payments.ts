@@ -3,6 +3,7 @@ import type { Side } from '../../objects/money.js';
 import { refuseClosedAccounts } from '../accounts/closed.js';
 import { fromCoins, inCoins } from '../amounts.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
+import type { AfterReverse, Reversed } from '../correct/correcting.js';
 import { dayText } from '../days.js';
 import { takeDocument } from '../goods/orders.js';
 import { pressedBy } from '../pressed.js';
@@ -13,11 +14,11 @@ import { sayApproval } from './approval-of-drafts.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT, askedOfPayment } from './approval-of-payments.js';
 import { approvalAtPost, sayNeeded } from './approval-at-post.js';
 import { takeBehind } from './behind.js';
-import { booksOfDocument, itemsReversed, openBooks, settle, type Item } from './matching.js';
+import { booksOfDocument, itemsReversed, openBooks, settle, type Item, type Undone } from './matching.js';
 import { asText, inTurnToPay, isForManager, leaveToManager } from './settling.js';
 
 /** Post, Reverse and Propose of a payment: rules 61 to 63 and 68 of docs/stages/03/design.md, in the order of *How it is posted*. One function for both sides. */
-const SIDES = {
+export const SIDES = {
   sales: { payment: 'erp_customer_payment', field: 'customer_payment', order: 'erp_sales_order', item: 'erp_receivable', open_item: 'receivable', party: 'customer' },
   purchase: { payment: 'erp_supplier_payment', field: 'supplier_payment', order: 'erp_purchase_order', item: 'erp_payable', open_item: 'payable', party: 'supplier' },
 } as const satisfies Record<Side, unknown>;
@@ -151,11 +152,16 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   return {};
 }));
 
+/** With what was undone. */
+export interface ReversedPayment extends Reversed {
+  undone: Undone;
+}
+
 /**
- * Rule 68. The new payment has the amount and the kind of the original, and its status says that it takes it back, as the quantities of a movement that reverses another one.
+ * Rule 68. `after` is what *Correct* does then, in the same transaction. The new payment has the amount and the kind of the original, and its status says that it takes it back, as the quantities of a movement that reverses another one.
  * It has no lines: what they named is open again, and an order may have been cancelled since (rule 30).
  */
-const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted?: string) => settle(ctx, number, async (startAgain) => {
+export const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted?: string, after?: AfterReverse<ReversedPayment>) => settle(ctx, number, async (startAgain) => {
   const of = SIDES[side];
   const Payment = rowsOf(ctx, of.payment);
   // 1. The document's own status.
@@ -182,6 +188,7 @@ const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; numb
   const source = { source_object: of.payment, source_record: reversal.id, source_document_number: reversal.payment_number, reference };
   await books.writeItems(source);
   await books.writeEntries(source);
+  if (after) return after({ original, lines: await linesOf(ctx, of, id), date, today, reversal: reversal.payment_number, undone: books.undone });
   return { id: reversal.id, payment_number: reversal.payment_number as string };
 });
 

@@ -145,7 +145,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     }
 
     const reason = isReturn ? DOC.returned : DOC.reason;
-    const checked = await checkLines(ctx, lines, { date, today, reason, issue: !comesIn, mayBeZero: outside && ((line) => outside.mayBeZero(line, named.get(line.order_line)!)) });
+    const checked = await checkLines(ctx, lines, { date, today, reason, issue: !comesIn, corrects: document.corrects, mayBeZero: outside && ((line) => outside.mayBeZero(line, named.get(line.order_line)!)) });
     for (const { line, item } of checked) if (line.base_unit && line.base_unit !== item.base_unit) refuseLine(line, item, 'BASE_UNIT_CHANGED');
     if (isReturn) await refuseReturn(checked, orders, named, date);
     const goods = checked.filter(({ item }) => item.kind !== 'service');

@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { ChangeSalesBillDueDate, CreditSalesBill, PostSalesBill, PrintSalesBill, ReceiveForSalesBill, ReverseSalesBill } from '../../../actions/index.js';
+import { ChangeSalesBillDueDate, CorrectSalesBill, CreditSalesBill, PostSalesBill, PrintSalesBill, ReceiveForSalesBill, ReverseSalesBill } from '../../../actions/index.js';
+import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { billFields, billLists, billSections, CHANGE_DUE_DATE, MAKE_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
@@ -8,6 +9,8 @@ export const erp_sales_bill: ObjectTranslationData = {
   pluralLabel: '客户账单',
   description: '向客户开出的账单，以及退给客户的贷项单。',
   fields: {
+    ...correctionFields,
+    ...replacesField,
     ...billFields('sales'),
     paper_net: { label: '不含税金额' },
     paper_tax: { label: '税额' },
@@ -23,6 +26,7 @@ export const erp_sales_bill: ObjectTranslationData = {
     erp_number_from_spreadsheet: { message: '缺少参考号，每一行都要写。' },
   },
   _actions: {
+    erp_correct_sales_bill: { ...correct('bill_number', ['other_prices', 'to_match', 'written_off']), refusals: refusalsOf(CorrectSalesBill) },
     erp_post_sales_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostSalesBill) },
     erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReverseSalesBill) },
     erp_receive_for_sales_bill: {
@@ -43,7 +47,7 @@ export const erp_sales_bill: ObjectTranslationData = {
     },
     erp_print_sales_bill: { label: '打印', description: '给客户的账单或贷项单。', refusals: refusalsOf(PrintSalesBill) },
   },
-  _views: { default: { label: '全部客户账单' }, drafts: { label: '草稿', bulkActions: { erp_post_sales_bill: POST_TICKED } } },
+  _views: { default: { label: '全部客户账单' }, drafts: { label: '草稿', bulkActions: { erp_post_sales_bill: POST_TICKED } }, corrections: CORRECTIONS },
   _sections: billSections('sales'),
   _relatedLists: billLists('sales'),
 };

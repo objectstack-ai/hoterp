@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { BillReceipts, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
+import { BillReceipts, CorrectReceipt, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
+import { correct, correctionFields, CORRECTIONS } from '../correct-words.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
 import { ENTER_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
@@ -11,6 +12,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
   pluralLabel: '收货单',
   description: '供应商按采购订单送来的货物，或退回供应商的货物。',
   fields: {
+    ...correctionFields,
     ...goodsFields,
     receipt_number: { label: '单号' },
     kind: { label: '类型', options: { receipt: '收货', return: '退货' } },
@@ -20,6 +22,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     warehouse: { label: '仓库', help: '货物收入或退出的仓库。只有服务时不需要填写。' },
   },
   _actions: {
+    erp_correct_purchase_receipt: { ...correct('receipt_number', ['cost_entries', 'count_again']), refusals: refusalsOf(CorrectReceipt) },
     erp_bill_receipts: { ...ENTER_BILLS, label: '开账单', refusals: refusalsOf(BillReceipts) },
     erp_post_receipt: {
       label: '过账',
@@ -53,7 +56,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       refusals: refusalsOf(ReverseReceipt),
     },
   },
-  _views: { default: { label: '全部收货单', bulkActions: { erp_bill_receipts: { label: '开账单' } } }, drafts: { label: '草稿' } },
+  _views: { default: { label: '全部收货单', bulkActions: { erp_bill_receipts: { label: '开账单' } } }, drafts: { label: '草稿' }, corrections: CORRECTIONS },
   _sections: { receipt: { label: '收货' }, lines: { label: '明细' }, more: { label: '其他' } },
   _relatedLists: { erp_purchase_receipt_line: { label: '明细' }, erp_purchase_receipt: { label: '冲销单' } },
 };

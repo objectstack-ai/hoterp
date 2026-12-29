@@ -54,7 +54,7 @@ export const MovementSlip = definePage({
   object: 'erp_stock_movement',
   print: { paperSize: 'A4', margins: { top: 15, right: 12, bottom: 15, left: 12 }, pageNumbers: true, repeatHeader: true },
   regions: [
-    { name: 'header', components: [...headings, details(['movement_number', 'movement_date', 'reverses'])] },
+    { name: 'header', components: [...headings, details(['movement_number', 'movement_date', 'reverses']), details(['replaces'], '!isBlank(record.replaces)')] },
     {
       name: 'main',
       components: [

@@ -51,7 +51,7 @@ export const postMovement = async (_input: unknown, ctx: ActionContext<'erp_stoc
     refuseFuture(date, today);
 
     const lines = await checkLines(ctx, await linesToPost(ctx, 'erp_stock_movement_line', { stock_movement: id }, document) as Line[], {
-      date, today, reason, issue: type === 'issue', activeItems: type === 'receipt',
+      date, today, reason, issue: type === 'issue', activeItems: type === 'receipt', corrects: movement.corrects,
     });
     const plans = await plansFor(ctx, type === 'receipt' ? reason : null, movement.supplier, lines.map(({ item }) => item));
     const rows: PostingRow[] = [];

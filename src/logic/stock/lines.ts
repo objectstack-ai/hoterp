@@ -26,6 +26,7 @@ export interface LineToCheck {
   batch?: string | null;
   quantity: number;
   unit?: string | null;
+  base_units_per_unit?: number | null;
 }
 
 interface DocumentOfLines<Line extends LineToCheck> {
@@ -39,6 +40,8 @@ interface DocumentOfLines<Line extends LineToCheck> {
   activeItems?: boolean;
   /** Which lines may have no quantity: one of outside work that has only scrapped pieces (rule 276 of docs/stages/05/design.md). */
   mayBeZero?: (line: Line) => boolean;
+  /** Whether the document *corrects* another one. Its lines say what a unit held when that one was posted, and the quantity was meant so (rule 408 of docs/stages/07/design.md). */
+  corrects?: unknown;
 }
 
 export interface CheckedLine<Line extends LineToCheck = LineToCheck> {
@@ -74,7 +77,7 @@ export const checkBatch = (line: { line_number: number | null; item: string | nu
 
 /** Rules 11 (items), 15, 215, 16, 1 and 2 of all lines. Answers what each line is of and its base quantity as its unit is today. */
 export const checkLines = async <Line extends LineToCheck>(
-  ctx: Ctx, lines: Line[], { date, today, reason, issue, activeItems, mayBeZero }: DocumentOfLines<Line>,
+  ctx: Ctx, lines: Line[], { date, today, reason, issue, activeItems, mayBeZero, corrects }: DocumentOfLines<Line>,
 ): Promise<CheckedLine<Line>[]> => {
   const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
   const batches = await byId(ctx, 'erp_batch', lines.map((line) => line.batch));
@@ -102,6 +105,8 @@ export const checkLines = async <Line extends LineToCheck>(
     }
     const base = baseQuantity(line, item, units.get(line.item + '|' + line.unit));
     if (base.refusal) throw base.refusal;
+    if (corrects && line.base_units_per_unit != null && whole(line.base_units_per_unit) !== whole(base.base_units_per_unit))
+      refuseLine(line, item, 'UNIT_HOLDS_OTHERWISE', { held: String(Number(line.base_units_per_unit)), holds: String(base.base_units_per_unit) });
     checked.push({ line, item, batch, base_units_per_unit: base.base_units_per_unit, base_quantity: base.base_quantity });
   }
   return checked;

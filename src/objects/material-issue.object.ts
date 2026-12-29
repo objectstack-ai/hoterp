@@ -1,5 +1,6 @@
 import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { corrections, replaces } from './corrects.js';
 import { madeQuantity, storedBaseUnit } from './making.js';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
 import { atMostFiveDecimals } from './quantity.js';
@@ -28,7 +29,7 @@ export const MaterialIssue = ObjectSchema.create({
     '*',
   ],
   fieldGroups: [
-    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'work_order_operation', 'pieces_quantity', 'supplier_name', 'supplier_address', 'purchase_orders', 'reverses', 'posted_at', 'note'] },
+    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'work_order_operation', 'pieces_quantity', 'supplier_name', 'supplier_address', 'purchase_orders', 'reverses', 'corrects', 'corrected_by', 'posted_at', 'note'] },
     {
       key: 'lines',
       label: 'Lines',
@@ -110,6 +111,8 @@ export const MaterialIssue = ObjectSchema.create({
       deleteBehavior: 'restrict',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
+    ...corrections('erp_material_issue'),
+    ...replaces('issue_number', ['supplier_name']),
     ...forBodies,
   },
   validations: [atMostFiveDecimals('pieces_quantity', 'The number of pieces')],

@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { BillBoughtGoods, BillSoldGoods, CopyMovement, CorrectMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
@@ -10,6 +11,8 @@ export const erp_stock_movement: ObjectTranslationData = {
   pluralLabel: '出入库单',
   description: '一次入库、出库或调拨。',
   fields: {
+    ...correctionFields,
+    ...replacesField,
     movement_number: { label: '单号' },
     status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
     movement_type: { label: '类型', options: { receipt: '入库', issue: '出库', transfer: '调拨' } },
@@ -33,6 +36,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     reverses: { label: '冲销的单据' },
   },
   _actions: {
+    erp_correct_stock_movement: { ...correct('movement_number', ['cost_entries', 'count_again']), refusals: refusalsOf(CorrectMovement) },
     erp_bill_bought_goods: { ...ENTER_BILLS, label: '录入供应商账单', refusals: refusalsOf(BillBoughtGoods) },
     erp_bill_sold_goods: { ...MAKE_BILLS, label: '向客户开账单', description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldGoods) },
     erp_fill_in_batches: {
@@ -76,7 +80,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     erp_reason_of_receipt: { message: '这不是入库的原因，请重新选择。' },
     erp_reason_of_issue: { message: '这不是出库的原因，请重新选择。' },
   },
-  _views: { default: { label: '全部出入库单' }, drafts: { label: '草稿' } },
+  _views: { default: { label: '全部出入库单' }, drafts: { label: '草稿' }, corrections: CORRECTIONS },
   _sections: { movement: { label: '出入库' }, lines: { label: '明细' }, party: { label: '供应商或客户' } },
   _relatedLists: { erp_stock_movement: { label: '冲销单' }, erp_stock_movement_line: { label: '明细' } },
 };

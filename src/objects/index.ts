@@ -100,3 +100,4 @@ export { ExportFile } from './export-file.object.js';
 export { ExportMatch } from './export-match.object.js';
 export { ExportInvoiceRow } from './export-invoice-row.object.js';
 export { ExportRow } from './export-row.object.js';
+export { Correction } from './correction.object.js';

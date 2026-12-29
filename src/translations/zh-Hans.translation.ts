@@ -182,7 +182,7 @@ export const zhHans: TranslationData = {
     },
     erp_accounts_home: {
       label: '财务概览',
-      description: '需要开账单的内容、逾期的款项、等待处理的草稿、需要批准的草稿、剩余的定金，以及需要留意的成本。',
+      description: '需要开账单的内容、逾期的款项、等待处理的草稿、需要批准的草稿、剩余的定金、未过账的更正，以及需要留意的成本。',
       widgets: {
         sales_lines_to_bill: { title: '已发货待开账单的订单行' },
         receivables_overdue: { title: '客户逾期未付' },
@@ -202,6 +202,10 @@ export const zhHans: TranslationData = {
         added_to_gone: { title: '附加到已不在货物的成本' },
         credited_short: { title: '供应商贷记不足' },
         deposits_to_get_back: { title: '应向供应商收回的定金' },
+        corrected_sales_bills: { title: '未过账的客户账单更正' },
+        corrected_purchase_bills: { title: '未过账的供应商账单更正' },
+        corrected_customer_payments: { title: '未过账的收款单更正' },
+        corrected_supplier_payments: { title: '未过账的付款单更正' },
         reserved_on_hold: RESERVED_ON_HOLD,
       },
     },
@@ -223,6 +227,10 @@ export const zhHans: TranslationData = {
         draft_movements: { title: '草稿出入库单' },
         expiring_batches: { title: '30 天内到期的批次' },
         draft_counts: { title: '待过账的盘点单' },
+        corrected_movements: { title: '未过账的出入库单更正' },
+        corrected_receipts: { title: '未过账的收货单更正' },
+        corrected_deliveries: { title: '未过账的发货单更正' },
+        corrected_material_issues: { title: '未过账的领料与退料更正' },
         count_again: {
           title: '需要重新盘点',
           description: '盘点后又有出入库或冲销的货物。',
