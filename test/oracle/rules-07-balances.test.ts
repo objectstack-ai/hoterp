@@ -60,6 +60,11 @@ describe('when it checks (rules 402, 403 and 405)', () => {
     expect(keeping().checkNow()).toEqual({ ok: true, check: 3 });
     keeping().run();
     expect(checks().slice(2)).toEqual([['button', 'done', true]]);
+    at('2026-12-04T03:00:00Z');
+    keeping().lookAround();
+    expect(keeping().checkNow()).toEqual({ ok: true, check: 4 });
+    keeping().run();
+    expect(checks().slice(3)).toEqual([['night', 'done', false], ['button', 'done', true]]);
   });
   it('402: a check that a server stopped in is begun again', () => {
     beginIn('UTC', '2026-12-01T12:00:00Z');
@@ -299,6 +304,26 @@ describe('what it checks, and rebuilding (rules 401 and 406)', () => {
       expect([kept, workedOut]).toEqual(['100', source]);
       expect(keeping().rebuild([number], 'Put right')).toEqual(refusedBy(406));
     }
+    // Of a bill that nobody has paid all is open, and of what was paid too much the rest is below zero.
+    owes('C', 100);
+    pay('Z', 50, []);
+    keeping().underneath('open', { openItem: 'C' }, 90);
+    keeping().underneath('open', { openItem: 'Z' }, 0);
+    check();
+    const wrong = keeping().differences().filter(({ kept, status }) => status === 'open' && (kept === '90' || kept === '0')).map(({ number }) => number);
+    expect(wrong).toHaveLength(2);
+    expect(keeping().rebuild(wrong, 'Put right')).toEqual(OK);
+    expect(open('C', 'Z')).toEqual(['100', '-50']);
+  });
+  it('406: a balance that is not there is made with all that it keeps', () => {
+    desks(10);
+    for (const of of ['on hand', 'waiting', 'held'] as const) keeping().underneath(of, DESK, null);
+    check();
+    expect(states()).toEqual([['on hand', null, '10', 'open'], ['waiting', null, '0', 'open'], ['held', null, '0', 'open']]);
+    expect(keeping().rebuild([1], 'Put right')).toEqual(OK);
+    expect((['on hand', 'waiting', 'held'] as const).map((of) => keeping().kept(of, DESK))).toEqual(['10', '0', '0']);
+    check();
+    expect(states().map(([, , , status]) => status)).toEqual(['rebuilt', 'gone', 'gone']);
   });
 
   it('405: who reads what, and who checks', () => {
