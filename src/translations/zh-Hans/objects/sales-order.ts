@@ -37,7 +37,6 @@ export const erp_sales_order: ObjectTranslationData = {
     deposit_amount: { label: '定金金额', help: '按含税合计计算。订单重新打开后，按上次确认时的含税合计计算。' },
     confirmed_total_with_tax: { label: '已确认含税合计' },
     credit_approved_total: { label: '信用批准金额', help: '财务主管允许这张订单在此含税合计以内确认，不管客户欠多少。已开账单的货物按账单的价格计算。' },
-    customer_is_late: { label: '逾期' },
     credit_approved_by: { label: '信用批准人' },
     credit_approved_at: { label: '信用批准时间' },
   },

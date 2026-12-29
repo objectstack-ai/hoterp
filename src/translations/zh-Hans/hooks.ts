@@ -49,7 +49,7 @@ const TEXTS = {
     no_main: { message: '目前还不会计划任何物料：请先在“HotERP 设置”中选择计划主仓库。' },
   },
   erp_planning_run_words: PLAN,
-  erp_sales_order_late_customer_shown: LATE_WORDS,
+  erp_late_customer_shown: LATE_WORDS,
 };
 
 /** Every hook that refuses something, with the sentences of the codes it declares, and those that write something. */

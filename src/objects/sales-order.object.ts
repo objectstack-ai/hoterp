@@ -51,7 +51,7 @@ export const SalesOrder = ObjectSchema.create({
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
-    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at', 'customer_is_late'] },
+    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
@@ -126,8 +126,6 @@ export const SalesOrder = ObjectSchema.create({
     // Rule 85. The approval holds up to this total with tax.
     credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes. Goods that are billed count at the price of their bill.' },
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },
-    // Rule 85a. Nothing is stored: a formula answers nothing by itself, and src/hooks/late-customer.hook.ts fills it in on the page of a draft.
-    customer_is_late: { type: 'formula', label: 'Overdue', returnType: 'text', hidden: true, requiredPermissions: ['erp_see_credit'], expression: { dialect: 'cel', source: 'null' } },
     credit_approved_at: { type: 'datetime', label: 'Credit Approved At', readonly: true, requiredPermissions: ['erp_see_credit'] },
     ...forOrderBodies,
   },

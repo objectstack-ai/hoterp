@@ -9,10 +9,10 @@ import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 /**
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
- * `notice` is a field that says something only now and then, above the lines. The customer's own fields come after the last group.
+ * `notice` says something only now and then, above the lines: fields of the row that another object has for this document. The customer's own fields come after the last group.
  */
 export const documentPage = ({ object, first, notice, lines, last, ...page }: {
-  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: { field: string; label: { en: string; 'zh-Hans': string } }; lines: Parameters<typeof linesToRead>[0]; last?: string[];
+  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: { object: string; names: string; fields: string[]; when: string; label: { en: string; 'zh-Hans': string } }; lines: Parameters<typeof linesToRead>[0]; last?: string[];
 }) => definePage({
   ...page,
   object: object.name,
@@ -23,10 +23,12 @@ export const documentPage = ({ object, first, notice, lines, last, ...page }: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: first }, ...(last ? [] : [OWN_FIELDS])] } },
       ...(notice ? [{
-        type: 'record:details' as const, visibleWhen: `has(record.${notice.field}) && record.${notice.field} != null`,
+        // Without the right to read the object the platform would write here that the record is missing.
+        type: 'record:details' as const, visibleWhen: `${notice.when} && current_user.can('${notice.object}', 'read')`,
+        dataSource: { object: notice.object, filter: [{ field: notice.names, operator: 'equals' as const, value: '{record_id}' }] },
         // It can be several lines, which the platform would write one behind the other.
         responsiveStyles: { large: { whiteSpace: 'pre-line' } },
-        properties: { sections: [{ label: notice.label, fields: [notice.field], hideEmpty: false }] },
+        properties: { sections: [{ label: notice.label, fields: notice.fields, hideEmpty: true }] },
       }] : []),
       linesToRead(lines),
       ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }, ownFieldsOf(object)] : []),
@@ -40,7 +42,7 @@ export const SalesOrderPage = documentPage({
   object: SalesOrder,
   first: 'order',
   // Rule 85a of docs/stages/03/design.md: what Confirm says, before anybody presses it.
-  notice: { field: 'customer_is_late', label: { en: 'Late in Paying', 'zh-Hans': '逾期款项' } },
+  notice: { object: 'erp_late_customer', names: 'sales_order', fields: ['customer', 'late'], when: "record.status == 'draft'", label: { en: 'Late in Paying', 'zh-Hans': '逾期款项' } },
   lines: {
     objectName: 'erp_sales_order_line',
     relationshipField: 'sales_order',

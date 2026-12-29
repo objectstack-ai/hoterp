@@ -29,10 +29,12 @@ describe('A customer who is late in paying', () => {
   beforeEach(() => office.start());
 
   const draft = (customer = 'NORTH', others: Row = {}) => office.draftOrder('sales', { with: customer, lines: [{ item: 'DESK', quantity: 30, price: 100 }], ...others } as never);
-  /** What the page of the order shows, which reads the record by its id. */
+  /** What the page of the order shows, which asks for the row of this order as the console does. */
   const shown = async ({ id }: { id: string }, by: Role = 'sales') => {
-    const { data } = await office.call(by, 'GET', `/data/erp_sales_order/${id}`);
-    return (data.record as Row).customer_is_late ?? null;
+    const { status, data } = await office.call(by, 'GET', `/data/erp_late_customer?$top=1&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', id]]))}`);
+    if (status === 403) return null;
+    expect([status, data.records?.length], JSON.stringify(data)).toEqual([200, 1]);
+    return (data.records[0] as Row).late ?? null;
   };
   const confirm = async (order: { id: string }, by: Role = 'sales') => {
     const answer = await office.act('sales', 'confirm', order, {}, by);

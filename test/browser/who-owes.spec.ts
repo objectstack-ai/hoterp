@@ -77,6 +77,34 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(page.getByText('Late in Paying', { exact: true })).toBeHidden();
     });
 
+    const saysNothing = async (page: Page, number: string) => {
+      await expect(page.getByText(number).first()).toBeVisible();
+      await expect(page.getByText('Desk', { exact: true }).first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      for (const text of [/Late in Paying/, /overdue/i, /not found/i, /no record/i]) await expect(page.getByText(text)).toHaveCount(0);
+    };
+
+    test('the page says nothing of it when nothing is overdue, and when another customer is chosen, it does after Refresh', async ({ page }) => {
+      const { id, number } = await draftOrder('SOUTH');
+      await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${id}`);
+      await saysNothing(page, number);
+      await shoot(page, 'nothing-late');
+      await press(page, 'Edit');
+      const form = page.getByRole('dialog');
+      await form.getByRole('button', { name: /^Customer/ }).first().click();
+      await page.getByRole('option', { name: /North/ }).first().click();
+      await form.getByRole('button', { name: 'Update' }).click();
+      await expect(form).toBeHidden();
+      await press(page, 'Refresh');
+      await expect(page.getByText('300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.')).toBeVisible();
+    });
+
+    test('whoever may not see what customers owe finds nothing of it on the page, and nothing missing', async ({ page }) => {
+      const { id, number } = await draftOrder('NORTH');
+      await openAs(page, office.app, office.users.clerk, `erp_sales_order/record/${id}`);
+      await saysNothing(page, number);
+    });
+
     test('Statement opens the statement, and Print shows it on paper', async ({ page }) => {
       await openAs(page, office.app, office.users.accounts, 'erp_customer');
       await goTo(page, `erp_customer/record/${office.idOf('NORTH')}`);

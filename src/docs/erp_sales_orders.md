@@ -73,6 +73,7 @@ Confirming also takes stock for the order: see [Reserved Stock](./erp_sales_rese
 **When the customer is late in paying**, the page of the draft says under *Late in Paying* how much is overdue and for how many days the longest,
 in each currency, and **Confirm** says it again. The order is confirmed all the same: call the customer, or ask Accounts. *Not used yet* beside it is money
 that you have and that no bill has used, so it can be that the customer has paid. Only who may see what customers owe reads this, such as Sales.
+The page works it out when you open it. After you choose another customer, press **Refresh** in the menu with the three dots. **Confirm** always works it out anew.
 See [Who Pays Late](./erp_money_credit_limit.md#who-pays-late).
 
 **When something is missing**, **Request What Is Missing** asks Purchasing for it: see [Requests That HotERP Writes](./erp_purchasing_requests.md#requests-that-hoterp-writes). ⚠ It asks for

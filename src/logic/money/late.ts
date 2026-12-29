@@ -41,12 +41,21 @@ export const lateOf = async (ctx: Says, customer: string): Promise<string | null
   return lines.length ? lines.join('\n') : null;
 };
 
-/** On the page of a draft, for its hook. After a save the page reads its record as a list of one. The app reads orders too, and nobody looks at them then. */
-export const showLate = async (hook: Says & { result?: unknown }) => {
-  if (hook.session?.isSystem) return;
-  const [read, ...others] = [hook.result ?? []].flat() as Row[];
-  if (!read || others.length || read.status !== 'draft') return;
-  // The page may read the customer itself instead of its id.
-  const customer = (read.customer as Row | null)?.id ?? read.customer;
-  if (customer) read.customer_is_late = await lateOf(hook, customer);
+/** The order that the page asks for. */
+const askedFor = (where: unknown): string | undefined => {
+  if (!where || typeof where !== 'object') return undefined;
+  const { sales_order, $and } = where as { sales_order?: unknown; $and?: unknown[] };
+  const id = (sales_order as { $eq?: unknown } | undefined)?.$eq ?? sales_order;
+  return typeof id === 'string' ? id : ($and ?? []).map(askedFor).find(Boolean);
+};
+
+/** For the hook of `erp_late_customer`: the one row of the order that is asked for. It is there when nothing is overdue too, or the page would say that something is missing. Of all orders at once nobody asks. */
+export const showLate = async (hook: Says & { input?: unknown; result?: unknown }) => {
+  const id = askedFor((hook.input as { options?: { where?: unknown } } | undefined)?.options?.where);
+  if (!id || !Array.isArray(hook.result)) return;
+  const order = await hook.api.object('erp_sales_order').findOne({ where: { id }, fields: ['id', 'status', 'customer'] } as never) as Row | null;
+  if (!order) return;
+  const late = order.status === 'draft' && order.customer ? await lateOf(hook, order.customer) : null;
+  const customer = late && (await hook.api.object('erp_customer').findOne({ where: { id: order.customer }, fields: ['id', 'name'] } as never) as Row | null);
+  hook.result = [{ id, sales_order: id, customer: customer ? customer.name : null, late }];
 };
