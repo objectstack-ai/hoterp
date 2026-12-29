@@ -194,6 +194,8 @@ describe('Random approvals agree with the second calculation', () => {
       if (step.do === 'save row' && isNotTaken(step.rule, model)) continue;
       // The platform hands nothing on to somebody who is asked already, or to whoever asked.
       if (step.do === 'hand on' && [...model.approval.of(step.id).askedOf, model.approval.of(step.id).askedBy].includes(step.to)) continue;
+      // The platform lets an administrator of the organization hand on a request that they were not asked about.
+      if (step.do === 'hand on' && step.who === 'ADA' && !model.approval.of(step.id).askedOf.includes('ADA')) continue;
       assistant = step.agent === true;
       // Whoever is switched off cannot sign in, and the platform lets an administrator decide what they asked themselves: the next press says that it does not count.
       if (IN_THE_INBOX.includes(step.do) && 'id' in step && step.who === 'ADA' && (inactive.has('ADA') || (step.do !== 'stop asking' && model.approval.of(step.id).askedBy === 'ADA'))) continue;

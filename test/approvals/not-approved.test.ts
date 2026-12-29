@@ -1,0 +1,116 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Role } from '../fixtures/stock-company';
+import { openApprovalRoom, type ApprovalRoom } from './approval-room';
+
+/** Rules 341, 345 and 346 of docs/stages/07/design.md where the examples say nothing: each of these would go on if one comparison were left out. */
+describe('What does not count as approved', () => {
+  let room: ApprovalRoom;
+  beforeAll(async () => {
+    room = await openApprovalRoom();
+    for (const name of ['BOSS', 'CHIEF']) await room.person(name, []);
+    await room.person('ANNA', ['erp_purchasing'], false);
+    await room.person('CARL', ['erp_stock_clerk'], false);
+    room.know('YARD', (await room.create('masterData', 'erp_warehouse', { code: 'YARD', name: 'Yard', keeper: room.personId('BOSS') })).id);
+  });
+  afterAll(() => room?.close());
+  beforeEach(() => room.empty());
+  afterEach(async () => {
+    await room.approvalsAreInStep();
+    await room.addsUp();
+  });
+  const saved = async (answer: Promise<{ ok: boolean; message?: string; data?: any }>): Promise<any> => {
+    const { ok, message, data } = await answer;
+    expect(ok, message).toBe(true);
+    return data?.record ?? data;
+  };
+
+  it('rule 346: an approved transfer asks again when it goes to another warehouse', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    await room.rules({ transfer: [{ approvers: ['BOSS'] }] });
+    const { id } = await room.draft({ type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 3 }] }, 'CARL' as Role);
+    expect(await room.pressed('transfer', id, 'CARL')).toBe('asks BOSS');
+    await room.approve('transfer', id);
+    await saved(room.call('CARL' as Role, 'PATCH', `/data/erp_stock_movement/${id}`, { to_warehouse: room.idOf('YARD') }));
+    expect(await room.pressed('transfer', id, 'CARL')).toBe('asks BOSS');
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 10 });
+  });
+
+  it('rule 345: the approval of somebody whose position Approver has ended does not count, and they are not asked', async () => {
+    await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS', 'CHIEF'] }] });
+    const { id } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
+    expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS, CHIEF');
+    await room.approve('purchase_order', id);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const until = (valid_until: string | null) => engine.update('sys_user_position', { valid_until }, { where: { user_id: room.personId('BOSS'), position: 'erp_approver' }, multi: true, context: { isSystem: true } });
+    await until(new Date(Date.now() - 60_000).toISOString());
+    try {
+      expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks CHIEF (again_no_approver: BOSS)');
+    } finally {
+      await until(null);
+    }
+  });
+
+  it('rule 345: an approval by whoever asked does not count, also where the platform would let it through', async () => {
+    await room.person('DAN', ['erp_purchasing']);
+    await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'] }] });
+    const { id } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
+    expect(await room.pressed('purchase_order', id, 'DAN')).toBe('asks BOSS');
+    await room.answered('purchase_order', id, 'DAN', 'recall');
+    // What the flow writes after an answer, as if the platform had let DAN decide.
+    const { asked_version } = await room.head('purchase_order', id);
+    await room.write('erp_purchase_order', { id, approval: 'approved', approved_version: asked_version, approved_by: room.personId('DAN'), approved_at: new Date().toISOString(), to_go_on: true });
+    expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS (again_writer: DAN)');
+  });
+
+  it('rule 346: an approved order asks again when a line names another item', async () => {
+    await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'] }] });
+    const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
+    expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS');
+    await room.approve('purchase_order', id);
+    await saved(room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { item: room.idOf('TOP') }));
+    // Another item empties the price, so it is entered again: the same quantity at the same price.
+    await saved(room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { price: 100 }));
+    const [now] = await room.rows('erp_purchase_order_line', { purchase_order: id });
+    expect([now.item, Number(now.quantity), Number(now.price)]).toEqual([room.idOf('TOP'), 20, 100]);
+    expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS');
+  });
+
+  it('rule 345: Their Own Documents Too is for the approvers of the row, not for a writer who the request was handed on to', async () => {
+    await room.person('WILL', ['erp_purchasing']);
+    await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'], own_documents_too: true }] });
+    const { id } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'WILL' as Role);
+    expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS');
+    const [request] = await room.requests('purchase_order', id);
+    await saved(room.call('BOSS' as Role, 'POST', `/approvals/requests/${request.id}/reassign`, { to: room.personId('WILL') }));
+    await room.answered('purchase_order', id, 'WILL', 'approve');
+    expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS (again_writer: WILL)');
+  });
+
+  it('rule 346: an approved issue asks again when the same number is in a larger unit', async () => {
+    await room.receive('MAIN', [{ item: 'SCREW', quantity: 1000 }]);
+    await room.rules({ issue: [{ approvers: ['BOSS'] }] });
+    const { id, lines } = await room.draft({ type: 'issue', reason: 'sample', from: 'MAIN', lines: [{ item: 'SCREW', quantity: 2 }] }, 'CARL' as Role);
+    expect(await room.pressed('issue', id, 'CARL')).toBe('asks BOSS');
+    await room.approve('issue', id);
+    await saved(room.call('CARL' as Role, 'PATCH', `/data/erp_stock_movement_line/${lines[0]}`, { unit: 'XBX' }));
+    expect(await room.pressed('issue', id, 'CARL')).toBe('asks BOSS');
+    expect(await room.onHand()).toEqual({ 'SCREW MAIN': 1000 });
+  });
+
+  it('rule 341: the position Approver of another organization does not count', async () => {
+    await room.person('OTTO', [], false);
+    await room.stack.seed('sys_user_position', [{ user_id: room.personId('OTTO'), position: 'erp_approver', organization_id: 'org_of_somebody_else' }]);
+    const answer = await room.rule('purchase_order', { above: 1000, approvers: ['OTTO'] });
+    expect([answer.ok, answer.message]).toEqual([false, 'otto cannot approve yet. Give them the position Approver first, or choose somebody else.']);
+  });
+
+  it('rule 346: an approved request asks again when it gets another line in words', async () => {
+    await room.person('EVE', [], false);
+    await room.rules({ purchase_request: [{ approvers: ['BOSS'] }] });
+    const { id } = await room.wanted([[null, 2, { description: 'desk lamp' }]], 'EVE' as Role);
+    expect(await room.pressed('purchase_request', id, 'EVE')).toBe('asks BOSS');
+    await room.approve('purchase_request', id);
+    await room.create('EVE' as Role, 'erp_purchase_request_line', { purchase_request: id, quantity: 40, description: 'office chair' });
+    expect(await room.pressed('purchase_request', id, 'EVE')).toBe('asks BOSS');
+  });
+});
