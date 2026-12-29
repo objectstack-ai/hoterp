@@ -7,7 +7,7 @@ import { openGoods, type Goodsroom, type Saved } from './acts';
 type Row = Record<string, any>;
 /** After an update from 0.3.0 the job puts right what a mistake of that version wrote over: #768. Each test does what the job of 0.3.0 did, and then lets the repair run. */
 describe('Lines that 0.3.0 has written over', () => {
-  let room: Goodsroom & Pick<ReturnType<typeof returning>, 'cameBack'>;
+  let room: Goodsroom & Pick<ReturnType<typeof returning>, 'cameBack' | 'draftReturn'>;
   beforeAll(async () => {
     process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
     const goods = await openGoods();
@@ -48,7 +48,7 @@ describe('Lines that 0.3.0 has written over', () => {
     return [runs.length, runs.at(-1)!.status, runs.at(-1)!.error ?? null];
   };
   /** The reason of a run that could not tell what these lines said. */
-  const named = (...lines: string[]) => `Compare the item and the unit of these lines with the paper: ${lines.sort().join(', ')}.`;
+  const named = (...lines: string[]) => `Compare the item, the unit and the quantity of these lines with the paper: ${lines.sort().join(', ')}.`;
   const forgetLog = async (object: string) => { for (const { id } of await room.rows('sys_audit_log', { object_name: object })) await engine().delete('sys_audit_log', { where: { id }, context: system }); };
 
   const LINES = [{ item: 'DESK', quantity: 20 }, { item: 'SCREW', unit: UNITS.box, quantity: 9 }, { item: 'TOP', quantity: 20 }];
@@ -279,7 +279,7 @@ describe('Lines that 0.3.0 has written over', () => {
 
     await engine().delete('sys_audit_log', { multi: true, where: { object_name: 'erp_purchase_receipt_line' }, context: system });
     await engine().delete('erp_repair', { multi: true, where: { key: { $ne: null } }, context: system });
-    expect(await repair()).toEqual([2, 'degraded', `Compare the item and the unit of the lines of these documents with the paper: ${draft.number}.`]);
+    expect(await repair()).toEqual([2, 'degraded', `Compare the item, the unit and the quantity of the lines of these documents with the paper: ${draft.number}.`]);
   }, 120_000);
 
   /** Lets somebody do something between what the job reads and what it writes. */
@@ -388,6 +388,80 @@ describe('Lines that 0.3.0 has written over', () => {
     if (state === 'posted') expect(await room.postGoods('sales', draft)).toMatchObject({ ok: true });
     expect(await repair()).toEqual([1, 'degraded', named(`${draft.number} line 2`)]);
     expect((await linesOf('sales'))[where.id]).toMatchObject({ unit: UNITS.kilogram, quantity: 2.5 });
+  });
+
+  it.each([
+    ['a pail where the paper says kilograms', { quantity: 3 }, UNITS.pail, 6, [[5, UNITS.kilogram], [1, UNITS.kilogram], [6.5, UNITS.kilogram]]],
+    ['kilograms where the paper says pails', { quantity: 3, unit: UNITS.pail }, UNITS.kilogram, 7, [[5, UNITS.kilogram], [2, UNITS.kilogram], [1, UNITS.kilogram]]],
+  ] as const)('what Fill in Batches split off a line whose unit was wrong is named with it: %s', async (_, paper, wrong, inFirstBatch, filled) => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.batch('GLUE', 'L2', day(60));
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: inFirstBatch }, { item: 'GLUE', batch: 'L2', quantity: 50 }]);
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'GLUE', quantity: 90 }] });
+    const draft = await room.draftGoods('sales', { with: 'NORTH', lines: [{ for: order.lines[0]!, quantity: 2, unit: UNITS.pail }, { for: order.lines[0]!, ...paper }] });
+    const where = { id: draft.lines[1]! };
+    await engine().update('erp_delivery_line', { sales_order: null }, { multi: true, where, context: system });
+    await engine().update('erp_delivery_line', { sales_order: order.id, item: room.idOf('GLUE'), unit: wrong }, { multi: true, where, context: system });
+    expect(await room.fillIn(draft, 'sales')).toMatchObject({ ok: true });
+    // The first batch does not hold all of it: the rest is on a new line.
+    expect((await room.goodsLines('sales', draft)).map(({ quantity, unit }) => [Number(quantity), unit])).toEqual(filled);
+    expect(await repair()).toEqual([1, 'degraded', named(`${draft.number} line 2`, `${draft.number} line 3`)]);
+  });
+
+  it('what a run found stays named when the run is stopped before it has written its place', async () => {
+    const { receive } = await both();
+    const receipt = await receive();
+    const before = await linesOf('purchase');
+    await writeOver('purchase');
+    // Return made this draft in 0.3.0 from the lines as they were then. Its log has no write of that job: only the item says that a line is wrong.
+    const back = await room.draftReturn('purchase', receipt);
+    const wrong = (await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.id })).filter(({ item, returned_line }) => room.codeOf(item) !== before[returned_line]!.item).map(({ line_number }) => `${back.number} line ${line_number}`);
+    expect(wrong).toHaveLength(2);
+    const { update } = engine();
+    engine().update = async function (this: unknown, object: string, values: Row, ...rest: unknown[]) {
+      if (object === 'erp_repair' && values.part !== undefined) throw new Error('stopped');
+      return update.call(this, object, values, ...rest);
+    };
+    try {
+      expect((await repair()).slice(0, 2)).toEqual([1, 'failed']);
+    } finally {
+      engine().update = update;
+    }
+    expect(await repair()).toEqual([2, 'degraded', named(...wrong)]);
+  });
+
+  it.each([
+    ['has found and written everything before this one reads', 'find', false],
+    ['has found and written everything before this one writes', 'update', false],
+    ['has written the lines before this one reads, and is stopped then', 'find', true],
+  ] as const)('what another server found stays named when it %s', async (_, method, stopped) => {
+    const { receive } = await both();
+    const receipt = await receive();
+    const before = await linesOf('purchase');
+    await writeOver('purchase');
+    const back = await room.draftReturn('purchase', receipt);
+    const wrong = (await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.id })).filter(({ item, returned_line }) => room.codeOf(item) !== before[returned_line]!.item).map(({ line_number }) => `${back.number} line ${line_number}`);
+    expect(wrong).toHaveLength(2);
+    const api = engine().createContext(system);
+    /** The function of the job, with something that happens before each call of one method of one object. */
+    const run = (on: string, call: string, act: (...values: any[]) => unknown) => {
+      const object = (name: string) => {
+        const real = api.object(name);
+        return name === on ? Object.assign(Object.create(real), { [call]: async (...values: unknown[]) => { await act(...values); return real[call](...values); } }) : real;
+      };
+      return repairLines({ api: { object }, timezone: 'UTC' } as never);
+    };
+    const says = { outcome: 'degraded', reason: named(...wrong) };
+    let begun = false;
+    const other = async () => {
+      if (begun) return;
+      begun = true;
+      const answer = run('erp_repair', 'update', ({ part }: Row) => { if (stopped && part !== undefined) throw new Error('stopped'); });
+      await (stopped ? expect(answer).rejects.toThrow('stopped') : expect(answer).resolves.toEqual(says));
+    };
+    expect(await run('erp_purchase_receipt_line', method, other)).toEqual(says);
+    expect(begun).toBe(true);
+    expect(await repair()).toEqual([1, 'degraded', named(...wrong)]);
   });
 
   it('it works in an installation with two organizations', async () => {

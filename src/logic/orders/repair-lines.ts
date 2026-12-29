@@ -14,7 +14,8 @@ import { compare, inChunks, pagesOf, rowsById } from '../records.js';
  *
  * What none of this can tell is named and left as it is. ⛔ Never a guess: goods are counted by these lines when they are sent back.
  *
- * A run stops after eight minutes, and the next one goes on: the row of `erp_repair` says after which record, and what was found so far. Two servers may work at once: at worst they look at the same lines twice.
+ * A run stops after eight minutes, and the next one goes on: the row of `erp_repair` says after which record, and what was found so far. Two servers may work at once: at worst they look at the same lines twice. So what was found is kept before a line is written, and
+ * each server takes in what the other has kept.
  */
 const KEY = 'lines_of_0_3_0';
 const SIDES = [
@@ -75,7 +76,7 @@ const outcomeOf = (findings: Findings) => {
   if (!documents.length) return;
   const lines = documents.flatMap(({ number, lines: its }) => [...its].sort((a, b) => a - b).map((line) => `${number} line ${line}`));
   const reason = lines.length > 200 ? `the lines of these documents with the paper: ${documents.map(({ number }) => number).join(', ')}` : `these lines with the paper: ${lines.join(', ')}`;
-  return { outcome: 'degraded' as const, reason: `Compare the item and the unit of ${reason}.` };
+  return { outcome: 'degraded' as const, reason: `Compare the item, the unit and the quantity of ${reason}.` };
 };
 
 export const repairLines = async (ctx: JobContext) => {
@@ -91,8 +92,13 @@ export const repairLines = async (ctx: JobContext) => {
     const { lines } = (findings[document.id] ??= { number: document[number], lines: [] });
     if (!lines.includes(line)) lines.push(line);
   };
-  const keep = (reached: { part: number; last_id: string | null; done_at?: string }) =>
-    Repair.update({ ...reached, findings: Object.keys(findings).length ? JSON.stringify(findings) : null }, { multi: true, where: { key: KEY, done_at: null } });
+  /** What was found, with what another server has kept meanwhile. */
+  const found = async () => {
+    const theirs: Findings = JSON.parse((await read())?.findings ?? '{}');
+    for (const [id, { number, lines }] of Object.entries(theirs)) for (const line of lines) name({ id, number }, 'number', line);
+    return Object.keys(findings).length ? JSON.stringify(findings) : null;
+  };
+  const keep = async (reached: { part?: number; last_id?: string | null; done_at?: string }) => Repair.update({ ...reached, findings: await found() }, { multi: true, where: { key: KEY, done_at: null } });
 
   /** All rows of one part from where the last run stopped, a thousand at a time. False when the time is over. */
   const allPages = async (part: number, object: string, where: object, fields: string[], each: (rows: Row[]) => Promise<void>) => {
@@ -126,6 +132,8 @@ export const repairLines = async (ctx: JobContext) => {
       const ledger = new Map<string, Row>();
       for (const some of inChunks(doubtful, 100))
         for (const row of (await rowsOf(ctx, 'erp_stock_ledger').find({ where: { source_object: document, source_line: { $in: some.map(({ id }) => id) } }, fields: ['id', 'source_line', 'item'], limit: 1000 })) as Row[]) ledger.set(row.source_line, row);
+      const writes: { line: Row; its: Row; right: Record<string, unknown> }[] = [];
+      const before = JSON.stringify(findings);
       for (const line of doubtful) {
         const { item, base_unit } = named.get(line.order_line)!;
         const its = documents.get(line[field]);
@@ -145,12 +153,20 @@ export const repairLines = async (ctx: JobContext) => {
           const changed = [...fit, ...all.filter((one) => one.unit === line.unit)].some((one) => one.updated_at && at(one.updated_at) > at(its.posted_at));
           unit = fit.some((one) => one.unit === line.unit) ? line.unit : fit.length === 1 && !changed ? fit[0]!.unit : undefined;
         } else unit = undefined;
+        // A line that is named for its unit may have been split by Fill in Batches since: what was split off has a part of its quantity.
+        if (hit && !unit)
+          for (const other of (await rowsOf(ctx, object).find({ where: { [field]: line[field], order_line: line.order_line }, fields: ['id', 'line_number', 'created_at'], limit: 1000 })) as Row[])
+            if (at(other.created_at) > hit.when) name(its, number, other.line_number);
         const inLedger = ledger.get(line.id);
         const sure = !inLedger || inLedger.item === item;
         if (!sure || !unit) name(its, number, line.line_number);
         const right = sure ? { item, base_unit, unit: unit ?? line.unit } : {};
+        if (Object.entries(right).some(([key, value]) => line[key] !== value)) writes.push({ line, its, right });
+      }
+      // A line that is written looks right to the next run and to another server. So what was found is kept before anything is written.
+      if (JSON.stringify(findings) !== before) await keep({});
+      for (const { line, its, right } of writes) {
         const isWrong = (now: Row) => Object.entries(right).some(([key, value]) => now[key] !== value);
-        if (!isWrong(line)) continue;
         // Somebody may have saved or posted it since it was read. Then it is left as it is, and named. fill-in-orders.ts may have written its status, which is that of the document.
         const { id, item: old, unit: said, quantity } = line;
         const written = await rowsOf(ctx, object).update(right, { multi: true, where: { id, item: old, unit: said, quantity, $or: [{ document_status: its.status }, { document_status: null }] } });
@@ -172,5 +188,6 @@ export const repairLines = async (ctx: JobContext) => {
 
   if (!((await lines(0)) && (await lines(1)) && (await reports()))) return { outcome: 'degraded' as const, reason: 'Not finished yet. The next run goes on from here.' };
   await keep({ part: SIDES.length + 1, last_id: null, done_at: new Date().toISOString() });
+  await found();
   return outcomeOf(findings);
 };
