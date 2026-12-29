@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openMeters, PLAN, READING, type Meters } from '../equipment/meters/bench';
 import { allowed } from '../equipment/jobs/bench';
-import { day as T } from '../fixtures/stock-company';
+import { day as T, UNITS } from '../fixtures/stock-company';
 import { ownerOf } from './bin';
 
 const STANDSTILL = 'erp_equipment_standstill';
@@ -101,5 +101,50 @@ describe('What belongs to a machine comes back from the recycle bin', () => {
     await owner.remove(`${PLAN}_step`, id);
     await room.stack.seed(`${PLAN}_step`, Array.from({ length: 100 }, (_, position) => ({ maintenance_plan: plan, what: 'Oil', position, copied: true })));
     expect(await owner.restore(`${PLAN}_step`, id)).toMatchObject(refused('100'));
+  });
+
+  it('a reading that a job wrote does not come back once the job is open again', async () => {
+    const job = await owner.enter('erp_maintenance_job', { kind: 'repair', equipment: room.idOf('VAN'), subject: 'Brakes' });
+    allowed(await room.read('VAN', 500));
+    const reading = await last();
+    const system = { context: { isSystem: true } };
+    await room.engine.update(READING, { id: reading, maintenance_job: job }, system);
+    // As *Reopen* deletes it.
+    await room.engine.delete(READING, { where: { id: reading }, ...system });
+    expect(await owner.restore(READING, reading)).toMatchObject(refused('job'));
+    expect(await room.readings('VAN')).toEqual([]);
+  });
+
+  it('a standstill that goes on does not come back to a machine that is inactive', async () => {
+    const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    const stood = await owner.enter(STANDSTILL, { equipment: room.idOf('SAW'), cause: 'other', started_at: at(5) });
+    await owner.remove(STANDSTILL, stood);
+    allowed(await room.activate('SAW', false));
+    expect(await owner.restore(STANDSTILL, stood)).toMatchObject(refused('SAW'));
+    allowed(await room.activate('SAW', true));
+    expect(await owner.restore(STANDSTILL, stood)).toMatchObject(back);
+  });
+
+  it('a plan that comes back is due as a new one', async () => {
+    const plan = await room.plans({ machine: 'VAN', run: 1000, at: 1000 });
+    await room.engine.update(PLAN, { id: plan, next_due_run: 7000 }, { context: { isSystem: true } });
+    await owner.remove(PLAN, plan);
+    expect(await owner.restore(PLAN, plan)).toMatchObject(back);
+    expect(await room.next(plan)).toEqual({ on: null, at: 1000 });
+  });
+
+  it('a part does not come back in a unit that its item has lost, nor to a plan that is full by now', async () => {
+    const PART = `${PLAN}_part`;
+    const plan = await room.plans({ machine: 'VAN', run: 1000, at: 1000 });
+    const part = await owner.enter(PART, { maintenance_plan: plan, item: room.idOf('SCREW'), quantity: 1, unit: UNITS.box });
+    const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
+    await owner.remove(PART, part);
+    await owner.remove('erp_item_unit', box.id);
+    expect(await owner.restore(PART, part)).toMatchObject({ ok: false, message: expect.stringContaining('SCREW') });
+    expect(await owner.restore('erp_item_unit', box.id)).toMatchObject(back);
+    const others = await room.stack.seed(PART, Array.from({ length: 50 }, (_, position) => ({ maintenance_plan: plan, item: room.idOf('DESK'), quantity: 1, unit: UNITS.piece, position })));
+    expect(await owner.restore(PART, part)).toMatchObject(refused('50'));
+    await owner.remove(PART, others[0].id as string);
+    expect(await owner.restore(PART, part)).toMatchObject(back);
   });
 });

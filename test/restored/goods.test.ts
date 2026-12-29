@@ -95,6 +95,21 @@ describe('Items, their lists and counts come back from the recycle bin', () => {
     expect(await owner.restore('erp_stock_count_line', line.id)).toMatchObject(refused('Nothing says in which warehouse line 1 of'));
   });
 
+  it('a restored line does not keep the warehouse that it was counted in', async () => {
+    const temp = await owner.enter('erp_warehouse', { code: 'TEMP', name: 'Temp', keeper: await someone() });
+    const count = await owner.enter('erp_stock_count', { warehouse: temp });
+    await room.add(count, 'SCREW', 5);
+    const { id } = await room.lineOf(count, 'SCREW');
+    await owner.remove('erp_stock_count_line', id);
+    expect(await owner.restore('erp_stock_count_line', id)).toMatchObject(back);
+    expect((await room.lineOf(count, 'SCREW')).counted_in).toBeNull();
+    await owner.change('erp_stock_count_line', id, { counted_quantity: null });
+    await owner.change('erp_stock_count', count, { warehouse: room.idOf('MAIN') });
+    await owner.change('erp_stock_count_line', id, { counted_quantity: 6 });
+    expect(await room.postCount(count)).toMatchObject(back);
+    await owner.remove('erp_warehouse', temp);
+  });
+
   it('a count comes back with its counted lines', async () => {
     const { id } = await room.startCount('MAIN');
     await room.add(id, 'SCREW', 5);
