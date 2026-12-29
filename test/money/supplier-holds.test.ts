@@ -38,7 +38,7 @@ describe('Hold payments', () => {
   const takeOff = async () => expect(await hold({ payments_on_hold: false })).toMatchObject(POSTED);
   const mill = async () => (await office.rows('erp_supplier', { id: office.idOf('MILL') }))[0];
   const head = async ({ id }: { id: string }) => (await office.rows(PAYMENT, { id }))[0];
-  const approve = ({ id }: { id: string }) => office.press(PAYMENT, 'erp_approve_supplier_payment', id, 'accountsManager');
+  const approve = async ({ id }: { id: string }) => office.press(PAYMENT, 'erp_approve_supplier_payment', id, 'accountsManager', await office.asRead(PAYMENT, id));
   const owed = async (price: number, supplier = 'MILL') => bills.posted(await office.draftPurchaseBill({ with: supplier, lines: [{ price }] }));
   const read = async (path: string, by: Role = 'accounts') => {
     const { data } = await office.call(by, 'GET', `/data/${path}`);

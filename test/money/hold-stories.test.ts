@@ -21,7 +21,7 @@ const rowOf = async (name: string, { room }: Stage) => {
 };
 const press = async (action: (kind: string) => string, name: string, by: keyof typeof ROLES, stage: Stage): Promise<Answer> => {
   const { object, row } = await rowOf(name, stage);
-  const answer = await stage.room.call(ROLES[by], 'POST', `/actions/${object}/${action(object.slice(4))}/${row.id}`, { params: {} });
+  const answer = await stage.room.call(ROLES[by], 'POST', `/actions/${object}/${action(object.slice(4))}/${row.id}`, { params: /approve/.test(action('')) ? { updated_at: row.updated_at } : {} });
   // The second calculation answers that nothing was needed, and does not refuse it.
   return answer.code === 'NO_APPROVAL_NEEDED' ? { ...answer, ok: true } : answer;
 };
