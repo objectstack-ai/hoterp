@@ -241,16 +241,198 @@ describe('The average of an item', () => {
     }
   });
 
-  it('EX-03-90: what goes back to a supplier leaves at the average, and its receipt loses its price', () => {
-    const b = books();
+  /** The goods of EX-03-90: 10 at 10.00, 10 at 20.00 for an order, 10 more on T−4. */
+  const chairs = (b: Books, last = 400) => {
     b.receive(-9, 10, 100);
     const bought = b.receive(-5, 10, 200);
-    b.receive(-4, 10, 400);
+    b.receive(-4, 10, last);
+    return bought;
+  };
+  /** Sent back to the supplier, who takes off what they were billed at. */
+  const sendBack = (b: Books, at: number, quantity: number, bought: string) => {
+    const back = b.issue(at, quantity, { returns: bought });
+    b.price(at, bought, -quantity, -20 * quantity);
+    return back;
+  };
+
+  it('EX-03-90, EX-03-253: what goes back to a supplier leaves at what it came in at, and first of all', () => {
+    const b = books();
+    const bought = chairs(b);
     b.run();
-    const back = b.issue(-3, 5, { returns: bought });
-    b.price(-3, bought, -5, -100);
-    expect(left(b.run(day(-3)).closing)).toEqual([25, 555.56]);
-    expect(b.worth(back)).toBe(-111.11);
+    const back = sendBack(b, -3, 5, bought);
+    expect(left(b.run(day(-3)).closing)).toEqual([25, 600]);
+    expect(b.worth(back)).toBe(-66.67);
+
+    for (const first of ['return', 'delivery']) {
+      const c = books();
+      const goods = chairs(c);
+      const early = first === 'delivery' ? c.issue(-3, 10) : '';
+      const returned = sendBack(c, -3, 5, goods);
+      const delivery = early || c.issue(-3, 10);
+      expect(left(c.run().closing)).toEqual([15, 360]);
+      expect([c.worth(returned), c.worth(delivery)]).toEqual([-66.67, -240]);
+    }
+  });
+
+  it('a return that is reversed, and entered again on that day: the first leaves at the average, whenever the job works it out', () => {
+    const b = books();
+    const bought = chairs(b);
+    const back = sendBack(b, -3, 5, bought);
+    const issue = b.issue(-3, 10);
+    b.run();
+    b.moved(-2, 5, { reverses: back });
+    b.price(-2, bought, 5, 100);
+    const again = sendBack(b, -2, 5, bought);
+    const now = () => [back, issue, again].map((row) => b.worth(row));
+    expect(left(b.run(day(-2)).closing)).toEqual([15, 377.78]);
+    expect(now()).toEqual([-111.11, -222.22, -66.67]);
+    // A cent of freight that is dated before all of it leaves with the issue and changes nothing else, and neither does working out everything anew.
+    b.price(-4, bought, 0, 0.01, 'added');
+    expect(left(b.run(day(-4)).closing)).toEqual([15, 377.78]);
+    expect(now()).toEqual([-111.11, -222.23, -66.67]);
+    expect(b.run().added).toEqual([]);
+  });
+
+  it('EX-03-254, EX-03-265: the last goods go back at all that is left, and what was known last is the average of the rest', () => {
+    const b = books();
+    const bought = chairs(b);
+    const delivery = b.issue(-4, 25);
+    b.run();
+    expect(b.worth(delivery)).toBe(-583.33);
+    const back = sendBack(b, -3, 5, bought);
+    expect(b.run(day(-3)).closing).toEqual({ quantity: 0n, amount: 0n });
+    expect([b.worth(delivery), b.worth(back)]).toEqual([-555.56, -111.11]);
+    expect(b.said.filter(({ row, day: on }) => row === delivery && on === day(-3)).map(({ amount }) => amount)).toEqual([2777n]);
+
+    for (const [at, worth] of [[-1, 24], [-3, 22.22]] as const) {
+      const c = books();
+      const goods = chairs(c);
+      const [returned, rest] = [sendBack(c, -3, 5, goods), c.issue(-3, 25)];
+      const found = c.moved(at, 1, { listed: 'when_nothing_there' });
+      c.run();
+      expect(c.worth(found)).toBe(worth);
+      if (at === -1) expect([c.worth(returned), c.worth(rest)]).toEqual([-66.67, -600]);
+    }
+  });
+
+  it.each([[7, -66.67, 0.66], [6.667, -55.56, 11.11], [6.6, -55.44, 11.09], [1, -46.11, 9.22]])('EX-03-255: hardly any value is left, with the last goods at %d', (cost, returned, stays) => {
+    const b = books();
+    const bought = chairs(b, 10 * cost);
+    b.issue(-4, 24);
+    const back = sendBack(b, -3, 5, bought);
+    expect(left(b.run().closing)).toEqual([1, stays]);
+    expect(b.worth(back)).toBe(returned);
+  });
+
+  it('EX-03-256: two returns of one receipt line share what they came in at', () => {
+    const b = books();
+    const bought = chairs(b);
+    const first = sendBack(b, -3, 2, bought);
+    b.run();
+    expect(b.worth(first)).toBe(-28.89);
+    const second = sendBack(b, -2, 3, bought);
+    expect(left(b.run(day(-2)).closing)).toEqual([25, 600]);
+    expect([b.worth(first, -3), b.worth(first), b.worth(second)]).toEqual([-28.89, -26.67, -40]);
+  });
+
+  it('EX-03-257: from its reversal on a return leaves at the average, and comes back at that', () => {
+    const b = books();
+    const bought = chairs(b);
+    const back = sendBack(b, -3, 5, bought);
+    b.run();
+    const reversal = b.moved(-2, 5, { reverses: back });
+    b.price(-2, bought, 5, 100);
+    expect(left(b.run(day(-2)).closing)).toEqual([30, 700]);
+    expect([b.worth(back, -3), b.worth(back), b.worth(reversal)]).toEqual([-66.67, -116.67, 116.67]);
+  });
+
+  it('EX-03-258: the price of what stays changes what the rest came in at', () => {
+    const b = books();
+    const bought = chairs(b);
+    const back = sendBack(b, -3, 5, bought);
+    b.run();
+    b.price(-1, bought, 0, 10);
+    expect(left(b.run(day(-1)).closing)).toEqual([25, 610]);
+    expect([b.worth(back, -2), b.worth(back)]).toEqual([-66.67, -70]);
+  });
+
+  it('a later price of goods that are all gone reaches the return of a part of them', () => {
+    const b = books();
+    const bought = b.receive(-9, 10, 100);
+    b.issue(-8, 10);
+    b.receive(-7, 10, 500);
+    const back = b.issue(-3, 3, { returns: bought });
+    b.price(-3, bought, -3, -30);
+    b.run();
+    expect(b.worth(back)).toBe(-30);
+    b.price(-2, bought, 0, 30);
+    // No day in between begins with another value than before.
+    expect(left(b.run(day(-2)).closing)).toEqual([7, 457.14]);
+    expect([b.worth(back, -3), b.worth(back)]).toEqual([-30, -42.86]);
+  });
+
+  it('a second return of goods without a cost changes the cents of the first, though the receipt is worth the same', () => {
+    const story = (runs: boolean) => {
+      const b = books();
+      b.receive(-9, 3, 1);
+      const bought = b.receive(-8, 3, null);
+      const first = b.issue(-5, 1, { returns: bought });
+      if (runs) b.run();
+      const second = b.issue(-2, 1, { returns: bought });
+      const { closing } = b.run(runs ? day(-2) : null);
+      return { closing: left(closing), worth: [bought, first, second].map((row) => b.worth(row)) };
+    };
+    expect(story(true)).toEqual(story(false));
+    expect(story(true)).toEqual({ closing: [4, 1.33], worth: [1, -0.34, -0.33] });
+  });
+
+  it('EX-04-150 a report reversed after the average has moved', () => {
+    const b = books();
+    b.receive(-9, 5, 500);
+    const report = b.receive(-5, 10, 840);
+    b.receive(-4, 10, 1300);
+    b.run();
+    // Part 4C takes the cost of the order off again.
+    b.price(-2, report, -10, -840);
+    const reversal = b.moved(-2, -10, { reverses: report });
+    expect(left(b.run(day(-2)).closing)).toEqual([15, 1800]);
+    expect([b.worth(report, -3), b.worth(report), b.worth(reversal)]).toEqual([0, 1000, -1000]);
+  });
+
+  it('EX-03-259: a return from a customer that is reversed leaves at what it came in at', () => {
+    const b = books();
+    b.receive(-9, 10, 100);
+    const delivery = b.issue(-8, 6);
+    b.receive(-7, 4, 100);
+    const back = b.moved(-6, 3, { returns: delivery });
+    b.receive(-4, 9, 270);
+    b.run();
+    const reversal = b.issue(-2, 3, { reverses: back });
+    expect(left(b.run(day(-2)).closing)).toEqual([17, 410]);
+    expect([b.worth(delivery), b.worth(back, -3), b.worth(back), b.worth(reversal)]).toEqual([-60, 30, 52.5, -52.5]);
+  });
+
+  it('EX-03-264: the pieces that stay can be worth more than any was bought for', () => {
+    const b = books();
+    const cheap = b.receive(-9, 10, 100);
+    b.receive(-7, 10, 400);
+    const delivery = b.issue(-6, 10);
+    const back = b.issue(-3, 9, { returns: cheap });
+    b.price(-3, cheap, -9, -90);
+    expect(left(b.run().closing)).toEqual([1, 160]);
+    expect([b.worth(delivery), b.worth(back)]).toEqual([-250, -90]);
+
+    for (const [at, delivered, reversed, value] of [[-6, 0, 0, 200], [-9, -80, -200, 120]]) {
+      const c = books();
+      const wrong = c.receive(-9, 10, 200);
+      const sold = c.issue(-8, 4);
+      c.run();
+      c.receive(at, 10, 200);
+      const reversal = c.issue(-6, 10, { reverses: wrong });
+      c.price(-6, wrong, -10, -200);
+      expect(left(c.run(day(at)).closing)).toEqual([6, value]);
+      expect([c.worth(sold), c.worth(reversal)].map((worth) => worth + 0)).toEqual([delivered, reversed]);
+    }
   });
 
   it('EX-03-119: a return that is reversed takes no part from then on', () => {

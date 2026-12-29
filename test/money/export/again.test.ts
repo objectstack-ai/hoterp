@@ -54,21 +54,23 @@ describe('An export after another one', () => {
 
     it('nothing was changed, and then one is scrapped', async () => {
       const ids = [await exportedThrough(january(31)), await exportedThrough(february(28))];
-      expect([await journals(ids[0]), await journals(ids[1])]).toEqual([[[january(31), { stock: 400, 'cost of goods': -400 }]], [[february(28), { stock: -100, 'cost of goods': 100 }]]]);
+      expect([await journals(ids[0]), await journals(ids[1])]).toEqual([[[january(31), { stock: 400, 'delivered, not billed': 600, 'cost of goods': -1000 }]], [[february(28), { stock: -100, 'delivered, not billed': 100 }]]]);
       await opened();
 
       ids.push(await exportedThrough(january(20)));
-      expect(await journals(ids[2])).toEqual([[january(20), { stock: 600, 'cost of goods': -600 }], [january(31), { stock: -600, 'cost of goods': 600 }]]);
+      expect(await journals(ids[2])).toEqual([[january(20), { stock: 600, 'delivered, not billed': 400, 'cost of goods': -1000 }], [january(31), { stock: -600, 'delivered, not billed': -400, 'cost of goods': 1000 }]]);
       // Both say which closing they are of, and each balances by itself.
-      expect(await room.column(ids[2], 'cost_journal', 'line_number', 'booked_for', 'debit', 'credit')).toEqual([[1, 'stock', 600, null], [2, 'cost_of_goods', null, 600], [1, 'stock', null, 600], [2, 'cost_of_goods', 600, null]]);
-      expect((await room.sheet(ids[2], 'cost_journal')).map(({ closed_through }) => String(closed_through).slice(0, 10))).toEqual(Array(4).fill(january(20)));
+      expect(await room.column(ids[2], 'cost_journal', 'line_number', 'booked_for', 'debit', 'credit')).toEqual([
+        [1, 'stock', 600, null], [2, 'delivered_not_billed', 400, null], [3, 'cost_of_goods', null, 1000], [1, 'stock', null, 600], [2, 'delivered_not_billed', null, 400], [3, 'cost_of_goods', 1000, null],
+      ]);
+      expect((await room.sheet(ids[2], 'cost_journal')).map(({ closed_through }) => String(closed_through).slice(0, 10))).toEqual(Array(6).fill(january(20)));
       const books = async () => [await through(ids, january(20)), await through(ids, january(31)), await through(ids, february(28))];
       expect(await books()).toEqual([600, 400, 300]);
 
       ids.push(await exportedThrough(january(31)));
       expect(await journals(ids[3])).toEqual([]);
       ids.push(await exportedThrough(february(10)));
-      expect(await journals(ids[4])).toEqual([[february(10), { stock: -100, 'cost of goods': 100 }], [february(28), { stock: 100, 'cost of goods': -100 }]]);
+      expect(await journals(ids[4])).toEqual([[february(10), { stock: -100, 'delivered, not billed': 100 }], [february(28), { stock: 100, 'delivered, not billed': -100 }]]);
       ids.push(await exportedThrough(february(28)));
       expect(await journals(ids[5])).toEqual([]);
       expect([...(await books()), await through(ids, february(10))]).toEqual([600, 400, 300, 300]);
@@ -91,7 +93,7 @@ describe('An export after another one', () => {
       await opened();
       await scrapped();
       ids.push(await exportedThrough(january(20)));
-      expect(await journals(ids[2])).toEqual([[january(20), { stock: 500, scrap: 100, 'cost of goods': -600 }], [january(31), { stock: -500, scrap: -100, 'cost of goods': 600 }]]);
+      expect(await journals(ids[2])).toEqual([[january(20), { stock: 500, scrap: 100, 'delivered, not billed': 400, 'cost of goods': -1000 }], [january(31), { stock: -500, scrap: -100, 'delivered, not billed': -400, 'cost of goods': 1000 }]]);
       expect([await through(ids, january(20)), await through(ids, january(31)), await through(ids, february(28))]).toEqual([500, 400, 300]);
       await room.valued();
       await room.closeThrough(february(28));
@@ -110,7 +112,7 @@ describe('An export after another one', () => {
       await scrapped();
       const both = await exportedThrough(january(20), january(31));
       const made = [
-        [january(20), { stock: 500, scrap: 100, 'cost of goods': -600 }], [january(31), { stock: -500, scrap: -100, 'cost of goods': 600 }], [january(31), { stock: -100, scrap: 100 }],
+        [january(20), { stock: 500, scrap: 100, 'delivered, not billed': 400, 'cost of goods': -1000 }], [january(31), { stock: -500, scrap: -100, 'delivered, not billed': -400, 'cost of goods': 1000 }], [january(31), { stock: -100, scrap: 100 }],
       ];
       expect(await journals(both)).toEqual(made);
       expect([...new Set((await room.sheet(both, 'cost_journal')).map(({ date, closed_through }) => `${String(date).slice(0, 10)} ${String(closed_through).slice(0, 10)}`))])
@@ -126,10 +128,10 @@ describe('An export after another one', () => {
       expect(await room.closeAccounts(january(1))).toMatchObject({ ok: true });
       await room.closeThrough(january(1));
       const ids = [await exportedThrough(february(28))];
-      expect(await journals(ids[0])).toEqual([[february(28), { stock: 300, 'cost of goods': -300 }]]);
+      expect(await journals(ids[0])).toEqual([[february(28), { stock: 300, 'delivered, not billed': 700, 'cost of goods': -1000 }]]);
       await opened();
       ids.push(await exportedThrough(january(20)));
-      expect(await journals(ids[1])).toEqual([[january(20), { stock: 600, 'cost of goods': -600 }], [february(28), { stock: -600, 'cost of goods': 600 }]]);
+      expect(await journals(ids[1])).toEqual([[january(20), { stock: 600, 'delivered, not billed': 400, 'cost of goods': -1000 }], [february(28), { stock: -600, 'delivered, not billed': -400, 'cost of goods': 1000 }]]);
     }, 120_000);
 
     it('a journal without a row is one too', async () => {

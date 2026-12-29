@@ -117,7 +117,7 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   if (found.length) refuseAll('PAYMENT_NOT_POSTED', found, { document });
 
   // Rule 95, with Settings and the orders as they are now.
-  const approval = approvalAtPost(payment, document, await askedOfPayment(ctx, side, payment, lines));
+  const approval = approvalAtPost(ctx, payment, document, await askedOfPayment(ctx, side, payment, lines));
 
   // Rule 63: one open item for each order, and one for everything else.
   const rest = amount - inAdvance;

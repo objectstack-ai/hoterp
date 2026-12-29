@@ -431,6 +431,12 @@ const REFUSALS = {
     status: 409,
     params: ['document'],
   },
+  COUNTED_ELSEWHERE: {
+    message: 'Line {{line}} was counted in {{counted_in}}, and {{document}} is for {{warehouse}} by now. The line comes back only when {{document}} is for {{counted_in}} again.',
+    status: 409,
+    params: ['document', 'line', 'warehouse', 'counted_in'],
+    reasons: { unknown: { message: 'Nothing says in which warehouse line {{line}} of {{document}} was counted, so it does not come back. Count it again.' } },
+  },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {
     message: 'Count these again in {{warehouse}}.',

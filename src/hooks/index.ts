@@ -17,9 +17,9 @@ export { KeepMovementWithDraft } from './stock-movement.hook.js';
 export { DeleteUnusedWarehouse, KeepWarehouseWithStock } from './warehouse.hook.js';
 export { KeepApprovalWithCustomer } from './credit-approval.hook.js';
 export { KeepSalesOrderWithDraft } from './sales-order.hook.js';
-export { KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
+export { KeepSalesOrderLineWithDraft, RestoredSalesOrderLine } from './sales-order-line.hook.js';
 export { KeepPurchaseOrderWithDraft } from './purchase-order.hook.js';
-export { CountRestoredPurchaseOrderLine, KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
+export { KeepPurchaseOrderLineWithDraft, RestoredPurchaseOrderLine } from './purchase-order-line.hook.js';
 export { SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
 export { KeepRequestWithDraft, NameRejection } from './purchase-request.hook.js';
 export { KeepRequestLineWithDraft } from './purchase-request-line.hook.js';
@@ -64,3 +64,8 @@ export {
   SayApprovalWithSupplierPaymentLine,
 } from './money-approval.hook.js';
 export { ShowLeftOverOfCustomerPayment, ShowLeftOverOfSupplierPayment, ShowSupplierPaymentLineAboveOrder } from './approval-in-advance.hook.js';
+export {
+  BatchComesBack, CountLineComesBack, CountLineIsBack, CustomerComesBack, InspectionPlanCheckIsBack, ItemComesBack, ItemUnitComesBack, MaintenancePlanComesBack, MaintenancePlanIsBack, MaintenancePlanPartComesBack,
+  MaintenancePlanPartIsBack, MaintenancePlanStepIsBack, MeterReadingComesBack, MeterReadingIsBack, PriceComesBack, PriceIsBack, ReorderLevelComesBack, ReorderLevelIsBack, StandstillComesBack, StandstillIsBack,
+  SupplierComesBack, SupplierItemComesBack, SupplierItemIsBack,
+} from './restored.hook.js';

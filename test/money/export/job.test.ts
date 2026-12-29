@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ClearExports } from '../../../src/jobs/clear-exports.job';
 import { WorkOnExports } from '../../../src/jobs/work-on-exports.job';
 import config from '../../fixtures/config';
 import { day } from '../../fixtures/stock-company';
@@ -11,13 +12,14 @@ beforeAll(async () => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
   // Only the test starts it: the clock would do it a second time.
   const schedule = { type: 'cron', expression: '0 0 29 2 *' };
-  const room = await openAccountsOffice({ ...config, jobs: config.jobs!.filter(({ name }) => name === WorkOnExports.name).map((job) => ({ ...job, schedule })) } as typeof config);
+  const room = await openAccountsOffice({ ...config, jobs: config.jobs!.filter(({ name }) => name === WorkOnExports.name || name === ClearExports.name).map((job) => ({ ...job, schedule })) } as typeof config);
   await room.empty();
   office = { ...room, ...exporting(room) };
 });
 afterAll(() => office?.close());
 
 const work = () => office.stack.kernel.getService<any>('job').trigger(WorkOnExports.name);
+const clear = () => office.stack.kernel.getService<any>('job').trigger(ClearExports.name);
 const exportOf = async (id: string) => (await office.rows('erp_accounting_export', { id }))[0];
 /** As a server leaves an export that stopped some minutes ago. */
 const left = (id: string, values: Record<string, unknown>) =>
@@ -56,6 +58,8 @@ it('finishes an export that a button left, and one that was being taken back', a
 
   await left(id as string, { status: 'taking_back' });
   await work();
+  expect((await exportOf(id as string)).status).toBe('taking_back');
+  await clear();
   expect(await exportOf(id as string)).toMatchObject({ status: 'taken_back', busy: null, clearing: null });
   expect([await office.documentsIn(id as string), await office.filesOf(id as string), await office.rows('erp_export_row')]).toEqual([[], [], []]);
 });
@@ -74,7 +78,7 @@ it('deletes the files of an export that was taken back, which another one does n
   const next = await office.make();
   expect(next).toMatchObject({ ok: true, data: { status: 'made' } });
   const files = await office.filesOf(next.data.id);
-  await work();
+  await clear();
   expect(await exportOf(id)).toMatchObject({ status: 'taken_back', busy: null, clearing: null });
   expect(await office.filesOf(id)).toEqual([]);
   // Those of the other one stay.
@@ -133,6 +137,111 @@ it.each(['erp_sales_bill', 'erp_receivable_entry'])('a server that is slow at %s
   const next = await office.exported();
   if (late) expect(await office.documentsIn(next)).toEqual([late]);
   else expect(await office.column(next, 'matches', 'amount')).toEqual([60]);
+}, 60_000);
+
+describe('an export with more bills than one run of the job can read', () => {
+  const BILLS = 45;
+  const system = { context: { isSystem: true } };
+  /** Bills that say they have thousands of lines, so that each is read by itself. */
+  const posted = async (taxed: number[]) => {
+    await office.exported();
+    const engine = office.stack.kernel.getService<any>('objectql');
+    const { id: first } = await office.draftSalesBill({ lines: [{ price: 100 }] });
+    expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', first, 'accounts')).toMatchObject({ ok: true });
+    await engine.update('erp_sales_bill', { id: first, last_line_number: 5001 }, system);
+    const [{ id: _, bill_number: __, ...bill }] = await office.rows('erp_sales_bill', { id: first });
+    const [{ id: ___, ...line }] = await office.rows('erp_sales_bill_line', { sales_bill: first });
+    const ids = [first];
+    while (ids.length < BILLS) {
+      const { id } = await engine.insert('erp_sales_bill', bill, system);
+      await engine.insert('erp_sales_bill_line', { ...line, sales_bill: id }, system);
+      ids.push(id);
+    }
+    const [rate] = await office.stack.seed('erp_tax_rate', [{ name: `Tax ${first}`, percentage: 10 }]);
+    for (const at of taxed) await office.stack.seed('erp_sales_bill_tax', [{ sales_bill: ids[at], tax_rate: rate.id, percentage: 10, taxed_amount: 100, tax: 10 }]);
+  };
+  /** The rows of every spreadsheet, and the parts it comes in. */
+  const written = async (id: string) => {
+    const files = await office.filesOf(id);
+    return { files: files.map(({ sheet, part, rows, next, position }) => ({ sheet, part, rows, next, position })), rows: await Promise.all(files.map(({ sheet }) => office.sheet(id, sheet))) };
+  };
+
+  it.each([['no tax', []], ['tax on two of them, far apart', [2, 43]], ['tax on the last one', [44]]])('is made with %s, although each run is stopped half way', async (_what, taxed: number[]) => {
+    await posted(taxed);
+    const [{ id }] = (await office.stack.seed('erp_accounting_export', [{ through: day(), status: 'making', busy: true }])) as { id: string }[];
+    const engine = office.stack.kernel.getService<any>('objectql');
+    const find = engine.find;
+    // The platform stops the job in each run when it has read the tax of 25 bills.
+    let read = 0;
+    const slow = vi.spyOn(engine, 'find').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_sales_bill_tax' && ++read > 25) throw new Error('timed out after 600000ms');
+      return find.apply(engine, given);
+    });
+    let runs = 0;
+    try {
+      while ((await exportOf(id)).status === 'making' && ++runs < 12) {
+        await left(id, {});
+        read = 0;
+        await work().catch(() => {});
+      }
+    } finally {
+      slow.mockRestore();
+    }
+    expect(await exportOf(id)).toMatchObject({ status: 'made', failure: null });
+    expect(runs).toBeGreaterThan(3); // The lines are read with their tax, and then the tax: 90 bills.
+    expect((await office.sheet(id, 'sales_bill_taxes')).length).toBe(taxed.length);
+    expect((await office.sheet(id, 'sales_bill_lines')).length).toBe(BILLS);
+
+    // Made in one go it is the same.
+    const slowly = await written(id);
+    await office.takenBack(id);
+    expect(await written(await office.exported())).toEqual(slowly);
+  }, 120_000);
+});
+
+it('a server that is still at a spreadsheet without a row leaves the mark of another one that is further', async () => {
+  const engine = office.stack.kernel.getService<any>('objectql');
+  await office.exported();
+  const { id: bill } = await office.draftSalesBill({ lines: [{ price: 100 }] });
+  expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', bill, 'accounts')).toMatchObject({ ok: true });
+  const [{ id }] = (await office.stack.seed('erp_accounting_export', [{ through: day(), status: 'making', busy: true }])) as { id: string }[];
+  await left(id, {});
+
+  const [find, findOne, update] = [engine.find, engine.findOne, engine.update];
+  // It stops before the tax, of which there is none.
+  const stopped = vi.spyOn(engine, 'find').mockImplementation(function (this: unknown, ...given: any[]) {
+    if (given[0] === 'erp_export_file' && given[1]?.where?.sheet === 'sales_bill_taxes') throw new Error('the server stops');
+    return find.apply(engine, given);
+  });
+  await work().catch(() => {});
+  stopped.mockRestore();
+  expect((await office.filesOf(id)).at(-1)).toMatchObject({ sheet: 'sales_bill_lines' });
+  await left(id, {});
+
+  // It goes on, and right after it has looked how far it was, the other one is at the suppliers' bills.
+  let isFurther = false;
+  const slow = vi.spyOn(engine, 'findOne').mockImplementation(async function (this: unknown, ...given: any[]) {
+    const found = await findOne.apply(engine, given);
+    if (given[0] === 'erp_accounting_export' && JSON.stringify(given[1]).includes('empty_sheet') && !isFurther) {
+      isFurther = true;
+      await left(id, { empty_sheet: 'purchase_bill_taxes', empty_next: null });
+    }
+    return found;
+  });
+  const marks: string[] = [];
+  const marking = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+    if (isFurther && given[0] === 'erp_accounting_export' && given[1].empty_sheet) marks.push(given[1].empty_sheet);
+    return update.apply(engine, given);
+  });
+  try {
+    await work();
+  } finally {
+    slow.mockRestore();
+    marking.mockRestore();
+  }
+  expect(marks.slice(0, 2)).toEqual(['purchase_bill_taxes', 'customer_payments']);
+  expect(await exportOf(id)).toMatchObject({ status: 'made', failure: null });
+  expect(await office.column(id, 'sales_bills', 'total')).toEqual([100]);
 }, 60_000);
 
 describe('an export that stopped when all was collected, and goes on after something was taken back', () => {
