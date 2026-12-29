@@ -935,7 +935,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }
     return [...missing].map(([item, quantity]) => ({ bill: id, item, quantity: formatDecimal(quantity) }));
   };
-  /** *Pay* on ticked payables: a draft for each supplier and currency that pays all that is open, less what is ticked below zero. */
+  /** *Pay* on ticked payables: a draft for each supplier and currency that pays all that is open, less what is ticked below zero. None for a supplier whose payments are on hold (rule 95a). */
   const proposePayment = (ticked: string[], as: string, account: string, by: PermissionSet[]) => {
     allow(by, 'write a payment');
     const made = new Map<string, { partner: string; currency: string; items: string[] }>();
@@ -947,7 +947,9 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       draft.items.push(id);
       made.set(keyOf(partner, currency), draft);
     }
-    const drafts = [...made.values()].filter(({ items }) => sum(items.map((id) => money.open(id))) > 0n);
+    const wanted = [...made.values()].filter(({ items }) => sum(items.map((id) => money.open(id))) > 0n);
+    const [held, drafts] = [true, false].map((isHeld) => wanted.filter(({ partner }) => (approvals.holdOn(partner) !== null) === isHeld));
+    const passedSuppliers = [...new Set(held.map(({ partner }) => partner))].map((supplier) => ({ supplier, reason: approvals.holdOn(supplier)!.reason }));
     const ids = drafts.map(({ partner, currency, items }, index) => {
       const id = `${as}-${index + 1}`;
       const lines = items.map((item) => ({ item, amount: formatDecimal(size(money.open(item))) }));
@@ -955,7 +957,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       return id;
     });
     const notHere = drafts.flatMap(({ items }) => items).filter((id) => books.bills.has(id)).flatMap(notHereOf);
-    return { made: ids, ...(notHere.length > 0 ? { notHere } : {}) };
+    return { made: ids, ...(notHere.length > 0 ? { notHere } : {}), ...(passedSuppliers.length > 0 ? { passedSuppliers } : {}) };
   };
 
   // ---- Orders and credit ----
@@ -1158,7 +1160,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const askedOf = (bill: StoredBill): Asked | null => {
     const { id, side, kind, currency, date } = bill;
     if (side !== 'purchase' || kind !== 'bill' || approvals.amounts.bills === null) return null;
-    return { id, against: 'bills', currency, date, amount: withoutGoods(bill), leftOver: 0n, advances: [] };
+    return { id, against: 'bills', currency, date, amount: withoutGoods(bill), leftOver: 0n, advances: [], hold: null };
   };
   /** What is to bill and what is open, less what is billed and not here, at the order's price with one tax for all, less the open deposits. */
   money.advance.leftOn = (id) => {
@@ -1217,6 +1219,21 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       act(() => (priceOnly ? proposePriceOnly : proposeCredit)(billOf(id), as, by)),
     /** *Pay* on open items of suppliers. `notHere`: the bills whose goods are not all here (rule 70). */
     pay: (items: string[], as: string, { account, by = ADMINISTRATOR }: { account: string; by?: PermissionSet[] }) => act(() => proposePayment(items, as, account, by)),
+    /** The same on a posted bill. */
+    payBill: (id: string, as: string, { account, by = ADMINISTRATOR }: { account: string; by?: PermissionSet[] }) => act(() => {
+      allow(by, 'write a payment');
+      const hold = approvals.holdOn(billOf(id).partner);
+      if (billOf(id).side === 'purchase' && hold) refuse(95, `Payments to ${hold.supplier} are on hold: ${hold.reason}. A payment that is entered by hand waits for the accounts manager`);
+      return proposePayment([id], as, account, by);
+    }),
+    /** Rule 95a: **Hold payments** to a supplier, with the reason, or another reason for the hold that there is. `null` takes the hold off. */
+    holdPayments: (supplier: string, reason: string | null, by = ADMINISTRATOR) => act(() => {
+      allow(by, 'hold payments to a supplier');
+      partnerOf('purchase', supplier);
+      approvals.setHold(supplier, reason);
+    }),
+    /** What the page of a supplier says of it. `null` when payments to them are not on hold. */
+    paymentHold: (supplier: string) => approvals.holdOn(supplier),
     /** Rule 71, for the differences there are now. It is gone when the draft is saved again. */
     acceptDifference: (id: string, by = ADMINISTRATOR) => act(() => {
       allow(by, 'accept a difference');
@@ -1251,6 +1268,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }),
     approveCredit: (id: string, by = ADMINISTRATOR) => act(() => {
       allow(by, 'approve credit');
+      stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
       // *Upgrading*: Confirm gives an order from before the tax the rates of a new one.
@@ -1260,6 +1278,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     /** Rule 85: from then on nobody has approved the order. */
     takeApprovalBack: (id: string, by = ADMINISTRATOR) => act(() => {
       allow(by, 'take an approval back');
+      stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
       if (order.approved === null) refuse(85, `${id} has no approval to take back`);
@@ -1356,5 +1375,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
+  return { calls, inside: { books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
 }

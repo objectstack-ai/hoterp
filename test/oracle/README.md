@@ -5,7 +5,7 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
-[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders, part 7B of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders and approvals, parts 7B and 7C of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -18,9 +18,11 @@ the design says who is right, and where the design is silent, the question goes 
 | `requests.ts` | purchase requests: `saveRequest`, `submit`, `withdraw`, `reject`, `closeRequest`, `setRequestLine`, `orderRequested`, `requestLow`, `request` |
 | `blanket.ts` | blanket orders and *Call Off*: everything under `model.blanket` (rules 321 to 329). What an order line does with one is in `trade.ts` |
 | `blanket-holds.ts`, `blanket-story.ts` | for blanket orders what `holds.ts` and `trade-story.ts` are for orders |
+| `document-approvals.ts` | approval of orders, purchase requests, issues and transfers: everything under `model.approval` (rules 341 to 351). Payments and bills without goods are in `approvals.ts` (rule 95) |
+| `approval-holds.ts`, `approval-story.ts` | for these approvals what `holds.ts` and `story.ts` are for stock, with a small company of their own |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
-| `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
+| `approvals.ts` | money that goes out (rules 95 and 95a): which payments and suppliers' bills need an approval, when one still holds, and to whom payments are on hold. The calls are in `model.money` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92; what a cost journal books is in `cost.ts`), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
 | `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
@@ -62,7 +64,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248, and `examples-03-deposit-first.test.ts` EX-03-266 and 267. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248, `examples-03-payment-hold.test.ts` EX-03-268 and 269, and `examples-03-deposit-first.test.ts` EX-03-266 and 267. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -190,6 +192,35 @@ expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksO
 
 It leaves out the search, the prints, exports, the notes that a page shows, the description that *Call Off* brings along, and what *Reopen* says of orders made meanwhile.
 
+## Checking approvals of documents
+
+The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`, and nothing else has changed. `examples-07-approval.test.ts`
+holds the model to EX-07-61 to 100, and to points of rules 341 to 351 beside them.
+
+```ts
+model.approval.saveColleague({ who: 'BOSS', approver: true });
+model.approval.saveRule({ id: 'large', kind: 'purchase order', above: 1000, approvers: ['BOSS'] });
+model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true, asked: ['BOSS'] }
+model.approval.approve('P', 'BOSS');
+model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
+```
+
+- **`as(who, work)`** says who writes and presses in `work`; outside it, it is *somebody*, who is no *Approver*. `{ agent: true }`: an agent presses for them. What a person may
+  write or press is still said by the permission sets that a call is given.
+- `of(id)` is what the page of a document says: the answer, who is asked, the writers, who approved, and the requests. `handOn`, `stopAsking` and `reject` are the inbox.
+- `notCounted` in an answer: whose approval would cover the document and does not count, and why. `askedOf` in a refusal by rule 344: who is asked already.
+- Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
+  that lines keep of their last Confirm, for the lines that the order still has.
+- `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each.
+- **Where the design does not say:** an approver who presses while an approval holds approves nothing new. *Release*, *Change Dates* on a
+  confirmed order, and the approval of a credit, make nobody a writer; *Fill in
+  Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
+  *Their own documents too* is asked of the row that counts now, also when a rate has moved. A request line whose item Purchasing set is, against what went on, a line of that item
+  like any other.
+
+It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
+which has no approvals: EX-07-98 posts an ordinary draft in its place.
+
 ## Checking bills and payments
 
 `createModel({ billing: true })` has parts 3A and 3B of stage 3 from the beginning, `model.money.install()` installs them later (EX-03-109).
@@ -276,6 +307,13 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   for an order that asks for none and for whoever has no right to see it. `deposit: null` in `saveOrder` empties the percentage. The answer says which order, and no amount.
 - `story({ …, money: { 'deposits first': true } })` turns the switch on and off, changes the deposits of orders, pays them, lets orders through and delivers. `DEPOSIT_STEPS` are its steps. Without
   it a story is as before, and no order asks for a deposit.
+- `holdPayments(supplier, reason, by)` puts payments to a supplier on hold (rule 95a), with another reason where they are on hold already, and with `null` takes the hold off. An empty
+  reason is refused, under rule 95 as all of this. `paymentHold(supplier)` gives the reason and the number of the hold: holds are counted as they are set, and `approval.hold` is the number of
+  the one that an approval was given in spite of, or `null`. Where the app compares moments, compare whether an approval lets the payment through. *Approve* and `toApprove` have the supplier
+  and the reason in `hold`. What is owed to such a supplier has the reason in `onHold` of the open item.
+- `pay` on ticked payables names in `passedSuppliers` for whom it made no draft because of a hold, only those who would have got one; `payBill` is *Pay* on a bill, and is refused.
+- `story({ …, money: { 'payment holds': true } })` sets holds, changes their reasons and takes them off, also between *Approve* and Post. `HOLD_STEP` is its step. It goes with and without
+  `approvals`; without either, a story is as before.
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 

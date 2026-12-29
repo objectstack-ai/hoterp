@@ -1,7 +1,7 @@
 /** The role tables of docs/stages/01 to 04/design.md, docs/stages/06-quality/design.md and docs/stages/07/design.md, as far as the model and the worked examples ask about them. */
 export type PermissionSet =
   | 'employee' | 'clerk' | 'manager' | 'master data' | 'sees costs' | 'sales' | 'purchasing'
-  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials' | 'inspector' | 'quality manager';
+  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials' | 'inspector' | 'quality manager' | 'approver';
 
 const TABLE = {
   'read on hand': ['employee', 'clerk', 'manager', 'master data', 'production', 'shop floor', 'fetches materials', 'inspector', 'quality manager'],
@@ -19,21 +19,23 @@ const TABLE = {
   'create a batch': ['clerk', 'manager', 'master data', 'production'],
   'edit a batch': ['manager', 'master data'],
   'write a reorder level': ['manager'],
+  'read a movement': ['clerk', 'manager', 'accounts', 'accounts manager', 'production', 'approver'],
+  'see unit costs': ['manager', 'sees costs', 'approver'],
   'see and write unit costs': ['manager', 'sees costs'],
   // Stage 2
   // *Production* reads the orders of both kinds and everybody's requests with part 4B.
-  'read a sales order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
+  'read a sales order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production', 'approver'],
   'write a sales order': ['sales'],
   'reserve and release': ['sales', 'manager'],
-  'see sales prices': ['sales', 'master data', 'accounts', 'accounts manager'],
+  'see sales prices': ['sales', 'master data', 'accounts', 'accounts manager', 'approver'],
   'write a sales price': ['master data'],
-  'read a purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
+  'read a purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production', 'approver'],
   'write a purchase order': ['purchasing'],
-  'see purchase prices': ['purchasing', 'manager', 'sees costs', 'accounts', 'accounts manager'],
+  'see purchase prices': ['purchasing', 'manager', 'sees costs', 'accounts', 'accounts manager', 'approver'],
   'write a supplier item': ['purchasing'],
   // Everybody writes, submits and withdraws their own requests and reads no others.
   'write a request': ['employee', 'sales', 'purchasing', 'clerk', 'manager', 'master data', 'production'],
-  "read everybody's requests": ['purchasing', 'production'],
+  "read everybody's requests": ['purchasing', 'production', 'approver'],
   // Set item and warehouse, reject, close.
   'decide on a request': ['purchasing'],
   // Returns to suppliers and from customers are among the receipts and deliveries.
@@ -66,6 +68,7 @@ const TABLE = {
   'let an order through without its deposit': ['accounts manager'],
   'see whether a deposit is in': ['sales', 'accounts', 'accounts manager'],
   'set the amounts for approvals': ['accounts manager'],
+  'hold payments to a supplier': ['accounts manager'],
   'undo and write off money that a payment took out': ['accounts manager'],
   'close the accounts': ['accounts manager'],
   'make an export': ['accounts', 'accounts manager'],
@@ -82,7 +85,7 @@ const TABLE = {
   'write a bill': ['production'],
   'read a work center': ['shop floor', 'production', 'clerk', 'manager', 'sales', 'purchasing'],
   'write a work center': ['production'],
-  'see hourly rates': ['sees costs'],
+  'see hourly rates': ['sees costs', 'approver'],
   'read a work order': ['shop floor', 'fetches materials', 'production', 'clerk', 'manager', 'sales', 'purchasing', 'inspector', 'quality manager'],
   'write a work order': ['production'],
   'write a material issue': ['fetches materials', 'production', 'clerk', 'manager'],
@@ -119,6 +122,8 @@ const TABLE = {
   'write a blanket sales order': ['sales'],
   'read a blanket purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
   'write a blanket purchase order': ['purchasing'],
+  // Stage 7, part 7C. *Approver* is held beside other positions, or alone.
+  'write a row of approvals': ['accounts manager'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],

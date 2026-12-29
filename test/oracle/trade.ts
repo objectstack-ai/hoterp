@@ -6,6 +6,7 @@
  * What an order line has delivered, returned and open is added up from the documents in force when it is asked for. Only *ordered*
  * and *reserved* are kept, because no document says them.
  */
+import { isDeepStrictEqual } from 'node:util';
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
@@ -379,6 +380,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const before = orders.get(given.id);
     if (!before) notTaken(given.id);
     else if (before.status !== 'draft') refuse(30, `${given.id} is ${before.status}`);
+    else stock.approval.checkFree(given.id);
     if (before && before.kind !== given.kind) throw new Error(`${given.id} is another kind of order`);
     const partner = partnerOf(given.kind, given.partner);
     const currency = given.currency ?? before?.currency ?? partner.currency ?? homeCurrency;
@@ -489,6 +491,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);
+    stock.approval.saved(given.id, before === undefined, !isDeepStrictEqual(before, order));
     return order;
   };
   const plain = (_key: string, value: unknown) => (typeof value === 'bigint' ? value.toString() : value);
@@ -531,6 +534,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (order.status !== 'draft' || order.firstConfirmedAt !== null) refuse(30, `${id} has been confirmed`);
     dropLines(id, order.lines);
     orders.delete(id);
+    stock.approval.deleted(id);
   };
 
   /** Rule 29. */
@@ -587,6 +591,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
     if (order.status !== 'draft') refuse(30, `${id} is ${order.status}`);
+    stock.approval.checkFree(id);
+    const before = stock.approval.lastConfirmed(order);
     if (order.lines.length < 1 || order.lines.length > MAX_LINES) refuse(29, `An order has 1 to ${MAX_LINES} lines, not ${order.lines.length}`);
     if (order.firstConfirmedAt === null && partnerOf(order.kind, order.partner).active === false) refuse(29, `${order.partner} is inactive`);
     if (order.date > dayOf(now())) refuse(29, `${order.date} is later than today`);
@@ -643,6 +649,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) if (isNear(line)) reserveFree(order, line);
+    if (order.kind === 'purchase') stock.costs.mayConfirm(id);
+    stock.approval.confirming(id, before);
     if (order.kind === 'purchase') stock.costs.confirmed(id);
     billing.confirmed(id);
   };
@@ -661,6 +669,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
     if (status === 'closed' ? !isLive(order) : order.status !== 'draft' && order.status !== 'confirmed') refuse(32, `${id} is ${order.status}`);
+    stock.approval.checkFree(id);
     if (status === 'cancelled' && order.lines.some(({ line }) => moved({ order: id, line }).delivered > 0n)) refuse(32, `${id} has something delivered`);
     const report = [...documents.values()].find((one) => one.status === 'posted' && one.posted.some(({ order: of, work }) => of === id && work));
     if (status === 'cancelled' && report) refuse(278, `${report.id} has reported work for ${id}`);
@@ -710,6 +719,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order = orderOf(id);
     if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
     if (!isLive(order)) refuse(41, `${id} is ${order.firstConfirmedAt === null ? 'not confirmed' : order.status}`);
+    stock.approval.checkFree(id);
     set(order, { reserve: 'by hand' });
     for (const line of lines?.map((number) => lineOf({ order: id, line: number })) ?? order.lines) set(line, { reserved: 0n });
   };
