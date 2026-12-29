@@ -178,7 +178,7 @@ describe('Receipts and deliveries', () => {
     });
 
     it('EX-02-07 an allowed percentage', async () => {
-      await room.mayExceed('OIL', 5);
+      await room.mayExceed('purchase', 'OIL', 5);
       const { number, lines: [oil] } = await room.confirmed('purchase', { with: 'PAINTCO', lines: [{ item: 'OIL', quantity: 12.345 }] });
       expect(await room.tried('purchase', { with: 'PAINTCO', lines: [{ for: oil, quantity: 12.963 }] })).toMatchObject({
         ok: false,
@@ -190,7 +190,7 @@ describe('Receipts and deliveries', () => {
     });
 
     it('EX-02-08 the percentage and whole pieces', async () => {
-      await room.mayExceed('SCREW', 2);
+      await room.mayExceed('purchase', 'SCREW', 2);
       const { lines: [screws] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 130 }] });
       const receive = (quantity: number) => room.tried('purchase', { with: 'MILL', lines: [{ for: screws, quantity }] });
       expect(await receive(133)).toMatchObject({ ok: false, message: expect.stringContaining('at most 132 more can be') });
@@ -218,7 +218,7 @@ describe('Receipts and deliveries', () => {
     });
 
     it('EX-02-69 a line that got more than ordered', async () => {
-      await room.mayExceed('DESK', 10);
+      await room.mayExceed('sales', 'DESK', 10);
       await room.desks(20);
       const order = await room.sold(10);
       expect(await room.deliver(order.line, 11)).toMatchObject({ ok: true });
@@ -229,6 +229,21 @@ describe('Receipts and deliveries', () => {
       await room.did('sales', 'reopen', order);
       await room.edit('sales', order.line, { quantity: 9 });
       expect(await room.act('sales', 'confirm', order)).toMatchObject({ ok: false, code: 'LESS_THAN_DELIVERED' });
+    });
+
+    it('EX-02-151 more may come than may leave', async () => {
+      await room.mayExceed('purchase', 'DESK', 10);
+      const { lines: [bought] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10 }] });
+      expect(await room.tried('purchase', { with: 'MILL', lines: [{ for: bought, quantity: 11 }] })).toMatchObject({ ok: true });
+      expect(await room.onHand()).toEqual({ 'DESK MAIN': 11 });
+      const order = await room.sold(10);
+      const tooMany = { ok: false, message: expect.stringContaining('at most 10 more can be') };
+      expect(await room.deliver(order.line, 11)).toMatchObject(tooMany);
+      await room.mayExceed('sales', 'DESK', 5);
+      expect(await room.deliver(order.line, 11)).toMatchObject(tooMany);
+      await room.mayExceed('sales', 'DESK', 10);
+      expect(await room.deliver(order.line, 11)).toMatchObject({ ok: true });
+      expect(await room.onHand()).toEqual({});
     });
   });
 

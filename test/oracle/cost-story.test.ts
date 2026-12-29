@@ -192,8 +192,8 @@ describe('random stories with costs', () => {
 
   it('take back goods at what they came in at, but for the two cases of rule 77', () => {
     const met = { 'at what it came in at': 0, 'all that there was': 0, 'too little left': 0, delivered: 0, 'came back': 0 };
-    // In the last three everything goes back at once, at another average than it came in at.
-    for (const seed of [...SEEDS, 354, 645, 874]) {
+    // In 354, 645 and 874 everything goes back at once, at another average than it came in at; in the last four what goes back came in at more than all is worth now.
+    for (const seed of [...SEEDS, 354, 645, 874, 104, 257, 439, 507]) {
       const { model } = retell({ seed, making: seed % 2 === 0, length: 300 });
       const ledger = model.ledger();
       const back = model.costs.wentBack();
@@ -211,7 +211,8 @@ describe('random stories with costs', () => {
         const [taken, cameInAt] = [sum(rows.map(({ row }) => minus(ledger[row - 1].quantity))), sum(rows.map((one) => one.cameInAt))];
         const isAll = taken === there;
         const isOwn = isAll ? worthAll === cameInAt : Number(worthAll) > Number(cameInAt);
-        met[isOwn ? 'at what it came in at' : isAll ? 'all that there was' : 'too little left']++;
+        // Goods that are worth nothing, and came in at nothing, do not tell the two apart.
+        if (worthAll !== cameInAt || isOwn) met[isOwn ? 'at what it came in at' : isAll ? 'all that there was' : 'too little left']++;
         if (isOwn) expect(rows.map(({ leftAt }) => leftAt), `seed ${seed}, ${item} on ${date}`).toEqual(rows.map((one) => one.cameInAt));
         // The average of everything, to a cent for each row.
         else for (const { row, leftAt } of rows) expect(Math.abs(Number(leftAt) - (Number(worthAll) * -Number(ledger[row - 1].quantity)) / Number(there)), `seed ${seed}, row ${row}`).toBeLessThan(0.01 * (leaving.size + 1));

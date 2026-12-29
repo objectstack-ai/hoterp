@@ -193,9 +193,41 @@ describe('EX-02-150 requested once, ordered twice', () => {
     const b = await confirmed(9, line);
     const [entry] = await room.rows('sys_recycle_bin', { object_name: 'erp_purchase_order_line', record_id: a.lines[0] });
     expect((await room.stack.apiAs(owner, 'POST', `/data/erp_purchase_order_line/recycle-bin/${entry.id}/restore`, {})).status).toBe(200);
+    // It counts for the request line again, as every line of the order does.
+    expect(await room.stillAsked(line)).toEqual([20, 0]);
     await twice(a, `Ordered already: ${b.number}: 9. This order asks for 11.`);
     await edit(a, { quantity: 0 });
     expect(await confirm(a)).toMatchObject({ ok: true });
+  });
+
+  it('a request line in another unit than the base unit is compared in base units', async () => {
+    const { number, lines: [line] } = await room.requested([['SCREW', 2, { unit: UNITS.box }]]);
+    const screws = async (...lines: [number, string][]) =>
+      (await room.draftOrder('purchase', { with: 'MILL', lines: lines.map(([quantity, unit]) => ({ item: 'SCREW', quantity, unit, purchase_request_line: line })) } as never)) as Order;
+    const a = await screws([1, UNITS.box]);
+    expect(await confirm(a)).toMatchObject({ ok: true });
+    const b = await screws([200, UNITS.piece]);
+    expect(await confirm(b)).toMatchObject({ ok: true });
+    await twice(await screws([1, UNITS.piece]), `Line 1 of ${number} asks for 400 SCREW (piece). Ordered already: ${a.number}: 200, ${b.number}: 200. This order asks for 1.`);
+  });
+
+  it('a reopened order counts for what it has ordered and is not named among the drafts', async () => {
+    const { line } = await requested();
+    const a = await confirmed(6, line);
+    await reopen(a);
+    const c = await draft(2, line);
+    expect(await twice(await draft(5, line))).toContain(`Ordered already: ${a.number}: 6. This order asks for 5. These drafts ask for it too: ${c.number}: 2.`);
+  });
+
+  it('a closed order that has nothing open asks anew too', async () => {
+    const { line } = await requested();
+    const a = await confirmed(10, line);
+    const receipt = await room.received({ with: 'MILL', lines: [{ for: a.lines[0], quantity: 10 }] });
+    await room.cameBack('purchase', receipt, room.some(receipt, 4));
+    await room.did('purchase', 'close', a);
+    const b = await confirmed(4, line);
+    await reopen(a);
+    await twice(a, `Ordered already: ${b.number}: 4. This order asks for 10.`);
   });
 
   it('nobody writes what a line was confirmed for', async () => {

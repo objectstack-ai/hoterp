@@ -691,6 +691,7 @@ const totals = (company: Company, say: Say) => {
           const rest = left(line, bill, decimals);
           const tax = rest.amount ? rounded(rest.tax * number(line.amount), rest.amount, decimals) : 0n;
           compare(`tax of ${of}`, line.tax, tax, 'its part of what is left on the bill line is');
+          if (number(line.amount) < 0n) say(`${name}: line ${shown(number(line.line_number))} credits ${shown(number(line.amount))}, which is below zero`);
           if (number(line.amount) > rest.amount) say(`${name}: line ${shown(number(line.line_number))} credits ${shown(number(line.amount))}, and only ${shown(rest.amount)} is left on the bill line`);
           taxOfCredits.set(line.tax_rate, (taxOfCredits.get(line.tax_rate) ?? 0n) + tax);
         }

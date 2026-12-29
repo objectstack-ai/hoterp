@@ -197,6 +197,37 @@ describe('rule 365', () => {
       expect([has('DESK'), has('NEW')]).toEqual([[2, 4], [3, 6]]);
     });
 
+    it('of two items one lets its goods go at the average, and the other does not', () => {
+      received('R1', [['DESK', 10, 10]], { date: T(-5) });
+      received('R2', [['DESK', 10, 12]], { date: T(-5) });
+      received('R3', [['DESK', 80, 0]], { date: T(-4) });
+      issued('X', [['DESK', 85]], { date: T(-4) });
+      received('N1', [['NEW', 10, 10]], { date: T(-5) });
+      received('N2', [['NEW', 10, 12]], { date: T(-5) });
+      received('N3', [['NEW', 10, 40]], { date: T(-4) });
+      converted('A', [['DESK', 5]], [['NEW', 5]], { date: T(-1) });
+      converted('B', [['NEW', 1]], [['DESK', 1]], { date: T(-1) });
+      back('R2');
+      back('N2');
+      // N2 leaves at 100.00: 25 b = 500 + 5 a. R2 came in at 100.00 too and DESK would be below zero: 16 a = 30 + b. So a = 3.1646 and b = 20.6329.
+      expect([amounts('A'), amounts('B'), amounts('R2 reversed'), amounts('N2 reversed')]).toEqual([[-15.82, 15.82], [-20.63, 20.63], [-31.65], [-100]]);
+      expect([has('DESK'), has('NEW')]).toEqual([[1, 3.16], [24, 495.19]]);
+    });
+
+    it('a ring that is worth single cents is not taken below zero', () => {
+      received('R1', [['DESK', 10, 0.01]], { date: T(-5) });
+      received('R2', [['DESK', 10, 0]], { date: T(-5) });
+      received('N', [['NEW', 100, 0.01]], { date: T(-5) });
+      received('R3', [['DESK', 80, 0]], { date: T(-4) });
+      issued('X', [['DESK', 55]], { date: T(-4) });
+      converted('A', [['DESK', 1]], [['NEW', 1]], { date: T(-1) });
+      for (const id of ['B', 'C', 'D']) converted(id, [['NEW', 1]], [['DESK', 1, { share: 45 }], ['OLD', 1, { share: 55 }]], { date: T(-1), ...TYPED });
+      back('R2');
+      // The 45 DESK are worth 0.09, and R2 came in at 0.10. What comes round is worth 0.0135, but in whole cents nothing: so R2 leaves at the average.
+      expect([amounts('A'), ...['B', 'C', 'D'].map((id) => amounts(id)), amounts('R2 reversed')]).toEqual([[0, 0], [-0.01, 0, 0.01], [-0.01, 0, 0.01], [-0.01, 0, 0.01], [-0.02]]);
+      expect([has('DESK'), has('NEW'), has('OLD')]).toEqual([[37, 0.07], [98, 0.97], [3, 0.03]]);
+    });
+
     it('they leave with everything else where only what goes round would be left', () => {
       received('R1', [['DESK', 10, 10]], { date: T(-5) });
       received('R2', [['DESK', 10, 12]], { date: T(-5) });

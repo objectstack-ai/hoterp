@@ -83,9 +83,9 @@ describe('Orders and their reservations', () => {
     await room.did('sales', 'close', order);
   });
 
-  it('what an item may exceed the order by, and what is to be replaced, count when an order is confirmed for less (rules 31 and 35)', async () => {
-    const mayExceed = async (may_exceed_percent: number) =>
-      expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { may_exceed_percent })).toMatchObject({ ok: true });
+  it('what an item may be delivered above the order by, and what is to be replaced, count when an order is confirmed for less (rules 31 and 35)', async () => {
+    const mayExceed = async (may_be_delivered_above_percent: number) =>
+      expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { may_be_delivered_above_percent })).toMatchObject({ ok: true });
     const confirmFor = async (order: { id: string; lines: string[] }, quantity: number) => {
       await room.did('sales', 'reopen', order);
       await room.edit('sales', order.lines[0], { quantity });
