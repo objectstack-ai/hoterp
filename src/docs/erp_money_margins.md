@@ -6,7 +6,7 @@ order: 10
 
 # Margins, and What a Day Looked Like
 
-This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other two are for Accounts alone. **Stock Summary at Cost** is for whoever sees costs and also reads the stock ledger: stock managers, Accounts and accounts managers, and stock clerks and Production with the position **Sees Costs**.
+This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other three are for Accounts alone. **Stock Summary at Cost** is for whoever sees costs and also reads the stock ledger: stock managers, Accounts and accounts managers, and stock clerks and Production with the position **Sees Costs**.
 
 ## What Was Earned
 

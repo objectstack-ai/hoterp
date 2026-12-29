@@ -291,6 +291,15 @@ describe('The stock summary by period', () => {
     expect(await room.lines('cost', DECEMBER)).toEqual({ DESK: { quantity_at_start: 20, value_at_start: 2230.77, quantity_out: 3, value_out: 334.62, quantity_at_end: 17, value_at_end: 1896.15 } });
   });
 
+  it('EX-07-20: the days the wrong way round', async () => {
+    await receive('10-05', 'DESK', 20, 10);
+    for (const page of ['summary', 'warehouse', 'batch', 'cost'] as const) {
+      const answer = await room.ask(page, [on('12-31'), on('12-01')], 'manager');
+      expect(answer.ok, page).toBe(false);
+      expect(answer.message, page).toMatch(/2026-12-31.*2026-12-01/);
+    }
+  });
+
   it('a number opens the ledger rows behind it, on every page', async () => {
     await october();
     await making();

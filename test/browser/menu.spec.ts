@@ -77,6 +77,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: OWNER, positions: [],
     groups: {
+      Costs: ['Item Costs', 'Cost Entries', 'Ledgers: Value Ledger'],
       Planning: ['Late for Customers'],
       Money: [
         'Bills to Customers', 'Payments Received', 'Receivables', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order', 'Closings', 'Exports',

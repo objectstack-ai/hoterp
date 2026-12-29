@@ -60,6 +60,8 @@ const summarized = (one: Costs): Costs => ({
       expect(inApp, JSON.stringify(period)).toEqual(inModel);
       expect(brokenSummary(inApp, period, ledger, (item) => model.item(item).batches === true, model.costs.figures(period.from ?? null, period.through)), JSON.stringify(period)).toEqual([]);
       for (const line of inApp.byWarehouse) for (const [name, value] of Object.entries(line)) if (value !== '0') met[name] = (met[name] ?? 0) + 1;
+      for (const { quantity, value } of inApp.atCost.lines)
+        for (const [what, numbers] of Object.entries({ quantity, value })) for (const [name, number] of Object.entries(numbers)) if (number !== '0') met[`${what} ${name}`] = (met[`${what} ${name}`] ?? 0) + 1;
       if (inApp.byBatch.length) met.byBatch = (met.byBatch ?? 0) + 1;
     }
   },
@@ -73,6 +75,6 @@ tellMakingStories('The stock summary where work orders use goods agrees with the
   kinds: { count: true, reversal: true }, making: ['issues', 'material returns', 'reports'], acts, trade: trade(), costs: summarized(costs()), seeds: [2, 7], length: 200,
 });
 it('the stories have reached every column', () => {
-  const all = [...Object.keys({ ...QUANTITIES, ...MOVED }), 'byBatch'];
+  const all = [...Object.keys({ ...QUANTITIES, ...MOVED }), 'byBatch', ...Object.keys(FOUR).flatMap((name) => [`quantity ${name}`, `value ${name}`])];
   expect(all.filter((name) => (met[name] ?? 0) < 10), JSON.stringify(met)).toEqual([]);
 });
