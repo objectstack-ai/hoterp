@@ -161,6 +161,8 @@ const PRODUCTION: Entry[] = [
         icon: 'chart-column',
         requiredPermissions: ['erp_see_short_materials'],
       },
+      { id: 'nav_work_in_progress', type: 'object', objectName: 'erp_work_order_cost', viewName: 'in_progress', label: 'Work in Progress', icon: 'coins' },
+      { id: 'nav_production_losses', type: 'object', objectName: 'erp_production_loss', label: 'Losses in Production', icon: 'flame' },
     ],
   },
 ];

@@ -20,6 +20,7 @@ export const erp_item_cost: ObjectTranslationData = {
     cost_missing: { label: '缺少成本', help: '其中有货物入库时没有成本。' },
     missing_since: { label: '缺少成本起始日期' },
     valued_through: { label: '成本计算至', help: '在此之前过账的内容都已计入。' },
+    orders_from: { label: '工单重算起点' },
     margins_from: { label: '毛利重算起点' },
     looked_at: { label: '上次查看时间' },
     orders_counted: { label: '已按工单计价' },

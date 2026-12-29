@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { WRITTEN_BY_POSTING } from './costs.js';
 
@@ -14,10 +15,14 @@ export const ItemMadeFrom = ObjectSchema.create({
   color: 'gray',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
+  // Nobody reads it: no permission set names it, and the API does not serve it.
+  enable: { apiEnabled: false, activities: false, feeds: false },
+  nameField: 'name',
   highlightFields: ['item', 'product'],
   fields: {
-    item: { type: 'lookup', label: 'Used Item', reference: 'erp_item', required: true, deleteBehavior: 'cascade', descriptionField: 'code', relatedList: false },
-    product: { type: 'lookup', label: 'Made Item', reference: 'erp_item', required: true, deleteBehavior: 'cascade', descriptionField: 'code', relatedList: false },
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.code` },
+    item: { type: 'lookup', label: 'Used Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict', descriptionField: 'code', relatedList: false },
+    product: { type: 'lookup', label: 'Made Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict', descriptionField: 'code', relatedList: false },
   },
   indexes: [{ fields: ['item', 'product'], unique: 'organization' }, { fields: ['product'] }],
 });

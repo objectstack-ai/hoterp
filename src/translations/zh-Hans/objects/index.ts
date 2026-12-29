@@ -97,3 +97,6 @@ export { erp_work_order_material } from './work-order-material.js';
 export { erp_work_order_operation } from './work-order-operation.js';
 export { erp_statement } from './statement.js';
 export { erp_statement_line } from './statement-line.js';
+export { erp_work_order_cost } from './work-order-cost.js';
+export { erp_production_loss } from './production-loss.js';
+export { erp_item_made_from } from './item-made-from.js';
