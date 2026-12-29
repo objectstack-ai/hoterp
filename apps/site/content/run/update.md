@@ -17,6 +17,10 @@ each line with the paper of the goods, choose the right unit and save. That also
 Rates**: for today, and for the days on which your old purchase orders were confirmed. From that version on **Confirm** on such an order is refused while
 there is no rate, and what you received before gets its cost from the rate of the day the order was first confirmed, or else from the first one after it.
 
+If you deliver more than ordered of some items, enter **May Be Delivered Above the Order By** on them right after that update. **May Exceed the Order By**
+used to hold for deliveries too and holds for receipts alone from then on, and the new percentage starts at 0. The [import of items](/docs/setup/import) can fill
+it in for many items at once.
+
 Do it when nobody works in HotERP: it is away for some minutes.
 
 1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you.
