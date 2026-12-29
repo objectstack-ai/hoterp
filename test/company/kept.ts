@@ -22,6 +22,7 @@ const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'er
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
+  erp_repair: 'new: how far the repair of what 0.3.0 wrote over has come (#768)',
   erp_goods_without_cost: 'new: the costing job lists which goods are behind *Costs missing* (rule 78)',
 };
 

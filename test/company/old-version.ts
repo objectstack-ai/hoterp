@@ -11,8 +11,8 @@ import { sum } from './month';
  */
 const HOLDS_FOR = 'v0.3.0';
 
-/** Jobs that it does not have. It makes no export. */
-const NO_JOBS = ['erp_work_on_exports'];
+/** Jobs that it does not have. It makes no export, and repairs nothing. */
+const NO_JOBS = ['erp_work_on_exports', 'erp_repair_lines'];
 /** Tables that it does not have, which the reconciliation reads: no export, so no files and rows of one. */
 const NO_TABLES = ['erp_export_file', 'erp_export_row'];
 /** Settings that it does not have. Until CT-28 nobody pays a supplier, so nothing would be approved. The accounts manager enters them after the update. */
