@@ -42,6 +42,8 @@ export interface RowValue {
   wantsRate: boolean;
   /** It came in at zero because there was neither stock nor a last known cost. */
   hadNoAverage: boolean;
+  /** Rule 77, of a row that takes back what came in before: what that came in at. */
+  cameInAt?: bigint;
 }
 export const worthOf = (value: RowValue | undefined) =>
   value ? value.final + value.expected + value.added + value.gone + value.costless + value.average : 0n;
@@ -334,6 +336,28 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     return document?.kind === 'return' ? rowOf(document.of!, document.lines.find(({ line }) => line === row.line)!.returns!) : undefined;
   };
 
+  /**
+   * Rule 77, *What goes back*: the row that brought in what leaves here, for a return to a supplier that names its receipt and is not
+   * reversed, and for the reversal of whatever brought goods in.
+   */
+  const cameInWith = (index: number, day: Day): number | undefined => {
+    if (ledger[index].quantity >= 0n || (ledger[index].reverses === null && isReversed(index, day))) return undefined;
+    return leftWith(index);
+  };
+  /**
+   * What each row through the day that takes something back of this one leaves at: by date and within a day in the order of posting they
+   * share what the second step of rule 78 gave the goods that went back.
+   */
+  const wentBack = (original: number, values: Map<number, RowValue>, day: Day) => {
+    const { reversedBy, returned } = links();
+    const rows = [...(returned.get(original) ?? []), reversedBy.get(original) ?? []].flat()
+      .filter((index) => ledger[index].date <= day && cameInWith(index, day) === original)
+      .sort((a, b) => compare(ledger[a].date, ledger[b].date) || a - b);
+    const { gone, average } = values.get(original)!;
+    const amounts = share(gone + average, rows.map((index) => -ledger[index].quantity), step);
+    return new Map(rows.map((index, at) => [index, amounts[at]]));
+  };
+
   /** Rules 77 and 78 for one item, day by day. */
   const averageOf = (indices: number[], values: Map<number, RowValue>, day: Day): ItemState => {
     const state: ItemState = { quantity: 0n, value: 0n, known: null };
@@ -425,15 +449,26 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       comeIn(undone);
       if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
 
-      const out = today.filter((index) => ledger[index].quantity < 0n);
+      const leave = (index: number, amount: bigint) => {
+        values.set(index, { ...NOTHING, average: -amount });
+        state.value -= amount;
+        state.quantity += ledger[index].quantity;
+      };
+      // Rule 77: what goes back leaves first, at what it came in at. In two cases it leaves with everything else.
+      const goesBack = today.flatMap((index) => {
+        const original = cameInWith(index, day);
+        return original === undefined ? [] : [{ index, amount: wentBack(original, values, day).get(index)! }];
+      });
+      const [back, cameInAt] = [-sum(goesBack.map(({ index }) => ledger[index].quantity)), sum(goesBack.map(({ amount }) => amount))];
+      if (back === state.quantity ? state.value === cameInAt : state.value > cameInAt) for (const { index, amount } of goesBack) leave(index, amount);
+      if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
+
+      const out = today.filter((index) => ledger[index].quantity < 0n && !values.has(index));
       const taken = out.map((index) => -ledger[index].quantity);
       const rest = state.quantity - sum(taken);
       if (rest < 0n) throw new Error(`${ledger[out[0]].item} is below zero on ${date}`);
-      share(state.value, [...taken, rest], step).slice(0, out.length).forEach((amount, at) => {
-        values.set(out[at], { ...NOTHING, average: -amount });
-        state.value -= amount;
-      });
-      state.quantity = rest;
+      share(state.value, [...taken, rest], step).slice(0, out.length).forEach((amount, at) => leave(out[at], amount));
+      for (const { index, amount } of goesBack) values.get(index)!.cameInAt = amount;
 
       const stays = (key: string, value: bigint, quantity: bigint) => {
         const before = outWith.get(key) ?? { value: 0n, quantity: 0n };

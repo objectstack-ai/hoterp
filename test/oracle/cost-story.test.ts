@@ -90,6 +90,12 @@ describe('random stories with costs', () => {
   it.each([...SEEDS, 188, 268, 536])('seed %i gives journals that balance and, with the bills, come to the cost of what was sold', (seed) => {
     // No export before this one: it has every journal.
     const { model } = retell({ seed, costs: { exports: false }, money: { exports: false } });
+    const lastDay = [...new Set(model.ledger().map(({ date }) => date))].sort().filter((day) => day > model.accountsClosedThrough() && day < TODAY).at(-1);
+    if (lastDay !== undefined) {
+      expect(model.close(lastDay)).toMatchObject({ ok: true });
+      model.costs.run();
+      expect(model.closeAccounts(lastDay)).toMatchObject({ ok: true });
+    }
     expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
     const journals = model.costs.export();
     if (!Array.isArray(journals)) throw new Error('refused');
@@ -97,10 +103,14 @@ describe('random stories with costs', () => {
     if (journals.length === 0) return;
     const through = journals.at(-1)!.through;
     const account = (name: string) => sum(journals.map(({ lines }) => lines[name] ?? '0'));
-    const { end, receivedNotBilled, billedNotHere, changes } = model.costs.figures(null, through);
-    expect([account('stock'), account('received, not billed'), account('billed, not here')]).toEqual([end, minus(receivedNotBilled), billedNotHere]);
-    const sold = minus(changes.sold ?? '0');
-    expect(sum([account('cost of goods'), boughtBy(model, through), notNamed(model, through)])).toBe(sold);
+    const { end, receivedNotBilled, billedNotHere, deliveredNotBilledAtCost, cameBackStillBilledAtCost, changes } = model.costs.figures(null, through);
+    const delivered = sum([deliveredNotBilledAtCost, minus(cameBackStillBilledAtCost)]);
+    expect([account('stock'), account('received, not billed'), account('billed, not here'), account('delivered, not billed')])
+      .toEqual([end, minus(receivedNotBilled), billedNotHere, delivered]);
+    expect(sum(model.costs.notBilled(through).map(({ cost }) => cost))).toBe(delivered);
+    // What was sold, without what no customer was billed for yet.
+    const cost = sum([minus(changes.sold ?? '0'), minus(delivered)]);
+    expect(sum([account('cost of goods'), boughtBy(model, through), notNamed(model, through)])).toBe(cost);
     // The margins of a time add up to what was billed in it.
     const earned = model.costs.margins()!.filter(({ date }) => date <= through).map(({ amount }) => amount);
     expect(sum(['0', ...earned])).toBe(model.money.monthOfMoney('2026-01-01', through).sales.billed);
@@ -148,13 +158,13 @@ describe('random stories with costs', () => {
         const sheets = sheetsOf(model);
         expect(brokenExports(sheets, books), `seed ${seed}`).toEqual([]);
         expect(inNoExport(books, model.money.matches(), sheets, model.money.exports().at(-1)!.through), `seed ${seed}`).toEqual([]);
-        const { end, receivedNotBilled, billedNotHere } = model.costs.figures(null, day);
-        expect(booksOn(day), `seed ${seed}, ${day}`).toEqual([end, minus(receivedNotBilled), billedNotHere]);
+        const { end, receivedNotBilled, billedNotHere, deliveredNotBilledAtCost, cameBackStillBilledAtCost } = model.costs.figures(null, day);
+        expect(booksOn(day), `seed ${seed}, ${day}`).toEqual([end, minus(receivedNotBilled), billedNotHere, sum([deliveredNotBilledAtCost, minus(cameBackStillBilledAtCost)])]);
         if (sheets.flatMap((one) => one.journals).filter(({ through }) => through <= day).length > 1) added++;
       };
       const booksOn = (day: string) => {
         const journals = sheetsOf(model).flatMap((one) => one.journals).filter(({ through, date = through }) => date <= day);
-        return ['stock', 'received, not billed', 'billed, not here'].map((name) => sum(journals.map(({ lines }) => lines[name] ?? '0')));
+        return ['stock', 'received, not billed', 'billed, not here', 'delivered, not billed'].map((name) => sum(journals.map(({ lines }) => lines[name] ?? '0')));
       };
       const days = [...new Set(model.ledger().map(({ date }) => date))].sort().filter((day) => day > model.accountsClosedThrough() && day < TODAY).slice(-3);
       days.forEach(closeAndExport);
@@ -178,6 +188,37 @@ describe('random stories with costs', () => {
     }
     expect(added).toBeGreaterThan(50);
     expect(inBetween).toBeGreaterThan(5);
+  });
+
+  it('take back goods at what they came in at, but for the two cases of rule 77', () => {
+    const met = { 'at what it came in at': 0, 'all that there was': 0, 'too little left': 0, delivered: 0, 'came back': 0 };
+    // In the last three everything goes back at once, at another average than it came in at.
+    for (const seed of [...SEEDS, 354, 645, 874]) {
+      const { model } = retell({ seed, making: seed % 2 === 0, length: 300 });
+      const ledger = model.ledger();
+      const back = model.costs.wentBack();
+      for (const [item, date] of new Map(back.map((one) => [`${one.item} ${one.date}`, [one.item, one.date] as const])).values()) {
+        const rows = back.filter((one) => one.item === item && one.date === date);
+        const all = ledger.filter((one) => one.item === item && one.reason !== 'transfer' && one.date === date);
+        const [leaving, worth] = [new Set(all.filter(({ quantity }) => quantity.startsWith('-')).map(({ row }) => row)), new Map<number, string>()];
+        for (const { row, amount } of model.costs.valueRows()) if (leaving.has(row)) worth.set(row, sum([worth.get(row) ?? '0', amount]));
+        // The day before anything left.
+        const { quantity, value } = model.costs.onDay(item);
+        const later = ledger.filter((one) => one.item === item && one.reason !== 'transfer' && one.date > date).map(({ row }) => row);
+        const laterWorth = model.costs.valueRows().filter(({ row }) => later.includes(row)).map(({ amount }) => amount);
+        const there = sum([quantity, ...ledger.filter(({ row }) => later.includes(row) || leaving.has(row)).map((one) => minus(one.quantity))]);
+        const worthAll = sum([value, ...laterWorth.map(minus), ...[...worth.values()].map(minus)]);
+        const [taken, cameInAt] = [sum(rows.map(({ row }) => minus(ledger[row - 1].quantity))), sum(rows.map((one) => one.cameInAt))];
+        const isAll = taken === there;
+        const isOwn = isAll ? worthAll === cameInAt : Number(worthAll) > Number(cameInAt);
+        met[isOwn ? 'at what it came in at' : isAll ? 'all that there was' : 'too little left']++;
+        if (isOwn) expect(rows.map(({ leftAt }) => leftAt), `seed ${seed}, ${item} on ${date}`).toEqual(rows.map((one) => one.cameInAt));
+        // The average of everything, to a cent for each row.
+        else for (const { row, leftAt } of rows) expect(Math.abs(Number(leftAt) - (Number(worthAll) * -Number(ledger[row - 1].quantity)) / Number(there)), `seed ${seed}, row ${row}`).toBeLessThan(0.01 * (leaving.size + 1));
+      }
+      for (const { quantity } of model.costs.notBilled()) met[quantity.startsWith('-') ? 'came back' : 'delivered']++;
+    }
+    expect(Object.entries(met).filter(([, times]) => times < 3), JSON.stringify(met)).toEqual([]);
   });
 
   it('leave what the design promises with work orders besides', () => {

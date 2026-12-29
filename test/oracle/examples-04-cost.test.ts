@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, model, OK, T } from './bench';
-import { begin, left, missing, received, valueRows, worth } from './cost-bench';
+import { begin, issued, left, missing, received, valueRows, worth } from './cost-bench';
 import type { Material } from './model';
 import { bringBack, did, issueFor, recipe, toMake, without } from './making-bench';
 
@@ -132,10 +132,10 @@ it('EX-04-147 the return was a mistake too', () => {
   received('R2', [['LEG', 10, 4]], day(-2));
   reverse('B', 0);
   reverse('I', 0);
-  expect([worth('B'), worth('B reversed'), worth('I reversed')]).toEqual([['20'], ['-26.67'], ['20']]);
+  expect([worth('B'), worth('B reversed'), worth('I reversed')]).toEqual([['20'], ['-20'], ['20']]);
   expect([cost(-1), cost()]).toEqual(['0', '0']);
-  expect(left('LEG')).toEqual({ quantity: '20', value: '53.33' });
-  expect([model.costs.outside.onNoOrder(T(-1)), model.costs.outside.onNoOrder()]).toEqual(['0', '-6.67']);
+  expect(left('LEG')).toEqual({ quantity: '20', value: '60' });
+  expect([model.costs.outside.onNoOrder(T(-1)), model.costs.outside.onNoOrder()]).toEqual(['0', '0']);
 });
 it('EX-04-147 in another case the 10 at 4.00 are received on the day of the return', () => {
   received('R1', [['LEG', 10, 2]], day(-4));
@@ -146,11 +146,11 @@ it('EX-04-147 in another case the 10 at 4.00 are received on the day of the retu
   reverse('B', 0);
   reverse('I', 0);
   expect(valueRows('B').map(([date, , amount]) => [date, amount])).toEqual([[T(-3), '20'], [T(0), '20']]);
-  expect([worth('B'), worth('B reversed'), worth('I reversed')]).toEqual([['40'], ['-33.33'], ['20']]);
+  expect([worth('B'), worth('B reversed'), worth('I reversed')]).toEqual([['40'], ['-40'], ['20']]);
   expect(cost()).toBe('0');
-  expect(left('LEG')).toEqual({ quantity: '20', value: '66.67' });
-  expect(model.costs.outside.onNoOrder()).toBe('6.67');
-  expect(model.costs.outside.production().used).toBe('-6.67');
+  expect(left('LEG')).toEqual({ quantity: '20', value: '60' });
+  expect(model.costs.outside.onNoOrder()).toBe('0');
+  expect(model.costs.outside.production().used).toBe('0');
 });
 
 describe('rule 129, beside the examples', () => {
@@ -247,12 +247,23 @@ describe('rule 129, beside the examples', () => {
     expect([worth('B'), [cost()]]).toEqual([['15'], ['45']]);
     received('R3', [['LEG', 20, 10]], day(-6));
     reverse('B', -5);
-    // Its own day had 20 LEG at 4.00, that of its reversal had 25 worth 100.00 and 20 worth 200.00.
-    expect([worth('B', T(-6)), worth('B'), worth('B reversed')]).toEqual([['15'], ['20'], ['-33.33']]);
+    // Its own day had 20 LEG at 4.00, and that is what its reversal takes with it.
+    expect([worth('B', T(-6)), worth('B'), worth('B reversed')]).toEqual([['15'], ['20'], ['-20']]);
     expect([cost(-6), cost()]).toEqual(['45', '60']);
-    // The difference stays under production, though in the cost of no order.
-    expect(model.costs.outside.onNoOrder()).toBe('-13.33');
-    expect(model.costs.figures(null, T()).changes.production).toBe('-73.33');
+    expect(model.costs.outside.onNoOrder()).toBe('0');
+    expect(model.costs.figures(null, T()).changes.production).toBe('-60');
+  });
+  it('a reversed return that takes the last goods with it leaves a difference that is in the cost of no order', () => {
+    received('R1', [['LEG', 10, 2]], day(-9));
+    issue('I', 10, -9);
+    back('B', 5, -7);
+    received('R2', [['LEG', 10, 10]], day(-6));
+    issued('O', [['LEG', 10]], day(-5));
+    reverse('B', -4);
+    // 10.00 came back. 110.00 for 15 then, of which 5 were left.
+    expect([worth('B'), worth('O'), worth('B reversed'), [cost()]]).toEqual([['10'], ['-73.33'], ['-36.67'], ['20']]);
+    expect(model.costs.outside.onNoOrder()).toBe('-26.67');
+    expect(model.costs.figures(null, T()).changes.production).toBe('-46.67');
   });
   it('an issue that is reversed is no longer among what had left, so an order that used nothing has cost nothing', () => {
     twoIssues();
