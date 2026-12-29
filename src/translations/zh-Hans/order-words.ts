@@ -98,6 +98,11 @@ export const CONFIRM = {
   successMessage: '{{ record.order_number }} 已确认。',
 };
 /** The same for all ticked rows of the list. */
+/** The texts `LATE` of src/posting/late.ts. */
+export const LATE_WORDS = {
+  overdue: { message: '逾期 {{overdue}} {{currency}}，最长已逾期 {{days}} 天。' },
+  overdue_and_not_used: { message: '逾期 {{overdue}} {{currency}}，最长已逾期 {{days}} 天。尚未使用：{{not_used}} {{currency}}。' },
+};
 export const CONFIRM_TICKED = {
   label: CONFIRM.label,
   texts: {

@@ -74,6 +74,8 @@ For goods that came in without a cost, or with a wrong one. The stock manager an
    cost too.
 4. Save and press **Post**.
 
+The cost is for the item that the line shows. When the goods were still a draft and got another item since, **Post** refuses the entry and names both items: enter the cost of the new one and save the line.
+
 A price on the purchase order goes before a cost that is set. So correct the order when it has a price. What the supplier has billed does not change either.
 
 ## Add Freight and Duty

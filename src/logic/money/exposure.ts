@@ -101,7 +101,7 @@ const byDocument = async <Line extends OrderLine | MovedLine>(read: (after: stri
 
 const ORDERED = [
   'sales_order', 'line_number', 'item', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'unit_changed', 'price', 'discount', 'tax_rate',
-  'confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate',
+  'confirmed', 'confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate',
   'to_bill_quantity', 'open_quantity', 'billed_quantity', 'delivered_quantity', 'returned_quantity',
 ] as const;
 const MOVED = ['stock_movement', 'customer', 'line_number', 'item', 'quantity', 'unit', 'base_units_per_unit', 'to_bill_quantity'] as const;

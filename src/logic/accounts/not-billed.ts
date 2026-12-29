@@ -99,7 +99,7 @@ export const deliveredNotBilled = async (ctx: Ctx, on: OnDay) => {
 /** What `lastConfirmed` and `inUnitOf` ask of a line of an order. */
 const OF_ORDER = [
   'sales_order', 'line_number', 'item', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'unit_changed', 'price', 'discount', 'tax_rate',
-  'confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate',
+  'confirmed', 'confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate',
 ] as const;
 const deliveredOn = async (ctx: Ctx, on: OnDay, lines: Lines) => {
   const days = await goodsByDay(ctx, 'sales', lines);

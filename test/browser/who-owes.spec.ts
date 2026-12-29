@@ -25,6 +25,8 @@ test.beforeAll(async () => {
 test.afterAll(() => office?.close());
 test.use({ actionTimeout: 10_000 });
 
+/** At no price, so that it leaves what counts against a limit as it is. */
+const draftOrder = (customer: string) => office.draftOrder('sales', { with: customer, lines: [{ item: 'DESK', quantity: 1, price: 0 }] });
 const goTo = (page: Page, path: string) => page.goto(`${office.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
 const withinTheScreen = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
@@ -58,6 +60,21 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(table.getByRole('row', { name: /North/ })).toContainText('-40.00');
       await expect(table.getByRole('row', { name: /All Together/ })).toContainText('1590.50');
       await shoot(page, 'ageing');
+    });
+
+    test('the page of a draft order says what the customer has overdue, and Confirm says it again', async ({ page }) => {
+      const order = await draftOrder('NORTH');
+      const says = '300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.';
+      await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${order.id}`);
+      await expect(page.getByText('Late in Paying', { exact: true })).toBeVisible();
+      await expect(page.getByText(says)).toBeVisible();
+      await shoot(page, 'late-on-the-page');
+      await press(page, 'Confirm');
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Confirm' }).click();
+      await expect(page.locator('[data-sonner-toast]')).toContainText(`${order.number} is confirmed. This customer is late in paying:`);
+      await expect(page.locator('[data-sonner-toast]')).toContainText(says);
+      await shoot(page, 'late-confirmed');
+      await expect(page.getByText('Late in Paying', { exact: true })).toBeHidden();
     });
 
     test('Statement opens the statement, and Print shows it on paper', async ({ page }) => {
@@ -127,3 +144,28 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await shoot(page, 'customer');
     });
   });
+
+// The last one, because a bill in another currency stays.
+test('a customer who is late in two currencies has a line for each, and several orders confirmed at once name each customer who is late', async ({ page }) => {
+  await office.exchange('EUR', 0.8, day(-60));
+  await desk.owes({ amount: 60, currency: 'EUR', date: day(-30), due: day(-25) });
+  const lines = ['60.00 EUR overdue, the longest for 25 days.', '300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.'];
+  const { id } = await draftOrder('NORTH');
+  await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${id}`);
+  const said = page.getByText(lines[0]);
+  await expect(said).toContainText(lines[1]);
+  expect((await said.innerText()).trim()).toBe(lines.join('\n'));
+  const shot = async (name: string) => { const path = test.info().outputPath(`${name}.png`); await page.screenshot({ path }); await test.info().attach(name, { path }); };
+  await shot('late-in-two');
+  expect(await office.press('erp_sales_order', 'erp_cancel_sales_order', id, 'sales')).toMatchObject({ ok: true });
+  const orders = [await draftOrder('NORTH'), await draftOrder('NORTH'), await draftOrder('SOUTH')];
+  await goTo(page, 'erp_sales_order/view/drafts');
+  for (const { number } of orders) await page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click();
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Confirm', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Run' }).click();
+  await expect(dialog).toContainText('Confirmed, and these customers are late in paying: North: ');
+  for (const line of lines) await expect(dialog).toContainText(line);
+  await expect(dialog).not.toContainText('South');
+  await shot('late-ticked');
+});

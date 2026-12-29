@@ -9,10 +9,10 @@ import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 /**
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
- * The customer's own fields come after the last group.
+ * `notice` is a field that says something only now and then, above the lines. The customer's own fields come after the last group.
  */
-export const documentPage = ({ object, first, lines, last, ...page }: {
-  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; lines: Parameters<typeof linesToRead>[0]; last?: string[];
+export const documentPage = ({ object, first, notice, lines, last, ...page }: {
+  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: { field: string; label: { en: string; 'zh-Hans': string } }; lines: Parameters<typeof linesToRead>[0]; last?: string[];
 }) => definePage({
   ...page,
   object: object.name,
@@ -22,6 +22,12 @@ export const documentPage = ({ object, first, lines, last, ...page }: {
   slots: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: first }, ...(last ? [] : [OWN_FIELDS])] } },
+      ...(notice ? [{
+        type: 'record:details' as const, visibleWhen: `has(record.${notice.field}) && record.${notice.field} != null`,
+        // It can be several lines, which the platform would write one behind the other.
+        responsiveStyles: { large: { whiteSpace: 'pre-line' } },
+        properties: { sections: [{ label: notice.label, fields: [notice.field], hideEmpty: false }] },
+      }] : []),
       linesToRead(lines),
       ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }, ownFieldsOf(object)] : []),
     ],
@@ -33,6 +39,8 @@ export const SalesOrderPage = documentPage({
   label: 'Sales Order',
   object: SalesOrder,
   first: 'order',
+  // Rule 85a of docs/stages/03/design.md: what Confirm says, before anybody presses it.
+  notice: { field: 'customer_is_late', label: { en: 'Late in Paying', 'zh-Hans': '逾期款项' } },
   lines: {
     objectName: 'erp_sales_order_line',
     relationshipField: 'sales_order',
