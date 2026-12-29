@@ -354,7 +354,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
 - **A unit that holds something else by now** (rule 51): Post refuses a goods line, also of a credit with quantity, in a unit that is neither the base unit nor that of the line it names, when the unit held
-  another quantity as the line was saved. In `saveBill` a line in which nothing is changed counts as not saved; `savedAnew: true` on a line says that it was. Stories change units while a bill is a draft, but no line of such a draft was in that unit.
+  another quantity as the line was saved. In `saveBill` a line in which nothing is changed counts as not saved; `savedAnew: true` on a line says that it was. Stories change units while a bill is a draft, but every line that they post is in the base unit or in that of the line it names, so none meets this refusal.
 - `overdue(customer, by)` is what the page of a draft or reopened sales order and the answer of its Confirm say (rule 85a): a line for each currency with overdue items, with the days of the one that is
   overdue longest and what is *not used yet*. The answer of `confirm` itself does not have it. It is empty for who may not see what customers owe.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
