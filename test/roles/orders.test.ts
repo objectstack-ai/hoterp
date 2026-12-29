@@ -152,6 +152,23 @@ describe('Who may do what with orders', () => {
     }
   });
 
+  // The hook of an order line stays out of a write that changes only what actions write (src/posting/drafts.ts). What a person sends beside such a field has to be worked out all the same.
+  it.each(['sales', 'purchase'] as const)('a price that comes with what only actions write is worked out, and the rest is not saved: %s', async (side) => {
+    const object = `erp_${side}_order_line`;
+    const values = Object.fromEntries(Object.entries(WRITTEN_BY_ACTIONS[object]).filter(([field]) => !['customer', 'supplier', 'confirmed_tax_rate'].includes(field)));
+    const { id, lines: [line] } = await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
+    const [before] = await room.rows(object, { id: line });
+    const kept = Object.keys(values).filter((field) => field !== 'amount');
+    let price = 10;
+    for (const along of [...Object.entries(values).map(([field, value]) => ({ [field]: value })), values]) {
+      price += 1;
+      expect(await room.ask(side === 'sales' ? 'sales' : 'purchasing', 'PATCH', `${object}/${line}`, { price, ...along })).toMatchObject({ ok: true });
+      const [after] = await room.rows(object, { id: line });
+      expect([Number(after.price), Number(after.amount), Number((await room.rows(`erp_${side}_order`, { id }))[0].total)], Object.keys(along).join()).toEqual([price, 2 * price, 2 * price]);
+      for (const field of kept) expect([field, after[field]]).toEqual([field, before[field]]);
+    }
+  });
+
   // The tables are about permission sets. People get theirs through a position.
   it.each([
     ['erp_sales', { salesOrder: 201, purchaseOrder: 403, delivery: 201, receipt: 403 }],

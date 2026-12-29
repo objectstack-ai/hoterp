@@ -75,6 +75,7 @@ describe('random blanket orders', () => {
         if (!answer.ok) count(`refused by ${answer.rule}`);
         if (!answer.ok && answer.blanket) count('not enough left');
         if (answer.ok && step.do === 'call off') for (const name of ['drafts', 'passedBlankets', 'passedBlanketLines'] as const) if (answer[name]) count(name);
+        if (answer.ok && step.do === 'save order from blanket' && step.isImport && step.order.lines.some(({ line }) => line !== undefined)) count('an import that changes and brings');
         if (answer.ok && step.do === 'copy order' && model.order(step.as).lines.some(({ blanket }) => blanket)) count('copied');
         const now = blanketBooksOf(model);
         for (const { id, lines } of now.blankets) for (const { line, agreed, taken } of lines) if (Number(taken) > Number(agreed)) count(`${id}/${line} is over`);
@@ -87,7 +88,7 @@ describe('random blanket orders', () => {
         before = now;
       });
     }
-    for (const what of ['refused by 321', 'refused by 322', 'refused by 324', 'refused by 325', 'refused by 326', 'refused by 328', 'not enough left', 'drafts', 'passedBlankets', 'passedBlanketLines', 'copied', 'closed, and changed since', 'raised by a reversal', 'closed without the link']) {
+    for (const what of ['refused by 321', 'refused by 322', 'refused by 324', 'refused by 325', 'refused by 326', 'refused by 328', 'not enough left', 'drafts', 'passedBlankets', 'passedBlanketLines', 'copied', 'an import that changes and brings', 'closed, and changed since', 'raised by a reversal', 'closed without the link']) {
       expect(seen.get(what) ?? 0, `${what}: ${JSON.stringify([...seen].filter(([name]) => !name.includes('/')))}`).toBeGreaterThan(0);
     }
   });

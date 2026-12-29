@@ -126,6 +126,11 @@ describe('A customer who is late in paying', () => {
     }
   });
 
+  it('every field of its row needs the right to see what customers owe, but for the order itself', () => {
+    const { fields } = ((app as Row).objects as Row[]).find(({ name }) => name === 'erp_late_customer')!;
+    expect(Object.keys(fields).filter((name) => !fields[name].requiredPermissions?.includes('erp_see_credit'))).toEqual(['sales_order']);
+  });
+
   it('answers the question of the page alone: one row with all its fields', async () => {
     await desk.owes({ amount: 10, date: day(-9), due: day(-3) });
     const order = await draft();

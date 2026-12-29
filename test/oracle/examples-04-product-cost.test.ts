@@ -6,7 +6,7 @@ import { converted } from './converting-bench';
 import { decide, reject } from './quality-bench';
 import type { Material, Operation } from './model';
 
-// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
+// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161, 164 and 165 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
 // EX-07-132 of stage 7: part 4C, what a product costs. Each number of an example is the example's. "The costing job runs after every posting": `done` runs it.
 
 const done = (answer: unknown) => {
@@ -526,4 +526,24 @@ it('EX-07-132 a work order in the ring', () => {
   expect([left(), left('LARGE')]).toEqual([{ quantity: '1', value: '525' }, { quantity: '0', value: '0' }]);
   expect(model.costs.making.atZero().map(({ quantity }) => quantity)).toEqual(['100']);
   expect(model.costs.making.beside().takenOff).toBe('525');
+});
+
+it('EX-04-165 an issue of a circle is reversed later, dated its day', () => {
+  received('R', [['LEG', 2, 100], ['TOP', 2, 10]], day(-1));
+  without('A', 'TOP', 1, [{ item: 'LEG', quantity: 1, how: 'by hand' }]);
+  without('B', 'LEG', 1, [{ item: 'TOP', quantity: 1, how: 'by hand' }]);
+  model.costs.run();
+  expect(['A', 'B'].map((id) => model.costs.making.expected(id)!.material)).toEqual(['100', '10']);
+  issue('IA', 1, 0, 'A', 'LEG');
+  make('PA', 1, 0, 'A');
+  issue('IB', 1, 0, 'B', 'TOP');
+  make('PB', 1, 0, 'B');
+  expect(model.costs.onDay('TOP')).toEqual({ quantity: '2', value: '110' });
+  moveTo(T(3));
+  expect(model.making.reverse('IA', 'IA reversed', day(0))).toMatchObject(OK);
+  expect(model.close(T())).toEqual(OK);
+  expect(model.closeAccounts(T())).toMatchObject({ ok: false, rule: 88, says: 'Not valued yet: LEG, TOP' });
+  model.costs.run();
+  expect(model.costs.onDay('TOP')).toEqual({ quantity: '2', value: '80' });
+  expect(model.closeAccounts(T())).toEqual(OK);
 });
