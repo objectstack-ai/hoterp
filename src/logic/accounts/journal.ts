@@ -15,7 +15,7 @@ import { ofCompany, type Export, type Step } from './collecting.js';
 import { exportedAccounts } from './exported-accounts.js';
 import { JOURNAL_LINES, type JournalLine } from './journal-names.js';
 import { changesOfStock, settledOutside } from './month-in-figures.js';
-import { converted, type OnDay } from './not-billed.js';
+import { converted, costOfOpen, openGoods, type OnDay } from './not-billed.js';
 import { EXPORT_SHEETS } from './sheet-names.js';
 
 /**
@@ -73,7 +73,7 @@ const addedFromBills = async (ctx: Ctx, on: OnDay, made: Export, accounts: Accou
 const ofCredits = async (ctx: Ctx, on: OnDay) => {
   const own = on.organization ? { organization_id: on.organization } : {};
   const credited = new Set<string>();
-  const credits = { purchase_bill: { kind: 'credit' as const, status: { $in: ['posted' as const, 'reversed' as const] }, bill_date: { $lte: on.day } }, for_goods_sent_back: { $ne: true } };
+  const credits = { purchase_bill: { kind: 'credit' as const, status: { $in: ['posted' as const, 'reversed' as const] }, bill_date: { $lte: on.day } }, $or: [{ for_goods_sent_back: { $ne: true } }, { price_only: { $ne: true } }] };
   for await (const page of pagesOf(ctx, 'erp_purchase_bill_line', { ...own, ...credits, credited_line: { $ne: null }, item: { kind: { $ne: 'service' } } }, ['credited_line'])) for (const line of page) credited.add(line.credited_line!);
 
   const answer = { exchange_rates: 0n, credited_short: 0n };
@@ -141,11 +141,12 @@ const throughDay = async (ctx: Ctx, on: OnDay, made: Export, accounts: AccountsO
   const kept = sum((await boughtWithoutCost(ctx, on.day, on.organization)).map(({ amount }) => amount));
   const notHere = sum((await billedNotHere(ctx, on.day, on.organization)).map(({ amount }) => amount));
   const { exchange_rates, credited_short } = await ofCredits(ctx, on);
+  const { at_cost, came_back } = costOfOpen(await openGoods(ctx, on));
   const lines: Partial<Record<JournalLine, bigint>> = {
-    stock: all, received_not_billed: -(await receivedNotBilledInAll(ctx, on.day, on.organization)), billed_not_here: notHere, own_use: -changes.own_use, samples: -changes.samples, scrap: -changes.scrap, count_differences: -changes.counts,
+    stock: all, received_not_billed: -(await receivedNotBilledInAll(ctx, on.day, on.organization)), billed_not_here: notHere, delivered_not_billed: at_cost - came_back, own_use: -changes.own_use, samples: -changes.samples, scrap: -changes.scrap, count_differences: -changes.counts,
     brought_back: -changes.brought_back, opening_stock: -changes.opening_stock - settled, production: -changes.production,
     other: -changes.other - (changes.added_cost + sum(added.map(({ amount }) => amount))),
-    // Receipts that were reversed, and the part of a receipt that went back, have an average of their own day beside what they left at (rule 78).
+    // What went back left at what it had come in at (rule 77), so this is nothing but in the two cases of that rule, or where no receipt is named.
     sent_back: -changes.sent_back - (inCoins(bought?.total ?? 0, on.currency) - kept) - (await creditedForSentBack(ctx, on)),
     exchange_rates, credited_short,
   };
@@ -221,14 +222,14 @@ const makeJournal = async (ctx: Ctx, made: Export, accounts: AccountsOf, closing
     booked_for, about, account: booked_for === 'added_cost' ? account ?? null : inSettings(booked_for), item: items.get(about!)?.code ?? null, category: categories.get(about!)?.name ?? null, date: closing.day,
     closed_through: closing.day, document: export_number, currency: on.currency, amount,
   }));
-  const order = JOURNAL_LINES.map(({ value }) => value as string);
+  const order: readonly string[] = JOURNAL_LINES;
   rows.sort((a, b) => order.indexOf(a.booked_for) - order.indexOf(b.booked_for) || compare(a.category ?? a.item ?? '', b.category ?? b.item ?? '') || compare(a.account ?? '', b.account ?? ''));
   const [later] = days.has(closing.day) ? [] : [...days].filter((day) => day > closing.day).sort();
   const entries = [rows, ...(later ? [rows.map((row) => ({ ...row, date: later, amount: -row.amount }))] : [])]
     .flatMap((entry) => entry.map(({ amount, ...row }, i) => ({ ...row, ...sideOf(amount, on.currency), line_number: i + 1 })));
   const Files = ctx.api.object('erp_export_file');
   const file = (await Files.findOne({ where: { accounting_export: made.id, sheet: SHEET } }))
-    ?? (await Files.insert({ ...ofCompany(made), accounting_export: made.id, sheet: SHEET, part: 1, rows: 0, position: EXPORT_SHEETS.findIndex(({ value }) => value === SHEET) * 10_000 + 1, columns: COLUMNS.join(',') }));
+    ?? (await Files.insert({ ...ofCompany(made), accounting_export: made.id, sheet: SHEET, part: 1, rows: 0, position: EXPORT_SHEETS.indexOf(SHEET) * 10_000 + 1, columns: COLUMNS.join(',') }));
   const written = Number(file.rows);
   await ctx.api.object('erp_export_row').insert(entries.map((row, i) => ({ ...ofCompany(made), export_file: file.id, row_number: written + i + 1, ...row })));
   await Files.update({ id: file.id, rows: written + entries.length });

@@ -57,7 +57,8 @@ export interface MonthInFigures {
   };
   received_not_billed: string;
   billed_not_here: string;
-  delivered_not_billed: { at_cost: string; at_price: string };
+  /** What came back and is still billed is above zero. Closings from before that was worked out do not say it. */
+  delivered_not_billed: { at_cost: string; came_back?: string; at_price: string };
   customers: Traded;
   suppliers: Traded & { credited_for_goods: string; settled_outside: string };
   /** In the currency of the account. */
@@ -197,7 +198,7 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     stock: { start: say(start), changes: Object.fromEntries(Object.entries(changes).filter(([, coins]) => coins).map(([cause, coins]) => [cause, say(coins)])), end: say(start + all) },
     received_not_billed: say(await receivedNotBilledInAll(ctx, through, organization)),
     billed_not_here: say(sum((await billedNotHere(ctx, through, organization)).map(({ amount }) => amount))),
-    delivered_not_billed: { at_cost: say(delivered.at_cost), at_price: say(delivered.at_price) },
+    delivered_not_billed: { at_cost: say(delivered.at_cost), came_back: say(delivered.came_back), at_price: say(delivered.at_price) },
     customers: await billsOf('sales'),
     suppliers: { ...(await billsOf('purchase')), credited_for_goods: say(await creditedForGoods()), settled_outside: say(await settledOutside(ctx, on, during)) },
     money: [...accounts.values()].map(({ money_account, currency: theirs, received, paid }) => (
