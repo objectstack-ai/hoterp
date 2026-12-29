@@ -4,19 +4,21 @@ import type { Ctx, Row } from '../context.js';
 import { dayText } from '../days.js';
 import { whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
-import { inWords, sumOf, taxOf, type Taxed } from './amounts.js';
+import { amountOnBill, inWords, sumOf, taxOf, type Taxed } from './amounts.js';
 import { above, limitOf, linesOf, type Approved, type Asked } from './approval.js';
 import { rowsNaming } from './goods-days.js';
 import { lastConfirmed } from './to-bill.js';
 
 /** What a payment needs an approval for: rule 95 of docs/stages/03/design.md. */
 const ORDERED = [
-  'purchase_order', 'line_number', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'unit_changed', 'price', 'discount', 'tax_rate', 'confirmed_quantity', 'confirmed_unit', 'confirmed_price',
-  'confirmed_discount', 'confirmed_tax_rate', 'delivered_quantity', 'returned_quantity', 'billed_quantity', 'open_quantity',
+  'purchase_order', 'line_number', 'quantity', 'unit_changed', 'reopened', 'price', 'discount', 'tax_rate', 'confirmed_quantity', 'confirmed_price', 'confirmed_discount',
+  'confirmed_tax_rate', 'ordered_quantity', 'delivered_quantity', 'returned_quantity', 'billed_quantity', 'open_quantity',
 ];
 /**
- * What is left to pay in advance on these purchase orders, by their ids: what is to bill and what is open, less what is billed and not here, of each line no more than is open on it. At the price of the order as
- * last confirmed, with its tax, and less its deposits of which something is left. A line without a price leaves nothing.
+ * What is left to pay in advance on these purchase orders, by their ids: of each line what is to bill and what is open, less what is billed and not here, of that no more than is open. It counts with its share of
+ * the amount of the line as last confirmed, and not at a price for each: *ordered* is rounded in the base unit, so the shares alone make up the total of the order. With its tax, and less the deposits of the
+ * order of which something is left. A line without a price, or that was never confirmed, leaves nothing.
+ * A line that was confirmed before HotERP kept what was confirmed, and was reopened since, leaves nothing either until the next Confirm: it may say anything by now, and nobody knows what was confirmed.
  */
 export const leftInAdvance = async (ctx: Ctx, orders: Row[]): Promise<Map<string, number>> => {
   const left = new Map<string, number>();
@@ -30,13 +32,12 @@ export const leftInAdvance = async (ctx: Ctx, orders: Row[]): Promise<Map<string
     for (const { id, currency } of some) {
       const amounts: Taxed[] = [];
       for (const line of lines) {
-        if (line.purchase_order !== id || line.price == null || line.holds == null) continue;
+        if (line.purchase_order !== id || !whole(line.ordered_quantity ?? 0) || line.unit_changed || (line.reopened && line.confirmed_quantity == null)) continue;
         const of = (field: string) => whole(line[field] ?? 0);
         const [billed, net, open] = [of('billed_quantity'), of('delivered_quantity') - of('returned_quantity'), of('open_quantity')];
         const count = Math.max(0, net - billed) + open - Math.min(Math.max(0, billed - net), open);
-        // Counted in fourteen decimals: five of the quantity, five of the price, four of the discount. The base units in one unit of the order have five too.
-        const product = BigInt(count) * BigInt(whole(line.price)) * BigInt(10000 - Math.round(Number(line.discount ?? 0) * 100)) * 100000n;
-        amounts.push({ amount: fromCoins(divided(product * inCoins(1, currency), BigInt(whole(line.holds)) * 10n ** 14n), currency), tax_rate: line.tax_rate });
+        const amount = amountOnBill({ quantity: line.quantity, price: line.price, discount: line.discount }, currency);
+        if (amount !== null) amounts.push({ amount: fromCoins(divided(inCoins(amount, currency) * BigInt(count), BigInt(whole(line.ordered_quantity))), currency), tax_rate: line.tax_rate });
       }
       const taxes = taxOf(amounts, percentages, currency).rows.map(({ tax }) => tax);
       const used = deposits.filter(({ order }) => order === id).map(({ open_amount }) => Number(open_amount)); // below zero

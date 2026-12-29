@@ -89,6 +89,22 @@ describe('Money in the month in figures', () => {
     expect((await room.running()).suppliers).toMatchObject({ billed: '720.00', credited: '280.00', credited_for_goods: '200.00' });
   });
 
+  it('EX-03-251: the mark for goods sent back on what is not goods', async () => {
+    const desks = await room.bought(5, 100, -20);
+    const transport = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'ASSEMBLY', quantity: 1, price: 40 }] });
+    const bill = await room.billed(-19, [{ order_line: desks.line, quantity: 5, price: 100 }, { order_line: transport.lines[0], quantity: 1, price: 40 }]);
+    const marks = { price_only: true, for_goods_sent_back: true };
+    const credit = await room.credited(-9, [{ credited_line: bill.lines[0], price: 100, ...marks }, { credited_line: bill.lines[1], price: 40, ...marks }, { price: 30, ...marks }]);
+    const marked = async () => (await room.rows('erp_purchase_bill_line', { purchase_bill: credit.id })).sort((a, b) => a.line_number - b.line_number).map(({ for_goods_sent_back }) => Boolean(for_goods_sent_back));
+    expect(await marked()).toEqual([true, false, false]);
+    const figures = { credited: '170.00', credited_for_goods: '100.00' };
+    expect((await room.running()).suppliers).toMatchObject(figures);
+    // Posted before HotERP took the mark off.
+    await room.write('erp_purchase_bill_line', { id: credit.lines[1], for_goods_sent_back: true });
+    expect(await marked()).toEqual([true, true, false]);
+    expect((await room.running()).suppliers).toMatchObject(figures);
+  });
+
   it('what is in another currency is converted bill by bill, its tax too', async () => {
     await room.exchange('EUR', 0.8, day(-60));
     const tax = await room.rate(100, 'All again');

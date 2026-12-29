@@ -65,7 +65,7 @@ export const ordersOutOfBalance = async (rows: Rows) => {
       const has = (field: string) => whole(line[`${field}_quantity`]);
       const item = items.get(line.item)!;
       const step = 10 ** (5 - Number(item.decimals));
-      const most = Math.floor((has('ordered') * (1 + Number(item.may_exceed_percent ?? 0) / 100)) / step + 1e-6) * step;
+      const most = Math.floor((has('ordered') * (1 + Number(item[party === 'supplier' ? 'may_exceed_percent' : 'may_be_delivered_above_percent'] ?? 0) / 100)) / step + 1e-6) * step;
       const open = live ? Math.max(0, has('ordered') - delivered + to_replace) : 0;
       gone.set(id, [...(gone.get(id) ?? []), { net: delivered - to_replace, ordered: has('ordered') }]);
       const checks: [string, boolean][] = [
