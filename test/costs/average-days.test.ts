@@ -25,10 +25,10 @@ const books = () => {
     receive: (at: number, quantity: number, amount: number | null, others: Partial<Moved> = {}) => moved(at, quantity, others, amount === null ? [] : [priced(quantity, amount)]),
     issue: (at: number, quantity: number, others: Partial<Moved> = {}) => moved(at, -quantity, others),
     /** The job, over the documents that there are, from the day of the first new one. */
-    run(from: string | null = null, all = docs) {
+    run(from: string | null = null, all = docs, absent: { day: string; quantity: bigint }[] = []) {
       const valued = valueDays({
         rows: order(all), written: [...all.flatMap(({ written }) => written), ...said.map((row) => ({ ...row, kind: 'average' as const }))],
-        first: '', opening: { quantity: 0n, amount: 0n }, last_known: null, from: from ?? '', open: '',
+        first: '', opening: { quantity: 0n, amount: 0n }, last_known: null, from: from ?? '', open: '', absent,
       });
       said.push(...valued.added);
       return valued;
@@ -49,6 +49,17 @@ describe('The average of an item', () => {
     const issue = b.issue(-3, 5);
     expect(left(b.run().closing)).toEqual([15, 1725]);
     expect(b.worth(issue)).toBe(-575);
+  });
+
+  it('what left of goods that are left out changes no average, whichever line took it (rule 130 of stage 4)', () => {
+    for (const lines of [[11, 1], [1, 11]]) {
+      const b = books();
+      b.receive(-2, 11, 11);
+      for (const quantity of lines) b.issue(-2, quantity, { made_for: 'B', for_order: true });
+      b.receive(-1, 1, 5);
+      b.moved(0, 3, { made_for: 'B' });
+      expect(left(b.run(null, b.docs, [{ day: day(-2), quantity: counted(1) }]).last_known!)).toEqual([4, 8]);
+    }
   });
 
   it('EX-03-48: whatever the time of day', () => {

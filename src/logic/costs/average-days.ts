@@ -342,10 +342,11 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   });
   const { back, rest } = goBack(out, whole, all, holds);
   const others = out.filter((row) => !back.has(row));
-  // Rule 130 of docs/stages/04/design.md: what leaves beyond what there is without the reports that wait for their value is of those, and takes no value.
+  // Rule 130 of docs/stages/04/design.md: what leaves beyond what there is without the reports that wait for their value is of those. It comes in at the average and leaves
+  // again, so that it changes neither the average nor what another line takes.
   const beyond = -(whole.quantity + sum(returned.flatMap(({ lines }) => lines.map(({ quantity }) => quantity))) + sum(out.map((row) => row.quantity)));
   day.spared = beyond > 0n && day.spare > 0n ? least(beyond, day.spare) : 0n;
-  const amounts = rest.quantity > 0n ? shareOut({ quantity: rest.quantity + day.spared, amount: rest.amount }, others.map((row) => stays_out.get(row) ?? -row.quantity)) : others.map(() => 0n);
+  const amounts = rest.quantity > 0n ? shareOut({ quantity: rest.quantity + day.spared, amount: rest.amount + part(day.spared, rest) }, others.map((row) => stays_out.get(row) ?? -row.quantity)) : others.map(() => 0n);
   for (const [row, at] of [...back, ...others.map((row, i) => [row, amounts[i]] as const)]) worth.set(row, { quantity: row.quantity, amount: -at });
   const in_all = { ...whole };
   for (const { row, lines } of returned) {
@@ -357,7 +358,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   }
   const average = around ?? rest;
   day.whole = average.quantity > 0n ? average : circle && day.opening.quantity > 0n ? day.opening : whole;
-  day.closing = { quantity: in_all.quantity + day.spared + sum(out.map((row) => row.quantity)), amount: in_all.amount + sum(out.map((row) => worth.get(row)!.amount)) };
+  day.closing = { quantity: in_all.quantity + day.spared + sum(out.map((row) => row.quantity)), amount: in_all.amount + (rest.quantity > 0n ? part(day.spared, rest) : 0n) + sum(out.map((row) => worth.get(row)!.amount)) };
 
   // A return that is reversed leaves its share to the others, even where another one of the same quantity takes its place on that day and what is gone is the same.
   const changed = [...worth].filter(([row, value]) => !same(row.average, value) || !same(row.gone, gone.get(row)!) || row.reversed === on || row.back.some((back) => back.reversed === on)).map(([row]) => row);
