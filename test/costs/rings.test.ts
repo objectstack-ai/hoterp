@@ -102,6 +102,11 @@ describe('conversions on plain data', () => {
     w.convert(-1, [['D', 1]], [['N', 1]]); for (let i = 0; i < 3; i++) w.convert(-1, [['N', 1]], [['D', 1, 45], ['O', 1, 55]]); const reversal = w.sendBack('D', second, -1, 10);
     expect(w.run()).toEqual({ D: [37, 0.07], N: [98, 0.97], O: [3, 0.03] }); expect(w.worth(reversal)).toBe(-0.02);
   });
+  it('goods go back from an item of which only what goes round would be left', () => {
+    const w = world(); const goods = w.receive('D', -2, 10, 100); w.receive('N', -2, 10, 130); w.convert(0, [['D', 5]], [['N', 5]]); w.convert(0, [['N', 5]], [['D', 5]]); const back = w.sendBack('D', goods, 0, 10);
+    // Since they went back they have come in at nothing, because there was no other D (rule 78). They leave at the average: 15 × D = 5 × N and 15 × N = 1,300.00 + 5 × D.
+    expect(w.run()).toEqual({ D: [0, 0], N: [10, 975] }); expect(w.worth(back)).toBe(-325);
+  });
   it('sent back on the day it came, and more of it later', () => {
     const w = world(); w.receive('D', -2, 10, 100); const goods = w.receive('D', -1, 10, 160); w.convert(-1, [['D', 2]], [['N', 3]]); w.convert(-1, [['N', 2]], [['D', 2]]);
     const at_once = w.sendBack('D', goods, -1, 3); w.run(); const later = w.sendBack('D', goods, 0, 2); w.run(day(0));

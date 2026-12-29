@@ -401,6 +401,28 @@ describe('What converted items are worth when they are converted back', () => {
     expect(await worthOfReason(room, 'returned_to_supplier')).toBeCloseTo(-400, 5);
   });
 
+  it('goods without a price go back, some on the day they came into a ring and the rest later, and another receipt of that later day is reversed', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-4));
+    await room.bought('NEW', 10, 50, at(-4));
+    const { lines: [line] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });
+    const receipt = await room.received({ with: 'MILL', date: day(-3), lines: [{ for: line, quantity: 10 }] });
+    await convert('2 DESK > 3 NEW', -3);
+    await convert('2 NEW > 2 DESK', -3);
+    await room.cameBack('purchase', receipt, { ...room.some(receipt, 3, true), date: day(-3) });
+    await room.cameBack('purchase', receipt, { ...room.some(receipt, 7, true), date: day(-2) });
+    const other = await room.bought('DESK', 1, 100, at(-2));
+    // So that the next run finds only the reversal new.
+    await room.earlier(10);
+    await room.valued();
+    // 19 × DESK = 1,700.00 + 2 × NEW and 13 × NEW = 500.00 + 2 × DESK: the first 3 are worth 285.19, and the 7 came in at 700.00.
+    expect(await worthOfReason(room, 'returned_to_supplier')).toBeCloseTo(-985.19, 5);
+    await room.earlier(10);
+    await room.reversedMovement(other);
+    await room.valued();
+    expect(await worthOfReason(room, 'returned_to_supplier')).toBeCloseTo(-985.19, 5);
+  });
+
   it('EX-07-233: found after a ring', async () => {
     const { room } = its;
     await room.bought('DESK', 1, 100, at(-1));
