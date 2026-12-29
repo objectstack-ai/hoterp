@@ -80,7 +80,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-tenth-batch.test.ts` has EX-03-253 to 265 and EX-04-150: what goes back leaves at what it came in at, and goods cost something when they are billed. `examples-03-eleventh-batch.test.ts` has EX-03-271 to 276. `examples-03-payment-hold.test.ts` has EX-03-268 and 269. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-tenth-batch.test.ts` has EX-03-253 to 265 and EX-04-150: what goes back leaves at what it came in at, and goods cost something when they are billed. `examples-03-eleventh-batch.test.ts` has EX-03-271 to 276. `examples-03-payment-hold.test.ts` has EX-03-268 and 269. `examples-03-deposit-first.test.ts` has EX-03-266 and 267. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -436,6 +436,12 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
 - `story({ …, money: { approvals: true } })` fills in, empties and sets to zero the two amounts, and approves, changes and posts payments and bills, some in dinars on a day without a
   rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` after every step.
+- `setDepositFirst(isOn, by)` is the switch *deliver only after the deposit* (rule 61a). While it is on, Post of a delivery is refused, under rule 61, for each order whose deposit is not in and
+  that nobody let through. `deliverWithoutDeposit(order, by)` lets it through, or answers `depositIsIn` and writes nothing; `askForDepositAgain(order, by)` takes that back.
+  `depositState(order, by)` is what the page of the order says, with the switch off too: what its last Confirm asks for (on a reopened order the deposit that the page shows, with a percentage that is not confirmed yet), how much is missing, and who let it through for which deposit. It is `null`
+  for an order that asks for none and for whoever has no right to see it. `deposit: null` in `saveOrder` empties the percentage. The answer says which order, and no amount.
+- `story({ …, money: { 'deposits first': true } })` turns the switch on and off, changes the deposits of orders, pays them, lets orders through and delivers. `DEPOSIT_STEPS` are its steps. Without
+  it a story is as before, and no order asks for a deposit. Left out: that both buttons write only while the order is as it was read, and what happens when a payment and a delivery are posted at once.
 - `holdPayments(supplier, reason, by)` puts payments to a supplier on hold (rule 95a), with another reason where they are on hold already, and with `null` takes the hold off. An empty
   reason is refused, under rule 95 as all of this. `paymentHold(supplier)` gives the reason and the number of the hold: holds are counted as they are set, and `approval.hold` is the number of
   the one that an approval was given in spite of, or `null`. Where the app compares moments, compare whether an approval lets the payment through. *Approve* and `toApprove` have the supplier
@@ -532,7 +538,7 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
   conversions in every third one and closings of the accounts in every fourth or so. It tells only what is accepted. `story({ …, trade: true, costs: true, making: true, productCosts: true })` with `world(today, true, true, true)` is the long one, with
   everything else. The short ones also try a closing that is refused because an order is not settled yet (rule 88), but do not tell it. Both have the step `value`, and `play` plays them.
 - `making.cost(order, day)` is what it has cost, `output(order, day)` what its reports are valued at, `report(id, day)` the same of one report, `expected(order)` the newest amounts of
-  rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero until part 5C is here.
+  rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero without part 5C, see *Checking work done outside*.
 - `rows(order)` gives the rows of these kinds on what was made, as the runs wrote them, with the pieces that each is for: all of them on *material*, none on *work* and none on what a Finish adds.
   They say `expected` where rule 130 does, and `valueRows` does too.
   The model writes the rows of a Finish anew in each run. So compare sums by day, not row by row.
@@ -558,8 +564,8 @@ Where the design does not say, the model takes it so:
   - Rule 88 waits for every order finished in the period until a run has seen its Finish, also one that made nothing.
   - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run when no run has met its last Release, or when it has made something, rule 131 settles it, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
 
-It leaves out the date of a correction in a closed period, who sees what an order cost, printing, and the kind *outside*: what outside work costs is
-still beside the value ledger, see *Checking work done outside*.
+It leaves out the date of a correction in a closed period, who sees what an order cost, and printing. What outside work costs is under
+*Checking work done outside*.
 
 ## Checking the stock summary
 
@@ -695,18 +701,16 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
 - *Issue* answers `send`, the numbers of the operations whose materials it leaves to *Send*, and *Copy* `leftOutLines`, how many lines
   for outside work it left out. `sentTo` of an issue has the texts for the shipping note: supplier, address and numbers of the orders.
   A supplier has one address in the model: give it the one that rule 274 chooses, the delivery address or else the billing address.
-- `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
-  work order has cost, `onNoOrder(day)` what reversed returns came in at less what their reversals left at (rule 132), `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
-  `worth(report, day)` and `rows(order)` what its pieces are worth, `rows` with the pieces that each row is for (rule 130; the row *average* on a reversed
-  report is not among them), and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
-  received*) and `production(day)` the figures of rule 293. These depend on when `model.costs.run()` was called: run it when the
-  app's job runs.
-- They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
-  its cost journal nor its month in figures knows outside work. An order that uses what another one made counts it at nothing.
-
-It has the kind *material* of its own, worked out without part 4C, and leaves out the kind *work* (see *Checking what products cost*), the
-date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since
-when something is at the supplier, and who may see what outside work costs.
+- **What it costs (part 5C).** `createModel({ costs: true, outsideWorkCosts: true })` has rules 291 to 293, with part 4C, and `model.costs.outside.install()` brings them later. What an order has cost, is
+  expected to cost and what its reports carry is in `model.costs.making`, as the kind *outside* beside *material* and *work* (see *Checking what products cost*). `withoutValue` of `expected(order)` has the
+  materials, and the outside operations without a price are named beside them.
+- `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `withoutPrice(order)` the receipts that have no cost yet, `notBilled(day)`, `billedAhead(day)`
+  (*outside work billed, not received*) and `production(day)` the figures of rule 293, and `elsewhere(account)` the services whose group has another account. The month in figures has `outsideWorkNotBilled` and
+  `outsideWorkNotReceived`, and the cost journal its lines. Closing waits for a service as for an item (rule 88).
+- `productCostStory({ seed, today, outside: true })` with `workshopWithSuppliers(today)` tells of products with outside operations: orders, receipts, bills, credits, *settled outside*, Confirms at another price.
+- What is expected depends on when `model.costs.run()` was called: run it when the app's job runs. A run that sees a Confirm and a report works the amount out first (rule 292).
+- Left out: the date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since when something is at the supplier, and who may see what
+  outside work costs.
 
 ## Checking inspections and held goods
 
@@ -768,8 +772,6 @@ from; EX-06-155 and 178 with their costs are in `examples-04-product-cost.test.t
 It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the
 bill or the work order, by whoever may write that), the picture of *how to do it*, printing, the Quality Overview, a person who is
 missing (rule 220), and Copy of a document with held goods.
-What outside work costs (`model.costs.outside`) is still shared out over all good pieces of a report at once, those that wait or are held
-included; with part 4C (`model.costs.making`) every row is valued when it comes into stock.
 
 ## Checking maintenance
 

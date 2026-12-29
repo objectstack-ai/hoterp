@@ -3,35 +3,18 @@ import { day, type Role } from '../../fixtures/stock-company';
 import { reserveAhead } from '../../orders/reserving/settings';
 import { lateAtConfirm } from '../../../src/logic/orders/confirm-order';
 import app from '../objectstack.config';
-import { openCredit, type CreditOffice } from './acts';
+import type { CreditOffice } from './acts';
+import { openWithOwnSellers, personOf } from './own-sellers';
 
 type Row = Record<string, any>;
-/** What Sales may do, but for something: as a company makes it on the screen. */
-const SALES = ((app as Row).permissions as Row[]).find(({ name }) => name === 'erp_sales')!;
-const OWN: Record<string, Row> = {
-  // Does not see what customers owe.
-  own_sales: { systemPermissions: SALES.systemPermissions.filter((may: string) => may !== 'erp_see_credit') },
-  // Opens the orders in euros, and no others.
-  own_orders: { rowLevelSecurity: [...SALES.rowLevelSecurity, { name: 'own_orders_read', object: 'erp_sales_order', operation: 'select', using: "currency == 'EUR'" }] },
-  // Opens no order at all.
-  no_orders: { objects: Object.fromEntries(Object.entries(SALES.objects).filter(([name]) => !name.startsWith('erp_sales_order'))) },
-};
-const personOf = (set: string) => `${set}@example.com` as Role;
-
 /** Rule 85a of docs/stages/03/design.md: Confirm says what the customer has overdue, and the page of the draft says it before. */
 describe('A customer who is late in paying', () => {
   let office: CreditOffice;
   let desk: CreditOffice['desk'];
   const seller = personOf('own_sales');
   beforeAll(async () => {
-    office = await openCredit({ ...(app as Row), permissions: [...(app as Row).permissions, ...Object.entries(OWN).map(([name, others]) => ({ ...SALES, name, label: name, isDefault: false, ...others }))] } as unknown as Parameters<typeof openCredit>[0]);
+    office = await openWithOwnSellers();
     ({ desk } = office);
-    for (const permission_set of Object.keys(OWN)) {
-      const person = personOf(permission_set);
-      (office.tokens as Row)[person] = await office.stack.signUp(person);
-      const [{ id: user_id }] = await office.rows('sys_user', { email: person });
-      await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
-    }
   });
   afterAll(() => office?.close());
   beforeEach(() => office.start());
@@ -123,14 +106,25 @@ describe('A customer who is late in paying', () => {
     it('whoever may not see what customers owe is told nothing, neither on the page nor by the button', async () => {
       const order = await draft('SOUTH', { currency: 'USD' });
       expect(await shown(order, seller)).toBeNull();
-      // ⛔ The 404 is a gap of the platform (objectstack#46075): it takes Confirm away from whoever may not read the approval of credit, which the button reads. Once that is repaired, they confirm here.
-      expect((await office.act('sales', 'confirm', order, {}, seller)).status).toBe(404);
-      // So what the button does for them is asked of its code: it does not even look.
+      const said = await confirm(order, seller);
+      expect(said?.outcome).toBeUndefined();
+      expect(JSON.stringify(said)).not.toContain('overdue');
+      // The code does not even look.
       const looks = { api: { object: () => { throw new Error('It looked.'); } }, timezone: 'UTC', text: async () => '' };
       const asks = (...systemPermissions: string[]) => lateAtConfirm({ ...looks, user: { id: 'somebody', systemPermissions } } as unknown as Parameters<typeof lateAtConfirm>[0], office.idOf('SOUTH'));
       expect(await asks('erp_keep_sales_orders')).toBeNull();
       await expect(asks('erp_keep_sales_orders', 'erp_see_credit')).rejects.toThrow('It looked.');
     });
+  });
+
+  it('whoever may not see the credit of customers is refused above the limit, and is told no amount', async () => {
+    await office.setCredit('NORTH', { credit_limit: 5000 });
+    await desk.owes({ amount: 3000 });
+    const order = await draft();
+    const told = await office.act('sales', 'confirm', order, {}, seller);
+    expect(told).toMatchObject({ ok: false, status: 409, code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('North would owe more than the credit limit') });
+    expect(told.message).not.toMatch(/\d\.\d\d|USD/);
+    expect(await office.act('sales', 'confirm', order)).toMatchObject({ ok: false, status: 409, code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('North would owe 6000.00 USD, and the credit limit is 5000.00.') });
   });
 
   it('whoever may not open the order gets no row of it, though they may see what customers owe', async () => {

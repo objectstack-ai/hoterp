@@ -37,7 +37,8 @@ export const approvalFields = (help: string) => ({
 export const TO_APPROVE = { label: '待批准' };
 /** The two buttons, on a document that is called `document`. */
 export const approve = (number: string, document: string) => ({
-  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`,
+  label: '批准', description: `批准 {{ record.${number} }}。批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`, submitText: '批准',
+  params: { updated_at: { label: '最后修改' } },
 });
 export const APPROVED_PAYMENT = {
   resultDialog: {

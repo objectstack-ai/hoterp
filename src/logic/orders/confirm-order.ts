@@ -9,13 +9,14 @@ import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { lateOf } from '../money/late.js';
 import { MAY_ASK } from '../money/open-items.js';
 import { creditAtConfirm } from '../money/credit-limit.js';
+import { depositAtConfirm } from '../money/deposit-first.js';
 import { refuseBelowBilled } from '../money/supplier-bills.js';
 import { taxAtConfirm, type OnOrder } from '../money/tax-on-orders.js';
 import { toBillOn } from '../money/to-bill.js';
 import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
-import { refuseOrderedTwice } from '../requests/ordered-twice.js';
+import { MOST_NAMED, namedOrders, orderedTwice } from '../requests/ordered-twice.js';
 import { refuseRequest, requestedBy, writeRequested, type TakenRequests } from '../requests/requests.js';
 import { createMissingBalances, lockStock, refuseFuture } from '../stock/posting.js';
 import { dayOfLine, daysAhead, placesOf, shareFree, waitsFor, waitsForDay } from '../stock/reserving.js';
@@ -173,6 +174,7 @@ const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, SALES_ORDER, { order, confirmed, onOrder });
   await creditAtConfirm(ctx, { order, confirmed, onOrder });
+  depositAtConfirm({ order, onOrder });
   // Rule 266: a line that waits for its day keeps what it has and takes nothing more.
   const ahead = await daysAhead(ctx);
   const later: ReturnType<typeof asConfirmed>[] = [];
@@ -236,7 +238,13 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transa
   const outside = await takeOutside(ctx, [id]);
   const side = purchase(requested, outside);
   const { order, confirmed, warehouses } = await read(ctx, id, side);
-  if (!anyway) await refuseOrderedTwice(ctx, id, requested, confirmed);
+  const twice = await orderedTwice(ctx, id, requested, confirmed);
+  if (twice.length && !anyway) refuseAll('ORDERED_TWICE', twice, {}, null, MOST_NAMED);
+  // Kept until the next Confirm, also when that one asks nothing.
+  const confirmed_anyway = {
+    confirmed_anyway_by: twice.length ? ctx.user!.id : null, confirmed_anyway_at: twice.length ? new Date().toISOString() : null,
+    ordered_already: namedOrders(twice, 'orders'), drafts_asking_too: namedOrders(twice, 'drafts'),
+  };
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
   await writeLines(ctx, side, confirmed);
@@ -245,7 +253,7 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transa
   // The warehouses that something goes to, in the order of the lines, one in each line of the text.
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;
-  await writeOrder(ctx, side, order, confirmed, { ...onOrder, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
+  await writeOrder(ctx, side, order, confirmed, { ...onOrder, ...confirmed_anyway, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
 }, { require: true });
 
 /**

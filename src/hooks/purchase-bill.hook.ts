@@ -2,6 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { purchaseBillLineSaved, purchaseBillSaved, purchaseBillTaxSaved } from '../logic/money/bills-as-saved.js';
 import { purchaseCreditLineSaved } from '../logic/money/credits-as-saved.js';
+import { seesCosts } from '../logic/money/sees-costs.js';
 import { refusals } from '../posting/refusals.js';
 import { BILL_LINE_WRITTEN_BY_HAND, BILL_WRITTEN_BY_HAND, CREDIT_LINE_WRITTEN_BY_HAND } from './sales-bill.hook.js';
 
@@ -54,16 +55,26 @@ export const SumUpPurchaseCredit = defineHook({
   timeoutMs: 30_000,
 });
 
+const TAX_WRITTEN_BY_HAND = P`record.purchase_bill != previous.purchase_bill || (record.tax != previous.tax && record.taxed_amount == previous.taxed_amount)`;
 /** The hook of the lines writes the rows, and a person only types a tax over. A row does not go to another bill. */
 export const KeepPurchaseBillTaxWithDraft = defineHook({
   name: 'erp_purchase_bill_tax_of_draft',
   label: "The tax on a supplier's bill changes only while it is a draft",
   object: 'erp_purchase_bill_tax',
   events: ['beforeUpdate'],
-  condition: P`record.purchase_bill != previous.purchase_bill || (record.tax != previous.tax && record.taxed_amount == previous.taxed_amount)`,
+  condition: TAX_WRITTEN_BY_HAND,
   refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'AMOUNT_DECIMALS'),
   runAs: 'system',
   handler: purchaseBillTaxSaved,
   capabilities: ['api.read', 'api.write'],
   timeoutMs: 30_000,
 });
+
+/**
+ * *Who may do what*. ⛔ Not `runAs: 'system'`: it asks as the person who saves. It comes before the hooks above, and is skipped where they are: by what a button, a job or a hook writes.
+ * A deletion and a restore ask for nothing.
+ */
+const asksForCosts = { label: "Whoever enters suppliers' bills sees costs", events: ['beforeInsert', 'beforeUpdate'] as ('beforeInsert' | 'beforeUpdate')[], priority: 50, refusals: refusals('BILL_NEEDS_COSTS'), handler: seesCosts, capabilities: ['api.read'] as 'api.read'[], timeoutMs: 30_000 };
+export const PurchaseBillNeedsCosts = defineHook({ ...asksForCosts, name: 'erp_purchase_bill_needs_costs', object: 'erp_purchase_bill', condition: BILL_WRITTEN_BY_HAND });
+export const PurchaseBillLineNeedsCosts = defineHook({ ...asksForCosts, name: 'erp_purchase_bill_line_needs_costs', object: 'erp_purchase_bill_line', condition: BILL_LINE_WRITTEN_BY_HAND });
+export const PurchaseBillTaxNeedsCosts = defineHook({ ...asksForCosts, events: ['beforeUpdate'], name: 'erp_purchase_bill_tax_needs_costs', object: 'erp_purchase_bill_tax', condition: TAX_WRITTEN_BY_HAND });

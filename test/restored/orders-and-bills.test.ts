@@ -173,7 +173,7 @@ describe('The lines of orders, bills and payments come back from the recycle bin
     };
     expect(await says('erp_purchase_bill', bill.id)).toEqual(['needed', false]);
     await owner.remove('erp_purchase_bill_line', bill.lines[1]);
-    expect(await office.press('erp_purchase_bill', 'erp_approve_purchase_bill', bill.id, 'accountsManager')).toMatchObject(back);
+    expect(await office.press('erp_purchase_bill', 'erp_approve_purchase_bill', bill.id, 'accountsManager', await office.asRead('erp_purchase_bill', bill.id))).toMatchObject(back);
     expect(await says('erp_purchase_bill', bill.id)).toEqual(['given', true]);
     expect(await owner.restore('erp_purchase_bill_line', bill.lines[1])).toMatchObject(back);
     expect(await says('erp_purchase_bill', bill.id)).toEqual(['needed', false]);
@@ -196,7 +196,7 @@ describe('The lines of orders, bills and payments come back from the recycle bin
       expect(await says(PAYMENT, id)).toEqual(['not_needed', false]);
       await office.write('erp_settings', { id: settings, approve_payments_above: 60 });
       await owner.remove(`${PAYMENT}_line`, lines[0]);
-      expect(await office.press(PAYMENT, `erp_approve_${PAYMENT.slice(4)}`, id, 'accountsManager')).toMatchObject(back);
+      expect(await office.press(PAYMENT, `erp_approve_${PAYMENT.slice(4)}`, id, 'accountsManager', await office.asRead(PAYMENT, id))).toMatchObject(back);
       expect(await says(PAYMENT, id)).toEqual(['given', true]);
       expect(await owner.restore(`${PAYMENT}_line`, lines[0])).toMatchObject(back);
       expect(await says(PAYMENT, id)).toEqual(['needed', false]);
@@ -211,7 +211,7 @@ describe('The lines of orders, bills and payments come back from the recycle bin
     const { id, lines } = await till(office, 'purchase').draftPayment({ amount: 50, lines: [{ order: order.id, amount: 50 }] });
     const [LINE, PAYMENT] = ['erp_supplier_payment_line', 'erp_supplier_payment'];
     await owner.remove(LINE, lines[0]);
-    expect(await office.press(PAYMENT, 'erp_approve_supplier_payment', id, 'accountsManager')).toMatchObject(back);
+    expect(await office.press(PAYMENT, 'erp_approve_supplier_payment', id, 'accountsManager', await office.asRead(PAYMENT, id))).toMatchObject(back);
     expect((await owner.one(PAYMENT, id)).approved_by).not.toBeNull();
     expect(await owner.restore(LINE, lines[0])).toMatchObject(back);
     expect((await owner.one(PAYMENT, id)).approved_by).toBeNull();
