@@ -3,7 +3,7 @@ import { reversedReceipt } from '../../../posting/reversed.js';
 import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
-import { approvalFields, approvalSection, approvalViews, asked, shownOnPage } from '../approval-words.js';
+import { approvedLines, approvalFields, approvalSection, approvalViews, asked, shownOnPage } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
 
@@ -69,6 +69,8 @@ export const erp_stock_movement: ObjectTranslationData = {
         ...asked('movement_number', '过账'),
         count_again: '{{ record.movement_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
         ...toInspect('movement_number'),
+        approved: approvedLines('movement_number', '过账'),
+        approved_and_count_again: `${approvedLines('movement_number', '过账')}这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。`,
       },
       refusals: refusalsOf(PostMovement),
     },

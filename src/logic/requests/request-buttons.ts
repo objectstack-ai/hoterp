@@ -46,6 +46,7 @@ export const submitRequest = async (input: ShownLines, ctx: RequestButton) => {
     const wentOn = await approvalOfRequest(ctx, press, request, lines, worked);
     for (const line of worked) await Line.update(line);
     await Request.update({ id, ...wentOn });
+    if (press.approvedByPressing) return { outcome: 'approved', lines: String(lines.length) };
   }, { require: true }));
 };
 

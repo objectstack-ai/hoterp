@@ -24,3 +24,5 @@ export const shownOnPage = (field: 'total_with_tax' | 'line_count') => [
 
 /** What Confirm of an order says to an approver who approved it by pressing. */
 export const APPROVED_BY_PRESSING = { approved: 'You have approved {{ record.order_number }} for {{ result.total }} with tax, and it is confirmed.' };
+/** What Submit and Post say to them: there is no price, so they name the number of lines. */
+export const approvedLines = (number: string, done: string) => `You have approved {{ record.${number} }}. Lines: {{ result.lines }}. It is ${done}.`;

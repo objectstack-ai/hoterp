@@ -114,7 +114,7 @@ describe('What a press approves', () => {
       const [line] = await room.rows(`${object}_line`, { [object.slice(4)]: id });
       expect(await change(`${object}_line`, line.id, { quantity: 3 }, kind === 'purchase_request' ? 'BOSS' : 'BEA')).toMatchObject({ ok: true });
       expect(await room.pressed(kind, id, 'BOSS', next)).toBe('DRAFT_JUST_CHANGED');
-      expect(await room.pressed(kind, id, 'BOSS')).toBe('went on');
+      expect(await room.pressOnPage(kind, id, 'BOSS')).toMatchObject({ ok: true, data: { outcome: 'approved', lines: '2' } });
       expect(await room.head(kind, id)).toMatchObject({ approved_by: room.personId('BOSS') });
     }
   });

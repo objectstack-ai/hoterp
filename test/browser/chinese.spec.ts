@@ -24,6 +24,8 @@ test('a clerk whose browser is Chinese works in Chinese, also when HotERP refuse
   await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: '过账' }).click();
   await expect(page.getByText('MAIN 的 DESK 库存不足：需要 11，现有 10。')).toBeVisible();
 
+  // The window stays open and says why.
+  await page.getByRole('dialog').getByRole('button', { name: '取消' }).click();
   await page.getByRole('button', { name: '打印单据' }).click();
   await expect(page.getByRole('heading', { name: '出库单（草稿）' })).toBeVisible();
 });
@@ -39,10 +41,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', iPhone]] as const) {
       await openInItsLanguage(page, room.app, room.users.clerk, `erp_stock_movement/record/${id}`);
       await page.getByRole('button', { name: '过账', exact: true }).click();
       await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: '过账' }).click();
-      const told = page.getByText('本次没有过账。');
-      await expect(told).toBeVisible();
-      // The sentences are on lines of their own, but 19.0.0 shows them as one paragraph: objectstack#44824.
-      expect(await told.textContent()).toBe('SHOP 的 OIL 库存不足：需要 1.500，现有 0.000。\nSHOP 的 SCREW 库存不足：需要 7，现有 0。\n本次没有过账。');
+      await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText(['SHOP 的 OIL 库存不足：需要 1.500，现有 0.000。', 'SHOP 的 SCREW 库存不足：需要 7，现有 0。', '本次没有过账。']);
     });
   });
 }

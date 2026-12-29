@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { CloseRequest, DeleteRequest, RejectRequest, SubmitRequest, WithdrawRequest } from '../../../actions/index.js';
-import { approvalFields, approvalSection, approvalViews, asked, shownOnPage, wentOnField } from '../approval-words.js';
+import { approvedLines, approvalFields, approvalSection, approvalViews, asked, shownOnPage, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_request: ObjectTranslationData = {
@@ -26,7 +26,7 @@ export const erp_purchase_request: ObjectTranslationData = {
       params: shownOnPage,
       description: '要提交 {{ record.request_number }} 吗？提交后采购就可以订购。在采购下单之前，你可以撤回。',
       successMessage: '{{ record.request_number }} 已提交。',
-      outcomeMessages: asked('request_number', '提交'),
+      outcomeMessages: { ...asked('request_number', '提交'), approved: approvedLines('request_number', '提交') },
       refusals: refusalsOf(SubmitRequest),
     },
     erp_withdraw_request: {

@@ -57,7 +57,7 @@ The lists have two views for this: **Waiting for Approval**, and **Approved, to 
 ⚠ Everybody who may open the document reads these words. Write no prices or amounts in them.
 
 An approver who presses **Confirm**, **Submit** or **Post** on a document that others wrote approves it by that, and it goes on at once. You approve what the page showed: the window names the total with tax of an order, or the number of lines, and when the document was last changed. If somebody has
-changed it since, nothing goes on, and you are asked to read it again. The answer says for what total you approved an order. Orders that you tick together in a list are not approved that way: open them one by one.
+changed it since, nothing goes on, and you are asked to read it again. The answer says what you approved: the total of an order, or the number of lines. Orders that you tick together in a list are not approved that way: open them one by one.
 
 When you are away, name somebody in your place who is an **Approver** too: the answer of anybody
 else does not count. If you have named nobody, an administrator of the organization can hand the request on to another **Approver**, unless they wrote the document or asked for the approval themselves.

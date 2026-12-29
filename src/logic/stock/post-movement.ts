@@ -119,6 +119,8 @@ export const postMovement = async (input: ShownLines, ctx: ActionContext<'erp_st
     for (const { values, ids } of toBill.values()) await ctx.api.object('erp_stock_movement_line').update(values, { multi: true, where: { id: { $in: ids } } });
     // For the reports of parts. In one statement, which only a movement for a machine needs.
     if (machine && !unused.includes('equipment')) await ctx.api.object('erp_stock_movement_line').update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
-    return postedAnswer(ctx, overtaken, inspections.length);
+    const answer = await postedAnswer(ctx, overtaken, inspections.length);
+    // Only a receipt brings goods to inspect, and nobody approves one.
+    return press.approvedByPressing ? { ...answer, outcome: answer.outcome ? 'approved_and_count_again' : 'approved', lines: String(lines.length) } : answer;
   }, { require: true }));
 };

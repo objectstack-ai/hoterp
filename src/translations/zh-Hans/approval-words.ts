@@ -35,6 +35,7 @@ export const shownOfOrder = { total_with_tax: { helpText: '币种：{{ record.cu
 
 /** What Confirm of an order says to an approver who approved it by pressing. */
 export const approvedByPressing = { approved: '你已批准 {{ record.order_number }}，含税合计 {{ result.total }}，订单已确认。' };
+export const approvedLines = (number: string, done: string) => `你已批准 {{ record.${number} }}，共 {{ result.lines }} 行，单据已${done}。`;
 
 /** The flow of one kind of document. */
 export const approvalFlow = (document: string) => ({

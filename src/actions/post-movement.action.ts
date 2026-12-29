@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { postMovement } from '../logic/stock/post-movement.js';
-import { ASKING_REFUSALS, asked, ASKS_FIRST, shownOnPage } from '../posting/approvals.js';
+import { approvedLines, ASKING_REFUSALS, asked, ASKS_FIRST, shownOnPage } from '../posting/approvals.js';
 import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
@@ -27,6 +27,8 @@ export const PostMovement = defineAction({
     count_again:
       '{{ record.movement_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
     ...toInspectMessages('movement_number'),
+    approved: approvedLines('movement_number', 'posted'),
+    approved_and_count_again: `${approvedLines('movement_number', 'posted')} What it moved may already have been part of a count, so count these again: {{ result.count_again }}.`,
   },
   refreshAfter: true,
   ai: {
