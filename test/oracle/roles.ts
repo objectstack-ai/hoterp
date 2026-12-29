@@ -1,7 +1,9 @@
 /** The role tables of docs/stages/01 to 04/design.md, docs/stages/06-quality/design.md and docs/stages/07/design.md, as far as the model and the worked examples ask about them. */
 export type PermissionSet =
   | 'employee' | 'clerk' | 'manager' | 'master data' | 'sees costs' | 'sales' | 'purchasing'
-  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials' | 'inspector' | 'quality manager' | 'approver';
+  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials' | 'inspector' | 'quality manager' | 'approver'
+  /** The owner and the administrators of the organization, a role of the platform and no position (part 7F). */
+  | 'administers';
 
 const TABLE = {
   'read on hand': ['employee', 'clerk', 'manager', 'master data', 'production', 'shop floor', 'fetches materials', 'inspector', 'quality manager'],
@@ -138,6 +140,13 @@ const TABLE = {
   'delete a shelf': ['master data'],
   'write a usual shelf': ['clerk', 'manager', 'master data'],
   'move what waits or is held': ['clerk', 'manager', 'inspector', 'quality manager'],
+  // Stage 7, part 7F. *Correct* is for whoever reverses the document and writes one like it.
+  'read the checks': ['manager', 'accounts manager', 'accounts', 'administers'],
+  'check now': ['manager', 'accounts manager', 'administers'],
+  'read differences of stock': ['manager', 'accounts manager', 'accounts', 'clerk', 'administers'],
+  'read differences of money': ['accounts manager', 'accounts', 'administers'],
+  'rebuild stock': ['manager'],
+  'rebuild money': ['accounts manager'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],
