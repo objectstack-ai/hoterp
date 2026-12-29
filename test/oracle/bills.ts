@@ -1441,5 +1441,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     reverse(id, `${id}, tried`, date, by);
     throw new Tried();
   });
-  return { calls, inside: { tryReverse, put, askedOf, priceFrom, dueBy, taxRateFrom, books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
+  return { calls, inside: { tryReverse, put, askedOf, priceFrom, holdsAsNamed, dueBy, taxRateFrom, books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
 }

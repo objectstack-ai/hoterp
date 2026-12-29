@@ -199,10 +199,15 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
         const lines = bill.lines.map((line) => {
           const { goods: named, unit } = line;
           // Rule 51: what the unit held then stays with the line until it is saved anew. In that of the line it names nobody asks.
-          const perUnit = bill.posted.find((one) => one.line === line.line)?.perUnit ?? line.held;
+          const first = bill.posted.find((one) => one.line === line.line);
+          const perUnit = first?.perUnit ?? line.held;
+          // The first document was posted with another number for the unit than the line it names has: so much more or less is billed now.
+          const asNamed = bills.inside.holdsAsNamed(line, unit, true);
+          const isOther = first !== undefined && asNamed !== undefined && stock.baseOf({ item: line.item!, quantity: line.quantity!, unit: unit! }, asNamed) !== first.base;
+          if (isOther) different.push(line.line);
           if (side !== 'sales' || kind !== 'bill' || named === null || !('order' in named)) return { ...line, held: line.held === null ? null : perUnit };
           const anew = { price: bills.inside.priceFrom(named, unit!, { ...bill, corrects: true }), discount: bills.inside.agreedOn(named).discount, taxRate: bills.inside.taxRateFrom(named, side, partner) };
-          if (anew.price !== line.price || anew.discount !== line.discount || anew.taxRate !== line.taxRate) different.push(line.line);
+          if (!isOther && (anew.price !== line.price || anew.discount !== line.discount || anew.taxRate !== line.taxRate)) different.push(line.line);
           return { ...line, held: perUnit, item: bills.inside.itemOn(named), ...anew };
         });
         // Rule 409: a due date stays with its date, and that of a supplier's bill also with a later one.

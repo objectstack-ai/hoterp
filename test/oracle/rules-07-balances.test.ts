@@ -851,6 +851,32 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
       expect(post()).toEqual(OK);
       expect(line('N').billed).toBe('400');
     });
+    it('the answer names a line whose first document was posted with another number for the unit', () => {
+      twoBoxes();
+      const bill = billed('N');
+      expect(sendBack('D', [[1, 200]])).toEqual(OK);
+      box(100);
+      expect(model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill, line: 1 }, quantity: 1, unit: 'box' }] })).toEqual(OK);
+      expect(post('C')).toEqual(OK);
+      expect(model.money.showBill('C')).toMatchObject({ total: '10', lines: [{ base: '100' }] });
+      expect(correct('C')).toMatchObject({ ...OK, corrected: { lines: [1] } });
+      expect(post()).toEqual(OK);
+      expect(model.money.showBill('NEW')).toMatchObject({ total: '20', lines: [{ base: '200' }] });
+      expect(correct('NEW', {}, 'NEWER')).toMatchObject({ corrected: { lines: [] } });
+    });
+    it.each(['bill', 'settled outside'] as const)("a supplier's %s keeps what was typed, and the answer names the line that brings more goods", (kind) => {
+      bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+      expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);
+      box(100);
+      const paper = kind === 'bill' ? { number: 'M-1', paper: 10 } : {};
+      expect(model.money.saveBill({ id: 'B', side: 'purchase', kind, partner: 'MILL', ...paper, lines: [{ goods: { order: 'P', line: 1 }, quantity: 1, unit: 'box', price: 10 }] })).toEqual(OK);
+      expect(post('B')).toEqual(OK);
+      expect(line('P').billed).toBe('100');
+      expect(correct('B')).toMatchObject({ corrected: { lines: [1] } });
+      expect(model.money.showBill('NEW')).toMatchObject({ total: '10' });
+      expect(post()).toEqual(OK);
+      expect(line('P').billed).toBe('200');
+    });
     it('a unit that the item has lost is refused at Post, on a bill and on a credit', () => {
       twoBoxes();
       const bill = billed('N');
