@@ -309,4 +309,10 @@ describe('The stock summary by period', () => {
     for (const page of ['summary', 'cost'] as const) expect(Object.keys(await room.lines(page, NOVEMBER, 'manager', { 'item.item_group': { $in: [item_group] } })), page).toEqual(['DESK']);
     expect(Object.keys(await room.lines('warehouse', NOVEMBER, 'clerk', { warehouse: { $in: [room.idOf('SHOP')] } }))).toEqual(['DESK Shop']);
   });
+
+  it('each page opens with the current month, and is narrowed by what the design says', () => {
+    const narrowed = Object.fromEntries(Object.entries(PAGES).map(([page, { dateRange, userFilters }]) => [page, [dateRange?.defaultRange, ...(userFilters?.dimensions ?? [])]]));
+    const [month, item, group] = ['this_month', 'item', 'item_group'];
+    expect(narrowed).toEqual({ summary: [month, item, group], warehouse: [month, item, group, 'warehouse'], batch: [month, item, group], cost: [month, item, group] });
+  });
 });

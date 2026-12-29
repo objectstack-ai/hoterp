@@ -26,9 +26,10 @@ test.beforeAll(async () => {
   await issue(1, '2026-11-15', 'scrap');
   await room.moved({ type: 'transfer', from: 'MAIN', to: 'SHOP', date: '2026-11-20', lines: [{ item: 'DESK', quantity: 5 }] });
   await main('BOARD', 7, 5, '2026-11-05');
+  await main('OIL', 8.5, 2, '2026-11-06');
   // The job of this app runs every three seconds.
   await expect(async () => {
-    expect((await room.rows('erp_value_ledger')).reduce((sum, { quantity }) => sum + Number(quantity), 0)).toBe(27);
+    expect((await room.rows('erp_value_ledger')).reduce((sum, { quantity }) => sum + Number(quantity), 0)).toBe(35.5);
   }).toPass({ timeout: 30_000 });
 });
 test.afterAll(() => room?.close());
@@ -48,6 +49,7 @@ test('a clerk reads November by item, opens a number, and narrows the lines to a
   await november(page);
   await expect(lineOf(page, 'DESK')).toContainText(/Desk\s*DESK\s*piece\s*16\s*10\s*0\s*0\s*5\s*0\s*1\s*20$/);
   await expect(lineOf(page, 'BOARD')).toHaveCount(1);
+  await expect(lineOf(page, 'OIL')).toContainText(/litre\s*0\s*8\.5\s*0\s*0\s*0\s*0\s*0\s*8\.5$/);
   await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
 
   await lineOf(page, 'DESK').getByText('5', { exact: true }).click();
@@ -57,7 +59,7 @@ test('a clerk reads November by item, opens a number, and narrows the lines to a
   await expect(listed).toContainText('1 record');
   await page.keyboard.press('Escape');
 
-  // Rule 307: a group stands for the groups below it too. The desk is in the group below, the board in none.
+  // *Screens* of part 7A: a group stands for the groups below it too. The desk is in the group below, the board in none.
   await page.getByRole('button', { name: 'Search Group…' }).click();
   await page.getByText('Furniture', { exact: true }).click();
   await page.keyboard.press('Escape');
@@ -70,9 +72,9 @@ test('who also sees costs reads quantity and value, and a total of the values on
   await november(page);
   // EX-07-02. Its line is under those of the name and of the code: PLATFORM-GAP objectstack-ai/objectstack#46774.
   await expect(page.getByRole('row', { name: 'piece 16 $1,600.00 10 $1,300.00 6 $669.23 20 $2,230.77', exact: true })).toHaveCount(1);
-  // Rule 305, with 7 boards at 5.00 beside it.
+  // Rule 305, with 7 boards at 5.00 and 8.5 litres of oil at 2.00 beside it.
   const none = 'Not added up: different units';
-  await expect(page.getByRole('row', { name: `Total ${none} $1,600.00 ${none} $1,335.00 ${none} $669.23 ${none} $2,265.77`, exact: true })).toHaveCount(1);
+  await expect(page.getByRole('row', { name: `Total ${none} $1,600.00 ${none} $1,352.00 ${none} $669.23 ${none} $2,282.77`, exact: true })).toHaveCount(1);
 });
 
 test('a manager exports the summary', async ({ page }) => {

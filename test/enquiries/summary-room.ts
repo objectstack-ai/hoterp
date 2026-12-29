@@ -20,12 +20,12 @@ const SIGNS: Record<string, number> = { bought: 1, made: 1, other_in: 1, sold: -
 /** The four pages of part 7A of docs/stages/07/design.md, asked as the screen asks for them. */
 export const summaries = (room: Pick<Stockroom, 'call' | 'codeOf'>) => {
   const ask = (page: PageName, [from, through]: Period, by: Role | User, narrowed?: Row) => {
-    const { dataset: datasetName, type, rows, values: measures, order, runtimeFilter, dateRange } = PAGES[page];
+    const { dataset: datasetName, type, rows, values: measures, order, runtimeFilter, dateRange, hideZeroRows } = PAGES[page];
     const filters = [runtimeFilter, narrowed].filter(Boolean);
     return room.call(by, 'POST', '/analytics/dataset/query', {
       datasetName,
       selection: {
-        dimensions: rows, measures, order: Object.fromEntries(order!.map(({ by: name, direction }) => [name, direction])), hideZeroRowsBy: rows,
+        dimensions: rows, measures, order: Object.fromEntries(order!.map(({ by: name, direction }) => [name, direction])), ...(hideZeroRows ? { hideZeroRowsBy: rows } : {}),
         // With one end the screen filters by that end alone.
         ...(from ? { timeDimensions: [{ dimension: dateRange!.dimension, dateRange: [from, through] }] } : {}),
         ...(filters.length || !from ? { runtimeFilter: { $and: [...filters, ...(from ? [] : [{ [dateRange!.dimension!]: { $lte: through } }])] } } : {}),

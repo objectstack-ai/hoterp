@@ -265,9 +265,9 @@ export const zhHans: TranslationData = {
     },
   },
   reports: {
-    erp_stock_summary: { label: '库存期间汇总', description: '撤回的比进出的还多时，数字会小于零。仓库之间调拨的货物不计入。' },
-    erp_stock_summary_by_warehouse: { label: '各仓库库存期间汇总', description: '撤回的比进出的还多时，数字会小于零。' },
-    erp_stock_summary_by_batch: { label: '各批次库存期间汇总', description: '只列出按批次管理的物料。撤回的比进出的还多时，数字会小于零。仓库之间调拨的货物不计入。' },
+    erp_stock_summary: { label: '库存期间汇总', description: '冲销和退回的比进出的还多时，数字会小于零。仓库之间调拨的货物不计入。' },
+    erp_stock_summary_by_warehouse: { label: '各仓库库存期间汇总', description: '冲销和退回的比进出的还多时，数字会小于零。' },
+    erp_stock_summary_by_batch: { label: '各批次库存期间汇总', description: '只列出按批次管理的物料。冲销和退回的比进出的还多时，数字会小于零。仓库之间调拨的货物不计入。' },
     erp_stock_summary_at_cost: { label: '库存期间汇总（成本）', description: '刚过账的内容可能还没有计入：成本每十分钟计算一次。在此之前，数量可能与“库存期间汇总”不同。' },
     erp_stock_value_on_a_day: { label: '某日库存价值', description: '只填第二个日期，也就是要查询的那一天。如果第一个日期也填了，显示的是两个日期之间的变化。' },
     erp_margins_by_customer: { label: '各客户毛利', description: '不含税。缺少成本的明细不计入金额，另外列出行数。' },

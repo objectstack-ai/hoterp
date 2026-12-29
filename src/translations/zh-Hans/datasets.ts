@@ -195,7 +195,7 @@ export const datasets: TranslationData['datasets'] = {
     measures: {
       quantity_at_start: { label: '期初数量', description: '期间第一天之前的数量。' },
       value_at_start: { label: '期初价值', description: '期间第一天之前的库存价值。' },
-      quantity_in: { label: '入库数量', description: '入库的数量，减去其中撤回的。不含调拨。' },
+      quantity_in: { label: '入库数量', description: '入库的数量，减去其中冲销和退回的。不含调拨。' },
       value_in: { label: '入库价值', description: '入库货物的成本，包括运费和关税，以及后来的账单带来的变化。' },
       quantity_out: { label: '出库数量', description: '出库的数量，减去其中退回的。不含调拨。' },
       value_out: { label: '出库价值', description: '出库货物的成本。' },

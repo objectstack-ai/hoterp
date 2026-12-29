@@ -9,7 +9,7 @@ const ITEMS = 10_000;
 /** Of the 1,000 items `V00001` to `V01000`. */
 const GROUP = 'volume-g1';
 
-/** *Speed the part is held to* of part 7A in docs/stages/07/design.md: 1,000,000 rows in each ledger and 10,000 items, and each page has its lines within 3 seconds. The browser is not in it. ⚠ *At cost* misses it, 6 seconds, until objectstack-ai/objectstack#46774 and #46775 are in the platform. ⛔ The limit stays. */
+/** *Speed the part is held to* of part 7A in docs/stages/07/design.md: 1,000,000 rows in each ledger and 10,000 items, and each page has its lines within 3 seconds. The browser is not in it. ⚠ *At cost* misses it, 6 to 9 seconds, until objectstack-ai/objectstack#46774 and #46775 are in the platform. ⛔ The limit stays. */
 describe('The stock summary with a million rows in each ledger', () => {
   let room: Awaited<ReturnType<typeof runCosts>>;
   let pages: ReturnType<typeof summaries>;
