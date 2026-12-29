@@ -75,7 +75,15 @@ export const costActs: Acts = {
   /** Three minutes after the step before it, because what was posted in the last two still counts as new, and accounts are not closed over it. The second calculation has no such minutes. */
   async value(_step, stage) {
     vi.setSystemTime(Date.now() + 3 * 60_000);
+    const before = Date.now();
     expect(await roomOf(stage).run()).toBeUndefined();
+    // What reports are valued at is written by the job itself and counts as new for its next run, so a closing waits for that one. It finds nothing left to do.
+    const written = await stage.room.rows('erp_value_ledger');
+    if (written.some(({ kind, posted_at }) => ['material', 'work'].includes(kind) && Number(new Date(posted_at)) >= before)) {
+      vi.setSystemTime(Date.now() + 3 * 60_000);
+      expect(await roomOf(stage).run()).toBeUndefined();
+      expect((await stage.room.rows('erp_value_ledger')).length).toBe(written.length);
+    }
     return { ok: true };
   },
 };

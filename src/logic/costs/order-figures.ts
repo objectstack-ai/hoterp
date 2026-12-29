@@ -94,7 +94,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const lines = (listed.get(work_order) ?? []).map((row): Lost => ({ day: dayText(row.loss_date), kind: row.kind as Lost['kind'], amount: coins(row.amount) }));
     for (const { day, kind, amount } of lost(all, [...written, ...rows], lines, dayOf(ctx, order.reopened_at ?? new Date())))
       losses.push({ loss_date: day, kind, work_order, order_number: order.order_number!, amount: fromCoins(amount, currency), source_object: 'erp_work_order', source_record: work_order, source_document_number: order.order_number! });
-    losses.push(...leftByReversals(work_order, ledger, worth).map(({ amount, ...loss }) => ({ ...loss, order_number: order.order_number!, amount: fromCoins(amount, currency) })));
+    losses.push(...leftByReversals(work_order, ledger, (row) => [...worth(row), ...rows.filter((some) => some.row === row)]).map(({ amount, ...loss }) => ({ ...loss, order_number: order.order_number!, amount: fromCoins(amount, currency) })));
     await Costs.update({
       item: order.product, material: fromCoins(material, currency), work: fromCoins(minutes, currency), total: fromCoins(material + minutes, currency), made_value: fromCoins(made_value, currency),
       in_progress: finished ? null : fromCoins(left, currency), revision: order.revision, expected_material: fromCoins(expected.material, currency), expected_work: fromCoins(expected.work, currency),
@@ -118,6 +118,12 @@ const workOf = async (ctx: Ctx, orders: string[], decimals: number) => {
 };
 const costOfMinutes = (minutes: number, rate: unknown, decimals: number) => divided(counted(minutes) * counted(rate ?? 0) * 10n ** BigInt(decimals), 60n * 10_000_000_000n);
 
+/** What an average is worked out without, as long as this has no cost. */
+export const leftOut = (not_met: Unsettled[]) => {
+  const rowsOf = (reversed: boolean) => new Set(not_met.filter((some) => some.reversed === reversed).map(({ row }) => row));
+  return { rows: rowsOf(false), costs: rowsOf(true) };
+};
+
 type Expected = Record<Kind, bigint> & { pieces: bigint; missing: boolean };
 /** Rule 130: what these orders are expected to cost, at what the items cost now and at the rates of now. In a circle without what the reports made that the job has not met yet. */
 const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: string; open: string }, round?: Round) => {
@@ -136,8 +142,7 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
     return [item, { average: averageToday({ closing: pool(cost?.value, cost?.quantity), last_known: pool(cost?.last_value, cost?.last_quantity), moved_today: moved_today.has(item) }), missing: Boolean(cost?.cost_missing) }];
   }));
   if (round?.not_met.length) {
-    const rowsOf = (reversed: boolean) => new Set(round.not_met.filter((some) => some.reversed === reversed).map(({ row }) => row));
-    for (const item of needed) if (round.items.has(item)) averages.set(item, await averageWithout(ctx, item, { rows: rowsOf(false), costs: rowsOf(true) }, round.not_met.map(({ day }) => day).sort()[0], today, force));
+    for (const item of needed) if (round.items.has(item)) averages.set(item, await averageWithout(ctx, item, leftOut(round.not_met), round.not_met.map(({ day }) => day).sort()[0], today, force));
   }
   const operations = await rowsBy(ctx, 'erp_work_order_operation', 'work_order', ids, ['work_order', 'setup_minutes', 'minutes', 'work_center'], { reported: true, service: null });
   const rates = new Map((await rowsBy(ctx, 'erp_work_center', 'id', operations.flatMap(({ work_center }) => work_center ?? []), ['hourly_rate'])).map((center) => [center.id, center.hourly_rate]));

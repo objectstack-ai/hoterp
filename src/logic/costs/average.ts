@@ -15,6 +15,8 @@ export interface ToValue {
   /** The first day on which something is new: every day from there on is worked out again. Null for the first valuation, which begins with the first movement. */
   from: string | null;
   organization_id: string | null | undefined;
+  /** While the orders of its circle take turns: what those made that have not had theirs. The item is then valued once more after the last of them. */
+  without?: LeftOut;
 }
 /** What the item costs in the end, for its row of `erp_item_cost`. The job writes `valued_through` itself. */
 export type Figures = Pick<AppRecordWrite<'erp_item_cost'>, 'quantity' | 'unit' | 'value' | 'last_value' | 'last_quantity' | 'cost_missing' | 'missing_since'>;
@@ -39,10 +41,10 @@ const every = async <O extends 'erp_stock_ledger' | 'erp_value_ledger'>(ctx: Ctx
  *
  * What is posted while it reads may be here by half: a movement without its prices, for example. Nothing is refused for that, because the next run values the item again and brings the rows to where they belong.
  */
-export const valueItem: ValueItem = async (ctx, { item, from, organization_id }) => {
+export const valueItem: ValueItem = async (ctx, { item, from, organization_id, without }) => {
   const force = (await inForce(ctx, organization_id))!; // the job looks before
   const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'last_value', 'last_quantity', 'missing_since', 'organization_id'] }))!;
-  const { ledger, rows, first, valued, made_for } = await workOutItem(ctx, item, from, force, undefined, aroundItem);
+  const { ledger, rows, first, valued, made_for } = await workOutItem(ctx, item, from, force, undefined, aroundItem, without);
 
   const posted_at = new Date().toISOString();
   for (const some of inParts(valued.added, 100))
@@ -71,7 +73,7 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
 };
 
 /** What an average is worked out without: rows of the stock ledger, as if they were not there, and what others have as the cost of a report. */
-interface LeftOut {
+export interface LeftOut {
   rows: Set<string>;
   costs: Set<string>;
 }
