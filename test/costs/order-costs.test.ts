@@ -389,6 +389,24 @@ describe('What a product costs', () => {
     expect([await room.costOf(a), await room.costOf(b), await room.lost()]).toMatchObject([{ material: 0 }, { material: 10 }, [['used_again', 10]]]);
   });
 
+  it('EX-04-161: the report of a circle is reversed the next day', async () => {
+    await room.receive(day(-1), 'DESK', 4, 100);
+    const order = await rework(2);
+    await room.run();
+    const first = await room.issued(order, [{ item: 'DESK', quantity: 4 }]);
+    const report = await room.did(order, 10, 2);
+    const second = await room.issued(order, [{ item: 'DESK', quantity: 2 }]);
+    await room.run();
+    const worth = async () => [await room.worth(first, day(0)), await room.worth(second, day(0)), await room.worth(report, day(0), 0)];
+    // The 200.00 of the second issue are what was taken off.
+    expect([await worth(), await room.lost()]).toEqual([[-400, -200, 200], [['at_no_cost', 0, 'DESK', 2], ['taken_off', 200, 'DESK', null]]]);
+    tomorrow();
+    await room.receive(day(0), 'DESK', 2, 60);
+    await room.undo(report);
+    expect([await worth(), await room.lost()]).toEqual([[-400, -200, 200], [['reversed', 80]]]);
+    expect([await room.costOf(order), await room.inStock('DESK')]).toMatchObject([{ material: 600, made_value: 0 }, [0, 0]]);
+  });
+
   it('a document of another order that is posted later decides whether an order is settled, and its reversal does again (rule 131)', async () => {
     await room.receive(day(-6), 'LEG', 10, 10);
     await room.receive(day(-6), 'TOP', 1, 0);
