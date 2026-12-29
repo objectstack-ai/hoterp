@@ -9,6 +9,7 @@ export TEST_POSTGRES_URL=postgres://postgres:test@localhost:5433/postgres
 
 pnpm test:postgres     # test/postgres: several people at once
 pnpm test:company      # test/company: one company on days of a story, with a server of its own for each day (docs/company-test/design.md)
+pnpm test:company:update   # the same month, begun on the version published last, which it builds from its tag (git fetch --tags) and keeps in ~/.cache/hoterp-published
 pnpm exec playwright install chromium   # once
 pnpm test:browser      # test/browser: walks through screens
 ```
