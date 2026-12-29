@@ -73,7 +73,7 @@ A payment to a supplier, or back to a customer, needs an approval when
 
 - it is above that amount, converted at the exchange rate of its day,
 - it is in a currency that has no exchange rate for its day,
-- a line pays more in advance for a purchase order than is left to pay in advance on it. What is billed already, and what you have paid in advance and not used, is taken off. An order that was reopened counts as it was last confirmed, less the lines that were deleted,
+- a line pays more in advance for a purchase order than is left to pay in advance on it. On an order of which nothing has come, is billed or is paid, that is its whole total. What is billed already, and what you have paid in advance and not used, is taken off. An order that was reopened counts as it was last confirmed, less the lines that were deleted. If an old version of HotERP confirmed it, before HotERP kept what was confirmed, nothing is left on it until it is confirmed again,
 - its lines leave something over, for no bill and no order.
 
 Money that comes in needs none. Each payment is looked at by itself.
