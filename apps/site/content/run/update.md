@@ -21,6 +21,21 @@ If you deliver more than ordered of some items, enter **May Be Delivered Above t
 used to hold for deliveries too and holds for receipts alone from then on, and the new percentage starts at 0. The [import of items](/docs/setup/import) can fill
 it in for many items at once.
 
+**From 0.3.0, on data from before it.** A mistake of 0.3.0 gave older receipt and delivery lines the item and the unit of another line of their order, and a
+receipt of outside work for two products gave all its production reports the product of one of them. The new version puts them right by itself, by a job that
+begins within ten minutes of its start, when `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`. Follow it in **Setup** under **Job Runs**: the job is
+`erp_repair_lines`. With some hundred thousand lines it needs several runs, and those before the last say *degraded* and *Not finished yet*. No server of 0.3.0
+may still run on the same data. Until the job has finished, do not post, return or reverse receipts and deliveries from before the update, and do not pick by a
+picking slip of such a delivery.
+
+When it has finished, its runs say *success*, or *degraded* with the documents and lines that you have to compare with the paper. It names what it cannot
+tell and does not guess: a draft that somebody has changed since, a document that was posted in the wrong unit, and, where the audit log from before is
+gone, every draft and each posted line whose unit does not follow from what was posted. Without that log, a posted line whose unit was deleted from the item
+since gets the unit that holds the same. Without that log the job cannot see a line that was posted in the wrong unit during 0.3.0, or one that says another
+unit of its item that holds the same: it leaves both and does not name them. Of more than 200 lines it names the documents alone. Where somebody used **Fill in
+Batches** on a draft while its unit was wrong, the quantity is wrong too: the job names that line and the lines that the button split off it. For 30 days every
+run names them again, also those that you have put right meanwhile. A line whose unit was wrong when it was posted has moved the wrong quantity of stock: reverse the document and enter it again.
+
 Do it when nobody works in HotERP: it is away for some minutes.
 
 1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you.
