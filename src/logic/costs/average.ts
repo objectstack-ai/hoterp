@@ -60,7 +60,7 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id, w
   const still = cost.missing_since && first !== null && dayText(cost.missing_since) < first ? dayText(cost.missing_since) : null;
   const missing_since = still ?? valued.missing_since;
   await listMissing(ctx, cost, item, first, valued.missing.map(({ row, quantity }) => ({ row: ledger.get(row)!, quantity: fromCounted(quantity) })));
-  await listLeft(ctx, item, first, valued.circled.map((some) => ({ ...some, row: ledger.get(some.row)!, work_order: made_for.get(some.row)!.split(' ')[0] })), force.currency);
+  await listLeft(ctx, item, first, valued.circled.map((some) => ({ ...some, row: ledger.get(some.row)!, work_order: made_for.get(some.row)!.split(' ')[0] })), valued.added.filter(({ kind }) => kind === 'taken_off').map(({ row, day, amount }) => ({ row: ledger.get(row)!, day, amount: -amount })), force.currency);
   const { closing, last_known } = valued;
   // Goods that only changed their place are news on a day on which nothing has a value: what was known stays.
   const known = !rows.some((row) => first === null || dayText(row.ledger_date) >= first)
@@ -207,17 +207,16 @@ const isMade = (row: LedgerRow) => row.reason === 'made' && row.source_object ==
 
 type Loss = AppRecordWrite<'erp_production_loss'>;
 /** Brings the losses that the item leaves on the days that were worked out to what they are now: what went out at nothing, and what was taken off. */
-const listLeft = async (ctx: Ctx, item: string, first: string | null, circled: { row: LedgerRow; work_order: string; free: bigint; off: bigint }[], currency: string) => {
+const listLeft = async (ctx: Ctx, item: string, first: string | null, circled: { row: LedgerRow; work_order: string; free: bigint }[], off: { row: LedgerRow; day: string; amount: bigint }[], currency: string) => {
   const Losses = ctx.api.object('erp_production_loss');
   const key = ({ kind, stock_ledger }: Pick<Loss, 'kind' | 'stock_ledger'>) => `${kind} ${stock_ledger}`;
-  const there = new Map((await rowsBy(ctx, 'erp_production_loss', 'item', [item], ['kind', 'stock_ledger', 'quantity', 'amount'], first === null ? {} : { loss_date: { $gte: first } })).map((row) => [key(row), row]));
+  const there = new Map((await rowsBy(ctx, 'erp_production_loss', 'item', [item], ['kind', 'stock_ledger', 'quantity', 'amount'], { kind: 'at_no_cost', ...(first !== null && { loss_date: { $gte: first } }) })).map((row) => [key(row), row]));
   const orders = new Map((await rowsBy(ctx, 'erp_work_order', 'id', circled.map(({ work_order }) => work_order), ['order_number'])).map(({ id, order_number }) => [id, order_number!]));
   const added: Loss[] = [];
-  for (const { row, work_order, free, off } of circled) {
+  for (const { row, work_order, free } of circled) {
     const { id: stock_ledger, ledger_date, unit, source_object, source_record, source_document_number } = row;
     const own = { loss_date: dayText(ledger_date), work_order, order_number: orders.get(work_order)!, item, unit, stock_ledger, source_object, source_record, source_document_number };
     if (free) added.push({ ...own, kind: 'at_no_cost', quantity: fromCounted(free), amount: 0 });
-    if (off) added.push({ ...own, kind: 'taken_off', quantity: null, amount: fromCoins(-off, currency) });
   }
   const missing = added.filter((loss) => {
     const row = there.get(key(loss));
@@ -227,6 +226,19 @@ const listLeft = async (ctx: Ctx, item: string, first: string | null, circled: {
   });
   for (const some of inParts([...there.values()], 200)) await Losses.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
   for (const some of inParts(missing, 100)) await Losses.insert(some);
+  // What was taken off, and what of it came back, each on the day of its value row: the list of an earlier day keeps what it said (rule 73).
+  const documents = await ordersBehind(ctx, off.map(({ row }) => row));
+  const numbers = new Map((await rowsBy(ctx, 'erp_work_order', 'id', documents.values(), ['order_number'])).map(({ id, order_number }) => [id, order_number!]));
+  const known = new Map((await rowsBy(ctx, 'erp_production_loss', 'stock_ledger', off.map(({ row }) => row.id), ['stock_ledger', 'loss_date', 'amount'], { kind: 'taken_off' })).map((line) => [`${line.stock_ledger} ${dayText(line.loss_date)}`, line]));
+  for (const { row, day, amount } of off) {
+    const line = known.get(`${row.id} ${day}`);
+    const total = inCoins(line?.amount ?? 0, currency) + amount;
+    if (line) await (total ? Losses.update({ amount: fromCoins(total, currency) }, { multi: true, where: { id: line.id } }) : Losses.delete({ multi: true, where: { id: line.id } }));
+    else {
+      const work_order = documents.get(row.source_record)!;
+      await Losses.insert({ loss_date: day, work_order, order_number: numbers.get(work_order)!, item, unit: row.unit, stock_ledger: row.id, kind: 'taken_off', quantity: null, amount: fromCoins(total, currency), source_object: row.source_object, source_record: row.source_record, source_document_number: row.source_document_number });
+    }
+  }
 };
 
 type Listed = AppRecordWrite<'erp_goods_without_cost'>;

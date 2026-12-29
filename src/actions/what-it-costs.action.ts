@@ -18,7 +18,7 @@ export const WhatItCosts = defineAction({
   resultDialog: {
     title: 'Where and at Which Cost',
     description:
-      "In the company's own currency, and in the base unit of the item. The value of the item is shared over the warehouses by what is there. The last 50 receipts are listed, without those that were reversed. An expected cost is the one of the order, until the supplier's bill comes.",
+      "In the company's own currency, and in the base unit of the item. The value of the item is shared over the warehouses by what is there. The last 50 receipts are listed, without those that were reversed. An expected cost is the one of the order, until the supplier's bill comes or the work order is finished.",
     acknowledge: 'Close',
     fields: [
       { path: 'off_since', label: 'Scheduled Work Is Off, So Costs Are Not Up to Date. It Last Ran', format: 'datetime' },

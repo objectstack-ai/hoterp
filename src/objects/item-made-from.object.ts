@@ -23,6 +23,7 @@ export const ItemMadeFrom = ObjectSchema.create({
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.code` },
     item: { type: 'lookup', label: 'Used Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict', descriptionField: 'code', relatedList: false },
     product: { type: 'lookup', label: 'Made Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict', descriptionField: 'code', relatedList: false },
+    since: { type: 'date', label: 'Since', required: true },
   },
   indexes: [{ fields: ['item', 'product'], unique: 'organization' }, { fields: ['product'] }],
 });

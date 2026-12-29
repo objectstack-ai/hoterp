@@ -1,5 +1,6 @@
 import type { Ctx } from '../context.js';
-import { usesItsOwn, type Making } from './circles.js';
+import { dayText } from '../days.js';
+import { usesItsOwn, type Making, type Turning } from './circles.js';
 import { FOR_ORDERS, makingsOf, ordersBehind } from './order-making.js';
 import { rowsBy } from './reading.js';
 
@@ -9,18 +10,19 @@ import { rowsBy } from './reading.js';
  */
 export interface Carrying {
   /** By item, what was ever made from it, as far as it was asked for. */
-  into: Map<string, Set<string>>;
+  into: Map<string, Map<string, string>>;
   /** By the items of a circle, the orders in it. */
   judges: Map<string, Judge>;
 }
-export interface Judge {
-  /** Whether the order used what it had made, by what is dated through that day: then it is not settled. */
-  keeps(order: string, on: string): boolean;
-  /** Every day on which that can change. */
-  days: string[];
+interface Judge {
+  /** Whether each of them used what it had made. Null until somebody asks. */
+  orders: ReturnType<typeof usesItsOwn> | null;
+  /** Those that the job has worked out and for which it can hold. */
+  others: string[] | null;
 }
 export const newCarrying = (): Carrying => ({ into: new Map(), judges: new Map() });
 
+const ALWAYS = '9999-12-31';
 const taken = ({ used }: Making) => used.filter(({ quantity }) => quantity < 0n);
 const firstMade = ({ made }: Making) => made.map(({ day }) => day).sort()[0];
 /** The items that it used on a later day than that of its first report, whether they were brought back or not. */
@@ -29,15 +31,30 @@ export const usedLater = (order: Making) => {
   return new Set(first ? taken(order).filter(({ day }) => day > first).map(({ item }) => item) : []);
 };
 
-/** Adds what these orders were made from, and reads into what their products can have gone. */
+/** Adds what these orders were made from, each pair with the earliest day by which that was so, and reads into what their products can have gone. */
 export const keepMadeFrom = async (ctx: Ctx, { into }: Carrying, orders: Making[], organization_id: string | null | undefined) => {
   const MadeFrom = ctx.api.object('erp_item_made_from');
   const made = orders.filter((order) => order.made.length);
-  const pairs = new Map(made.flatMap((order) => taken(order).map(({ item }) => [`${item} ${order.product}`, { item, product: order.product }] as const)));
-  for (const { item, product } of await rowsBy(ctx, 'erp_item_made_from', 'product', made.map(({ product }) => product), ['item', 'product'])) pairs.delete(`${item} ${product}`);
+  const pairs = new Map<string, { item: string; product: string; since: string }>();
+  for (const order of made) {
+    const first = firstMade(order)!;
+    for (const { item, day } of taken(order)) {
+      const [key, since] = [`${item} ${order.product}`, day > first ? day : first];
+      if (!(pairs.get(key)?.since! <= since)) pairs.set(key, { item, product: order.product, since });
+    }
+  }
+  for (const row of await rowsBy(ctx, 'erp_item_made_from', 'product', made.map(({ product }) => product), ['item', 'product', 'since'])) {
+    const key = `${row.item} ${row.product}`;
+    const pair = pairs.get(key);
+    if (!pair) continue;
+    pairs.delete(key);
+    if (dayText(row.since) <= pair.since) continue;
+    await MadeFrom.update({ since: pair.since }, { multi: true, where: { id: row.id } });
+    into.get(pair.item)?.set(pair.product, pair.since);
+  }
   for (const pair of pairs.values()) {
     await MadeFrom.insert({ ...pair, ...(organization_id && { organization_id }) });
-    into.get(pair.item)?.add(pair.product);
+    into.get(pair.item)?.set(pair.product, pair.since);
   }
   await readInto(ctx, into, new Set(made.map(({ product }) => product)));
 };
@@ -45,41 +62,59 @@ export const keepMadeFrom = async (ctx: Ctx, { into }: Carrying, orders: Making[
 export const readInto = async (ctx: Ctx, into: Carrying['into'], from: Set<string>) => {
   for (let items = from; items.size;) {
     const asked = [...items].filter((item) => !into.has(item));
-    for (const item of asked) into.set(item, new Set());
-    for (const { item, product } of await rowsBy(ctx, 'erp_item_made_from', 'item', asked, ['item', 'product'])) into.get(item)!.add(product);
-    items = new Set(asked.flatMap((item) => [...into.get(item)!].filter((product) => !into.has(product))));
+    for (const item of asked) into.set(item, new Map());
+    for (const { item, product, since } of await rowsBy(ctx, 'erp_item_made_from', 'item', asked, ['item', 'product', 'since'])) into.get(item)!.set(product, dayText(since));
+    items = new Set(asked.flatMap((item) => [...into.get(item)!.keys()].filter((product) => !into.has(product))));
   }
 };
 
-/** The items that were made from the product and from which it was made, itself among them: what goes round. Nothing when it does not. */
-export const goesRound = ({ into }: Carrying, product: string) => {
+/** What was made from this item by a day, and from that, and so on. */
+const madeOf = ({ into }: Carrying, item: string, on: string) => {
   const reached = new Set<string>();
-  for (let items = [product]; items.length;) items = items.flatMap((item) => [...(into.get(item) ?? [])].filter((one) => !reached.has(one) && reached.add(one)));
+  for (let items = [item]; items.length;) items = items.flatMap((one) => [...(into.get(one) ?? [])].flatMap(([product, since]) => (since <= on && !reached.has(product) ? [...reached.add(product)].slice(-1) : [])));
+  return reached;
+};
+/** The items that were made from the product and from which it was made, itself among them: what goes round. Nothing when it does not. */
+const goesRound = (carrying: Carrying, product: string) => {
+  const reached = madeOf(carrying, product, ALWAYS);
   if (!reached.has(product)) return new Set<string>();
   const round = new Set([product]);
   for (let more = true; more;) {
     more = false;
-    for (const item of reached) if (!round.has(item) && [...(into.get(item) ?? [])].some((one) => round.has(one))) more = Boolean(round.add(item));
+    for (const item of reached) if (!round.has(item) && [...(carrying.into.get(item) ?? new Map()).keys()].some((one) => round.has(one))) more = Boolean(round.add(item));
   }
   return round;
 };
-
-/** What decides for this order, or nothing when it cannot have used what it had made. */
-export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making): Promise<Judge | null> => {
-  const later = usedLater(order);
-  const round = later.size ? goesRound(carrying, order.product) : later;
-  if (![...later].some((item) => round.has(item))) return null;
-  // An item that only becomes itself goes through no other order.
-  if (round.size === 1) return judge([order]);
-  const key = [...round].sort().join(' ');
-  if (!carrying.judges.has(key)) {
-    const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', round, ['source_object', 'source_record'], { source_object: { $in: [...FOR_ORDERS] }, quantity: { $lt: 0 }, reverses: null });
-    const orders = await rowsBy(ctx, 'erp_work_order', 'id', new Set((await ordersBehind(ctx, rows)).values()), ['product']);
-    carrying.judges.set(key, judge([...(await makingsOf(ctx, orders.filter(({ product }) => round.has(product)).map(({ id }) => id))).values()].map(({ making }) => making)));
-  }
-  return carrying.judges.get(key)!;
+/** The first day by which one of these items can have been made from the product, by the pairs. */
+const leadsTo = (carrying: Carrying, product: string, items: Set<string>, round: Set<string>) => {
+  const days = [...new Set([...round].flatMap((item) => [...(carrying.into.get(item) ?? new Map<string, string>()).values()]))].sort();
+  return days.find((day) => items.has(product) || [...madeOf(carrying, product, day)].some((item) => items.has(item)));
 };
-const judge = (orders: Making[]): Judge => ({
-  keeps: usesItsOwn(orders),
-  days: [...new Set(orders.flatMap(({ made, used }) => [...made, ...used].flatMap(({ day, reversed }) => (reversed ? [day, reversed] : [day]))))].sort(),
-});
+
+/**
+ * Who decides whether this order used what it had made: nobody when, by the pairs, it cannot have. And the other orders for which this one can decide it, and that the job has worked out already. Every document that is posted
+ * is asked by then, so the same list means the same answer and is worked out once in a run.
+ */
+export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making): Promise<{ turnings: Turning[]; others: string[] }> => {
+  const round = goesRound(carrying, order.product);
+  const later = new Set([...usedLater(order)].filter((item) => round.has(item)));
+  // An item that only becomes itself goes through no other order.
+  if (round.size <= 1) return { turnings: later.size ? usesItsOwn([order]).turnings(order.id, '') : [], others: [] };
+  if (!later.size && !order.used.some(({ item }) => round.has(item))) return { turnings: [], others: [] };
+  const key = [...round].sort().join(' ');
+  const found = carrying.judges.get(key) ?? carrying.judges.set(key, { orders: null, others: null }).get(key)!;
+  const judge = async () => {
+    if (!found.orders) {
+      const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', round, ['source_object', 'source_record'], { source_object: { $in: [...FOR_ORDERS] }, quantity: { $lt: 0 }, reverses: null });
+      const orders = await rowsBy(ctx, 'erp_work_order', 'id', new Set((await ordersBehind(ctx, rows)).values()), ['product']);
+      found.orders = usesItsOwn([...(await makingsOf(ctx, orders.filter(({ product }) => round.has(product)).map(({ id }) => id))).values()].map(({ making }) => making));
+    }
+    return found.orders;
+  };
+  if (!found.others) {
+    const seen = await rowsBy(ctx, 'erp_work_order_cost', 'item', round, ['work_order'], { used_later: true });
+    const orders = seen.length ? await judge() : null;
+    found.others = seen.map(({ work_order }) => work_order).filter((id) => orders!.could(id));
+  }
+  return { turnings: later.size ? (await judge()).turnings(order.id, leadsTo(carrying, order.product, later, round) ?? '') : [], others: found.others };
+};

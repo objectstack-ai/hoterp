@@ -178,6 +178,8 @@ const valueAll = async (run: Run) => {
   /** The items whose *Work Orders From* is empty again once all this is done, unless another run values them meanwhile. */
   const kept = new Map<string, string>();
   const looked = new Map<string, string>();
+  /** The lists of other orders that are worked out in this run. */
+  const asked = new Set<string[]>();
   let all = true;
   let done = false;
 
@@ -242,6 +244,9 @@ const valueAll = async (run: Run) => {
       for (const { id } of some) these.delete(id);
       const looked_at = new Date().toISOString();
       const answer = await workSome(run, some, levels, Number.isInteger(level) ? undefined : { items: first, not_met: unmet_now() });
+      // What its Finish settles comes after its reports have a cost, and before the next order's turn.
+      const met = new Set(unmet_now().map(({ order }) => order));
+      for (const { id, finished_on } of some) if (finished_on && met.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
       for (const { id } of some) had.add(id);
       if (!unmet_now().length) for (const item of for_now) at(levels.get(item)!).items.add(item);
       for (const product of answer.changed) at(levels.get(product)!).items.add(product);
@@ -259,12 +264,14 @@ const valueAll = async (run: Run) => {
           at(levels.get(item)!).items.add(item);
         }
         // Whether another order used what it had made can be decided by what this one did (rule 131).
-        const others = await rowsBy(ctx, 'erp_work_order_cost', 'item', answer.round.get(making.id) ?? [], ['work_order'], { used_later: true, work_order: { $ne: making.id } });
-        const woken = await ordersById(ctx, others.map(({ work_order }) => work_order).filter((id) => !orders.has(id)));
-        for (const other of woken) orders.set(other.id, other);
+        const others = answer.others.get(making.id) ?? [];
+        const first_time = !asked.has(others);
+        asked.add(others);
+        for (const other of await ordersById(ctx, first_time ? others.filter((id) => !orders.has(id)) : [])) orders.set(other.id, other);
+        const woken = first_time ? others.filter((id) => id !== making.id).flatMap((id) => orders.get(id) ?? []) : [];
         await turns.take(ctx, woken);
-        await levelsOf(ctx, others.flatMap(({ work_order }) => orders.get(work_order)?.product ?? []), levels);
-        for (const { work_order } of others) if (orders.has(work_order)) toWork(work_order);
+        await levelsOf(ctx, woken.map(({ product }) => product), levels);
+        for (const { id } of woken) toWork(id);
         if (round.items.length || others.length) looked.set(making.id, looked_at);
         else plain.push(making.id);
       }
@@ -289,7 +296,7 @@ const changedSince = async (ctx: Ctx, { item, orders_from }: Pick<ItemCost, 'ite
 /** Works these orders out, in one transaction, or each by itself when one of them fails. */
 const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round?: Round): Promise<WorkedOut> => {
   const { ctx } = run;
-  const answer: WorkedOut = { made: [], changed: new Set(), round: new Map() };
+  const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
   const Costs = ctx.api.object('erp_work_order_cost');
   for (const own of grouped(orders, ({ organization_id }) => organization_id ?? '').values()) {
     const { organization_id } = own[0];
@@ -301,10 +308,10 @@ const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number
     for (const { id, product, order_number } of others) await Costs.insert({ work_order: id, order_number: order_number!, item: product, making_level: levels.get(product), ...(organization_id && { organization_id }) }).catch(unlessThere);
     const costs = others.length ? await costsOf() : there;
     const work = async (some: DueOrder[]) => {
-      const { made, changed, round: goes } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)! }] : [])), organization_id, run.carrying, round), { require: true });
+      const { made, changed, others: those } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)! }] : [])), organization_id, run.carrying, round), { require: true });
       answer.made.push(...made);
       for (const item of changed) answer.changed.add(item);
-      for (const [id, items] of goes) answer.round.set(id, items);
+      for (const [id, named] of those) answer.others.set(id, named);
     };
     try {
       await work(own);

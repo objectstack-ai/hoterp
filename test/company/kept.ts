@@ -20,12 +20,17 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
   'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
 };
+/** What an item costs that a work order made: 0.3.0 let it come in without a cost, and this version values it (rules 130 and 131). ⛔ Of no other item. */
+const WORKED_OUT_ANEW = ['value', 'last_value', 'last_quantity', 'cost_missing', 'missing_since'];
 /** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */
 const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
   erp_repair: 'new: how far the repair of what 0.3.0 wrote over has come (#768)',
+  erp_work_order_cost: 'new: the costing job works out what each work order cost (rule 129)',
+  erp_item_made_from: 'new: the costing job keeps which items were made from which (rule 131)',
+  erp_production_loss: 'new: the costing job lists what work orders cost and no goods carry (rule 132)',
   erp_goods_without_cost: 'new: the costing job lists which goods are behind *Costs missing* (rule 78)',
 };
 
@@ -58,6 +63,7 @@ const nameOf = (kept: Kept, table: string, id: string): string => {
 /** One sentence for each thing that an update has changed and may not. */
 export const whatTheUpdateChanged = (before: Kept, after: Kept): string[] => {
   const found: string[] = [];
+  const made = new Set([...(before.get('erp_production_report')?.values() ?? [])].map(({ product }) => product));
   for (const [table, rows] of before) {
     const now = after.get(table);
     if (!now) {
@@ -71,10 +77,11 @@ export const whatTheUpdateChanged = (before: Kept, after: Kept): string[] => {
         found.push(`${name} is gone`);
         continue;
       }
+      const anew = table === 'erp_item_cost' && made.has(row.item);
       for (const field of new Set([...Object.keys(row), ...Object.keys(is)])) {
         const [was, value] = [row[field] ?? '', is[field] ?? ''];
         if (field in row && !(field in is)) found.push(`${name}: its ${field} is gone, which was ${was || 'empty'}`);
-        else if (was !== value && !(was === '' && `${table}.${field}` in MAY_BE_FILLED_IN) && !MOVES_ON.includes(`${table}.${field}`)) found.push(`${name}: its ${field} was ${was || 'empty'} and is ${value || 'empty'}`);
+        else if (was !== value && !(anew && WORKED_OUT_ANEW.includes(field)) && !(was === '' && `${table}.${field}` in MAY_BE_FILLED_IN) && !MOVES_ON.includes(`${table}.${field}`)) found.push(`${name}: its ${field} was ${was || 'empty'} and is ${value || 'empty'}`);
       }
     }
     if (table in MAY_GET_ROWS) continue;

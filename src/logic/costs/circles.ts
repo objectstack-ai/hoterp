@@ -60,48 +60,139 @@ export const circlesOf = (orders: Making[], item: string): Circles => {
   };
 };
 
+/** Whether an order is kept from being settled, from a day on. */
+export interface Turning {
+  day: string;
+  keeps: boolean;
+}
+/** What an order did as far as it ever counted: the day of its first report, and by item the last day on which it used that. */
+const everOf = ({ id, product, made, used }: Making) => {
+  const last = new Map<string, string>();
+  for (const { item, day, quantity } of used) if (quantity < 0n && !(last.get(item)! >= day)) last.set(item, day);
+  return { id, product, first: made.map(({ day }) => day).sort()[0], last };
+};
+type Ever = ReturnType<typeof everOf>;
+
 /**
  * Rule 131, *An order that used what it had made*: whether an order used, on a later day than that of its first report, an item that can carry it on the day of that use. What it made would have to carry its own cost,
  * without end, so it keeps the expected one. `orders`: every order that can have a part in that.
+ *
+ * Of thousands of orders in a circle nearly all are told at once that it never holds for them, by the days alone: a document that is reversed or brought back can only end it. For the others the documents are gone through
+ * day by day, and only those of the orders that can lie between what one made and what it used.
  */
 export const usesItsOwn = (orders: Making[]) => {
-  const known = new Map<string, boolean>();
-  const inForce = new Map<string, { id: string; product: string; made: string[]; uses: { item: string; day: string }[] }[]>();
-  const on_day = (on: string) => {
-    // Of a circle with many orders all days together would be too much.
-    if (inForce.size > 50 && !inForce.has(on)) inForce.clear();
-    if (!inForce.has(on))
-      inForce.set(on, orders.map(({ id, product, made, used }) => ({
-        id, product, made: made.filter((some) => counts(some, on)).map(({ day }) => day),
-        // What was brought back whole counts as if it had never been there.
-        uses: byBatch(used.filter((some) => counts(some, on))).filter((some) => sum(some.map(({ quantity }) => quantity)) !== 0n)
-          .flatMap((some) => [...new Set(some.filter(({ quantity }) => quantity < 0n).map(({ day }) => day))].filter((day) => usedOn(some, day, on).size).map((day) => ({ item: some[0].item, day }))),
-      })));
-    return inForce.get(on)!;
+  const all = new Map(orders.map((order) => [order.id, order]));
+  const ever = new Map(orders.map((order) => [order.id, everOf(order)]));
+  const carried = carriedBy([...ever.values()].filter(({ first }) => first));
+  const known = new Map<string, Turning[]>();
+  const couldEver = (id: string) => {
+    const own = ever.get(id);
+    if (!own?.first || ![...own.last.values()].some((day) => day > own.first!)) return null;
+    const since = carried(own);
+    return [...own.last].some(([item, day]) => day > own.first! && since.get(item)! <= day) ? since : null;
   };
-  return (id: string, on: string) => {
-    const key = `${id} ${on}`;
-    if (known.has(key)) return known.get(key)!;
-    const all = on_day(on);
-    const own = all.find((order) => order.id === id);
-    const first = own?.made.slice().sort()[0];
-    let answer = false;
-    if (own && first && own.uses.some(({ day }) => day > first)) {
-      /** By the item, the day from which it can carry the order. */
-      const since = new Map([[own.product, first]]);
-      for (let more = true; more;) {
-        more = false;
-        for (const { id: other, product, made, uses } of all) {
-          if (other === id || !uses.some(({ item, day }) => since.has(item) && since.get(item)! <= day)) continue;
-          const [then] = made.slice().sort();
+  return {
+    /** Whether it can hold on any day, whatever is reversed. */
+    could: (id: string) => couldEver(id) !== null,
+    /** The days from which it holds and from which it holds no more. None when it never does, and none before `from`: by then nothing leads from what the order made to what it used. */
+    turnings(id: string, from: string): Turning[] {
+      if (!known.has(id)) {
+        const since = couldEver(id);
+        known.set(id, since ? turningsOf(id, from, [...between(ever.get(id)!, since, ever)].map((one) => all.get(one)!)) : []);
+      }
+      return known.get(id)!;
+    },
+  };
+};
+
+/** By the item, the first day from which it can ever carry an order. */
+const carriedBy = (orders: Ever[]) => {
+  /** By an item that was used and what was made of it, the orders that did, those that used it last first. With each: which two of them and of those before it began to make first. */
+  const uses = new Map<string, Map<string, { last: string; first: Ever; next: Ever | null }[]>>();
+  const users = grouped(orders.flatMap((order) => [...order.last].map(([item, last]) => ({ item, last, order }))), ({ item, order }) => `${item} ${order.product}`);
+  for (const some of users.values()) {
+    const [{ item, order: { product } }] = some;
+    const those: { last: string; first: Ever; next: Ever | null }[] = [];
+    for (const { last, order } of some.sort((a, b) => (a.last > b.last ? -1 : a.last < b.last ? 1 : 0))) {
+      const before = those.at(-1);
+      if (!before) those.push({ last, first: order, next: null });
+      else if (order.first! < before.first.first!) those.push({ last, first: order, next: before.first });
+      else those.push({ last, first: before.first, next: before.next && before.next.first! <= order.first! ? before.next : order });
+    }
+    if (!uses.has(item)) uses.set(item, new Map());
+    uses.get(item)!.set(product, those);
+  }
+  return (own: Ever) => {
+    const since = new Map([[own.product, own.first!]]);
+    for (let items = [own.product]; items.length;) {
+      const more: string[] = [];
+      for (const item of items)
+        for (const [product, those] of uses.get(item) ?? []) {
+          // Of those that used it on that day or later: the last one in the list knows who began first.
+          let [low, high] = [0, those.length];
+          while (low < high) {
+            const middle = (low + high) >> 1;
+            if (those[middle].last >= since.get(item)!) low = middle + 1;
+            else high = middle;
+          }
+          const found = those[low - 1];
+          const then = (found?.first.id === own.id ? found.next : found?.first)?.first;
           if (!then || since.get(product)! <= then) continue;
           since.set(product, then);
-          more = true;
+          more.push(product);
         }
-      }
-      answer = own.uses.some(({ item, day }) => day > first && since.get(item)! <= day);
+      items = more;
     }
-    known.set(key, answer);
-    return answer;
+    return since;
   };
+};
+
+/** The orders that can lie between what an order made and what it used later: which used something that can carry it, and made something of which it, or another one of them, used some after that. */
+const between = (own: Ever, since: Map<string, string>, ever: Map<string, Ever>) => {
+  const after = [...ever.values()].filter(({ id, first, last }) => id !== own.id && first && [...last].some(([item, day]) => since.get(item)! <= day));
+  /** By the item, the last day on which one of them used it. */
+  const until = new Map([...own.last].filter(([, day]) => day > own.first!));
+  const found = new Set([own.id]);
+  for (let more = true; more;) {
+    more = false;
+    for (const { id, product, first, last } of after) {
+      if (found.has(id) || !(first! <= until.get(product)!)) continue;
+      found.add(id);
+      more = true;
+      for (const [item, day] of last) if (!(until.get(item)! >= day)) until.set(item, day);
+    }
+  }
+  return found;
+};
+
+/** Day by day, with what is dated through it. */
+const turningsOf = (id: string, from: string, orders: Making[]): Turning[] => {
+  const holdsOn = (on: string) => {
+    const all = orders.map(({ id, product, made, used }) => ({
+      id, product, first: made.filter((some) => counts(some, on)).map(({ day }) => day).sort()[0],
+      // What was brought back whole counts as if it had never been there.
+      uses: byBatch(used.filter((some) => counts(some, on))).filter((some) => sum(some.map(({ quantity }) => quantity)) !== 0n)
+        .flatMap((some) => [...new Set(some.filter(({ quantity }) => quantity < 0n).map(({ day }) => day))].filter((day) => usedOn(some, day, on).size).map((day) => ({ item: some[0].item, day }))),
+    }));
+    const own = all.find((order) => order.id === id)!;
+    if (!own.first || !own.uses.some(({ day }) => day > own.first!)) return false;
+    /** By the item, the day from which it can carry the order. */
+    const since = new Map([[own.product, own.first]]);
+    for (let more = true; more;) {
+      more = false;
+      for (const { id: other, product, first, uses } of all) {
+        if (other === id || !first || since.get(product)! <= first || !uses.some(({ item, day }) => since.get(item)! <= day)) continue;
+        since.set(product, first);
+        more = true;
+      }
+    }
+    return own.uses.some(({ item, day }) => day > own.first! && since.get(item)! <= day);
+  };
+  const days = new Set(orders.flatMap(({ made, used }) => [...made, ...used].flatMap(({ day, reversed }) => (reversed ? [day, reversed] : [day]))));
+  const found: Turning[] = [];
+  for (const day of [...days].filter((one) => one >= from).sort()) {
+    const keeps = holdsOn(day);
+    if (keeps !== Boolean(found.at(-1)?.keeps)) found.push({ day, keeps });
+  }
+  return found;
 };

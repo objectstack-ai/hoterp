@@ -35,5 +35,10 @@ export const expectSameProductCosts = async ({ room, orders }: { room: Room; ord
   expect(cents(of('reversed').reduce((sum, { amount }) => sum + Number(amount), 0))).toBe(cents(Number(returns) + Number(reports)));
   const lines = (rows: Record<string, any>[], field: 'quantity' | 'amount') => rows.map((row) => `${room.codeOf(row.item)} ${Number(row[field])}`).sort();
   expect(lines(of('at_no_cost'), 'quantity')).toEqual(atZero().map(({ item, quantity }) => `${item} ${Number(quantity)}`).sort());
-  expect(lines(of('taken_off'), 'amount')).toEqual(takenOff().map(({ item, amount }) => `${item} ${-Number(amount)}`).sort());
+  // By line: what came back when a report was reversed or a Finish undone has a day of its own (rule 73).
+  const off = [...new Set(of('taken_off').map((row) => row.stock_ledger))].map((id) => {
+    const some = of('taken_off').filter((row) => row.stock_ledger === id);
+    return { ...some[0], amount: cents(some.reduce((sum, { amount }) => sum + Number(amount), 0)) };
+  }).filter(({ amount }) => amount);
+  expect(lines(off, 'amount')).toEqual(takenOff().map(({ item, amount }) => `${item} ${-Number(amount)}`).sort());
 };

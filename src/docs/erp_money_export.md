@@ -104,7 +104,7 @@ What work orders use leaves the stock, and what they make comes in with its [wor
 
 - the materials and minutes of orders that are still [in progress](./erp_making_costs.md#work-in-progress),
 - the [losses in production](./erp_making_costs.md#losses-in-production), and
-- with a minus, the work in what was made. No supplier bills that work, so your accountant sets it against wages.
+- with a minus, the work of all reports, also of orders in progress and in the losses. No supplier bills that work, so your accountant sets it against wages.
 
 ### Where Each Line Goes
 

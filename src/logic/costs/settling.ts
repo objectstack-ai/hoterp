@@ -1,5 +1,5 @@
 import { divided, shared, sum } from '../amounts.js';
-import { counts, type Making } from './circles.js';
+import { counts, type Making, type Turning } from './circles.js';
 
 /**
  * What the goods are worth that a work order made: rules 129 to 131 of docs/stages/04/design.md. It works with what orders.ts has read, and reads nothing itself.
@@ -30,9 +30,8 @@ export interface Settling {
   expected: (Record<Kind, bigint> & { pieces: bigint }) | null;
   /** The first day that is not closed for accounts. */
   open: string;
-  /** Whether the order used what it had made itself, by what is dated through a day (rule 131), and the days on which that can change by what other orders did. */
-  usesItsOwn(on: string): boolean;
-  others: string[];
+  /** From which days on the order counts as one that used what it had made itself, and from which it does no more (rule 131). */
+  turnings: Turning[];
 }
 
 const ALWAYS = '9999-12-31';
@@ -43,13 +42,13 @@ export const costOn = ({ order, values, work }: Pick<Settling, 'order' | 'values
     : -sum(order.used.filter((some) => counts(some, on)).flatMap(({ row }) => (values.get(row) ?? []).filter(({ day }) => day <= on).map(({ amount }) => amount)));
 
 /** Once the order is finished, the days on which something about it can change: the day of Finish and later ones. */
-const changesOf = ({ order, values, work, open, others }: Settling, rows: MadeValue[]) => {
+const changesOf = ({ order, values, work, open, turnings }: Settling, rows: MadeValue[]) => {
   const later = (day: string) => (day < open ? open : day);
   const finished = order.finished_on && later(order.finished_on);
   if (!finished) return [];
   const changes = [
     finished, ...order.made.flatMap(({ day, reversed }) => [day, reversed]), ...work.flatMap(({ day, reversed }) => [day, reversed]),
-    ...order.used.flatMap(({ row, day, reversed }) => [day, reversed, ...(values.get(row) ?? []).map((value) => value.day)]), ...rows.map(({ day }) => day), ...others,
+    ...order.used.flatMap(({ row, day, reversed }) => [day, reversed, ...(values.get(row) ?? []).map((value) => value.day)]), ...rows.map(({ day }) => day), ...turnings.map(({ day }) => day),
   ];
   return [...new Set(changes.flatMap((day) => (day && later(day) >= finished ? [later(day)] : [])))].sort();
 };
@@ -82,7 +81,7 @@ export const lost = (all: Settling, rows: MadeValue[], listed: Lost[], reopened:
 
 /** The rows that are missing. */
 export const settle = (all: Settling): MadeValue[] => {
-  const { order, written, expected, open, usesItsOwn } = all;
+  const { order, written, expected, open, turnings } = all;
   const later = (day: string) => (day < open ? open : day);
   const rows = [...written];
   const added: MadeValue[] = [];
@@ -119,7 +118,7 @@ export const settle = (all: Settling): MadeValue[] => {
     for (const some of made) if (some.day <= on && !counts(some, on)) for (const kind of KINDS) for (const is_expected of [true, false]) bring(some.row, kind, is_expected, none);
     if (!finished || on < finished) continue;
     const here = made.filter((some) => counts(some, on));
-    const keeps = usesItsOwn(on);
+    const keeps = Boolean(turnings.filter(({ day }) => day <= on).at(-1)?.keeps);
     for (const kind of KINDS) {
       const shares = keeps ? here.map(() => 0n) : shared(costOn(all, kind, on), here.map(({ quantity }) => quantity));
       here.forEach(({ row }, i) => bring(row, kind, false, { quantity: 0n, amount: keeps ? 0n : shares[i] - there(row, kind, true).amount }));

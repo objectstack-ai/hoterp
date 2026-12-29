@@ -57,6 +57,6 @@ An order that is reopened stays as it is until it is finished again.
 | **Taken Off** | Orders took the last pieces of an item round in a circle, and a value was left without goods |
 | **Went Out at Zero** | Orders that make an item out of itself used more of it on one day than there was in the morning. What was beyond that left at zero, with the quantity |
 
-The last four come from work orders that use what they, or others beside them, have just made, such as desks that are painted again. Look at the order when the amount is not small.
+**Used What It Had Made**, **Taken Off** and **Went Out at Zero** come from work orders that use what they, or others beside them, have just made, such as desks that are painted again. Look at the order when the amount is not small.
 
 Pieces that were **scrapped** are not listed here. They make the good ones dearer, because these carry the whole cost of the order.

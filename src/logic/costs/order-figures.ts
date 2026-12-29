@@ -5,7 +5,7 @@ import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText } from '../days.js';
 import { plannedMinutesOf } from '../production/order-numbers.js';
 import { averageToday, averageWithout, NOT_MOVED_WITHIN } from './average.js';
-import { goesRound, judgeOf, keepMadeFrom, usedLater, type Carrying } from './carrying.js';
+import { judgeOf, keepMadeFrom, usedLater, type Carrying } from './carrying.js';
 import { makingsOf, type LedgerRow, type Made, type Unsettled } from './order-making.js';
 import { grouped, inParts, rowsBy } from './reading.js';
 import { costOn, KINDS, lost, settle, type Kind, type Lost, type MadeValue } from './settling.js';
@@ -25,8 +25,8 @@ export interface WorkedOut {
   made: Made[];
   /** The products of which the value has changed. */
   changed: Set<string>;
-  /** By an order that used an item which can have been made from its product, such items: an order of theirs may be settled or not because of it (rule 131). */
-  round: Map<string, Set<string>>;
+  /** By order, the others that may be settled or not because of it (rule 131). */
+  others: Map<string, string[]>;
 }
 
 /** Rule 130, for an order of a circle: the items of circles, and what was made by reports that have no cost yet, or one that is still to be taken back: its own and those of the orders after it. */
@@ -37,7 +37,7 @@ export interface Round {
 
 export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round?: Round): Promise<WorkedOut> => {
   const Costs = ctx.api.object('erp_work_order_cost');
-  const answer: WorkedOut = { made: [], changed: new Set(), round: new Map() };
+  const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
   const taken = [...orders].sort((a, b) => (a.cost.id < b.cost.id ? -1 : 1));
   for (const { cost } of taken) await Costs.update({ work_order: cost.work_order }, { multi: true, where: { id: cost.id } });
   const force = await inForce(ctx, organization);
@@ -69,12 +69,11 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const written = making.made.flatMap(({ row }) => (values.get(row) ?? []).filter(({ kind }) => KINDS.includes(kind as Kind)).map((value): MadeValue => ({
       row, day: dayText(value.value_date), kind: value.kind as Kind, expected: Boolean(value.expected), quantity: counted(value.quantity), amount: coins(value.amount),
     })));
-    const judge = await judgeOf(ctx, carrying, making);
-    const round = goesRound(carrying, order.product);
-    if (making.used.some(({ item }) => round.has(item))) answer.round.set(work_order, round);
+    const { turnings, others } = await judgeOf(ctx, carrying, making);
+    answer.others.set(work_order, others);
     const all = {
       order: making, values: new Map(making.used.map(({ row }) => [row, worth(row)])), work: work.get(work_order) ?? [], written, expected, open: force.open,
-      usesItsOwn: (on: string) => Boolean(judge?.keeps(work_order, on)), others: judge?.days ?? [],
+      turnings,
     };
     const rows = settle(all);
     if (rows.length) answer.changed.add(order.product);
@@ -165,12 +164,16 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
 };
 
 /** Rule 132: what a document and its reversal leave together, on a line for each. Above zero is what production lost. */
-const leftByReversals = (work_order: string, ledger: Map<string, LedgerRow>, worth: (row: string) => { amount: bigint }[]) => {
+const leftByReversals = (work_order: string, ledger: Map<string, LedgerRow>, worth: (row: string) => { day: string; amount: bigint }[]) => {
   const pairs = [...ledger.values()].filter(({ reverses }) => reverses);
   return [...grouped(pairs, ({ source_record }) => source_record).values()].flatMap((rows) => {
-    const amount = -sum(rows.flatMap(({ id, reverses }) => [...worth(id), ...worth(reverses!)]).map((value) => value.amount));
     const [{ ledger_date, source_object, source_record, source_document_number }] = rows;
-    return amount ? [{ loss_date: dayText(ledger_date), kind: 'reversed' as const, work_order, amount, source_object, source_record, source_document_number }] : [];
+    const from = dayText(ledger_date);
+    const by_day = grouped(rows.flatMap(({ id, reverses }) => [...worth(id), ...worth(reverses!)]), ({ day }) => (day < from ? from : day));
+    return [...by_day].flatMap(([loss_date, some]) => {
+      const amount = -sum(some.map((value) => value.amount));
+      return amount ? [{ loss_date, kind: 'reversed' as const, work_order, amount, source_object, source_record, source_document_number }] : [];
+    });
   });
 };
 

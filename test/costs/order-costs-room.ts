@@ -51,6 +51,8 @@ export const openOrderCosts = async () => {
   };
   return {
     ...room, good, run, rates, receive, rowsOf,
+    /** What orders took the last pieces of, by day. */
+    takenOff: async (item: string) => (await costs.rows('erp_production_loss', { kind: 'taken_off' })).filter((row) => costs.codeOf(row.item) === item).map((row) => [dayText(row.loss_date), Number(row.amount)]).sort(),
     /** What an order itself lost, by day. */
     lostOn: async (work_order: string) => (await costs.rows('erp_production_loss', { source_record: work_order })).map((row) => [dayText(row.loss_date), row.kind, Number(row.amount)]).sort(),
     /** Everything of the bill of DESK, with its rates, and MAIN full of what is needed. */

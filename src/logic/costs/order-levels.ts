@@ -65,7 +65,7 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   const of = new Map(orders.map((order) => [order.id, order]));
   // A circle can go through what orders made that have nothing new.
   await readInto(ctx, carrying.into, new Set(from.keys()));
-  for (const [item, products] of carrying.into) for (const one of products) from.set(one, (from.get(one) ?? new Set()).add(item));
+  for (const [item, products] of carrying.into) for (const one of products.keys()) from.set(one, (from.get(one) ?? new Set()).add(item));
   const uses = new Map<string, Set<string>>();
   for (const some of inParts([...of.keys()], 1000))
     for (const { work_order, item, required_quantity } of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item', 'required_quantity'])) {

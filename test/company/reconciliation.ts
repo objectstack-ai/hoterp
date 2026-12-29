@@ -15,7 +15,7 @@ const TABLES = [
   'erp_work_order', 'erp_work_order_material', 'erp_work_order_operation', 'erp_material_issue', 'erp_material_issue_line', 'erp_production_report',
   'erp_sales_bill', 'erp_sales_bill_line', 'erp_sales_bill_tax', 'erp_purchase_bill', 'erp_purchase_bill_line', 'erp_purchase_bill_tax',
   'erp_customer_payment', 'erp_customer_payment_line', 'erp_supplier_payment', 'erp_supplier_payment_line', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry',
-  'erp_value_ledger', 'erp_item_cost', 'erp_cost_entry', 'erp_cost_entry_line', 'erp_stock_closing', 'erp_accounts_closing',
+  'erp_value_ledger', 'erp_item_cost', 'erp_work_order_cost', 'erp_production_loss', 'erp_cost_entry', 'erp_cost_entry_line', 'erp_stock_closing', 'erp_accounts_closing',
   'erp_accounting_export', 'erp_export_file', 'erp_export_row', 'erp_export_match', 'sys_setting', 'sys_audit_log',
 ] as const;
 /** Of the platform's log of changes only what `atMoment` asks for. */
@@ -778,7 +778,19 @@ const value = ({ tables, byId, item, currency, decimalsOf }: Company, say: Say) 
       startValue += sum(movedOn.of(day), worth);
     }
   }
-  // What each work order cost, and where that is now (rule 132), is checked when part 4C is built.
+  // Rule 132: what each work order cost is on what it made, in progress or lost. The published version has no such costs.
+  if (!tables.erp_work_order_cost.length) return;
+  const [costOf, lost] = [grouped(tables.erp_work_order_cost, (one) => one.work_order), grouped(tables.erp_production_loss, (one) => one.source_record)];
+  const orderOf = new Map(tables.erp_production_report.map((one) => [one.id, one.work_order]));
+  const madeFor = grouped(tables.erp_stock_ledger.filter((one) => one.reason === 'made' && orderOf.has(one.source_record)), (one) => orderOf.get(one.source_record)!);
+  for (const order of tables.erp_work_order.filter((one) => number(one.revision) > 0n)) {
+    const [cost] = costOf.of(order.id);
+    if (!cost) { say(`${order.order_number}: nothing says what it cost`); continue; }
+    const made = sum(madeFor.of(order.id), worth);
+    if (number(cost.made_value) !== made) say(`${order.order_number}: what it made is said to be worth ${shown(number(cost.made_value))}, and its value rows add up to ${shown(made)}`);
+    const found = number(cost.made_value) + number(cost.in_progress) + amounts(lost.of(order.id));
+    if (number(cost.material) + number(cost.work) !== found) say(`${order.order_number}: it cost ${shown(number(cost.material) + number(cost.work))}, and ${shown(found)} is on what it made, in progress or lost`);
+  }
 };
 
 // 9. The books

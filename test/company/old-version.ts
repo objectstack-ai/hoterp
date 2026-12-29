@@ -15,7 +15,7 @@ const HOLDS_FOR = 'v0.3.0';
 /** Jobs that it does not have. It makes no export, and repairs nothing. */
 const NO_JOBS = ['erp_work_on_exports', 'erp_clear_exports', 'erp_repair_lines'];
 /** Tables that it does not have, which the reconciliation reads: no export, so no files and rows of one. */
-const NO_TABLES = ['erp_export_file', 'erp_export_row'];
+const NO_TABLES = ['erp_export_file', 'erp_export_row', 'erp_work_order_cost', 'erp_production_loss'];
 /** Settings that it does not have. Until CT-28 nobody pays a supplier, so nothing would be approved, and it books nothing. The accounts manager enters them after the update. */
 const NO_SETTINGS = { approve_payments_above: 250, delivered_not_billed_account: ACCOUNTS.delivered_not_billed_account };
 

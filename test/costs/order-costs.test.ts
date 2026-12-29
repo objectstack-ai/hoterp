@@ -44,6 +44,13 @@ describe('What a product costs', () => {
     expect(await room.costOf(order)).toMatchObject({ total: 391, made_value: 232.2, in_progress: 158.8 });
     const four = await room.did(order, 20, 4, 13);
     expect(await room.costOf(order)).toMatchObject({ total: 396.2, made_value: 387, in_progress: 9.2 });
+    /** What *What It Costs* ticks as expected: until Finish. */
+    const expectedOnThePage = async () => {
+      const [{ id }] = await room.rows('erp_item_cost', { item: room.idOf('DESK') });
+      const answer = await room.press('erp_item_cost', 'erp_what_it_costs', id, 'accounts');
+      return answer.data.came_in.map(({ expected }: { expected?: string }) => expected);
+    };
+    expect(await expectedOnThePage()).toEqual(['✓', '✓']);
     expect([await room.valued(six), await room.valued(four)]).toEqual([{ material: [180, 0], work: [52.2, 0] }, { material: [120, 0], work: [34.8, 0] }]);
     await room.finished(order);
     expect([await room.valued(six), await room.valued(four)]).toEqual([{ material: [180, 3], work: [52.2, 2.52] }, { material: [120, 2], work: [34.8, 1.68] }]);
@@ -53,6 +60,7 @@ describe('What a product costs', () => {
     expect(quantities).toEqual([6, 4].map((pieces) => [['material', false, 0], ['material', true, pieces], ['work', false, 0], ['work', true, 0]]));
     expect(await room.lost()).toEqual([]);
     expect((await room.itemCosts()).get('DESK')!.cost_missing).toBe(false);
+    expect(await expectedOnThePage()).toEqual([undefined, undefined]);
 
     // EX-04-61: each of the ten tops cost 1.00 more, as a cost entry has it here.
     const [top] = await room.rows('erp_stock_ledger', { item: room.idOf('TOP'), reason: 'purchase' });
@@ -449,6 +457,8 @@ describe('What a product costs', () => {
     await room.receive(day(0), 'DESK', 2, 60);
     await room.undo(report);
     expect([await worth(), await room.lost()]).toEqual([[-400, -200, 200], [['reversed', -80]]]);
+    // Rule 73: the list of the day before keeps what it said.
+    expect(await room.takenOff('DESK')).toEqual([[day(-1), 200], [day(0), -200]]);
     expect([await room.costOf(order), await room.inStock('DESK')]).toMatchObject([{ material: 600, made_value: 0 }, [0, 0]]);
   });
 
