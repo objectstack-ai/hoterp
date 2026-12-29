@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import type { Answer } from '../kit/app';
 import { PEOPLE, type Person } from './company-data';
 import { openCompany, type Built, type Company, type Day } from './company';
@@ -58,11 +58,15 @@ export const month = (company: Company<Person>) => {
     },
     /** Looks until it is so, for what a job brings about. */
     soon: async <T>(what: string, look: () => Promise<T>): Promise<T> => {
-      try {
-        return await vi.waitFor(look, { timeout: 60_000, interval: 250 });
-      } catch (error) {
-        if (error instanceof Error) error.message = `Within a minute not so: ${what}. ${error.message}`;
-        throw error;
+      // ⛔ Not `vi.waitFor`: layer 4 runs in Playwright, where Vitest has nothing but `expect`.
+      for (const deadline = Date.now() + 60_000; ; await new Promise((done) => setTimeout(done, 250))) {
+        try {
+          return await look();
+        } catch (error) {
+          if (Date.now() < deadline) continue;
+          if (error instanceof Error) error.message = `Within a minute not so: ${what}. ${error.message}`;
+          throw error;
+        }
       }
     },
     /** A run of these jobs that began after everything that has been done until now has ended well. So what they write is there, and what is not right then will not become so by waiting. */

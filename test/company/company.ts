@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, expectOk, freePort, healthy, newSecrets, PASSWORD, spawnServer, User } from '../kit/app';
 import { startCleanup } from '../kit/cleanup';
-import { createDatabase, type TestDatabase } from '../kit/database';
+import { copyDatabase, createDatabase, type TestDatabase } from '../kit/database';
 import { moveClock, watchClock } from './database-clock';
 
 /** A server on one day of the story. It ends with `Company.stop`, and the people in it have to sign in again at the next. */
@@ -19,6 +19,12 @@ export interface Day<Name extends string> {
 /** An app that is built: its artifact, and the command line that starts it when it is that of another version. */
 export type Built = string | { artifact: string; cli: string };
 
+/** A company as it was at a moment: the database that holds it, and the secrets without which nobody signs in to it. */
+export interface KeptCompany {
+  template: string;
+  secrets: ReturnType<typeof newSecrets>;
+}
+
 /** One company through its story: one database and one group of people, on one server after another. */
 export interface Company<Name extends string> {
   database: TestDatabase;
@@ -28,6 +34,8 @@ export interface Company<Name extends string> {
   stop(): Promise<void>;
   /** What the servers have printed so far. */
   serverLog(): string;
+  /** Keeps what the company has at this moment under a name of its own, for `openCompany` to go on from it. The server is stopped. ⛔ Whoever asks for it removes it. */
+  keep(name: string): Promise<KeptCompany>;
   /** Removes the database and the files, and the server if there is one. An interrupted test run does the same by itself. */
   close(): Promise<void>;
 }
@@ -50,17 +58,17 @@ export const buildOnce = async (configFile = 'test/company/objectstack.config.ts
   return { artifact, remove: cleanup.run };
 };
 
-/** An empty database, and who will work in it: each person by a name, with the permission set that they hold. */
-export const openCompany = async <Name extends string>(permissionSets: Record<Name, string | undefined>): Promise<Company<Name>> => {
+/** An empty database, and who will work in it: each person by a name, with the permission set that they hold. Or a copy of a company that was kept, in which these people are already. */
+export const openCompany = async <Name extends string>(permissionSets: Record<Name, string | undefined>, kept?: KeptCompany): Promise<Company<Name>> => {
   const cleanup = startCleanup();
   const home = await mkdtemp(join(tmpdir(), 'hoterp-company-'));
   cleanup.add('directory', home);
-  const database = await createDatabase(cleanup);
-  await watchClock(database);
-  const secrets = newSecrets();
+  const database = await createDatabase(cleanup, kept?.template);
+  if (!kept) await watchClock(database);
+  const secrets = kept?.secrets ?? newSecrets();
   let log = '';
   let server: ReturnType<typeof spawnServer> | undefined;
-  let isFounded = false;
+  let isFounded = Boolean(kept);
 
   const stop = async () => {
     if (!server) return;
@@ -104,6 +112,11 @@ export const openCompany = async <Name extends string>(permissionSets: Record<Na
       return { origin, owner, people, now: () => new Date(Date.now() + movedBy) };
     },
     stop,
+    async keep(name) {
+      if (server) throw new Error('Stop the server first.');
+      await copyDatabase(database, name);
+      return { template: name, secrets };
+    },
     serverLog: () => log,
     close: cleanup.run,
   };
