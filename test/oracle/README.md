@@ -258,7 +258,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **Approvals of money that goes out** (rule 95). `setApprovalAmounts({ payments, bills })` writes the two amounts in Settings, `null` for an empty one; both are
   empty in a new model. `approvePayment`, `takePaymentApprovalBack`, `approveBill` and `takeBillApprovalBack` are the buttons. On a draft that needs none *Approve*
   answers `needsNone`, also where the app refuses, and writes nothing. On a draft whose approval holds, *Approve* writes a new one with the amount of now.
-  A line of an order of which everything is left counts with its quantity × price as on the order, a part of it with its base quantity. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
+  A line of an order counts with its share of the amount as last confirmed: that amount × what is left ÷ *ordered*, rounded once. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
   of the document, and in `above` of each line for a purchase order by how much it was above what was left to pay in advance. On a draft they have `approvalState`, as of its last save;
   a Post that is refused for want of an approval leaves *needed* there, the only thing that a refusal leaves. `toApprove(payment, by)` is what the page of a draft shows before *Approve*:
   what is left over, and of each line for an order what is left on it and by how much the line is above; `null` when nobody has to approve. *Approve* answers the same in `approved`, with the amount. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
