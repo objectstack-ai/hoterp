@@ -646,7 +646,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         for (const one of inOrder) if (wrong(one) !== 0n) settle(one.into, wrong(one));
       }
 
-      ring.forEach(({ item, morning, into, others }, at) => {
+      ring.forEach(({ item, morning, into, others }) => {
         const { state } = morning;
         for (const index of brought) {
           if (ledger[index].item !== item) continue;
@@ -654,12 +654,13 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           state.value += fromRing.get(index)!;
           state.quantity += quantityOf(index);
         }
+        // What is in the books counts, as for every item, and not the exact average of the equations.
+        if (averages) state.known = { value: state.value, quantity: state.quantity };
         for (const index of into) {
           values.set(index, { ...NOTHING, average: -worth.get(index)! });
           state.value -= worth.get(index)!;
           state.quantity -= quantityOf(index);
         }
-        if (averages) state.known = { value: averages[at].value, quantity: averages[at].by };
         end(morning, others);
       });
     };

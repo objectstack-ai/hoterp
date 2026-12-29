@@ -253,7 +253,7 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
 - **Where the design does not say:**
   - The value rows of what a reversed conversion brought stay of the kind `converted`.
-  - An empty ring leaves the last known cost of its items as it was.
+  - The last known cost of an item of a ring is what is in the books that day, value in whole cents over quantity, and not the exact average of the equations. An empty ring leaves it as it was.
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
   - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.

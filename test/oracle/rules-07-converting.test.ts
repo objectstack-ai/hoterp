@@ -112,6 +112,18 @@ describe('rule 365', () => {
     expect(has('NEW')).toEqual([1, 365]);
   });
 
+  it('the last known cost of an item of a ring is what the books say, not the exact average of the equations', () => {
+    received('D', [['DESK', 3, 1]], { date: T(-3) });
+    received('N', [['NEW', 100, '0.01']], { date: T(-3) });
+    converted('A', [['DESK', 2]], [['NEW', 2]]);
+    converted('B', [['NEW', 102]], [['DESK', 102]]);
+    // 103 a = 4 and 102 b = 1 + 2 a: b = 0.010565, but NEW has 1.08 in the books for its 102.
+    expect([amounts('A'), amounts('B')]).toEqual([[-0.08, 0.08], [-1.08, 1.08]]);
+    onT(1);
+    expect(countOf('NEW', 1000)).toEqual(OK);
+    expect(has('NEW')).toEqual([1000, 10.59]);
+  });
+
   it('an empty ring gives on what came from outside it, and what is left takes the last line', () => {
     received('D', [['DESK', 10, 100]], { date: T(-3) });
     received('E', [['EMPTY', 1, 60]], { date: T(-3) });
