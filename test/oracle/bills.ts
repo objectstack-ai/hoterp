@@ -325,7 +325,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const { lines: numbered, lastLine } = stock.numbered(given.lines ?? [], before);
     const lines = numbered.map((line): StoredBillLine => {
       const old = before?.lines.find((one) => one.line === line.line);
-      const common = { line: line.line, forGoodsSentBack: line.forGoodsSentBack ?? false, typed: line.amount === undefined ? null : String(line.amount) };
+      const common = { line: line.line, forGoodsSentBack: line.credits !== undefined && line.forGoodsSentBack === true, typed: line.amount === undefined ? null : String(line.amount) };
       const quantity = line.quantity === undefined ? null : formatDecimal(stock.limitDecimals(line.quantity, 1, 'The quantity'));
       if (line.credits) {
         if (kind !== 'credit' || line.goods || line.category) throw new Error('Only a line of a credit names the line of a bill, and that line alone');
@@ -336,7 +336,9 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         const unit = quantity === null || credited.item === null ? null : line.unit ?? credited.unit!;
         if (unit !== null) stock.checkUnits([{ line: line.line, item: credited.item!, unit }], old?.unit ? [{ line: old.line, item: old.item!, unit: old.unit }] : []);
         if (unit !== null) checkComesOut(credited.item!, unit, quantity!);
-        return { ...common, goods: credited.goods, category: credited.category, credits: { ...wanted }, item: credited.item, quantity, unit, price: null, discount: 0n, taxRate: credited.taxRate };
+        // Rule 72: no other line can have the mark.
+        const forGoodsSentBack = common.forGoodsSentBack && side === 'purchase' && quantity === null && credited.item !== null && itemOf(credited.item).kind !== 'service';
+        return { ...common, forGoodsSentBack, goods: credited.goods, category: credited.category, credits: { ...wanted }, item: credited.item, quantity, unit, price: null, discount: 0n, taxRate: credited.taxRate };
       }
       if ((line.goods === undefined) === (line.category === undefined)) throw new Error('A line names goods or a category');
       const price = line.price === undefined ? undefined : stock.limitDecimals(line.price, 27, 'The price');
@@ -1162,14 +1164,20 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     if (side !== 'purchase' || kind !== 'bill' || approvals.amounts.bills === null) return null;
     return { id, against: 'bills', currency, date, amount: withoutGoods(bill), leftOver: 0n, advances: [], hold: null };
   };
-  /** What is to bill and what is open, less what is billed and not here, at the order's price with one tax for all, less the open deposits. */
+  /**
+   * What is to bill and what is open, less what is billed and not here, as the part that it is of the line's amount as last confirmed, with
+   * one tax for all, less the open deposits.
+   */
   money.advance.leftOn = (id) => {
     const order = orderOf(id);
-    const { total } = worth(order, (line) => {
+    const { total } = taxed(order.lines.map((line) => {
       const goods = { order: id, line: line.line };
       const open = trade.openOf(order, line);
-      return toBill(goods) + open - smaller(notBelowZero(billed(goods) - net(goods)), open);
-    });
+      const left = toBill(goods) + open - smaller(notBelowZero(billed(goods) - net(goods)), open);
+      const agreed = trade.asConfirmed(line);
+      const amount = trade.amountOf(agreed, order.currency);
+      return { amount: amount === null || line.ordered === 0n ? 0n : divide(amount * left, line.ordered, cent(order.currency)), taxRate: agreed.taxRate };
+    }), order.currency);
     const deposits = [...money.books.items.values()].filter((item) => item.kind === 'deposit' && item.order === id && !item.reversed);
     return notBelowZero(total + sum(deposits.map((item) => money.open(item.id))));
   };
