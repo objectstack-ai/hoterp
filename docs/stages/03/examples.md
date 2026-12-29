@@ -3046,8 +3046,8 @@ Rule 95.
 and the value ledger for reading and does not give *Sees costs*. Somebody who holds this set alone opens the three lists, then presses
 *Where and at Which Cost*. Then the set gives *Sees costs* too.
 
-In a second case another set opens cost entries for reading and entering, and exports with their files, and gives the right to make one, but not
-*Sees costs*. There is an export with a cost journal. Its holder saves a cost entry with an amount, opens the rows of the cost journal,
+In a second case another set opens cost entries for reading and entering, and exports with their files and rows, and gives the right to make one,
+but not *Sees costs*. There is an export with a cost journal. Its holder saves a cost entry with an amount, opens the rows of the cost journal,
 downloads *Suppliers' Bills* and looks for the same on *Cost Journal*, and presses *Make Export*.
 
 **Answer.** Each list shows its row of DESK, *ordered* 10 and quantity 10, and no amount. The button is refused. Afterwards the amounts are

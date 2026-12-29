@@ -1817,27 +1817,29 @@ Rule 130; 364 of stage 7.
 
 14 PEG at 8.00 and 10 BOARD at 5.00 are on hand, and no LEG. Order A makes 10 LEG of 1 PEG and 1 BOARD each, by hand. It is released, 10 PEG
 are issued, and it reports 10 LEG. 10 LEG → 10 PEG, then 10 PEG → 10 BOARD. Nothing has minutes. Only then the job runs, for the first time
-since the Release. In a second case it is as in the first case of EX-04-168, and after the conversion 10 PEG → 20 LEG is posted.
+since the Release. In a second case it is as in the first case of EX-04-168, and after the conversion 10 PEG → 25 LEG is posted.
 
-**Answer.** The expected cost of A is 130.00, and not 138.57. In the second case it is 53.33.
+**Answer.** The expected cost of A is 130.00, and not 138.57. In the second case it is 50.00, and not 80.00.
 
 Rule 130; 364, 365 of stage 7.
 
 *Worked:* without the 10 PEG of the first conversion 4 were there, so the second took 6 of what is left out, and its 10 BOARD are left out:
-10 × 8.00 + 10 × 5.00. In the second case the 20 LEG are there without the report, so nothing is left out: 20a = 80.00 + 10b and
-20b = 10a, so a = 5.33…
+10 × 8.00 + 10 × 5.00. In the second case the 25 LEG are there without the report, so nothing is left out: 20a = 80.00 + 10b and
+25b = 10a, so a = 5.00.
 
 ### EX-04-170 What comes back was of a report without a value (4C)
 
-At the end of T−1 MAIN holds 4 DESK worth 40.00. On T an order A for 10 DESK without a bill, DESK 1 by hand, is released and reports 10 before
-anything is issued. 3 DESK are sold, then 5 are issued for another order B. On T+1 B brings the 5 back. Nothing has minutes. Only then the
-job runs, for the first time since the Release.
+At the end of T−1 MAIN holds 4 DESK worth 40.00. On T an order A for 10 DESK without a bill, DESK 1 by hand, is released and reports 10
+before anything is issued. 3 DESK are sold, then 5 are issued for another order B. On T+1 B brings the 5 back. Nothing has minutes. Only
+then the job runs, for the first time since the Release. In a second case B brings only 2 back. In a third 4 are issued for B and nothing is
+sold before; B brings the 4 back on T, then 3 are sold; on T+1 1 DESK is bought at 24.00.
 
-**Answer.** The expected cost of A is 100.00, and not 25.00.
+**Answer.** The expected cost of A is 100.00, and not 25.00, in the second case too. In the third it is 170.00, and not 128.00.
 
 Rule 130.
 
-*Worked:* B's 5 were 1 of the 4 and 4 of the report, so 1 DESK worth 10.00 came back that counts.
+*Worked:* B's 5 were 1 of the 4 and 4 of the report, so 1 DESK worth 10.00 came back that counts. In the third case what came back on the
+day it left was not taken: the sale takes 3 of the 4, and 10.00 + 24.00 for 2 DESK is 17.00 apiece.
 
 ### EX-04-171 A material of which something goes back that day (4C)
 
@@ -1847,3 +1849,15 @@ back to the supplier. An order that requires 10 LEG, by hand, and has no minutes
 **Answer.** *Material* is 250.00, and not 200.00: the 10 leave at 100.00, and 20 worth 500.00 are left.
 
 Rule 130; 77 of stage 3.
+
+### EX-04-172 More comes back than had left, on the day it left (4C)
+
+9 LEG worth 3.00 are on hand. On T an order is issued 1 LEG and then 3 LEG. A return of 1, dated T, is reversed on T+1. Then a return of 4 is
+posted, dated T.
+
+**Answer.** Through T the return of 4 is worth 1.34, and not 1.33; from T+1 on it is worth 1.33.
+
+Rules 113, 133; 79 of stage 3.
+
+*Worked:* through T the first return stands and took 1 of the 3. So the return of 4 takes the other 2, 0.67, and then the 1 of the first line
+together with the 1 beyond, 0.67. Without the first return it takes 3, 1.00, and 1, 0.33.

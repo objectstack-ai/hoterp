@@ -649,7 +649,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     rule 77. Rule 113 refuses what would bring back more than had left up to then. Where more
     has come back all the same, because it was posted before that rule was there or because a return that was reversed
     counts until the date of its reversal, what comes back beyond it comes in at the average of its own day, by the second
-    step of rule 78, on one line together with what left on that day (rule 129) and rounded once with it; it counts as come
+    step of rule 78, on one line together with what left on that day (rule 129) and rounded once with it (with which part, the
+    end of rule 133 of stage 4 says); it counts as come
     back, with its value, for every later return, whose share is never less than nothing. When it comes in at zero, because
     there was neither stock nor a last known cost, it is not listed under *Costs missing*.
 80. **The costing job** runs every ten minutes and brings the value rows of kind *average* to what rules 77 to 79 give, by adding
@@ -938,7 +939,8 @@ Whoever does not hold *Sees costs* reads no amount of what goods cost, and enter
 This holds for the amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item
 cost, the amounts of the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report
 (stage 4), the month in figures and the cost journal in an export: the rows are read without them, also in a download; a cost
-entry, or one of its lines, that is saved with an amount or a cost is refused; and of the files of an export the *Cost Journal*
+entry, or one of its lines, is not created or changed with an amount or a cost on it; and of the files of an export the *Cost
+Journal*
 is not offered for download, while its other files stay as the table has them. The buttons and reports that show such an amount
 or work it out ask for *Sees costs* beside the right that they ask for otherwise, however they are called: *Where and at Which
 Cost*, *Stock Value on a Day*, the three windows on a day, *Delivered, Not Billed* on a closing, *Running Month*, *Month in
@@ -1116,7 +1118,8 @@ then its *valued through* is empty, and rule 88 refuses a closing. What has no c
 An item of which goods went back (rule 77) before this version was installed is worked out again by the first run after the
 update, from the day on which the first of these goods had come in. A row that would be dated in a period closed for accounts
 takes the first open day (rule 73). Until then the item counts as not valued, and rule 88 refuses a closing. The notes of the
-version say that values and margins can change by it.
+version say that values and margins can change by it. Whether the last known cost of an item tells a cost (rule 78) is worked
+out by the first run after the update, for every item whose last known cost is 0.00.
 
 A company that has already exported a cost journal by the rule from before *delivered, not billed* stood in it gets the whole
 balance of that line, against cost of goods, in the journal of its next closing. The accounts manager enters the new account

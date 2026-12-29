@@ -1565,6 +1565,14 @@ Rules 365; 77 of stage 3.
 *Worked:* without what goes back DESK has only what the ring brings, so its return stays in; that of NEW is taken off. 15a = 1,000 + 10b and
 10b = 250 + 5a, so a = 125.00 and b = 87.50.
 
+### EX-07-237 What came and went on the day of a ring
+
+As EX-07-233, and on T 1 more DESK is received at 50.00 and that receipt is reversed at once.
+
+**Answer.** The 30 still come in at 1,999.95, and not at 2,000.00: what came and went back that day is taken off.
+
+Rules 78, 365.
+
 ## Part 7E: shelves in a warehouse
 
 MAIN has the shelves A with A1 and A2 in it, and B with B1 in it; the walking order is A, A1, A2, B, B1. SHOP has none. "10 DESK on A1" means

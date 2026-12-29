@@ -846,8 +846,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
      **What goes back** from an item of a ring (rule 77), of goods that came on an earlier day, leaves it before the ring is solved, at what
      it came in at, and the averages are
-     those of what is left. It leaves at the average like everything else where nothing would be left without it but what goes round in the
-     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got that day,
+     those of what is left. It leaves at the average like everything else where without it the item would have nothing that day but what the
+     ring brought it, where the average of its item would not be above zero without it, or where in whole cents what the item had and got
+     that day,
      with what the ring brought it, is not above what goes back, and from every item of the ring where the equations would otherwise have
      not one answer, because all else goes round. The first of the four is looked at before the ring is solved, and what goes back from an
      item for which it holds stays in from the start. The ring is then solved with everything else that goes back taken off. Where it has
@@ -1479,7 +1480,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      when a later check has looked at its number again and finds it no more; while no check looks at that number, as with a line posted
      earlier or an item whose costs wait, it stays open; one whose numbers have changed is written over and is not reported again.
 405. **Who is told.** After a check that found new differences, everybody who may rebuild them (rule 406) gets one notice each: how many are
-     new, the first three with record, *kept* and *worked out*, and a link to the list. The owner and the administrators of the organization
+     new, the first three with record, *kept* and *worked out*, and a link to the list; for the value of an item in the costs the notice
+     names the item and no amount (stage 3, *Who may do what*). The owner and the administrators of the organization
      get it too, without amounts of money, also when they hold no position. Each difference is told once. A check that fails or
      has not ended two hours after it was first asked for (rule 403) is told to them, once until one has ended well.
      **Differences** lists the open ones first, with both numbers.
