@@ -96,7 +96,7 @@ A set of your own with the capability **Post bills and payments** names **Ledger
 
 These three need the capability **See and enter costs** too, and so do **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, the report **Stock Value on a Day**, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
 
-The same holds for the amounts of cost entries, their **Post** and **Reverse**, the cost and the margin on **Margins**, the reports of margins, the hourly rate of a production report, **Make Export**, and the amounts and the download of the **Cost Journal** in an export. A set of your own that enters or posts cost entries, shows margins or makes exports needs **See and enter costs**.
+The same holds for the amounts of cost entries, their **Post** and **Reverse**, the cost and the margin on **Margins**, that list and its reports in the menu, the hourly rate of a production report, **Make Export**, and the amounts and the download of the **Cost Journal** in an export. A set of your own that enters or posts cost entries, shows margins or makes exports needs **See and enter costs**.
 
 *Employee* does not hide the fields of the value ledger and of goods without a cost. If a set of your own opens these two, but not the stock ledger, and does not have that capability, let it name the fields in the row *Stock ledger* of the table as not readable.
 

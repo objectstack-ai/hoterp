@@ -56,10 +56,10 @@ describe('Cost entries and margins without See and enter costs', () => {
     const [[amount, cost, margin]] = await read('accountsManager', 'erp_sales_margin', ['amount', 'cost', 'margin']);
     expect([amount, amount! - cost!]).toEqual([180, margin]);
     expect(await read(manager, 'erp_sales_margin', ['amount', 'cost', 'margin'])).toEqual([[180, null, null]]);
-    // The menu keeps the list, and offers no report that is refused.
+    // The menu offers neither the list, which has no margin for them, nor a report that is refused.
     const menu = async (by: Role) => JSON.stringify((await room.call(by, 'GET', '/meta/app/erp_app')).data);
     const [theirs, less] = [await menu('accountsManager'), await menu(manager)];
-    for (const [entry, kept] of [['nav_margins', true], ['nav_margins_by_customer', false], ['nav_margins_by_item', false], ['nav_margins_by_month', false]] as const) expect([theirs.includes(`"${entry}"`), less.includes(`"${entry}"`)], entry).toEqual([true, kept]);
+    for (const entry of ['nav_margins', 'nav_margins_by_customer', 'nav_margins_by_item', 'nav_margins_by_month']) expect([theirs.includes(`"${entry}"`), less.includes(`"${entry}"`)], entry).toEqual([true, false]);
   });
 
   it('an export, of which the cost journal keeps its lines and no amount, and the other files everything', async () => {
