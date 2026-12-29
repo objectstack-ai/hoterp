@@ -56,13 +56,13 @@ people in again.
 ### 2. The update
 
 - The month begins on the version of the newest `v*` tag, built from its own sources with its own lock file, and **stops on 17 March after CT-28**.
-  Then there are posted deliveries and receipts of orders with several items and units, a finished and a released work order, an inspection that
+  Then there are a posted delivery of an order with several items and units, posted receipts of orders with one line each, a finished and a released work order, an inspection that
   is open, bills, a deposit that is not used yet, and goods from outside.
 - Before the update, every row of every table of the app is read and kept, so every posted document, the ledgers and the open items are among them. This version then starts on
   the database. Its clock is an hour after the
   old one stopped. When its jobs have run twice, none of these rows is gone and all are the same, but for a list of fields that this version adds or is meant to
   fill in, each with its reason. Of a field on that list only an empty value may change, but the moments at which the costing job last looked at an item
-  move on with each of its runs. That job may add rows to the value ledger (rule 80).
+  may change whenever that job runs. That job may add rows to the value ledger (rule 80) and to the list of goods without a cost (rule 78), a table that this version adds.
 - Then the month goes on from CT-29. **The end is the same as in the main line, to the cent**, also where the published version did not work out costs yet.
 - When a version is published, its tag becomes the start by itself. The job fetches the tags and takes the highest version. Where a step has to be done
   otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.3.0 these are *Approve payments

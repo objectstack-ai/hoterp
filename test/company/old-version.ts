@@ -7,7 +7,7 @@ import { sum } from './month';
  * What the published version cannot do yet, and what stands for it until CT-28. This is the one place for that (docs/company-test/design.md, *The update*): the steps know nothing of it. ⛔ An assertion of the story is
  * never left out here only because it fails.
  *
- * It holds for one version. When a newer one is published, the month begins on that without any of this, and this file goes, with the three calls of it in update.test.ts.
+ * It holds for one version. When a newer one is published, the month begins on that without any of this, and this file goes, with the three calls of it in update.test.ts and the entries marked "new:" in kept.ts.
  */
 const HOLDS_FOR = 'v0.3.0';
 
