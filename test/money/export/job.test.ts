@@ -195,6 +195,51 @@ describe('an export with more bills than one run of the job can read', () => {
   }, 120_000);
 });
 
+it('a server that is still at a spreadsheet without a row leaves the mark of another one that is further', async () => {
+  const engine = office.stack.kernel.getService<any>('objectql');
+  await office.exported();
+  const { id: bill } = await office.draftSalesBill({ lines: [{ price: 100 }] });
+  expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', bill, 'accounts')).toMatchObject({ ok: true });
+  const [{ id }] = (await office.stack.seed('erp_accounting_export', [{ through: day(), status: 'making', busy: true }])) as { id: string }[];
+  await left(id, {});
+
+  const [find, findOne, update] = [engine.find, engine.findOne, engine.update];
+  // It stops before the tax, of which there is none.
+  const stopped = vi.spyOn(engine, 'find').mockImplementation(function (this: unknown, ...given: any[]) {
+    if (given[0] === 'erp_export_file' && given[1]?.where?.sheet === 'sales_bill_taxes') throw new Error('the server stops');
+    return find.apply(engine, given);
+  });
+  await work().catch(() => {});
+  stopped.mockRestore();
+  expect((await office.filesOf(id)).at(-1)).toMatchObject({ sheet: 'sales_bill_lines' });
+  await left(id, {});
+
+  // It goes on, and right after it has looked how far it was, the other one is at the suppliers' bills.
+  let isFurther = false;
+  const slow = vi.spyOn(engine, 'findOne').mockImplementation(async function (this: unknown, ...given: any[]) {
+    const found = await findOne.apply(engine, given);
+    if (given[0] === 'erp_accounting_export' && JSON.stringify(given[1]).includes('empty_sheet') && !isFurther) {
+      isFurther = true;
+      await left(id, { empty_sheet: 'purchase_bill_taxes', empty_next: null });
+    }
+    return found;
+  });
+  const marks: string[] = [];
+  const marking = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+    if (isFurther && given[0] === 'erp_accounting_export' && given[1].empty_sheet) marks.push(given[1].empty_sheet);
+    return update.apply(engine, given);
+  });
+  try {
+    await work();
+  } finally {
+    slow.mockRestore();
+    marking.mockRestore();
+  }
+  expect(marks.slice(0, 2)).toEqual(['purchase_bill_taxes', 'customer_payments']);
+  expect(await exportOf(id)).toMatchObject({ status: 'made', failure: null });
+  expect(await office.column(id, 'sales_bills', 'total')).toEqual([100]);
+}, 60_000);
+
 describe('an export that stopped when all was collected, and goes on after something was taken back', () => {
   const engine = () => office.stack.kernel.getService<any>('objectql');
   /** A bill, a payment of 40.00 matched with it or a write-off, and an export that has all of it, and has not said yet that this is all. */

@@ -33,6 +33,11 @@ export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, s
         const [last] = await Files.find({ where: { accounting_export: made.id, sheet }, orderBy: [{ field: 'part', order: 'desc' }], limit: 1 });
         const { empty_sheet, empty_next } = await emptyOne();
         const isRead = !last && empty_sheet === sheet;
+        // Another server has read this one to its end meanwhile, and is at a later one. Its mark stays, or the two send each other back again and again.
+        if (!last && EXPORT_SHEETS.findIndex(({ value }) => value === empty_sheet) > index) {
+          isDone = true;
+          return;
+        }
         if (last ? last.next === null : isRead && empty_next === null) {
           isDone = true;
           return;
