@@ -1609,6 +1609,17 @@ describe('rules 113 and 120: nothing comes back before it left', () => {
     // Through T−5 it is 6 too many as before, through T−3 it was 2 and would be 6.
     expect(undo('I1')).toMatchObject(tooMuch(-3, 'B', '0', '6'));
   });
+  it('work as before the rule that stops half-way leaves the rule in force', () => {
+    expect(() => model.making.beforeRule113(() => { throw new Error('stopped'); })).toThrow('stopped');
+    out('I', 5, -1);
+    expect(back('B', 5, -3)).toMatchObject({ rule: 113 });
+  });
+  it('a later line of the return is looked at too', () => {
+    holds([['TOP', 100]], day(-20));
+    out('I', 5, -5);
+    expect(issueFor('A', [['TOP', 5]], day(-1))).toMatchObject(OK);
+    expect(bringBack('A', [['LEG', 1], ['TOP', 1]], day(-3))).toMatchObject({ rule: 113, cameBack: { item: 'TOP' } });
+  });
   it('of two items the first line of the return is named', () => {
     holds([['TOP', 100]], day(-20));
     expect(issueFor('A', [['TOP', 5], ['LEG', 5]], day(-1))).toMatchObject(OK);

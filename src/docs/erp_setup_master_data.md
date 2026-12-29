@@ -34,7 +34,8 @@ An item is something you keep in stock, or a service you buy or sell. Open **Ite
 - **Group** and **Barcode**, if you use them.
 - **Tax Rate**: what it is usually taxed with when you buy or sell it. See [Tax Rates](./erp_money_tax.md#tax-rates).
 - **Preferred Supplier**: from whom the item is ordered when it runs low.
-- **May Exceed the Order By**: how many percent more than ordered may come in or go out. Leave it at 0 where the quantity must be exact.
+- **May Exceed the Order By**: how many percent more than ordered may be received. **May Be Delivered Above the Order By**: how many percent
+  more may be delivered. Leave them at 0 where the quantity must be exact.
 
 Think about base unit, decimals and batches before the first receipt. **Once an item has moved, these three cannot change any more**, because every
 quantity in its history was written with them. **An item that an order or a purchase request names keeps its kind, base unit and decimals** too. If one of them was wrong, make the item inactive, enter a new item, issue what is left of the

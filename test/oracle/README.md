@@ -5,7 +5,8 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
-[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders and approvals, parts 7B and 7C of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders, approvals and
+converting an item, parts 7B, 7C and 7D of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -20,6 +21,10 @@ the design says who is right, and where the design is silent, the question goes 
 | `blanket-holds.ts`, `blanket-story.ts` | for blanket orders what `holds.ts` and `trade-story.ts` are for orders |
 | `document-approvals.ts` | approval of orders, purchase requests, issues and transfers: everything under `model.approval` (rules 341 to 351). Payments and bills without goods are in `approvals.ts` (rule 95) |
 | `approval-holds.ts`, `approval-story.ts` | for these approvals what `holds.ts` and `story.ts` are for stock, with a small company of their own |
+| `converting.ts` | converting an item: everything under `model.converting` (rules 361 to 363, 366, 367 and 370). What a conversion costs is in `valuation.ts` |
+| `converting-cost.ts` | the window *What it is worth* and the report *Conversion Costs*: `model.costs.conversions` (rules 365 and 372) |
+| `fractions.ts` | exact fractions, equations, and which items are in one circle, for the rings of rule 365 |
+| `converting-holds.ts`, `converting-story.ts` | for conversions what `holds.ts` and `trade-story.ts` are for orders |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
@@ -155,6 +160,9 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - `story({ …, trade: true, requests: true, warehouseForLines: true })` presses *Order* with such a warehouse now and then: the step `order requested` has a `warehouse`,
   sometimes the inactive one of the world. It also submits requests with stock items that name no warehouse, some of them named by an order that is a draft,
   confirmed or cancelled. Without the switch no step has a `warehouse`, and a story is as before.
+- *Confirm* of a purchase order asks before a request line is ordered twice (rule 46): it refuses with `orderedTwice`, which has for each request line what
+  was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*. From
+  the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
@@ -220,6 +228,37 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 
 It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
 which has no approvals: EX-07-98 posts an ordinary draft in its place.
+
+## Checking conversions
+
+`model.converting` has `save`, `post`, `reverse`, `fillBatches`, `copy`, `all` and `conversion` (what a reader sees of one). `examples-07-converting.test.ts` holds it to EX-07-101 to
+140 and 221 to 227, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
+
+```ts
+model.converting.save({ id: 'A', warehouse: 'MAIN', lines: [{ side: 'out', item: 'DESK', quantity: 10 }, { side: 'in', item: 'NEW', quantity: 10 }] });
+model.converting.post('A');                         // may add `expiryLost` and `replacedExpiry`
+model.costs.conversions.worth('A');                 // *What it is worth*, by line, and `costNotKnown`
+model.costs.conversions.report({ from, through, item });
+expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after every step, with `brokenCosts`
+```
+
+- `story({ …, costs: true, conversions: true })` adds conversions, their reversals and copies, and added costs on them. `ringStory({ seed, today })` is a story of a few pieces for a
+  few cents that go round in rings, with documents dated back. Without `conversions` a story is as before.
+- An added cost names one with `conversion`, without `lines` and `spread`.
+- The value rows of a conversion's in lines have the kind `converted`, those of its out lines `average`. `conversions` is a cause of the month in figures.
+- `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own.
+- `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
+- **Where the design does not say:**
+  - The value rows of what a reversed conversion brought stay of the kind `converted`.
+  - An empty ring leaves the last known cost of its items as it was.
+  - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
+  - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
+  - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
+  - The expiry is *lost* as soon as one item without batches comes in and a batch that went out expires.
+  - A share that is typed while the cost is shared by quantity is not looked at.
+  - *Copy* keeps the note, the warehouse and *compare in*.
+
+It leaves out work orders in the circle and EX-07-132, which wait for part 4C, *Convert* on *On hand*, the draft that *Add Cost* makes, deleting, prints and screens.
 
 ## Checking bills and payments
 
@@ -289,7 +328,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **Approvals of money that goes out** (rule 95). `setApprovalAmounts({ payments, bills })` writes the two amounts in Settings, `null` for an empty one; both are
   empty in a new model. `approvePayment`, `takePaymentApprovalBack`, `approveBill` and `takeBillApprovalBack` are the buttons. On a draft that needs none *Approve*
   answers `needsNone`, also where the app refuses, and writes nothing. On a draft whose approval holds, *Approve* writes a new one with the amount of now.
-  A line of an order of which everything is left counts with its quantity × price as on the order, a part of it with its base quantity. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
+  A line of an order counts with its share of the amount as last confirmed: that amount × what is left ÷ *ordered*, rounded once. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
   of the document, and in `above` of each line for a purchase order by how much it was above what was left to pay in advance. On a draft they have `approvalState`, as of its last save;
   a Post that is refused for want of an approval leaves *needed* there, the only thing that a refusal leaves. `toApprove(payment, by)` is what the page of a draft shows before *Approve*:
   what is left over, and of each line for an order what is left on it and by how much the line is above; `null` when nobody has to approve. *Approve* answers the same in `approved`, with the amount. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
@@ -478,7 +517,8 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
   A supplier has one address in the model: give it the one that rule 274 chooses, the delivery address or else the billing address.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
   work order has cost, `onNoOrder(day)` what reversed returns came in at less what their reversals left at (rule 132), `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
-  `worth(report, day)` and `rows(order)` what its pieces are worth, and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
+  `worth(report, day)` and `rows(order)` what its pieces are worth, `rows` with the pieces that each row is for (rule 130; the row *average* on a reversed
+  report is not among them), and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
   received*) and `production(day)` the figures of rule 293. These depend on when `model.costs.run()` was called: run it when the
   app's job runs.
 - They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
