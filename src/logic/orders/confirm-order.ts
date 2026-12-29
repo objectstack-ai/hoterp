@@ -105,7 +105,8 @@ const read = async (ctx: Ctx, id: string, side: Side) => {
     const ordered_quantity = base_quantity;
     // Rule 31. What a percentage that was lowered since makes too much is left alone, as rule 35 has it, unless the line asks for less.
     const gone = whole(line.delivered_quantity) - whole(line.to_replace_quantity);
-    if (whole(ordered_quantity) < whole(line.ordered_quantity) && gone > mostFor(whole(ordered_quantity), item)) {
+    const above = side.of.object === 'erp_purchase_order' ? item.may_exceed_percent : item.may_be_delivered_above_percent;
+    if (whole(ordered_quantity) < whole(line.ordered_quantity) && gone > mostFor(whole(ordered_quantity), above, item)) {
       const inWords = (count: number) => inDecimals(count, Number(item.decimals));
       throw { code: 'LESS_THAN_DELIVERED', ...(less ? { reason: less } : {}), params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
     }

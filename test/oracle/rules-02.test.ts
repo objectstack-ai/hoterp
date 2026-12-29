@@ -346,11 +346,11 @@ describe('changing, closing and cancelling', () => {
   });
 
   it('rule 31: Confirm refuses a lower quantity only, not what was delivered while the percentage was higher', () => {
-    model.saveItem({ ...ITEMS.DESK, mayExceed: 20 });
+    model.saveItem({ ...ITEMS.DESK, mayBeDeliveredAbove: 20 });
     sold('A', [['DESK', 10]]);
     holds([['DESK', 12]]);
     expect(deliver([['A', 1, 12]])).toEqual(OK);
-    model.saveItem({ ...ITEMS.DESK, mayExceed: 0 });
+    model.saveItem({ ...ITEMS.DESK, mayBeDeliveredAbove: 0 });
     reopen('A');
     confirm('A');
     reopen('A');
@@ -508,6 +508,7 @@ describe('receiving and delivering', () => {
     expect(model.saveItem({ ...ITEMS.OIL, mayExceed: '1.005' })).toEqual(refusedBy(35));
     expect(model.saveItem({ ...ITEMS.OIL, mayExceed: '1.000001' })).toEqual(refusedBy(35));
     expect(model.saveItem({ ...ITEMS.OIL, mayExceed: 100 })).toEqual(OK);
+    for (const mayBeDeliveredAbove of [-1, '100.01', '1.005']) expect(model.saveItem({ ...ITEMS.OIL, mayBeDeliveredAbove })).toEqual(refusedBy(35));
     model.saveItem({ ...ITEMS.OIL, mayExceed: '0.25' });
     bought('P', [['OIL', '10.001']]);
     // 10.0260025, rounded down.
@@ -758,12 +759,12 @@ describe('returns and reversals', () => {
   });
 
   it('rule 40: of a return, only the lines with a wanted replacement are checked by rule 35 when it is reversed', () => {
-    model.saveItem({ ...ITEMS.DESK, mayExceed: 10 });
+    model.saveItem({ ...ITEMS.DESK, mayBeDeliveredAbove: 10 });
     holds([['DESK', 11], ['SCREW', 10]]);
     sold('A', [['DESK', 10], ['SCREW', 5]]);
     deliver([['A', 1, 11], ['A', 2, 5]], { id: 'D' });
     sendBack('D', [[1, 1], [2, 1, REPLACED]], { id: 'R' });
-    model.saveItem({ ...ITEMS.DESK, mayExceed: 0 });
+    model.saveItem({ ...ITEMS.DESK, mayBeDeliveredAbove: 0 });
     deliver([['A', 2, 1]], { id: 'E' });
     expect(takeBack('R')).toEqual(refusedBy(35));
     takeBack('E');
@@ -1122,7 +1123,7 @@ describe('what must hold after every step', () => {
       { id: 'B', kind: 'return', status: 'posted', lines: [{ order: 'A', orderLine: 1, baseQuantity: '1', replacement: true }] },
       { id: 'X', kind: 'delivery', status: 'draft', lines: [{ order: 'A', orderLine: 1 }] },
     ],
-    items: [{ code: 'DESK', decimals: 0, mayExceed: '0' }],
+    items: [{ code: 'DESK', decimals: 0, mayExceed: '50', mayBeDeliveredAbove: '0' }],
     free: [],
   });
 
@@ -1154,22 +1155,26 @@ describe('what must hold after every step', () => {
     const document = (quantities: string[]) => ({
       id: 'D', kind: 'delivery' as const, status: 'posted', lines: quantities.map((baseQuantity, index) => ({ order: 'A', orderLine: index + 1, baseQuantity })),
     });
-    const items = (mayExceed: string) => [{ code: 'DESK', decimals: 0, mayExceed }, { code: 'OIL', decimals: 1, mayExceed }];
+    const items = (mayBeDeliveredAbove: string) => ['DESK', 'OIL'].map((code, decimals) => ({ code, decimals, mayExceed: '0', mayBeDeliveredAbove }));
     const books = { orders: [{ ...order, lines: [desk, oil] }, { ...order, id: 'B', lines: [{ ...desk, delivered: '0', open: '10' }] }], documents: [document(['11', '10.01'])], free: [] };
     // 10 percent more is 11 and 10.01, rounded down to 10.0 in one decimal.
     expect(broken({ ...books, items: items('10') })).toEqual(['A line 2: rule 35: 10.01 delivered, 0 to be replaced, at most 10']);
     expect(broken({ ...books, items: items('9.99') })).toHaveLength(2);
     expect(broken({ ...books, items: items('11') })).toEqual([]);
+    // What is received has the other percentage.
+    const bought = { ...books, orders: books.orders.map((one) => ({ ...one, kind: 'purchase' as const })) };
+    expect(broken({ ...bought, items: items('11') })).toHaveLength(2);
+    expect(broken({ ...bought, items: items('0').map((one) => ({ ...one, mayExceed: '11' })) })).toEqual([]);
   });
 
   it('is read from the model, for every item and warehouse that has stock or is on an order', () => {
     holds([['SCREW', 3]]);
     sold('A', [['DESK', 1, { warehouse: 'SHOP' }], ['ASSEMBLY', 2]]);
     // The highest percentage there was, whatever it is now.
-    for (const mayExceed of [5, 10, 0]) model.saveItem({ ...ITEMS.DESK, mayExceed });
+    for (const mayExceed of [5, 10, 0]) model.saveItem({ ...ITEMS.DESK, mayExceed, mayBeDeliveredAbove: mayExceed / 2 });
     const { free, items } = booksOf(model);
     expect(free).toEqual([{ item: 'SCREW', warehouse: 'MAIN', free: '3' }, { item: 'DESK', warehouse: 'SHOP', free: '0' }]);
-    expect(items).toEqual([{ code: 'DESK', decimals: 0, mayExceed: '10' }, { code: 'ASSEMBLY', decimals: 2, mayExceed: '0' }]);
+    expect(items).toEqual([{ code: 'DESK', decimals: 0, mayExceed: '10', mayBeDeliveredAbove: '5' }, { code: 'ASSEMBLY', decimals: 2, mayExceed: '0', mayBeDeliveredAbove: '0' }]);
   });
 
   it('names goods whose free stock was taken', () => {
