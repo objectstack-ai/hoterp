@@ -24,7 +24,7 @@ const ACCOUNTS = {
 const approvedAbove = (label: string, inlineHelpText: string) => ({ type: 'currency' as const, label, min: 0, requiredPermissions: ['erp_see_approval_limits'], inlineHelpText });
 const APPROVALS = {
   approve_payments_above: approvedAbove(
-    'Approve Payments Above', "In the company's own currency. A payment that takes out more is posted only when the accounts manager has approved it, and so is one in advance for more than an order has left, or for nothing named. Empty: nobody approves payments.",
+    'Approve Payments Above', "In the company's own currency. A payment that takes out more is posted only when the accounts manager has approved it, and so is one in advance for more than an order has left, or for nothing named. Empty: only payments to a supplier whose payments are on hold are approved.",
   ),
   approve_bills_above: approvedAbove(
     'Approve Bills Without Goods Above', "In the company's own currency. What the lines without goods of a supplier's bill come to with tax, such as rent or freight. Above this it is posted only when the accounts manager has approved it. Empty: nobody approves bills.",

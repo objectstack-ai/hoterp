@@ -124,7 +124,7 @@ describe('Hold payments', () => {
     await set();
     const refused = await out.postPayment(draft.id);
     expect(refused).toMatchObject(REFUSED);
-    expect(refused.message).not.toMatch(/left/);
+    expect(refused.message).not.toMatch(/left|leave/);
     // The page and Approve say all the same what is approved: 500.00 that its lines leave over, and a line that is 300.00 above its order.
     expect(Number(((await office.call('accounts', 'GET', `/data/erp_supplier_payment/${draft.id}`)).data as { record: Record<string, unknown> }).record.left_over_now)).toBe(500);
     expect((await approve(draft)).data).toMatchObject({ left_over: '500.00 USD', orders: [{ above: '300.00 USD' }] });

@@ -7,7 +7,7 @@ import { keeps, missing, worthForOrder, worthOfPlain, type CameIn, type OrderCos
 const T = (days: number) => new Date(Date.UTC(2026, 5, 30 + days)).toISOString().slice(0, 10);
 const usd = (amount: number) => inCoins(amount, 'USD');
 const receipt = (ledger: string, day: number, quantity: number, returns: [day: number, quantity: number][] = []): CameIn => ({
-  ledger, line: ledger, day: T(day), quantity: counted(quantity), reversed: null, returns: returns.map(([on, some]) => ({ day: T(on), quantity: counted(some), reversed: null })), set: [], added: [],
+  ledger, line: ledger, item: 'DESK', day: T(day), quantity: counted(quantity), reversed: null, returns: returns.map(([on, some]) => ({ day: T(on), quantity: counted(some), reversed: null })), set: [], added: [],
 });
 /** The amount in the bill's currency, and what it is in the company's: the amount and the tax that is a cost. A credit has the quantity and the amount that it takes off. */
 const bill = (day: number, quantity: number, amount: number, { parts = [amount], credits = [] as [day: number, quantity: number, amount: number][], reversed = null as number | null } = {}): BilledGoods => ({

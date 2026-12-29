@@ -1,4 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { billLineFields, billLineGroups, billLineValidations, billedBy, onPaperOf } from './money.js';
 
 export const SalesBillLine = ObjectSchema.create({
@@ -9,6 +10,7 @@ export const SalesBillLine = ObjectSchema.create({
   icon: 'list',
   color: 'green',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'category', 'quantity', 'price', 'amount'],
