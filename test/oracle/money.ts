@@ -459,6 +459,24 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     }));
   };
 
+  /**
+   * Rule 85a: what the page of a draft or reopened sales order and the answer of its Confirm say of a customer who has overdue items: a line
+   * for each currency with any. `days`: of the item that is overdue longest.
+   */
+  const overdueOf = (customer: string) => {
+    const day = today();
+    const days = (due: Day) => (Date.parse(day) - Date.parse(due)) / 86_400_000;
+    const late = [...books.items.values()].filter((item) => item.side === 'sales' && item.partner === customer && (item.due ?? item.date) < day && open(item.id) > 0n);
+    return ageing('sales', day).filter((row) => row.partner === customer).flatMap(({ currency, notUsed }) => {
+      const mine = late.filter((item) => item.currency === currency);
+      if (mine.length === 0) return [];
+      return [{
+        currency, overdue: formatDecimal(mine.reduce((sum, { id }) => sum + open(id), 0n)), days: Math.max(...mine.map(({ due, date }) => days(due ?? date))),
+        ...(notUsed === '0' ? {} : { notUsed: formatDecimal(-parseDecimal(notUsed)!) }),
+      }];
+    });
+  };
+
   /** What a row of a statement is, in the order in which these stand on one day (rule 84). An Undo stands with what it belongs to. */
   const PLACES = ['bill', 'credit', 'payment', 'write-off', 'reversal of a bill or credit', 'reversal of a payment'] as const;
   type Place = (typeof PLACES)[number];
@@ -564,6 +582,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     /** What a customer owes us, or we owe a supplier; below zero the other way round. In the organization's currency when none is given. */
     balance: (side: Side, partner: string, { currency = homeCurrency, through }: { currency?: string; through?: Day } = {}) => formatDecimal(balance(side, partner, currency, through)),
     ageing,
+    /** Rule 85a. Empty for a customer with nothing overdue, and for who may not see what customers owe. */
+    overdue: (customer: string, by: PermissionSet[] = ADMINISTRATOR) => (may(by, 'read receivables') ? overdueOf(customer) : []),
     statement: (side: Side, partner: string, { currency = homeCurrency, from, to }: { currency?: string; from: Day; to: Day }) => statement(side, partner, currency, from, to),
   };
   return { calls, inside: { books, itemOf, open, today, advance, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };

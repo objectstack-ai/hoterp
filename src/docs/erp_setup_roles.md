@@ -92,7 +92,7 @@ has to name the fields, otherwise they stay hidden:
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
-A set of your own with the capability **Post bills and payments** names **Ledger Row**, **Source Record** and **Source Line** of the value ledger for reading too, also when it does not open the stock ledger. Otherwise somebody who also holds the position *Sees Costs*, and none that shows these fields, cannot open **Received, Not Billed on a Day** and **Billed, Not Here on a Day**.
+A set of your own with the capability **Post bills and payments** names **Ledger Row**, **Source Record** and **Source Line** of the value ledger for reading too, also when it does not open the stock ledger. Otherwise somebody who also holds the position *Sees Costs*, and none that shows these fields, cannot open **Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day**.
 
 *Employee* does not hide the fields of the value ledger and of goods without a cost. If a set of your own opens these two, but not the stock ledger, and does not have that capability, let it name the fields in the row *Stock ledger* of the table as not readable.
 

@@ -34,13 +34,21 @@ export const openModule = async (page: Page, name: string) => {
   if (await computer.isVisible()) await expect(page).not.toHaveURL(/\/_console\/apps\/[^/]+\/?$/);
   const list = page.getByTestId('sidebar-app-menu').or(page.getByTestId('app-switcher-sheet'));
   const before = page.url();
-  // It closes again when the page behind it is drawn anew.
+  // The console writes the module that was picked into the state of the page it opens. The name at the top left alone is not enough:
+  // for a moment after HotERP is opened it can still be that of the module used before.
+  const hasOpened = async () =>
+    (await page.evaluate(() => Boolean(history.state?.usr?.sidebarArea))) &&
+    ((await computer.isVisible()) ? (await computer.innerText()).includes(name) : page.url() !== before);
   await expect(async () => {
+    // The list closes again when the page behind it is drawn anew.
     if (!(await list.isVisible())) await computer.or(phone).first().click({ timeout: 2_000 });
     await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
+    await expect(list).toBeHidden({ timeout: 2_000 });
+    // PLATFORM-GAP objectstack-ai/objectstack#46890: the console drops a module picked while HotERP is still opening its own page.
+    // It decides within a second, so after five the module is picked again.
+    await expect.poll(hasOpened, { message: `the module ${name} opens`, timeout: 5_000 }).toBe(true);
   }).toPass({ timeout: 30_000 });
-  await expect(list).toBeHidden();
-  if (await computer.isVisible()) return expect(computer).toContainText(name);
+  if (await computer.isVisible()) return;
   // On a phone the page that opens covers the menu of the module, and going back is a step or two. The browser first has to remember the page as the last one.
   await expect(page).not.toHaveURL(before);
   const [, app, opened] = /^(.*\/_console\/apps\/[^/]+)(\/[^?]+)/.exec(page.url())!;

@@ -39,7 +39,7 @@ const WRITTEN_BY = {
   erp_settings: {
     masterData: ['key', 'main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'],
     accountsManager: [
-      'approve_payments_above', 'approve_bills_above', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'production_account', 'opening_stock_account', 'count_differences_account',
+      'approve_payments_above', 'approve_bills_above', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'delivered_not_billed_account', 'production_account', 'opening_stock_account', 'count_differences_account',
       'scrap_account', 'own_use_account', 'samples_account', 'brought_back_account',
     ],
   },
