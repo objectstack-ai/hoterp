@@ -77,7 +77,11 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const none: Awaited<ReturnType<typeof aroundItem>> = { orders: [], circles: undefined };
   const coins = (amount: unknown) => inCoins(amount, force.currency);
   const ledger = new Map<string, LedgerRow>();
-  const read = (rows: LedgerRow[]) => rows.filter(({ id }) => !ledger.has(id) && !without?.has(id)).map((row) => (ledger.set(row.id, row), row));
+  const absent = new Map<string, LedgerRow>();
+  const read = (rows: LedgerRow[]) => {
+    for (const row of rows) if (without?.has(row.id)) absent.set(row.id, row);
+    return rows.filter(({ id }) => !ledger.has(id) && !absent.has(id)).map((row) => (ledger.set(row.id, row), row));
+  };
   const between = (since: string | null, before: string | null) =>
     every(ctx, 'erp_stock_ledger', item, LEDGER, { ...NOT_MOVED_WITHIN, ...((since ?? before ?? through) && { ledger_date: { ...(since && { $gte: since }), ...(before ? { $lt: before } : through && { $lte: through }) } }) });
   /** By the id of a ledger row, the one with which its goods had come or gone, if a return says so. */
@@ -141,6 +145,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
       listed: isMade(row) ? 'never' : TAKES_THE_AVERAGE.includes(row.reason) ? 'when_nothing_there' : 'always',
     })),
     written, first: first ?? '', opening, last_known, from: from ?? '', open: force.open, ...(around.circles && { circles: around.circles }),
+    absent: [...absent.values()].map((row) => ({ day: dayText(row.ledger_date), quantity: counted(row.quantity) })),
   });
   return { ledger, rows, first, valued, made_for, opening, last_known };
 };
