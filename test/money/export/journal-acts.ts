@@ -7,7 +7,7 @@ import { exporting } from './acts';
 
 /** The accounts of the examples, by the fields of Settings and the names that the examples use. */
 export const ACCOUNTS = {
-  stock: 'stock', received_not_billed: 'received, not billed', billed_not_here: 'billed, not here', cost_of_goods: 'cost of goods', own_use: 'own use', samples: 'samples', scrap: 'scrap',
+  stock: 'stock', received_not_billed: 'received, not billed', billed_not_here: 'billed, not here', delivered_not_billed: 'delivered, not billed', cost_of_goods: 'cost of goods', own_use: 'own use', samples: 'samples', scrap: 'scrap',
   count_differences: 'count differences', opening_stock: 'opening stock', production: 'production',
 };
 

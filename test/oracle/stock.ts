@@ -49,6 +49,10 @@ export interface MovementLine {
   quantity: Decimal;
   unit?: string;
   unitCost?: Decimal;
+  /** Rule 383: where it is taken from, on a receipt where it is put. Left out or `null`: not on a shelf. A new line that comes in then gets the usual one. */
+  shelf?: string | null;
+  /** On a transfer: where it is put. */
+  toShelf?: string | null;
   /** Rule 214: the hold whose goods it takes. Only a decision writes it; from anybody else it is ignored. */
   hold?: string;
 }
@@ -76,6 +80,8 @@ export interface LedgerRow {
   item: string;
   warehouse: string;
   batch: string | null;
+  /** Only where there is one. */
+  shelf?: string;
   quantity: string;
   reason: string;
   document: string;
@@ -84,12 +90,16 @@ export interface LedgerRow {
   reverses: number | null;
   postedAt: number;
 }
-export interface Balance { item: string; warehouse: string; batch: string | null; onHand: string }
-/** Rule 22a: when goods were last counted, by which posted count, and since when they are to be counted again. */
+export interface Balance { item: string; warehouse: string; batch: string | null; shelf?: string; onHand: string }
+/**
+ * Rule 22a: when goods were last counted, by which posted count, and since when they are to be counted again. Rule 388 also marks goods that
+ * were never counted, on another shelf: `countedAt` is then 0, and `count` the one that asked for it.
+ */
 export interface Counting {
   item: string;
   warehouse: string;
   batch: string | null;
+  shelf?: string;
   countedAt: number;
   count: string;
   againSince: number | null;
@@ -98,7 +108,11 @@ export interface Notice { item: string; warehouse: string; usable: string; sugge
 
 /** A rule by its number, the role table, or the design's description of the document (its warehouses, reason and cost). */
 export type Broken = number | 'role' | 'document';
-export interface Shortage { item: string; warehouse: string; batch: string | null; asked: string; onHand: string }
+export interface Shortage {
+  item: string; warehouse: string; batch: string | null; shelf?: string; asked: string; onHand: string;
+  /** Rule 383: where else in the warehouse the item lies, where it has shelves. `null`: not on a shelf. */
+  elsewhere?: { shelf: string | null; batch: string | null; usable: string }[];
+}
 /** Something that *Order*, *Request* or *Make* left alone, and why. */
 export interface Left {
   /** Of the order that *Make What Is Missing* or *Request What Is Missing* was pressed on. */
@@ -113,7 +127,7 @@ export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' 
 /** Rule 329: a line of a blanket order, what is left of it, and the draft order whose lines ask for more than that. */
 export interface BeyondLeft extends LineRef { item: string; left: string; by: string }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
-export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
+export interface Again { item: string; batch: string | null; shelf?: string; warehouse?: string; count?: string }
 /** In the base unit: what was requested, what each other order counts for it, and what lines never confirmed ask for on others. */
 export interface OrderedTwice extends RequestRef { requested: string; ordered: { order: string; quantity: string }[]; drafts: { order: string; quantity: string }[] }
 export type Answer =
@@ -203,6 +217,8 @@ export const REASONS = {
   receipt: ['purchase', 'returned by customer', 'made', 'brought back', 'opening stock', 'found', 'other'],
   issue: ['sale', 'returned to supplier', 'used in making', 'own use', 'sample', 'scrap', 'other'],
 };
+/** Whether a ledger row only moves goods, between warehouses or within one. */
+export const isTransfer = ({ reason }: { reason: string }) => reason === 'transfer' || reason === 'moved within';
 export const CORRECTIONS = ['opening stock', 'found', 'scrap', 'other'];
 const MAX_LINES = 500;
 
@@ -225,7 +241,10 @@ export class Waits extends Error {
 interface Row extends Omit<LedgerRow, 'row' | 'quantity'> { quantity: bigint }
 export type Change = Omit<Row, 'document' | 'postedAt'>;
 /** So much more or less of some goods. */
-export type Moved = Pick<Change, 'item' | 'warehouse' | 'batch' | 'quantity'>;
+export type Moved = Pick<Change, 'item' | 'warehouse' | 'batch' | 'shelf' | 'quantity'>;
+type Goods3 = Pick<Change, 'item' | 'warehouse' | 'batch'>;
+/** Goods on one shelf, or on none. */
+type Place = Goods3 & { shelf?: string | null };
 export interface StoredItem extends Item { units: Map<string, bigint> }
 interface StoredMovement extends Movement {
   /** In order of their numbers. */
@@ -238,8 +257,8 @@ interface StoredMovement extends Movement {
   postedLines?: PostedLine[];
 }
 /** `system` is what the last Work Out Differences or Post found. */
-interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
-interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
+interface CountLine { item: string; batch: string | null; shelf?: string; counted: bigint | null; countedOn: number | null; system?: bigint }
+interface StoredCount { id: string; warehouse: string; shelf?: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
 /** What a line of a draft asks for, in base units with `EXACT_PLACES` decimals. */
 export interface Asked { exact: bigint }
 export const NOTHING_ASKED: Asked = { exact: 0n };
@@ -413,7 +432,7 @@ export interface Posting {
   /** Where they come in, or go out. */
   warehouse: string;
   partner?: string;
-  lines: { line: number; item: string; batch: string | null; base: bigint; hold?: string }[];
+  lines: { line: number; item: string; batch: string | null; shelf?: string | null; base: bigint; hold?: string }[];
 }
 /** What a posting changes of what waits and is held: checked before its ledger rows are written, and `done` after them. */
 export interface QualityStep {
@@ -447,6 +466,29 @@ export interface QualitySide {
   waitingFrom: (document: string, line: number) => bigint;
   /** Rule 201: refused unless it is active. */
   checkPlan: (plan: string) => void;
+  /** Rule 389: the shelf that a hold names now. */
+  shelfOf: (hold: string) => string | null;
+  /** The hold that a line of a posted document names. */
+  holdOn: (document: string, line: number) => string | undefined;
+}
+
+/** Part 7E: what `shelves.ts` says to the documents. Without it no warehouse has shelves. */
+export interface ShelfSide {
+  /** Rule 381: whether one of them is active. */
+  has: (warehouse: string) => boolean;
+  /** Refuses what is no lowest shelf of the warehouse, and an inactive one where goods come in. */
+  check: (shelf: string, warehouse: string | undefined, comesIn: boolean) => void;
+  /** Rule 382, inactive ones too. */
+  inOrder: (warehouse: string) => string[];
+  /** The place in the walking order. What is not on a shelf comes first. */
+  place: (shelf: string | null | undefined) => number;
+  /** It and everything under it. */
+  under: (shelf: string) => string[];
+  /** Rule 386: the usual one, where it is lowest and active. */
+  usual: (item: string, warehouse: string) => string | undefined;
+  use: (shelves: Iterable<string>) => void;
+  /** What names a shelf besides the ledger: each part says it of its documents. */
+  names: ((shelf: string) => boolean)[];
 }
 
 type RequestVersionLines = Extract<Version, { kind: 'purchase request' }>['lines'];
@@ -478,6 +520,11 @@ export interface Portion { item: string; batch: string | null; quantity: bigint 
 
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
 export const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** The key of a balance: with a shelf, and without one as it was before there were shelves. */
+export const placeKey = ({ item, warehouse, batch, shelf }: Place) => keyOf(item, warehouse, batch, ...(shelf ? [shelf] : []));
+export const onShelf = (shelf: string | null | undefined) => (shelf ? { shelf } : {});
+const samePlace = (a: Place, b: Place) => placeKey(a) === placeKey(b);
+const sameGoods = (a: Goods3, b: Goods3) => a.item === b.item && a.warehouse === b.warehouse && a.batch === b.batch;
 export const total = (rows: { quantity: bigint }[]) => rows.reduce((sum, row) => sum + row.quantity, 0n);
 
 export interface ModelOptions {
@@ -537,7 +584,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
   const quality: QualitySide = {
     keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', scrappedOf: () => [], openFor: () => [], waitingFrom: () => 0n,
-    pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`),
+    pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`), shelfOf: () => null, holdOn: () => undefined,
+  };
+  /** And `shelves.ts` here. */
+  const shelves: ShelfSide = {
+    has: () => false, check: (shelf) => void known(undefined, `shelf ${shelf}`), inOrder: () => [], place: () => 0, under: () => [], usual: () => undefined, use: () => {}, names: [],
   };
 
   // ---- Shared checks ----
@@ -576,27 +627,27 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** The smallest quantity of an item. */
   const stepOf = (item: Item) => 10n ** BigInt(PLACES - item.decimals);
 
-  const rowsOf = (item: string, warehouse: string, batch: string | null) =>
-    ledger.filter((row) => row.item === item && row.warehouse === warehouse && row.batch === batch);
+  /** On every shelf of the warehouse, and on one place. */
+  const rowsOf = (goods: Goods3) => ledger.filter((row) => sameGoods(row, goods));
+  const rowsAt = (place: Place) => ledger.filter((row) => samePlace(row, place));
+  const keepersAt = (place: Place) => quality.keepers().filter((one) => samePlace(one, place));
+  /** Rules 204 and 389: on hand less what waits and is held, whether the batch is good or not, on one shelf or not on one. */
+  const usableHere = (place: Place) => total(rowsAt(place)) - total(keepersAt(place));
 
-  const keepersOf = (item: string, warehouse: string, batch: string | null) =>
-    quality.keepers().filter((one) => one.item === item && one.warehouse === warehouse && one.batch === batch);
-  /** Rule 204: on hand less what waits and is held, whether the batch is good or not. */
-  const usableHere = (item: string, warehouse: string, batch: string | null) => total(rowsOf(item, warehouse, batch)) - total(keepersOf(item, warehouse, batch));
-
-  /** Rows of the ledger, up to the end of a day, per item, warehouse and batch. */
+  /** Rows of the ledger per item, warehouse, batch and shelf. Up to the end of a day without the shelf, which nobody promises (rule 390). */
   const sums = (through?: Day) => {
-    const found = new Map<string, { item: string; warehouse: string; batch: string | null; quantity: bigint }>();
-    for (const { item, warehouse, batch, quantity, date } of ledger) {
+    const found = new Map<string, Moved>();
+    for (const { item, warehouse, batch, shelf, quantity, date } of ledger) {
       if (through !== undefined && date > through) continue;
-      const key = keyOf(item, warehouse, batch);
-      const sum = found.get(key) ?? { item, warehouse, batch, quantity: 0n };
+      const place = { item, warehouse, batch, ...(through === undefined ? onShelf(shelf) : {}) };
+      const key = placeKey(place);
+      const sum = found.get(key) ?? { ...place, quantity: 0n };
       sum.quantity += quantity;
       found.set(key, sum);
     }
     return [...found.values()]
       .filter((sum) => sum.quantity !== 0n)
-      .sort((a, b) => compare(a.item, b.item) || compare(a.warehouse, b.warehouse) || compare(a.batch ?? '', b.batch ?? ''));
+      .sort((a, b) => compare(a.item, b.item) || compare(a.warehouse, b.warehouse) || compare(a.batch ?? '', b.batch ?? '') || shelves.place(a.shelf) - shelves.place(b.shelf));
   };
 
   /** Rule 13. */
@@ -646,34 +697,46 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     return { perUnit, base };
   };
 
-  /** Rule 14: the first day, from `date` on, that taking out the quantity would leave below zero. */
-  const firstDayBelowZero = ({ item, warehouse, batch, quantity, date }: Pick<Change, 'item' | 'warehouse' | 'batch' | 'quantity' | 'date'>) => {
-    const rows = rowsOf(item, warehouse, batch);
-    const days = new Set([date, ...rows.map((row) => row.date).filter((day) => day > date)]);
+  /** Rules 14 and 390: the first day that these changes of the same goods, together less than nothing, would leave below zero. Shelves do not matter. */
+  const firstDayBelowZero = (changes: (Goods3 & Pick<Change, 'quantity' | 'date'>)[]) => {
+    const rows = rowsOf(changes[0]);
+    const first = changes.map(({ date }) => date).sort()[0];
+    const days = new Set([...changes, ...rows].map(({ date }) => date).filter((day) => day >= first));
     return [...days].sort()
-      .map((day) => ({ day, left: total(rows.filter((row) => row.date <= day)) + quantity }))
-      .find(({ left }) => left < 0n);
+      .map((day) => ({ day, less: total(changes.filter(({ date }) => date <= day)), left: total([...rows, ...changes].filter(({ date }) => date <= day)) }))
+      .find(({ less, left }) => less < 0n && left < 0n);
   };
 
   /** Rules 6 and 14: the most that can leave on this day. */
-  const canLeave = ({ item, warehouse, batch, date }: Pick<Change, 'item' | 'warehouse' | 'batch' | 'date'>) => {
-    const rows = rowsOf(item, warehouse, batch);
+  const canLeave = ({ date, ...goods }: Goods3 & { date: Day }) => {
+    const rows = rowsOf(goods);
     return [date, ...rows.map((row) => row.date).filter((day) => day > date)]
       .map((day) => total(rows.filter((row) => row.date <= day)))
       .reduce((least, left) => (left < least ? left : least));
   };
 
+  const nameOf = ({ item, warehouse, batch, shelf }: Place) => `${item}${batch === null ? '' : ` ${batch}`} in ${warehouse}${shelf ? ` ${shelf}` : ''}`;
+  /** Rule 383: where else in the warehouse an item lies. */
+  const elsewhere = (place: Place) => {
+    const its = sums().filter((one) => one.item === place.item && one.warehouse === place.warehouse);
+    if (!place.shelf && its.every(({ shelf }) => !shelf)) return {};
+    return {
+      elsewhere: its.filter((one) => !samePlace(one, place)).sort((a, b) => shelves.place(a.shelf) - shelves.place(b.shelf))
+        .map((one) => ({ shelf: one.shelf ?? null, batch: one.batch, usable: formatDecimal(usableHere(one)) })),
+    };
+  };
+
   /** Rule 204, once the posting has changed what waits and is held by `kept`. */
   const checkKept = (out: Change[], kept: Kept[]) => {
-    const refused = out.flatMap(({ item, warehouse, batch, quantity }) => {
-      const keepers = keepersOf(item, warehouse, batch);
-      const onHand = total(rowsOf(item, warehouse, batch));
-      const stays = total(keepers) + total(kept.filter((one) => one.item === item && one.warehouse === warehouse && one.batch === batch));
-      return onHand + quantity < stays ? [{ item, warehouse, onHand, stays, keepers: keepers.filter(({ document }) => !kept.some((one) => one.document === document)) }] : [];
+    const refused = out.flatMap((place) => {
+      const keepers = keepersAt(place);
+      const onHand = total(rowsAt(place));
+      const stays = total(keepers) + total(kept.filter((one) => samePlace(one, place)));
+      return onHand + place.quantity < stays ? [{ place, onHand, stays, keepers: keepers.filter(({ document }) => !kept.some((one) => one.document === document)) }] : [];
     });
     if (refused.length === 0) return;
     const keepers = refused.flatMap((one) => one.keepers);
-    const says = refused.map((one) => `${one.warehouse} has ${formatDecimal(one.onHand)} ${one.item}, ${formatDecimal(one.stays)} of them wait or are held`);
+    const says = refused.map((one) => `${formatDecimal(one.onHand)} ${nameOf(one.place)}, ${formatDecimal(one.stays)} of them wait or are held`);
     refuse(204, `${says.join('; ')} (${keepers.map(({ document, ask }) => `${document}${ask === null ? '' : `, ask ${ask}`}`).join('; ')})`, keptBy(keepers));
   };
   const keptBy = (keepers: Keeper[]) => (
@@ -686,30 +749,33 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
    * neither wait nor are held.
    */
   const write = (document: string, changes: Change[], lastCheck: (changes: Moved[]) => void = () => {}, kept: Kept[] = []): number => {
-    const totals = new Map<string, Change>();
-    for (const change of changes) {
-      const key = keyOf(change.item, change.warehouse, change.batch);
-      totals.set(key, { ...change, quantity: (totals.get(key)?.quantity ?? 0n) + change.quantity });
-    }
-    const out = [...totals.values()].filter((change) => change.quantity < 0n);
-    const short = out.flatMap(({ item, warehouse, batch, quantity }) => {
-      const onHand = total(rowsOf(item, warehouse, batch));
-      return onHand + quantity < 0n ? [{ item, warehouse, batch, asked: formatDecimal(-quantity), onHand: formatDecimal(onHand) }] : [];
+    const added = (keyFor: (change: Change) => string) => {
+      const totals = new Map<string, Change[]>();
+      for (const change of changes) totals.set(keyFor(change), [...(totals.get(keyFor(change)) ?? []), change]);
+      return [...totals.values()];
+    };
+    const out = added(placeKey).map((same) => ({ ...same[0], quantity: total(same) })).filter(({ quantity }) => quantity < 0n);
+    const short = out.flatMap(({ item, warehouse, batch, shelf, quantity }) => {
+      const place = { item, warehouse, batch, ...onShelf(shelf) };
+      const onHand = total(rowsAt(place));
+      return onHand + quantity < 0n ? [{ ...place, asked: formatDecimal(-quantity), onHand: formatDecimal(onHand), ...elsewhere(place) }] : [];
     });
     if (short.length > 0) {
-      const says = short.map((s) => `${s.item}${s.batch === null ? '' : ` ${s.batch}`} in ${s.warehouse}: ${s.asked} asked, ${s.onHand} on hand`);
+      const lies = (one: Shortage) => one.elsewhere?.map(({ shelf, batch, usable: there }) => `, ${there}${batch === null ? '' : ` of ${batch}`} usable ${shelf === null ? 'not on a shelf' : `on ${shelf}`}`).join('') ?? '';
+      const says = short.map((s) => `${nameOf(s)}: ${s.asked} asked, ${s.onHand} on hand${lies(s)}`);
       refuse(6, says.join('; '), { short });
     }
-    for (const change of out) {
-      const gap = firstDayBelowZero(change);
+    for (const same of added(({ item, warehouse, batch }) => keyOf(item, warehouse, batch))) {
+      const gap = firstDayBelowZero(same);
       if (!gap) continue;
       const left = formatDecimal(gap.left);
-      refuse(14, `${change.item} in ${change.warehouse} would end ${gap.day} with ${left}`, { day: gap.day, left });
+      refuse(14, `${same[0].item} in ${same[0].warehouse} would end ${gap.day} with ${left}`, { day: gap.day, left });
     }
     checkKept(out, kept);
     lastCheck([...changes, ...kept.map((one) => ({ ...one, quantity: -one.quantity }))]);
     const postedAt = now();
-    ledger.push(...changes.map((change) => ({ ...change, document, postedAt })));
+    ledger.push(...changes.map(({ shelf, ...change }) => ({ ...change, ...onShelf(shelf), document, postedAt })));
+    shelves.use(changes.flatMap(({ shelf, quantity }) => (shelf && quantity > 0n ? [shelf] : [])));
     return postedAt;
   };
 
@@ -719,32 +785,47 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     checkDate(date);
     const rows = ledger.flatMap((row, index) => (row.document === id ? [{ ...row, reverses: index + 1 }] : []));
     for (const warehouse of new Set(rows.map((row) => row.warehouse))) checkWarehouse(warehouse);
-    return rows.map(({ item, warehouse, batch, quantity, reason, line, reverses }): Change => (
-      { date, item, warehouse, batch, quantity: -quantity, reason, line, reverses }
-    ));
+    return rows.map(({ item, warehouse, batch, shelf, quantity, reason, line, reverses }): Change => {
+      // Rule 391, but for a line that names a hold (rule 389).
+      const hold = quality.holdOn(id, line);
+      return { date, item, warehouse, batch, ...onShelf(hold === undefined ? shelf : quality.shelfOf(hold)), quantity: -quantity, reason, line, reverses };
+    });
   };
 
   // ---- Movements ----
 
-  /** Rule 22a: marks the goods whose last counting may already have seen a movement, and names them. */
-  const markAgain = (changes: Change[], postedAt: number, mayHaveSeen: (countedAt: number) => boolean): Again[] =>
-    [...new Set(changes.map(({ item, warehouse, batch }) => keyOf(item, warehouse, batch)))].flatMap((key) => {
-      const counting = countings.get(key);
-      if (!counting || !mayHaveSeen(counting.countedAt)) return [];
-      counting.againSince ??= postedAt;
-      const { item, warehouse, batch, count } = counting;
-      return [{ item, warehouse, batch, count }];
+  /**
+   * Rules 22a and 388: marks the goods whose last counting may already have seen a movement, and names them. The countings of every shelf
+   * ask, and so do counted lines of draft counts where the goods were or were looked for on shelves. Marked is what the posting wrote, has stock or was counted then.
+   */
+  const markAgain = (changes: Change[], postedAt: number, mayHaveSeen: (countedAt: number, goods: Change[]) => boolean): Again[] =>
+    [...new Map(changes.map((change) => [keyOf(change.item, change.warehouse, change.batch), change])).values()].flatMap((goods) => {
+      const its = changes.filter((change) => sameGoods(change, goods));
+      const counted = [...countings.values()].filter((one) => sameGoods(one, goods) && mayHaveSeen(one.countedAt, its));
+      const onDrafts = [...counts.values()].filter(({ status, warehouse }) => status === 'draft' && warehouse === goods.warehouse)
+        .flatMap(({ id, countedAt, lines }) => lines.flatMap(({ item, batch, shelf, counted: quantity, countedOn }) => {
+          const moment = countedAt ?? countedOn;
+          return item === goods.item && batch === goods.batch && quantity !== null && moment !== null && mayHaveSeen(moment, its) ? [{ ...goods, shelf, countedAt: moment, count: id }] : [];
+        }));
+      const isOnShelves = [...rowsOf(goods), ...[...countings.values()].filter((one) => sameGoods(one, goods)), ...onDrafts].some(({ shelf }) => shelf);
+      const asking = [...counted, ...(isOnShelves ? onDrafts : [])].sort((a, b) => b.countedAt - a.countedAt);
+      if (asking.length === 0) return [];
+      const places = [...its, ...sums().filter((sum) => sameGoods(sum, goods)), ...asking].map(({ item, warehouse, batch, shelf }) => ({ item, warehouse, batch, ...onShelf(shelf) }));
+      return [...new Map(places.map((place) => [placeKey(place), place])).values()].sort((a, b) => shelves.place(a.shelf) - shelves.place(b.shelf)).map((place) => {
+        const counting = countings.get(placeKey(place)) ?? { ...place, countedAt: 0, count: asking[0].count, againSince: null };
+        countings.set(placeKey(place), counting);
+        counting.againSince ??= postedAt;
+        const { count } = asking.find((one) => samePlace(one, place)) ?? asking[0];
+        return { ...place, count };
+      });
     });
 
   /** The same for a document that is entered late, and for one that takes back another. */
   const markLate = (changes: Change[], postedAt: number, date: Day) =>
     dayOf(postedAt) > date ? markAgain(changes, postedAt, (countedAt) => date <= dayOf(countedAt)) : [];
+  // A report has a row for each time that pieces of it came into stock: the first counts.
   const markTakenBack = (changes: Change[], postedAt: number) =>
-    changes.flatMap((change, index) => {
-      // A report has a row for each time that pieces of it came into stock: the first counts.
-      const isFirst = changes.findIndex(({ item, warehouse, batch }) => item === change.item && warehouse === change.warehouse && batch === change.batch) === index;
-      return isFirst ? markAgain([change], postedAt, (countedAt) => ledger[change.reverses! - 1].postedAt <= countedAt) : [];
-    });
+    markAgain(changes, postedAt, (countedAt, goods) => ledger[goods[0].reverses! - 1].postedAt <= countedAt);
 
   /**
    * The lines of a draft as they are saved: one that is no longer given is deleted, a number that is not one of the draft's own is
@@ -793,13 +874,41 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
   };
 
+  type ShelfLine = { line: number; item: string; hold?: string; shelf?: string | null; toShelf?: string | null };
+  /** Where the lines of a document take goods from (`comesIn` false) or put them. `was`: the warehouse of the draft before. */
+  interface Ways { field: 'shelf' | 'toShelf'; warehouse: string | undefined; was?: string; comesIn: boolean; /** Rule 386 gives no usual shelf. */ asGiven?: boolean }
+  /** Rules 381, 383, 386 and 389 for the lines of a draft that is saved, and `before` as they were. */
+  const placeLines = <T extends ShelfLine>(lines: T[], before: ShelfLine[] | undefined, { field, warehouse, was, comesIn, asGiven = false }: Ways): T[] => lines.map((line) => {
+    const { [field]: given, ...rest } = line;
+    const old = before?.find((one) => one.line === line.line);
+    // Another warehouse empties the shelves of a draft.
+    const isLeft = old !== undefined && was !== warehouse && (given ?? null) === (old[field] ?? null);
+    const isNew = old === undefined && !given && comesIn && !asGiven && line.hold === undefined && warehouse !== undefined && itemOf(line.item).kind !== 'service';
+    const shelf = isNew ? shelves.usual(line.item, warehouse) : isLeft ? undefined : given || undefined;
+    if (shelf !== undefined) checkShelf(line, shelf, warehouse, comesIn);
+    return { ...rest, ...(shelf === undefined ? {} : { [field]: shelf }) } as unknown as T;
+  });
+  const checkShelf = (line: ShelfLine, shelf: string, warehouse: string | undefined, comesIn: boolean) => {
+    if (line.hold !== undefined) refuse(389, `Line ${line.line} takes the goods of ${line.hold}, which names the shelf`);
+    if (itemOf(line.item).kind === 'service') refuse(276, `${line.item} is a service and lies on no shelf`);
+    shelves.check(shelf, warehouse, comesIn);
+  };
+  /** The shelf of a line that is posted, checked again: that of its hold where it names one. */
+  const shelfOf = (line: ShelfLine, field: 'shelf' | 'toShelf', warehouse: string | undefined, comesIn: boolean) => {
+    const shelf = line[field] || undefined;
+    if (shelf !== undefined) checkShelf(line, shelf, warehouse, comesIn);
+    return line.hold === undefined ? shelf : quality.shelfOf(line.hold) ?? undefined;
+  };
+
   /** What a draft says, however its numbers and its base unit were typed. */
   const asWritten = ({ type, reason, date, from, to, note, partner, lines }: StoredMovement) => {
     const exact = (value: Decimal) => {
       const parsed = parseDecimal(value);
       return parsed === null ? String(value) : formatDecimal(parsed);
     };
-    const its = lines.map(({ line, item, batch, quantity, unit = itemOf(item).unit, unitCost, hold }) => [line, item, batch, exact(quantity), unit, unitCost === undefined ? null : exact(unitCost), hold]);
+    const its = lines.map(({ line, item, batch, quantity, unit = itemOf(item).unit, unitCost, hold, shelf, toShelf }) => (
+      [line, item, batch, exact(quantity), unit, unitCost === undefined ? null : exact(unitCost), hold, shelf || null, toShelf || null]
+    ));
     return JSON.stringify([type, reason, date, from, to, note || null, partner, its]);
   };
 
@@ -809,6 +918,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if ((type !== 'receipt') !== (from !== undefined)) refuse('document', `The from warehouse does not fit a ${type}`);
     if ((type !== 'issue') !== (to !== undefined)) refuse('document', `The to warehouse does not fit a ${type}`);
     if (type !== 'receipt' && lines.some((line) => line.unitCost !== undefined)) refuse('document', 'Only a receipt has a unit cost');
+    if (type !== 'transfer' && lines.some(({ toShelf }) => toShelf)) refuse(383, `A ${type} has no shelf to put on beside its own`);
     checkUnits(lines, before?.lines);
   };
 
@@ -841,7 +951,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const { type, reason, date, from, to, note, lines } = movement;
     if (CORRECTIONS.includes(reason ?? '')) allow(by, 'post a correction');
     if (reason === 'other' && !note?.trim()) refuse('document', 'The reason *other* needs a note');
-    if (type === 'transfer' && from === to) refuse(9, 'The two warehouses of a transfer must differ');
+    const isWithin = type === 'transfer' && from === to;
+    if (isWithin && lines.some(({ shelf, toShelf }) => (shelf || null) === (toShelf || null))) refuse(9, 'The two warehouses or the two shelves of a transfer must differ');
     if (type === 'issue' && reason === 'sale' && movement.partner !== undefined && billing.onHold(movement.partner)) refuse(85, `${movement.partner} is on hold`);
     checkLineCount(lines);
     checkDate(date);
@@ -849,25 +960,30 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
     const converted = lines.map((line) => {
       checkLine(line, movement, by);
-      return { line, ...convert(line) };
+      if (type !== 'transfer' && line.toShelf) refuse(383, `Line ${line.line} of a ${type} names a shelf to put on beside its own`);
+      const [shelf, toShelf] = type === 'transfer' ? [shelfOf(line, 'shelf', from, false), shelfOf(line, 'toShelf', to, true)]
+        : type === 'issue' ? [shelfOf(line, 'shelf', from, false)] : [undefined, shelfOf(line, 'shelf', to, true)];
+      return { line, shelf, toShelf, ...convert(line) };
     });
-    const changes = converted.flatMap(({ line, base }) => {
-      const change = { date, item: line.item, batch: line.batch ?? null, reason: reason ?? type, line: line.line, reverses: null };
+    const changes = converted.flatMap(({ line, shelf, toShelf, base }) => {
+      const change = { date, item: line.item, batch: line.batch ?? null, reason: isWithin ? 'moved within' : reason ?? type, line: line.line, reverses: null };
       return [
-        ...(from === undefined ? [] : [{ ...change, warehouse: from, quantity: -base }]),
-        ...(to === undefined ? [] : [{ ...change, warehouse: to, quantity: base }]),
+        ...(from === undefined ? [] : [{ ...change, warehouse: from, ...onShelf(shelf), quantity: -base }]),
+        ...(to === undefined ? [] : [{ ...change, warehouse: to, ...onShelf(toShelf), quantity: base }]),
       ];
     });
     // Rule 42: scrap reports what is already so.
-    const goods = converted.map(({ line: { line, item, batch = null, hold }, base }) => ({ line, item, batch, base, hold }));
+    const goods = converted.map(({ line: { line, item, batch = null, hold }, shelf, toShelf, base }) => ({ line, item, batch, shelf: shelf ?? toShelf, base, hold }));
     const step = quality.posting({ document: id, reason: reason ?? type, warehouse: (from ?? to)!, partner: movement.partner, lines: goods });
     const postedAt = write(id, changes, (moved) => {
       if (reason !== 'scrap') orders.protect(moved);
-      if (asks) approval.posting(movement, converted.map(({ line: { item }, base }) => ({ item, base })));
+      // Rule 341, as part 7E has it: one that stays in its warehouse needs nobody.
+      if (asks && !isWithin) approval.posting(movement, converted.map(({ line: { item }, base }) => ({ item, base })));
     }, step.kept);
     movement.status = 'posted';
-    movement.postedLines = converted.map(({ line, perUnit, base }) => ({
+    movement.postedLines = converted.map(({ line, shelf, toShelf, perUnit, base }) => ({
       ...line,
+      ...onShelf(type === 'receipt' ? toShelf : shelf),
       unit: line.unit ?? itemOf(line.item).unit,
       baseUnitsPerUnit: formatDecimal(perUnit),
       baseQuantity: formatDecimal(base),
@@ -892,8 +1008,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const step = quality.reversing(id);
     const postedAt = write(as, changes, orders.protect, step.kept);
     original.status = 'reversed';
-    const postedLines = known(original.postedLines, `the lines of ${id}`).map(({ line, item, batch, baseQuantity }) => (
-      { line, item, batch, quantity: baseQuantity, unit: itemOf(item).unit, baseUnitsPerUnit: '1', baseQuantity }
+    const postedLines = known(original.postedLines, `the lines of ${id}`).map(({ line, item, batch, shelf, toShelf, baseQuantity }) => (
+      { line, item, batch, ...(original.type === 'transfer' ? { ...onShelf(toShelf), ...(shelf ? { toShelf: shelf } : {}) } : onShelf(changes.find((one) => one.line === line)?.shelf)), quantity: baseQuantity, unit: itemOf(item).unit, baseUnitsPerUnit: '1', baseQuantity }
     ));
     const [from, to] = original.type === 'transfer' ? [original.to, original.from] : [original.from, original.to];
     movements.set(as, { ...original, id: as, date, from, to, status: 'reversal', reverses: id, lines: postedLines, postedLines });
@@ -931,15 +1047,22 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     return left > 0n ? (left + step - 1n) / step * stepOf(itemOf(item)) : 0n;
   };
 
-  /** Rules 17 and 215, for a draft that takes its stock from `from`. A line's further fields go on to its pieces. */
+  /**
+   * Rules 17, 215 and 385, for a draft that takes its stock from `from`: into batches, and where the warehouse has shelves each batch into
+   * shelves. A line's further fields go on to its pieces.
+   */
   const fillIn = <T extends NumberedLine>(movement: { date: Day; lines: T[]; lastLine: number }, from: string) => {
+    const hasShelves = shelves.has(from);
+    // Without shelves a batch is one place, wherever it lies.
+    const placeOf = (item: string, batch: string | null, shelf?: string | null): Place => ({ item, warehouse: from, batch, ...(hasShelves ? onShelf(shelf) : {}) });
     const free = new Map<string, bigint>();
-    for (const sum of sums()) if (sum.warehouse === from && sum.batch !== null) free.set(keyOf(sum.item, sum.batch), usableHere(sum.item, from, sum.batch));
-    for (const line of movement.lines) {
-      if (line.batch === undefined || line.hold !== undefined) continue;
-      const key = keyOf(line.item, line.batch);
-      free.set(key, (free.get(key) ?? 0n) - (baseOf(line) ?? 0n));
+    for (const sum of sums()) {
+      if (sum.warehouse !== from || (!hasShelves && sum.batch === null)) continue;
+      const key = placeKey(placeOf(sum.item, sum.batch, sum.shelf));
+      free.set(key, (free.get(key) ?? 0n) + usableHere(sum));
     }
+    const freeAt = (place: Place) => free.get(placeKey(place)) ?? 0n;
+    const take = (place: Place, quantity: bigint) => void free.set(placeKey(place), freeAt(place) - quantity);
     /** The earliest date, which need not be the first row posted. */
     const firstReceipt = (item: string, batch: string) =>
       ledger.filter((row) => row.item === item && row.batch === batch && row.quantity > 0n).map((row) => row.date).sort()[0] ?? '';
@@ -949,26 +1072,58 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       [...batches.values()]
         .filter((batch) => batch.item === item && !quality.isBlocked(item, batch.number) && (batch.expires === undefined || batch.expires >= goodOn))
         .map((batch) => ({ number: batch.number, expires: batch.expires ?? '9999-12-31', received: firstReceipt(item, batch.number) }))
-        .sort((a, b) => compare(a.expires, b.expires) || compare(a.received, b.received) || compare(a.number, b.number));
+        .sort((a, b) => compare(a.expires, b.expires) || compare(a.received, b.received) || compare(a.number, b.number)).map(({ number }) => number);
+    const walk = hasShelves ? [null, ...shelves.inOrder(from)] : [null];
 
-    movement.lines = movement.lines.flatMap((line) => {
-      let open = itemOf(line.item).batches && line.batch === undefined ? baseOf(line) : null;
+    const isFixed = (line: T) => line.hold !== undefined;
+    const needsBatch = (line: T) => itemOf(line.item).batches === true && line.batch === undefined;
+    const isWhole = (line: T) => !isFixed(line) && !needsBatch(line) && (!hasShelves || !!line.shelf);
+    for (const line of movement.lines) if (isWhole(line) && (hasShelves || line.batch !== undefined)) take(placeOf(line.item, line.batch ?? null, line.shelf), baseOf(line) ?? 0n);
+
+    /** What lines that name a batch and no shelf still want of it: the lines without a batch leave it to them, as rule 17 has it. */
+    const wanted = new Map<string, bigint>();
+    const waits = (line: T) => hasShelves && !isFixed(line) && line.batch !== undefined && !line.shelf;
+    const want = (line: T, sign: 1n | -1n) => void wanted.set(keyOf(line.item, line.batch!), (wanted.get(keyOf(line.item, line.batch!)) ?? 0n) + sign * (baseOf(line) ?? 0n));
+    for (const line of movement.lines) if (waits(line)) want(line, 1n);
+
+    const split = (line: T): T[] => {
+      if (waits(line)) want(line, -1n);
+      let open = isFixed(line) || isWhole(line) || itemOf(line.item).kind === 'service' ? null : baseOf(line);
       if (open === null) return [line];
+      const own = placeOf(line.item, line.batch ?? null);
+      if (!needsBatch(line) && freeAt(own) >= open) {
+        take(own, open);
+        return [line];
+      }
       const inBase = { ...line, unit: undefined };
       const pieces: T[] = [];
-      for (const { number } of inOrder(line.item)) {
-        const key = keyOf(line.item, number);
-        const there = free.get(key) ?? 0n;
-        const taken = there < open ? there : open;
-        if (taken <= 0n) continue;
-        pieces.push({ ...inBase, batch: number, quantity: formatDecimal(taken) });
-        free.set(key, there - taken);
-        open -= taken;
+      // On a transfer within the warehouse not from where it goes.
+      const passed = line.toShelf;
+      for (const batch of needsBatch(line) ? inOrder(line.item) : [line.batch ?? null]) {
+        const places = (line.shelf ? [line.shelf] : walk).filter((shelf) => !passed || shelf !== passed).map((shelf) => placeOf(line.item, batch, shelf));
+        const kept = needsBatch(line) && !line.shelf ? wanted.get(keyOf(line.item, batch)) ?? 0n : 0n;
+        let most = total(places.map((place) => ({ quantity: freeAt(place) > 0n ? freeAt(place) : 0n }))) - kept;
+        for (const place of places) {
+          const taken = [open, most, freeAt(place)].reduce((a, b) => (a < b ? a : b));
+          if (taken <= 0n) continue;
+          pieces.push({ ...inBase, ...(batch === null ? {} : { batch }), ...onShelf(place.shelf), quantity: formatDecimal(taken) });
+          take(place, taken);
+          open -= taken;
+          most -= taken;
+        }
       }
       if (pieces.length === 0) return [line];
       if (open > 0n) pieces.push({ ...inBase, quantity: formatDecimal(open) });
-      return pieces.map((piece, index) => ({ ...piece, line: index === 0 ? line.line : ++movement.lastLine }));
-    }).sort((a, b) => a.line - b.line);
+      return pieces;
+    };
+    // Those that name a shelf first, then the others, each in order of their numbers.
+    const pieces = new Map<T, T[]>();
+    for (const line of movement.lines) if (line.shelf) pieces.set(line, split(line));
+    for (const line of movement.lines) if (!line.shelf) pieces.set(line, split(line));
+    const count = [...pieces.values()].reduce((sum, { length }) => sum + length, 0);
+    if (count > MAX_LINES && count > movement.lines.length) refuse(10, `The draft would get ${count} lines: split it first`);
+    movement.lines = movement.lines.flatMap((line) => pieces.get(line)!.map((piece, index) => ({ ...piece, line: index === 0 ? line.line : ++movement.lastLine })))
+      .sort((a, b) => a.line - b.line);
   };
   const fillBatches = (id: string, by: PermissionSet[]) => {
     allow(by, 'write a movement');
@@ -992,6 +1147,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const inGroup = (group: string | undefined, wanted: string | undefined): boolean =>
     wanted === undefined || group === wanted || (group !== undefined && inGroup(parentGroups.get(group), wanted));
 
+  const isCountedOn = (count: StoredCount, shelf: string | null | undefined) => count.shelf === undefined || (!!shelf && shelves.under(count.shelf).includes(shelf));
   /** Rule 19. */
   const loadStock = (id: string, by: PermissionSet[]) => {
     allow(by, 'write a count');
@@ -999,11 +1155,13 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     checkWarehouse(count.warehouse);
     const taken = new Set([...counts.values()]
       .filter((other) => other.status === 'draft' && other.warehouse === count.warehouse)
-      .flatMap((other) => other.lines.map((line) => keyOf(line.item, line.batch))));
-    const missing = sums().filter(({ item, warehouse, batch }) =>
-      warehouse === count.warehouse && inGroup(itemOf(item).group, count.group) && !taken.has(keyOf(item, batch)));
-    for (const { item, batch } of missing.slice(0, Math.max(0, MAX_LINES - count.lines.length))) {
-      count.lines.push({ item, batch, counted: null, countedOn: null });
+      .flatMap((other) => other.lines.map((line) => placeKey({ ...line, warehouse: other.warehouse }))));
+    // Rule 388: of one shelf with everything under it, and in walking order.
+    const missing = sums().filter((sum) =>
+      sum.warehouse === count.warehouse && isCountedOn(count, sum.shelf) && inGroup(itemOf(sum.item).group, count.group) && !taken.has(placeKey(sum)))
+      .sort((a, b) => shelves.place(a.shelf) - shelves.place(b.shelf));
+    for (const { item, batch, shelf } of missing.slice(0, Math.max(0, MAX_LINES - count.lines.length))) {
+      count.lines.push({ item, batch, ...onShelf(shelf), counted: null, countedOn: null });
     }
   };
 
@@ -1017,14 +1175,19 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
 
   /** Saves the counted quantity of a line, and adds the line when it is not there yet. `null` empties it, with all that was known of it. */
-  const enter = (id: string, itemCode: string, batch: string | null, quantity: Decimal | null, by: PermissionSet[]) => {
+  const enter = (id: string, itemCode: string, batch: string | null, quantity: Decimal | null, by: PermissionSet[], shelf: string | null) => {
     allow(by, 'write a count');
     const count = draftCount(id);
     const item = itemOf(itemCode);
     const counted = quantity === null ? null : limitDecimals(quantity, 1, 'The counted quantity');
     checkCountLine(item, batch, counted);
-    let line = count.lines.find((other) => other.item === itemCode && other.batch === batch);
-    if (!line) count.lines.push((line = { item: itemCode, batch, counted: null, countedOn: null }));
+    let line = count.lines.find((other) => other.item === itemCode && other.batch === batch && (other.shelf ?? null) === (shelf || null));
+    if (!line) {
+      // A line that is there keeps its shelf, also when that stands elsewhere since.
+      if (shelf) shelves.check(shelf, count.warehouse, false);
+      if (!isCountedOn(count, shelf)) refuse(388, `${id} is for ${count.shelf} and what is under it`);
+      count.lines.push((line = { item: itemCode, batch, ...onShelf(shelf), counted: null, countedOn: null }));
+    }
     line.counted = counted;
     line.countedOn = counted === null ? null : (line.countedOn ?? now());
     if (counted === null) delete line.system;
@@ -1038,17 +1201,19 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     // The item may have changed since a line was saved: until its first ledger row, rule 4 does not hold it.
     // A line left empty was not counted and is not looked at.
     for (const line of lines) if (line.counted !== null) checkCountLine(itemOf(line.item), line.batch, line.counted);
+    for (const { shelf } of lines) if (shelf) shelves.check(shelf, warehouse, false);
 
     // What has been posted at the counting time is in the system's quantity; the rest came since. Rule 23: the line has that day.
     const counted = lines.flatMap((line, index) => {
       if (line.counted === null) return [];
       const { item, batch } = line;
+      const place = { item, warehouse, batch, ...onShelf(line.shelf) };
       const moment = countedAt ?? known(line.countedOn ?? undefined, `when ${item} was counted`);
-      const rows = rowsOf(item, warehouse, batch);
+      const rows = rowsAt(place);
       const system = total(rows.filter((row) => row.postedAt <= moment));
       const since = rows.filter((row) => row.postedAt > moment);
       const change: Change = {
-        date: dayOf(moment), item, warehouse, batch, quantity: line.counted - system, reason: 'count', line: index + 1, reverses: null,
+        date: dayOf(moment), ...place, quantity: line.counted - system, reason: 'count', line: index + 1, reverses: null,
       };
       return [{ line, moment, since, system, change }];
     });
@@ -1056,15 +1221,18 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
     // A line without a difference writes no row, so its day may be closed.
     const closed = counted.filter(({ change }) => change.quantity !== 0n && isClosed(change.date));
-    const countedLater = ({ moment, change: { item, warehouse, batch } }: (typeof counted)[number]) =>
-      (countings.get(keyOf(item, warehouse, batch))?.countedAt ?? moment) > moment;
-    const touched = counted.filter((one) => countedLater(one) || one.since.some((row) =>
-      counts.has(row.document) || row.reverses !== null || CORRECTIONS.includes(row.reason) ||
-      (dayOf(row.postedAt) > row.date && row.date <= one.change.date)));
-    // With rule 14: below zero now, or at the end of any day since the line's date.
-    const missing = counted.filter(({ change }) => change.quantity < 0n && firstDayBelowZero(change) !== undefined);
+    const countedLater = ({ moment, change }: (typeof counted)[number]) => (countings.get(placeKey(change))?.countedAt ?? moment) > moment;
+    // Rule 388: a paper that came late and a reversal are looked at on every shelf, another count only on its own.
+    const touched = counted.filter((one) => countedLater(one) || one.since.some((row) => counts.has(row.document) || CORRECTIONS.includes(row.reason))
+      || rowsOf(one.change).some((row) => row.postedAt > one.moment && (row.reverses !== null || (!counts.has(row.document) && dayOf(row.postedAt) > row.date && row.date <= one.change.date))));
+    // With rule 14: below zero now on its shelf, or at the end of any day since the line's date in the warehouse. Every line of the goods is named.
+    const isMissing = ({ change }: (typeof counted)[number]) => {
+      const all = counted.filter((one) => sameGoods(one.change, change)).map((one) => one.change);
+      return all.some((one) => one.quantity < 0n && total(rowsAt(one)) + one.quantity < 0n) || firstDayBelowZero(all) !== undefined;
+    };
+    const missing = counted.filter(isMissing);
     // Rule 217.
-    const kept = counted.filter(({ change: { item, warehouse, batch, quantity } }) => quantity < 0n && usableHere(item, warehouse, batch) + quantity < 0n);
+    const kept = counted.filter(({ change }) => change.quantity < 0n && usableHere(change) + change.quantity < 0n);
     const refused = [
       { rule: 13, why: 'The day it was counted is closed', lines: closed },
       { rule: 22, why: 'Corrected or counted since it was counted', lines: touched },
@@ -1079,7 +1247,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     allow(by, 'post a count');
     const { counted, refused } = lookThrough(draftCount(id));
     for (const { line, system } of counted) line.system = system;
-    return counted.filter((one) => refused.some(({ lines }) => lines.includes(one))).map(({ line: { item, batch } }) => ({ item, batch }));
+    return counted.filter((one) => refused.some(({ lines }) => lines.includes(one))).map(({ line: { item, batch, shelf } }) => ({ item, batch, ...onShelf(shelf) }));
   };
 
   const postCount = (id: string, by: PermissionSet[]) => {
@@ -1088,20 +1256,21 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const { counted, refused } = lookThrough(count);
     for (const { rule, why, lines } of refused) {
       if (lines.length === 0) continue;
-      const again = lines.map(({ line: { item, batch } }) => ({ item, batch }));
-      const keepers = lines.flatMap(({ change: { item, warehouse, batch } }) => (rule === 217 ? keepersOf(item, warehouse, batch) : []));
-      const says = `${why}: count ${again.map(({ item, batch }) => (batch === null ? item : `${item} ${batch}`)).join(', ')} again`;
+      const again = lines.map(({ line: { item, batch, shelf } }) => ({ item, batch, ...onShelf(shelf) }));
+      const keepers = lines.flatMap(({ change }) => (rule === 217 ? keepersAt(change) : []));
+      const says = `${why}: count ${lines.map(({ change }) => nameOf(change)).join(', ')} again`;
       refuse(rule, says, { again, ...(rule === 217 ? keptBy(keepers) : {}) });
     }
 
     write(id, counted.map(({ change }) => change).filter(({ quantity }) => quantity !== 0n));
-    for (const { line, moment, system, change: { item, warehouse, batch } } of counted) {
+    shelves.use(count.lines.flatMap(({ shelf }) => shelf ?? []));
+    for (const { line, moment, system, change: { item, warehouse, batch, shelf } } of counted) {
       line.system = system;
       // Rule 22a, with or without a difference. Rule 22 has seen to it that no later counting is there.
-      const key = keyOf(item, warehouse, batch);
+      const key = placeKey({ item, warehouse, batch, shelf });
       const againSince = countings.get(key)?.againSince ?? null;
       countings.set(key, {
-        item, warehouse, batch, countedAt: moment, count: id, againSince: againSince !== null && moment > againSince ? null : againSince,
+        item, warehouse, batch, ...onShelf(shelf), countedAt: moment, count: id, againSince: againSince !== null && moment > againSince ? null : againSince,
       });
     }
     count.status = 'posted';
@@ -1119,7 +1288,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const usable = (item: string, warehouse: string): bigint => total(ledger.filter(isGoodIn(item, warehouse))) - total(quality.keepers().filter(isGoodIn(item, warehouse)));
   /** The blocked batches of an item that a warehouse has. */
   const blockedIn = (item: string, warehouse: string) =>
-    sums().flatMap((sum) => (sum.item === item && sum.warehouse === warehouse && sum.batch !== null && quality.isBlocked(item, sum.batch) ? [sum.batch] : []));
+    [...new Set(sums().flatMap((sum) => (sum.item === item && sum.warehouse === warehouse && sum.batch !== null && quality.isBlocked(item, sum.batch) ? [sum.batch] : [])))];
   /** Whether something of an item in a warehouse waits, is held or is of a blocked batch. */
   const isKeptBack = (item: string, warehouse: string) => quality.keepers().some((one) => one.item === item && one.warehouse === warehouse) || blockedIn(item, warehouse).length > 0;
   /** Rule 218: what waits is expected to pass. */
@@ -1135,6 +1304,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const low = projected < minimum;
     return { usable: there, projected, low, suggested: low ? target - projected : null };
   };
+
+  shelves.names.push(
+    (shelf) => [...movements.values()].some(({ lines }) => lines.some((line) => line.shelf === shelf || line.toShelf === shelf)),
+    (shelf) => [...counts.values()].some((count) => count.shelf === shelf || count.lines.some((line) => line.shelf === shelf)),
+  );
 
   const calls = {
     // ---- Master data. Each call creates the record or replaces it. ----
@@ -1248,7 +1422,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const kept = keepHolds(lines, before?.lines, head);
       // To another one, but not to nobody.
       if (before?.partner !== undefined && movement.partner === undefined && kept.some(({ hold }) => hold !== undefined)) refuse(214, 'What goes back needs a supplier');
-      const saved: StoredMovement = { ...movement, lines: kept, lastLine, date: movement.date ?? dayOf(now()), status: 'draft' };
+      const takesFrom = movement.type === 'receipt' ? kept : placeLines(kept, before?.lines, { field: 'shelf', warehouse: movement.from, was: before?.from, comesIn: false });
+      const placed = movement.type === 'issue' ? takesFrom : placeLines(takesFrom, before?.lines, {
+        field: movement.type === 'receipt' ? 'shelf' : 'toShelf', warehouse: movement.to, was: before?.to, comesIn: true, asGiven: movement.from === movement.to,
+      });
+      const saved: StoredMovement = { ...movement, lines: placed, lastLine, date: movement.date ?? dayOf(now()), status: 'draft' };
       movements.set(movement.id, saved);
       approval.saved(movement.id, before === undefined, before !== undefined && asWritten(before) !== asWritten(saved));
     }),
@@ -1270,13 +1448,14 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     // ---- Counts ----
 
     startCount: (
-      { id, warehouse, group, countedAt = null }: { id: string; warehouse: string; group?: string; countedAt?: number | null },
+      { id, warehouse, shelf, group, countedAt = null }: { id: string; warehouse: string; shelf?: string; group?: string; countedAt?: number | null },
       by = ADMINISTRATOR,
     ) => answer(() => {
       allow(by, 'write a count');
       if (counts.has(id)) throw new Error(`${id} is taken`);
       warehouseOf(warehouse);
-      counts.set(id, { id, warehouse, group, countedAt: pastMoment(countedAt), status: 'draft', lines: [] });
+      if (shelf !== undefined && !shelves.inOrder(warehouse).includes(shelf)) refuse(388, `${shelf} is no shelf of ${warehouse}`);
+      counts.set(id, { id, warehouse, ...onShelf(shelf), group, countedAt: pastMoment(countedAt), status: 'draft', lines: [] });
     }),
     /** For a count written on paper; `null` clears it. What Work Out Differences wrote is gone when it changes. */
     setCountedAt: (id: string, moment: number | null, by = ADMINISTRATOR) => answer(() => {
@@ -1287,20 +1466,22 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       for (const line of count.lines) delete line.system;
     }),
     loadStock: (id: string, by = ADMINISTRATOR) => answer(() => loadStock(id, by)),
-    enter: (id: string, item: string, batch: string | null, quantity: Decimal | null, by = ADMINISTRATOR) =>
-      answer(() => enter(id, item, batch, quantity, by)),
+    enter: (id: string, item: string, batch: string | null, quantity: Decimal | null, by = ADMINISTRATOR, shelf: string | null = null) =>
+      answer(() => enter(id, item, batch, quantity, by, shelf)),
     /** Writes what the system held on every counted line of a draft, and posts nothing. */
     workOut: (id: string, by = ADMINISTRATOR) => answer(() => workOut(id, by)),
     postCount: (id: string, by = ADMINISTRATOR) => answer(() => postCount(id, by)),
     /** A count as its reader sees it: what the system held, once worked out or posted, is shown to managers only. */
     count: (id: string, by = ADMINISTRATOR) => {
-      const { status, warehouse, lines } = countOf(id);
+      const { status, warehouse, shelf: of, lines } = countOf(id);
       return {
         status,
         warehouse,
-        lines: lines.map(({ item, batch, counted, system }) => ({
+        ...onShelf(of),
+        lines: lines.map(({ item, batch, shelf, counted, system }) => ({
           item,
           batch,
+          ...onShelf(shelf),
           counted: counted === null ? null : formatDecimal(counted),
           ...(counted !== null && system !== undefined && may(by, "read a count's system quantity")
             ? { system: formatDecimal(system), difference: formatDecimal(counted - system) }
@@ -1313,14 +1494,14 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
     /** What is on hand now, or at the end of a day. Combinations at zero are left out. */
     balances: (through?: Day): Balance[] => sums(through).map(({ quantity, ...key }) => ({ ...key, onHand: formatDecimal(quantity) })),
-    /** One quantity on hand: of one batch, or over all of them when `batch` is left out. */
-    onHand: (item: string, warehouse: string, batch?: string | null) => formatDecimal(total(ledger.filter((row) =>
-      row.item === item && row.warehouse === warehouse && (batch === undefined || row.batch === batch)))),
+    /** One quantity on hand: of one batch, or over all of them when `batch` is left out. The same for a shelf, and `null` is what is not on one. */
+    onHand: (item: string, warehouse: string, batch?: string | null, shelf?: string | null) => formatDecimal(total(ledger.filter((row) =>
+      row.item === item && row.warehouse === warehouse && (batch === undefined || row.batch === batch) && (shelf === undefined || (row.shelf ?? null) === shelf)))),
     ledger: (): LedgerRow[] => ledger.map((row, index) => ({ ...row, row: index + 1, quantity: formatDecimal(row.quantity) })),
 
     /** What has ever been counted, also what is at zero now. */
     countings: (): Counting[] => [...countings.values()].map((counting) => ({ ...counting })).sort((a, b) =>
-      compare(a.item, b.item) || compare(a.warehouse, b.warehouse) || compare(a.batch ?? '', b.batch ?? '')),
+      compare(a.item, b.item) || compare(a.warehouse, b.warehouse) || compare(a.batch ?? '', b.batch ?? '') || shelves.place(a.shelf) - shelves.place(b.shelf)),
 
     /** The hourly check, rules 24 and 25: the notices it sends. */
     checkLevels: (): Notice[] => [...levels.values()].flatMap((level) => {
@@ -1333,7 +1514,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }),
     /** Rule 204: what is on hand by warehouse and batch, how much of it waits and is held, and *usable here*. */
     inStock: () => sums().map(({ quantity, ...key }) => {
-      const keepers = keepersOf(key.item, key.warehouse, key.batch);
+      const keepers = keepersAt(key);
       const [waiting, held] = [true, false].map((waits) => total(keepers.filter((one) => one.waits === waits)));
       return { ...key, onHand: formatDecimal(quantity), waiting: formatDecimal(waiting), held: formatDecimal(held), usable: formatDecimal(quantity - waiting - held) };
     }),
@@ -1352,7 +1533,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, converting, outside,
-      quality, undo, told, canLeave, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
+      quality, shelves, placeLines, shelfOf, sums, undo, told, canLeave, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
   };

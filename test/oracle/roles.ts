@@ -127,6 +127,11 @@ const TABLE = {
   'write a conversion': ['clerk', 'manager'],
   'post a conversion': ['clerk', 'manager'],
   'reverse a conversion': ['manager'],
+  // Stage 7, part 7E. *Put Away* is for whoever writes movements, *Move* also for whoever inspects or decides.
+  'write a shelf': ['manager', 'master data'],
+  'delete a shelf': ['master data'],
+  'write a usual shelf': ['clerk', 'manager', 'master data'],
+  'move what waits or is held': ['clerk', 'manager', 'inspector', 'quality manager'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],

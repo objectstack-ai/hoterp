@@ -34,7 +34,7 @@ describe('random conversions', () => {
 
   it('of a few pieces for a few cents go round in rings', () => {
     const places = world(TODAY, true, false, true);
-    const met = { rings: 0, empty: 0, cents: 0 };
+    const met = { rings: 0, empty: 0, cents: 0, apart: 0 };
     for (let seed = 1; seed <= 400; seed++) {
       const model = createModel({ now: () => (moment += 1000), costs: true });
       let moment = Date.parse(TODAY);
@@ -49,7 +49,7 @@ describe('random conversions', () => {
     expect(met.empty).toBeGreaterThan(5);
   });
 
-  const met = { rings: 0, empty: 0, cents: 0 };
+  const met = { rings: 0, empty: 0, cents: 0, apart: 0 };
   const answered = new Map<string, number>();
   it.each(SEEDS)('seed %i leaves what the design promises', (seed) => {
     let before: CostBooks | undefined;

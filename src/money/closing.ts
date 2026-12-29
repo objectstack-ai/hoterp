@@ -25,6 +25,7 @@ export const MONTH_TEXTS = {
   received_not_billed: { message: 'Received, not billed' },
   billed_not_here: { message: 'Billed, not here' },
   delivered_not_billed_at_cost: { message: 'Delivered, not billed, at cost' },
+  came_back_still_billed: { message: 'Came back, still billed, at cost' },
   delivered_not_billed_at_price: { message: 'Delivered, not billed, at price' },
   billed: { message: 'Billed, less credits' },
   credited: { message: 'Credited' },

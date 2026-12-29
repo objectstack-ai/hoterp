@@ -38,8 +38,8 @@ const AFTER_THE_DESKS: Record<string, Worth> = {
   '2027-03-26': { SCREW: 47.25, TUBE: 12.4, TOP: 20.6, All: 80.25 },
 };
 const SAME_CHANGES = { opening_stock: 86, bought: 449.08, sent_back: -41.08, added_cost: 13, counts: -0.11 };
-const { stock_account: STOCK, scrap_account: SCRAP, count_differences_account: COUNTS, cost_of_goods_account: COST_OF_GOODS, production_account: PRODUCTION, opening_stock_account: OPENING, received_not_billed_account: NOT_BILLED } = ACCOUNTS;
-const SAME_JOURNAL = { [STOCK]: 80.25, [COUNTS]: 0.11, [OPENING]: -86, [NOT_BILLED]: -24, [FREIGHT_ACCOUNT]: -13 };
+const { stock_account: STOCK, scrap_account: SCRAP, count_differences_account: COUNTS, cost_of_goods_account: COST_OF_GOODS, production_account: PRODUCTION, opening_stock_account: OPENING, received_not_billed_account: NOT_BILLED, delivered_not_billed_account: DELIVERED } = ACCOUNTS;
+const SAME_JOURNAL = { [STOCK]: 80.25, [COUNTS]: 0.11, [OPENING]: -86, [NOT_BILLED]: -24, [DELIVERED]: 10.74, [FREIGHT_ACCOUNT]: -13 };
 
 const SETS: Record<Set, Figures> = {
   'with 4C and 5C': {
@@ -57,7 +57,7 @@ const SETS: Record<Set, Figures> = {
     marginsOfMarch: [3977, 871.85, 3105.15, 0],
     changes: { ...SAME_CHANGES, sold: -882.59, scrap: -66.3, production: 522.25 },
     outsideWork: { receivedNotBilled: 0, billedNotReceived: 0 },
-    journal: { ...SAME_JOURNAL, [SCRAP]: 66.3, [COST_OF_GOODS]: 498.59, [PRODUCTION]: -522.25 },
+    journal: { ...SAME_JOURNAL, [SCRAP]: 66.3, [COST_OF_GOODS]: 487.85, [PRODUCTION]: -522.25 },
     journalSum: 645.25,
   },
   'until 4C and 5C': {
@@ -75,8 +75,8 @@ const SETS: Record<Set, Figures> = {
     marginsOfMarch: [65, 10, 55, 4],
     changes: { ...SAME_CHANGES, sold: -20.74, production: -405.9 },
     outsideWork: null,
-    journal: { ...SAME_JOURNAL, [COST_OF_GOODS]: -363.26, [PRODUCTION]: 405.9 },
-    journalSum: 486.26,
+    journal: { ...SAME_JOURNAL, [COST_OF_GOODS]: -374, [PRODUCTION]: 405.9 },
+    journalSum: 497,
   },
 };
 export const FIGURES = SETS[SET];

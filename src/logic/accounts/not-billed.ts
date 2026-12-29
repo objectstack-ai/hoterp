@@ -1,5 +1,6 @@
-import { divided, inCoins, scaled, sum } from '../amounts.js';
+import { counted, divided, inCoins, scaled, sum } from '../amounts.js';
 import type { Ctx, Row } from '../context.js';
+import { costOf } from '../costs/margins.js';
 import { grouped, rowsBy } from '../costs/reading.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText } from '../days.js';
@@ -13,10 +14,10 @@ import { allOf, byId, inChunks, pagesOf } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 
 /**
- * What customers were delivered and is on no bill, at the end of a day: rule 89 of docs/stages/03/design.md, for the month in figures. What came from suppliers and is not billed, and the other way round, is in
+ * What customers were delivered and is on no bill, and what came back and is still on one, at the end of a day: rule 89 of docs/stages/03/design.md. What came from suppliers and is not billed, and the other way round, is in
  * ../costs/on-a-day.ts.
  *
- * A line of an order knows only how much of it is to bill now. So the lines to look at are those with something to bill now, and those that something happened to after the day. ⛔ Never all lines there are: that grows
+ * A line of an order knows only how much of it is to bill now. So the lines to look at are those with something to bill or to credit now, those of which others are still to come for what came back, and those that something happened to after the day. ⛔ Never all lines there are: that grows
  * from year to year.
  */
 export interface OnDay {
@@ -58,42 +59,71 @@ const changedSince = async (ctx: Ctx, on: OnDay): Promise<Lines> => {
 };
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id);
 
-/** What is delivered on a goods line and on no bill, in whole hundred-thousandths, by the key of `goodsKey`. */
+/** What is delivered on a goods line and on no bill, in whole hundred-thousandths. Below zero when more is billed than is delivered, because goods came back. By the key of `goodsKey`. */
 const openOn = (days: Map<string, GoodsDay[]>, line: { order_line?: string; movement_line?: string }, day: string) => {
   const [{ moved, billed }] = daysFrom(days.get(goodsKey(line)!), day);
-  return { moved, open: moved - billed };
+  return moved - billed;
 };
 
-/**
- * What was delivered and is on no bill, at cost and at price, in coins of the company's currency. At price without tax: each line as *Bill* would write it, at the price last confirmed, converted by itself at the rate in
- * force on the day.
- */
-export const deliveredNotBilled = async (ctx: Ctx, on: OnDay) => {
+/** Goods of customers of which a day saw more delivered than billed, or below zero more billed than delivered. */
+export interface OpenGoods {
+  object: 'erp_sales_order_line' | 'erp_stock_movement_line';
+  goods: string;
+  /** In whole hundred-thousandths of the base unit. */
+  quantity: number;
+  /** What they cost, in coins of the company's currency, with the sign of the quantity. */
+  amount: bigint;
+}
+/** Asks of every goods line of customers that can have something open at the end of the day, each once and a part at a time: ⛔ whoever bills once a month has very many. */
+const eachPart = async (ctx: Ctx, on: OnDay, part: (lines: Lines) => Promise<void>) => {
   const own = ofCompany(on);
   const changed = await changedSince(ctx, on);
-  const total = { at_cost: 0n, at_price: 0n };
-  const add = async (lines: Partial<Lines>) => {
-    const part = await deliveredOn(ctx, on, { orderLines: [], movementLines: [], ...lines });
-    total.at_cost += part.at_cost;
-    total.at_price += part.at_price;
-  };
-  // ⛔ A part at a time: whoever bills once a month has very many.
+  const add = (lines: Partial<Lines>) => part({ orderLines: [], movementLines: [], ...lines });
   const seen = new Set([...changed.orderLines, ...changed.movementLines]);
   // Those of a page as one text: as many in a Set take more than the memory of a function.
   const pages: string[] = [];
-  const notSeen = (some: { id: string }[]) => {
-    const ids = idsOf(some).filter((id) => !seen.has(id));
+  const notSeen = (ids: string[]) => ids.filter((id) => !seen.has(id) && !pages.some((page) => page.includes(` ${id} `)));
+  const keep = (ids: string[]) => {
     pages.push(` ${ids.join(' ')} `);
     return ids;
   };
+  // ⛔ Only what can stand on an earlier page is looked for in their texts: with 10,000 lines that takes seconds.
+  const first = (some: { id: string }[]) => keep(idsOf(some).filter((id) => !seen.has(id)));
   for (const orderLines of inChunks(changed.orderLines, 2000)) await add({ orderLines });
   for (const movementLines of inChunks(changed.movementLines, 2000)) await add({ movementLines });
-  for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, to_bill_quantity: { $gt: 0 } }, [])) await add({ orderLines: notSeen(some) });
-  for await (const some of pagesOf(ctx, 'erp_stock_movement_line', { ...own, to_bill_quantity: { $gt: 0 }, customer: { $ne: null } }, [])) await add({ movementLines: notSeen(some) });
+  for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, to_bill_quantity: { $gt: 0 } }, [])) await add({ orderLines: first(some) });
+  // More is billed than delivered: what came back is to credit, or others are still to come for it (rule 58). ⛔ One question for both: a line whose order is closed goes from one to the other.
+  const cameBack = { $or: [{ to_credit_quantity: { $gt: 0 } }, { to_replace_quantity: { $gt: 0 }, open_quantity: { $gt: 0 } }] };
+  for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, ...cameBack }, [])) await add({ orderLines: keep(notSeen(idsOf(some))) });
+  for await (const some of pagesOf(ctx, 'erp_stock_movement_line', { ...own, to_bill_quantity: { $gt: 0 }, customer: { $ne: null } }, [])) await add({ movementLines: first(some) });
   // What was billed with a later day while this read is not to bill any more, and was not changed yet when it began. Whoever closes would not notice: only what is dated through the day counts there.
   const late = await changedSince(ctx, on);
-  const missed = (ids: string[]) => ids.filter((id) => !seen.has(id) && !pages.some((page) => page.includes(` ${id} `)));
-  await add({ orderLines: missed(late.orderLines), movementLines: missed(late.movementLines) });
+  await add({ orderLines: notSeen(late.orderLines), movementLines: notSeen(late.movementLines) });
+};
+
+/** The lines of which something is open at the end of the day, and what it costs. */
+export const openGoods = async (ctx: Ctx, on: OnDay): Promise<OpenGoods[]> => {
+  const found: OpenGoods[] = [];
+  await eachPart(ctx, on, async (lines) => { found.push(...(await withCosts(ctx, on, await openOf(ctx, on, lines)))); });
+  return found;
+};
+/** *Delivered, not billed* at cost, and *came back, still billed*, both above zero. */
+export const costOfOpen = (goods: { quantity: number; amount: bigint }[]) => ({
+  at_cost: sum(goods.filter(({ quantity }) => quantity > 0).map(({ amount }) => amount)), came_back: -sum(goods.filter(({ quantity }) => quantity < 0).map(({ amount }) => amount)),
+});
+/**
+ * The same for the month in figures, and what was delivered and is on no bill at price, in coins of the company's currency. At price without tax: each line as *Bill* would write it, at the price last confirmed, converted
+ * by itself at the rate in force on the day.
+ */
+export const deliveredNotBilled = async (ctx: Ctx, on: OnDay) => {
+  const total = { at_cost: 0n, came_back: 0n, at_price: 0n };
+  await eachPart(ctx, on, async (lines) => {
+    const open = await openOf(ctx, on, lines);
+    const { at_cost, came_back } = costOfOpen(await withCosts(ctx, on, open));
+    total.at_cost += at_cost;
+    total.came_back += came_back;
+    total.at_price += await priceOf(ctx, on, open);
+  });
   return total;
 };
 /** What `lastConfirmed` and `inUnitOf` ask of a line of an order. */
@@ -101,45 +131,52 @@ const OF_ORDER = [
   'sales_order', 'line_number', 'item', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'unit_changed', 'price', 'discount', 'tax_rate',
   'confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate',
 ] as const;
-const deliveredOn = async (ctx: Ctx, on: OnDay, lines: Lines) => {
+type Movement = { customer?: string | null; reason?: string | null; movement_date?: unknown };
+interface Open {
+  /** By the line of the order, what is open. */
+  ordered: Map<string, number>;
+  /** Goods without an order. What nobody is named for is never billed. */
+  plain: { line: Row; movement: Movement; open: number }[];
+}
+const openOf = async (ctx: Ctx, on: OnDay, lines: Lines): Promise<Open> => {
   const days = await goodsByDay(ctx, 'sales', lines);
-  const open = lines.orderLines.filter((line) => openOn(days, { order_line: line }, on.day).open > 0);
-  const ordered = [...(await byId(ctx, 'erp_sales_order_line', open, OF_ORDER)).values()].map((line) => ({ line: lastConfirmed(line as Row), ...openOn(days, { order_line: line.id }, on.day) }));
   const moved = [...(await byId(ctx, 'erp_stock_movement_line', lines.movementLines, ['stock_movement', 'line_number', 'item', 'quantity', 'unit', 'base_units_per_unit'])).values()];
   const movements = await byId(ctx, 'erp_stock_movement', moved.map((line) => line.stock_movement), ['customer', 'reason', 'movement_date']);
-  // What nobody is named for is never billed.
-  const plain = moved
-    .map((line) => ({ line: line as Row, movement: movements.get(line.stock_movement)!, ...openOn(days, { movement_line: line.id }, on.day) }))
-    .filter(({ open, movement }) => open > 0 && movement.customer && movement.reason === 'sale');
   return {
-    at_cost: await atCost(ctx, on, new Map(ordered.map(({ line, moved, open }) => [line.id, { moved, open }])), new Map(plain.map(({ line, moved, open }) => [line.id, { moved, open }]))),
-    at_price: await atPrice(ctx, on, ordered, plain),
+    ordered: new Map(lines.orderLines.map((line) => [line, openOn(days, { order_line: line }, on.day)] as const).filter(([, open]) => open)),
+    plain: moved
+      .map((line) => ({ line: line as Row, movement: movements.get(line.stock_movement)! as Movement, open: openOn(days, { movement_line: line.id }, on.day) }))
+      .filter(({ open, movement }) => open && movement.customer && movement.reason === 'sale'),
   };
 };
 
-type Open = Map<string, { moved: number; open: number }>;
-/** The part of what the goods left at, less what came back, that is not billed: by goods line, each rounded by itself. */
-const atCost = async (ctx: Ctx, on: OnDay, ordered: Open, plain: Open) => {
+/** Rule 82: the part of what was delivered on a goods line, less what came back, each rounded by itself. */
+const withCosts = async (ctx: Ctx, on: OnDay, { ordered, plain }: Open): Promise<OpenGoods[]> => {
   const deliveries = await rowsBy(ctx, 'erp_delivery_line', 'order_line', ordered.keys(), ['order_line']);
-  const goodsOf = new Map([...deliveries.map((line) => [line.id, line.order_line!] as const), ...[...plain.keys()].map((line) => [line, line] as const)]);
-  const rows = (await rowsBy(ctx, 'erp_stock_ledger', 'source_line', goodsOf.keys(), ['source_line', 'reverses', 'ledger_date', 'reason'], { ledger_date: { $lte: on.day } })).filter(({ source_line }) => goodsOf.has(source_line));
+  const goodsOf = new Map([...deliveries.map((line) => [line.id, line.order_line!] as const), ...plain.map(({ line }) => [line.id, line.id] as const)]);
+  const rows = (await rowsBy(ctx, 'erp_stock_ledger', 'source_line', goodsOf.keys(), ['source_line', 'reverses', 'ledger_date', 'quantity'], { ledger_date: { $lte: on.day } })).filter(({ source_line }) => goodsOf.has(source_line));
   // Deliveries and returns that were reversed by then are left out, with their reversals.
   const reversals = await rowsBy(ctx, 'erp_stock_ledger', 'reverses', idsOf(rows.filter(({ reverses }) => !reverses)), ['reverses'], { ledger_date: { $lte: on.day } });
   const gone = new Set(reversals.map(({ reverses }) => reverses));
-  const standing = new Map(rows.filter(({ id, reverses }) => !reverses && !gone.has(id)).map((row) => [row.id, goodsOf.get(row.source_line)!]));
-  const worth = new Map<string, bigint>();
-  for (const { stock_ledger, amount } of await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', standing.keys(), ['stock_ledger', 'amount'], { value_date: { $lte: on.day } })) {
-    const goods = standing.get(stock_ledger)!;
-    worth.set(goods, (worth.get(goods) ?? 0n) - inCoins(amount, on.currency));
-  }
-  return sum([...ordered, ...plain].map(([goods, { moved, open }]) => divided(BigInt(open) * (worth.get(goods) ?? 0n), BigInt(moved))));
+  const standing = new Map(rows.filter(({ id, reverses }) => !reverses && !gone.has(id)).map((row) => [row.id, { goods: goodsOf.get(row.source_line)!, quantity: counted(row.quantity), amount: 0n }]));
+  for (const { stock_ledger, amount } of await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', standing.keys(), ['stock_ledger', 'amount'], { value_date: { $lte: on.day } })) standing.get(stock_ledger)!.amount += inCoins(amount, on.currency);
+  const delivered = grouped([...standing.values()], ({ goods }) => goods);
+  const cost = (goods: string, quantity: number) => ({ goods, quantity, amount: costOf(BigInt(quantity), delivered.get(goods) ?? []) });
+  return [
+    ...[...ordered].map(([goods, open]) => ({ object: 'erp_sales_order_line' as const, ...cost(goods, open) })), ...plain.map(({ line, open }) => ({ object: 'erp_stock_movement_line' as const, ...cost(line.id, open) })),
+  ];
+};
+const priceOf = async (ctx: Ctx, on: OnDay, { ordered, plain }: Open) => {
+  const open = [...ordered].filter(([, quantity]) => quantity > 0);
+  const lines = await byId(ctx, 'erp_sales_order_line', open.map(([line]) => line), OF_ORDER);
+  return atPrice(ctx, on, open.map(([line, quantity]) => ({ line: lastConfirmed(lines.get(line) as Row), open: quantity })), plain.filter((some) => some.open > 0));
 };
 
 /** An amount in another currency, in coins of the company's. */
 export const converted = (amount: number, currency: string, rate: unknown, company: string) =>
   divided(inCoins(amount, currency) * 10n ** BigInt(decimalsOf(company) + 12), scaled(rate, 12) * 10n ** BigInt(decimalsOf(currency)));
 
-const atPrice = async (ctx: Ctx, on: OnDay, ordered: { line: Row & { holds: number | null }; open: number }[], plain: { line: Row; movement: { customer?: string | null; movement_date?: unknown }; open: number }[]) => {
+const atPrice = async (ctx: Ctx, on: OnDay, ordered: { line: Row & { holds: number | null }; open: number }[], plain: { line: Row; movement: Movement; open: number }[]) => {
   const items = await byId(ctx, 'erp_item', [...ordered, ...plain].map(({ line }) => line.item), ['code', 'base_unit', 'decimals']);
   const units = await unitsOf(ctx, [...items.keys()]);
   const orders = await byId(ctx, 'erp_sales_order', ordered.map(({ line }) => line.sales_order), ['currency']);

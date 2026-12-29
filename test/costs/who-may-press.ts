@@ -15,6 +15,8 @@ export const PRESSED: { action: string; object: string; on?: 'added' | 'set' | '
   { action: 'erp_what_it_costs', object: 'erp_item_cost', on: 'cost', may: ['manager', 'seesCosts', ...ACCOUNTS], says: { ok: true } },
   { action: 'erp_received_not_billed_on', object: 'erp_value_ledger', asks: { day: day(-1) }, may: ACCOUNTS, says: { ok: true } },
   { action: 'erp_billed_not_here_on', object: 'erp_value_ledger', asks: { day: day(-1) }, may: ACCOUNTS, says: { ok: true } },
+  { action: 'erp_delivered_not_billed_on', object: 'erp_value_ledger', asks: { day: day(-1) }, may: ACCOUNTS, says: { code: 'COMPANY_CURRENCY_MISSING' } },
+  { action: 'erp_delivered_not_billed_at_closing', object: 'erp_accounts_closing', on: 'reopening', may: ACCOUNTS, says: { code: 'COMPANY_CURRENCY_MISSING' } },
   // Card 14
   { action: 'erp_close_accounts', object: 'erp_accounts_closing', asks: { closed_through: day(-1) }, may: MANAGER, says: { code: 'ACCOUNTS_NOT_CLOSED' } },
   { action: 'erp_running_month', object: 'erp_accounts_closing', may: ACCOUNTS, says: { code: 'COMPANY_CURRENCY_MISSING' } },
