@@ -1,5 +1,6 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { purchaseOrderLineSaved } from '../logic/orders/orders-as-saved.js';
+import { purchaseOrderLineRestored, purchaseOrderLineSaved } from '../logic/orders/orders-as-saved.js';
 import { ORDERED_LINE_REFUSALS } from '../outside/ordering.js';
 import { KEPT_AT_CONFIRM, orderLineWrittenByHand, TAKEN_OF_BLANKET } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
@@ -23,5 +24,19 @@ export const KeepPurchaseOrderLineWithDraft = defineHook({
   handler: purchaseOrderLineSaved,
   capabilities: ['api.read', 'api.write'],
   // Somebody may be saving a hundred lines of the same order, for which this one waits.
+  timeoutMs: 30_000,
+});
+
+/** A line that comes back from the recycle bin counts for its request line again (rule 46). One that was never confirmed has ordered nothing. */
+export const CountRestoredPurchaseOrderLine = defineHook({
+  name: 'erp_purchase_order_line_restored',
+  label: 'A restored line counts for its request again',
+  object: 'erp_purchase_order_line',
+  events: ['afterRestore'],
+  condition: P`record.confirmed == true && !isBlank(record.purchase_request_line)`,
+  refusals: refusals('DOCUMENT_BUSY'),
+  runAs: 'system',
+  handler: purchaseOrderLineRestored,
+  capabilities: ['api.read', 'api.write'],
   timeoutMs: 30_000,
 });

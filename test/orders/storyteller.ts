@@ -256,6 +256,8 @@ export const orderActs: Acts = {
     return { ok: true };
   },
   'may exceed': ({ item, mayExceed }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { may_exceed_percent: Number(mayExceed) }),
+  'may be delivered above': ({ item, mayBeDeliveredAbove }, { room }) =>
+    room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { may_be_delivered_above_percent: Number(mayBeDeliveredAbove) }),
   'switch partner': ({ kind, partner }, { room }) => room.call('masterData', 'PATCH', `/data/erp_${kind}/${room.idOf(partner.code)}`, { active: partner.active }),
   'correct batch': ({ number, expires }, { room }) => room.call('manager', 'PATCH', `/data/erp_batch/${room.idOf(number)}`, { expires_on: expires }),
   'make a service': ({ item }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { kind: 'service' }),
@@ -308,8 +310,8 @@ const prepare: Trade['prepare'] = async (room, places, unitOf) => {
     await room.create('masterData', 'erp_sales_price', { item: room.idOf(item), unit: unitOf(unit), currency, customer: customer && room.idOf(customer), valid_from: from, price: Number(price) });
   for (const { item, supplier, unit, currency, price } of offers)
     await room.create('purchasing', 'erp_supplier_item', { item: room.idOf(item), supplier: room.idOf(supplier), unit: unitOf(unit), currency, price: price === undefined ? null : Number(price) });
-  for (const { code, mayExceed = '0', supplier } of places.items) {
-    const values = { may_exceed_percent: Number(mayExceed), preferred_supplier: supplier === undefined ? null : room.idOf(supplier) };
+  for (const { code, mayExceed = '0', mayBeDeliveredAbove = '0', supplier } of places.items) {
+    const values = { may_exceed_percent: Number(mayExceed), may_be_delivered_above_percent: Number(mayBeDeliveredAbove), preferred_supplier: supplier === undefined ? null : room.idOf(supplier) };
     expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, values)).toMatchObject({ ok: true });
   }
   await room.stack.kernel.getService<any>('objectql').delete('erp_reorder_level', { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });

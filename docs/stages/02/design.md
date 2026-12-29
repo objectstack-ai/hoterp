@@ -457,9 +457,9 @@ None of it changes a number in stage 1's examples.
 
 **One percentage becomes two.** *May exceed the order by* held for receipts and deliveries both. From the version on that has *may be
 delivered above the order by*, it holds for receipts alone, and the new one is 0 for every item. So a company that lets an item be delivered
-above its orders enters the new percentage after the update; until then a delivery above the order is refused, and on a line that got more
-than ordered before the update also the reversal of a return with a replacement (rule 40) and a Confirm with a lower quantity (rule 31). The
-notes of the version say so.
+above its orders enters the new percentage after the update; until then a delivery above the order is refused, and so are the reversal of a
+return with a replacement (rule 40) and a Confirm with a lower quantity (rule 31), wherever more than the order would then stand as delivered.
+The notes of the version say so.
 
 ## Left out of this stage
 

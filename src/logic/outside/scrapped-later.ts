@@ -51,7 +51,7 @@ export const takeReceived = async (ctx: Ctx, { source_record }: Pick<AppRecord<'
     counts: true,
     holdBlanket: () => holdForMove(ctx, 'erp_purchase_order', order, line),
     check(delivered) {
-      const most = mostFor(whole(line.ordered_quantity), item);
+      const most = mostFor(whole(line.ordered_quantity), item.may_exceed_percent, item);
       const then = whole(line.delivered_quantity) - whole(line.to_replace_quantity) + delivered;
       const inWords = (count: number) => inDecimals(count, Number(item.decimals));
       if (delivered > 0 && then > most) throw { code: 'MORE_THAN_ORDERED', reason: 'taken_back', params: { order: order.order_number, item: item.code, delivered: inWords(then), rest: inWords(most) } };

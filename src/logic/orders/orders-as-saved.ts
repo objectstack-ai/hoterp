@@ -6,7 +6,7 @@ import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
 import { purchaseBillNamesLine } from '../money/supplier-bills-as-saved.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
 import { outsideOnOrderLine } from '../outside/ordering.js';
-import { requestOfLine } from '../requests/requests.js';
+import { requestOfLine, requestOfRestoredLine } from '../requests/requests.js';
 import { keptOnLine, keptOnOrder } from './confirmed-before.js';
 import { addressOnOrder, partyOnOrder } from './parties.js';
 import { priceOnLine } from './price-on-line.js';
@@ -69,3 +69,5 @@ export const purchaseOrderLineSaved = async (ctx: HookContext<'erp_purchase_orde
   await taxOnOrderLine(ctx, taken, item, PURCHASE_ORDER, await priceOnLine(ctx, taken, item, PURCHASE_ORDER));
   if (taken.byPerson) await requestOfLine(ctx, taken);
 };
+/** And for one that came back from the recycle bin. */
+export const purchaseOrderLineRestored = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => requestOfRestoredLine(ctx, ctx.input);
