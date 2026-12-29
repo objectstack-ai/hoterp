@@ -630,7 +630,7 @@ describe('*Correct*, goods (rule 408)', () => {
       expect(correct('I')).toMatchObject(OK);
       expect([material('GLUE').reserved, material('GLUE', 'B').reserved]).toEqual(['2', '4']);
     });
-    it('a line that names no material reserves for the one that its draft will take, not for the one that the issue took', () => {
+    it('where nobody named a material the draft names the one that the issue was posted on, and that one is reserved for', () => {
       holds([['TOP', 8]]);
       without('A', 'DESK', 4, [{ item: 'TOP', quantity: 1, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
       for (const id of ['K', 'I']) {
@@ -641,8 +641,19 @@ describe('*Correct*, goods (rule 408)', () => {
       sold('S', [['TOP', 4]]);
       expect(line('S').reserved).toBe('4');
       expect(correct('I')).toMatchObject(OK);
-      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['4', '0']);
+      expect(model.making.issue('NEW').lines).toMatchObject([{ material: 2, item: 'TOP', quantity: '4' }]);
+      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['0', '4']);
       expect(model.making.postIssue('NEW')).toEqual(OK);
+      expect(model.making.order('A').materials.map((one) => one.issued)).toEqual(['4', '4']);
+    });
+    it('the draft of a return names it too', () => {
+      full({ TOP: 10 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 6]])).toEqual(OK);
+      expect(model.making.saveIssue({ id: 'B', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [{ item: 'TOP', quantity: 2 }] })).toEqual(OK);
+      expect(model.making.postIssue('B')).toEqual(OK);
+      expect(correct('B')).toMatchObject(OK);
+      expect(model.making.issue('NEW').lines).toMatchObject([{ material: 1, item: 'TOP', quantity: '2' }]);
     });
     it('counts what the unit of the line holds', () => {
       full();

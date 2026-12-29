@@ -165,7 +165,9 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
       reverse: (as: string, day: Day, by: PermissionSet[]) => making.calls.reverse(id, as, { date: day, by }),
       draft: (as: string, day: Day) => {
         const { reverses: _, at: _at, ...entered } = issue;
-        issues.set(as, { ...entered, id: as, date: day, status: 'draft', posted: [], lines: structuredClone(lines) });
+        // The material that each line was posted on, also where nobody had named it: what is used stays on that line of the order.
+        const named = structuredClone(lines).map((line) => ({ ...line, material: posted.find((one) => one.line === line.line)!.material }));
+        issues.set(as, { ...entered, id: as, date: day, status: 'draft', posted: [], lines: named });
       },
       delete: (as: string) => void making.calls.deleteIssue(as),
       lines: () => lines,

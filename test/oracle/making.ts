@@ -485,8 +485,8 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       if (order.status !== 'released') return;
       const made = new Map([...placesOf()].map(([key, now]) => [key, now - before.get(key)!]));
       const asked = new Map<number, bigint>();
-      // Rule 112: a line that names no material counts for the one it would be posted on.
-      for (const { id: one, material, base } of heldBy('issue', number)) if (one === draft && material) asked.set(material.line, (asked.get(material.line) ?? 0n) + base);
+      // The draft names a material on each line.
+      for (const line of issueOf(draft).lines) asked.set(line.material!, (asked.get(line.material!) ?? 0n) + (baseOf(line) ?? 0n));
       for (const material of order.materials) {
         if (material.warehouse === null) continue;
         const key = keyOf(material.item, material.warehouse);
