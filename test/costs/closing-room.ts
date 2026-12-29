@@ -1,5 +1,7 @@
 import { expect } from 'vitest';
 import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { MONTH_FIELDS, MONTH_TEXTS } from '../../src/money/closing';
+import { zhHans } from '../../src/translations/zh-Hans.translation';
 import { day, type Role } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { accountsOffice, MONEY_RECORDS } from '../money/accounts-office';
@@ -8,6 +10,23 @@ import { billingFromSuppliers } from '../money/bills/supplier-acts';
 import { till } from '../money/till';
 import { openCosting } from './costing-room';
 import { billing } from './suppliers-bills';
+
+/**
+ * The window of the running month as its reader sees it: every table under its name, and in it every value under the name of its column. The sentences in the first column are answered in the language of the
+ * company, which is English here, so for a Chinese reader each is looked up by its key.
+ */
+export const asRead = (data: Record<string, any>, language: 'en' | 'zh-Hans'): Record<string, unknown> => {
+  const { resultDialog, texts } = zhHans.objects!.erp_accounts_closing!._actions!.erp_running_month! as { resultDialog: { fields: Record<string, string>; columns: Record<string, Record<string, string>> }; texts: Record<string, { message: string }> };
+  const said = (value: unknown) => {
+    const key = language === 'en' ? undefined : Object.keys(MONTH_TEXTS).find((some) => MONTH_TEXTS[some as keyof typeof MONTH_TEXTS].message === value);
+    return key ? texts[key].message : value;
+  };
+  const names = language === 'en' ? undefined : resultDialog;
+  return Object.fromEntries(MONTH_FIELDS.filter(({ path }) => Array.isArray(data[path])).map((field) => [
+    names?.fields[field.path] ?? field.label,
+    data[field.path].map((row: Record<string, unknown>) => Object.fromEntries(('columns' in field ? field.columns : []).map(({ path, label }) => [names?.columns[field.path][path] ?? label, said(row[path])]))),
+  ]));
+};
 
 /** The room of costs, with bills to customers and what the closing of the accounts asks and answers. */
 export const openClosing = async () => {
