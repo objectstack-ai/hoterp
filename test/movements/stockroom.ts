@@ -49,10 +49,14 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     if (!answer.ok) assert.fail(`create ${object}: ${answer.status} ${answer.code} ${answer.message}`);
     return answer.data.record ?? answer.data;
   };
+  /** A batch by its number. Two items may have one of the same number, as when a conversion names both after itself: then it is known by its item too, `GLUE V0001`. */
+  const batchOf = (batch: string, item?: string | null) => ids[`${item} ${batch}`] ?? idOf(batch);
+  /** Before another story, in which other batches have these numbers. */
+  const forgetBatches = () => { for (const code of Object.keys(ids)) if (code.includes(' ')) delete ids[code]; };
   const lineOf = (stock_movement: string, { item, batch, ...line }: LineOf) => ({
     stock_movement,
     ...(item === undefined ? {} : { item: idOf(item) }),
-    ...(batch === undefined ? {} : { batch: idOf(batch) }),
+    ...(batch === undefined ? {} : { batch: batchOf(batch, item) }),
     ...line,
   });
 
@@ -63,6 +67,8 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     create,
     know,
     idOf,
+    batchOf,
+    forgetBatches,
     codeOf,
     /** Saves a draft with its lines. Fails the test when it cannot be saved. */
     async draft({ type, reason, from, to, date, lines, ...others }: MovementOf, by: Role | User = 'clerk') {

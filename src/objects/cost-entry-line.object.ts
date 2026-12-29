@@ -31,7 +31,7 @@ export const CostEntryLine = ObjectSchema.create({
     count_line: goods('Count Line', 'erp_stock_count_line', 'Goods that were found in a count. Only to set a cost.'),
     // Of an added cost for a conversion. Only Post writes such lines.
     conversion_line: { type: 'lookup', label: 'Conversion Line', reference: 'erp_conversion_line', readonly: true, deleteBehavior: 'restrict', descriptionField: 'item' },
-    // From the line that it names. The line hook writes it.
+    // On a draft, from the line that it names: the line hook writes it. Post writes the item that came in, from the stock ledger.
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict', descriptionField: 'code' },
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.?item.?code.orValue(null)` },
     unit_cost: { ...PRICE, label: 'Cost per Base Unit', inlineHelpText: "To set a cost: what one of the item's base unit cost, in the company's own currency." },

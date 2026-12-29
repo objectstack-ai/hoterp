@@ -166,6 +166,17 @@ export function brokenInQuality({ stock, inspections, holds, documents, supplier
   return found;
 }
 
+/** The shelves of a warehouse together (rule 384). `shelves-holds.ts` looks at each. */
+const byWarehouse = (rows: (QualityBooks['stock'][number] & { shelf?: string })[]): QualityBooks['stock'] => {
+  const all = new Map<string, QualityBooks['stock'][number]>();
+  for (const { shelf: _, ...row } of rows) {
+    const key = JSON.stringify([row.item, row.warehouse, row.batch]);
+    const { onHand, waiting, held, usable } = all.get(key) ?? { onHand: '0', waiting: '0', held: '0', usable: '0' };
+    const add = (one: string, other: string) => formatDecimal(number(one) + number(other));
+    all.set(key, { ...row, onHand: add(onHand, row.onHand), waiting: add(waiting, row.waiting), held: add(held, row.held), usable: add(usable, row.usable) });
+  }
+  return [...all.values()];
+};
 export function qualityBooksOf(model: Model): QualityBooks {
   const { quality, making } = model;
   type Line = { line?: number; hold?: string; returns?: number; baseQuantity?: string };
@@ -180,7 +191,7 @@ export function qualityBooksOf(model: Model): QualityBooks {
   // What a line of a movement was in base units stands in the ledger.
   const ledger = model.ledger();
   return {
-    stock: model.inStock(),
+    stock: byWarehouse(model.inStock()),
     inspections,
     holds: quality.holds().map((id) => quality.hold(id)),
     suppliers: quality.bySupplier(),
