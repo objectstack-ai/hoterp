@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
 import { workshop } from '../making/workshop';
@@ -212,6 +212,49 @@ describe('What material costs that comes back from a work order', () => {
     await run();
     expect(await room.worth(back, T)).toBe(20);
     expect(await value('DESK')).toEqual([22, 140, true]); // 30.00 + 10.00 + 80.00 + 20.00
+  });
+
+  it('an issue that was reversed before the days that are worked out counts for nothing in a later return', async () => {
+    const order = await released();
+    await receive(day(-9), 'LEG', 10, 2);
+    const wrong = await room.issued(order, [{ item: 'LEG', quantity: 5 }], { date: day(-9) }); // 10.00
+    await receive(day(-8), 'LEG', 10, 8); // 15 for 90.00
+    await room.issued(order, [{ item: 'LEG', quantity: 5 }], { date: day(-8) }); // 30.00
+    expect(await room.reverse(wrong, 'manager', { issue_date: day(-7) })).not.toHaveProperty('code');
+    await ran();
+    const back = await room.returned(order, [{ item: 'LEG', quantity: 4 }], { date: day(-2) });
+    await run();
+    expect(await room.worth(back, T)).toBe(24);
+  });
+
+  it('after an update: an item that cannot be valued stays as it was, and the next run puts it right', async () => {
+    const order = await released();
+    await receive(day(-9), 'LEG', 10, 2);
+    await room.issued(order, [{ item: 'LEG', quantity: 5 }], { date: day(-9) });
+    await receive(day(-7), 'LEG', 5, 6);
+    const back = await room.returned(order, [{ item: 'LEG', quantity: 5 }], { date: day(-7) });
+    await run();
+    await room.earlier(60);
+    await run();
+    const [{ id, amount }] = await room.rows('erp_value_ledger', { source_record: back, kind: 'average' });
+    await room.write('erp_value_ledger', { id, amount: Number(amount) + 10 });
+    await room.write('erp_item_cost', { id: (await room.itemCosts()).get('LEG')!.id, orders_counted: null });
+    await room.earlier(60);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const update = engine.update;
+    // The last write of the item.
+    const broken = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_item_cost' && given[1]?.valued_through) throw new Error('the disk is full');
+      return update.apply(engine, given);
+    });
+    try {
+      expect(await room.run()).toContain('the disk is full');
+    } finally {
+      broken.mockRestore();
+    }
+    expect([await room.worth(back, T), Boolean((await room.itemCosts()).get('LEG')!.orders_counted)]).toEqual([20, false]);
+    await run();
+    expect([await room.worth(back, T), (await room.itemCosts()).get('LEG')!.orders_counted]).toEqual([10, true]);
   });
 
   // The two reasons for working an item out once more, and what is new: it begins on the first of the three days.

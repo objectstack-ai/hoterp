@@ -102,9 +102,9 @@ describe('The costing job', () => {
     await run();
   };
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-  /** As if the row had been written last at that time. */
-  const touched = (object: string, updated_at: string, where: object) =>
-    room.stack.kernel.getService<any>('objectql').update(object, { updated_at }, { multi: true, where, context: { isSystem: true, preserveAudit: true } });
+  /** As if a rate had been changed last at that time, or the job had looked at an item. */
+  const touched = (object: 'sys_exchange_rate' | 'erp_item_cost', at: string, where: object) =>
+    room.stack.kernel.getService<any>('objectql').update(object, { [object === 'erp_item_cost' ? 'looked_at' : 'updated_at']: at }, { multi: true, where, context: { isSystem: true, preserveAudit: true } });
 
   it('after an update: of an item that already said *Cost Missing* the next run lists the goods, once', async () => {
     const [first, second] = [await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }], { date: day(-9) }), await room.receive('MAIN', [{ item: 'DESK', quantity: 4 }, { item: 'SCREW', quantity: 5 }], { date: day(-5) })];
@@ -147,17 +147,6 @@ describe('The costing job', () => {
     expect(await room.rows('erp_goods_without_cost')).toHaveLength(1);
   });
 
-  it('after an update: an item that waits for an exchange rate is not written before it is looked at, or a rate that was just entered would be old for it', async () => {
-    await waiting();
-    const { id } = (await room.itemCosts()).get('DESK')!;
-    await room.write('erp_item_cost', { id, orders_counted: null });
-    await room.earlier(60);
-    const written = async () => (await room.itemCosts()).get('DESK')!.updated_at;
-    const before = await written();
-    await run();
-    expect(await written()).toEqual(before);
-  });
-
   it('after an update: goods that wait for an exchange rate are listed too', async () => {
     await waiting();
     const listed = async () => (await room.rows('erp_goods_without_cost')).map((row) => [row.source_record, room.codeOf(row.item), Number(row.quantity)]).sort();
@@ -195,8 +184,9 @@ describe('The costing job', () => {
     await run();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 800, valued_through: null });
     await room.earlier(60);
-    const looked = async () => (await room.itemCosts()).get('DESK')!.updated_at;
-    for (const [entered, again] of [[50, false], [30, true]] as const) {
+    const looked = async () => (await room.itemCosts()).get('DESK')!.looked_at;
+    // A minute before it was looked at counts as after: it is seen only when it is saved, and clocks differ.
+    for (const [entered, again] of [[50, false], [41, true], [30, true]] as const) {
       await touched('sys_exchange_rate', ago(entered), { currency: 'KWD' });
       await touched('erp_item_cost', ago(40), { valued_through: null });
       const last = await looked();
@@ -245,6 +235,65 @@ describe('The costing job', () => {
     await run();
     // 800.00 EUR at 0.784 EUR for 1 USD.
     expect((await room.itemCosts()).get(late)).toMatchObject({ quantity: 10, cost_missing: false, value: 1020.41, valued_through: expect.anything() });
+  });
+
+  /**
+   * A run in which somebody enters a rate for EUR before what `at` names. Afterwards it is as if the run had been long: the rate came ten minutes after the job began to look at DESK, and ten minutes before it
+   * wrote about it last.
+   */
+  const rateDuring = async (method: 'find' | 'beginTransaction', at: (object: any, query: any) => boolean | Promise<boolean>) => {
+    const objectql = room.stack.kernel.getService<any>('objectql');
+    const engine = method === 'find' ? objectql : [...objectql.drivers.values()][0];
+    const own = engine[method];
+    let entered = false;
+    const long = vi.spyOn(engine, method).mockImplementation(async function (this: unknown, ...given: any[]) {
+      if (!entered && (await at(given[0], given[1]))) {
+        entered = true;
+        await room.exchange('EUR', 0.784, T);
+      }
+      return own.apply(engine, given);
+    });
+    try {
+      await run();
+    } finally {
+      long.mockRestore();
+    }
+    expect(entered).toBe(true);
+    const { looked_at, valued_through } = (await room.itemCosts()).get('DESK')!;
+    const [rate] = await room.rows('sys_exchange_rate', { currency: 'EUR' });
+    expect(valued_through).toBeNull();
+    expect(new Date(looked_at) < new Date(rate.updated_at)).toBe(true);
+    await room.earlier(60);
+    await touched('sys_exchange_rate', ago(50), { currency: 'EUR' });
+    await objectql.update('erp_item_cost', { updated_at: ago(40) }, { multi: true, where: {}, context: { isSystem: true, preserveAudit: true } });
+  };
+
+  it('EX-03-113: an exchange rate entered between two orders of one item counts for the first of them by the next run', async () => {
+    await room.exchange('EUR', 0.8, day(-200)); // only to confirm them
+    for (const ago of [-9, -8]) {
+      const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 10, price: 80 }] });
+      await room.received({ with: 'HOLZ', date: day(ago), lines: [{ for: order.lines[0], quantity: 10 }] });
+    }
+    for (const object of ['erp_value_ledger', 'erp_purchase_order_cost', 'sys_exchange_rate']) await room.remove(object); // as if this was all before costs were kept
+    await room.earlier(60);
+    // Before the job takes the second order.
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const update = vi.spyOn(engine, 'update');
+    const taken = () => update.mock.calls.filter(([object]) => object === 'erp_purchase_order').length;
+    await rateDuring('beginTransaction', () => taken() === 1);
+    update.mockRestore();
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 20, cost_missing: true });
+    await run();
+    // 1,600.00 EUR at 0.784 EUR for 1 USD.
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 20, cost_missing: false, value: 2040.82, valued_through: expect.anything() });
+  });
+
+  it('EX-03-113: an exchange rate entered between the costs and the margins of a run counts for the next one, though the margins write the item too', async () => {
+    await waiting();
+    await room.write('erp_item_cost', { id: (await room.itemCosts()).get('DESK')!.id, margins_from: new Date(0).toISOString() });
+    await rateDuring('find', (object, query) => object === 'erp_item_cost' && 'margins_from' in (query?.where ?? {}));
+    await run();
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 813.61, cost_missing: false, valued_through: expect.anything() });
   });
 
   it('what is posted while an item is being valued waits for the next run', async () => {

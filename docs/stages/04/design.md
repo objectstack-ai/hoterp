@@ -438,9 +438,10 @@ amount below is rounded half away from zero to the decimals of the organization'
      treats a reversed receipt. An order that is reopened while the job runs is put right by its next Finish, since only differences are
      added.
 132. If nothing was made when the order is finished, its cost is a loss in production and is listed as such. Until an order is finished,
-     the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and is
-     listed too. On an order that was finished before, it can be below zero until the next Finish. What a reversed return of a work order
-     came in at, less what its reversal left at, is on no order. It is listed beside the losses in production, on a line of its own.
+     the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and
+     is listed too. On an order that was finished before, it can be below zero until the next Finish. What a reversed return of a work
+     order came in at, less what its reversal left at, is on no order; it is nothing but in the two cases of rule 77 of stage 3. It is
+     listed beside the losses in production, on a line of its own.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on
      the day or are settled on it, not from the bills. Where items go round in a circle on one day, as in rework, what the circle's work
      orders used of its items is valued first, at the average those items had at the end of the day before; an item that had no stock
