@@ -1179,6 +1179,8 @@ Rules 370, 371.
 
 ### EX-07-123 Reversed days later
 
+**Withdrawn on 29 December 2026.** What a reversed conversion brought in leaves at what it came in at (rule 370). EX-07-229 takes its place.
+
 On T−5 10 DESK are received at 100.00 and 10 DESK → 10 NEW. On T−2 10 NEW are received at 120.00. On T the conversion is reversed.
 
 **Answer.** NEW leaves at (1,000.00 + 1,200.00) ÷ 20 = 110.00. DESK 10 worth 1,000.00, NEW 10 worth 1,100.00. *Conversions* on T is −100.00.
@@ -1413,6 +1415,56 @@ In a second case EMPTY has a share above 0.
 expiry.
 
 Rules 363, 366.
+
+### EX-07-229 Reversed days later, and bought dearer since
+
+In place of EX-07-123. On T−5 10 DESK are received at 100.00 and 10 DESK → 10 NEW. On T−2 10 NEW are received at 120.00. On T the conversion
+is reversed.
+
+**Answer.** NEW leaves at what it came in at, 1,000.00. DESK 10 worth 1,000.00, NEW 10 worth 1,200.00. *Conversions* on T is 0.
+
+Rules 77, 370, 371.
+
+### EX-07-230 A ring, and one of its conversions reversed later
+
+At the end of T−1 there are 10 DESK worth 100.00 each. T: 2 DESK → 3 NEW; 5 DESK → 5 NEW; 2 NEW → 2 DESK. On T+1 the first is reversed.
+
+**Answer.** On T the first is worth 195.12. On T+1 its NEW leave at 195.12, and its DESK come back at that. DESK 7 worth 682.93, NEW 3 worth
+317.07, together 1,000.00 as before. *Conversions* is 0.
+
+*Worked:* from T+1 on the first conversion is of no ring, and its 3 NEW count at 195.12 as goods with a cost of their own. The ring of T is
+then 12 × a = 1,000.00 + 2 × b and 8 × b = 195.12 + 5 × a: the second conversion is worth 487.80, the third 170.73, and the 2 DESK of the
+first leave at 195.12 of the 682.93 that are left. End of T: DESK 5 worth 487.81, NEW 6 worth 512.19.
+
+Rules 365, 370, 371.
+
+### EX-07-231 A receipt goes back from an item of a ring
+
+On T−2 10 DESK are received at 100.00 each and on T−1 10 at 130.00 each. T: 10 DESK → 10 NEW; 5 NEW → 5 DESK; 4 DESK of the first receipt
+are returned to the supplier.
+
+**Answer.** The 4 leave at 400.00. Both average (2,300.00 − 400.00) ÷ 16 = 118.75. DESK 11 worth 1,306.25, NEW 5 worth 593.75.
+
+Rules 77, 365.
+
+### EX-07-232 A ring that is worth single cents
+
+T−4: two receipts of 10 DESK at 0.01 each. T−3: 80 DESK are received at 0.00 and 55 are issued as scrap; 100 NEW are received at 0.01. So 45
+DESK are worth 0.09. T−1: 1 DESK → 1
+NEW; three times 1 NEW → 1 DESK (share 45) and 1 OLD (share 55); the second receipt of T−4 is reversed.
+
+**Answer.** Without the 10 the average of DESK would be a little above zero, but in whole cents 0.09 are there, the ring brings DESK 0.00, and
+0.10 would leave. So the 10 leave at the average like everything else, at 0.02. DESK 37 worth 0.07, NEW 98 worth 0.97, OLD 3 worth 0.03.
+
+Rules 77, 365.
+
+### EX-07-233 Found after a ring
+
+As EX-07-113. On T+1 30 DESK are found in a count.
+
+**Answer.** They come in at 30 × 133.33 ÷ 2 = 1,999.95, and not at 2,000.00.
+
+Rules 78 and 365.
 
 ## Part 7E: shelves in a warehouse
 

@@ -717,7 +717,7 @@ a cost.
 |---|---|
 | ERPNext, [repack entry](https://docs.frappe.io/erpnext/repack-entry.md) | one item leaves, one or more others with codes of their own come in, with or without a bill of materials. The user gives the value of what comes in |
 | Odoo, [unbuild orders](https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/manufacturing/workflows/unbuild_orders.html) | a product is taken apart into the components of its bill, in proportion to the quantity; parts that are broken are scrapped afterwards. The page does not speak of cost |
-| Business Central, [posting an assembly order](https://learn.microsoft.com/en-us/dynamics365/business-central/design-details-assembly-order-posting) and [undoing it](https://learn.microsoft.com/en-us/dynamics365/business-central/assembly-how-to-undo-assembly-posting) | several items make one. A job carries the cost of what was used to what was made, later corrections too. A posted order is undone by opposite entries; the order comes back only while the product is still in stock |
+| Business Central, [posting an assembly order](https://learn.microsoft.com/en-us/dynamics365/business-central/design-details-assembly-order-posting) and [undoing it](https://learn.microsoft.com/en-us/dynamics365/business-central/assembly-how-to-undo-assembly-posting) | several items make one. A job carries the cost of what was used to what was made, later corrections too. A posted order is undone by opposite entries; the order comes back only while the product is still in stock. The undoing has exactly the cost of what it undoes, as rule 370 has it |
 | Dynamics 365, [co-products](https://learn.microsoft.com/en-us/training/modules/configure-formulas-process-manufacturing/06-co-products) | several items come out of one formula. The percentage of the cost is typed for each, or taken from their cost prices |
 | Oracle, [co-products and by-products](https://docs.oracle.com/en/cloud/saas/supply-chain-and-manufacturing/26b/fapma/co-products-and-by-products-in-discrete-manufacturing.html) | each further product takes a percentage of the cost or a fixed cost, the main product takes the rest |
 
@@ -785,12 +785,27 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      one set of averages that is right for all its items: for each of them the average of rule 77, where what came from the ring counts at
      the averages of the items it came from. For an item of a ring both steps of rule 78 work out their average also without what the ring's
      conversions brought: goods found, received without a cost or brought back come into it at the average of what else it had that day, at
-     its last known cost when there was nothing else, else at zero, and are listed as rule 78 has it. But three things stay out of the
+     its last known cost when there was nothing else, else at zero, and are listed as rule 78 has it. Where rule 78 takes an item's last
+     known cost from a day on which it was in a ring, that cost is rule 77's average of that day worked out from the books, and not the
+     exact average of the ring: the value ÷ the quantity of what the item had at the start of the day (with a work order in the circle, of
+     what rule 133 leaves of it) and of all that came in on it, each at the amount of its value rows, what the ring's conversions brought
+     too; what goes back is taken off both first where it leaves at what it came in at. A day on which the item was in an empty ring has
+     none. But
+     three things stay out of the
      equations of a ring, quantity and value, because they have to cancel: what comes back to one of its items on the day it left; what a
      receipt or a customer's return brought to one and a reversal or a return to the supplier took back the same day; and what a conversion
      that was reversed on its own day brought to one (rule 370). Each is worth its quantity × the average that the ring gives its item,
      rounded by itself. These are as many equations as items. They are solved exactly, in fractions and without rounding, and have one
      answer with nothing below zero, unless the ring is empty (see below).
+
+     **What goes back** from an item of a ring (rule 77), of goods that came on an earlier day, leaves it before the ring is solved, at what
+     it came in at, and the averages are
+     those of what is left. It leaves at the average like everything else where nothing would be left without it but what goes round in the
+     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got that day,
+     with what the ring brought it, is not above what goes back. The first of the three is looked at before the ring is solved. The ring is
+     solved first with everything that goes back taken off. Where one of the three holds for some of its items, what goes back from all of
+     these stays in, at once, and the ring is solved anew; and so again, until it
+     holds for no further item.
 
      For each item the lines that go into conversions of the ring are then worth their quantity × its average, rounded once for all of them
      and shared over them in posting order by *Sharing an amount*; everything else that leaves it that day shares the rest by rule 77. Where
@@ -850,11 +865,17 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and counts for
      rule 78 as goods with a cost of their own (where several such conversions brought the item that day, each stays so); and, when it is
      reversed on its own day, at its last known cost, else at zero, as rule 78 has it. In an item of a ring, what a conversion reversed on
-     its own day brought is worth what rule 365 says, whatever else was there that day. The reversal takes it out at the average of its own
-     day. From the date of its reversal on, a reversed conversion and its reversal belong to no ring. An added cost is taken off and listed
+     its own day brought is worth what rule 365 says, whatever else was there that day. What the other conversions of a ring brought is
+     nothing else that was there, when the reversal is dated on a later day. The reversal takes it out at that worth and not at
+     the average of its own day, as rule 77 has it for *what goes back*, with the same two cases in which it leaves at the average after
+     all, and those of rule 365 in an item of a ring. So, but for these cases, no value is made or lost by it, also when the item was bought
+     dearer or cheaper in between; as with a receipt, the pieces that stay can then be worth more apiece than any was bought for (rule 77).
+     From the date of its reversal on, a
+     reversed conversion and its reversal belong to no ring. An added cost is taken off and listed
      (rule 76).
 371. **In the figures.** The month in figures (rule 89) gets the cause *conversions*: what came in less what went out, reversals included.
-     It is 0 but for reversals, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost of goods*. In the stock
+     It is 0 but for a reversal that leaves at the average, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost
+     of goods*. In the stock
      summary (part 7A) *converted* is *other in* and *other out*, by its sign, that of a reversal the other way round. A conversion needs no
      approval of part 7C.
 372. **The report *Conversion Costs*.** For a period, the current month unless another is chosen, and an item that came in, if one is named,
@@ -997,6 +1018,8 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial 
 8. What comes in at a share of 0 loses no expiry when something with batches comes in beside it (rule 366). The disadvantage: whoever types
    the shares decides that. A stock clerk can turn 25 GLUE with an expiry into 1 GLUEB and 24 pieces without batches at a share of 0, and
    nobody is asked.
+9. What a reversed conversion brought in leaves at what it came in at (rule 370), so no value is lost. The disadvantage: pieces that stay
+   can be worth more than any was bought for.
 
 ## Part 7E: shelves in a warehouse
 
