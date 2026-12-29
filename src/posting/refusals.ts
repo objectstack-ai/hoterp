@@ -159,7 +159,13 @@ const REFUSALS = {
       },
     },
   },
-  ITEM_MISSING: { message: 'Line {{line}}: choose an item, or scan its barcode.', status: 400, params: ['line'] },
+  ITEM_MISSING: {
+    message: 'Line {{line}}: choose an item, or scan its barcode.',
+    status: 400,
+    params: ['line'],
+    // Of a line that comes back from the recycle bin
+    reasons: { deleted: { message: 'The item on line {{line}} has been deleted, so nothing comes back. Restore the item first.' } },
+  },
   UNIT_IS_BASE_UNIT: {
     message: 'This is already the base unit of {{item}}. Add only the other units it is handled in.',
     status: 400,
