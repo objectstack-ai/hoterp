@@ -953,6 +953,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       const { status } = known(movements.get(id), `movement ${id}`);
       if (status !== 'draft') refuse(8, `${id} is already ${status}`);
       movements.delete(id);
+      inside.approval.deleted(id);
       named.delete(id);
       for (const job of jobs.values()) for (const part of job.parts) if (part.link?.movement === id) part.link = null;
     }),
