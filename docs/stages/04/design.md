@@ -544,10 +544,13 @@ amount below is rounded half away from zero to the decimals of the organization'
      the day is valued anew (rule 73); the pieces of the reversed report stay in the day at what rule 130 gives them. Where no circle is
      left, what the order used that day leaves at the day's average like any other issue, also what had gone out at zero, and what had been
      taken off comes back; where one is left, what is taken off is worked out anew. All of this is dated the day of the reversal or of the
-     Reopen. Every item of that circle counts for rule 80 as touched by that reversal or Reopen, also one that it does not move, and closing
-     accounts waits for all of them (rule 88). What is undone on its own day is worth its quantity × the average that then comes out for its
-     item,
-     and nothing where the orders took the last of it, whatever its last known cost. The same holds on a day without a circle for what a
+     Reopen. Every item that was in the circle of that day before the reversal or the Reopen counts for rule 80 as touched by it, also one
+     that it does not move, and closing accounts waits for all of them (rule 88). So does every item of a circle that a posting
+     or a Finish brings about, widens, narrows or ends, as the circle was before and as it is after, from its date on; the
+     reversal of an issue, or a return, that is dated the day of the issue is such a posting. What is undone on its own day is
+     worth its quantity × the
+     average that then comes out for
+     its item, and nothing where the orders took the last of it, whatever its last known cost. The same holds on a day without a circle for what a
      work order used and gave back on that day, by a return or a reversal: it leaves and comes in at one amount, its quantity × the average
      at which everything else leaves that day (rule 77), so that of what is left where something goes back, and not the average with what
      goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing
@@ -657,8 +660,8 @@ in by rule 78.
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made, and *taken off* (rule 133) | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |
-| Rule 80 | an item is valued after the items it was made from (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
-| Rule 88 | closing accounts also waits until the job has gone through every order finished in the period or changed by a document dated in it: settled it, or found that rule 131 does not settle it | 4C |
+| Rule 80 | an item is valued after the items it was made from (rule 133), the items of a circle count as touched by a reversal or a Reopen that takes a report or a Finish out of it, and by a posting or a Finish that changes a circle (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
+| Rule 88 | closing accounts also waits until the job has gone through every order finished in the period or changed by a document dated in it: settled it, or found that rule 131 does not settle it; it waits as well for the items of a circle that rule 133 counts as touched | 4C |
 | Rules 89 and 91, *production* | what was made counts with its work. No supplier's bill brings that work, so it stays on the account of production, and the accountant sets it against wages | 4C |
 | Rules 77, 78, 79, 89 and 91 | an item that work orders take round in a circle is valued with what they leave of it, which can be below zero, and rule 78 then finds nothing else there; the row *taken off* counts under *production* and stays out of what comes back later (rule 133) | 4C |
 | Rules 77, 78 and 79 | what a work order used and gave back on one day leaves and comes in at one amount, at the average at which everything else leaves that day, worked out without either; so the cents of rule 79 and the difference between the two averages of rule 77 are on no work order (rule 133) | 4C |
