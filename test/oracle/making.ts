@@ -11,7 +11,7 @@
 import { exactly, formatDecimal, parseDecimal, PLACES } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedBy, type ReceivedWork, type Releases, type Reserver,
+  compare, keyOf, onShelf, placeKey, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedBy, type ReceivedWork, type Releases, type Reserver,
   type Stock, type Waiting,
 } from './stock';
 
@@ -97,6 +97,8 @@ export interface IssueLine {
   /** That material's when left out. */
   item?: string;
   batch?: string;
+  /** Rule 383. */
+  shelf?: string | null;
   quantity: Decimal;
   unit?: string;
 }
@@ -204,7 +206,7 @@ interface StoredOrder {
 interface Flow { item: string; batch: string | null; document: string; place: number; date: Day; at: number; left: bigint; back: bigint }
 type Status = 'draft' | 'posted' | 'reversed' | 'reversal';
 interface StoredIssueLine extends IssueLine { line: number; item: string; hold?: string }
-interface PostedIssueLine { line: number; material: number; item: string; batch: string | null; base: bigint; hold?: string }
+interface PostedIssueLine { line: number; material: number; item: string; batch: string | null; shelf?: string; base: bigint; hold?: string }
 interface StoredIssue extends Omit<MaterialIssue, 'lines' | 'date' | 'pieces'> {
   /** Its place among the issues, returns and reports that were posted. The `operation` is the `line` of one. */
   at?: number; pieces: bigint;
@@ -1064,7 +1066,8 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const { lines: numbered, lastLine } = stock.numbered<Omit<StoredIssueLine, 'line'> & { line?: number }>(named, before);
     const head = { now: [rest.kind, rest.order, rest.warehouse], was: [before?.kind, before?.order, before?.warehouse] };
     const kept = holds === undefined ? stock.keepHolds(numbered, before?.lines, head) : numbered.map((line, index) => (holds[index] === undefined ? line : { ...line, hold: holds[index] }));
-    put(issues, rest.id, { ...rest, lines: kept, lastLine, operation: operation?.line, pieces, date: date ?? dayOf(now()), status: 'draft', posted: [], sentTo: operation ? sentTo(order, operation) : null });
+    const placed = stock.placeLines(kept, before?.lines, { field: 'shelf', warehouse: rest.warehouse, was: before?.warehouse, comesIn: rest.kind === 'return' });
+    put(issues, rest.id, { ...rest, lines: placed, lastLine, operation: operation?.line, pieces, date: date ?? dayOf(now()), status: 'draft', posted: [], sentTo: operation ? sentTo(order, operation) : null });
   };
 
   type Placed = Omit<PostedIssueLine, 'line'>;
@@ -1194,15 +1197,15 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
         };
         set(order, { materials: [...order.materials, added], lastLine: material });
       }
-      posted.push({ line: line.line, material, ...goods });
+      posted.push({ line: line.line, material, ...goods, ...onShelf(stock.shelfOf(line, 'shelf', warehouse, kind === 'return')) });
     }
     const before = flowsOf(order);
     set(issue, { status: 'posted', posted, at: ++lastPosted, ...(operation === undefined ? {} : { sentTo: sentTo(order, byLine(order, operation)) }) });
     checkUsed(order);
     checkBackAfterLeft(order, before, id);
     checkSent(order);
-    const changes = posted.map(({ line, item, batch, base }): Change => (
-      { date, item, warehouse, batch, quantity: kind === 'issue' ? -base : base, reason, line, reverses: null }
+    const changes = posted.map(({ line, item, batch, shelf, base }): Change => (
+      { date, item, warehouse, batch, shelf, quantity: kind === 'issue' ? -base : base, reason, line, reverses: null }
     ));
     const step = stock.quality.posting({ document: id, reason, warehouse, lines: posted });
     // Rule 214: what comes from a hold was never reserved, so it uses up nothing that is.
@@ -1394,7 +1397,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const all = wants.filter(({ wanted }) => wanted > 0n).map((one) => ({ ...one, given: 0n }));
       for (const { material: { item, warehouse, reserved } } of all) {
         const key = keyOf(item, warehouse);
-        const there = left.get(key) ?? { canLeave: notBelowZero(smaller(stock.canLeave({ item, warehouse, batch: null, date: report.date }), stock.usableHere(item, warehouse, null))), pool: notBelowZero(free(item, warehouse)) };
+        const there = left.get(key) ?? { canLeave: notBelowZero(smaller(stock.canLeave({ item, warehouse, batch: null, date: report.date }), stock.usable(item, warehouse))), pool: notBelowZero(free(item, warehouse)) };
         left.set(key, { ...there, pool: there.pool + reserved });
       }
       for (const isOwn of [true, false]) {
@@ -1433,6 +1436,23 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       });
     }
     return handOut(wantedFor(pieces)).map(({ material, given }) => ({ material, quantity: given })).filter(({ quantity }) => quantity > 0n);
+  };
+
+  /** Rule 387: what a report takes, from what is not on a shelf first and then in walking order, up to what is usable on each. */
+  const fromShelves = (takes: { material: StoredMaterial & { warehouse: string }; quantity: bigint }[]) => {
+    const taken = new Map<string, bigint>();
+    return takes.flatMap(({ material: { line, item, warehouse }, quantity }) => {
+      let open = quantity;
+      return [undefined, ...stock.shelves.inOrder(warehouse)].flatMap((shelf) => {
+        const place = { item, warehouse, batch: null, ...onShelf(shelf) };
+        const key = placeKey(place);
+        const given = smaller(open, notBelowZero(stock.usableHere(place) - (taken.get(key) ?? 0n)));
+        if (given === 0n) return [];
+        open -= given;
+        taken.set(key, (taken.get(key) ?? 0n) + given);
+        return [{ line, ...place, quantity: given }];
+      });
+    });
   };
 
   /** Rule 118: a number of blanks counts as none. */
@@ -1491,15 +1511,16 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     if (typedBatch(report) !== undefined && !itemOf(order.product).batches) refuse(15, `${order.product} takes no batch`);
     if (typedBatch(report) !== undefined && !isLast) refuse(118, 'Only the last operation makes a batch');
     const isMade = isLast && good > 0n;
+    const into = report.received?.warehouse ?? order.to;
     const batch = isMade ? batchFor(order, report) : null;
     // Rules 202 and 211: with a plan, the good pieces stay at their operation until they pass.
     const plan = good > 0n ? steps[place].operation.plan ?? (isLast ? stock.quality.whenMade(order.product) : null) : null;
     const changes: Change[] = [
-      ...takes.map(({ material: { line, item, warehouse }, quantity }) => (
-        { date, item, warehouse, batch: null, quantity: -quantity, reason: 'used in making', line, reverses: null }
+      ...fromShelves(takes).map(({ line, item, warehouse, shelf, quantity }) => (
+        { date, item, warehouse, batch: null, shelf, quantity: -quantity, reason: 'used in making', line, reverses: null }
       )),
       // Rule 117: despite rule 11, also when the product is inactive.
-      ...(isMade && plan === null ? [{ date, item: order.product, warehouse: report.received?.warehouse ?? order.to, batch: batch?.number ?? null, quantity: good, reason: 'made', line: 0, reverses: null }] : []),
+      ...(isMade && plan === null ? [{ date, item: order.product, warehouse: into, batch: batch?.number ?? null, shelf: stock.shelves.usual(order.product, into), quantity: good, reason: 'made', line: 0, reverses: null }] : []),
     ];
     for (const { warehouse } of changes) stock.checkWarehouse(warehouse);
     set(report, {
@@ -1586,7 +1607,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     if (report) reports.set(as, { ...report, ...taken });
     else {
       const issue = issueOf(id);
-      const lines = issue.posted.map(({ line, material, item, batch, base }) => ({ line, material, item, batch: batch ?? undefined, quantity: formatDecimal(base) }));
+      const lines = issue.posted.map(({ line, material, item, batch, base }) => ({ line, material, item, batch: batch ?? undefined, shelf: changes.find((one) => one.line === line)?.shelf, quantity: formatDecimal(base) }));
       issues.set(as, { ...issue, ...taken, lines });
     }
     return stock.told(stock.markTakenBack(changes, postedAt), []);
@@ -1700,6 +1721,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       return takeBack(id, as, date).again ?? [];
     },
   } satisfies Omit<typeof stock.outside, 'lines' | 'supplier'>);
+  stock.shelves.names.push((shelf) => [...issues.values()].some(({ lines }) => lines.some((line) => line.shelf === shelf)));
 
   const format = <T extends Record<string, bigint>>(values: T) =>
     Object.fromEntries(Object.entries(values).map(([name, value]) => [name, formatDecimal(value)])) as Record<keyof T, string>;

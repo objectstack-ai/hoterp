@@ -1609,3 +1609,56 @@ Rules 130, 131; 78 of stage 3.
 **Answer.** From T−2 on the report is worth 1,000.00, and its reversal −1,000.00. Left 15, worth 1,800.00.
 
 Rule 131; 77, 78 of stage 3.
+
+### EX-04-151 Rework that uses more than there was (4C)
+
+At the end of T−1 MAIN holds 2 DESK worth 100.00 each. On T an order for 3 DESK without a bill, DESK 1 by hand, is released. 2 DESK are issued
+and 2 reported; 2 issued and 1 reported; 1 issued. No report has minutes. The order is finished.
+
+**Answer.** The first issue goes out at 200.00, the other two at zero, and they are listed. The order has cost 200.00, and the 3 DESK come
+in at 200.00. MAIN holds none. The 200.00 that are left are taken off by a row of their own on the last issue. They are listed beside the
+losses in production and are no part of what the order cost.
+
+On T+1 the order is reopened and the three issues are reversed. They come in at 200.00, 0.00 and 0.00, and the order has cost nothing.
+When it is finished again, its reports are worth nothing, nothing is taken off any more, and MAIN holds 5 DESK worth 200.00.
+
+In another case the last DESK is sold and not issued: the sale costs 200.00, and nothing is taken off. In a third the order was released
+earlier, when a DESK cost 150.00, and is not finished: the reports are worth 300.00 and 150.00, 450.00 are taken off, and the work in progress
+is −250.00.
+
+Rules 79, 129, 130, 132, 133.
+
+### EX-04-152 More rework than there was, and a sale (4C)
+
+At the end of T−1 MAIN holds 2 DESK worth 200.00. On T 8 DESK are received at 100.00 each. An order for 10 DESK without a bill, DESK 1 by hand,
+is released; 10 are issued, 10 are reported without minutes, and it is finished. 5 DESK are sold.
+
+**Answer.** The issue goes out at 200.00, for 2 of the 10. The order has cost 200.00, and its 10 DESK come in at that. The sale costs 500.00,
+and MAIN holds 5 DESK worth 500.00.
+
+Rule 133.
+
+*Worked:* what is left of the DESK is 2 − 10 = −8 pieces worth 0.00. With 8 worth 800.00 and 10 worth 200.00 that is 10 worth 1,000.00, so
+100.00 each.
+
+### EX-04-153 Bought and sent to rework on one day (4C)
+
+There is no DESK. On T 5 are received at 100.00 each and issued for an order for 5 DESK without a bill, DESK 1 by hand. On T+1 it reports 5
+without minutes and is finished.
+
+**Answer.** The issue goes out at 500.00, the order has cost 500.00, and on T+1 MAIN holds 5 DESK worth 500.00. Nothing is taken off.
+
+Rules 77 of stage 3, 129, 133.
+
+### EX-04-154 Two orders in a circle, and material that comes back (4C)
+
+At the end of T−1 MAIN holds 2 DESK worth 200.00. On T there are two orders for 2 DESK without a bill, DESK 1 by hand. For the first 2 are
+issued and 2 reported, then the same for the second. No report has minutes, and both are finished.
+
+In another case there is only the first order. After its report 2 more are issued for it and 1 of them is brought back; then it is finished.
+
+**Answer.** The first order has cost 200.00 and the second nothing. MAIN holds 2 DESK worth 200.00. In the other case the order has cost
+200.00, for its first issue; of the second issue one goes out at zero, and the other goes out and comes back at 200.00. MAIN holds 1 DESK
+worth 200.00.
+
+Rules 129, 133.
