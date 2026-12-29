@@ -72,8 +72,10 @@ interface Row extends Moved {
   there: Pool;
   /** The day from which its reversal counts. */
   reversed: string | null;
-  /** What brings back what this row took out, and what sends back what it brought in, in order. */
+  /** What brings back what this row took out, and what sends back or reverses what it brought in, in order. */
   back: Row[];
+  /** How much of what it brought in went back, and at what that came in. */
+  gone: Pool;
   /** What moved for the same work order, in order. */
   order: Row[] | null;
   /** How much of what came in is listed under *Costs missing*, and at how much it came in. */
@@ -85,7 +87,7 @@ interface Day {
   opening: Pool;
   known: Pool | null;
   closing: Pool;
-  /** What there was of it in the course of the day: the average is that of this. */
+  /** What there was of it in the course of the day, but nothing that went back: the average is that of this. */
   whole: Pool;
 }
 
@@ -99,7 +101,7 @@ const size = (value: bigint) => (value < 0n ? -value : value);
 const part = (quantity: bigint, of: Pool) => divided(quantity * of.amount, of.quantity);
 
 export const valueDays = ({ rows: moved, written, first, opening, last_known, from, open }: Known): Valued => {
-  const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], order: null, missing: none() }]));
+  const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], gone: none(), order: null, missing: none() }]));
   const orders = grouped([...rows.values()].filter(({ made_for }) => made_for), (row) => row.made_for!);
   for (const order of orders.values()) for (const row of order) row.order = order;
   const days: Day[] = [];
@@ -115,8 +117,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
       const taken = rows.get(row.reverses);
       if (taken) taken.reversed = row.day;
     }
-    const named = rows.get(row.returns ?? (row.reverses && rows.get(row.reverses)?.quantity! < 0n ? row.reverses : ''));
-    named?.back.push(row);
+    rows.get(row.returns ?? row.reverses ?? '')?.back.push(row);
     if (row.day < first) continue;
     if (days.at(-1)?.day !== row.day) days.push({ day: row.day, rows: [], opening: none(), known: null, closing: none(), whole: none() });
     days.at(-1)!.rows.push(row);
@@ -142,24 +143,12 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
     if (some.kind === 'average') changes(some.day, some.day);
     else changes(some.day, row.day);
   }
-  for (const row of rows.values()) row.average = { ...row.there };
-
-  // How the days stood before the first one that counts again.
-  let before = { closing: opening, known: last_known };
-  for (const day of days) {
-    if (day.day >= later(from)) break;
-    Object.assign(day, { opening: before.closing, known: before.known, closing: { ...before.closing }, whole: { ...before.closing } });
-    for (const row of day.rows) {
-      const worth = { quantity: row.quantity, amount: row.price.amount + row.added + row.average.amount };
-      add(day.closing, worth);
-      if (row.quantity > 0n) add(day.whole, worth);
-    }
-    before = { closing: day.closing, known: day.whole.quantity > 0n ? day.whole : day.known };
-  }
+  // Of what came in before the first day all of this went back: average.ts begins earlier where some of it stayed without a cost.
+  for (const row of rows.values()) Object.assign(row, { average: { ...row.there }, gone: { ...row.there } });
 
   // On the first of them all days are worked out: what nothing new changes comes out as it was, and says what is listed under *Costs missing*.
-  const [begin] = [...dated.keys()].sort();
-  for (const { day } of days) if (begin && day <= begin) changes(begin, day);
+  const begin = [...dated.keys()].sort()[0] ?? later(from);
+  for (const { day } of days) if (day <= begin) changes(begin, day);
 
   const added: Valued['added'] = [];
   for (const on of [...dated.keys()].sort()) {
@@ -174,7 +163,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
     let before_it: { closing: Pool; known: Pool | null } = { closing: opening, known: last_known };
     for (const day of days) {
       if (day.day > on) break;
-      if (dated.get(on)!.has(day.day) || !same(day.opening, before_it.closing) || !same(day.known, before_it.known) || day.rows.some((row) => moved.has(goesBackTo(row) ?? '') || moved.has(cameBack(row) ? row.made_for! : ''))) {
+      if (dated.get(on)!.has(day.day) || !same(day.opening, before_it.closing) || !same(day.known, before_it.known) || day.rows.some((row) => moved.has(goesBackTo(row) ?? '') || moved.has(cameWith(row) ?? '') || moved.has(cameBack(row) ? row.made_for! : ''))) {
         Object.assign(day, { opening: before_it.closing, known: before_it.known });
         for (const row of workOut(day, on, rows)) moved.add(row.id).add(goesBackTo(row) ?? row.id).add(row.made_for ?? row.id);
         for (const row of day.rows) touched.add(row);
@@ -203,6 +192,8 @@ const take = (row: Row, { kind, quantity, amount }: Written) => {
 };
 /** The row with which these goods had left, or nothing. */
 const goesBackTo = (row: Row) => (row.quantity > 0n ? (row.returns ?? row.reverses) : null);
+/** Of what goes back, the row with which it had come in, or nothing. */
+const cameWith = (row: Row) => (row.quantity < 0n ? (row.returns ?? row.reverses) : null);
 
 /** Whether it brings material back from a work order. */
 const cameBack = (row: Row) => row.order !== null && row.quantity > 0n;
@@ -217,8 +208,10 @@ const workOut = (day: Day, on: string, all: Map<string, Row>) => {
   const kept: { row: Row; quantity: bigint }[] = [];
   const undone: { row: Row; quantity: bigint }[] = [];
   const worth = new Map<Row, Pool>();
+  const gone = new Map(day.rows.map((row) => [row, row.gone]));
   for (const row of day.rows) {
     worth.set(row, none());
+    row.gone = none();
     if (row.quantity < 0n) continue;
     for (const pool of [own, whole]) {
       add(pool, row.price);
@@ -262,15 +255,22 @@ const workOut = (day: Day, on: string, all: Map<string, Row>) => {
   kept.forEach(({ row, quantity }, i) => {
     row.missing = row.listed === 'always' || !amounts_in ? { quantity, amount: amounts_in?.[i] ?? 0n } : none();
   });
-  comeIn(undone, { ...whole });
+  const amounts_undone = comeIn(undone, { ...whole });
+  undone.forEach(({ row, quantity }, i) => { row.gone = { quantity, amount: amounts_undone?.[i] ?? 0n }; });
 
   const out = day.rows.filter(({ quantity }) => quantity < 0n);
-  const amounts = whole.quantity > 0n ? shareOut(whole, out.map(({ quantity }) => -quantity)) : out.map(() => 0n);
-  out.forEach((row, i) => worth.set(row, { quantity: row.quantity, amount: -amounts[i] }));
-  day.whole = whole;
-  day.closing = { quantity: whole.quantity + sum(out.map(({ quantity }) => quantity)), amount: whole.amount - sum(amounts) };
+  const back = new Map(out.flatMap((row) => { const amount = goesBackAt(row, all, holds); return amount === null ? [] : [[row, amount] as const]; }));
+  const [quantity, amount] = [sum([...back.keys()].map((row) => -row.quantity)), sum([...back.values()])];
+  // Unless goods would stay without a value, or a value without goods: then what goes back leaves like everything else.
+  if (quantity < whole.quantity ? whole.amount <= amount : quantity > whole.quantity || whole.amount !== amount) back.clear();
+  const rest = back.size ? { quantity: whole.quantity - quantity, amount: whole.amount - amount } : whole;
+  const others = out.filter((row) => !back.has(row));
+  const amounts = rest.quantity > 0n ? shareOut(rest, others.map((row) => -row.quantity)) : others.map(() => 0n);
+  for (const [row, at] of [...back, ...others.map((row, i) => [row, amounts[i]] as const)]) worth.set(row, { quantity: row.quantity, amount: -at });
+  day.whole = rest.quantity > 0n ? rest : whole;
+  day.closing = { quantity: whole.quantity + sum(out.map((row) => row.quantity)), amount: whole.amount + sum(out.map((row) => worth.get(row)!.amount)) };
 
-  const changed = [...worth].filter(([row, value]) => !same(row.average, value) || row.reversed === on).map(([row]) => row);
+  const changed = [...worth].filter(([row, value]) => !same(row.average, value) || !same(row.gone, gone.get(row)!) || row.reversed === on).map(([row]) => row);
   for (const [row, value] of worth) row.average = value;
   return changed;
 };
@@ -279,6 +279,17 @@ const workOut = (day: Day, on: string, all: Map<string, Row>) => {
 const shareOut = ({ quantity, amount }: Pool, out: bigint[]) => {
   const stays = quantity - sum(out);
   return shared(amount, stays > 0n ? [...out, stays] : out).slice(0, out.length);
+};
+
+/**
+ * Rule 77, *What goes back*: what these goods came in at, or null for what does not go back. A return that is reversed does not either. All that went back of one row is one amount, which its returns share
+ * (*Sharing an amount*).
+ */
+const goesBackAt = (row: Row, all: Map<string, Row>, holds: (row: Row) => boolean) => {
+  const came = all.get(cameWith(row) ?? '');
+  if (!came || came.quantity < 0n || came.day > row.day || !holds(row)) return null;
+  const back = came.back.filter(holds);
+  return shared(came.gone.amount, back.map(({ quantity }) => -quantity))[back.indexOf(row)];
 };
 
 /** Rule 79: goods that had left on an earlier day come back at what they left at, less what came back on the day they left. */

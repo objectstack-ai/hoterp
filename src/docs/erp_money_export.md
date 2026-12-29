@@ -20,7 +20,8 @@ Ask your accountant for the names or numbers of their accounts, and enter them. 
 | Sales | **Account for Sales** of the item group | Accounts manager |
 | Services that you buy | **Account for Purchases** of the item group | Accounts manager |
 | Goods for stock that you buy | **Account for Cost of Goods** in **HotERP Settings** | Accounts manager |
-| What goods cost | the other accounts in **HotERP Settings**: stock, scrap, own use and so on | Accounts manager |
+| Goods that customers have and that you have not billed yet | **Account for Delivered, Not Billed** in **HotERP Settings**: see [below](#when-goods-become-a-cost) | Accounts manager |
+| What else happens to goods | the other accounts in **HotERP Settings**: stock, scrap, own use and so on | Accounts manager |
 | Freight, rent and the like | the bill category | Accounts manager |
 | Bank and till | the money account | Accounts manager |
 | Tax | **Code in the Accounting Software** of the tax rate | Accounts manager |
@@ -29,7 +30,7 @@ An item group without an account takes the one of the group above. An account th
 
 **When you change an account**, the new one holds for what is exported from then on. What takes back something exported still goes where that stands: a reversal, and a credit that names a line of a bill, have the
 account of that bill. Goods for stock on suppliers' bills always go to **cost of goods** as it is now. The cost journal books only what changes to the new account, so ask your accountant to move the old balance of
-stock and of *received, not billed* once.
+stock, of *received, not billed* and of *delivered, not billed* once.
 
 ## Making an Export
 
@@ -85,14 +86,24 @@ which closing it is.
 It is made only of months that are [closed](./erp_money_closing.md). So close the month first, and then make an export through its last day. A month that is not closed gets its journal in a later export.
 
 The bills book all goods for stock to **cost of goods** when they are bought. The journal moves what is still there from cost of goods to **stock**, and the rest to where it went. Together they leave in cost of
-goods what the sold goods cost.
+goods what the goods cost that you billed to customers.
+
+### When Goods Become a Cost
+
+Goods become a cost in the month in which you bill them, so that a sale and what it cost stand in the same month. Until then what they cost stands under **Delivered, Not Billed**. What a customer sends back while it is
+still on a bill counts there with a minus, until you credit it or deliver it again.
+
+- Goods that are never billed, such as a gift, stay there until an accounts manager enters them as [Settled Outside](./erp_money_billing.md).
+- If your accountant wants goods to be a cost from the day they leave, enter the account for cost of goods under **Account for Delivered, Not Billed** too.
+
+**Costs › Reports › Delivered, Not Billed on a Day** lists the goods behind the amount.
 
 **For** says what a line is about. Most lines have the account that you entered in the settings. These have none, and your accountant decides where they go. Most leave them in cost of goods:
 
 | For | What it is |
 |---|---|
 | **Reason Other, and Added Cost without a Bill** | goods that left or came with the reason *other*, and costs that you added without naming a bill |
-| **Goods Sent Back: Difference from What They Cost** | goods went back to a supplier at the average, and the supplier credited another amount |
+| **Goods Sent Back: Difference from What They Cost** | goods went back to a supplier, and the supplier credited another amount than they had cost |
 | **Exchange Rates of Suppliers' Credits** | a credit has another exchange rate than its bill |
 | **Credited Short** | everything on a line was sent back, and the supplier did not credit all of it |
 

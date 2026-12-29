@@ -713,11 +713,29 @@ const totals = (company: Company, say: Say) => {
 
 // 8. Value
 
-const value = ({ tables, item, currency, decimalsOf }: Company, say: Say) => {
+const value = ({ tables, byId, item, currency, decimalsOf }: Company, say: Say) => {
   const rowsOf = grouped(tables.erp_value_ledger, (one) => one.stock_ledger);
   const [values, costs] = [grouped(tables.erp_value_ledger, (one) => one.item), grouped(tables.erp_item_cost, (one) => one.item)];
   const [quantities, amounts] = [(rows: Row[]) => sum(rows, (one) => number(one.quantity)), (rows: Row[]) => sum(rows, (one) => number(one.amount))];
   const worth = (row: Row) => amounts(rowsOf.of(row.id));
+  const byPosting = (rows: Row[]) => inOrder(rows, (one) => one.posted_at, (one) => one.source_document_number, (one) => number(one.source_line_number), (one) => one.id);
+  const [ledgerOf, receiptLine] = [byId(tables.erp_stock_ledger), byId(tables.erp_purchase_receipt_line)];
+  const reversed = new Set(tables.erp_stock_ledger.map((one) => one.reverses));
+  const ofLine = grouped(tables.erp_stock_ledger.filter((one) => !one.reverses), (one) => one.source_line);
+  /** The row with which these goods had come in, if they go back: by a reversal, or by a return that names their receipt. */
+  const cameWith = (row: Row) => (number(row.quantity) > 0n ? undefined : row.reverses ? ledgerOf(row.reverses) : ofLine.of(receiptLine(row.source_line)?.returned_line ?? '')[0]);
+  const wentBack = grouped(byPosting(tables.erp_stock_ledger).filter((one) => !reversed.has(one.id) && cameWith(one)), (one) => cameWith(one)!.id);
+  /**
+   * What the goods that go back came in at, or null for what does not go back. Of a receipt they are what the ledger values at the average, because their price went with them; all of them are one amount, which the returns share. Where
+   * others of the same receipt have no cost either, the ledger has both as one: then this says what the app has.
+   */
+  const cameInAt = (row: Row) => {
+    const came = cameWith(row);
+    if (!came || reversed.has(row.id)) return null;
+    const [back, averaged] = [inOrder(wentBack.of(came.id), (one) => one.ledger_date, (one) => one.posted_at, (one) => one.source_document_number, (one) => number(one.source_line_number), (one) => one.id), rowsOf.of(came.id).filter((one) => one.kind === 'average')];
+    if (quantities(averaged) !== -quantities(back)) return -worth(row);
+    return shared(amounts(averaged), back.map((one) => -number(one.quantity)), decimalsOf(currency))[back.indexOf(row)];
+  };
   // A transfer has no value of its own (rule 73).
   for (const [id, ledger] of grouped(tables.erp_stock_ledger.filter((one) => one.reason !== 'transfer'), (one) => one.item).entries()) {
     const [name, own, [cost]] = [item(id), values.of(id), costs.of(id)];
@@ -735,11 +753,17 @@ const value = ({ tables, item, currency, decimalsOf }: Company, say: Say) => {
       onDay += quantities(movedOn.of(day));
       valueOnDay += amounts(valuedOn.of(day));
       if (!onDay && valueOnDay) say(`${name}: nothing in stock at the end of ${day}, and that is worth ${shown(valueOnDay)}`);
-      // ⚠ Rule 77 as it was before #780, which the app follows until #796: what leaves on a day shares what the day has, with all that is known of it by now.
-      // By the rule as it is now, what goes back leaves at what it came in at, and is taken off first (EX-03-90). The pull request of #796 changes this check with the app.
+      // Rule 77, with all that is known of the day by now: what goes back leaves at what it came in at and is taken off first, and the rest shares what is left.
       const inside = movedOn.of(day).filter((one) => number(one.quantity) > 0n);
       let [has, hasValue] = [start + quantities(inside), startValue + sum(inside, worth)];
-      let leaving = inOrder(movedOn.of(day).filter((one) => number(one.quantity) < 0n), (one) => one.posted_at, (one) => one.source_document_number, (one) => number(one.source_line_number), (one) => one.id);
+      const out = movedOn.of(day).filter((one) => number(one.quantity) < 0n);
+      const back = new Map(out.flatMap((row) => { const at = cameInAt(row); return at === null ? [] : [[row, at] as const]; }));
+      const [left, leftValue] = [has + sum([...back.keys()], (one) => number(one.quantity)), hasValue - sum([...back.values()], (at) => at)];
+      // Unless goods would stay without a value, or a value without goods: then it leaves like everything else.
+      if (left > 0n ? leftValue <= 0n : left < 0n || leftValue !== 0n) back.clear();
+      for (const [row, at] of back) if (at !== -worth(row)) say(`${name} on ${row.source_document_number} line ${shown(number(row.source_line_number))}: went back at ${shown(-worth(row))}, and it had come in at ${shown(at)}`);
+      if (back.size) [has, hasValue] = [left, leftValue];
+      let leaving = byPosting(out.filter((one) => !back.has(one)));
       while (leaving.length) {
         const share = (row: Row) => (has ? rounded(-number(row.quantity) * hasValue, has, decimalsOf(currency)) : 0n);
         // The reversal of a report has one line for all the rows that brought its pieces into stock (rule 211), and the rule does not say which of them is first.

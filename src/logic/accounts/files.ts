@@ -2,12 +2,11 @@ import { rowsOf, type Ctx } from '../context.js';
 import { inChunks } from '../records.js';
 import type { AccountsOf } from './account-names.js';
 import { ofCompany, type Export, type Step } from './collecting.js';
-import { EXPORT_SHEETS } from './sheet-names.js';
+import { EXPORT_SHEETS, INVOICES } from './sheet-names.js';
 import { invoicesFrom, sheetsOf, type Piece } from './sheets.js';
 
 /** The platform hands out 50,000 rows at once, and one piece of a sheet may bring 5,000 more than this. */
 const MOST_ROWS = 20_000;
-const INVOICES = 'quickbooks_invoices';
 
 /**
  * Writes the files of an export: rules 91 and 92 of docs/stages/03/design.md. A long spreadsheet comes in parts, each written in a transaction of its own that says where the next one begins. So whoever goes on after a
@@ -16,7 +15,7 @@ const INVOICES = 'quickbooks_invoices';
 export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, step: Step, isTime: () => boolean): Promise<boolean> => {
   const sheets = sheetsOf(ctx, made, accounts);
   const Files = ctx.api.object('erp_export_file');
-  for (const [index, { value: sheet }] of EXPORT_SHEETS.entries()) {
+  for (const [index, sheet] of EXPORT_SHEETS.entries()) {
     if (sheet === 'cost_journal') continue; // journal.ts
     const { columns, read } = sheet === INVOICES ? { columns: INVOICE_COLUMNS, read: (position: number) => invoicesFrom(ctx, made, position) } : sheets[sheet];
     for (let isDone = false; !isDone;) {
@@ -56,26 +55,3 @@ export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, s
 };
 /** In the order of the maker's example. */
 const INVOICE_COLUMNS = ['invoice_no', 'customer', 'invoice_date', 'due_date', 'terms', 'memo', 'item', 'item_description', 'item_quantity', 'item_rate', 'item_amount', 'item_tax_code', 'currency'];
-
-/** Deletes them again. Answers false when the time is over before all are gone. */
-export const deleteFiles = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<boolean> => {
-  const Files = ctx.api.object('erp_export_file');
-  for (;;) {
-    const [file] = await Files.find({ where: { accounting_export: made.id }, fields: ['id', 'sheet'], orderBy: [{ field: 'position', order: 'desc' }], limit: 1 });
-    if (!file) return true;
-    const { id, sheet } = file;
-    const Rows = rowsOf(ctx, sheet === INVOICES ? 'erp_export_invoice_row' : 'erp_export_row');
-    for (;;) {
-      if (!isTime()) return false;
-      let last = 0;
-      const goesOn = await step(async () => {
-        const [row] = await Rows.find({ where: { export_file: id }, fields: ['id', 'row_number'], orderBy: [{ field: 'row_number', order: 'desc' }], limit: 1 });
-        last = Number(row?.row_number ?? 0);
-        if (last) await Rows.delete({ multi: true, where: { export_file: id, row_number: { $gt: last - 500 } } });
-        else await Files.delete({ where: { id } });
-      });
-      if (!goesOn) return false;
-      if (!last) break;
-    }
-  }
-};

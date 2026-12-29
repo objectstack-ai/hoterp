@@ -66,6 +66,18 @@ describe('Money in the month in figures', () => {
     expect(await atPrice()).toEqual(['1125.00', '1000.00']);
   });
 
+  it('a delivery that was reversed has no part in what the next one costs', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 4, unit_cost: 100 }], { date: day(-11) });
+    const sale = await room.sold(10);
+    const deliver = (on: number) => room.delivered({ with: 'NORTH', date: day(on), lines: [{ for: sale.line, quantity: 4 }] });
+    const first = await deliver(-10);
+    expect(await room.reverseGoods('sales', first, { delivery_date: day(-8) })).toMatchObject({ ok: true });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 4, unit_cost: 200 }], { date: day(-7) });
+    await deliver(-6);
+    await room.valued();
+    expect((await room.running()).delivered_not_billed).toMatchObject({ at_cost: '600.00', came_back: '0.00' });
+  });
+
   it('goods without an order count at the price of the day on which they left', async () => {
     const price = (valid_from: string, amount: number) => room.create('masterData', 'erp_sales_price', { item: room.idOf('DESK'), currency: 'USD', unit: 'H87', valid_from, price: amount });
     await price(day(-30), 100);
