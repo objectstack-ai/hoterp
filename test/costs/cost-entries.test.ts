@@ -218,6 +218,26 @@ describe('A cost entry', () => {
     expect(rows.map(({ item, amount }) => [item, Number(amount)])).toEqual([[room.idOf('SCREW'), worth], [room.idOf('DESK'), worth]]);
   });
 
+  it.each([['added_cost', { amount: 10 }, {}], ['set_cost', {}, { unit_cost: 5 }]] as const)('%s: a line names what came in by the stock ledger, also when the receipt line says another item (#768)', async (kind, header, cost) => {
+    const receipt = await received(await bought(1, null), T, 1);
+    const line = { receipt_line: receipt.lines[0], ...cost };
+    const items = async (entry: { id: string }) => (await room.rows('erp_cost_entry_line', { cost_entry: entry.id })).map(({ item }) => item);
+    const damaged = async (item: string) => {
+      // Past the app, whose hook takes the item from the order line.
+      await room.stack.kernel.getService<any>('objectql').getDriver('erp_purchase_receipt_line').update('erp_purchase_receipt_line', receipt.lines[0], { item: room.idOf(item) });
+      expect((await room.rows('erp_purchase_receipt_line', { id: receipt.lines[0] }))[0].item).toBe(room.idOf(item));
+    };
+    const before = await room.entered({ kind, ...header }, [line]);
+    await damaged('SCREW');
+    const after = await room.entered({ kind, ...header }, [line]);
+    expect([await items(before), await items(after)]).toEqual([[room.idOf('DESK')], [room.idOf('SCREW')]]);
+    for (const entry of [before, after]) {
+      expect(await room.postEntry(entry, 'accountsManager')).toMatchObject({ ok: true });
+      expect(await items(entry)).toEqual([room.idOf('DESK')]);
+    }
+    await damaged('DESK');
+  });
+
   it('says everything that is wrong at once', async () => {
     const [good, draft, issue] = [await plain(day(-3), 5, 1), await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'SCREW', quantity: 1 }] }), await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }])];
     const line = await of(good);

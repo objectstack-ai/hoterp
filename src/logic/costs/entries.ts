@@ -196,17 +196,17 @@ export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cos
     const bill = kind === 'added_cost' && entry.purchase_bill_line ? (await ctx.api.object('erp_purchase_bill_line').findOne({ where: { id: entry.purchase_bill_line } }))!.purchase_bill : undefined;
     await holdNamed(ctx, entry, await namedBy(ctx, lines), bill);
     const named = await namedBy(ctx, lines);
-    // Goods that were a draft when the line was saved can be of another item by now. The value rows go by the goods, and so does the line.
     const stored = new Map(lines.map(({ id, item }) => [id, item ?? null]));
-    for (const { line, item } of named) line.item = item;
     const came = new Map<string, CameIn>();
     for (const goods of GOODS) for (const [line, some] of await cameWith(ctx, goods, named.filter((one) => one.goods === goods).map((one) => one.id), currency!)) came.set(line, some);
+    // Goods that were a draft when the line was saved can be of another item by now. The value rows take theirs from the stock ledger, and so does the line. What did not come in is not there.
+    for (const { id: goods, line, item } of named) line.item = came.get(goods)?.item ?? item;
     const codes = new Map((await rowsBy(ctx, 'erp_item', 'id', lines.flatMap(({ item }) => (item ? [item] : [])), ['code'])).map((item) => [item.id, item.code!]));
     const found = await wrongGoods(ctx, entry, lines, named, came, codes);
     const amount = kind === 'added_cost' ? await amountOf(ctx, entry, currency!, found) : null;
     if (found.length) refuseAll('COST_ENTRY_NOT_POSTED', found, { document: document! });
 
-    const written = new Map<string, { item?: string | null; share?: number }>(named.flatMap(({ line, item }) => (item === stored.get(line.id) ? [] : [[line.id, { item }]])));
+    const written = new Map<string, { item?: string | null; share?: number }>(named.flatMap(({ line }) => (line.item === stored.get(line.id) ? [] : [[line.id, { item: line.item }]])));
     if (amount !== null) {
       const goodsOf = new Map(named.map((one) => [one.line.id, came.get(one.id)!]));
       const shares = await sharesOf(ctx, entry, amount, lines.map((line) => goodsOf.get(line.id)!), currency!);
