@@ -56,6 +56,18 @@ describe('What is taken of a blanket order', () => {
     expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 100, left: 0 });
   });
 
+  it('what a reopened order takes already is not asked for once more by a new line beside it', async () => {
+    // 100 agreed less 60 taken leaves 40.
+    const ba = await room.ba();
+    const order = await room.ordered(60);
+    await room.did('sales', 'reopen', order);
+    const added = await room.addOrderLine('sales', order.id, { item: 'DESK', quantity: 10, price: null });
+    const { id } = added.data.record ?? added.data;
+    expect(await room.costs('sales', id)).toMatchObject({ price: 90, amount: 900, from: ba.lines[0] });
+    await room.did('sales', 'confirm', order);
+    expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 70, left: 30 });
+  });
+
   it('EX-07-23 two lines of one order count together', async () => {
     const ba = await room.ba();
     await room.ordered(55);
@@ -129,7 +141,7 @@ describe('What is taken of a blanket order', () => {
   });
 
   it('EX-07-44 delivered above the order', async () => {
-    await room.mayExceed('DESK', 10);
+    await room.mayExceed('sales', 'DESK', 10);
     const ba = await room.ba();
     const order = await room.ordered(100);
     await deliver(order, 104);
@@ -168,7 +180,7 @@ describe('What is taken of a blanket order', () => {
   });
 
   it('EX-07-49 more taken than agreed, and the period moved', async () => {
-    await room.mayExceed('DESK', 10);
+    await room.mayExceed('sales', 'DESK', 10);
     const ba = await room.ba();
     const order = await room.ordered(100);
     await deliver(order, 104);
@@ -221,7 +233,7 @@ describe('What is taken of a blanket order', () => {
   });
 
   it('EX-07-58 everything comes back', async () => {
-    await room.mayExceed('DESK', 10);
+    await room.mayExceed('sales', 'DESK', 10);
     const ba = await room.ba();
     const order = await room.ordered(100);
     const delivery = await deliver(order, 104);
@@ -232,7 +244,7 @@ describe('What is taken of a blanket order', () => {
   });
 
   it('EX-07-59 an order is closed while its blanket order is reopened', async () => {
-    await room.mayExceed('DESK', 10);
+    await room.mayExceed('sales', 'DESK', 10);
     const ba = await room.ba();
     const order = await room.ordered(100);
     await deliver(order, 104);

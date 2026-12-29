@@ -80,6 +80,17 @@ describe('Call Off', () => {
     }
   });
 
+  it('the draft has the tax rate of the customer', async () => {
+    // 78 at 90.00 are 7,020.00, and 10 percent of that are 702.00.
+    const tax_rate = room.idOf(await room.rate(10));
+    expect(await room.call('masterData', 'PATCH', `/data/erp_customer/${room.idOf('NORTH')}`, { tax_rate })).toMatchObject({ ok: true });
+    const ba = await room.ba();
+    await room.ordered(22);
+    const order = await orderCalled(answerOf(await callOff(ba)).made[0].order);
+    expect([order.total, order.tax, order.total_with_tax].map(Number)).toEqual([7020, 702, 7722]);
+    expect(order.lines).toMatchObject([{ tax_rate }]);
+  });
+
   it('EX-07-39 with a quantity', async () => {
     const ba = await room.ba();
     await room.ordered(55);

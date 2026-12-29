@@ -54,5 +54,8 @@ export const TakeSalesOrderLineFromBlanket = defineHook({
   name: 'erp_sales_order_line_from_blanket', label: 'A sales order line finds its blanket order', object: 'erp_sales_order_line', ...fromBlanket, handler: salesOrderLineFromBlanket,
 });
 export const TakePurchaseOrderLineFromBlanket = defineHook({
-  name: 'erp_purchase_order_line_from_blanket', label: 'A purchase order line finds its blanket order', object: 'erp_purchase_order_line', ...fromBlanket, handler: purchaseOrderLineFromBlanket,
+  name: 'erp_purchase_order_line_from_blanket', label: 'A purchase order line finds its blanket order', object: 'erp_purchase_order_line', ...fromBlanket,
+  // Also when it gets another operation: its item is then the service of that operation (rule 272 of docs/stages/05/design.md).
+  condition: P`previous == null ? record.line_number == null : (previous.blanket_order_line != null || record.blanket_order_line != null || record.item != previous.item || record.work_order_operation != previous.work_order_operation)`,
+  handler: purchaseOrderLineFromBlanket,
 });

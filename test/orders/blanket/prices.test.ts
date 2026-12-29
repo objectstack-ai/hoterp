@@ -58,6 +58,15 @@ describe('Order lines find their blanket order', () => {
     expect(await isGiven()).toMatchObject({ price: 0.3, discount: 0, amount: 3, from: ended.lines[0] });
   });
 
+  it('an agreed price of 0 stays when the unit is changed, also where the item has a price', async () => {
+    const free = await room.blanket('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 2000, price: 0 }] });
+    await room.priced('SCREW', UNITS.piece, 0.3);
+    const order = await room.typed('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 200 }] });
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 0, from: free.lines[0] });
+    await room.change('sales', order.lines[0], { quantity: 1, unit: UNITS.box });
+    expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 0, amount: 0, from: free.lines[0] });
+  });
+
   it('EX-07-30 a price that is entered', async () => {
     const ba = await room.ba();
     const order = await room.typed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10, price: 85 }, { item: 'DESK', quantity: 10 }] });

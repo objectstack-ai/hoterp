@@ -37,8 +37,13 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
     }
     return;
   }
+  // Rule 272 of docs/stages/05/design.md: a line for outside work gets the service of its operation as its item, in the base unit. The hook of the line writes that after this one (`outsideOnOrderLine`).
+  const step = object === 'erp_purchase_order' && byPerson && line.work_order_operation && !before?.confirmed
+    ? await ctx.api.object('erp_work_order_operation').findOne({ where: { id: line.work_order_operation } }) : null;
+  if (step?.service) line.item = step.service;
   const item = line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : null;
   if (!item) return; // the platform refuses the line
+  if (step?.service) line.unit = item.base_unit;
   const newItem = !before || line.item !== before.item;
   const entered: string | null = line.blanket_order_line || null;
   const chosen = entered && entered !== had;

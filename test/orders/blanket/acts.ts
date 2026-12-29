@@ -90,7 +90,7 @@ export const openBlanketroom = async () => {
   const room = { ...orders, ...returning(orders), ...blankets(office) };
   const start = async () => {
     await office.empty();
-    await room.mayExceed('DESK', 0);
+    await room.mayExceed('sales', 'DESK', 0);
     await room.desks(1000);
     await room.priced('DESK', 'H87', 120);
   };
