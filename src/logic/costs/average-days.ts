@@ -357,7 +357,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     parts.forEach(({ amount }, i) => { worth.get(lines[i].row)!.amount -= amount; });
   }
   const average = around ?? rest;
-  day.whole = average.quantity > 0n ? average : circle && day.opening.quantity > 0n ? day.opening : whole;
+  day.whole = average.quantity > 0n ? average : circle ? none() : whole;
   day.closing = { quantity: in_all.quantity + day.spared + sum(out.map((row) => row.quantity)), amount: in_all.amount + (rest.quantity > 0n ? part(day.spared, rest) : 0n) + sum(out.map((row) => worth.get(row)!.amount)) };
 
   // A return that is reversed leaves its share to the others, even where another one of the same quantity takes its place on that day and what is gone is the same.

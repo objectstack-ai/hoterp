@@ -276,7 +276,7 @@ const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number
     const costsOf = async () => new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', own.map(({ id }) => id), ['work_order'])).map((cost) => [cost.work_order, cost]));
     const there = await costsOf();
     const others = own.filter(({ id }) => !there.has(id));
-    for (const { id, product } of others) await Costs.insert({ work_order: id, item: product, making_level: levels.get(product), ...(organization_id && { organization_id }) }).catch(unlessThere);
+    for (const { id, product, order_number } of others) await Costs.insert({ work_order: id, order_number: order_number!, item: product, making_level: levels.get(product), ...(organization_id && { organization_id }) }).catch(unlessThere);
     const costs = others.length ? await costsOf() : there;
     const work = async (some: DueOrder[]) => {
       const { made, changed, round: goes } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)! }] : [])), organization_id, run.carrying, round), { require: true });

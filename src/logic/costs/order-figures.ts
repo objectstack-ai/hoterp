@@ -93,8 +93,8 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const finished = making.finished_on;
     const lines = (listed.get(work_order) ?? []).map((row): Lost => ({ day: dayText(row.loss_date), kind: row.kind as Lost['kind'], amount: coins(row.amount) }));
     for (const { day, kind, amount } of lost(all, [...written, ...rows], lines, dayOf(ctx, order.reopened_at ?? new Date())))
-      losses.push({ loss_date: day, kind, work_order, amount: fromCoins(amount, currency), source_object: 'erp_work_order', source_record: work_order, source_document_number: order.order_number! });
-    losses.push(...leftByReversals(work_order, ledger, worth).map(({ amount, ...loss }) => ({ ...loss, amount: fromCoins(amount, currency) })));
+      losses.push({ loss_date: day, kind, work_order, order_number: order.order_number!, amount: fromCoins(amount, currency), source_object: 'erp_work_order', source_record: work_order, source_document_number: order.order_number! });
+    losses.push(...leftByReversals(work_order, ledger, worth).map(({ amount, ...loss }) => ({ ...loss, order_number: order.order_number!, amount: fromCoins(amount, currency) })));
     await Costs.update({
       item: order.product, material: fromCoins(material, currency), work: fromCoins(minutes, currency), total: fromCoins(material + minutes, currency), made_value: fromCoins(made_value, currency),
       in_progress: finished ? null : fromCoins(left, currency), revision: order.revision, expected_material: fromCoins(expected.material, currency), expected_work: fromCoins(expected.work, currency),

@@ -186,10 +186,11 @@ const listLeft = async (ctx: Ctx, item: string, first: string | null, circled: {
   const Losses = ctx.api.object('erp_production_loss');
   const key = ({ kind, stock_ledger }: Pick<Loss, 'kind' | 'stock_ledger'>) => `${kind} ${stock_ledger}`;
   const there = new Map((await rowsBy(ctx, 'erp_production_loss', 'item', [item], ['kind', 'stock_ledger', 'quantity', 'amount'], first === null ? {} : { loss_date: { $gte: first } })).map((row) => [key(row), row]));
+  const orders = new Map((await rowsBy(ctx, 'erp_work_order', 'id', circled.map(({ work_order }) => work_order), ['order_number'])).map(({ id, order_number }) => [id, order_number!]));
   const added: Loss[] = [];
   for (const { row, work_order, free, off } of circled) {
     const { id: stock_ledger, ledger_date, unit, source_object, source_record, source_document_number } = row;
-    const own = { loss_date: dayText(ledger_date), work_order, item, unit, stock_ledger, source_object, source_record, source_document_number };
+    const own = { loss_date: dayText(ledger_date), work_order, order_number: orders.get(work_order)!, item, unit, stock_ledger, source_object, source_record, source_document_number };
     if (free) added.push({ ...own, kind: 'at_no_cost', quantity: fromCounted(free), amount: 0 });
     if (off) added.push({ ...own, kind: 'taken_off', quantity: null, amount: fromCoins(-off, currency) });
   }

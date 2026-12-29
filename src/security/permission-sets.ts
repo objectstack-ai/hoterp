@@ -229,10 +229,13 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
   erp_production_report_cost: { report: 'erp_production_report' },
   erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
+  erp_work_order_cost: { work_order: 'erp_work_order' },
   // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
   // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },
   erp_value_ledger: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
+  // The order, or a report or an issue of one: whoever reads orders reads these numbers there.
+  erp_production_loss: { work_order: 'erp_work_order', stock_ledger: 'erp_stock_ledger', source_record: 'erp_work_order' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**

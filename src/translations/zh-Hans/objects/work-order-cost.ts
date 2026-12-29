@@ -5,7 +5,7 @@ export const erp_work_order_cost: ObjectTranslationData = {
   pluralLabel: '工单成本',
   description: '每张生产工单到目前为止的成本，以及其中的在制品。',
   fields: {
-    name: { label: '名称' },
+    order_number: { label: '生产工单号' },
     work_order: { label: '生产工单' },
     item: { label: '产品' },
     item_code: { label: '物料编码' },

@@ -20,6 +20,8 @@ const MONEY = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|
 const COSTS: Record<string, string[]> = {
   erp_value_ledger: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_purchase_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
+  erp_work_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
+  erp_production_loss: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_cost_entry: ['erp_accounts', 'erp_accounts_manager', 'erp_stock_manager'],
   erp_sales_margin: ['erp_accounts_manager'],
   erp_export_row: ['erp_accounts', 'erp_accounts_manager'],

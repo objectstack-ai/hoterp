@@ -8,6 +8,7 @@ export const erp_production_loss: ObjectTranslationData = {
     loss_date: { label: '日期' },
     kind: { label: '类型', options: { nothing_made: '没有产出', used_again: '用掉了自己做的产品', reversed: '冲销后的差额', taken_off: '冲去余值', at_no_cost: '按零成本出库' } },
     work_order: { label: '生产工单' },
+    order_number: { label: '生产工单号' },
     amount: { label: '金额', help: '按公司本位币。小于零表示盈余。' },
     item: { label: '物料' },
     quantity: { label: '数量', help: '有多少物料是按零成本用掉的。' },

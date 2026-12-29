@@ -12,7 +12,7 @@ export const ItemMadeFrom = ObjectSchema.create({
   pluralLabel: 'Made From',
   description: 'Which items were used to make which others.',
   icon: 'git-branch',
-  color: 'gray',
+  color: 'blue',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   // Nobody reads it: no permission set names it, and the API does not serve it.

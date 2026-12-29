@@ -1,4 +1,3 @@
-import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { WRITTEN_BY_POSTING, baseUnit, companyAmount, inBaseUnit, itemCode, itemOf } from './costs.js';
 
@@ -15,10 +14,12 @@ export const WorkOrderCost = ObjectSchema.create({
   color: 'blue',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
-  nameField: 'name',
-  highlightFields: ['work_order', 'item', 'total', 'made_value', 'in_progress', 'cost_missing'],
+  nameField: 'order_number',
+  highlightFields: ['order_number', 'item', 'total', 'made_value', 'in_progress', 'cost_missing'],
+  searchableFields: ['order_number'],
   fields: {
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.work_order.order_number` },
+    // Kept here too: who sees costs may not read work orders, as Accounts.
+    order_number: { type: 'text', label: 'Work Order Number', required: true, maxLength: 100 },
     work_order: { type: 'lookup', label: 'Work Order', reference: 'erp_work_order', required: true, deleteBehavior: 'cascade' },
     item: itemOf({ label: 'Product', relatedList: false }),
     item_code: itemCode,

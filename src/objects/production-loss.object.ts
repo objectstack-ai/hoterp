@@ -15,8 +15,8 @@ export const ProductionLoss = ObjectSchema.create({
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'source_document_number',
-  highlightFields: ['loss_date', 'work_order', 'kind', 'amount', 'item', 'quantity', 'source_document_number'],
-  searchableFields: ['source_document_number'],
+  highlightFields: ['loss_date', 'order_number', 'kind', 'amount', 'item', 'quantity', 'source_document_number'],
+  searchableFields: ['order_number', 'source_document_number'],
   fields: {
     loss_date: { type: 'date', label: 'Date', required: true },
     kind: {
@@ -32,6 +32,8 @@ export const ProductionLoss = ObjectSchema.create({
       ],
     },
     work_order: { type: 'lookup', label: 'Work Order', reference: 'erp_work_order', required: true, deleteBehavior: 'cascade' },
+    // Kept here too: who sees costs may not read work orders, as Accounts.
+    order_number: { type: 'text', label: 'Work Order Number', required: true, maxLength: 100 },
     amount: companyAmount('Amount', { required: true, inlineHelpText: "In the company's own currency. Below zero for a gain." }),
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', deleteBehavior: 'restrict', descriptionField: 'code', relatedList: false },
     quantity: inBaseUnit('Quantity', { inlineHelpText: 'How many of the item were used at zero.' }),

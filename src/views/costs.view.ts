@@ -41,7 +41,7 @@ export const ValueLedgerViews = defineView({
 
 const orderCosts = { provider: 'object' as const, object: 'erp_work_order_cost' };
 const orderCostColumns = [
-  { field: 'work_order', link: true }, { field: 'item' }, { field: 'total' }, { field: 'made_value' }, { field: 'in_progress' }, { field: 'material' }, { field: 'work' }, { field: 'cost_missing' }, { field: 'item_code' },
+  { field: 'order_number', link: true }, { field: 'item' }, { field: 'total' }, { field: 'made_value' }, { field: 'in_progress' }, { field: 'material' }, { field: 'work' }, { field: 'cost_missing' }, { field: 'item_code' },
 ];
 export const WorkOrderCostViews = defineView({
   list: {
@@ -61,8 +61,8 @@ export const WorkOrderCostViews = defineView({
 export const ProductionLossViews = defineView({
   list: {
     label: 'All Losses in Production', type: 'grid', data: { provider: 'object', object: 'erp_production_loss' }, sort: [{ field: 'loss_date', order: 'desc' }],
-    columns: [{ field: 'loss_date' }, { field: 'work_order', link: true }, { field: 'amount' }, { field: 'kind' }, { field: 'item' }, { field: 'quantity' }, { field: 'source_document_number' }],
-    userFilters: { element: 'dropdown', fields: [{ field: 'work_order' }, { field: 'kind' }, { field: 'item' }, { field: 'loss_date', type: 'date-range' }] },
+    columns: [{ field: 'loss_date' }, { field: 'order_number', link: true }, { field: 'amount' }, { field: 'kind' }, { field: 'item' }, { field: 'quantity' }, { field: 'source_document_number' }],
+    userFilters: { element: 'dropdown', fields: [{ field: 'kind' }, { field: 'item' }, { field: 'loss_date', type: 'date-range' }] },
     emptyState: { title: 'No losses', message: 'What work orders cost and no goods carry is listed here, once they are finished.' },
   },
 });
