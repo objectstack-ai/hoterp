@@ -2991,3 +2991,28 @@ T−6, and the first one is reversed. In another case the right receipt has the 
 other case it says nothing of this.
 
 Rule 77.
+
+### EX-03-274 A customer with overdue bills orders again
+
+NORTH has a credit limit of 10,000.00 and nothing else open but two bills: 3,000.00, due 75 days ago, and 1,500.00, due 20 days
+ago, of which 500.00 is paid. An order of 3,000.00 with tax is confirmed by Sales.
+
+**Answer.** It is confirmed, because 4,000.00 + 3,000.00 is not above the limit. The answer says that 4,000.00 is overdue, the
+longest for 75 days. The page of the draft said so before. Without a credit limit it is the same. With the two bills due today
+instead, nothing is said.
+
+Rules 83, 85, 85a.
+
+### EX-03-275 Overdue in two currencies, and money nobody has matched
+
+The company currency is USD. SOUTH has a bill of USD 800.00, due 10 days ago, a bill of EUR 600.00, due 40 days ago, and a
+payment of EUR 600.00 that is not matched with anything. An order in USD is confirmed.
+
+In a second case the payment is matched with the bill in EUR first. In a third, whoever confirms may confirm orders and does not
+hold the right to see what customers owe.
+
+**Answer.** The order is confirmed each time. In the first case there are two lines: USD 800.00 overdue, the longest for 10
+days; EUR 600.00 overdue, the longest for 40 days, and EUR 600.00 not used yet. In the second only the line in USD is there. In
+the third nothing is said.
+
+Rules 83, 85a.

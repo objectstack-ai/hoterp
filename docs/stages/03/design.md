@@ -698,6 +698,20 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     about when the hold is gone. A payment or a new limit needs nothing else. The job of rule 43 passes over the orders of a
     customer on hold that are not approved; *Reserve* by hand and goods bought for the order (rule 45) still reserve. What
     they hold already stays until it is released, and the overviews of Accounts and of Sales list it.
+85a. **Overdue at Confirm.** Confirm of a sales order whose customer has overdue items goes through, and its answer says so: for
+    each currency a line of its own, with the sum of what is overdue and the days of the item that is overdue longest, as
+    *Ageing* of today has them (rule 83). So a bill that is paid in part counts with what is open on it, and one that is due
+    today does not count. What is *not used yet* in that currency, such as a payment that nobody has matched, is not taken off;
+    it stands on the same line when there is any, because it can be that the customer has paid. The order's own currency makes
+    no difference.
+
+    It is said with a credit limit and without one, at every Confirm of the order, also when *Approve credit* let it through and
+    when Confirm asks somebody to approve the order first (stage 7). Nothing is ticked, nothing is kept and nobody is told
+    besides. When Confirm is refused, only the refusal is said. For several orders at once the answer names each such customer
+    once. The page of a draft or reopened order says the same before anybody presses. Both say it only to whoever holds the
+    right `erp_see_credit`; anybody else confirms as before and is not told that something was left out. A blanket order says
+    nothing of it, the orders made from it do. There is no setting that stops the order: for that the accounts manager puts the
+    customer on hold (rule 85).
 
 **Closing**
 
