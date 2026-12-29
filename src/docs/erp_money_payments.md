@@ -116,6 +116,7 @@ To end it, an accounts manager takes the tick away. The reason goes with it.
 |---|---|
 | **The money was for another bill** | Open **Money › Ledgers › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. To undo several, tick them in the list and press **Undo**: if one of them cannot be undone, none is, and the message says which one and why. While [large payments wait for an approval](#large-payments-wait-for-an-approval), only an accounts manager can undo it for money that was paid out: to a supplier, a deposit too, or back to a customer. |
 | **It should not have been written off** | The same, with the entry that says **Written Off**. With the reasons *Small Difference* and *Will Not Be Paid*, only an accounts manager can undo it. |
+| **The amount, the date or the account is wrong** | An accounts manager opens the payment and presses **Correct**, changes the draft that opens, and posts it: see [Correcting a Posted Document](./erp_basics_correcting.md). |
 | **A cheque came back, or the payment never arrived** | An accounts manager opens the payment and presses **Reverse**. All bills it paid are open again. |
 
 Nothing is deleted. What is undone is open again from today, so what was open last month stays as you reported it. Only the reversal of a payment can have an

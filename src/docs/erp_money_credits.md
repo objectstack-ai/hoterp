@@ -67,7 +67,8 @@ What another draft holds already is left out. When two people press **Credit** a
 The credit is taken off its bill, as far as that is still open. If the bill is paid already, you owe the customer what the credit comes to.
 
 - **Print**: for the customer, on paper or as a PDF. Each line names the bill it is for.
-- **Reverse**: for a credit that was a mistake. Then the goods are billed as before. If they were billed once more meanwhile, reverse that bill first.
+- **Correct**: for a credit with a mistake on it. It reverses the credit and opens a draft with the same content: see [Correcting a Posted Document](./erp_basics_correcting.md).
+- **Reverse**: for a credit that should not exist. Then the goods are billed as before. If they were billed once more meanwhile, reverse that bill first.
   The reversal prints as a bill, with its amounts above zero.
 
 A bill that has a credit is reversed only after its credit is.

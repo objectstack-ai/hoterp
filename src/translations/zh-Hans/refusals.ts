@@ -184,7 +184,7 @@ const REFUSALS: Translated = {
     reasons: {
       held: { message: '{{document}} 的第 {{line}} 行执行的是 {{hold}} 上的处理决定。请冲销 {{document}}，再到扣留单上重新处理。' },
       order_closed: { message: '以下订单已关闭：{{orders}}。请先重新打开并确认，再更正 {{document}}。' },
-      billed: { message: '{{document}} 的货物已在 {{bills}} 上开票。请先冲销那张单据，更正 {{document}}，再为新的单据重新录入账单。' },
+      billed: { message: '{{document}} 的货物已经开了账单：{{bills}}。请先冲销那张单据，更正 {{document}}，再为新的单据重新录入账单。' },
     },
   },
   REVERSED_TOO_EARLY: {

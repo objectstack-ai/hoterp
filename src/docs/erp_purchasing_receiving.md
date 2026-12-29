@@ -99,6 +99,9 @@ whoever keeps the items changes it.
 
 ## A Receipt That Was a Mistake
 
+**Correct** is for a receipt with a mistake on it, such as a wrong quantity. It reverses the receipt and opens a draft with the same content: see [Correcting a Posted Document](./erp_basics_correcting.md). **Reverse** is for
+one that should never have been posted.
+
 Only stock managers see **Reverse**, on a posted receipt. It posts a new document with the opposite effect: the goods have left the warehouse, and they are open on the order again. Leave the date empty for
 today.
 

@@ -52,7 +52,7 @@ const correct = <O extends AppObjectName>(objectName: O, number: string, enter: 
   },
   params: [{ name: 'date', label: 'Date', type: 'date' as const, helpText: 'Of the reversal and of the draft. Leave empty for the proposed date.' }],
   resultDialog: {
-    title: 'Reversed, With a New Draft', description: 'Open the draft, change what was wrong, and post it.', acknowledge: 'Close',
+    title: 'Reversed, With a New Draft', description: 'The draft is open: change what was wrong, and post it.', acknowledge: 'Close',
     fields: [
       { path: 'drafts', format: 'table' as const, columns: [{ path: 'number', label: 'Draft' }, { path: 'date', label: 'Date' }, { path: 'reversal', label: 'Reversed By' }] },
       ...says.map((one) => said[one]),

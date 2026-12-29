@@ -1,9 +1,9 @@
 import type { Dashboard } from '@objectstack/spec/ui';
 
 const TITLES = {
-  movements: 'Corrected Movements Not Posted', receipts: 'Corrected Receipts Not Posted', deliveries: 'Corrected Deliveries Not Posted', material_issues: 'Corrected Issues Not Posted',
-  sales_bills: 'Corrected Bills to Customers Not Posted', purchase_bills: "Corrected Suppliers' Bills Not Posted", customer_payments: 'Corrected Payments Received Not Posted',
-  supplier_payments: 'Corrected Payments Made Not Posted',
+  movements: 'Movements Being Corrected', receipts: 'Receipts Being Corrected', deliveries: 'Deliveries Being Corrected', material_issues: 'Issues Being Corrected',
+  sales_bills: 'Bills to Customers Being Corrected', purchase_bills: "Suppliers' Bills Being Corrected", customer_payments: 'Payments Received Being Corrected',
+  supplier_payments: 'Payments Made Being Corrected',
 };
 /**
  * Rule 410 of docs/stages/07/design.md: documents that *Correct* took back and whose draft waits. Until it is posted, its goods or its money are missing in the books. A click lists what the view

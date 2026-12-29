@@ -63,6 +63,7 @@ A posted bill does not change any more. These buttons are left:
 
 - **Print**: for the customer, on paper or as a PDF.
 - **Change Due Date**: when you give the customer more time. The history of the bill shows who did it.
+- **Correct**: for a bill with a mistake on it. It reverses the bill and opens a draft with the same content: see [Correcting a Posted Document](./erp_basics_correcting.md).
 - **Reverse**: for a bill that should never have existed. It writes a second document with the opposite amounts, and the goods are to bill again. For goods that came back, or a price that was too high,
   write a [credit](./erp_money_credits.md) instead.
 
