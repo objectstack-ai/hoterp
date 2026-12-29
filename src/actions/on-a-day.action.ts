@@ -9,7 +9,7 @@ const onADay = {
   icon: 'calendar-search',
   type: 'script' as const,
   locations: ['list' as const],
-  requiredPermissions: ['erp_enter_money'],
+  requiredPermissions: ['erp_enter_money', 'erp_see_costs'],
   submitText: 'Show',
   params: [
     { name: 'day', label: 'Day', type: 'date' as const, required: true },
@@ -65,7 +65,7 @@ const OF_CUSTOMER = Object.entries({ date: 'Date', document: 'Document', item: '
 const delivered = {
   icon: 'calendar-search',
   type: 'script' as const,
-  requiredPermissions: ['erp_enter_money'],
+  requiredPermissions: ['erp_enter_money', 'erp_see_costs'],
   submitText: 'Show',
   resultDialog: {
     title: 'Delivered, Not Billed',
