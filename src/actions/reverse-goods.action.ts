@@ -3,6 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { reverseDelivery, reverseReceipt } from '../logic/goods/reverse-goods.js';
 import { ON_ORDER_REFUSALS } from '../outside/ordering.js';
 import { RECEIVED_BACK_REFUSALS } from '../outside/receiving.js';
+import { reversedReceipt } from '../posting/reversed.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { GOODS_REFUSALS } from './post-goods.action.js';
 
@@ -47,10 +48,10 @@ export const ReverseReceipt = defineAction({
   submitText: 'Reverse',
   params: [{ name: 'receipt_date', label: 'Date', type: 'date', helpText: 'Leave empty for today. Not earlier than the receipt and not later than today.' }],
   successMessage: '{{ record.receipt_number }} is reversed by {{ result.receipt_number }}.',
-  outcomeMessages: {
-    count_again:
-      '{{ record.receipt_number }} is reversed by {{ result.receipt_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
-  },
+  outcomeMessages: reversedReceipt('{{ record.receipt_number }} is reversed by {{ result.receipt_number }}.', {
+    count_again: ' It may already have been part of a count, so count these again: {{ result.count_again }}.',
+    date: ' These have left since, and nothing else of them was there on {{ result.right_date }}: {{ result.left_since }}. When you enter the right receipt, give it that date, or what left keeps a wrong cost.',
+  }),
   refreshAfter: true,
   refusals: refusals(...REVERSE_REFUSALS, ...ON_ORDER_REFUSALS, ...RECEIVED_BACK_REFUSALS),
   handler: reverseReceipt,
