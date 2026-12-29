@@ -2,9 +2,9 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { runConversions } from '../conversions/conversion-room';
 import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
-import { linesIn } from './line-grid';
+import { linesIn, openForm } from './line-grid';
 import { press } from './press';
-import { openAs } from './sign-in';
+import { openAs, openInItsLanguage } from './sign-in';
 
 /** A stock clerk fills a drum into bottles: part 7D of docs/stages/07/design.md. */
 let room: Awaited<ReturnType<typeof runConversions>>;
@@ -56,7 +56,8 @@ test('the page of a drum shows its loss, and the list says that something was le
   await open(page, room.users.clerk, `erp_conversion/record/${draft.id}`);
   await expect(page.getByText('Loss in Percent')).toBeVisible();
   await expect(page.getByText('4.00%', { exact: true })).toBeVisible();
-  await expect(page.getByText('Not Compared').first()).toBeVisible();
+  await expect(page.getByText('Left Out', { exact: true })).toBeVisible();
+  await expect(page.getByText('Not Compared')).toBeHidden(); // the loss is there, and what was left out
   await expect(page.getByRole('button', { name: 'What It Is Worth' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Reverse', exact: true })).toBeHidden();
   await page.screenshot({ path: test.info().outputPath('page.png'), fullPage: true });
@@ -66,7 +67,7 @@ test('the page of a drum shows its loss, and the list says that something was le
   await page.screenshot({ path: test.info().outputPath('list.png') });
 });
 
-test('the percentage of typed shares stands beside each line, also in Chinese', async ({ page }) => {
+test('the percentage of typed shares stands beside each line', async ({ page }) => {
   await room.receive('MAIN', [{ item: 'BOARD', quantity: 10 }]);
   const { id } = await room.drafted(['10 BOARD'], [['10 LARGE', { share: 3 }], ['20 SMALL', { share: 1 }]], { share_by: 'shares' });
   await open(page, room.users.manager, `erp_conversion/record/${id}`);
@@ -74,6 +75,39 @@ test('the percentage of typed shares stands beside each line, also in Chinese', 
   await expect(page.getByText('75', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('25', { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('shares.png'), fullPage: true });
+});
+
+test.describe('in Chinese', () => {
+  test.use({ locale: 'zh-CN' });
+  test('the page of a conversion with its shares', async ({ page }) => {
+    const { id } = await room.drafted(['1 BOARD'], [['1 LARGE', { share: 3 }], ['2 SMALL', { share: 1 }]], { share_by: 'shares' });
+    await openInItsLanguage(page, room.app, room.users.manager, `erp_conversion/record/${id}`);
+    for (const text of ['转出', '转入', '份额百分比']) await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('75', { exact: true }).first()).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('chinese.png'), fullPage: true });
+  });
+});
+
+test('EX-07-117: a clerk chooses a batch that is there, and posts', async ({ page }) => {
+  await room.receive('MAIN', [{ item: 'EMPTY', quantity: 10 }]);
+  await room.batch('GLUEB', 'B8', day(40));
+  await room.receive('MAIN', [{ item: 'GLUEB', quantity: 2, batch: 'B8' }]);
+  const { id, number } = await room.drafted([['5 GLUE', { batch: 'G1' }]], ['10 GLUEB']);
+  await open(page, room.users.clerk, `erp_conversion/record/${id}`);
+  const form = await openForm(page, {});
+  const line = linesIn(form).nth(1);
+  // The last picker of a line is that of its batch.
+  await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).last().getByRole('button').first().click();
+  await page.getByRole('option', { name: 'B8' }).click();
+  await form.getByRole('button', { name: 'Update' }).click();
+  await expect(form).toBeHidden();
+  await press(page, 'Post');
+  await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
+  await expect(page.getByText(`${number} is posted.`)).toBeVisible();
+  const [batch] = await room.rows('erp_batch', { batch_number: 'B8' });
+  expect(new Date(batch.expires_on).toISOString().slice(0, 10)).toBe(day(40));
+  const [balance] = await room.rows('erp_stock_balance', { batch: batch.id });
+  expect(Number(balance.on_hand)).toBe(12);
 });
 
 test('the sheet has both tables with a place to tick, and no shares', async ({ page }) => {

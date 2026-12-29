@@ -67,6 +67,9 @@ Batch**, or choose a **Batch** that is there already.
 The new batch expires when the first of the batches that went into it does. If it expires earlier, because the drum was open, enter that day under **Expires On**. A later day is
 refused: new bottles do not make old glue young.
 
+A batch that is there already but never had anything in it, or only what was reversed, is dated as a new one, also when somebody entered its expiry by hand. If that changes its expiry, Post says what it
+was. Whoever may change batches can correct it on the page of the batch.
+
 [Where Did It Go and What Is in It](./erp_making_batches.md#tracing-a-batch) go through a conversion as they go through a work order.
 
 ## What It Is Worth
@@ -100,7 +103,9 @@ Besides [what it says about a stock movement](./erp_stock_movements.md#posting):
 | **… have different base units, so they cannot share the cost by quantity** | Choose *Typed Shares* and enter a share on each line. |
 | **Enter the share of …** | Every line that comes in needs one. 0 is a share too, but not on all lines. |
 | **… expires on …, and what goes into it on …** | The batch lives longer than what goes into it. Enter another number under **New Batch**. |
+| **… does not expire, and what goes into it does on …** | The same: enter another number under **New Batch**. |
 | **… is in use, so its expiry is not changed here** | Remove the day under **Expires On**, or enter another number under **New Batch**. |
+| **… has both a batch and a new batch** | Keep one of them. |
 | **… is not kept in batches** | Remove the new batch and its expiry. |
 | **… nobody would know it any more** | What goes out expires, and what comes in is not kept in batches. A stock manager decides and posts it. |
 

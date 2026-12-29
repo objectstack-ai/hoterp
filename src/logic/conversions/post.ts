@@ -66,7 +66,7 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
   type Read = Awaited<ReturnType<typeof read>>;
   const rowsOfIt = ({ conversion, document, date, out, came }: Read, batches: Map<string, { id: string }>): { lines: (Checked & { batch_id: string | null })[]; rows: PostingRow[] } => {
     const lines = [...out, ...came].sort((a, b) => a.line.line_number - b.line.line_number)
-      .map((checked) => ({ ...checked, batch_id: (checked.line.side === 'in' && checked.item.batch_tracked ? batches.get(batchKey(checked.line, document))!.id : checked.line.batch) ?? null }));
+      .map((checked) => ({ ...checked, batch_id: (checked.line.side === 'in' && checked.item.batch_tracked ? batches.get(batchKey(checked, document))!.id : checked.line.batch) ?? null }));
     return {
       lines,
       rows: lines.map(({ line, item, base_quantity, batch_id }) => ({
@@ -110,6 +110,6 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
     await Conversions.update({ id, posted_at, items_out: codesOf(out), items_in: codesOf(came), ...(await lossOf(ctx, lines, conversion.compare_in)) });
     const again = await countAgainAnswer(ctx, overtaken);
     const told = [...(again.outcome ? [again.outcome] : []), ...(lost ? ['expiry_lost'] : []), ...(replaced ? ['expiry'] : [])];
-    return { ...again, ...(replaced && { batch: replaced.batch, was: replaced.was, now_expires_on: replaced.expires_on }), ...lost, ...(told.length ? { outcome: told.join('_and_') } : {}) };
+    return { ...again, ...(replaced && { batch: replaced.batch, was: replaced.was, now_expires_on: replaced.expires_on ?? '–' }), ...lost, ...(told.length ? { outcome: told.join('_and_') } : {}) };
   }, { require: true });
 };

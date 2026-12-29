@@ -61,6 +61,12 @@ describe('conversions on plain data', () => {
     expect(w.run()).toEqual({ D: [0, 0], S: [0, 0], N: [3, 100] });
     expect([0, 1, 2, 3].map((n) => w.conv(n)[0])).toEqual([66.67, 33.33, 66.66, 66.66]);
   });
+  it('a cent that is left on an item without stock goes to its last line into the ring', () => {
+    const w = world(); w.receive('D', 0, 3, 40); w.convert(0, [['D', 4]], [['N', 3]]); w.convert(0, [['D', 1]], [['S', 2]]); w.convert(0, [['N', 1]], [['D', 1]]); w.convert(0, [['S', 1]], [['D', 1]]);
+    // A D is worth 120 ÷ (5 − 4/3 − 1/2) = 37.8947: 189.48 come in, and 151.58 and 37.89 would go out.
+    expect(w.run()).toEqual({ D: [0, 0], N: [2, 101.05], S: [1, 18.95] });
+    expect([0, 1, 2, 3].map((n) => w.conv(n))).toEqual([[151.58, 151.58], [37.9, 37.9], [50.53, 50.53], [18.95, 18.95]]);
+  });
   it('EX-07-114: an empty ring', () => {
     let w = world(); w.receive('D', -3, 10, 100); w.convert(-1, [['D', 10]], [['N', 10]]); w.convert(-1, [['N', 10]], [['D', 10]]); w.run(); w.issue('D', -3, 10);
     expect(w.run(day(-3))).toEqual({ D: [0, 0], N: [0, 0] }); expect([w.conv(0), w.conv(1)].map((c) => c.map((x) => x + 0))).toEqual([[0, 0], [0, 0]]);

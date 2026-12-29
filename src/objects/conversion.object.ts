@@ -113,7 +113,7 @@ export const Conversion = ObjectSchema.create({
       label: 'Comparison',
       readonly: true,
       options: [{ value: 'not_compared', label: 'Not Compared', color: 'orange' }],
-      visibleWhen: P`has(record.comparison) && record.comparison != null`,
+      visibleWhen: P`has(record.comparison) && record.comparison != null && (!has(record.loss_quantity) || record.loss_quantity == null)`,
       inlineHelpText: 'No item has the unit, or some do not have it and are left out.',
     },
     left_out: { ...codes, label: 'Left Out', visibleWhen: P`has(record.left_out) && record.left_out != null`, inlineHelpText: 'Items that do not have the unit in which the others are compared.' },

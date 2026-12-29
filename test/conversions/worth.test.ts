@@ -92,6 +92,14 @@ describe('What converted items are worth', () => {
     expect(await room.withoutCost()).toEqual([]);
   });
 
+  it('what came in for nothing from goods without a cost lacks none', async () => {
+    const { room } = its;
+    await room.bought('BOARD', 10);
+    await room.converted(['10 BOARD'], [['10 LARGE', { share: 1 }], ['20 SMALL', { share: 0 }]], shares);
+    await room.valued();
+    expect(await room.withoutCost()).toEqual(['BOARD', 'LARGE']);
+  });
+
   it.each([false, true])('EX-07-121 and EX-07-135: work to be paid, and the conversion reversed after it (the job ran between: %s)', async (between) => {
     const { room } = its;
     const conversion = await cut([['10 LARGE', { share: 3 }], ['20 SMALL', { share: 1 }]], shares);

@@ -4,11 +4,11 @@ import { callerMay, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { inPages } from '../pages.js';
-import { withoutCostOn } from './average.js';
 import { billedLines, layBills, type BilledGoods } from './billed.js';
 import { grouped, inParts, inWords, rowsBy, sortedBy } from './reading.js';
 import { keeps, type CameIn } from './receipt-costs.js';
 import { cameWith, inForce, receivedFor, todayOf } from './value-rows.js';
+import { withoutCostOn } from './without-cost.js';
 
 /**
  * What a day looked like at its end: *received, not billed* and *billed, not here*, as rule 89 of docs/stages/03/design.md works them out from the documents dated through that day. Amounts are in coins of the

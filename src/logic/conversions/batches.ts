@@ -1,7 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
-import { byId, inChunks } from '../records.js';
+import { inChunks } from '../records.js';
 import type { CheckedLine } from '../stock/lines.js';
 
 /**
@@ -16,29 +16,29 @@ import type { CheckedLine } from '../stock/lines.js';
  */
 type Line = AppRecord<'erp_conversion_line'>;
 type Batch = AppRecord<'erp_batch'>;
-/** One batch that lines bring goods into: the one that they name, or that of the number. */
+type Checked = Pick<CheckedLine, 'batch'> & { line: Pick<Line, 'item' | 'new_batch'> };
+/** One batch that lines bring goods into, whether they name it or give its number. */
 export interface Wanted {
   key: string;
   line: Pick<Line, 'line_number'>;
   item: Pick<AppRecord<'erp_item'>, 'id' | 'code'>;
-  id: string | null;
-  number: string | null;
+  number: string;
   made_on: string;
   /** The day on which it expires, or null when nothing says so. */
   expires_on: string | null;
   /** Whether somebody typed that day. */
   typed: boolean;
 }
-const keyOf = (line: Pick<Line, 'batch' | 'item'>, number: string | null) => line.batch || `${line.item} ${number}`;
-const numberOf = (line: Pick<Line, 'batch' | 'new_batch'>, document: string) => (line.batch ? null : (line.new_batch ?? '').trim() || document);
-export const batchKey = (line: Pick<Line, 'batch' | 'item' | 'new_batch'>, document: string) => keyOf(line, numberOf(line, document));
+const numberOf = ({ line, batch }: Checked, document: string) => batch?.batch_number || (line.new_batch ?? '').trim() || document;
+export const batchKey = (checked: Checked, document: string) => `${checked.line.item} ${numberOf(checked, document)}`;
 
 /** The earliest day on which one of the batches that go out expires, or null. */
 export const earliestExpiry = (out: Pick<CheckedLine, 'batch'>[]) => out.flatMap(({ batch }) => (batch?.expires_on ? [dayText(batch.expires_on)] : [])).sort()[0] ?? null;
 
-export const wantedOf = (came: { line: Line; item: AppRecord<'erp_item'> }[], { document, date, earliest }: { document: string; date: string; earliest: string | null }): Map<string, Wanted> => {
+export const wantedOf = (came: (Pick<CheckedLine, 'batch'> & { line: Line; item: AppRecord<'erp_item'> })[], { document, date, earliest }: { document: string; date: string; earliest: string | null }): Map<string, Wanted> => {
   const wanted = new Map<string, Wanted>();
-  for (const { line, item } of came) {
+  for (const checked of came) {
+    const { line, item } = checked;
     const params = { line: String(line.line_number), item: item.code };
     const typed = line.expires_on ? dayText(line.expires_on) : null;
     const number = (line.new_batch ?? '').trim();
@@ -48,10 +48,10 @@ export const wantedOf = (came: { line: Line; item: AppRecord<'erp_item'> }[], { 
     }
     if (number && line.batch) throw { code: 'NEW_BATCH_NOT_USED', reason: 'two', params };
     if (typed && earliest && typed > earliest) throw { code: 'EXPIRES_AFTER_WHAT_GOES_IN', reason: 'typed', params: { ...params, expires_on: typed, earliest } };
-    const key = batchKey(line, document);
+    const key = batchKey(checked, document);
     const expires_on = typed ?? earliest;
     const there = wanted.get(key);
-    if (!there) wanted.set(key, { key, line, item, id: line.batch, number: numberOf(line, document), made_on: date, expires_on, typed: Boolean(typed) });
+    if (!there) wanted.set(key, { key, line, item, number: numberOf(checked, document), made_on: date, expires_on, typed: Boolean(typed) });
     // Several lines into one batch: the earliest day that one of them says.
     else Object.assign(there, { typed: there.typed || Boolean(typed), expires_on: [there.expires_on, expires_on].filter(Boolean).sort()[0] ?? null });
   }
@@ -60,10 +60,9 @@ export const wantedOf = (came: { line: Line; item: AppRecord<'erp_item'> }[], { 
 
 /** Those that are there, by their key. */
 export const findBatches = async (ctx: Ctx, wanted: Map<string, Wanted>): Promise<Map<string, Batch>> => {
-  const named = await byId(ctx, 'erp_batch', [...wanted.values()].map(({ id }) => id));
-  const found = new Map([...wanted.values()].flatMap(({ key, id }) => (id && named.has(id) ? [[key, named.get(id)!] as const] : [])));
-  for (const some of inChunks([...wanted.values()].filter(({ id }) => !id), 100)) {
-    const there = await ctx.api.object('erp_batch').find({ where: { item: { $in: [...new Set(some.map(({ item }) => item.id))] }, batch_number: { $in: [...new Set(some.map(({ number }) => number!))] } }, limit: 10_000 });
+  const found = new Map<string, Batch>();
+  for (const some of inChunks([...wanted.values()], 100)) {
+    const there = await ctx.api.object('erp_batch').find({ where: { item: { $in: [...new Set(some.map(({ item }) => item.id))] }, batch_number: { $in: [...new Set(some.map(({ number }) => number))] } }, limit: 10_000 });
     const of = new Map(there.map((batch) => [`${batch.item} ${batch.batch_number}`, batch]));
     for (const { key } of some) if (of.has(key)) found.set(key, of.get(key)!);
   }
@@ -74,9 +73,9 @@ export const findBatches = async (ctx: Ctx, wanted: Map<string, Wanted>): Promis
 export const makeBatches = async (ctx: Ctx, wanted: Map<string, Wanted>): Promise<Map<string, Batch>> => {
   const found = await findBatches(ctx, wanted);
   for (const one of wanted.values()) {
-    if (found.has(one.key) || one.id) continue;
+    if (found.has(one.key)) continue;
     try {
-      found.set(one.key, await ctx.api.object('erp_batch').insert({ item: one.item.id, batch_number: one.number!, made_on: one.made_on, expires_on: one.expires_on }));
+      found.set(one.key, await ctx.api.object('erp_batch').insert({ item: one.item.id, batch_number: one.number, made_on: one.made_on, expires_on: one.expires_on }));
     } catch (error) {
       // Somebody else's first conversion into it was faster, which is as good.
       const made = await findBatches(ctx, new Map([[one.key, one]])).catch(() => null);
@@ -88,7 +87,7 @@ export const makeBatches = async (ctx: Ctx, wanted: Map<string, Wanted>): Promis
 };
 
 /** What is told about a batch whose expiry was replaced, because nothing was in it. */
-export interface Replaced { batch: string; was: string; expires_on: string }
+export interface Replaced { batch: string; was: string; expires_on: string | null }
 
 /**
  * Of the batches that are held now: one of which nothing is in the ledger, or nothing that was not reversed (rule 118 of docs/stages/04/design.md), is dated as a new one. Any other is taken as it is, unless it
@@ -114,9 +113,9 @@ export const dateBatches = async (ctx: Ctx, wanted: Map<string, Wanted>, batches
       if (expires_on && was! > expires_on) throw { code: 'EXPIRES_AFTER_WHAT_GOES_IN', params: { ...params, expires_on: was, earliest: expires_on } };
       continue;
     }
-    const is = expires_on ?? was;
-    if (!now.made_on || dayText(now.made_on) !== made_on || is !== was) await Batches.update({ id, made_on, expires_on: is });
-    if (was && is && was !== is) replaced ??= { batch: batch_number, was, expires_on: is };
+    // Without a day when nothing says one: what stands there may be of a conversion that was refused, or reversed.
+    if (!now.made_on || dayText(now.made_on) !== made_on || expires_on !== was) await Batches.update({ id, made_on, expires_on });
+    if (was && was !== expires_on) replaced ??= { batch: batch_number, was, expires_on };
   }
   return replaced;
 };

@@ -52,6 +52,18 @@ describe('Conversion Costs', () => {
     expect((await room.costsReport({ from_date: day(0), to_date: on })).code).toBe('PERIOD_BACKWARDS');
   });
 
+  it('worth before is the last known cost when nothing was left, and nothing of the day itself', async () => {
+    const { room } = its;
+    await room.bought('CHAIR', 4, 40, { date: day(-5) });
+    await room.sale('CHAIR', 4, day(-4));
+    await room.bought('DESK', 5, 100, { date: day(-2) });
+    await room.bought('CHAIR', 1, 500, { date: day(-1) });
+    await room.converted(['1 DESK'], ['1 CHAIR'], { date: day(-1) });
+    await room.valued();
+    const { data } = await room.costsReport({ from_date: day(-1), to_date: day(-1) });
+    expect(data.compared).toMatchObject([{ item: 'CHAIR', came_in_at: 100, worth_before: 40, times_before: 2.5 }]);
+  });
+
   it('EX-07-227: who may open it', async () => {
     const { room } = its;
     expect((await room.costsReport({}, 'clerk')).ok).toBe(false);

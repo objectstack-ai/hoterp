@@ -135,14 +135,6 @@ export const readItem = async (ctx: Ctx, item: string, from: string | null, forc
   return { cost, ledger, rows, first, moved, written, opening, last_known };
 };
 
-/** What of these receipts had no cost on a day, and at how much it came in: rule 89 has it under *received, not billed*. By the row of the stock ledger. */
-export const withoutCostOn = async (ctx: Ctx, item: string, from: string, through: string, force: { currency: string; open: string }) => {
-  const read = await readItem(ctx, item, from, force, through);
-  const own = ownOf(read);
-  const valued = valueDays({ ...own, written: own.written.map((row) => (row.kind === 'converted' ? { ...row, kind: 'price' as const } : row)), first: read.first!, from, open: force.open });
-  return new Map(valued.missing.map((some) => [some.row, some]));
-};
-
 type Listed = AppRecordWrite<'erp_goods_without_cost'>;
 /** Brings the rows of `erp_goods_without_cost` of the days that were worked out to what is missing on them now. */
 const listMissing = async (ctx: Ctx, { id: item_cost, organization_id }: AppRecord<'erp_item_cost'>, item: string, first: string | null, missing: { row: LedgerRow; quantity: number }[]) => {

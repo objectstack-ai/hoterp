@@ -101,7 +101,7 @@ export const openConversions = async () => {
           if (Number(own.find((row) => row.source_line_number === source_line_number)?.quantity) !== -Number(quantity)) wrong.push(`${conversion_number} does not reverse line ${source_line_number}`);
         const expiries = (side: string) => lines.filter((line) => line.side === side && line.batch).map(({ batch }) => batches.get(batch)?.expires_on).map((on) => (on ? dateOf(on) : '9999'));
         const earliest = expiries('out').sort()[0] ?? '9999';
-        if (expiries('in').some((on) => on > earliest)) wrong.push(`${conversion_number} brought in a batch that expires after what went out`);
+        if (status === 'posted' && expiries('in').some((on) => on > earliest)) wrong.push(`${conversion_number} brought in a batch that expires after what went out`);
       }
       // Once all of it is valued: what came in is worth what went out, to within a cent for each item of a ring, but for a ring of which nothing is left.
       const worth = new Map<string, number>();
@@ -111,7 +111,8 @@ export const openConversions = async () => {
         if (status !== 'posted' || !own.every((row) => worth.has(row.id))) continue;
         const came = cents(own.filter(({ quantity }) => Number(quantity) > 0).reduce((sum, row) => sum + worth.get(row.id)!, 0));
         const off = cents(own.reduce((sum, row) => sum + worth.get(row.id)!, 0));
-        if (came && Math.abs(off) > 0.01 * own.length) wrong.push(`${conversion_number} brought in ${came}, which is ${off} more than went out`);
+        if (!came && off && 'not_known' in (await room.worthWindow({ id })).data) continue; // a ring of which nothing is left
+        if (Math.abs(off) > 0.01 * own.length) wrong.push(`${conversion_number} brought in ${came}, which is ${off} more than went out`);
       }
       for (const [code, { quantity, value }] of await room.itemCosts()) if (!Number(quantity) && Number(value)) wrong.push(`${code} is gone, and worth ${value}`);
       return wrong;

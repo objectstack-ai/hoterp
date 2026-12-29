@@ -265,6 +265,8 @@ export const valueTogether = (
       const own = convs.get(date);
       if (own && !plans.has(date)) {
         plans.set(date, joining!.planOf(some, own, on));
+        // What a ring gave them is kept no longer than the ring: an empty one gave nothing.
+        for (const conv of own) conv.shares = null;
         // An item that is in no ring any more shares by rule 77 again, also when its average stays.
         for (const day of some) day.fed = true;
       }

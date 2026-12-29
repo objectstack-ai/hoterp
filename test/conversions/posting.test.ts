@@ -74,6 +74,63 @@ describe('Converting items: what is posted and what is refused', () => {
     expect(await room.onHand()).toMatchObject({ 'GLUEB B7 MAIN': 2, 'GLUEB B8 MAIN': 12, 'GLUE G2 MAIN': 5 });
   });
 
+  it('a batch that a refused conversion left is dated as a new one, and the answer says so', async () => {
+    const { room } = its;
+    await glue(['G0', 100, 10], ['G1', 20, 3]);
+    await room.write('erp_batch', { id: room.idOf('G0'), expires_on: null });
+    const draft = await room.drafted([['5 GLUE', { batch: 'G1' }]], ['10 GLUEB']);
+    expect(await room.postConversion(draft)).toMatchObject(refused('NOT_ENOUGH_STOCK'));
+    expect(await batchOf(draft.number)).toBe(day(20));
+    const [leaves] = await room.conversionLines(draft);
+    expect(await room.call('clerk', 'PATCH', `/data/erp_conversion_line/${leaves.id}`, { batch: room.idOf('G0') })).toMatchObject(ok);
+    expect(await room.postConversion(draft)).toMatchObject({ ...ok, data: { outcome: 'expiry', batch: draft.number, was: day(20), now_expires_on: '–' } });
+    expect(await batchOf(draft.number)).toBe('');
+  });
+
+  it('the number of a conversion that was reversed, used again', async () => {
+    const { room } = its;
+    await glue(['G1', 20, 5], ['G2', 50, 5]);
+    const into = [['10 GLUEB', { new_batch: 'B1' }]] as Goods[];
+    await room.undone(await room.converted([['5 GLUE', { batch: 'G1' }]], into));
+    expect(await batchOf('B1')).toBe(day(20));
+    expect(await room.tried([['5 GLUE', { batch: 'G2' }]], into)).toMatchObject({ ...ok, data: { outcome: 'expiry', batch: 'B1', was: day(20), now_expires_on: day(50) } });
+    expect(await batchOf('B1')).toBe(day(50));
+  });
+
+  it.each([['the first by its record', true], ['the first by its number', false], ['both by their number', null]])('two lines into one batch without goods, %s: the earliest day counts', async (_, named) => {
+    const { room } = its;
+    await glue(['G1', 100, 10]);
+    await room.batch('GLUEB', 'E0', day(70));
+    const by = (record: boolean | null) => (record ? { batch: 'E0' } : { new_batch: 'E0' });
+    const into = ([[5, named], [6, named === null ? null : !named]] as const).map(([quantity, record], i): Goods => [`${quantity} GLUEB`, { ...by(record), expires_on: day([20, 50][i]) }]);
+    expect(await room.tried([['10 GLUE', { batch: 'G1' }]], into)).toMatchObject(ok);
+    expect(await batchOf('E0')).toBe(day(20));
+    expect(await room.onHand()).toEqual({ 'GLUEB E0 MAIN': 11 });
+  });
+
+  it('what a line that goes out, and one that needs no share, do not keep', async () => {
+    const { room } = its;
+    await room.bought('BOARD', 10, 30);
+    const cut = await room.converted(['10 BOARD'], [['10 LARGE', { share: 3 }], ['20 SMALL', { share: 1 }]], { share_by: 'quantity' });
+    expect((await room.conversionLines(cut)).map(({ share }) => share ?? null)).toEqual([null, null, null]);
+    expect((await room.conversionLines(await room.drafted([['1 BOARD', { new_batch: 'X', expires_on: day(9), share: 2 }]], ['1 LARGE']))).map(({ new_batch, expires_on, share }) => [new_batch ?? null, expires_on ?? null, share ?? null])[0]).toEqual([null, null, null]);
+  });
+
+  it('an item or a warehouse that is not in use, and a day to come', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100);
+    const tried = () => room.tried(['1 DESK'], ['1 OLD']);
+    expect(await room.tried(['1 DESK'], ['1 OLD'], { date: day(2) })).toMatchObject(refused('DATE_IN_FUTURE'));
+    for (const [object, id, code] of [['erp_item', room.idOf('OLD'), 'ITEM_INACTIVE'], ['erp_warehouse', room.idOf('SHOP'), 'WAREHOUSE_INACTIVE']] as const) {
+      const draft = await room.drafted(['1 DESK'], ['1 OLD'], object === 'erp_warehouse' ? { warehouse: id } : {});
+      await room.write(object, { id, active: false });
+      const answer = await room.postConversion(draft);
+      await room.write(object, { id, active: true });
+      expect(answer).toMatchObject(refused(code));
+    }
+    expect(await tried()).toMatchObject(ok);
+  });
+
   it('EX-07-118: an expired, a blocked and a held batch', async () => {
     const { room } = its;
     await room.batch('GLUE', 'G3', day(-1));
@@ -188,6 +245,9 @@ describe('Converting items: what is posted and what is refused', () => {
     expect([String(draft.conversion_date).slice(0, 10), draft.out_quantity, draft.items_out]).toEqual([day(0), null, null]);
     expect((await room.conversionLines(copy.data)).map(({ side, item, quantity, batch, new_batch, expires_on }) => [side, room.codeOf(item), Number(quantity), batch, new_batch, expires_on]))
       .toEqual([['out', 'GLUE', 25, null, null, null], ['out', 'EMPTY', 48, null, null, null], ['in', 'GLUEB', 48, null, null, null]]);
+    // The next line of the copy goes on after these.
+    await room.create('clerk', 'erp_conversion_line', { conversion: copy.data.id, side: 'in', item: room.idOf('NEW'), quantity: 1 });
+    expect((await room.conversionLines(copy.data)).map(({ line_number }) => line_number)).toEqual([1, 2, 3, 4]);
   });
 
   it('EX-07-134: reversed too late', async () => {

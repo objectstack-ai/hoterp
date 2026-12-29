@@ -9,4 +9,4 @@
 - **Add Cost** on a posted conversion adds work or a packer's bill to what came in.
 - **What It Is Worth** and **Conversion Costs**, for whoever may see what goods cost, show what goods came in at, compared with the day before.
 - **Month in Figures** has a row for what conversions changed in the stock value. It is zero unless a conversion was reversed, or was left without goods by a document with an earlier date.
-- **For whoever has permission sets of their own:** conversions need the rights on *Conversion* and *Conversion Line*. Our sets for stock clerks, stock managers, Accounts, the accounts manager and *Sees Costs* have them.
+- **For whoever has permission sets of their own:** conversions need the rights on *Conversion* and *Conversion Line*. **What It Is Worth** and **Conversion Costs** need the capability *See what conversions are worth* too. Our sets for stock clerks and stock managers, Accounts, the accounts manager and *Sees Costs* have the rights, and all of these but stock clerks have the capability.

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { converting } from '../../conversions/conversion-room';
 import { day } from '../../fixtures/stock-company';
 import { issueRoom } from '../../making/issues/issues';
 import type { Came, Went } from '../../making/trail/trail';
@@ -107,5 +108,23 @@ describe('A batch of which pieces wait for inspection or are held', () => {
     expect(await shop.press('erp_stock_balance', 'erp_inspect_goods', (await shop.rows('erp_stock_balance', { batch: shop.idOf('L1') }))[0].id, 'inspector', { quantity: 2, plan: shop.idOf('LOOK') })).toMatchObject(done);
     expect((await what('C')).to_inspect).toMatchObject([{ item: 'GLUE', batch: 'L1', quantity: '2' }, { item: 'PAINT', batch: 'C', quantity: '10' }]);
     expect(await where('L1')).not.toHaveProperty('to_inspect');
+  });
+
+  it('a conversion does not date a batch again of which pieces wait', async () => {
+    await makes('PAINT', 'C');
+    await shop.receive('MAIN', [{ item: 'SCREW', quantity: 5 }]);
+    expect(await converting(shop).tried(['1 SCREW'], [['1 PAINT', { batch: 'C', expires_on: day(5) }]])).toMatchObject({ ok: false, code: 'EXPIRY_OF_BATCH_STAYS' });
+  });
+
+  it('Convert takes what may be used, without what waits', async () => {
+    const [{ id }] = await shop.rows('erp_stock_balance', { batch: shop.idOf('L1') });
+    const inspected = (quantity: number) => shop.press('erp_stock_balance', 'erp_inspect_goods', id, 'inspector', { quantity, plan: shop.idOf('LOOK') });
+    const convert = () => shop.press('erp_stock_balance', 'erp_convert_stock', id, 'clerk');
+    expect(await inspected(2)).toMatchObject(done);
+    const draft = await convert();
+    expect(draft).toMatchObject(done);
+    expect((await shop.rows('erp_conversion_line', { conversion: draft.data.id })).map(({ quantity }) => Number(quantity))).toEqual([8]);
+    expect(await inspected(8)).toMatchObject(done);
+    expect(await convert()).toMatchObject({ ok: false, code: 'NOTHING_TO_CONVERT' });
   });
 });

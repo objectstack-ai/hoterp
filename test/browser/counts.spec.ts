@@ -1,4 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
+import { converting } from '../conversions/conversion-room';
 import { runStockroom } from '../movements/stockroom';
 import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
@@ -27,6 +28,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
 
     test('a clerk loads the stock, types what was counted and scans what is missing', async ({ page }) => {
       const draft = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] });
+      const conversion = await converting(room).drafted(['1 DESK'], ['1 SCREW']);
       await openAs(page, room.app, room.users.clerk, 'erp_stock_count/new');
       // Not the ones of the menu beside it.
       await page.getByRole('main').getByRole('button', { name: 'Warehouse' }).click();
@@ -38,6 +40,8 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       // The movements of the warehouse that are to be posted first.
       await expect(page.getByText(draft.number)).toBeVisible();
       await expect(page.getByText('Outgoing Drafts', { exact: true })).toBeVisible();
+      await expect(page.getByText('Conversion Drafts', { exact: true })).toBeVisible();
+      await expect(page.getByText(conversion.number)).toBeVisible();
       await expect(page.getByRole('group', { name: 'Incoming Drafts' })).toBeVisible(); // an empty list is folded
       await page.getByRole('button', { name: 'Load Stock' }).click();
       const counted = page.getByRole('spinbutton', { name: 'Counted' });

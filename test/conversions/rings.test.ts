@@ -115,6 +115,24 @@ describe('What converted items are worth when they are converted back', () => {
     expect(await room.conversionsInFigures(day(-1))).toBe(0);
   });
 
+  it.each([false, true])('an empty ring gives nothing to what is left of it once one of its conversions is reversed (the job ran between: %s)', async (between) => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-3));
+    await room.bought('NEW', 5, 100, at(-1));
+    await convert('10 DESK > 10 NEW', -1);
+    const second = await convert('15 NEW > 15 SECOND', -1);
+    const third = await convert('15 SECOND > 10 DESK', -1);
+    if (between) await room.valued();
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { reason: 'own_use', ...at(-3) });
+    if (between) await room.valued();
+    await room.bought('DESK', 10, 1);
+    await room.undone(third);
+    await room.valued();
+    expect(await room.worthOf(second)).toEqual([500, [500]]);
+    expect(await room.stock('DESK', 'NEW', 'SECOND')).toEqual({ DESK: [0, 0], NEW: [0, 0], SECOND: [15, 500] });
+    expect(await room.conversionsInFigures(day(-1), day(0))).toBe(-10);
+  });
+
   it('EX-07-122: ten became a hundred, by mistake', async () => {
     const { room } = its;
     await room.bought('DESK', 10, 100, at(-1));
@@ -176,6 +194,77 @@ describe('What converted items are worth when they are converted back', () => {
     await room.valued();
     expect(await room.stock('BOARD', 'SMALL')).toEqual({ BOARD: [6, 120], SMALL: [0, 0] });
     expect(await room.withoutCost()).toEqual(['BOARD', 'SMALL']);
+  });
+
+  /** Twelve small boards without a price, on a day on which small and large ones become each other. */
+  const withoutPrice = async () => {
+    const { room } = its;
+    await room.bought('BOARD', 6, 20, at(-1));
+    await room.bought('SMALL', 10, 2, at(-1));
+    await convert('6 BOARD > 12 SMALL');
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SMALL', quantity: 12, price: null }] });
+    const receipt = await room.received({ with: 'MILL', date: day(0), lines: [{ for: order.lines[0], quantity: 12 }] });
+    await convert('4 SMALL > 3 BOARD');
+    return receipt;
+  };
+  const notBilled = async () => {
+    const answer = await its.room.call('accounts', 'POST', '/actions/erp_value_ledger/erp_received_not_billed_on', { params: { day: day(0) } });
+    expect(answer.ok, JSON.stringify(answer)).toBe(true);
+    return answer.data.total;
+  };
+  it.each([[false, '24.00 USD'], [true, '20.00 USD']])('goods without a price in a ring are received and not billed at what they came in at (some went back: %s)', async (back, total) => {
+    const { room } = its;
+    const receipt = await withoutPrice();
+    if (back) await room.cameBack('purchase', receipt, { ...room.some(receipt, 2, true), date: day(0) });
+    await room.valued();
+    expect(await notBilled()).toBe(total);
+  });
+
+  it('goods without a price beside a conversion that is no ring', async () => {
+    const { room } = its;
+    await room.bought('BOARD', 6, 20, at(-1));
+    await room.bought('SMALL', 10, 2, at(-1));
+    await convert('6 BOARD > 12 SMALL'); // 22 small ones for 140
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SMALL', quantity: 11, price: null }] });
+    await room.received({ with: 'MILL', date: day(0), lines: [{ for: order.lines[0], quantity: 11 }] });
+    await room.valued();
+    expect(await notBilled()).toBe('70.00 USD');
+  });
+
+  it('what comes into a ring from an item outside of it', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100);
+    await room.bought('CHAIR', 4, 50);
+    const [there, back] = [await convert('10 DESK + 4 CHAIR > 10 NEW'), await convert('5 NEW > 5 DESK')];
+    await room.valued();
+    // With what goes round, x a desk and y a new one: 15x = 1000 + 5y, 10y = 10x + 200.
+    expect([await room.worthOf(there), await room.worthOf(back)]).toEqual([[1300, [1300]], [650, [650]]]);
+    expect(await room.stock('DESK', 'CHAIR', 'NEW')).toEqual({ DESK: [5, 550], CHAIR: [0, 0], NEW: [5, 650] });
+  });
+
+  it('a bill for goods that were converted three times, long after all of it was valued', async () => {
+    const { room } = its;
+    const line = await ordered(10, 0, -4);
+    for (const [i, one] of ['10 DESK > 10 NEW', '10 NEW > 10 SECOND', '10 SECOND > 10 CHAIR'].entries()) await convert(one, i - 3);
+    await room.earlier(10);
+    await room.valued();
+    await room.earlier(10);
+    await bills.billed(0, [{ order_line: line, quantity: 10, price: 103 }]);
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW', 'SECOND', 'CHAIR')).toEqual({ DESK: [0, 0], NEW: [0, 0], SECOND: [0, 0], CHAIR: [10, 1030] });
+  });
+
+  it('what the job writes about conversions is nothing new to it', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-1));
+    await convert('10 DESK > 10 NEW');
+    await convert('4 NEW > 4 DESK');
+    await room.earlier(10);
+    await room.valued();
+    const looked = async () => (await room.rows('erp_item_cost')).map(({ item, valued_through }) => [room.codeOf(item), String(valued_through)]).sort();
+    const before = await looked();
+    await room.valued();
+    expect(await looked()).toEqual(before);
   });
 
   it.each([false, true])('EX-07-130: a bill for a ring (the job ran before it: %s)', async (before) => {
