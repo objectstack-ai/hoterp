@@ -56,7 +56,7 @@ export const copyMovement = async (_input: unknown, ctx: ActionContext<'erp_stoc
       // Its shelves without the hook, which looks at them as it does when a person enters them.
       const { shelf, to_shelf, shelf_place, ...rest } = line;
       const { id } = await ctx.api.object('erp_stock_movement_line').insert(rest);
-      if (shelf) await ctx.api.object('erp_stock_movement_line').update({ shelf, to_shelf, shelf_place }, { multi: true, where: { id } });
+      if (shelf || to_shelf) await ctx.api.object('erp_stock_movement_line').update({ shelf, to_shelf, shelf_place }, { multi: true, where: { id } });
     }
     if (refused.length) await ctx.api.object('erp_stock_movement').update({ id: copy.id, last_line_number: lines.length });
     return { id: copy.id, movement_number: copy.movement_number };

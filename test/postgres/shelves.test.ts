@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer, User } from '../kit/app';
-import { UNITS } from '../fixtures/stock-company';
+import { day, UNITS } from '../fixtures/stock-company';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 import { workshop } from '../making/workshop';
+import { askOverMcp } from '../reverse/reversing';
 import { runShelfroom } from '../shelves/shelfroom';
 
 const jitter = (most: number) => new Promise((done) => setTimeout(done, Math.random() * most));
@@ -213,4 +214,66 @@ describe('shelves, with several people at once', () => {
     expect((await room.rows('erp_stock_balance', { item: room.idOf(board) })).map(({ on_hand }) => Number(on_hand)).filter(Boolean)).toEqual([]);
     return words(['report', 'issue'], answers);
   }), 120_000);
+
+  // The loose row of an item is its lock (*Order of writes*), so that whoever takes from one shelf waits for whoever takes from another: what is reserved and what lay there on a day is asked of all of them.
+  describe('two shelves of one item', () => {
+    const sale = async (item: string, quantity: number) => {
+      const { id } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item, quantity }] });
+      return () => room.press('erp_sales_order', 'erp_confirm_sales_order', id, 'sales');
+    };
+    const issue = (item: string, quantity: number, from: string, by: User, date?: string) => room.draft({ type: 'issue', from: 'MAIN', ...(date ? { date } : {}), lines: [{ item, quantity, shelf: from }] }, by);
+    /** What is on hand on all shelves, less what is reserved. */
+    const beyondReserved = async (item: string) => {
+      const [{ left }] = await room.app.database.query<{ left: string }>(`
+        select (select coalesce(sum(on_hand), 0) from erp_stock_balance where item = '${room.idOf(item)}') - (select coalesce(sum(reserved_quantity), 0) from erp_sales_order_line where item = '${room.idOf(item)}') as left`);
+      return Number(left);
+    };
+
+    it('two people issue from two shelves what is reserved on one of them', () => rounds(ROUNDS, async () => {
+      const { item, a, b } = await goods();
+      await room.receive('MAIN', [{ item, quantity: 100, shelf: b }]);
+      room.well(await (await sale(item, 100))());
+      const drafts = await Promise.all([a, b].map((from, i) => issue(item, 100, from, people[i])));
+      const answers = await allAtOnce(people.slice(0, 2), (by, i) => room.post(drafts[i].id, by));
+      expect(answers.filter(({ ok }) => ok), said(answers)).toHaveLength(1);
+      expect(await beyondReserved(item)).toBe(0);
+      return words(['A', 'B'], answers);
+    }), 300_000);
+
+    it('an order is confirmed beside the issue of all there is, from a shelf', () => rounds(ROUNDS, async () => {
+      const { item, a } = await goods();
+      const confirm = await sale(item, 100);
+      const { id } = await issue(item, 100, a, people[0]);
+      const answers = await both(confirm, () => room.post(id, people[0]), 60);
+      expect(answers[0].ok, said(answers)).toBe(true); // it reserves what is there, which can be nothing
+      expect(await beyondReserved(item), said(answers)).toBe(0);
+      return words(['Confirm', 'issue'], answers);
+    }), 300_000);
+
+    // On that day only the 10 of A were there, on whichever shelf the paper says.
+    it('two late papers take from two shelves what was there on their day once', () => rounds(ROUNDS, async () => {
+      const item = await newItem();
+      const [a, b] = [await shelf(), await shelf()];
+      await room.receive('MAIN', [{ item, quantity: 10, shelf: a }], { date: day(-5) });
+      await room.receive('MAIN', [{ item, quantity: 10, shelf: b }], { date: day(-1) });
+      const drafts = await Promise.all([a, b].map((from, i) => issue(item, 6, from, people[i], day(-3))));
+      const answers = await allAtOnce(people.slice(0, 2), (by, i) => room.post(drafts[i].id, by));
+      expect(answers.filter(({ ok }) => ok), said(answers)).toHaveLength(1);
+      return words(['A', 'B'], answers);
+    }), 300_000);
+  });
+
+  // *Screens*: "An AI agent uses *Fill In*, *Move* and transfers as a person does".
+  it('an AI assistant fills in a draft, and does not move held goods without the yes of the person', async () => {
+    const { item, a, b, balance } = await goods();
+    const { id } = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, quantity: 5 }] });
+    const ask = (name: string, args: object) => askOverMcp(room.app.origin, room.users.clerk, name, args);
+    const found = await ask('list_actions', {});
+    for (const name of ['erp_fill_in_movement', 'erp_fill_in_delivery', 'erp_fill_in_return_to_supplier', 'erp_fill_in_issue', 'erp_move_inspected_goods', 'erp_move_held_goods']) expect(found).toContain(`${name}\\"`);
+    expect(await ask('run_action', { objectName: 'erp_stock_movement', actionName: 'erp_fill_in_movement', recordId: id })).not.toMatch(/"isError":true/);
+    expect((await room.rows('erp_stock_movement_line', { stock_movement: id })).map(({ quantity, shelf: from }) => [Number(quantity), from])).toEqual([[5, a]]);
+    const held = await hold(balance);
+    expect(await ask('run_action', { objectName: 'erp_hold', actionName: 'erp_move_held_goods', recordId: held, params: { shelf: b } })).toContain('ACTION_CONFIRMATION_REQUIRED');
+    expect((await room.rows('erp_hold', { id: held }))[0].shelf).toBe(a);
+  });
 });

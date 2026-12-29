@@ -99,6 +99,7 @@ export const erp_hold: ObjectTranslationData = {
     erp_print_held_label: { label: '打印标签', description: '贴在货物上，让每个人都知道它们已被扣留。' },
     erp_print_complaint: { label: '打印质量投诉', description: '写明问题并附照片，交给供应商。' },
   },
+  _validations: { erp_shelf_of_hold: { message: '{{ record.hold_number }} 已处理，或者是工序中的产品，所以不能写明货架。' } },
   _views: { default: { label: '全部扣留单' }, open: { label: '待处理' } },
   _relatedLists: { erp_inspection: { label: '重新检验' } },
   _sections: { goods: { label: '扣留的货物' }, cause: { label: '根本原因' }, origin: { label: '来源' } },

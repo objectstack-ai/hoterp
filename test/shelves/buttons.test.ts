@@ -30,6 +30,14 @@ describe('The buttons of shelves', () => {
     }
   });
 
+  // *Screens* of part 7E of docs/stages/07/design.md. Move is with the buttons of quality.
+  it('an agent is offered Fill In, which changes a draft only, without a question', () => {
+    const offered = config.actions!.filter(({ label, ai }) => label === 'Fill In' && ai?.exposed);
+    expect(offered.map(({ name, ai }) => [name, ai!.requiresConfirmation]).sort()).toEqual([
+      ['erp_fill_in_delivery', false], ['erp_fill_in_issue', false], ['erp_fill_in_movement', false], ['erp_fill_in_return_to_supplier', false],
+    ]);
+  });
+
   it('What Lies Here lists what lies on a shelf and on all that stand in it, in walking order', async () => {
     await room.fresh();
     await room.put('DESK', { A2: 3, A1: 5, B1: 7, '–': 1 });

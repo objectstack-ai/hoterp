@@ -192,7 +192,11 @@ describe('Shelves in a warehouse', () => {
     await room.issue('SHOP', [{ item: 'DESK', quantity: 4 }]);
     const rows = await room.rows('erp_stock_balance', { warehouse: room.idOf('SHOP') });
     expect(rows.map(({ on_hand, batch_key, shelf }) => [Number(on_hand), batch_key, shelf])).toEqual([[6, '-', null]]);
-    for (const { with_shelves, shelf_place } of [...(await room.rows('erp_stock_movement_line'))]) expect([with_shelves ?? null, shelf_place]).toEqual([null, '000000']);
+    const lines = await room.rows('erp_stock_movement_line');
+    expect(lines.map(({ shelf, to_shelf, shelf_place }) => [shelf, to_shelf, shelf_place])).toEqual([[null, null, '000000'], [null, null, '000000']]);
+    // So its papers have no column *shelf*, and its button is *Fill in Batches*.
+    const papers = await room.rows('erp_stock_movement');
+    expect(papers.map(({ on_shelves, slip_with_shelves }) => [on_shelves, slip_with_shelves])).toEqual([[false, false], [false, false]]);
   });
 
   it('EX-07-167 who may', async () => {

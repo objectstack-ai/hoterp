@@ -16,6 +16,12 @@ export const HAS_ROWS = [
 const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
   'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
+  'erp_delivery_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
+  'erp_material_issue_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
+  'erp_purchase_receipt_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
+  'erp_stock_movement_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
+  'erp_stock_count_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
+  'erp_warehouse.has_shelves': 'new: no warehouse from before has shelves (rule 381)',
   'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
 };
 /** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */

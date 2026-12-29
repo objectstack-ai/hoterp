@@ -31,6 +31,13 @@ export const SHELVES = {
     partly: 'There is not enough for every line. Lines with too little: {{ result.left }}.',
     nothing: 'Every line says where its goods are taken from.',
   },
+  // It changes a draft and nothing else, so no person is asked first.
+  ai: {
+    exposed: true,
+    requiresConfirmation: false,
+    description:
+      'Fills in the batch and the shelf of each line of a draft that takes goods from a warehouse with shelves, by what is there: the batch that expires first, then what is not on a shelf, then shelf by shelf in walking order. It splits a line when one place has not enough, and leaves what a line names already. It moves and posts nothing: the draft stays a draft for a person to post. When it answers `partly`, there is too little for the lines in `left`.',
+  },
 };
 export const FILLING_REFUSALS = refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES');
 /** For a delivery and a return to a supplier, which can be without a warehouse and have lines for no line of their order. */

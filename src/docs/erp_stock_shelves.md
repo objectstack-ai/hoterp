@@ -55,9 +55,9 @@ Enter the shelf on the line of the receipt, or receive first and put away later:
 3. Open the draft. Enter **To Shelf** where an item has no usual shelf, or where you put it somewhere else.
 4. Press **Post**.
 
-What waits or is held is left out, and the message says how many rows that were.
+What waits or is held is left out. The message names the items of which nothing could be put away.
 
-**The usual shelf** of an item is where you put it as a rule. Enter it on the page of the item or of the shelf, under **Usual Shelves**, one for each warehouse. A new line that brings the item into the
+**The usual shelf** of an item is where you put it as a rule. Enter it on the page of the item under **Usual Shelves**, or on the page of the shelf under **Usually Here**, one for each warehouse. A new line that brings the item into the
 warehouse proposes it, and what the workshop reports as made comes there. It is a proposal: goods can lie anywhere, and on several shelves.
 
 ## Moving Goods From Shelf to Shelf

@@ -7,6 +7,12 @@ import { PRESSED_REFUSALS } from '../quality/inspections.js';
 
 const MOVE_REFUSALS = [...PRESSED_REFUSALS, ...POSTING_REFUSALS, 'INSPECTION_CLOSED', 'HOLD_CLOSED'] satisfies RefusalCode[];
 
+const forAgents = (what: string) => ({
+  exposed: true as const,
+  requiresConfirmation: true,
+  description: `${what} is put on another shelf of its warehouse at once, and stays as it was: it still waits, or is still held. \`shelf\` is the id of a shelf of that warehouse without others in it. Without it the goods are taken off their shelf. Goods that anybody may use are moved with a transfer instead.`,
+});
+
 /** Rule 389 of docs/stages/07/design.md: what waits or is held is put on another shelf of its warehouse, or off its shelf. A transfer does not take it. */
 const move = {
   label: 'Move',
@@ -31,6 +37,7 @@ export const MoveInspectedGoods = defineAction({
   ...move,
   name: 'erp_move_inspected_goods',
   objectName: 'erp_inspection',
+  ai: forAgents('All that waits on this inspection'),
   description: 'All that waits on this inspection is put on another shelf of the warehouse, and goes on waiting. Split the inspection first to move a part.',
   visible: P`record.status in ['open', 'in_progress'] && record.kind != 'pieces'`,
   refusals: refusals(...MOVE_REFUSALS),
@@ -41,6 +48,7 @@ export const MoveHeldGoods = defineAction({
   ...move,
   name: 'erp_move_held_goods',
   objectName: 'erp_hold',
+  ai: forAgents('All that is left on this hold'),
   description: 'All that is left on this hold is put on another shelf of the warehouse, and stays held.',
   visible: P`record.status == 'open' && record.kind != 'pieces'`,
   refusals: refusals(...MOVE_REFUSALS),

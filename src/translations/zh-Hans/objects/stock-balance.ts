@@ -40,7 +40,7 @@ export const erp_stock_balance: ObjectTranslationData = {
         description: '请在“出入库单”中检查，然后过账。',
         acknowledge: '关闭',
         columns: { made: { transfer: '调拨单', warehouse: '仓库', lines: '行数', without: '没有常用货架的行数' } },
-        fields: { left: '没有上架的行数：待检、已扣留或已不在库' },
+        fields: { left: '没有上架的货物：待检、已扣留或已不在库' },
       },
       refusals: refusalsOf(PutAway),
     },

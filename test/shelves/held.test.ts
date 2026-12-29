@@ -71,4 +71,14 @@ describe('Waiting and held goods on shelves', () => {
     expect(await room.onHand()).toEqual({});
     expect((await room.one(inspection.id)).status).toBe('cancelled');
   });
+
+  it('a decided hold names no shelf and cannot be moved, whoever asks (rule 389)', async () => {
+    await room.put('DESK', { B1: 5 });
+    const hold = room.well(await room.holdOn('DESK', 'B1', 2)).id;
+    room.well(await room.decide(hold, 'good', 2));
+    expect((await room.rows('erp_hold', { id: hold }))[0]).toMatchObject({ status: 'decided', shelf: null });
+    expect(await room.moveOn('erp_hold', hold, 'A2')).toMatchObject({ ok: false, code: 'HOLD_CLOSED' });
+    await expect(room.asSystem('erp_hold', { id: hold, shelf: room.shelfOf('A2') })).rejects.toThrow('so it names no shelf');
+    expect(await room.on('DESK')).toEqual({ B1: 5 });
+  });
 });
