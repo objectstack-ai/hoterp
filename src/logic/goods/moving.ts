@@ -29,7 +29,7 @@ interface Move {
   /** The order of that line, taken. */
   order: TakenOrder;
   /** The record of its item. */
-  item: Pick<AppRecord<'erp_item'>, 'code' | 'decimals' | 'may_exceed_percent'>;
+  item: Pick<AppRecord<'erp_item'>, 'code' | 'decimals' | 'may_exceed_percent' | 'may_be_delivered_above_percent'>;
   /** In the base unit, as whole numbers. A reversal has them below zero. */
   delivered: number;
   returned: number;
@@ -100,10 +100,10 @@ export const moveOrderLines = (moves: Move[], warehouse: string | null): MovedOr
     };
     // Rule 35, when more is delivered or less is to be replaced.
     const gone = whole(order_line.delivered_quantity) - whole(order_line.to_replace_quantity);
-    const most = mostFor(whole(order_line.ordered_quantity), item);
+    const purchase = 'purchase_order' in order_line;
+    const most = mostFor(whole(order_line.ordered_quantity), purchase ? item.may_exceed_percent : item.may_be_delivered_above_percent, item);
     if ((delivered > 0 || to_replace < 0) && gone + delivered - to_replace > most) {
       const inWords = (count: number) => inDecimals(count, Number(item.decimals));
-      const purchase = 'purchase_order' in order_line;
       const which = { line: numbers.join(', '), item: item.code, order: order.order_number };
       const ordered = inWords(whole(order_line.ordered_quantity));
       tooMuch.push(delivered > 0

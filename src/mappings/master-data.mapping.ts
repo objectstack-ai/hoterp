@@ -25,7 +25,10 @@ export const ItemMapping = defineMapping({
     ...same(['Code', 'code'], ['Name', 'name'], ['Group', 'item_group']),
     unit('Base Unit', 'base_unit'),
     ...same(['Decimals', 'decimals'], ['Kept in Batches', 'batch_tracked'], ['Barcode', 'barcode'], ['Description', 'description'], ['Active', 'active']),
-    ...same(['Kind', 'kind'], ['Preferred Supplier', 'preferred_supplier'], ['May Exceed the Order By', 'may_exceed_percent'], ['Tax Rate', 'tax_rate']),
+    ...same(
+      ['Kind', 'kind'], ['Preferred Supplier', 'preferred_supplier'], ['May Exceed the Order By', 'may_exceed_percent'],
+      ['May Be Delivered Above the Order By', 'may_be_delivered_above_percent'], ['Tax Rate', 'tax_rate'],
+    ),
   ],
 });
 

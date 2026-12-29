@@ -18,7 +18,7 @@ export { KeepApprovalWithCustomer } from './credit-approval.hook.js';
 export { KeepSalesOrderWithDraft } from './sales-order.hook.js';
 export { KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
 export { KeepPurchaseOrderWithDraft } from './purchase-order.hook.js';
-export { KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
+export { CountRestoredPurchaseOrderLine, KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
 export { SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
 export { KeepRequestWithDraft, NameRejection } from './purchase-request.hook.js';
 export { KeepRequestLineWithDraft } from './purchase-request-line.hook.js';

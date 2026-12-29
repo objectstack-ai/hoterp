@@ -27,8 +27,10 @@ export interface Item {
   active?: boolean;
   /** Stock when left out. */
   kind?: 'stock' | 'service';
-  /** *May exceed the order by*, in percent; 0 when left out. */
+  /** *May exceed the order by*, for what is received, in percent; 0 when left out. */
   mayExceed?: Decimal;
+  /** *May be delivered above the order by*, in percent; 0 when left out. */
+  mayBeDeliveredAbove?: Decimal;
   /** The preferred supplier. */
   supplier?: string;
   /** Stage 3: the tax rate of a new line, where the customer or supplier has none. */
@@ -491,7 +493,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const dayOf = (moment: number): Day => calendar.format(moment);
 
   const items = new Map<string, StoredItem>();
-  const highestExceed = new Map<string, bigint>();
+  const highestExceed = new Map<string, { purchase: bigint; sales: bigint }>();
   const parentGroups = new Map<string, string | undefined>();
   const warehouses = new Map<string, { active: boolean }>();
   const batches = new Map<string, Batch>();
@@ -1155,21 +1157,27 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const usedBy = item.active === false ? making.uses('service', item.code) : undefined;
       if (usedBy !== undefined) refuse(279, `${usedBy} has ${item.code} done outside`);
       if (item.kind === 'service' && item.batches) refuse(50, `${item.code} is a service and has no batches`);
-      const percent = parseDecimal(item.mayExceed ?? 0);
-      if (percent === null || percent % 1000n !== 0n || percent < 0n || percent > 100n * 10n ** BigInt(PLACES)) {
-        refuse(35, `Not a percentage from 0 to 100 with at most 2 decimals: ${item.mayExceed}`);
-      }
+      const [purchase, sales] = [item.mayExceed, item.mayBeDeliveredAbove].map((value = 0) => {
+        const percent = parseDecimal(value);
+        if (percent === null || percent % 1000n !== 0n || percent < 0n || percent > 100n * 10n ** BigInt(PLACES)) {
+          return refuse(35, `Not a percentage from 0 to 100 with at most 2 decimals: ${value}`);
+        }
+        return percent;
+      });
       billing.checkTaxRate(item.taxRate);
       items.set(item.code, { ...item, units: before?.units ?? new Map() });
-      const highest = highestExceed.get(item.code) ?? 0n;
-      highestExceed.set(item.code, percent! > highest ? percent! : highest);
+      const highest = highestExceed.get(item.code) ?? { purchase: 0n, sales: 0n };
+      highestExceed.set(item.code, { purchase: purchase > highest.purchase ? purchase : highest.purchase, sales: sales > highest.sales ? sales : highest.sales });
     }),
     item: (code: string): Item => {
       const { units: _, ...item } = itemOf(code);
       return item;
     },
-    /** The highest percentage by which this item was ever allowed to exceed an order. */
-    highestExceed: (code: string) => formatDecimal(known(highestExceed.get(code), `item ${code}`)),
+    /** The highest percentages by which this item was ever allowed to exceed an order: what is received, and what is delivered. */
+    highestExceed: (code: string) => {
+      const { purchase, sales } = known(highestExceed.get(code), `item ${code}`);
+      return { mayExceed: formatDecimal(purchase), mayBeDeliveredAbove: formatDecimal(sales) };
+    },
     /** Another unit of an item, and how many base units it holds. */
     saveUnit: (item: string, unit: string, holds: Decimal, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write master data');
