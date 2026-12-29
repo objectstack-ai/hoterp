@@ -4,6 +4,8 @@ import { createModel, type Answer, type Model } from './model';
 import { play, settle, story, world, type AnyStep, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
+/** As a whole number, so that nothing is lost when quantities are added. */
+const inSteps = (quantity: string) => Math.round(Number(quantity) * 1e5);
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 
 /** Plays a story with requests from the beginning, the way a card's test does. */
@@ -48,7 +50,7 @@ describe('random stories with purchase requests', () => {
   it('between them do everything and meet every reason to refuse', () => {
     const met = new Set<string>();
     const done = new Set<string>();
-    for (const seed of SEEDS) {
+    for (const seed of [...SEEDS, 64]) {
       retell({ seed }, (model, step, answer) => {
         if (!answer.ok) return void met.add(`${step.do}: ${answer.rule}`);
         done.add(step.do);
@@ -91,7 +93,7 @@ describe('random stories with purchase requests', () => {
   it('with a warehouse for lines without one write it where rules 46 and 47 say, and nowhere else', () => {
     expect(story({ seed: 7, today: TODAY, trade: true, requests: true, warehouseForLines: false })).toEqual(story({ seed: 7, today: TODAY, trade: true, requests: true }));
     const met = new Set<string>();
-    for (const seed of SEEDS) {
+    for (const seed of [...SEEDS, 39]) {
       let before: { requests: ReturnType<Model['request']>[]; orders: ReturnType<Model['order']>[]; state: string } | undefined;
       retell({ seed, warehouseForLines: true }, (model, step, answer) => {
         const told = JSON.stringify(step);
@@ -145,6 +147,46 @@ describe('random stories with purchase requests', () => {
     ];
     expect(wanted.filter((name) => !met.has(name))).toEqual([]);
     for (const seed of SEEDS.slice(0, 5)) expect(retell({ seed, warehouseForLines: true, kinds: { refusals: false } }).filter(({ ok }) => !ok)).toEqual([]);
+  });
+
+  it('ask before a request line is ordered twice, and only then', () => {
+    const met = { asked: 0, anyway: 0, 'a draft asks for it too': 0, 'the only order': 0, 'no more than is left': 0, 'as it was confirmed last': 0 };
+    for (const seed of SEEDS) {
+      let ordersBefore: ReturnType<Model['order']>[] = [];
+      retell({ seed }, (model, step, answer) => {
+        const before = ordersBefore;
+        const orders = (ordersBefore = model.orders().map((id) => model.order(id)));
+        if (step.do !== 'confirm' || !('order' in step)) return;
+        const told = `seed ${seed}: ${JSON.stringify(step)}`;
+        const twice = answer.ok ? [] : answer.orderedTwice ?? [];
+        for (const { request, line, requested, ordered, drafts } of twice) {
+          const is = model.request(request).lines.find((one) => one.line === line)!;
+          expect([requested, ordered.length > 0, step.anyway], told).toEqual([is.baseQuantity, true, undefined]);
+          expect([...ordered, ...drafts].map(({ order }) => order), told).not.toContain(step.order);
+          met.asked++;
+          if (drafts.length > 0) met['a draft asks for it too']++;
+        }
+        if (!answer.ok) return;
+        if (step.anyway) return void met.anyway++;
+        const lines = orders.find(({ id }) => id === step.order)!.lines;
+        for (const { request: ref } of lines) {
+          if (!ref) continue;
+          const isIt = (one: { request: typeof ref | null }) => one.request?.request === ref.request && one.request.line === ref.line;
+          const total = (some: { ordered: string }[]) => some.reduce((sum, { ordered }) => sum + inSteps(ordered), 0);
+          const { baseQuantity, ordered } = model.request(ref.request).lines.find(({ line }) => line === ref.line)!;
+          const mine = total(lines.filter(isIt));
+          // What it asked for before is what it counted when it was confirmed last.
+          const others = inSteps(ordered) - mine;
+          if (others <= 0) met['the only order']++;
+          else if (mine <= inSteps(baseQuantity!) - others) met['no more than is left']++;
+          else {
+            expect(mine, told).toBeLessThanOrEqual(total(before.find(({ id }) => id === step.order)!.lines.filter(isIt)));
+            met['as it was confirmed last']++;
+          }
+        }
+      });
+    }
+    expect(Object.entries(met).filter(([, times]) => times === 0)).toEqual([]);
   });
 
   it('hold nothing that is refused when refusals are off', () => {

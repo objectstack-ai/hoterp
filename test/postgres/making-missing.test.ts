@@ -180,7 +180,7 @@ describe('What is missing is made once, whoever presses', () => {
       await second.query('begin');
       await second.query('lock table erp_stock_balance in access exclusive mode');
       await first.query('commit');
-      await waits('erp_stock_balance'); // what is requested was not
+      await waits('erp_stock_balance'); // what is requested was read, the stock was not
       await shop.asking.asks(after, id);
       await second.query('commit');
       expect(await pressed).toMatchObject({ ok: true });
