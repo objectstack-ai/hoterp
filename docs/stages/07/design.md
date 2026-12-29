@@ -317,7 +317,8 @@ only.
 
 ### Screens
 
-- **Menu:** *Sales* gets *Blanket Orders* after *Orders*, and so does *Purchasing*.
+- **Menu:** *Sales* gets *Blanket Orders* after *Orders*, and *What Is Left* below it, and so does *Purchasing*. Lines ticked there can be of
+  several blanket orders (rule 328).
 - The lists show number, customer or supplier, from, through, status and total. Views: *Running*, *Ending within 30 Days*, *Being Changed*,
   which were confirmed before and are a draft now, *Ended*, which are confirmed and past their last day, and *All*. *Being Changed* also
   stands on the overviews of Sales and Purchasing, beside the live orders left in draft. *What Is Left* lists the lines of confirmed ones
