@@ -60,6 +60,8 @@ describe('What does not count as approved', () => {
     const { asked_version } = await room.head('purchase_order', id);
     await room.write('erp_purchase_order', { id, approval: 'approved', approved_version: asked_version, approved_by: room.personId('DAN'), approved_at: new Date().toISOString(), to_go_on: true });
     expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS (again_writer: DAN)');
+    // An approval that nobody was asked for is what the check after each test looks for.
+    await room.empty();
   });
 
   it('rule 346: an approved order asks again when a line names another item', async () => {
