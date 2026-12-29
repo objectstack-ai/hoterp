@@ -303,7 +303,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` after every step.
 - `setDepositFirst(isOn, by)` is the switch *deliver only after the deposit* (rule 61a). While it is on, Post of a delivery is refused, under rule 61, for each order whose deposit is not in and
   that nobody let through. `deliverWithoutDeposit(order, by)` lets it through, or answers `depositIsIn` and writes nothing; `askForDepositAgain(order, by)` takes that back.
-  `depositState(order, by)` is what the page of the order says, with the switch off too: what its last Confirm asks for, how much is missing, and who let it through for which deposit. It is `null`
+  `depositState(order, by)` is what the page of the order says, with the switch off too: what its last Confirm asks for (on a reopened order the deposit that the page shows, with a percentage that is not confirmed yet), how much is missing, and who let it through for which deposit. It is `null`
   for an order that asks for none and for whoever has no right to see it. `deposit: null` in `saveOrder` empties the percentage. The answer says which order, and no amount.
 - `story({ …, money: { 'deposits first': true } })` turns the switch on and off, changes the deposits of orders, pays them, lets orders through and delivers. `DEPOSIT_STEPS` are its steps. Without
   it a story is as before, and no order asks for a deposit.

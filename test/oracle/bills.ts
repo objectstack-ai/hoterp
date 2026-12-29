@@ -1307,12 +1307,16 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (order.withoutDeposit === null) refuse(61, `Nobody let ${id} through without its deposit`);
       set(order, { withoutDeposit: null });
     }),
-    /** What the page of an order says of its deposit, whether the switch is on or not. `null` where its last Confirm asked for none, and for whoever may not see it. */
+    /**
+     * What the page of an order says of its deposit, whether the switch is on or not: that of the last Confirm, and on a reopened order the one
+     * that the page shows (`orderTotals`). `null` where that is none, and for whoever may not see it.
+     */
     depositState: (id: string, by = ADMINISTRATOR) => {
       const order = orderOf(id);
-      if (order.kind !== 'sales' || !order.askedDeposit || !may(by, 'see whether a deposit is in')) return null;
+      const asked = order.status === 'draft' && order.firstConfirmedAt !== null ? depositOf(order) : order.askedDeposit;
+      if (order.kind !== 'sales' || !asked || !may(by, 'see whether a deposit is in')) return null;
       return {
-        asked: formatDecimal(order.askedDeposit), missing: formatDecimal(missingFor(order)),
+        asked: formatDecimal(asked), missing: formatDecimal(notBelowZero(asked - collectedFor(id))),
         letThrough: order.withoutDeposit && { ...order.withoutDeposit, deposit: formatDecimal(order.withoutDeposit.deposit) },
       };
     },
