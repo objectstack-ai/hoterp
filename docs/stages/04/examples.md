@@ -1559,14 +1559,14 @@ LEG has no stock on T−5. An order takes it by hand. No other LEG moves.
 | T−4 | 10 LEG are received at 2.00 and issued for the order | the issue 20.00 |
 | T−3 | the 10 are brought back | 20.00 |
 | T−2 | 10 LEG are received at 4.00 | 40.00 |
-| T | the return is reversed, then the issue | the reversal of the issue 20.00. The reversal of the return leaves at the day's average: (60.00 + 20.00) × 10 ÷ 30 = 26.67 |
+| T | the return is reversed, then the issue | the reversal of the issue 20.00. The reversal of the return leaves at what the return came in at, 20.00 |
 
 **Answer.** On T the return is still worth 20.00: nothing else was there on T−3, so it is the last known cost of 2.00. It and its reversal do not
-count in what the order has cost, which is 0.00. 20 LEG are on hand, worth 53.33. The 6.67 between them is listed beside the losses in
-production.
+count in what the order has cost, which is 0.00. 20 LEG are on hand, worth 60.00, as if none had been issued. Nothing is listed
+beside the losses in production.
 
-In another case the 10 at 4.00 are received on T−3. The return is 20.00, and 40.00 from T on, by a row of 20.00 dated T. Its reversal leaves at
-(80.00 + 20.00) × 10 ÷ 30 = 33.33. The order has cost 0.00, and 20 LEG are on hand, worth 66.67.
+In another case the 10 at 4.00 are received on T−3. The return is 20.00, and 40.00 from T on, by a row of 20.00 dated T. Its reversal leaves at 40.00.
+The order has cost 0.00, and 20 LEG are on hand, worth 60.00.
 
 Rules 129, 132; 77, 78, 79 of stage 3.
 
@@ -1601,3 +1601,11 @@ In the other case the job has valued Check 4 before it is reversed. The stock le
 and 4 of the kind *average*, together 4. That of its reversal has −4. With the 6 of Check 6 that makes 6.
 
 Rules 130, 131; 78 of stage 3.
+
+### EX-04-150 A report reversed after the average has moved (4C)
+
+5 TABLE are in stock at 100.00. T−5: a report makes 10, valued at 840.00. T−4: 10 are received at 130.00. T−2: the report is reversed.
+
+**Answer.** From T−2 on the report is worth 1,000.00, and its reversal −1,000.00. Left 15, worth 1,800.00.
+
+Rule 131; 77, 78 of stage 3.
