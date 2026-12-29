@@ -73,6 +73,14 @@ export const MAINTENANCE_REFUSALS = {
     status: 409,
     params: ['job'],
   },
+  READING_NOT_BACK: {
+    message: 'This reading was entered when a job was finished, so it does not come back. Finish the job again with a new reading.',
+    status: 409,
+    reasons: {
+      replacement: { message: 'This reading was entered when the meter was replaced, so it does not come back. Press Replace Meter again.' },
+      unit: { message: 'The meter of this machine has another unit by now, so the reading does not come back. Enter a new one.' },
+    },
+  },
   METER_REPLACED_ALREADY: {
     message: '{{person}} replaced the meter of {{machine}} with the same two numbers at {{at}}, and it has not been read since. It is not replaced once more. If that replacement was wrong, delete one of its two readings: the other goes with it.',
     status: 409,

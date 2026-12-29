@@ -133,8 +133,6 @@ export const refuseRequest = (params: Record<string, string>, { request_number: 
 export const requestOfLine = async (ctx: LineHook, { line, before }: Pick<LineOfDraft, 'line' | 'before'>) => {
   const wasFor: string | null = before?.purchase_request_line || null;
   const isFor: string | null = (ctx.event !== 'beforeDelete' && line.purchase_request_line) || null;
-  // One that is deleted too: it can come back from the recycle bin, and it is kept there as this leaves it.
-  if (ctx.event === 'beforeDelete' && before.confirmed) await ctx.api.object('erp_purchase_order_line').update({ id: before.id, asks_request_anew: true });
   if (wasFor === isFor) return;
   if (ctx.event === 'beforeUpdate') ctx.input.asks_request_anew = true;
   const taken = await takeRequestLines(ctx, [wasFor, isFor]);
@@ -142,9 +140,6 @@ export const requestOfLine = async (ctx: LineHook, { line, before }: Pick<LineOf
   if (asked) refuseRequest({ line: String(line.line_number) }, taken.requests.get(asked.purchase_request)!);
   await writeRequested(ctx, taken, { ...line, id: before?.id, purchase_request_line: isFor });
 };
-
-/** The same for a line that came back from the recycle bin: what it has ordered counts again. */
-export const requestOfRestoredLine = async (ctx: Ctx, line: { purchase_request_line?: string | null }) => writeRequested(ctx, await takeRequestLines(ctx, [line.purchase_request_line]));
 
 type Status = 'draft' | 'submitted' | 'rejected' | 'closed';
 /** Step 1 of a button of a request. Changes the status, or refuses with the one it has. With the same status twice it holds the request. */

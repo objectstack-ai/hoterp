@@ -40,7 +40,7 @@ export const checkSaved = async (ctx: HookContext<'erp_inspection_plan_check', '
  * For the hook of a check, after insert and update: at most 50 checks, and 200 rows to fill in (INSPECTION_PLAN_FULL). `ctx.result` is the check. Before the insert the
  * checks of one import do not see each other, afterwards they do. The hook before it has taken the plan. What is thrown here takes the check back.
  */
-export const roomForChecks = async (ctx: HookContext<'erp_inspection_plan_check', 'afterInsert' | 'afterUpdate'>) => {
+export const roomForChecks = async (ctx: HookContext<'erp_inspection_plan_check', 'afterInsert' | 'afterUpdate' | 'afterRestore'>) => {
   const { inspection_plan, what } = { ...ctx.previous, ...ctx.result };
   const checks = await ctx.api.object('erp_inspection_plan_check').find({ where: { inspection_plan }, fields: ['id', 'kind', 'pieces'], limit: 51 });
   const rows = checks.reduce((sum, { kind, pieces }) => sum + (kind === 'measured' ? Number(pieces) || 1 : 1), 0);

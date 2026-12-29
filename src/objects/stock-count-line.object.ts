@@ -63,6 +63,8 @@ export const StockCountLine = ObjectSchema.create({
       readonly: true,
       inlineHelpText: 'When the quantity was first saved. To count again, empty the quantity, save, and enter it anew.',
     },
+    // Written when the line is deleted, for the day it comes back from the recycle bin.
+    counted_in: { type: 'lookup', label: 'Counted In', reference: 'erp_warehouse', readonly: true, hidden: true, deleteBehavior: 'set_null', relatedList: false },
     system_quantity: {
       ...QUANTITY,
       label: 'In the System',
