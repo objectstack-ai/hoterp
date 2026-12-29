@@ -175,7 +175,7 @@ const totalsOfBill = async (ctx: LineHook, { line, before, id, bill }: LineOnBil
     where: { [document.field]: id }, fields: ['id', 'amount', 'tax_rate', 'line_number'], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 5000,
   })) as Row[];
   const last = (bill.last_line_number || 0) - (ctx.previous ? 0 : 1); // the newest line but this one
-  const all: Taxed[] = !last || others.some(({ line_number }) => line_number === last)
+  const all: Taxed[] = ctx.restored || !last || others.some(({ line_number }) => line_number === last)
     ? others.filter((other) => other.id !== before?.id).map(({ amount, tax_rate }) => ({ amount, tax_rate }))
     : [
         ...rows.map(({ tax_rate, taxed_amount }) => ({ tax_rate, amount: taxed_amount })),

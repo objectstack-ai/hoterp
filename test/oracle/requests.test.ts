@@ -344,6 +344,30 @@ describe('the worked examples', () => {
       expect(setLine('B', 1, { quantity: 12 })).toEqual(OK);
       expect(model.confirm('B')).toMatchObject(twice([['A-1', '10']], [['C', '4']]));
     });
+    it('EX-02-155 confirmed anyway, and who did so', () => {
+      bought('A', DESK(10));
+      buy('B', DESK(10));
+      buy('C', DESK(4));
+      buy('D', DESK(0));
+      const by = (who: string, tick: boolean) => model.approval.as(who, () => model.confirm('B', ['purchasing'], { anyway: tick }));
+      expect(by('Buyer', false)).toMatchObject(twice([['A', '10']], [['C', '4']]));
+      expect(model.confirmedAnyway('B')).toBeNull();
+      expect(by('Buyer', true)).toEqual(OK);
+      const kept = { who: 'Buyer', named: [{ request: 'R', line: 1, requested: '10', ordered: [{ order: 'A', quantity: '10' }], drafts: [{ order: 'C', quantity: '4' }] }] };
+      expect(model.confirmedAnyway('B')).toMatchObject(kept);
+      reopen('B');
+      // Kept until it is confirmed the next time, not until it is reopened.
+      expect(model.confirmedAnyway('B')).toMatchObject(kept);
+      expect(setLine('B', 1, { price: 7 })).toEqual(OK);
+      expect(model.confirmedAnyway('B')).toMatchObject(kept);
+      expect(by('Another', false)).toEqual(OK);
+      expect(model.confirmedAnyway('B')).toBeNull();
+    });
+    it('*Confirm anyway* ticked where nothing is asked leaves nothing on the order', () => {
+      buy('A', DESK(10));
+      anyway('A');
+      expect(model.confirmedAnyway('A')).toBeNull();
+    });
     it('no more than was left, and more on the only order', () => {
       bought('A', DESK(6));
       bought('B', DESK(4));

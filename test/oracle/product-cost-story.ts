@@ -7,8 +7,8 @@ import type { CostStep } from './cost-story';
 import type { ConvertingStep } from './converting-story';
 import type { MakingStep } from './making-story';
 import type { MoneyStep } from './money-story';
-import { createModel, type ConversionLine, type Day, type Model, type Movement } from './model';
-import { addDays, dice, nameOnFailure, play, settle, world, type Step } from './story';
+import { createModel, type ConversionLine, type Day, type Model, type Movement, type Operation } from './model';
+import { addDays, dice, nameOnFailure, play, settle, world, type Step, type World } from './story';
 import type { TradeStep } from './trade-story';
 
 export type ProductCostStep = Step | ConvertingStep | CostStep | MakingStep | TradeStep | MoneyStep;
@@ -20,6 +20,8 @@ export interface ProductCostStory {
   /** Which stories are told: all kinds in turn when it is left out. */
   kind?: (typeof KINDS)[number];
   conversions?: boolean;
+  /** Part 5C: suppliers do an operation of every second order. The world is `workshopWithSuppliers` then. */
+  outside?: boolean;
 }
 /** `rework`: orders take their own product. `chain`: an item is made of the ones before it. `anything`: of any. `one day`: all on one day. */
 const KINDS = ['anything', 'rework', 'chain', 'one day'] as const;
@@ -27,8 +29,19 @@ const KINDS = ['anything', 'rework', 'chain', 'one day'] as const;
 /** The world that these stories are for. */
 export const workshopWorld = (today: Day) => world(today, true, true, true);
 
+/** With a service that suppliers do for work orders: one for our currency, one for dinars and with a tax that counts as cost. */
+export const workshopWithSuppliers = (today: Day): World => {
+  const { items, market, workshop, ...rest } = workshopWorld(today);
+  return {
+    ...rest,
+    items: [...items, { code: 'COAT', group: 'GOODS', unit: 'piece', decimals: 0, kind: 'service', mayExceed: '100' }],
+    market: { ...market!, offers: [...market!.offers, { item: 'COAT', supplier: 'SU1', unit: 'piece', currency: 'USD', price: '0.35' }, { item: 'COAT', supplier: 'SU2', unit: 'piece', currency: 'KWD' }] },
+    workshop: { ...workshop!, centers: [...workshop!.centers, { code: 'SHED', supplier: 'SU1' }] },
+  };
+};
+
 /** It works on a model of its own, or on the one given. `look` sees the model after each step that was told. */
-export function productCostStory({ seed, today, length = 60, kind = KINDS[seed % KINDS.length], conversions = seed % 3 === 0 }: ProductCostStory, look: (model: Model, step: ProductCostStep) => void = () => {}): ProductCostStep[] {
+export function productCostStory({ seed, today, outside = false, length = outside ? 100 : 60, kind = KINDS[seed % KINDS.length], conversions = seed % 3 === 0 }: ProductCostStory, look: (model: Model, step: ProductCostStep) => void = () => {}): ProductCostStep[] {
   nameOnFailure({ seed }, 'productCostStory');
   const { between, chance, pick } = dice(seed);
   const items = ['BOLT', 'LAMP', 'PNT1', 'WIRE'].slice(0, between(kind === 'chain' ? 3 : 2, 4));
@@ -36,11 +49,11 @@ export function productCostStory({ seed, today, length = 60, kind = KINDS[seed %
   const goesOn = pick([0.3, 0.6, 0.95]);
   /** A closing keeps documents from being dated back, so there are few stories with one. */
   const closes = chance(0.25);
-  const places = workshopWorld(today);
+  const places = outside ? workshopWithSuppliers(today) : workshopWorld(today);
   const steps: ProductCostStep[] = [];
   const moments: number[] = [];
   let [day, moment, documents] = [today, Date.parse(today), 0];
-  const model = createModel({ now: () => moment + 1000, costs: true, workOrderCosts: true });
+  const model = createModel({ now: () => moment + 1000, costs: true, workOrderCosts: true, outsideWorkCosts: outside });
   settle(model, places);
   const newId = (letter: string) => `${letter}${String(++documents).padStart(4, '0')}`;
   /** Only what is accepted is told. */
@@ -105,12 +118,14 @@ export function productCostStory({ seed, today, length = 60, kind = KINDS[seed %
     const from = kind === 'chain' ? items.slice(0, at) : items;
     const materials = kind === 'rework' && chance(0.7) ? [product] : from.filter(() => chance(0.5)).slice(0, 2);
     const id = newId('W');
+    const make: Operation = { number: 10, name: 'Make', reported: true, minutes: between(0, 9), ...(chance(0.5) ? { workCenter: pick(['SAW1', 'OVEN']) } : {}) };
+    const coat: Operation[] = outside && chance(0.7) ? [{ number: pick([5, 20]), name: 'Coat', service: 'COAT', workCenter: 'SHED', supplier: pick(['SU1', 'SU1', 'SU2']) }] : [];
     const isSaved = tell({
       do: 'save work order', by: 'production',
       order: {
         id, product, quantity: between(1, 9), from: 'WH1', to: 'WH1', bill: null, mayExceed: 100,
         materials: materials.map((item) => ({ item, quantity: chance(0.7) ? 1 : cents(300), how: item === product || chance(0.7) ? 'by hand' : 'when reported', operation: 10 })),
-        operations: [{ number: 10, name: 'Make', reported: true, minutes: between(0, 9), ...(chance(0.5) ? { workCenter: pick(['SAW1', 'OVEN']) } : {}) }],
+        operations: [make, ...coat],
       },
     });
     if (isSaved) tell({ do: 'release work order', order: id, by: 'production' });
@@ -155,6 +170,76 @@ export function productCostStory({ seed, today, length = 60, kind = KINDS[seed %
     if (chance(0.8)) tell({ do: 'release work order', order: order.id, by: 'production' });
     else if (chance(0.5)) tell({ do: 'finish', order: order.id, anyway: true, by: 'production' });
   };
+
+  // ---- Work done outside ----
+
+  const purchases = (...states: string[]) => model.orders().filter((id) => states.includes(model.order(id).status) && model.order(id).lines[0].operation);
+  const price = () => (chance(0.85) ? { price: cents(chance(0.7) ? 90 : 700) } : {});
+  const orderWork = () => {
+    const order = pick(orders('released', 'released', 'draft').filter(({ operations }) => operations.some(({ service }) => service)));
+    const coat = order?.operations.find(({ service }) => service);
+    if (!coat) return;
+    const id = newId('O');
+    const line = { item: 'COAT', quantity: String(between(2, 9)), ...price(), paysScrap: chance(0.4), operation: { order: order.id, number: coat.number } };
+    if (tell({ do: 'save order', order: { id, kind: 'purchase', date: day, partner: coat.supplier ?? 'SU1', lines: [line] }, by: 'purchasing' })) tell({ do: 'confirm', order: id, by: 'purchasing' });
+  };
+  const changeWork = () => {
+    const id = pick(purchases('confirmed', 'draft'));
+    if (!id) return;
+    if (chance(0.3) && tell({ do: 'cancel', order: id, by: 'purchasing' })) return;
+    const { status, partner, lines } = model.order(id);
+    if (status === 'confirmed') tell({ do: 'reopen', order: id, by: 'purchasing' });
+    const { line, item, quantity, paysScrap, operation } = lines[0];
+    tell({ do: 'save order', order: { id, kind: 'purchase', date: day, partner, lines: [{ line, item, quantity, ...price(), paysScrap, operation: { order: operation!.order, number: operation!.number! } }] }, by: 'purchasing' });
+    if (chance(0.8)) tell({ do: 'confirm', order: id, by: 'purchasing' });
+  };
+  const receiveWork = () => {
+    const order = pick(purchases('confirmed').filter((one) => {
+      const [{ open, operation }] = model.order(one).lines;
+      return Number(open) > 0 && making.order(operation!.order).status === 'released';
+    }));
+    if (!order) return;
+    const [good, scrapped, id] = [between(0, Number(model.order(order).lines[0].open)), chance(0.3) ? between(1, 2) : 0, newId('G')];
+    if (!tell({
+      do: 'save document', by: 'manager',
+      document: { id, kind: 'receipt', partner: model.order(order).partner, warehouse: 'WH1', date: date(), lines: [{ order, orderLine: 1, quantity: String(good), ...(scrapped > 0 ? { scrapped, reason: 'work' } : {}), anyway: true }] },
+    })) return;
+    if (!tell({ do: 'post document', document: id, by: 'manager' })) tell({ do: 'delete document', document: id, by: 'manager' });
+  };
+  const takeWorkBack = () => {
+    const one = pick(model.documents().map((id) => model.document(id)).filter(({ kind, status, lines }) => kind === 'receipt' && status === 'posted' && lines[0].item === 'COAT'));
+    if (one) tell({ do: 'reverse document', document: one.id, as: newId('R'), date: chance(0.5) ? one.date : day, by: 'manager' });
+  };
+  const { money } = model;
+  const billWork = () => {
+    const order = pick(purchases('confirmed', 'closed'));
+    if (!order) return;
+    const [id, on] = [newId('L'), date()];
+    const line = { goods: { order, line: 1 }, quantity: String(between(1, 7)), price: cents(900) };
+    if (chance(0.1)) {
+      if (tell({ do: 'save money bill', bill: { id, side: 'purchase', kind: 'settled outside', partner: model.order(order).partner, date: on, lines: [line] }, by: 'accounts manager' })) tell({ do: 'post money bill', bill: id, by: 'accounts manager' });
+      return;
+    }
+    const bill = { id, side: 'purchase', kind: 'bill', partner: model.order(order).partner, date: on, number: `inv-${id}` } as const;
+    if (!tell({ do: 'save money bill', bill: { ...bill, lines: [line] }, by: 'accounts manager' })) return;
+    tell({ do: 'save money bill', bill: { ...bill, paper: money.showBill(id).total, lines: [{ ...line, line: 1 }] }, by: 'accounts manager' });
+    const posted = () => tell({ do: 'post money bill', bill: id, by: 'accounts manager' });
+    // Rule 71 does not say what the button answers where there is no difference, so it is pressed only where Post asks for it.
+    if (posted()) return;
+    if (!tell({ do: 'accept difference', bill: id, by: 'accounts manager' }) || !posted()) tell({ do: 'delete money bill', bill: id, by: 'accounts manager' });
+  };
+  const correctBill = () => {
+    const posted = pick(money.bills().map((id) => money.showBill(id)).filter(({ status, kind }) => status === 'posted' && kind !== 'credit'));
+    if (!posted) return;
+    if (chance(0.4)) return void tell({ do: 'reverse money bill', bill: posted.id, as: newId('R'), date: chance(0.5) ? posted.date : day, by: 'accounts manager' });
+    const id = newId('C');
+    const bill = { id, side: 'purchase', kind: 'credit', partner: posted.partner, date: day, number: `inv-${id}` } as const;
+    const line = { credits: { bill: posted.id, line: 1 }, ...(chance(0.6) ? { amount: cents(Math.max(1, Math.floor(Number(posted.lines[0].amount) * 100))) } : { quantity: '1' }) };
+    if (!tell({ do: 'save money bill', bill: { ...bill, lines: [line] }, by: 'accounts manager' })) return;
+    tell({ do: 'save money bill', bill: { ...bill, paper: money.showBill(id).total, lines: [{ ...line, line: 1 }] }, by: 'accounts manager' });
+    if (!tell({ do: 'post money bill', bill: id, by: 'accounts manager' })) tell({ do: 'delete money bill', bill: id, by: 'accounts manager' });
+  };
+
   // ---- What goes back to a supplier, and closings ----
 
   const buy = () => {
@@ -201,9 +286,9 @@ export function productCostStory({ seed, today, length = 60, kind = KINDS[seed %
   const run = () => void tell({ do: 'value' });
 
   const bag = Object.entries({ receive: 4, issue: 1, setCost: 1, convert: conversions ? 2 : 0, newOrder: 3, takeMaterial: 6, bringBack: 2, report: 6, takeBack: 2, finish: 2, reopen: 1, nextDay: 1, run: 3,
-    buy: 2, sendSomeBack: 1, undoReturn: 1, close: closes ? 1 : 0 })
+    buy: 2, sendSomeBack: 1, undoReturn: 1, close: closes ? 1 : 0, ...(outside ? { orderWork: 6, changeWork: 1, receiveWork: 9, takeWorkBack: 1, billWork: 4, correctBill: 2 } : {}) })
     .flatMap(([name, weight]) => Array.from({ length: weight }, () => name));
-  const tellers: Record<string, () => void> = { receive, issue, setCost, convert, newOrder, takeMaterial, bringBack, report, takeBack, finish, reopen, nextDay, run, buy, sendSomeBack, undoReturn, close };
+  const tellers: Record<string, () => void> = { receive, issue, setCost, convert, newOrder, takeMaterial, bringBack, report, takeBack, finish, reopen, nextDay, run, buy, sendSomeBack, undoReturn, close, orderWork, changeWork, receiveWork, takeWorkBack, billWork, correctBill };
   receive();
   receive();
   newOrder();

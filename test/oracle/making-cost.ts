@@ -10,6 +10,7 @@ import { formatDecimal } from './decimal';
 import { knots } from './fractions';
 import type { Making } from './making';
 import { cent } from './money-data';
+import type { ExpectedOutside, OutsideCosts } from './outside-cost';
 import { divide } from './sharing';
 import { compare, type Day, type Stock } from './stock';
 import { chargedOf, MADE_KINDS, type Made, type MadeKind, type MadeOn, type RowValue } from './valuation';
@@ -20,7 +21,7 @@ const NONE: Made = { material: 0n, work: 0n, outside: 0n };
 const add = (a: Made, b: Made, sign = 1n): Made => ({ material: a.material + sign * b.material, work: a.work + sign * b.work, outside: a.outside + sign * b.outside });
 
 /** Rule 130: what a whole order is expected to cost, for so many pieces. */
-interface Expected { revision: number; toMake: bigint; amounts: Made; withoutValue: string[] }
+interface Expected { revision: number; toMake: bigint; amounts: Made; withoutValue: string[]; outside: ExpectedOutside }
 /** A row of the value ledger for what a report made. `row`: that of the stock ledger, from 0. */
 interface Carried { date: Day; order: string; row: number; amounts: Made; finish: number | null }
 /** As the lists of rule 132 show it. */
@@ -28,7 +29,7 @@ export type MadeAmounts = Record<MadeKind | 'together', string>;
 /** `expected`: from the amounts of rule 130, or taking that back, and not from a Finish. `quantity`: the good pieces, on the kind *material* of the row that values them first. */
 export interface ReportRow { date: Day; document: string; kind: MadeKind; expected: boolean; quantity: string; amount: string }
 
-export function createMakingCosts(stock: Stock['inside'], making: Making['inside'], costs: Costs['inside'], homeCurrency: string) {
+export function createMakingCosts(stock: Stock['inside'], making: Making['inside'], costs: Costs['inside'], outside: OutsideCosts['inside'], homeCurrency: string) {
   type WorkOrder = ReturnType<typeof making.orderOf>;
   const { ledger, now, dayOf } = stock;
   const { through, without, costsMissing, days, isMade, isUsed, isMaterialBack, usedBy, isReversed, conversionsThrough, givesTo, takesFrom } = costs;
@@ -137,10 +138,10 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
       && !(reversals.has(id) && reversals.get(id)! <= day));
   };
   const workOf = (order: string, day: Day) => sum(reportsThrough(order, day).map(({ posted }) => divide(BigInt(posted!.minutes) * posted!.rate, 60n, step)));
-  const costOf = (order: string, day: Day, values: Map<number, RowValue>): Made => ({
+  const costOf = (order: string, day: Day, values: Map<number, RowValue>, outsideOf = outside.costOn(day)): Made => ({
     material: -sum(rowsOf(order).filter((index) => ledger[index].date <= day && ledger[index].reason !== 'made' && !isTakenBack(index, day)).map((index) => chargedOf(values.get(index)))),
     work: workOf(order, day),
-    outside: 0n,
+    outside: outsideOf(order),
   });
 
   // ---- What each report carries ----
@@ -156,14 +157,18 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     return () => (flows ??= flowsOn(day));
   };
   const on = (day: Day): MadeOn => {
-    const flows = flowsOnce(day);
+    const [flows, outsideOf] = [flowsOnce(day), outside.costOn(day)];
     const carries = new Map<number, Made>();
     const settled: MadeOn['settled'] = [];
     for (const order of making.orders.values()) {
       const made = madeBy(order.id, day);
       const settles = settlesOn(order, day, flows);
       for (const index of rowsOf(order.id)) if (met.has(index) && ledger[index].date <= day) carries.set(index, writtenFor(order, index, day, settles === false));
-      if (settles && made.every((index) => met.has(index))) settled.push({ rows: made, costOf: (values) => costOf(order.id, day, values) });
+      if (settles && made.every((index) => met.has(index))) {
+        // It hangs on no value in stock.
+        const paid = outsideOf(order.id);
+        settled.push({ rows: made, costOf: (values) => costOf(order.id, day, values, () => paid) });
+      }
     }
     return { carries, settled };
   };
@@ -187,7 +192,15 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
       return average ? divide(required * average.value, average.quantity, step) : 0n;
     }));
     const work = sum(making.reportedOf(order.operations).map((operation) => divide(BigInt(making.plannedMinutes(order, operation)) * making.rateOf(operation), 60n, step)));
-    expected.set(order.id, { revision: order.revision, toMake: order.toMake, amounts: { material, work, outside: 0n }, withoutValue });
+    const paid = outside.expect(order);
+    expected.set(order.id, { revision: order.revision, toMake: order.toMake, amounts: { material, work, outside: paid.amount }, withoutValue, outside: paid });
+  };
+  /** Rule 292: that alone, after a line for the order was confirmed or deleted, or its purchase order cancelled. */
+  const expectAgain = (order: WorkOrder) => {
+    const before = expected.get(order.id)!;
+    if (before.outside.confirms === outside.stateOf(order.id)) return;
+    const paid = outside.expect(order);
+    expected.set(order.id, { ...before, amounts: { ...before.amounts, outside: paid.amount }, outside: paid });
   };
   /** Values the reports that no run has met. One that is reversed already is not met any more. */
   const meet = (order: WorkOrder) => {
@@ -246,7 +259,8 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     const valuedFrom = ({ id, status }: WorkOrder) => madeBy(id, LAST_DAY).filter((index) => status === 'finished' || !met.has(index)).map((index) => ledger[index].date).sort()[0];
     const changed = new Set(orders.filter(isChanged));
     const found = new Set(orders.filter((order) => !isKnown(order) || changed.has(order)));
-    const { orders: flows } = flowsOn(LAST_DAY);
+    const all = flowsOn(LAST_DAY);
+    const { orders: flows } = all;
     for (const from of changed) {
       const since = new Map([[from.product, valuedFrom(from)]]);
       for (let size = 0; size < since.size;) {
@@ -261,7 +275,7 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
         }
       }
       for (const order of orders) {
-        if (order.status !== 'finished' || !flows.has(order.id) || !flows.get(order.id)!.uses.some(({ item, date }) => since.has(item) && since.get(item)! <= date)) continue;
+        if (order.status !== 'finished' || !flows.has(order.id) || !flows.get(order.id)!.uses.some(({ item, date }) => since.has(item) && since.get(item)! <= date) || usedItsOwn(order.id, all)) continue;
         changed.add(order);
         found.add(order);
       }
@@ -287,9 +301,11 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     const isKnown = (order: WorkOrder) => expected.get(order.id)?.revision === order.revision;
     const turns = inTurn(thatNeedIt(orders, isKnown));
     turns.forEach((order, at) => {
-      if (!isKnown(order)) expect(order, turns.slice(at));
+      if (isKnown(order)) expectAgain(order);
+      else expect(order, turns.slice(at));
       meet(order);
     });
+    for (const order of orders) expectAgain(order);
     for (const order of orders) if (order.status === 'finished') settle(order);
   };
 
@@ -351,10 +367,10 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
       work: (day: Day = LAST_DAY) => formatDecimal(sum(released().map(({ id }) => workOf(id, day)))),
       /** What its reports that are not reversed are valued at. */
       output: (order: string, day: Day = LAST_DAY) => show(outputOf(making.orderOf(order).id, day, through(day).rows)),
-      /** The amounts that the job has kept as the order's newest, with the materials that count at nothing. */
+      /** The amounts that the job has kept as the order's newest, with the materials and the outside operations that count at nothing. */
       expected: (order: string) => {
         const found = expected.get(order);
-        return found && { toMake: formatDecimal(found.toMake), ...show(found.amounts), withoutValue: found.withoutValue };
+        return found && { toMake: formatDecimal(found.toMake), ...show(found.amounts), withoutValue: found.withoutValue, withoutPrice: found.outside.withoutPrice };
       },
       /** What a report's pieces are worth, but for the average of one that is reversed. */
       report: (report: string, day: Day = LAST_DAY) => {

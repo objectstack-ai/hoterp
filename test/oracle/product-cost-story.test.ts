@@ -81,6 +81,32 @@ describe('random stories of what products cost', () => {
   });
 });
 
+describe('the same with work done outside', () => {
+  const told = { received: 0, billed: 0, billedAhead: 0, notBilled: 0, onMade: 0 };
+  it.each(seeds(150))('seed %i', (seed) => {
+    productCostStory({ seed, today: TODAY, outside: true }, (model, step) => {
+      if (step.do !== 'value') return;
+      expect([...brokenCosts(costBooksOf(model)), ...brokenDays(model), ...daysOf(model).flatMap((day) => brokenProductCosts(model, day))]).toEqual([]);
+      const { making, outside } = model.costs;
+      const orders = model.making.orders();
+      const state = () => [model.costs.valueRows(), orders.map((id) => [making.rows(id), making.expected(id)])];
+      const before = state();
+      model.costs.run();
+      expect(state()).toEqual(before);
+
+      const { billed, notBilled } = outside.production();
+      if (orders.some((id) => making.cost(id).outside !== '0')) told.received++;
+      if (billed !== '0') told.billed++;
+      if (outside.billedAhead() !== '0') told.billedAhead++;
+      if (notBilled !== '0') told.notBilled++;
+      if (orders.some((id) => making.output(id).outside !== '0')) told.onMade++;
+    });
+  });
+  it('come to all that they are for', () => {
+    for (const [what, count] of Object.entries(told)) expect(count, what).toBeGreaterThan(80);
+  });
+});
+
 describe('what products cost in stories of all the rest', () => {
   // With an inspection in every second one, and conversions in every third.
   it.each([...seeds(12), 53, 62, 79])('seed %i', (seed) => {

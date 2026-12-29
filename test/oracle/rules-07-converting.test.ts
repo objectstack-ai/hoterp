@@ -124,6 +124,18 @@ describe('rule 365', () => {
     expect(has('NEW')).toEqual([1000, 10.59]);
   });
 
+  it.each([0, 10])('and what a conversion brought that was reversed the same day is no part of it, with DESK at %i', (cost) => {
+    received('R', [['DESK', 6, cost]], { date: T(-3) });
+    converted('A', [['DESK', 6]], [['NEW', 2]]);
+    converted('B', [['NEW', 2]], [['DESK', 5]]);
+    converted('C', [['DESK', 5]], [['NEW', 3]]);
+    converted('D', [['NEW', 3]], [['DESK', 7]]);
+    undone('D');
+    issued('I', [['NEW', 3]]);
+    // 11 a = 60 + 2 b and 5 b = 11 a: b = 20 and a = 100 / 11. The 7 of D came and went at that, also when it is nothing.
+    expect(model.costs.average('DESK')).toEqual({ value: String(cost * 10), quantity: '11' });
+  });
+
   it('an empty ring gives on what came from outside it, and what is left takes the last line', () => {
     received('D', [['DESK', 10, 100]], { date: T(-3) });
     received('E', [['EMPTY', 1, 60]], { date: T(-3) });
@@ -231,6 +243,22 @@ describe('rule 365', () => {
     expect(has('DESK')).toEqual([10, 1780]);
   });
 
+  it('a return of that day that is reversed on a later one is an issue like any other, and the return entered for it shares with the rest', () => {
+    received('D', [['DESK', 10, 100]], { date: T(-2) });
+    received('N', [['NEW', 10, 200]], { date: T(-2) });
+    bought('P', [['DESK', 10, { price: 130 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', date: T(-1) })).toEqual(OK);
+    expect(sendBack('R', [[1, 4]], { id: 'S1', date: T(-1) })).toEqual(OK);
+    expect(sendBack('R', [[1, 1]], { id: 'S2', date: T(-1) })).toEqual(OK);
+    converted('A', [['DESK', 10]], [['NEW', 10]], { date: T(-1) });
+    converted('B', [['NEW', 5]], [['DESK', 5]], { date: T(-1) });
+    expect(model.reverseDocument('S1', 'S1 reversed')).toEqual(OK);
+    expect(sendBack('R', [[1, 4]], { id: 'S3' })).toEqual(OK);
+    // Of the 10 of R only the 1 of S2 stays out. The 4 come in at (1,000 + 650) / 15 = 110: 24 a = 2,090 + 5 b, and 20 b = 2,000 + 10 a.
+    // So a = 2,590 / 21.5 = 120.465: S2 leaves at that, S1 too, and S3 at the 440.00 of the 4.
+    expect(['S1', 'S2', 'S1 reversed', 'S3'].map((id) => amounts(id))).toEqual([[-481.86], [-120.47], [481.86], [-440]]);
+  });
+
   describe('with goods that go back (rule 77)', () => {
     const back = (id: string) => expect(model.reverse(id, `${id} reversed`, { date: T(-1) })).toEqual(OK);
 
@@ -325,7 +353,7 @@ describe('rule 366', () => {
     expect(model.batch('GLUEB', 'B1').expires).toBeUndefined();
     // One without a row keeps the day it has, where neither the goods nor the line name one.
     expect(model.saveBatch({ item: 'GLUEB', number: 'B3', expires: T(80) })).toEqual(OK);
-    expect(into('E', { batch: 'B3' })).toEqual(OK);
+    expect(into('E', { batch: 'B3' })).toEqual({ ...OK, keptExpiry: T(80) });
     expect(model.batch('GLUEB', 'B3').expires).toBe(T(80));
     glue('G2', 50, 5);
     expect(convert('B', [['GLUE', 1, { batch: 'G2' }]], [['GLUEB', 2, { batch: 'B1' }]])).toEqual(refusedBy(366));

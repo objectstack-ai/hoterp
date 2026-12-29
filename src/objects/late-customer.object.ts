@@ -25,6 +25,7 @@ export const LateCustomer = ObjectSchema.create({
   // ⛔ Not the customer: a page leaves the name of its record out, and this one has to say whose money it is.
   nameField: 'sales_order',
   fieldGroups: [{ key: 'late', label: 'Late in Paying', fields: ['sales_order', 'customer', 'late'] }],
+  // ⛔ Whatever is added here about money needs `erp_see_credit` too. The hook cannot ask for the right, because the platform does not give a hook the rights of its reader.
   fields: {
     sales_order: { type: 'master_detail', label: 'Sales Order', reference: 'erp_sales_order', required: true, deleteBehavior: 'cascade', relatedList: false },
     // The page asks again when it is opened or refreshed, and not when another customer is saved on the order. So it says whom it means.
