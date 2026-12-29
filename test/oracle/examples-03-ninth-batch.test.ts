@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, confirm, model, OK, receive, reopen, setLine, T } from './bench';
-import { beginMoney, billed, paper, write } from './money-bench';
+import { bought, confirm, holds, model, OK, receive, reopen, setLine, T } from './bench';
+import { beginMoney, billed, owes, paper, soldAndDelivered, write } from './money-bench';
 import type { BillLine } from './bills';
 import type { PermissionSet } from './roles';
 
@@ -29,10 +29,20 @@ describe('EX-03-251 the mark on what is not goods', () => {
     expect([700 - Number(withCredits), creditedForGoods]).toEqual([170, '100']);
   });
 
-  // A point of rule 72 that the example does not reach.
+  // Points of rule 72 that the example does not reach.
   it('a line with a quantity cannot have it either', () => {
     expect(model.money.saveBill({ id: 'C', side: 'purchase', kind: 'credit', partner: 'MILL', lines: [{ credits: { bill: 'B', line: 1 }, quantity: 1, forGoodsSentBack: true }] })).toEqual(OK);
     expect(marks('C')).toEqual([false]);
+  });
+  it('nor can a line of a credit to a customer', () => {
+    owes('S', 100);
+    expect(model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill: 'S', line: 1 }, amount: 10, forGoodsSentBack: true }] })).toEqual(OK);
+    expect(marks('C')).toEqual([false]);
+    holds([['DESK', 1]]);
+    soldAndDelivered('O', [['DESK', 1, { price: 100 }]]);
+    const bill = billed('O');
+    expect(model.money.saveBill({ id: 'D', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill, line: 1 }, amount: 10, forGoodsSentBack: true }] })).toEqual(OK);
+    expect(marks('D')).toEqual([false]);
   });
 });
 
@@ -57,6 +67,7 @@ describe('EX-03-252 the total of the order, in advance', () => {
     expect(model.money.open(billed('O2', { number: 'INV', paper: '399.93' }))).toBe('399.93');
     expect(pays('P1', '800.01', 'O1')).toEqual(waits('800', 'O1', '0.01'));
     expect(pays('P2', 800, 'O1')).toEqual(OK);
+    expect(pays('P4', '400.01', 'O2')).toEqual(waits('400', 'O2', '0.01'));
     expect(pays('P3', 400, 'O2')).toEqual(OK);
   });
   it('a roll of 30.457 m', () => {
@@ -68,12 +79,12 @@ describe('EX-03-252 the total of the order, in advance', () => {
 
   // Points of rule 95 that the example does not reach.
   it('one line is rounded once, whatever is to bill and what is open', () => {
-    // 10.00 for 3: 1 is to bill and 2 are open. Apart that would be 3.33 and 6.67, and a third of 10.00 is 3.33.
-    bought('O', [['DESK', 3, { price: '3.33333' }]]);
+    // 10.01 for 2: 1 is to bill and 1 is open. Rounded apart they would be 5.01 each, and 10.02 together.
+    bought('O', [['DESK', 2, { price: '5.005' }]]);
     expect(receive([['O', 1, 1]])).toEqual(OK);
-    expect(pays('P', '10.01', 'O')).toEqual(waits('10', 'O', '0.01'));
+    expect(pays('P', '10.02', 'O')).toEqual(waits('10.01', 'O', '0.01'));
     expect(model.closeOrder('O')).toEqual(OK);
-    expect(pays('Q', '3.34', 'O')).toEqual(waits('3.33', 'O', '0.01'));
+    expect(pays('Q', '5.02', 'O')).toEqual(waits('5.01', 'O', '0.01'));
   });
   it('a line set to 0 and one without a price add nothing', () => {
     bought('O', [['DESK', 2, { price: 50 }], ['SCREW', 10, { price: 1 }], ['OIL', 1, { price: null }]]);
