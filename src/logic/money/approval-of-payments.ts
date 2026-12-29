@@ -60,12 +60,13 @@ export const askedOfPayment = async (ctx: Ctx, side: Side, payment: Row, lines: 
   const asked = { amount: Number(payment.amount ?? 0), in_advance: [] as NonNullable<Asked['in_advance']> };
   const limit = await limitOf(ctx, 'payments');
   if (payment.kind !== takes_out) return limit === null ? asked : { ...asked, why: [] };
-  // Rule 95a: a hold asks whatever is in Settings, and then for nothing else.
+  // Rule 95a: a hold asks whatever is in Settings. While the amount there is empty nobody asks about the rest, but the page and *Approve* show it all the same.
   const held = side === 'purchase' ? (await paymentsHeld(ctx, [payment.supplier])).get(payment.supplier) : undefined;
   const why: Finding[] = held ? [{ reason: 'on_hold', params: { supplier: held.name, why: held.why } }] : [];
-  if (limit === null) return held ? { ...asked, held, why } : asked;
+  const only_held = limit === null;
+  if (only_held && !held) return asked;
   const date = dayText(payment.payment_date);
-  why.push(...await above(ctx, limit, { amount: asked.amount, currency, date }, 'payment_above'));
+  if (!only_held) why.push(...await above(ctx, limit, { amount: asked.amount, currency, date }, 'payment_above'));
 
   // What is open keeps its sign until it is settled, so the sign of its amount says whether a line pays it or uses it.
   const items = await rowsById(ctx, item, lines.map((line) => line[open_item]), ['amount']);
@@ -85,11 +86,11 @@ export const askedOfPayment = async (ctx: Ctx, side: Side, payment: Row, lines: 
       const [order, rest, amount] = [orders.get(line.order)!.order_number, left.get(line.order)!, Number(line.amount ?? 0)];
       const more = Math.max(0, sumOf([amount, -rest], currency));
       asked.in_advance.push({ line, order, left: rest, above: more, approved: Number(line.approved_above_order ?? 0) });
-      if (more) why.push({ reason: 'in_advance', params: { line: String(line.line_number), order, left: inWords(rest, currency), amount: inWords(amount, currency), currency } });
+      if (more && !only_held) why.push({ reason: 'in_advance', params: { line: String(line.line_number), order, left: inWords(rest, currency), amount: inWords(amount, currency), currency } });
     }
   }
-  if (over) why.push({ reason: 'left_over', params: { left_over: inWords(over, currency), currency } });
-  return { ...asked, left_over: over, held, why };
+  if (over && !only_held) why.push({ reason: 'left_over', params: { left_over: inWords(over, currency), currency } });
+  return { ...asked, left_over: over, held, only_held, why };
 };
 
 const read = async (ctx: Ctx, side: Side, object: Approved['object'], document: Row) => {
