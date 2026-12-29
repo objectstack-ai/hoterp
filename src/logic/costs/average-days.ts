@@ -325,14 +325,13 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   };
   comeBack(undone, before_undone, known);
   for (const row of day.rows) Object.assign(row, { off: 0n, free: 0n });
-  if (circle) circles!.close(circle, whole, worth, () => comeBack(at_once, before_undone.quantity > 0n ? before_undone : { ...whole }, null));
-
   const out = day.rows.filter((row) => row.quantity < 0n && !circle?.some((line) => line.row === row));
-  const back = new Map(out.flatMap((row) => { const amount = goesBackAt(row, all, holds); return amount === null ? [] : [[row, amount] as const]; }));
-  const [quantity, amount] = [sum([...back.keys()].map((row) => -row.quantity)), sum([...back.values()])];
-  // Unless goods would stay without a value, or a value without goods: then what goes back leaves like everything else.
-  if (quantity < whole.quantity ? whole.amount <= amount : quantity > whole.quantity || whole.amount !== amount) back.clear();
-  const rest = back.size ? { quantity: whole.quantity - quantity, amount: whole.amount - amount } : whole;
+  if (circle) circles!.close(circle, whole, worth, () => {
+    // At the average at which everything else leaves: what goes back that came in on an earlier day is taken off first.
+    const { back, rest } = goBack(out.filter((row) => !at_once.some((undone) => undone.row.id === cameWith(row))), whole, all, holds);
+    comeBack(at_once, back.size ? rest : before_undone.quantity > 0n ? before_undone : { ...whole }, null);
+  });
+  const { back, rest } = goBack(out, whole, all, holds);
   const others = out.filter((row) => !back.has(row));
   const amounts = rest.quantity > 0n ? shareOut(rest, others.map((row) => stays_out.get(row) ?? -row.quantity)) : others.map(() => 0n);
   for (const [row, at] of [...back, ...others.map((row, i) => [row, amounts[i]] as const)]) worth.set(row, { quantity: row.quantity, amount: -at });
@@ -350,6 +349,16 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   const changed = [...worth].filter(([row, value]) => !same(row.average, value) || !same(row.gone, gone.get(row)!) || row.reversed === on).map(([row]) => row);
   for (const [row, value] of worth) row.average = value;
   return changed;
+};
+
+/** Rule 77: which of what leaves goes back, at what it came in at, and what is left beside it. */
+const goBack = (out: Row[], whole: Pool, all: Map<string, Row>, holds: (row: Row) => boolean) => {
+  const back = new Map(out.flatMap((row) => { const amount = goesBackAt(row, all, holds); return amount === null ? [] : [[row, amount] as const]; }));
+  const [quantity, amount] = [sum([...back.keys()].map((row) => -row.quantity)), sum([...back.values()])];
+  // Unless goods would stay without a value, or a value without goods: then what goes back leaves like everything else.
+  if (quantity < whole.quantity ? whole.amount <= amount : quantity > whole.quantity || whole.amount !== amount) back.clear();
+  const rest = back.size ? { quantity: whole.quantity - quantity, amount: whole.amount - amount } : whole;
+  return { back, rest };
 };
 
 /** Rule 77: what leaves shares the value with what stays, so the last piece takes all that is left. */
