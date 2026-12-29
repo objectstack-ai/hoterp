@@ -349,7 +349,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   }
 
   // Rule 95, with Settings as they are now.
-  const approval = side === 'purchase' ? approvalAtPost(bill, document, await askedOfBill(ctx, bill, lines, amounts, taxes.ofLines)) : undefined;
+  const approval = side === 'purchase' ? approvalAtPost(ctx, bill, document, await askedOfBill(ctx, bill, lines, amounts, taxes.ofLines)) : undefined;
 
   // 3. The open items. What was settled outside, and what comes to nothing, is owed by nobody.
   const source = { source_object: of.object, source_record: id, source_document_number: document, reference: bill[of.number] };
