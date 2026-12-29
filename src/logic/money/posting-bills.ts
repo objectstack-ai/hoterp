@@ -10,6 +10,7 @@ import { orderLines, takeDocument, type TakenOrder } from '../goods/orders.js';
 import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
+import { unitsOf } from '../requests/requests.js';
 import { refuseFuture } from '../stock/posting.js';
 import { amountOnBill, asNumber, priceInUnit, refuseDecimals, sumOf } from './amounts.js';
 import { approvalAtPost, sayNeeded } from './approval-at-post.js';
@@ -117,6 +118,22 @@ export const otherUnit = (line: Row, unit: unknown, holds: unknown) => line.unit
 export const otherUnitOf = (line: Row, holds: unknown, order: string, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>) => ({
   order, goods: items.get(line.item)?.code ?? '', held: String(Number(line.base_units_per_unit)), holds: String(Number(holds)),
 });
+
+/**
+ * Rule 51: the lines in a unit that is neither the base unit nor that of the line they name, when that unit holds something else by now than when they were saved. `unitNamed` answers the unit of what a line names.
+ * The paper would say so many of a unit and mean another quantity.
+ */
+export const unitsChanged = async (ctx: Ctx, lines: Row[], unitNamed: (line: Row) => unknown, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>): Promise<Finding[]> => {
+  const third = lines.filter((line) => goodsKey(line) && !line.price_only && line.unit && line.unit !== line.base_unit && line.unit !== unitNamed(line));
+  if (!third.length) return [];
+  const units = await unitsOf(ctx, third.map((line) => line.item));
+  return third.flatMap((line) => {
+    const holds = units.get(line.item + '|' + line.unit)?.base_units_per_unit;
+    if (holds == null || Number(holds) === Number(line.base_units_per_unit)) return [];
+    const { goods, held, holds: now } = otherUnitOf(line, holds, '', items);
+    return [{ reason: 'unit_changed', params: { line: String(line.line_number), goods, held, holds: now } }];
+  });
+};
 
 /** What is wrong with one line of a bill by itself, or with what it names. */
 const wrongOnLine = (side: Side, line: Row, bill: Row, goods: Goods, { items, categories, parties }: {
@@ -315,6 +332,10 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await rowsById(ctx, `erp_${of.party}`, [bill[of.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => (one as Row)[of.party])], ['name']);
     const found = lines.flatMap((line) => wrongOnLine(side, line, bill, goods!, { items, categories, parties }));
+    found.push(...(await unitsChanged(ctx, lines, (line) => {
+      const ordered = goods!.order_line.get(line.order_line);
+      return ordered ? lastConfirmed(ordered).unit : goods!.movement_line.get(line.movement_line)?.unit;
+    }, items)));
     if (kind === 'settled_outside' && !String(bill.note ?? '').trim()) found.push({ reason: 'settled_note', params: {} });
     refuse(found);
     if (side === 'sales') refuse(await notDelivered(ctx, lines, date, items));

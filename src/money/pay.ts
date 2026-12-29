@@ -8,6 +8,7 @@ export const PAY_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NO_PAYMENT_MA
 export const NOT_PAID = {
   nothing_open: { message: 'Nothing is open on it any more.' },
   drafts: { message: 'Already on these drafts: {{ drafts }}.', params: ['drafts'] },
+  on_hold: { message: 'Payments to this supplier are on hold: {{ why }}', params: ['why'] },
   covered: { message: 'What was ticked comes to nothing to pay. Press Match to set the credits off against the bills.' },
 };
 export const DRAFT_PAYMENTS = {
@@ -21,6 +22,7 @@ export const DRAFT_PAYMENTS = {
         { path: 'number', label: 'Payment' }, { path: 'party', label: 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'amount', label: 'Amount' }, { path: 'currency', label: 'Currency' },
       ],
     },
+    { path: 'on_hold', label: 'Left Out: Payments on Hold', format: 'text' as const },
     { path: 'not_here', label: 'Billed, Not Here', format: 'text' as const },
     { path: 'on_drafts', label: 'Left Out: Already on Drafts', format: 'text' as const },
     { path: 'covered', label: 'Left Out: Covered by Credits. Press Match', format: 'text' as const },

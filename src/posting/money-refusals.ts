@@ -83,6 +83,7 @@ export const MONEY_REFUSALS = {
       not_delivered_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later bill date.' },
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       other_unit: { message: 'Line {{line}}: the unit of {{goods}} holds {{held}} on this line and {{holds}} on {{order}}. Delete the line and enter it again.' },
+      unit_changed: { message: 'Line {{line}}: the unit of {{goods}} held {{held}} when the line was saved and holds {{holds}} now. Enter the quantity again and save the line.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
       credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
@@ -251,8 +252,9 @@ export const MONEY_REFUSALS = {
   NO_PAYMENT_MADE: {
     message: 'No payment was made.',
     status: 409,
-    params: ['documents', 'drafts', 'count'],
+    params: ['documents', 'drafts', 'supplier', 'why', 'count'],
     reasons: {
+      on_hold: { message: 'Payments to {{supplier}} are on hold: “{{why}}”. A payment that is entered by hand waits for the accounts manager.' },
       nothing_open: { message: 'Nothing is open any more on {{documents}}.' },
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       covered: { message: '{{documents}} come to nothing to pay. Press Match to set the credits off against the bills.' },
@@ -367,8 +369,10 @@ export const MONEY_REFUSALS = {
   APPROVAL_NEEDED: {
     message: '{{document}} was not posted. The accounts manager can press Approve on it.',
     status: 409,
-    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'count'],
+    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'supplier', 'why', 'count'],
     reasons: {
+      on_hold: { message: 'Payments to {{supplier}} are on hold: “{{why}}”. The accounts manager takes the hold off, or approves this payment.' },
+      older_than_hold: { message: 'The approval is older than the hold on payments to {{supplier}}: “{{why}}”. The accounts manager takes the hold off, or approves this payment again.' },
       payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
       every_payment: { message: 'Every payment that takes money out needs an approval, whatever its amount.' },
       bill_above: { message: 'The lines without goods come to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },
