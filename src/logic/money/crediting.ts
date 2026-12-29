@@ -10,7 +10,7 @@ import type { Finding } from '../refusals.js';
 import { sumOf } from './amounts.js';
 import { goodsKey, lastDayOn } from './goods-days.js';
 import { billLinesLeft, creditAmounts, FIGURES } from './left-to-credit.js';
-import { orderState, otherUnit, otherUnitOf, POSTED, refuseUneven, takeGoods, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
+import { orderState, otherUnit, otherUnitOf, POSTED, refuseUneven, takeGoods, unitsChanged, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
 import { creditTaxesOf, type Taxes } from './tax-rows.js';
 
 /**
@@ -57,7 +57,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['name', 'active']);
   const parties = await rowsById(ctx, `erp_${of.party}`, [bill, ...[...left.values()].map((one) => one.bill)].map((one) => one[of.party]), ['name']);
   const nameOf = (one: Row): string => parties.get(one[of.party])?.name ?? '';
-  refuse(lines.flatMap((line) => {
+  refuse([...lines.flatMap((line) => {
     const found: Finding[] = [];
     const say = (reason: string, params: Record<string, string> = {}) => found.push({ reason, params: { line: String(line.line_number), ...params } });
     if (line.price == null && !line.amount_typed) say('price_missing');
@@ -87,7 +87,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
     const item = items.get(line.item);
     if (!line.price_only && (!item || rules.onlyPrice(line, item))) say('price_only', { goods: item?.code ?? categories.get(line.category)?.name ?? '' });
     return found;
-  }));
+  }), ...(await unitsChanged(ctx, lines, (line) => left.get(line.credited_line)?.line.unit, items))]);
 
   // Rule 57: what is left is enough today, and on every day from the credit's date on.
   const had = new Map([...left].map(([credited_line, { amount, tax, quantity }]) => [credited_line, { amount, tax, quantity }]));

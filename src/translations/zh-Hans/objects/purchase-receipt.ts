@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { reversedReceipt } from '../../../posting/reversed.js';
 import { BillReceipts, CorrectReceipt, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { correct, correctionFields, CORRECTIONS } from '../correct-words.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
@@ -49,9 +50,10 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       description: '用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。',
       submitText: '冲销',
       successMessage: '{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。',
-      outcomeMessages: {
-        count_again: '{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
-      },
+      outcomeMessages: reversedReceipt('{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。', {
+        count_again: '它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        date: '这些货物在此之后已有出库，而 {{ result.right_date }} 当天没有其他同样的货物：{{ result.left_since }}。重新填写正确的收货时，请使用这个日期，否则已出库货物的成本不对。',
+      }),
       params: { receipt_date: { label: '日期', helpText: '留空表示今天。不能早于收货日期，也不能晚于今天。' } },
       refusals: refusalsOf(ReverseReceipt),
     },

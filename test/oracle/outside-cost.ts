@@ -131,7 +131,7 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     const { items } = through(LAST_DAY);
     const withoutValue: string[] = [];
     const material = sum(order.materials.map(({ item, required }) => {
-      const average = items.get(item)?.known;
+      const average = items.get(item)?.averageOn(today());
       if (!average || average.value === 0n) withoutValue.push(item);
       return average ? divide(required * average.value, average.quantity, step) : 0n;
     }));

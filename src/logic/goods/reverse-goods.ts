@@ -14,6 +14,7 @@ import { whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
 import { requestedOfClosed, writeRequested } from '../requests/requests.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostingRow } from '../stock/posting.js';
+import { reversedAnswer } from '../stock/right-receipt.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 import { afterRelease, locksOf, meantFor, takeGoodsFor, toRelease, toReserve, writeReservations, type MeantFor } from './goods-for.js';
 import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './moving.js';
@@ -146,7 +147,7 @@ export const takeBackGoods = async (input: Record<string, string | undefined>, c
     });
     const again_counted = await countAgainAnswer(ctx, overtaken);
     if (after) return after({ original, lines, date, today, reversal: reversal[DOC.number], count_again: again_counted.count_again, orders, named });
-    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...again_counted };
+    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await reversedAnswer(ctx, kind === 'receipt' && !isReturn ? { ...taken, day: document_date } : null, again_counted)) };
   });
 };
 

@@ -8,6 +8,7 @@ import { pressedBy } from '../pressed.js';
 import { endAllOf, giveBack } from '../quality/held.js';
 import { byId, inChunks } from '../records.js';
 import { CORRECTIONS, countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from './posting.js';
+import { reversedAnswer } from './right-receipt.js';
 
 /**
  * The button *Reverse* of a movement: rule 18. Everything the reversal takes back is read from the original's ledger rows and not from its lines, so that a unit which
@@ -91,7 +92,7 @@ export const takeBackMovement = async (input: { movement_date?: string }, ctx: A
         await ctx.api.object('erp_stock_movement_line').update({ not_here_quantity: line.billed_quantity }, { where: { id: line.id } });
     const again_counted = await countAgainAnswer(ctx, overtaken);
     if (after) return after({ original, lines: await linesOf(ctx, id), date, today, reversal: reversal.movement_number!, count_again: again_counted.count_again });
-    return { id: reversal.id, movement_number: reversal.movement_number, ...again_counted };
+    return { id: reversal.id, movement_number: reversal.movement_number, ...(await reversedAnswer(ctx, movement_type === 'receipt' ? { ...taken, day: document_date } : null, again_counted)) };
   }, { require: true });
 };
 

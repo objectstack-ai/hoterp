@@ -20,6 +20,9 @@ nobody pays before.
 
 Each currency has rows of its own, with its sum below them. HotERP never adds up different currencies.
 
+Whoever writes an order for such a customer is told: the page of the draft and **Confirm** say how much is overdue and since how many days. That stops no order. To stop them,
+set a [credit limit](#set-a-credit-limit) or put the customer [on hold](#stop-deliveries-to-a-customer).
+
 What you owe to suppliers is the same under **Money › Payables**.
 
 ## Send a Statement
