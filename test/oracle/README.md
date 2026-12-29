@@ -163,6 +163,9 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - `story({ …, trade: true, requests: true, warehouseForLines: true })` presses *Order* with such a warehouse now and then: the step `order requested` has a `warehouse`,
   sometimes the inactive one of the world. It also submits requests with stock items that name no warehouse, some of them named by an order that is a draft,
   confirmed or cancelled. Without the switch no step has a `warehouse`, and a story is as before.
+- *Confirm* of a purchase order asks before a request line is ordered twice (rule 46): it refuses with `orderedTwice`, which has for each request line what
+  was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*. From
+  the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at

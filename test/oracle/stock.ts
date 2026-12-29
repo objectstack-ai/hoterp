@@ -126,6 +126,8 @@ export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' 
 export interface BeyondLeft extends LineRef { item: string; left: string; by: string }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; shelf?: string; warehouse?: string; count?: string }
+/** In the base unit: what was requested, what each other order counts for it, and what lines never confirmed ask for on others. */
+export interface OrderedTwice extends RequestRef { requested: string; ordered: { order: string; quantity: string }[]; drafts: { order: string; quantity: string }[] }
 export type Answer =
   | MakingAnswer & QualityAnswer & {
       ok: true;
@@ -182,6 +184,8 @@ export type Answer =
       /** Rule 14: the first day that would end below zero, and with how much. */
       day?: Day;
       left?: string;
+      /** Rule 46: the request lines that other orders have ordered, for which *Confirm* asks for more than they left. */
+      orderedTwice?: OrderedTwice[];
       /** Rules 13, 22 and 23 for a count: what to count again. */
       again?: Again[];
       /** Rule 42: the orders that hold the reservations. */
