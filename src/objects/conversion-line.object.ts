@@ -11,7 +11,7 @@ export const ConversionLine = ObjectSchema.create({
   pluralLabel: 'Conversion Lines',
   description: 'One item, and one batch of it, that leaves or comes in with a conversion.',
   icon: 'list',
-  color: 'amber',
+  color: 'purple',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
@@ -76,7 +76,7 @@ export const ConversionLine = ObjectSchema.create({
     to_tick: { type: 'formula', label: 'Done', returnType: 'text', expression: F`'☐'`, hidden: true },
     share_percentage: {
       type: 'formula', label: 'Share in Percent', returnType: 'number', visibleWhen: COMES_IN,
-      expression: F`has(record.share) && record.share != null && record.conversion.share_by == 'shares' && record.conversion.share_total != null && double(record.conversion.share_total) > 0.0 ? round(double(record.share) / double(record.conversion.share_total) * 10000.0) / 100.0 : null`,
+      expression: F`has(record.share) && record.share != null && record.conversion.share_by == 'shares' && record.conversion.shares_together != null && double(record.conversion.shares_together) > 0.0 ? round(double(record.share) / double(record.conversion.shares_together) * 10000.0) / 100.0 : null`,
     },
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'), atMostFiveDecimals('share', 'Line {{ record.line_number }}: the share')],

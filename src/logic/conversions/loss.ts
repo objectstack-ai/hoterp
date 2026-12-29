@@ -15,7 +15,7 @@ export const codesOf = (lines: Pick<Converted, 'item'>[]) => [...new Set(lines.m
 
 /**
  * Rule 362 of docs/stages/07/design.md: how much went out and came in, in one unit. Every line counts whose item has that unit, as its base unit or as another one, and the others are named. The figures are to be
- * read only. All of them are null where nothing is compared.
+ * read only. All of them are null where nothing is compared; the items are named all the same when somebody chose a unit that none of them has.
  */
 export const lossOf = async (ctx: Ctx, lines: Converted[], compare_in: string | null) => {
   const bases = new Set(lines.map(({ item }) => item.base_unit));
@@ -33,5 +33,5 @@ export const lossOf = async (ctx: Ctx, lines: Converted[], compare_in: string | 
     ? { compared_in: unit, out_quantity: fromCounted(out), in_quantity: fromCounted(came), loss_quantity: fromCounted(out - came), loss_percentage: out ? Number(divided((out - came) * 10_000n, out)) / 100 : null }
     : { compared_in: null, out_quantity: null, in_quantity: null, loss_quantity: null, loss_percentage: null };
   const all = compared.length === lines.length;
-  return { ...figures, listed_loss: all ? figures.loss_quantity : null, comparison: all ? null : ('not_compared' as const), left_out: compared.length && !all ? codesOf(lines.filter(({ item }) => !holds.has(item.id))) : null };
+  return { ...figures, listed_loss: all ? figures.loss_quantity : null, comparison: all ? null : ('not_compared' as const), left_out: unit && !all ? codesOf(lines.filter(({ item }) => !holds.has(item.id))) : null };
 };

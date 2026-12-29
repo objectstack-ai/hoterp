@@ -19,7 +19,7 @@ export const Conversion = ObjectSchema.create({
   pluralLabel: 'Conversions',
   description: 'Items that leave a warehouse, and those that they become.',
   icon: 'replace',
-  color: 'blue',
+  color: 'purple',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'conversion_number',
@@ -42,7 +42,7 @@ export const Conversion = ObjectSchema.create({
         { name: 'item', width: 140 },
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
-        { name: 'batch', width: 140 },
+        { name: 'batch', width: 140, autofill: false },
         { name: 'new_batch', width: 120 },
         { name: 'expires_on', width: 130 },
         { name: 'share', width: 90 },
@@ -120,7 +120,7 @@ export const Conversion = ObjectSchema.create({
     // The loss for the lists: only where nothing is left out. Beside it stands *Not Compared*.
     listed_loss: { ...compared, label: 'Loss of All Items', visibleWhen: IN_LISTS_ONLY },
     // What the typed shares add up to, for the percentage on each line.
-    share_total: { type: 'summary', label: 'Shares in All', hidden: true, summaryOperations: { object: 'erp_conversion_line', field: 'share', function: 'sum', filter: { side: 'in' } } },
+    shares_together: { type: 'summary', label: 'Shares in All', hidden: true, summaryOperations: { object: 'erp_conversion_line', field: 'share', function: 'sum', filter: { side: 'in' } } },
     items_out: { ...codes, label: 'Items That Went Out', visibleWhen: IN_LISTS_ONLY },
     items_in: { ...codes, label: 'Items That Came In', visibleWhen: IN_LISTS_ONLY },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },

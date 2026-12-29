@@ -10,6 +10,7 @@ import { openStockroom } from '../movements/stockroom';
 import { MAINTENANCE_BUTTONS } from '../equipment/who-may-press';
 import { QUALITY_BUTTONS } from '../quality/who-may-press';
 import { MAKING_BUTTONS } from '../making/who-may-press';
+import { CONVERSION_BUTTONS } from '../conversions/who-may-press';
 import { COST_BUTTONS } from '../costs/who-may-press';
 import { PRESSED } from '../money/who-may-press';
 import { PLANNING_BUTTONS } from '../planning/who-may-press';
@@ -137,11 +138,11 @@ describe('Who may do what', () => {
     },
   };
   /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. The downloads are of an export: test/money/export/rules.test.ts. */
-  const LINKS = ['erp_print_count', 'erp_print_movement', 'erp_download_csv', 'erp_download_excel', 'erp_download_invoices'];
+  const LINKS = ['erp_print_conversion', 'erp_print_count', 'erp_print_movement', 'erp_download_csv', 'erp_download_excel', 'erp_download_invoices'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality, test/money and test/costs', () => {
-    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED), ...COST_BUTTONS].includes(name));
+  it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality, test/money, test/costs and test/conversions', () => {
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED), ...COST_BUTTONS, ...CONVERSION_BUTTONS].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
@@ -306,7 +307,7 @@ describe('Who may do what', () => {
   it('no printed page names what a role is not shown', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
-      'erp_complaint', 'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_payment_receipt', 'erp_picking_slip',
+      'erp_complaint', 'erp_conversion_sheet', 'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_payment_receipt', 'erp_picking_slip',
       'erp_purchase_order_print', 'erp_sales_bill_print', 'erp_sales_order_print', 'erp_shipping_note', 'erp_statement_print', 'erp_waiting_label',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);

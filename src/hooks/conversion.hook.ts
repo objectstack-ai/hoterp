@@ -10,7 +10,7 @@ export const KeepConversionWithDraft = defineHook({
   label: 'A conversion changes only while it is a draft',
   object: 'erp_conversion',
   events: ['beforeUpdate', 'beforeDelete'],
-  condition: P`record.last_line_number == previous.last_line_number && record.share_total == previous.share_total`,
+  condition: P`record.last_line_number == previous.last_line_number && record.shares_together == previous.shares_together`,
   refusals: refusals('JUST_POSTED'),
   runAs: 'system', // the status is read-only for a person
   handler: conversionSaved,

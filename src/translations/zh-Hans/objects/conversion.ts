@@ -33,7 +33,7 @@ export const erp_conversion: ObjectTranslationData = {
     comparison: { label: '比较结果', help: '没有物料有这个单位，或者有些物料没有这个单位而没有计算在内。', options: { not_compared: '未比较' } },
     left_out: { label: '未计算的物料', help: '这些物料没有用来比较的单位。' },
     listed_loss: { label: '全部物料的损耗' },
-    share_total: { label: '份额合计' },
+    shares_together: { label: '份额合计' },
     items_out: { label: '转出的物料' },
     items_in: { label: '转入的物料' },
     note: { label: '备注' },
