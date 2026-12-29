@@ -411,14 +411,16 @@ amount below is rounded half away from zero to the decimals of the organization'
 129. A work order costs what it used, as stage 3 values its issues and taken materials, plus work: for each report its minutes × the hourly
      rate ÷ 60, rounded. The rate is that of the operation's work center when the report is posted, zero without one; it is kept from part
      4A on. A return comes back by rule 79: at what everything of that item and batch that left for the order on earlier days was worth,
-     shared over what comes back; what was issued on the same day comes back at that day's average, worked out by the second step of rule
-     78. Where a return brings back an item, of one batch, that left for the order on that day and on earlier days, what left on that day
+     shared over what comes back; what was issued on the same day comes back at that day's average, as the end of rule 133 has
+     it. Where a return brings back an item, of one batch, that left for the order on that day and on earlier days, what left on
+     that day
      comes back first, up to that quantity, whether it was posted before the return or after it, and the rest by rule 79. A reversed report
      and its reversal count for nothing, and so do a reversed return and its reversal. Scrapped pieces have no value: the good ones carry
      what they cost.
 130. Until its order is finished, a report of the last operation is valued at an *expected* cost. At the end of its first run after a
      Release the job works out two amounts for the whole order and keeps them, with the *to make* of that Release, as the order's newest:
-     *material*, the sum over the materials of *required* at the item's average as that run leaves it, and *work*, the sum over the
+     *material*, the sum over the materials of *required* at the item's average when the run comes to the order (below), and *work*, the sum
+     over the
      reported operations of planned minutes at the work center's rate of that moment. Each summand is rounded. When the job first meets a
      report of the last operation that has good pieces, also one of an order finished meanwhile, the report gets two rows of the value
      ledger, of the kinds *material* and *work*: the newest amount × its good pieces ÷ the *to make* kept with it, rounded once. The row
@@ -428,30 +430,96 @@ amount below is rounded half away from zero to the decimals of the organization'
      does (rule 78). A report that is reversed before the job has met it gets only that row of the kind *average*, and none of the other
      kinds, also for the days before its reversal: this too depends on when the job ran. Where a report was valued by an *average* row
      before part 4C was installed, that row's quantity and amount are taken
-     back when *material* is written. So the value rows of a row of the stock ledger always add up to its quantity once. A report whose
-     order has no amounts yet is valued in the same run, after they are worked out. These rows stay until a Finish, also while the order is
-     reopened. They alone depend on when the job ran; Finish settles them. A material without a value counts as zero, and the order says
-     so.
+     back when *material* is written. So the value rows of a row of the stock ledger always add up to its quantity once. A run that meets a
+     new Release works out its amounts before it values any report of the order, so a report that it meets for the first time takes the
+     amounts of the newest Release, also when it was posted before that; what an earlier run has valued stays. In one run the job takes the
+     orders for which it works out amounts, values reports or settles a Finish, also anew because of this run, one after the
+     other, and is done with each, first its amounts, then its
+     reports, and then what a Finish settles (rule 131), before it goes on. An order whose product is a material of another of
+     them, with something *required*, or was used by that other, when that other is finished, or was converted into such a
+     material, directly or over other items, by conversions in force and not with a share
+     of 0, comes before that other; so the amounts of an order contain what such an order made, also when both are met for the first time.
+     An order's amounts, and what its Finish settles, are worked out as if the reports that the run has not valued by then had
+     made nothing, neither quantity nor value, also for rule 133: the
+     order's own, and, where orders go round in a circle, those of the orders that come later. Where on a day more of the item has left than
+     there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day
+     or on a later one; what comes back of it is left out too, after the others. When the run comes to the order, the item has
+     stock, for the last known cost below, only as far as something of it is left without
+     them; and its last known cost is then the average of the last day that has one without them, the day on which the amounts
+     are worked out included, also when there are no such reports. In a circle the order whose first Release is
+     the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. An order
+     outside a circle that needs something from it comes after the whole circle and what that settles anew. What was valued by
+     an earlier run is in the average like all other stock, also for a later Release of the same order. An order that is
+     reopened when the job first meets it has
+     *required* as it stands then, and the *to make* of its last Release. These rows stay until a Finish, also while the order is
+     reopened. They alone depend on when the job ran; Finish settles them, but for an order that rule 131 does not settle. A material that
+     has no stock when the amounts are worked out counts at its last known cost (rule 78 of stage 3), and one that has neither an average
+     nor a last known cost counts as zero. The order says that its expected cost misses a value for such a material, and also for one that
+     is under *Costs missing*, which counts at its average like any other. A cost that is known to be 0.00, as of goods that a customer
+     supplies free of charge, is a value, and nothing is said. The rows that a report gets from the two amounts, and those
+     that take them back, are marked *expected* in the value ledger; what a Finish adds is not. The mark changes no amount.
 131. When the order has been finished, the job settles it, dated the day of Finish. For *material* and for *work*, each report of the
-     last operation that is not reversed and has good pieces is to carry what the order cost × its good pieces ÷ all good pieces,
-     rounded, and the one of them posted last takes what rounding leaves. The job adds to each the difference between that and what it
+     last operation that is not reversed and has good pieces is to carry its part of what the order cost, shared over their good pieces in
+     posting order by *Sharing an amount* of stage 3, so that the last takes what rounding leaves and none of them has another sign than the
+     whole. The job
+     adds to each the difference between that and what it
      is valued at so far. It does so again whenever the cost or the reports of a finished order have changed: with the date of a later
      change of cost, or of the next Finish. Where a period has been closed meanwhile, stage 3's rule for the date of a correction holds.
      What has left the stock by then follows from the average, as for any later change of a cost. A reversed report is treated as stage 3
      treats a reversed receipt. An order that is reopened while the job runs is put right by its next Finish, since only differences are
      added.
+     **An order that used what it had made.** When an order is settled, all its reports carry what it used, also what it used after them. So
+     what an order used on a later day can be worth more or less by what the order itself made, and its cost would go round without end. For
+     this an item *can carry* an order from a day on, by the documents and not by the pieces:
+
+     - its product, from the day of its first report that counts, as rule 133 counts them;
+     - an item that a conversion in force brought in, unless with a share of 0, from the day of that conversion, when the conversion took
+       out an item that could carry the order on that day;
+     - the product of another work order, from the day of that other order's first report that counts, when the other order used an item
+       that could carry the order on the day of that use. The report may be older than the use.
+
+     No other item can carry it, and an item that several of these name carries it from the earliest of their days.
+
+     An order that used, on a later day than its first report that counts, an item that could carry it on the day of that use is not
+     settled. A use, the order's own and that of another order in the third case alike, counts for this until the date of its reversal, and
+     not at all when it was undone on its own day (rule 133). A use of an
+     item and batch counts no longer from the day on which the order that used it has brought back all of that item and batch that it took,
+     for as long
+     as those returns stand; a part brought back changes nothing. All this is judged for each day from the documents dated through it (rule
+     73), so a document of another order, or a conversion, that is posted later can change it, and the job then puts the order right at its
+     next run.
+
+     On every day on which an order is finished and not settled, its reports are worth their expected cost and no more: what a Finish had
+     added is taken back, dated the first such day, and what the order cost less what its reports are valued at is listed beside the losses
+     in production, on a line of its own, above zero or below. For rule 133 it counts as settled on no day. From the day on which that holds
+     no more, it is settled like any other, dated that day, or dated its next Finish when it was reopened for that.
+
+     The line stands in the lists from the first day on which the order is finished and not settled: the day of the Finish, or a later day
+     when a document made it so only then. What changes it later has the day of the change. It ends on the day from which the order is
+     settled after all, or reopened; the lists of the days before keep it, as the account of production does.
+
+     **How the job finds such orders.** The pairs below only say where the job need not look; whether an order is settled is decided by the
+     documents, as above. The job keeps, for each pair of items of which one was converted into the other, or was used by a work order that
+     reported the other, the earliest day by which that was so: the day of the conversion, or the later of the use and the order's first
+     report. Every document ever posted counts for this, also one that was reversed or brought back since. On a day the pairs lead from one
+     item to another when a chain of them, each with a day on or before that day and in whatever order of time, joins the two. For a day the
+     job looks at single documents only where an order used, after the day of its first report, an item to which the pairs lead from its
+     product on that day. In ordinary production they never do. A document that is posted has the pairs of its items brought up to date.
 132. If nothing was made when the order is finished, its cost is a loss in production and is listed as such. Until an order is finished,
      the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and
      is listed too. On an order that was finished before, or that has cost less so far than its reports are expected to cost, it can be
-     below zero until the next Finish. What a reversed return of a work order
-     came in at, less what its reversal left at, is on no order; it is nothing but in the two cases of rule 77 of stage 3. Nor is what a
-     reversed report took more or less than its reversal brought back: a cent or so, because each line is rounded by itself, or, on a day on
-     which something else goes back, the difference between the two averages of rule 77. Both are listed
-     beside the losses in production, and so are what rule 133 takes off and what it lets go out at zero, each on a line of its own.
+     below zero until the next Finish. What the reversal of a return of a work order left at, less what the return had come in at, above
+     zero or below, is on no order; it is nothing but in the two cases of rule 77 of stage 3. What a reversed
+     report took, its reversal brings back at the same amount (rules 79 and 133), so nothing of it is left. Listed beside the losses in
+     production, each on a line of its own, are: that difference of a reversed return, what rule 133 takes off, what it lets go out at zero,
+     what an order that rule 131 does not settle cost less what its reports are valued at, and what the reversal of a report left at, less
+     what its pieces had come in at, above zero or below, which is nothing but in the two cases of rule 77. A loss is above zero in the
+     list, a gain below.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on the
      day or are settled on it, not from the bills. An order takes an item round on a day only when it used the item on that day and, on the
      same day, made something or is settled. For this a report counts only if it is of the last operation and has good pieces, and no longer
-     from the date of its reversal on; a Finish counts only for an order that has such a report, of that day or of an earlier one. An order
+     from the date of its reversal on; a Finish counts only for an order that has such a report, of that day or of an earlier one, and only
+     while it stands: one that a Reopen has undone counts for no day. An order
      that is finished with nothing made takes nothing round:
      what it used leaves at the day's average and is its loss in production (rule 132). On a day on which it only used the item, that leaves
      at the day's average like any other
@@ -470,10 +538,20 @@ amount below is rounded half away from zero to the decimals of the organization'
      by a value row of its own, of the kind *taken off*, on the last of their lines that used it. It is no part of what the order cost (rule
      129),
      and rule 79 of stage 3 leaves it out: what comes back from that line on a later day comes in at its share of what the order was
-     charged, also when that is nothing, and the reversal alone changes nothing of the loss. It counts under *production* in rules 89 and 91
-     and is
-     listed beside the losses of rule 132. What is undone on its own day is worth its quantity × the average that then comes out for its item,
-     and nothing where the orders took the last of it, whatever its last known cost.
+     charged, also when that is nothing, and this alone changes nothing of the loss. It counts under *production* in rules 89 and 91 and is
+     listed beside the losses of rule 132. When a report by which an order took items round is reversed on a later day, or a Finish by which
+     it did so is undone by a Reopen, it counts no more for the circle of that day from the date of the reversal, or of the Reopen, on, and
+     the day is valued anew (rule 73); the pieces of the reversed report stay in the day at what rule 130 gives them. Where no circle is
+     left, what the order used that day leaves at the day's average like any other issue, also what had gone out at zero, and what had been
+     taken off comes back; where one is left, what is taken off is worked out anew. All of this is dated the day of the reversal or of the
+     Reopen. Every item of that circle counts for rule 80 as touched by that reversal or Reopen, also one that it does not move, and closing
+     accounts waits for all of them (rule 88). What is undone on its own day is worth its quantity × the average that then comes out for its
+     item,
+     and nothing where the orders took the last of it, whatever its last known cost. The same holds on a day without a circle for what a
+     work order used and gave back on that day, by a return or a reversal: it leaves and comes in at one amount, its quantity × the average
+     at which everything else leaves that day (rule 77), so that of what is left where something goes back, and not the average with what
+     goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing
+     for it. Where a return takes from several lines, each part is rounded by itself, and the return is their sum.
 
 ## Who may do what
 
@@ -575,15 +653,16 @@ in by rule 78.
 
 | Where | Change | Part |
 |---|---|---|
-| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at the second step of rule 78 (rule 129) | 4A with 3C |
+| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at that day's average (rules 129 and 133) | 4A with 3C |
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made, and *taken off* (rule 133) | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |
 | Rule 80 | an item is valued after the items it was made from (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
-| Rule 88 | closing accounts also waits until the job has settled every order finished in the period | 4C |
+| Rule 88 | closing accounts also waits until the job has gone through every order finished in the period or changed by a document dated in it: settled it, or found that rule 131 does not settle it | 4C |
 | Rules 89 and 91, *production* | what was made counts with its work. No supplier's bill brings that work, so it stays on the account of production, and the accountant sets it against wages | 4C |
 | Rules 77, 78, 79, 89 and 91 | an item that work orders take round in a circle is valued with what they leave of it, which can be below zero, and rule 78 then finds nothing else there; the row *taken off* counts under *production* and stays out of what comes back later (rule 133) | 4C |
-| Lists | loss in production, what stands beside it, and work in progress (rule 132) | 4C |
+| Rules 77, 78 and 79 | what a work order used and gave back on one day leaves and comes in at one amount, at the average at which everything else leaves that day, worked out without either; so the cents of rule 79 and the difference between the two averages of rule 77 are on no work order (rule 133) | 4C |
+| Lists | loss in production, what stands beside it, and work in progress (rules 131 and 132) | 4C |
 
 ## Left out of this stage
 
@@ -689,8 +768,9 @@ and newer than the other.
 ## Speed the stage is held to
 
 On the acceptance machine with stage 1's volume and 10,000 work orders: a report that takes up to 20 materials posts within 1 second,
-100 within 3 and 200 within 6; an issue of 200 lines within 6; *To do* opens within 2; a batch list over 1,000 batches within 3. These
-are targets, not measurements.
+100 within 3 and 200 within 6; an issue of 200 lines within 6; *To do* opens within 2; a batch list over 1,000 batches within 3.
+With 10,000 finished orders and none that used what it had made, the run that stage 3 holds to 60 seconds (500 items with 5,000
+changed rows) spends at most 6 of them on finding that out (rule 131). These are targets, not measurements.
 
 ## Choices this design makes
 
@@ -707,7 +787,8 @@ are targets, not measurements.
 9. Work orders are changed by reopening them, as orders are in stage 2.
 10. Workers report on a phone with Start and Report; time is measured in minutes, for the job and not for wages.
 11. A batch is traced through the work order: everything it used is in everything it made.
-12. Finished pieces are valued at an expected cost, and settled at what they really cost when the order is finished. The good pieces
+12. Finished pieces are valued at an expected cost, and settled at what they really cost when the order is finished (but choice
+    20). The good pieces
     carry the cost of the scrapped ones.
 13. No machine schedule and no calculation over all levels yet.
 14. Built in three parts: making, then the connection to orders, then cost.
@@ -720,3 +801,18 @@ are targets, not measurements.
     bought and used on the same day go out at nothing in such a circle. 10 DESK bought today at 100.00 become 10 TABLE, and 1 of these is
     made into a DESK again today: then the 9 TABLE are worth nothing and the 1 DESK 1,000.00. When that DESK is used too, 1,000.00 is
     written off and listed beside the losses. Of several orders in a circle, the one posted first gets the value.
+20. **A work order that takes, on a later day than its first report, its own product or an item made of it is not settled** (rule 131), also
+    when the pieces are others than those it made. Its finished pieces keep the expected cost: what the materials it required were worth at
+    the first run of the job after Release, and its planned minutes at the rates of that moment. All that the order cost more or less than
+    that, also for materials and work that have nothing to do with the item taken again, is a gain or a loss in production: it stays on the
+    account of production and is listed. The disadvantages: its finished pieces do not carry what they really cost; what they carry depends
+    on when the job ran; and a rework order that takes its item on a second day, after it has reported, is such an order. Whoever wants the
+    real cost in the pieces issues the item no later than the day of the first report, where choice 19 holds for that day, or makes an order
+    for each day. Otherwise the cost would go round and grow at every run of the job. Where only a part of what was made comes back, an
+    exact cost could be worked out as for a ring of conversions (rule 365); that was weighed, and is left until a company needs
+    it. An order that takes only what its bill names is never of this kind where no bill and no conversion leads from a product
+    back into its own materials. Where one does, as with regrind, boxes that are opened again or a product taken apart for its
+    parts, an order of that product is of this kind when, on or after the day of its first report, the product went back into
+    such a material and the order then took that material again, on a later day than that report. Where that happens every day,
+    this is every order that still takes the material after the day of its first report. An order that has all its material by
+    the day of its first report is settled, however long it runs.

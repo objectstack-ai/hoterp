@@ -11,6 +11,7 @@ import { refuseAll, type Finding } from '../refusals.js';
 import { sayApproval } from './approval-of-drafts.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
 import { rowsNaming } from './goods-days.js';
+import { paymentsHeld, type Held } from './supplier-hold.js';
 import type { Side } from '../../objects/money.js';
 
 /**
@@ -56,7 +57,7 @@ const PAYS = {
   purchase: { payment: 'erp_supplier_payment', document: 'supplier_payment', item: 'erp_payable', link: 'payable', party: 'supplier', kind: 'paid', bill: 'erp_purchase_bill', saves: APPROVED_SUPPLIER_PAYMENT },
 } as const satisfies Record<Side, unknown>;
 type OpenItem = Omit<AppRecord<'erp_payable'>, 'supplier'> & { supplier?: string | null; customer?: string | null };
-type Why = 'nothing_open' | 'drafts' | 'covered';
+type Why = 'nothing_open' | 'drafts' | 'covered' | 'on_hold';
 /** What of an open item goes on a draft: below zero for a credit or an earlier payment that is used. */
 interface Going {
   item: OpenItem;
@@ -73,6 +74,7 @@ const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'
   const Line = rowsOf(ctx, `${of.payment}_line`);
   const items = [...(await rowsById(ctx, of.item, ticked)).values()] as OpenItem[];
   const parties = await rowsById(ctx, `erp_${of.party}`, items.map((item) => item[of.party]));
+  const held = side === 'purchase' ? await paymentsHeld(ctx, items.map((item) => item.supplier)) : new Map<string, Held>();
   const lines = await rowsNaming(ctx, `${of.payment}_line`, of.link, ticked, [of.link, of.document, 'amount', 'written_off']);
   const payments = await rowsById(ctx, of.payment, lines.map((line) => line[of.document]), ['status', 'payment_number']);
   const why = new Map<string, Why>(); // by the id of the item, when it is on no new draft
@@ -80,11 +82,16 @@ const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'
   const groups = new Map<string, Going[]>();
   for (const item of items) {
     const currency = item.currency!;
-    const held = lines.filter((line) => line[of.link] === item.id && payments.get(line[of.document])!.status === 'draft');
+    // Rule 95a. Nothing is made for them, also of what is on a draft already.
+    if (held.has(item[of.party]!)) {
+      why.set(item.id, 'on_hold');
+      continue;
+    }
+    const onDraft = lines.filter((line) => line[of.link] === item.id && payments.get(line[of.document])!.status === 'draft');
     const open = inCoins(item.open_amount, currency);
     const size = open < 0n ? -open : open;
-    const free = held.reduce((left, line) => left - inCoins(line.amount ?? 0, currency) - inCoins(line.written_off ?? 0, currency), size);
-    drafts.set(item.id, held.map((line) => payments.get(line[of.document])!.payment_number as string));
+    const free = onDraft.reduce((left, line) => left - inCoins(line.amount ?? 0, currency) - inCoins(line.written_off ?? 0, currency), size);
+    drafts.set(item.id, onDraft.map((line) => payments.get(line[of.document])!.payment_number as string));
     if (free <= 0n) {
       why.set(item.id, size ? 'drafts' : 'nothing_open');
       continue;
@@ -122,8 +129,10 @@ const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'
   const left = (reason: Why) => items.filter((item) => why.get(item.id) === reason);
   const documents = (reason: Why) => listed(left(reason).map((item) => item.source_document_number!));
   const onDrafts = listed(left('drafts').flatMap((item) => drafts.get(item.id)!));
+  const passed = [...held.values()].sort((a, b) => compare(a.name, b.name));
   if (!made.length) {
-    const found: Finding[] = (['nothing_open', 'covered'] as const).filter((reason) => left(reason).length).map((reason) => ({ reason, params: { documents: documents(reason) } }));
+    const found: Finding[] = passed.map(({ name, why }) => ({ reason: 'on_hold', params: { supplier: name, why } }));
+    found.push(...(['nothing_open', 'covered'] as const).filter((reason) => left(reason).length).map((reason) => ({ reason, params: { documents: documents(reason) } })));
     if (onDrafts) found.push({ reason: 'drafts', params: { drafts: onDrafts } });
     refuseAll('NO_PAYMENT_MADE', found);
   }
@@ -133,12 +142,15 @@ const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'
     const goods = missing.get(source_record!);
     return goods ? [source_document_number + ': ' + goods.slice(0, 20).join(', ')] : [];
   }).slice(0, 20).join('; ');
-  const answer = { drafts: made, not_here: not_here || undefined, on_drafts: onDrafts || undefined, covered: documents('covered') || undefined, nothing_open: documents('nothing_open') || undefined };
+  const answer = {
+    drafts: made, on_hold: passed.slice(0, 20).map(({ name, why }) => name + ': ' + why).join('; ') + (passed.length > 20 ? '; …' : '') || undefined, not_here: not_here || undefined, on_drafts: onDrafts || undefined, covered: documents('covered') || undefined, nothing_open: documents('nothing_open') || undefined,
+  };
   if (ticked.length < 2) return openTheOnly(of.payment, made, answer, 'drafts');
   const failed: { id: string; message: string }[] = [];
-  for (const { id } of items) {
+  for (const item of items) {
+    const { id } = item;
     const reason = why.get(id);
-    if (reason) failed.push({ id, message: await ctx.text(reason, reason === 'drafts' ? { drafts: listed(drafts.get(id)!) } : {}) });
+    if (reason) failed.push({ id, message: await ctx.text(reason, reason === 'drafts' ? { drafts: listed(drafts.get(id)!) } : reason === 'on_hold' ? { why: held.get(item[of.party]!)!.why } : {}) });
   }
   return openTheOnly(of.payment, made, { ...answer, succeeded: paid.map(({ id }) => id), failed }, 'drafts');
 };

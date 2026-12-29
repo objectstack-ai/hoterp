@@ -10,6 +10,7 @@ export TEST_POSTGRES_URL=postgres://postgres:test@localhost:5433/postgres
 pnpm test:postgres     # test/postgres: several people at once
 pnpm test:company      # test/company: one company on days of a story, with a server of its own for each day (docs/company-test/design.md)
 pnpm test:company:update   # the same month, begun on the version published last, which it builds from its tag (git fetch --tags) and keeps in ~/.cache/hoterp-published
+pnpm test:company:stories  # random stories of a whole company, 20 new ones and the seeds that ever failed; every night on five machines (.github/workflows/nightly.yml). One of them: STORIES=1 FROM_SEED=77
 pnpm exec playwright install chromium   # once
 pnpm test:browser      # test/browser: walks through screens
 ```
@@ -39,10 +40,13 @@ await app.stop();
 - `await app.startAnother()` starts a second server on the same build and database, for work that both may do at once. Given another
   configuration, it is the next version of the app on the data of this one, for what must survive an upgrade.
 - `app.serverLog()` is what the servers printed: look there when a call fails and its answer does not say why.
-- `app.database.query` reads the database directly. ⛔ Never write through it. Five exceptions: `test/fixtures/volume.ts` loads a
+- `app.database.query` reads the database directly. ⛔ Never write through it. Six exceptions: `test/fixtures/volume.ts` loads a
   million ledger rows and 100,000 maintenance jobs, `test/fixtures/ten-years.ts` ten million ledger rows, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app,
   `test/postgres/planning-accepting-too-late.test.ts` takes suggestions away as a run would at a moment that no run can be made to hit,
   and `test/company/reconciliation.test.ts` spoils one number or row after another and puts it back, when its server has stopped, so that no check of `reconciliation.ts` there passes because it looks at nothing.
+  `test/company/stories.test.ts` tells the stories with the steps of the other random tests. Where those write beneath the app, `story-room.ts` writes into the database: the numbers of lines of the drafts that *Order Low* made and of returns;
+  returns that the button leaves out; before a story the payment terms and tax rates of partners and the tax rates of items; for the length of one *Match* the names of open items. It also deletes there: the recycle bin of the lines of orders before
+  an order changes its currency, the lines of a cost entry that was refused, and before a story the exchange rates, reorder levels, inspection plans and inbox messages.
   The other tests of `test/company` write no row themselves, but `test/company` gives each table a trigger, so that the moments which the database writes by itself are on the day of the story too (`database-clock.ts` there).
 
 `boot.ts` is for the other tests, which run in one process without PostgreSQL: `bootStack` of the platform, with all example data loaded.
