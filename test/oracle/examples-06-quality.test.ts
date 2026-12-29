@@ -1288,6 +1288,35 @@ describe('added after the acceptance', () => {
   };
   const used = () => model.making.order('A').materials.map((one) => Number(one.used));
 
+  it('EX-06-217 two lines of one work order for the same item', () => {
+    has([['LEG', 10]]);
+    model.making.install();
+    without('A', 'DESK', 1, [LEGS(4), LEGS(5)]);
+    ok(model.making.reserve('A'));
+    expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['4', '5']);
+    ok(putAside('LEG', 5));
+    const { made, missing } = ok(model.making.proposeIssue('A', 'I'));
+    expect(made).toEqual(['I-1']);
+    expect(model.making.issue('I-1').lines).toMatchObject([{ material: 1, quantity: '4' }, { material: 2, quantity: '1' }]);
+    expect(missing).toMatchObject([{ item: 'LEG' }]);
+    const again = ok(model.making.proposeIssue('A', 'J'));
+    expect(again).toMatchObject({ made: [], drafts: ['I-1'], missing: [{ item: 'LEG' }], keptBy: ['HG-000001'] });
+  });
+  it('rule 218: *Deliver* takes off what drafts hold for another line of the order, not for another order', () => {
+    has([['LEG', 10]]);
+    sold('S', [['LEG', 4], ['LEG', 5]]);
+    ok(putAside('LEG', 5));
+    ok(model.deliver('S', 'D'));
+    expect(model.document('D-1').lines.map(({ quantity }) => quantity)).toEqual(['4', '1']);
+    expect(ok(model.deliver('S', 'E'))).toMatchObject({ made: [], keptBy: ['HG-000001'] });
+    // Who posts first is served.
+    ok(model.deleteDocument('D-1'));
+    sold('Z', [['LEG', 1]]);
+    ok(model.deliver('Z', 'F'));
+    ok(model.deliver('S', 'G'));
+    expect(model.document('G-1').lines.map(({ quantity }) => quantity)).toEqual(['4', '1']);
+  });
+
   it('EX-06-213 the same item on two materials', () => {
     has([['LEG', 4]]);
     const hold = ok(putAside('LEG', 4)).hold!;

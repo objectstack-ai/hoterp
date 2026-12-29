@@ -210,18 +210,36 @@ describe('A cost entry', () => {
     expect(await room.rows('erp_value_ledger', { kind: 'added' })).toHaveLength(1);
   });
 
-  it.each([['added_cost', { amount: 10 }, {}, 'added', 5], ['set_cost', {}, { unit_cost: 5 }, 'price', 5]] as const)('%s: a line names the item that came in, also when the goods got another item after the line was saved', async (kind, header, cost, row, worth) => {
+  it('a line of an added cost names the item that came in, also when the goods got another item after the line was saved', async () => {
     const [movement, other] = [await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] }), await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] })];
     const goods = [await of(movement), await of(other)];
-    const entry = await room.entered({ kind, ...header }, goods.map((one) => ({ ...one, ...cost })));
+    const entry = await room.entered({ kind: 'added_cost', amount: 10 }, goods);
     const items = async () => (await room.rows('erp_cost_entry_line', { cost_entry: entry.id })).sort((a, b) => a.line_number - b.line_number).map(({ item }) => item);
     expect(await room.call('manager', 'PATCH', `/data/erp_stock_movement_line/${goods[0].movement_line}`, { item: room.idOf('SCREW') })).toMatchObject({ ok: true });
     expect(await items()).toEqual([room.idOf('DESK'), room.idOf('DESK')]);
     for (const { id } of [movement, other]) expect(await room.post(id, 'manager')).toMatchObject({ ok: true });
     expect(await room.postEntry(entry, 'accountsManager')).toMatchObject({ ok: true });
     expect(await items()).toEqual([room.idOf('SCREW'), room.idOf('DESK')]);
-    const rows = (await room.rows('erp_value_ledger', { kind: row, source_record: entry.id })).sort((a, b) => a.source_line_number - b.source_line_number);
-    expect(rows.map(({ item, amount }) => [item, Number(amount)])).toEqual([[room.idOf('SCREW'), worth], [room.idOf('DESK'), worth]]);
+    const rows = (await room.rows('erp_value_ledger', { kind: 'added', source_record: entry.id })).sort((a, b) => a.source_line_number - b.source_line_number);
+    expect(rows.map(({ item, amount }) => [item, Number(amount)])).toEqual([[room.idOf('SCREW'), 5], [room.idOf('DESK'), 5]]);
+  });
+
+  it('EX-03-276: a set cost is refused when the goods became another item since it was typed, until its line is saved anew', async () => {
+    const receipt = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 10 }] });
+    const goods = await of(receipt);
+    const entry = await room.entered({ kind: 'set_cost' }, [{ ...goods, unit_cost: 5 }]);
+    const line = async () => (await room.rows('erp_cost_entry_line', { cost_entry: entry.id }))[0];
+    expect(await room.call('manager', 'PATCH', `/data/erp_stock_movement_line/${goods.movement_line}`, { item: room.idOf('SCREW') })).toMatchObject({ ok: true });
+    expect(await room.post(receipt.id, 'manager')).toMatchObject({ ok: true });
+    expect(await room.postEntry(entry, 'accountsManager')).toMatchObject({
+      ok: false, code: 'COST_ENTRY_NOT_POSTED',
+      message: `Line 1: the cost was entered for DESK, and ${receipt.number} brought SCREW. Enter the cost of one SCREW and save the line.`,
+    });
+    expect([(await line()).item, await room.rows('erp_value_ledger')]).toEqual([room.idOf('DESK'), []]);
+    expect(await room.call('accountsManager', 'PATCH', `/data/erp_cost_entry_line/${(await line()).id}`, { unit_cost: 0.05 })).toMatchObject({ ok: true });
+    expect(await room.postEntry(entry, 'accountsManager')).toMatchObject({ ok: true });
+    expect((await line()).item).toBe(room.idOf('SCREW'));
+    expect((await room.rows('erp_value_ledger')).map(({ item, amount }) => [item, Number(amount)])).toEqual([[room.idOf('SCREW'), 0.5]]);
   });
 
   it.each([['added_cost', { amount: 10 }, {}], ['set_cost', {}, { unit_cost: 5 }]] as const)('%s: a line names what came in by the stock ledger, also when the receipt line says another item (#768)', async (kind, header, cost) => {

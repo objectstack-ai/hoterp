@@ -1,6 +1,6 @@
-/** Part 7D of docs/stages/07/examples.md: EX-07-101 to 140 and 221 to 228. EX-07-132 waits for part 4C of production. */
+/** Part 7D of docs/stages/07/examples.md: EX-07-101 to 140 and 221 to 233. EX-07-132 is in `examples-04-product-cost.test.ts`. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, countOf, model, OK, onHand, receive, refusedBy, sold, T } from './bench';
+import { bought, countOf, model, OK, onHand, receive, refusedBy, sendBack, sold, T } from './bench';
 import { amounts, beginConverting, conversionsOn, convert, converted, drafted, glue, has, onT, received, undone, type Side } from './converting-bench';
 import { addCost, billed, issued, missing, ordered, setCost, valueRows } from './cost-bench';
 
@@ -131,6 +131,56 @@ describe('part 7D', () => {
     expect([has('DESK'), has('SECOND'), has('NEW')]).toEqual([none, none, [3, 100]]);
   });
 
+  it('EX-07-233 found after a ring', () => {
+    received('R', [['DESK', 1, 100]]);
+    converted('A', [['DESK', 1]], [['NEW', 1]]);
+    converted('B', [['NEW', 1]], [['DESK', 1]]);
+    converted('C', [['DESK', 1]], [['SECOND', 3]]);
+    converted('D', [['SECOND', 3]], [['NEW', 3]]);
+    onT(1);
+    expect(countOf('DESK', 30)).toEqual(OK);
+    expect(has('DESK')).toEqual([30, 1999.95]);
+  });
+
+  it('EX-07-230 a ring, and one of its conversions reversed later', () => {
+    desks(10, 100, T(-1));
+    converted('A', [['DESK', 2]], [['NEW', 3]]);
+    converted('B', [['DESK', 5]], [['NEW', 5]]);
+    converted('C', [['NEW', 2]], [['DESK', 2]]);
+    expect(amounts('A')).toEqual([-195.12, 195.12]);
+    onT(1);
+    undone('A');
+    expect([amounts('B'), amounts('C')]).toEqual([[-487.8, 487.8], [-170.73, 170.73]]);
+    expect([has('DESK'), has('NEW'), conversionsOn(T(1))]).toEqual([[7, 682.93], [3, 317.07], 0]);
+  });
+
+  it('EX-07-231 a receipt goes back from an item of a ring', () => {
+    for (const [id, price, day] of [['1', 100, -2], ['2', 130, -1]] as const) {
+      bought(`P${id}`, [['DESK', 10, { price }]]);
+      expect(receive([[`P${id}`, 1, 10]], { id: `R${id}`, date: T(day) })).toEqual(OK);
+    }
+    converted('A', [['DESK', 10]], [['NEW', 10]]);
+    converted('B', [['NEW', 5]], [['DESK', 5]]);
+    expect(sendBack('R1', [[1, 4]], { id: 'S' })).toEqual(OK);
+    expect(valueRows('S')).toEqual([[T(), 'average', '-400']]);
+    expect([amounts('A'), amounts('B')]).toEqual([[-1187.5, 1187.5], [-593.75, 593.75]]);
+    expect([has('DESK'), has('NEW')]).toEqual([[11, 1306.25], [5, 593.75]]);
+  });
+
+  it('EX-07-232 a ring that is worth single cents', () => {
+    received('R1', [['DESK', 10, '0.01']], { date: T(-4) });
+    received('R2', [['DESK', 10, '0.01']], { date: T(-4) });
+    received('R3', [['DESK', 80, 0]], { date: T(-3) });
+    issued('I', [['DESK', 55]], { date: T(-3) });
+    received('N', [['NEW', 100, '0.01']], { date: T(-3) });
+    expect(has('DESK')).toEqual([45, 0.09]);
+    converted('A', [['DESK', 1]], [['NEW', 1]], { date: T(-1) });
+    for (const id of ['B', 'C', 'D']) converted(id, [['NEW', 1]], [['DESK', 1, { share: 45 }], ['OLD', 1, { share: 55 }]], { date: T(-1), shareBy: 'typed shares' });
+    expect(model.reverse('R2', 'R2 reversed', { date: T(-1) })).toEqual(OK);
+    expect(valueRows('R2 reversed')).toEqual([[T(-1), 'average', '-0.02']]);
+    expect([has('DESK'), has('NEW'), has('OLD')]).toEqual([[37, 0.07], [98, 0.97], [3, 0.03]]);
+  });
+
   describe('EX-07-114 an issue dated back empties the ring', () => {
     const issueBack = () => issued('I', [['DESK', 10]], { date: T(-3) });
     const more = () => {
@@ -177,6 +227,12 @@ describe('part 7D', () => {
     expect(missing()).toEqual([]);
   });
 
+  it.each([[undefined, 40, { keptExpiry: T(40) }], [20, 20, { replacedExpiry: T(40) }]])('EX-07-234 a batch that has a day already, typed T+%s', (typed, expires, told) => {
+    received('R', [['DESK', 1, 10]]);
+    expect(model.saveBatch({ item: 'GLUE', number: 'L9', expires: T(40) })).toEqual(OK);
+    expect(convert('C', [['DESK', 1]], [['GLUE', 1, { batch: 'L9', ...(typed === undefined ? {} : { expires: T(typed) }) }]])).toEqual({ ...OK, ...told });
+    expect(expiry('GLUE', 'L9')).toBe(T(expires));
+  });
   it.each([[undefined, 50], [30, 30], [60, null]])('EX-07-116 the earliest expiry, typed T+%s', (typed, expires) => {
     glue('G1', 100, 5);
     glue('G2', 50, 5);
@@ -252,14 +308,14 @@ describe('part 7D', () => {
     expect(conversionsOn(T())).toBe(0);
   });
 
-  it('EX-07-123 reversed days later', () => {
+  it('EX-07-229 reversed days later, and bought dearer since', () => {
     desks(10, 100, T(-5));
     converted('C', [['DESK', 10]], [['NEW', 10]], { date: T(-5) });
     news(10, 120, T(-2));
     undone('C');
-    expect(amounts('C reversed')).toEqual([1000, -1100]);
-    expect([has('DESK'), has('NEW')]).toEqual([[10, 1000], [10, 1100]]);
-    expect(conversionsOn(T())).toBe(-100);
+    expect(amounts('C reversed')).toEqual([1000, -1000]);
+    expect([has('DESK'), has('NEW')]).toEqual([[10, 1000], [10, 1200]]);
+    expect(conversionsOn(T())).toBe(0);
   });
 
   it('EX-07-124 partly sold', () => {
@@ -348,7 +404,6 @@ describe('part 7D', () => {
     expect([has('DESK'), has('NEW')]).toEqual([[10, 1100], none]);
   });
 
-  it.todo('EX-07-132 a work order in the ring: waits for part 4C of production');
 
   it('EX-07-133 reversed, with other stock on its day', () => {
     desks(10, 100, T(-5));

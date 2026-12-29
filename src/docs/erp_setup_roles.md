@@ -94,11 +94,13 @@ This matters for somebody who also holds a position that hides the field, or tha
 
 A set of your own with the capability **Post bills and payments** names **Ledger Row**, **Source Record** and **Source Line** of the value ledger for reading too, also when it does not open the stock ledger. Otherwise somebody who also holds the position *Sees Costs*, and none that shows these fields, cannot open **Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day**.
 
+These three need the capability **See and enter costs** too, and so do **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
+
 *Employee* does not hide the fields of the value ledger and of goods without a cost. If a set of your own opens these two, but not the stock ledger, and does not have that capability, let it name the fields in the row *Stock ledger* of the table as not readable.
 
 A set of your own cannot hide one of these fields from somebody who also holds a position that shows it, and cannot keep them from entering it if a position of theirs lets them: where several sets name a field, the one that allows the most decides.
 
-Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it. The position *HotERP Administrator* is enough for that.
+Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it, and sees no amount that needs **See and enter costs**. The position *HotERP Administrator* is enough for that.
 
 A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it.
 

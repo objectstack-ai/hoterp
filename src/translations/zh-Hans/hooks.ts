@@ -1,5 +1,6 @@
 import type { TranslationData } from '@objectstack/spec/system';
 import * as hooks from '../../hooks/index.js';
+import { LATE_WORDS } from './order-words.js';
 import { refusalsOf } from './refusals.js';
 
 const NUMBERS = '可用 {{usable}}，预计 {{projected}}，最低库存 {{minimum}}。建议补货 {{to_order}}，补足到目标库存 {{target}}。';
@@ -48,6 +49,7 @@ const TEXTS = {
     no_main: { message: '目前还不会计划任何物料：请先在“HotERP 设置”中选择计划主仓库。' },
   },
   erp_planning_run_words: PLAN,
+  erp_late_customer_shown: LATE_WORDS,
 };
 
 /** Every hook that refuses something, with the sentences of the codes it declares, and those that write something. */

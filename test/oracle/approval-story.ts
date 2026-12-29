@@ -5,31 +5,43 @@
 import { dice } from './story';
 import { createModel, type Answer, type ApprovalRule, type Colleague, type Model, type Movement, type Order, type OrderLine, type PurchaseRequest } from './model';
 
+type PageRead = 'as opened' | 'none';
 export type ApprovalStep = { who: string; agent?: boolean } & (
   | { do: 'save colleague'; colleague: Colleague }
   | { do: 'save row'; rule: ApprovalRule }
   | { do: 'save order'; order: Order }
-  | { do: 'confirm' | 'reopen' | 'cancel order' | 'close order' | 'delete order'; id: string }
+  /** `page` of an asking button: what they had read at their last *open*, or `none` in a list; left out, they have just opened it (rule 345). */
+  | { do: 'open'; id: string }
+  | { do: 'confirm'; id: string; page?: PageRead }
+  | { do: 'reopen' | 'cancel order' | 'close order' | 'delete order'; id: string }
   | { do: 'copy order'; id: string; as: string }
   | { do: 'save request'; request: PurchaseRequest }
-  | { do: 'submit' | 'withdraw'; id: string }
+  | { do: 'submit'; id: string; page?: PageRead }
+  | { do: 'withdraw'; id: string }
   | { do: 'set item'; request: string; line: number; item: string }
   | { do: 'save movement'; movement: Movement }
-  | { do: 'post'; id: string }
+  | { do: 'post'; id: string; page?: PageRead }
   | { do: 'approve' | 'stop asking'; id: string }
   | { do: 'reject'; id: string; words: string }
-  | { do: 'hand on'; id: string; to: string }
+  /** `of`: whose place it is, when an administrator does it who was not asked. */
+  | { do: 'hand on'; id: string; to: string; of?: string }
   | { do: 'save exchange rate'; buys: string; from: string }
 );
 
+/** What each person had read at their last *open* of a document, by model. */
+const read = new WeakMap<Model, Map<string, ReturnType<Model['approval']['page']>>>();
 export function playApproval(model: Model, step: ApprovalStep): Answer {
   const { approval } = model;
   const { who } = step;
+  const pages = read.get(model) ?? new Map();
+  read.set(model, pages);
+  const pageOf = () => (!('page' in step) ? undefined : step.page === 'none' ? null : pages.get(`${who} ${step.id}`));
   return approval.as(who, (): Answer => {
     switch (step.do) {
       case 'save colleague': approval.saveColleague(step.colleague); return { ok: true };
       case 'save row': return approval.saveRule(step.rule);
       case 'save order': return model.saveOrder(step.order);
+      case 'open': pages.set(`${who} ${step.id}`, approval.page(step.id)); return { ok: true };
       case 'confirm': return model.confirm(step.id);
       case 'reopen': return model.reopen(step.id);
       case 'cancel order': return model.cancel(step.id);
@@ -45,10 +57,10 @@ export function playApproval(model: Model, step: ApprovalStep): Answer {
       case 'approve': return approval.approve(step.id, who);
       case 'reject': return approval.reject(step.id, who, step.words);
       case 'stop asking': return approval.stopAsking(step.id, who);
-      case 'hand on': return approval.handOn(step.id, who, step.to);
+      case 'hand on': return approval.handOn(step.id, who, step.to, step.of);
       case 'save exchange rate': return model.money.saveExchangeRate({ currency: 'EUR', from: step.from, buys: step.buys });
     }
-  }, { agent: step.agent });
+  }, { agent: step.agent, page: pageOf() });
 }
 
 export const PEOPLE = ['ANNA', 'BEN', 'CARA', 'BOSS', 'CHIEF', 'ADA'];
@@ -124,7 +136,11 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
       () => [...kept, { ...goods(), price: between(1, 20), warehouse: 'MAIN' }],
       () => put(lines[at].item === 'SCREW' && !lines[at].confirmed ? (lines[at].unit === 'box' ? { quantity: Number(quantity) * 200, unit: 'piece', price: price == null ? null : (Number(price) / 200).toFixed(5) } : {}) : {}),
     ])();
+    const reader = chance(0.25) ? pick(['BOSS', 'CHIEF', someone()]) : undefined;
+    if (reader) tell({ who: reader, do: 'open', id });
     if (chance(0.85)) tell({ who: someone(), do: 'save order', order: { id, kind, partner, lines: edited } });
+    if (reader) tell({ who: reader, do: 'confirm', id, page: 'as opened' });
+    if (chance(0.1)) tell({ who: pick(['BOSS', 'CHIEF']), do: 'confirm', id, page: 'none' });
     if (chance(0.8)) tell({ ...presser(), do: 'confirm', id });
   };
   const tellEnd = () => {
@@ -176,10 +192,16 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
     const { id, askedOf, askedBy } = pick(waiting);
     const who = chance(0.9) ? pick(askedOf) : someone();
     const roll = between(1, 100);
-    if (roll <= 12) tell({ who, do: 'hand on', id, to: someone() });
+    if (roll <= 8) {
+      const to = pick(['BOSS', 'CHIEF', someone()]);
+      tell({ who: 'ADA', do: 'hand on', id, to, of: pick(askedOf) });
+      tell({ who: to, do: 'approve', id });
+    }
+    else if (roll <= 15) tell({ who, do: 'hand on', id, to: someone() });
     else if (roll <= 25) tell({ who: chance(0.8) ? askedBy! : someone(), do: 'stop asking', id });
     else if (roll <= 40) tell({ who, do: 'reject', id, words: chance(0.9) ? 'too dear' : '' });
     else tell({ who, do: 'approve', id });
+    if (chance(0.08)) tell({ who: 'ADA', do: 'save colleague', colleague: { who, approver: true, active: false } });
     // Whoever asked presses once more; now and then somebody who wrote it too.
     if (chance(0.7)) {
       const again = { P: 'confirm', S: 'confirm', R: 'submit', M: 'post' }[id[0]] as 'confirm' | 'submit' | 'post';

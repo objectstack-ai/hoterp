@@ -166,5 +166,6 @@ The message names the line and what to do. The most frequent ones:
 | **… needs the permission See and enter costs** | You may enter bills, but not see what goods cost. Ask an administrator for the position **Sees Costs**. |
 | **… The accounts manager can press Approve on it** | The lines without goods come to more than your company lets through without an approval. Ask an accounts manager. |
 | **… is being changed** | Somebody has reopened the order. Ask Purchasing to confirm it. |
+| **the unit of … held … when the line was saved and holds … now** | Somebody corrected how much the unit holds. Look at the quantity and the price on the line, and save it again. |
 | **At most … can be credited** | The others are here, and have to go back first: with **Return** on the receipt of an order. Goods bought without an order have no **Return**: they go back with a stock movement, and are credited with **Price Only**. |
 | **No exchange rate** | Ask an accounts manager to enter the rate of the currency for the day of the bill. |

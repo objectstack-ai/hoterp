@@ -188,9 +188,10 @@ const expectMonthInFigures = async (m: Month) => {
 };
 
 /** *The export*, which Accounts downloads and reads: every document and every match, and the cost journal. */
-const expectExport = async (m: Month) => {
-  const sheets = await downloaded(m, 'export');
-  const documentOf = async (object: string, number_: string, names: string[]) => Promise.all(names.map(async (name) => (await m.one('accounts', object, name))[number_]));
+const expectExport = async (m: Month) => expectExportOf(await downloaded(m, 'export'), async (object, name, number_) => (await m.one('accounts', object, name))[number_]);
+/** The same of the files as somebody has them, and of whoever knows the numbers of the documents. */
+export const expectExportOf = async (sheets: Record<string, Row[]>, numberOf: (object: string, name: string, field: string) => Promise<string> | string) => {
+  const documentOf = async (object: string, number_: string, names: string[]) => Promise.all(names.map((name) => numberOf(object, name, number_)));
   const [first, second, south, credit] = await documentOf('erp_sales_bill', 'bill_number', BILLS_OF_MARCH);
   const [tubes, tops, coating] = await documentOf('erp_purchase_bill', 'bill_number', ['bill of METALCO for TUBE', 'bill of MILL', 'bill of COATCO']);
   // The payment on the wrong name and its reversal are both left out (rule 90).

@@ -198,6 +198,10 @@ interface StoredOrder {
   /** While it is reopened: what was left to do at each reported operation, by its `line` (rule 278). */
   leftWhenReopened: Map<number, bigint> | null;
   firstReleasedAt: number | null;
+  /** How often it was finished. */
+  finishes: number;
+  /** The Finishes that a Reopen has undone: each stood from its day until the day of the Reopen. */
+  undone: { from: Day; until: Day }[];
   /** Part 4B. */
   reserve: 'when released' | 'by hand';
   for: ForRef | null;
@@ -222,8 +226,8 @@ interface StoredReport {
   at?: number;
   /** Rule 276: a receipt made it, which brings the product into its own warehouse. */
   received?: ReceivedBy;
-  /** Once it is posted: the pieces in whole hundred-thousandths and what it took of each material line. */
-  posted: { good: bigint; scrapped: bigint; minutes: number; takes: { material: number; quantity: bigint }[]; into: string | null } | null;
+  /** Once it is posted: the pieces in whole hundred-thousandths, the hourly rate of that moment (rule 129) and what it took of each material line. */
+  posted: { good: bigint; scrapped: bigint; minutes: number; rate: bigint; takes: { material: number; quantity: bigint }[]; into: string | null } | null;
 }
 
 const ONE = 10n ** BigInt(PLACES);
@@ -810,7 +814,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     if (!before && bill && (given.materials || given.operations)) throw new Error(`${id} takes its materials and operations from ${bill.id}`);
 
     const old = before ?? {
-      status: 'draft' as const, revision: 0, toMake: 0n, finishedOn: null, start: null, due: null, changed: false, reported: [], number: given.number ?? lastNumber + 1, entered: dayOf(now()),
+      status: 'draft' as const, finishes: 0, undone: [], revision: 0, toMake: 0n, finishedOn: null, start: null, due: null, changed: false, reported: [], number: given.number ?? lastNumber + 1, entered: dayOf(now()),
       leftWhenReopened: null, firstReleasedAt: null, reserve: 'when released' as const, for: null,
       ...(bill ? copyBill(bill, { quantity, from }) : { makes: ONE, mayExceed: 0n, materials: [], lastLine: 0, operations: [], lastOperation: 0 }),
     };
@@ -938,7 +942,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     allow(by, 'write a work order');
     const order = orderOf(id);
     if (order.status !== 'released' && order.status !== 'finished') refuse(107, `${id} is ${order.status}`);
-    set(order, { status: 'draft', finishedOn: null, leftWhenReopened: new Map(progress(order).map(({ operation, leftToDo }) => [operation.line, leftToDo])) });
+    set(order, { status: 'draft', undone: order.status === 'finished' ? [...order.undone, { from: order.finishedOn!, until: dayOf(now()) }] : order.undone, finishedOn: null, leftWhenReopened: new Map(progress(order).map(({ operation, leftToDo }) => [operation.line, leftToDo])) });
   };
   /** Rule 107: left out, a date stays; `null` empties it. */
   const changeDates = (id: string, { start, due }: Pick<WorkOrder, 'start' | 'due'>, by: PermissionSet[]) => {
@@ -970,7 +974,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       return [owed === 0n ? one : { ...one, owed: formatDecimal(owed), operation: steps[placeOf(steps, material)].operation.number }];
     });
     if (unsettled.length > 0 && !anyway) refuse(108, `Not settled: ${unsettled.map(({ item }) => item).join(', ')}`, { unsettled });
-    set(order, { status: 'finished', finishedOn: dayOf(now()) });
+    set(order, { status: 'finished', finishedOn: dayOf(now()), finishes: order.finishes + 1 });
     freeMaterials(order);
     deleteStarted(order);
     const waiting = steps.slice(1).filter(({ ready }) => ready > 0n).map(({ operation, ready }) => ({ operation: operation.number, pieces: formatDecimal(ready) }));
@@ -1011,7 +1015,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       operation: material.operation === null ? null : operations.findIndex(({ line }) => line === material.operation) + 1,
     }));
     orders.set(as, {
-      id: as, number: ++lastNumber, entered: dayOf(now()), product, bill, makes, quantity, mayExceed, from, to, start: null, due: null, finishedOn: null, status: 'draft', revision: 0,
+      id: as, number: ++lastNumber, entered: dayOf(now()), product, bill, makes, quantity, mayExceed, from, to, start: null, due: null, finishedOn: null, status: 'draft', finishes: 0, undone: [], revision: 0,
       toMake: 0n, materials: lines, lastLine: lines.length, operations: steps, lastOperation: steps.length, changed: false, reported: [],
       leftWhenReopened: null, firstReleasedAt: null, reserve: 'when released', for: null,
     });
@@ -1279,8 +1283,8 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const givenHere = given.filter((one) => one.material.item === item && one.material.warehouse === warehouse);
       const freeForIt = notBelowZero(free(item, warehouse) - heldBeyond(material, [...others, ...givenHere]));
       let quantity = smaller(wanted, notBelowZero(reserved + freeForIt - takenHere));
-      // Rule 218: no more than is usable, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
-      if (stock.isKeptBack(item, warehouse)) quantity = smaller(quantity, notBelowZero(stock.usable(item, warehouse) - takenHere - sum(givenHere.map(({ base }) => base))));
+      // Rule 218: no more than is usable less what drafts for this order hold there, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
+      if (stock.isKeptBack(item, warehouse)) quantity = smaller(quantity, notBelowZero(stock.usable(item, warehouse) - takenHere - sum(others.map(({ base }) => base)) - sum(givenHere.map(({ base }) => base))));
       if (quantity < wanted) {
         missing.push(ofMaterial(material, wanted - quantity));
         for (const one of others) drafts.add(one.id);
@@ -1368,6 +1372,11 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     });
   };
 
+  /** The hourly rate of an operation's work center now, zero without one. */
+  const rateOf = ({ workCenter }: Pick<StoredOperation, 'workCenter'>) => parseDecimal((workCenter === null ? undefined : centers.get(workCenter)?.hourlyRate) ?? 0) ?? 0n;
+  /** Rule 105: in whole minutes. */
+  const plannedMinutes = ({ makes, quantity }: Pick<StoredOrder, 'makes' | 'quantity'>, { setup, minutes }: StoredOperation) =>
+    Number(roundUp(setup * makes + minutes * notBelowZero(quantity), makes, ONE) / ONE);
   /** Rule 119: in whole minutes, a half rounded up. */
   const minutesOf = ({ minutes, startedAt }: StoredReport) => {
     if (minutes !== undefined) {
@@ -1497,9 +1506,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     });
     if (scrapped > 0n && !SCRAP_REASONS.includes(reason ?? '')) refuse(114, 'Scrap needs a reason');
     const minutes = minutesOf(report);
+    const rate = rateOf(byLine(order, report.operation));
 
     // Rule 119: a reason without anything scrapped is taken off.
-    set(report, { status: 'posted', reason: scrapped > 0n ? reason : undefined, posted: { good, scrapped, minutes, takes: [], into: null }, at: ++lastPosted });
+    set(report, { status: 'posted', reason: scrapped > 0n ? reason : undefined, posted: { good, scrapped, minutes, rate, takes: [], into: null }, at: ++lastPosted });
     checkPassedOn(order);
     const steps = progress(order);
     const place = steps.findIndex(({ operation }) => operation.line === report.operation);
@@ -1524,7 +1534,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     ];
     for (const { warehouse } of changes) stock.checkWarehouse(warehouse);
     set(report, {
-      posted: { good, scrapped, minutes, takes: takes.map(({ material, quantity }) => ({ material: material.line, quantity })), into: batch?.number ?? null },
+      posted: { good, scrapped, minutes, rate, takes: takes.map(({ material, quantity }) => ({ material: material.line, quantity })), into: batch?.number ?? null },
     });
     const own = settle(order, report.posted!.takes);
     const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, report.posted!.takes) }));
@@ -1771,7 +1781,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     order: (id: string) => {
       const order = orderOf(id);
       const {
-        makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, leftWhenReopened: _left, firstReleasedAt: _first, reserve: how, for: ref, ...head
+        makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, leftWhenReopened: _left, firstReleasedAt: _first, finishes: _finishes, reserve: how, for: ref, ...head
       } = order;
       const steps = progress(order);
       const isReleased = order.status === 'released';
@@ -1788,8 +1798,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
           const step = steps.find((one) => one.operation === operation);
           return {
             ...showOperation(operation),
-            // Rule 105: in whole minutes.
-            planned: Number(roundUp(operation.setup * makes + operation.minutes * notBelowZero(quantity), makes, ONE) / ONE),
+            planned: plannedMinutes(order, operation),
             ...format({
               toInspect: step?.toInspect ?? 0n, held: step?.held ?? 0n, good: step?.good ?? 0n, scrapped: step?.scrapped ?? 0n, ready: isReleased ? step?.ready ?? 0n : 0n, leftToDo: isReleased ? step?.leftToDo ?? 0n : 0n,
             }),
@@ -1898,7 +1907,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     /** For `outside.ts`, `outside-cost.ts`, `planner.ts`, `quality.ts` and `missing.ts`. */
     inside: {
       bills, orders, reports, issues, orderOf, operationOf, isLive, openOf, progress, showMaterial, isToHandOut, sentFor, activeBill, reportsOf, reportOf, reportedOf, releasedOrder,
-      checkPassedOn, checkWanted, saveIssue, saveOrder, reserveMade, settle, isNeverReleased, heldBy, checkConnected, isKnownBatch,
+      checkPassedOn, checkWanted, saveIssue, saveOrder, reserveMade, settle, isNeverReleased, heldBy, checkConnected, isKnownBatch, plannedMinutes, rateOf,
     },
   };
 }
