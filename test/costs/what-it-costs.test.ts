@@ -1,12 +1,20 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import config from '../fixtures/config';
 import { day, type Role } from '../fixtures/stock-company';
+import { ItemCostViews } from '../../src/views/costs.view';
 import { openCosting, type Costingroom } from './costing-room';
 
 /** *Item page* of docs/stages/03/design.md: what the button on an item cost answers. */
 describe('Where goods are and at which cost they came in', () => {
+  /** Sets of a company of its own: Accounts and Accounts manager, but without *See and enter costs*. */
+  const without = (set: string, name: string) => {
+    const one = config.permissions!.find(({ name }) => name === set)!;
+    return { ...one, name, label: name, isDefault: false, systemPermissions: one.systemPermissions!.filter((held) => held !== 'erp_see_costs') };
+  };
+  const own = [without('erp_accounts', 'own_accounts'), without('erp_accounts_manager', 'own_manager')];
   let room: Costingroom;
   beforeAll(async () => {
-    room = await openCosting();
+    room = await openCosting({ permissions: [...config.permissions!, ...own] } as object);
     await room.currency('USD');
   });
   afterAll(() => room?.close());
@@ -73,5 +81,44 @@ describe('Where goods are and at which cost they came in', () => {
     await run();
     for (const role of ['accounts', 'accountsManager', 'manager'] as const) expect(await pressed(role), role).toMatchObject({ ok: true });
     for (const role of ['clerk', 'purchasing', 'sales', 'masterData'] as const) expect((await pressed(role)).ok, role).toBe(false);
+  });
+
+  it('the amounts of an item cost, of the value ledger and of a month are for who holds See and enter costs, whoever reads the rows', async () => {
+    const holding = async (permission_set: string) => {
+      const email = `${permission_set}@example.com`;
+      (room.tokens as Record<string, unknown>)[email] = await room.stack.signUp(email);
+      const [{ id: user_id }] = await room.rows('sys_user', { email });
+      await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
+      return email as Role;
+    };
+    const [email, manager] = [await holding('own_accounts'), await holding('own_manager')];
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 10 }]);
+    await run();
+    const read = async (by: Role, object: string, fields: string[]) => {
+      const answer = await room.call(by, 'GET', `/data/${object}?limit=500`);
+      expect(answer).toMatchObject({ ok: true });
+      return (answer.data.records as Record<string, unknown>[]).map((row) => ['quantity', ...fields].map((field) => (row[field] == null ? null : Number(row[field]))));
+    };
+    const OF_AN_ITEM = ['value', 'average', 'last_value', 'last_known'];
+    expect(await read('accounts', 'erp_item_cost', OF_AN_ITEM)).toEqual([[2, 20, 10, 20, 10]]);
+    expect(await read(email, 'erp_item_cost', OF_AN_ITEM)).toEqual([[2, null, null, null, null]]);
+    expect(await read('accounts', 'erp_value_ledger', ['amount'])).toEqual([[2, 20]]);
+    expect(await read(email, 'erp_value_ledger', ['amount'])).toEqual([[2, null]]);
+    expect(await pressed(email)).toMatchObject({ ok: false, status: 404 });
+    // The page of an item lists them in the order of the default view, and an order by a hidden field is refused.
+    const { sort } = ItemCostViews.list as { sort: { field: string; order: string }[] };
+    expect(await room.call(email, 'GET', `/data/erp_item_cost?sort=${sort.map(({ field, order }) => (order === 'desc' ? `-${field}` : field)).join(',')}`)).toMatchObject({ ok: true });
+    // The one button that stands on another object: no hidden field withholds it.
+    const [{ organization_id }] = await room.rows('erp_item_cost', {});
+    const [closing] = await room.stack.seed('erp_accounts_closing', [{ organization_id, turn: 1, closed_through: day(-1), reopens: false, figures: { stock: 20 } }]);
+    const lists = (by: Role) => room.press('erp_accounts_closing', 'erp_delivered_not_billed_at_closing', closing.id, by);
+    expect(await lists('accounts')).toMatchObject({ ok: true });
+    expect(await lists(email)).toMatchObject({ ok: false, status: 403 });
+    // The month in figures has the value of the stock, and closing the accounts works it out.
+    const figures = async (by: Role) => ((await room.call(by, 'GET', `/data/erp_accounts_closing/${closing.id}`)).data.record as Record<string, unknown>).figures ?? null;
+    expect([await figures('accounts'), await figures(email), await figures(manager)]).toEqual([{ stock: 20 }, null, null]);
+    for (const [action, on] of [['erp_running_month', undefined], ['erp_month_of_closing', closing.id]] as const)
+      for (const by of [email, manager]) expect(await room.press('erp_accounts_closing', action, on as string, by), action).toMatchObject({ ok: false, status: 404 });
+    expect(await room.press('erp_accounts_closing', 'erp_close_accounts', undefined as never, manager, { closed_through: day(-1) })).toMatchObject({ ok: false, status: 404 });
   });
 });
