@@ -447,7 +447,8 @@ const saved = async (room: Stage['room'], midnight: number) => {
       id: idOf(row.id), item: code(row.item), item_code: row.item_code, warehouse: code(row.warehouse), batch: code(row.batch), on_hand: row.on_hand, unit: row.unit,
       last_counted_at: row.last_counted_at && at(row.last_counted_at), last_stocktake: idOf(row.last_stocktake),
     })),
-    conversions, conversionLines,
+    // The sum of the shares is worked out from the lines and never loaded.
+    conversions: conversions.map((row) => ({ ...row, shares_together: undefined })), conversionLines,
     salesOrders, salesOrderLines, purchaseOrders, purchaseOrderLines, receipts, receiptLines, deliveries, deliveryLines,
     madeBatches, workOrders, workOrderOperations, workOrderMaterials, materialIssues, materialIssueLines, productionReports, reportCosts,
   };
