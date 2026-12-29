@@ -1,4 +1,4 @@
-/** Part 7E of docs/stages/07/examples.md: EX-07-141 to 180 and 201. EX-07-164 waits for the stock summary of part 7A; the paper itself of 160 and 165 is the app's. */
+/** Part 7E of docs/stages/07/examples.md: EX-07-141 to 180 and 201. The paper itself of 160 and 165 is the app's. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, free, line, model, OK, onDay, onHand, refusedBy, sold, T, using } from './bench';
 import { received } from './cost-bench';
@@ -249,6 +249,20 @@ describe('part 7E', () => {
     expect([counted([[5, 'A1']]), counted([[5, 'B1']])]).toEqual([OK, OK]);
     expect(takeOut([['DESK', 1, 'B1']], { date: T(-1) })).toEqual(names('A1', 'B1'));
     expect([where(), marked()]).toEqual([{ A1: 5, B1: 4 }, ['A1', 'B1']]);
+  });
+
+  it('EX-07-164 the stock summary', () => {
+    lie([['DESK', 10]], { date: T(-1) });
+    carried([['DESK', 10, null, 'A1']]);
+    ok(model.save({ id: 'M', type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 2, shelf: 'A1' }] }));
+    ok(model.post('M'));
+    const page = { from: T(), through: T() };
+    const none = { bought: '0', made: '0', otherIn: '0', sold: '0', usedInMaking: '0', otherOut: '0' };
+    expect(model.summary.byWarehouse(page)).toEqual([
+      { item: 'DESK', warehouse: 'MAIN', ...none, atStart: '10', movedIn: '0', movedOut: '2', atEnd: '8' },
+      { item: 'DESK', warehouse: 'SHOP', ...none, atStart: '0', movedIn: '2', movedOut: '0', atEnd: '2' },
+    ]);
+    expect(model.summary.byItem(page)).toEqual([{ item: 'DESK', ...none, atStart: '10', atEnd: '10' }]);
   });
 
   it('EX-07-165 no shelves at all', () => {

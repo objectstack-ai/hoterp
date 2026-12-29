@@ -31,6 +31,8 @@ const seen = (model: Model) => {
       return { ...one, ...('decisions' in one ? { decisions: one.decisions.map((decision) => ({ ...decision, ledgerRow: null })) } : {}) };
     })),
     levels: (model.checkLevels(), model.levels()),
+    // Rule 304: what is moved within a warehouse is in none of its columns.
+    summary: [model.summary.byWarehouse({ from: '2026-12-20' }), model.summary.byItem({ from: '2026-12-20' }), model.summary.byBatch({ from: '2026-12-20' })],
     worth: [...new Set(model.ledger().map(({ item }) => item))].sort().map((item) => [item, model.costs.onDay(item)]),
   });
 };

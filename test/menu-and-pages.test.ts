@@ -29,3 +29,11 @@ describe('The pages of records, with a menu in modules', () => {
     expect([...new Set(listed)].filter((name) => !required.includes(name))).toEqual([]);
   });
 });
+
+/** The menu opens lists that collect lines of many documents, such as *To Deliver*. A list has no record to look at, so what asks for one hides the button there. */
+it('A list of the menu offers to add no line of a document', () => {
+  const lines = Object.values(objects as Node).filter(isNode).filter(({ fields }) => isNode(fields) && Object.values(fields).some((field) => isNode(field) && field.type === 'master_detail'));
+  const listed = lines.filter(({ name }) => all(app.areas).some((entry) => entry.objectName === name));
+  expect(listed.map(({ name }) => name)).toEqual(expect.arrayContaining(['erp_cost_entry_line', 'erp_purchase_bill_line', 'erp_stock_movement_line', 'erp_sales_order_line']));
+  expect(listed.filter(({ userActions }) => !JSON.stringify(userActions ?? {}).includes('record.id != null')).map(({ name }) => name)).toEqual([]);
+});

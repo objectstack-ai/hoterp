@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { countedQuantity, finishedOn, operationFields, storedBaseUnit, operationValidations } from './making.js';
 import { PIECES_LISTS } from './quality-fields.js';
 
@@ -15,6 +16,7 @@ export const WorkOrderOperation = ObjectSchema.create({
   icon: 'list-checks',
   color: 'pink',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   // The quality manager sets the plan of an operation, and changes nothing of the order. Who writes what is in the permission sets.
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   ownership: 'none',
