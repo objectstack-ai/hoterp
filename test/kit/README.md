@@ -44,7 +44,9 @@ await app.stop();
   million ledger rows and 100,000 maintenance jobs, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app,
   `test/postgres/planning-accepting-too-late.test.ts` takes suggestions away as a run would at a moment that no run can be made to hit,
   and `test/company/reconciliation.test.ts` spoils one number or row after another and puts it back, when its server has stopped, so that no check of `reconciliation.ts` there passes because it looks at nothing.
-  `test/company/stories.test.ts` tells the stories with the steps of the other random tests, which write beneath the app what the second calculation has and nobody can enter: numbers of lines, returns that the button leaves out, tax rates and terms of partners, and for the length of one *Match* the names of open items (`story-room.ts`).
+  `test/company/stories.test.ts` tells the stories with the steps of the other random tests. Where those write beneath the app, `story-room.ts` writes into the database: the numbers of lines of the drafts that *Order Low* made and of returns;
+  returns that the button leaves out; before a story the payment terms and tax rates of partners and the tax rates of items; for the length of one *Match* the names of open items. It also deletes there: the recycle bin of the lines of orders before
+  an order changes its currency, the lines of a cost entry that was refused, and before a story the exchange rates, reorder levels, inspection plans and inbox messages.
   The other tests of `test/company` write no row themselves, but `test/company` gives each table a trigger, so that the moments which the database writes by itself are on the day of the story too (`database-clock.ts` there).
 
 `boot.ts` is for the other tests, which run in one process without PostgreSQL: `bootStack` of the platform, with all example data loaded.

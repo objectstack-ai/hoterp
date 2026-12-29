@@ -63,6 +63,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:
-          name: stories-${{ strategy.job-index }}
+          name: stories-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: test-results/company-stories
           if-no-files-found: ignore

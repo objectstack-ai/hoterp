@@ -76,8 +76,8 @@ people in again.
   `test/oracle` tells and answers it. ⛔ It is not changed for this. It tells outside work in stories apart, and knows no cost of work: both come
   into this story by a card of their own. Nothing is planned: every item is planned by level, which rule 251 leaves out of the plan.
 - It runs on the built app and PostgreSQL, like the main line, but on one day and with the real clock. So it has no second day, and closes no accounts
-  and makes no export: closing waits for the costs, which are sure two minutes after
-  the newest posting (rule 88). Counts are left out too.
+  and makes no export: closing waits for the costs, which are sure two minutes after the newest posting (rule 88). Counts are left out too, and so are
+  new versions of a bill of materials and released work orders that are reopened and changed: `test/making/bills` and `test/making/work-orders` tell them.
 - After each posting the answer, a refusal too, is the same in both; after every tenth and at the end all numbers are, and the reconciliation holds.
 - Twenty new seeds every night, and the seeds that ever failed, which are kept in a file. A failure prints its seed and the shortest beginning of the
   story that still fails. One story takes five to six minutes, so a night shares them out to five machines. By hand: `pnpm test:company:stories`.
@@ -152,7 +152,7 @@ The test has each number beside its CT number, and a review of either file compa
 - A real phone, scanner and printer, and the installation with Docker: these stay with a person at each acceptance.
 - Many people at the same moment, and speed: `test/postgres` has them.
 - What nobody thought of in the story: currencies, credit limits, transfers, maintenance of machines, blocked batches and rework have their own tests. They
-  come into the random stories as far as the second calculation knows them.
+  come into the random stories as far as the second calculation knows them; maintenance is told in stories apart, like outside work.
 - Opening balances of customers and suppliers, purchase requests, an item that runs low and a second month: they have their own tests too.
 - What the night does at a fixed hour, and the hourly checks.
 - That there are no faults. The tests of single steps stay as they are.

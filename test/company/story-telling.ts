@@ -114,7 +114,10 @@ const openStory = async (artifact: string, today: string) => {
 };
 
 /** Enters a work order as the second calculation has it, as a person of Production does: the order, then what differs of its operations and materials. */
-const enterOrder = async (name: string, { do: does, by }: MakingStep, { room, orders }: Shop, stage: Stage, { making }: Model) => {
+const enterOrder = async (name: string, step: MakingStep, { room, orders }: Shop, stage: Stage, { making }: Model) => {
+  const { do: does, by } = step;
+  // What the step does not give came from the bill, by a first save or by Load Bill. There the app has to be as the second calculation is, and nothing is put right: only the number of an operation is the story's own.
+  const entered = step.do === 'save work order' ? { materials: step.order.materials !== undefined, operations: step.order.operations !== undefined } : { materials: false, operations: false };
   const { product, bill, quantity, mayExceed, from, to, start, due, reserve, for: link, materials, operations } = making.order(name);
   const ok = async (answer: Promise<Answer>) => {
     const { ok: done, message, data } = await answer;
@@ -132,9 +135,11 @@ const enterOrder = async (name: string, { do: does, by }: MakingStep, { room, or
     if (!old) orders.set(name, saved.id);
   }
   const work_order = orders.get(name)!;
-  const change = async (object: string, there: Row | undefined, values: Row) => {
+  const change = async (object: string, there: Row | undefined, values: Row, isEntered: boolean) => {
+    if (!there) expect(isEntered, `${name} has of its bill no ${object} with ${JSON.stringify(values)}`).toBe(true);
     if (!there) return ok(room.call(BY[by], 'POST', `/data/${object}`, { work_order, ...values }));
     const differs = Object.entries(values).filter(([field, value]) => (typeof value === 'number' ? Number(there[field] ?? 0) : typeof value === 'boolean' ? Boolean(there[field]) : (there[field] ?? null)) !== value);
+    if (!isEntered) expect(Object.fromEntries(differs.filter(([field]) => field !== 'operation_number').map(([field]) => [field, there[field]])), `what ${name} has of its bill in ${object}`).toEqual(Object.fromEntries(differs.filter(([field]) => field !== 'operation_number')));
     if (differs.length) await ok(room.call(BY[by], 'PATCH', `/data/${object}/${there.id}`, Object.fromEntries(differs)));
     return there;
   };
@@ -143,21 +148,18 @@ const enterOrder = async (name: string, { do: does, by }: MakingStep, { room, or
   for (const { number, name: title, reported, setup, minutes, workCenter, plan } of operations)
     steps.set(number, await change('erp_work_order_operation', steps.get(number), {
       operation_number: 100 + number, name: title || `Operation ${number}`, reported, plan: plan ? planIdOf(plan) : null, setup_minutes: Number(setup), minutes: Number(minutes), work_center: workCenter ? room.idOf(workCenter) : null,
-    }));
+    }, entered.operations));
   const there = await room.materials(work_order);
-  // The second calculation goes on counting the lines when a bill is loaded again, and the app begins anew: they get its numbers here.
-  if (does === 'load bill') {
-    expect(there).toHaveLength(materials.length);
-    for (const [i, line] of there.entries()) if (line.line_number !== materials[i].line) await room.write('erp_work_order_material', { id: line.id, line_number: line.line_number = materials[i].line });
-    await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)) });
-  }
+  if (!entered.materials) expect(there.map(({ line_number }) => line_number), `the materials that ${name} has of its bill`).toEqual(materials.map(({ line }) => line));
+  if (does === 'load bill') expect((await room.order(work_order)).last_line_number, `the last number of a line of ${name}`).toBe(Math.max(0, ...materials.map(({ line }) => line)));
   for (const line of there) if (!materials.some((one) => one.line === line.line_number)) await ok(room.call(BY[by], 'DELETE', `/data/erp_work_order_material/${line.id}`));
   for (const { line, item, quantity: each, waste, how, operation, warehouse } of materials) {
     const saved = await change('erp_work_order_material', there.find(({ line_number }) => line_number === line), {
       item: room.idOf(item), base_quantity: Number(each), waste_percent: Number(waste), how_taken: how.replace(' ', '_'), operation: operation === null ? null : steps.get(operation)!.id, warehouse: warehouse && room.idOf(warehouse),
-    });
+    }, entered.materials);
     expect(Number(saved.line_number), `the number of a line of ${name}`).toBe(line);
   }
+  if (!entered.operations) expect([...steps.keys()].sort((a, b) => a - b), `the operations that ${name} has of its bill`).toEqual(operations.map(({ number }) => number).sort((a, b) => a - b));
   // After the materials, which name them.
   for (const [number, { id }] of steps) if (!operations.some((one) => one.number === number)) await ok(room.call(BY[by], 'DELETE', `/data/erp_work_order_operation/${id}`));
 };
