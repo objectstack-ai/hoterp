@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, type Role } from '../../fixtures/stock-company';
 import { reserveAhead } from '../../orders/reserving/settings';
 import { lateAtConfirm } from '../../../src/logic/orders/confirm-order';
+import app from '../objectstack.config';
 import type { CreditOffice } from './acts';
 import { openWithOwnSellers, personOf } from './own-sellers';
 
