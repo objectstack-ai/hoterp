@@ -42,6 +42,9 @@ people in again.
   by a file that Node loads first. So a restart in the middle of the work is tested too. Everybody signs in again. A first, small pull
   request proves the clock, with the real date before the month and after it: for `Date.now()` and `new Date()` in the server and in a job's thread, for each
   column that the database dates by itself, and for signing in. It also measures one start and one day. If something does not hold, the design comes back here.
+- **What the database dates.** The platform lets PostgreSQL write `updated_at` when a row is changed, and the app compares it with its own clock in two
+  places. So the test gives each table of its own database that has this column a trigger, which puts the moment of the story in the place of the moment that
+  PostgreSQL has just written there, and changes nothing else.
 - **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets seven jobs look every few seconds:
   `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run` and
   `erp_work_on_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of each start, because it is
@@ -96,12 +99,16 @@ else's change.
 One function reads the database and answers with every sentence that does not hold. It works each number out from the documents by itself and uses
 nothing of `src/`. All four layers call it.
 
-1. **Stock.** On hand of each item, warehouse and batch is the sum of its ledger rows, and at no end of a day below zero. Of goods in stock, waiting and
+1. **Stock.** On hand of each item, warehouse and batch is the sum of its ledger rows, and at no end of a day below zero. Each
+   posted line that moves goods, also one of a document that was reversed since, has its rows in the ledger, with what it moves: its base quantity, out or
+   in, and for a transfer both (rule 9); for a count its difference (rule 21); for a reversal the opposite of each row of its original, each naming the row
+   it takes back (rule 18). A report has no lines: its rows are what rule 116 takes of each material and what has come into stock of its good pieces (rules
+   117 and 211), and its reversal has the opposite of each (rule 120). The ledger has no other rows. Of goods in stock, waiting and
    held are what the open inspections and holds that name a warehouse have left, and on hand is at least both together.
 2. **Orders.** Of each order line: delivered or received, returned, billed and credited are the sums of the posted documents that name it, reversals taken
    off, and of the decisions on pieces of outside work that are not paid (rule 213); open is what follows from them. On a sales line billed is at most
    delivered, returns not taken off. A purchase line may be billed before its goods come (rule 70).
-3. **Reservations** are the sums of the lines and materials that hold them, none above what is open or still needed.
+3. **Reservations.** No line or material has less than nothing reserved, or more than is open or still needed. No total is stored that could be compared.
 4. **Work orders.** Used and taken are the sums of issues, returns and reports. Good and scrapped of an operation are the sums of its reports and of the
    decisions *Scrap* and *Take Back* on its pieces; passed on is good less what waits or is held (rule 210), and no operation has more than the
    one before it passed on. What was made is what came into stock.
@@ -109,7 +116,7 @@ nothing of `src/`. All four layers call it.
 6. **Money.** Each open item is the sum of its entries; each match has two entries that are opposite. The balance of each customer and supplier is the sum of
    what is open on its items, and the end of its statement (rule 84) worked out from the documents. No deposit is used for more than it was.
 7. **Tax and totals.** A bill's total is its lines and the tax of each rate, worked out anew by rule 53. What was typed over on a supplier's paper is
-   taken as typed, within rule 69. A credit's tax is what rule 57 takes from its bill line. An *opening* document has only its amount.
+   taken as typed, within rule 69 or with *Accept difference* (rule 71). A credit's tax is what rule 57 takes from its bill line. An *opening* document has only its amount.
 8. **Value.** The value rows of each item add up to its stock value on each day; without stock it is zero; what came in, less what went out, is what is
    left. From 4C on, each work order's cost is on what it made, is work in progress, or is a loss in production (rule 132).
 9. **The books.** Start + causes = end in the month in figures. The cost journal balances. The export holds once each document, match and write-off that rule
