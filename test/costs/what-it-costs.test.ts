@@ -118,7 +118,7 @@ describe('Where goods are and at which cost they came in', () => {
     const figures = async (by: Role) => ((await room.call(by, 'GET', `/data/erp_accounts_closing/${closing.id}`)).data.record as Record<string, unknown>).figures ?? null;
     expect([await figures('accounts'), await figures(email), await figures(manager)]).toEqual([{ stock: 20 }, null, null]);
     for (const [action, on] of [['erp_running_month', undefined], ['erp_month_of_closing', closing.id]] as const)
-      for (const by of [email, manager]) expect(await room.press('erp_accounts_closing', action, on as string, by), action).toMatchObject({ ok: false, status: 404 });
-    expect(await room.press('erp_accounts_closing', 'erp_close_accounts', undefined as never, manager, { closed_through: day(-1) })).toMatchObject({ ok: false, status: 404 });
+      for (const by of [email, manager]) expect(await room.press('erp_accounts_closing', action, on as string, by), action).toMatchObject({ ok: false, status: 403 });
+    expect(await room.press('erp_accounts_closing', 'erp_close_accounts', undefined as never, manager, { closed_through: day(-1) })).toMatchObject({ ok: false, status: 403 });
   });
 });

@@ -81,7 +81,7 @@ describe('Who may do what with machines and maintenance', () => {
     const times = { started_at: `${T(-2)}T08:00:00Z`, ended_at: `${T(-2)}T09:00:00Z` };
     const standstill = await room.create('maintenanceManager', 'erp_equipment_standstill', { equipment: room.idOf('SAW'), cause: 'other', ...times });
     expect(await ask('technician', 'PATCH', `erp_equipment_standstill/${standstill.id}`, { ended_at: times.started_at })).toMatchObject(no);
-    expect(await room.enterCost(theirs, 80, 'technician')).toMatchObject({ ok: false, status: 404 }); // as for each button whose body names a field that somebody does not see
+    expect(await room.enterCost(theirs, 80, 'technician')).toMatchObject({ ok: false, status: 404 }); // as for each button whose window has a field that somebody may not see
     expect((await room.one(JOB, theirs)).outside_cost).toBeNull();
   });
 
