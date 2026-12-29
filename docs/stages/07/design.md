@@ -483,7 +483,8 @@ The states of the four documents stay. Beside them:
      asked when no request is open.
 344. **While it waits** nobody changes the document or its lines, and every action that changes it is refused. Print and Copy stay. **Stop
      Asking**, for whoever asked, takes the request back and leaves the document as it is. A draft that may be deleted can be deleted, which
-     ends the request. If it comes back from the recycle bin, it waits no more: its *approval* is *withdrawn*. An asking button pressed
+     ends the request. It does not come back from the recycle bin then: the platform refuses to restore a document that was deleted while it
+     waited, and says to enter it again (rule 25a). An asking button pressed
      again, by anybody, while the request is open is refused, and the refusal names who is asked.
      Until the platform lets a colleague take a request back, an administrator of the organization does it when whoever asked is away, and
      the page says so.
@@ -816,7 +817,8 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      and value. What is undone on its own day stays out there too: it is worth its quantity × the average that comes out, and nothing where
      the
      orders took the last of the item. Where the orders took the last of it, what is left of its value is taken off as there, by a row of
-     its own on the last of their lines for it, which is no part of what the order cost (rule 129): it counts under *production* in rules 89
+     its own on the last of their lines that used it, which is no part of what the order cost (rule 129): it counts under *production* in
+     rules 89
      and 91 and is listed beside
      the losses in production (rule 132).
 366. **Batches that come in.** An in line for an item with batches names a batch, or a number for a new one, or neither: then the batch has

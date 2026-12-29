@@ -450,8 +450,10 @@ amount below is rounded half away from zero to the decimals of the organization'
      beside the losses in production, and so are what rule 133 takes off and what it lets go out at zero, each on a line of its own.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on the
      day or are settled on it, not from the bills. An order takes an item round on a day only when it used the item on that day and, on the
-     same day, made something or is settled with pieces that it has made. A report that has been reversed counts here as if it had never
-     been there, from the date of its reversal on. On a day on which it only used the item, that leaves at the day's average like any other
+     same day, made something or is settled. For this a report counts only if it has good pieces, and no longer from the date of its
+     reversal on; a Finish counts only for an order that has such a report. An order that is finished with nothing made takes nothing round:
+     what it used leaves at the day's average and is its loss in production (rule 132). On a day on which it only used the item, that leaves
+     at the day's average like any other
      issue.
      Where items go round in a circle on one day, as in rework, what the circle's work orders used of its items is valued first. What came
      back or was reversed on that same day is not counted as used: a reversal undoes its own line, and a return takes from the order's lines
@@ -464,7 +466,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      some goods, and without them there is nothing or less than nothing, it has found nothing else there that day. The orders took the last
      of an item when that quantity
      and all that came in on the day, without what was undone on its own day, add up to nothing. Then what is left of its value is taken off
-     by a value row of its own, of the kind *taken off*, on the last of their lines for it. It is no part of what the order cost (rule 129),
+     by a value row of its own, of the kind *taken off*, on the last of their lines that used it. It is no part of what the order cost (rule
+     129),
      and rule 79 of stage 3 leaves it out: what comes back from that line on a later day comes in at its share of what the order was
      charged, also when that is nothing, and the reversal alone changes nothing of the loss. It counts under *production* in rules 89 and 91
      and is
@@ -578,6 +581,7 @@ in by rule 78.
 | Rule 80 | an item is valued after the items it was made from (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
 | Rule 88 | closing accounts also waits until the job has settled every order finished in the period | 4C |
 | Rules 89 and 91, *production* | what was made counts with its work. No supplier's bill brings that work, so it stays on the account of production, and the accountant sets it against wages | 4C |
+| Rules 77, 79, 89 and 91 | an item that work orders take round in a circle is valued with what they leave of it, which can be below zero; the row *taken off* counts under *production* and stays out of what comes back later (rule 133) | 4C |
 | Lists | loss in production, what stands beside it, and work in progress (rule 132) | 4C |
 
 ## Left out of this stage

@@ -1620,6 +1620,7 @@ in at 200.00. MAIN holds none. The 200.00 that are left are taken off by a row o
 losses in production and are no part of what the order cost.
 
 On T+1 the order is reopened and the three issues are reversed. They come in at 200.00, 0.00 and 0.00, and the order has cost nothing.
+When it is finished again, its reports are worth nothing, nothing is taken off any more, and MAIN holds 5 DESK worth 200.00.
 
 In another case the last DESK is sold and not issued: the sale costs 200.00, and nothing is taken off. In a third the order was released
 earlier, when a DESK cost 150.00, and is not finished: the reports are worth 300.00 and 150.00, 450.00 are taken off, and the work in progress
