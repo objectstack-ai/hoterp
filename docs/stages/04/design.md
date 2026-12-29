@@ -436,7 +436,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      reports, before it goes on. An order whose product is a material of another of them, with something *required*, comes before that
      other; so the amounts of an order contain what such an order made, also when both are met for the first time. The averages for an
      order's amounts are worked out without the reports that the run has not valued yet when it comes to that order, quantity and value: the
-     order's own, and, where orders go round in a circle, those of the orders that come later. In a circle the order whose first Release is
+     order's own, and, where orders go round in a circle, those of the orders that come later. Where more of the item has left by then than
+     there was without them, the rest left of these reports and changes no average. In a circle the order whose first Release is
      the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. What was valued by
      an earlier run is in the
      average like all other stock, also for a later Release of the same order. An order that is reopened when the job first meets it has
@@ -497,12 +498,13 @@ amount below is rounded half away from zero to the decimals of the organization'
 132. If nothing was made when the order is finished, its cost is a loss in production and is listed as such. Until an order is finished,
      the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and
      is listed too. On an order that was finished before, or that has cost less so far than its reports are expected to cost, it can be
-     below zero until the next Finish. What a reversed return of a work order
-     came in at, less what its reversal left at, is on no order; it is nothing but in the two cases of rule 77 of stage 3. What a reversed
+     below zero until the next Finish. What the reversal of a return of a work order left at, less what the return had come in at, above
+     zero or below, is on no order; it is nothing but in the two cases of rule 77 of stage 3. What a reversed
      report took, its reversal brings back at the same amount (rules 79 and 133), so nothing of it is left. Listed beside the losses in
      production, each on a line of its own, are: that difference of a reversed return, what rule 133 takes off, what it lets go out at zero,
-     what an order that rule 131 does not settle cost less what its reports are valued at, and what the pieces of a reversed report came in
-     at, less what its reversal left at, which is nothing but in the two cases of rule 77.
+     what an order that rule 131 does not settle cost less what its reports are valued at, and what the reversal of a report left at, less
+     what its pieces had come in at, above zero or below, which is nothing but in the two cases of rule 77. A loss is above zero in the
+     list, a gain below.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on the
      day or are settled on it, not from the bills. An order takes an item round on a day only when it used the item on that day and, on the
      same day, made something or is settled. For this a report counts only if it is of the last operation and has good pieces, and no longer

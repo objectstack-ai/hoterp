@@ -433,7 +433,9 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
      was deleted, whose *ordered* is 0 or whose order is cancelled left out; if there is none or it has no price, the supplier's price (rule
      28), without tax, at today's rate; else zero, in which case the order says so. It is worked out after a Release and it alone again
      after every Confirm of a line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep
-     theirs, also when a price is corrected after the work is done: then the expected cost of the rest changes until Finish settles it.
+     theirs, and a run that meets such a Confirm together with a report that it has not valued yet works out the amount first, as it does
+     for a new Release (rule 130). This also holds when a price is corrected after the work is done: then the expected cost of the rest
+     changes until Finish settles it.
      Finish settles it as rule 131 does the others, and a bill that comes after Finish is a later change of cost. The rows *outside* of a
      report are marked *expected* like the other two (rule 130); what a Finish adds is not. On these three kinds the mark says that the row
      comes from the work order's expected amounts (rules 130 and 292), and it stays on the row also after Finish. On the kind *price*, and

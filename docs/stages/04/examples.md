@@ -1735,6 +1735,7 @@ T 4 DESK are issued, 2 reported without minutes and 2 more issued. On T+1 2 DESK
 
 **Answer.** On T the issues go out at 400.00 and at zero, the report is worth 200.00 and 200.00 are taken off. From T+1 on there is no
 circle on T: the issues are worth 400.00 and 200.00, the report 200.00, nothing is taken off, and the rows dated T+1 for the lines of T add
-up to nothing. The reversal leaves at 120.00, and 80.00 are listed. The order has cost 600.00 and made nothing; MAIN holds none.
+up to nothing. The reversal leaves at 120.00, and −80.00 are listed (120.00 − 200.00), a gain. The order has cost 600.00 and made nothing;
+MAIN holds none.
 
 Rules 132 and 133.
