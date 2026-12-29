@@ -282,7 +282,8 @@ const valueAll = async (run: Run) => {
       if (!(await valueSome(run, await rowsBy(ctx, 'erp_item', 'id', some, ['code', 'base_unit', 'organization_id']), due, changes))) return;
     }
   }
-  for (const [id, looked_at] of looked) await lookedAt(ctx, [id], looked_at);
+  // When something was not worked out, whoever led the job to it does so again in the next run.
+  if (!run.failure) for (const [id, looked_at] of looked) await lookedAt(ctx, [id], looked_at);
   if (all && !run.failure) for (const [id, looked_at] of kept) await ctx.api.object('erp_item_cost').update({ orders_from: null }, { multi: true, where: { id, looked_at } });
   return done && (more || !all);
 };

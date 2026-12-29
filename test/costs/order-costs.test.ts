@@ -501,6 +501,42 @@ describe('What a product costs', () => {
     expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20], [day(0), 'used_again', -20]]);
   });
 
+  it('an order that could not be written down when another order led the job to it is put right by the next run (rule 131)', async () => {
+    await room.receive(day(-6), 'LEG', 10, 10);
+    await room.receive(day(-6), 'TOP', 1, 0);
+    await room.run();
+    const [a, b] = [await makes('DESK', 'LEG'), await makes('TOP', 'BOARD')];
+    await room.run();
+    const made = await room.did(a, 10, 1, null, { report_date: day(-5) });
+    await room.did(b, 10, 1, null, { report_date: day(-5) });
+    await room.issued(a, [{ item: 'LEG', quantity: 3 }], { date: day(-4) });
+    await room.issued(a, [{ item: 'TOP', quantity: 1 }], { date: day(-3) });
+    await room.finished(a);
+    const on = day(-4);
+    tomorrow();
+    await room.run();
+    await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: on });
+    // The run comes when the issue is no longer new for the next one.
+    const later = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 });
+    later();
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const insert = engine.insert;
+    const broken = vi.spyOn(engine, 'insert').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_value_ledger' && [given[1]].flat().some(({ source_record }) => source_record === made)) throw new Error('the disk is full');
+      return insert.apply(engine, given);
+    });
+    try {
+      expect(await room.failing()).toContain('the disk is full');
+    } finally {
+      broken.mockRestore();
+    }
+    expect(await room.valued(made)).toEqual({ material: [10, 20], work: [0, 0] });
+    later();
+    await room.run();
+    expect(await room.valued(made)).toEqual({ material: [10, 0], work: [0, 0] });
+    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20]]);
+  });
+
   it('two others made TOP of DESK, and the job comes to the earlier of them last: the order used what it had made all the same (rule 131)', async () => {
     await room.receive(day(-6), 'TOP', 5, 10);
     await room.receive(day(-6), 'DESK', 5, 100);
