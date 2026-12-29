@@ -1,13 +1,21 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Role } from '../fixtures/stock-company';
-import { openCredit, type CreditOffice } from './credit/acts';
+import type { CreditOffice } from './credit/acts';
+import { openWithOwnSellers, personOf } from './credit/own-sellers';
+
+const read = { allowRead: true };
+/** What the changeset says a set of the customer's own needs, and nothing else. */
+const NAMED = {
+  objects: { erp_sales_order: read, erp_order_deposit: read, erp_receivable: read, erp_receivable_entry: read, erp_sales_bill: read, erp_sales_bill_line: read },
+  systemPermissions: ['erp_see_sales_prices', 'erp_see_credit'],
+};
 
 /** Rule 61a of docs/stages/03/design.md: goods wait for the deposit of their order. */
 describe('Deliver only after the deposit', () => {
   let office: CreditOffice;
   let tax: string | undefined;
   beforeAll(async () => {
-    office = await openCredit();
+    office = await openWithOwnSellers({ sees_deposits: NAMED, lets_through: { ...NAMED, systemPermissions: [...NAMED.systemPermissions, 'erp_manage_money'] } });
   });
   afterAll(() => office?.close());
   beforeEach(async () => {
@@ -33,8 +41,9 @@ describe('Deliver only after the deposit', () => {
   const letThrough = ({ id }: Order, by: Role = 'accountsManager') => office.press(ORDER, 'erp_deliver_without_deposit', id, by);
   const askAgain = ({ id }: Order, by: Role = 'accountsManager') => office.press(ORDER, 'erp_ask_for_deposit_again', id, by);
   /** What the page of the order shows, which asks for the row of this order as the console does. */
-  const missing = async ({ id }: Order, by: Role = 'accounts') => {
-    const { status, data } = await office.call(by, 'GET', `/data/erp_order_deposit?$top=1&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', id]]))}`);
+  const asked = ({ id }: Order, by: Role, query = '$top=1') => office.call(by, 'GET', `/data/erp_order_deposit?${query}&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', id]]))}`);
+  const missing = async (order: Order, by: Role = 'accounts') => {
+    const { status, data } = await asked(order, by);
     if (status === 403) return 'not for them';
     expect([status, data.records?.length], JSON.stringify(data)).toEqual([200, 1]);
     return (data.records[0] as Record<string, unknown>).missing;
@@ -152,6 +161,63 @@ describe('Deliver only after the deposit', () => {
     // Nothing is stored, and no list has them.
     expect(await office.rows('erp_order_deposit')).toEqual([]);
     expect((await office.call('accounts', 'GET', '/data/erp_order_deposit')).data).toMatchObject({ records: [] });
+  });
+
+  it('whoever may not open the order, or see what customers owe, learns nothing, and the page alone is answered', async () => {
+    const order = await ordered();
+    expect(await missing(order, 'sales')).toBe(648);
+    expect(await missing(order, personOf('own_sales')) ?? null).toBe(null);
+    for (const set of ['own_orders', 'no_orders']) {
+      const { status, data } = await asked(order, personOf(set));
+      expect(status === 403 ? [] : data.records, set).toEqual([]);
+    }
+    for (const query of ['$top=2', '$top=1&$select=sales_order,missing']) expect((await asked(order, 'sales', query)).data.records, query).toEqual([]);
+  });
+
+  it('a set of the customer\'s own with the rights that the changeset names sees it, also after a bill has used some of the deposit, and lets the order through', async () => {
+    const order = await ordered();
+    await pays(order, 648);
+    expect(await deliver(order, 4)).toMatchObject(POSTED);
+    await office.billed(order);
+    expect(await missing(order, personOf('sees_deposits'))).toBe(0);
+    const other = await ordered();
+    expect(await missing(other, personOf('sees_deposits'))).toBe(648);
+    expect((await letThrough(other, personOf('sees_deposits'))).ok).toBe(false);
+    expect(await letThrough(other, personOf('lets_through'))).toMatchObject(POSTED);
+  });
+
+  it('a line deleted from a reopened order changes the deposit at the next Confirm, not before', async () => {
+    tax ??= await office.rate(20);
+    await office.desks(20);
+    const order = (await office.ordered({ deposit_percent: 30, lines: [{ item: 'DESK', quantity: 10, price: 180, tax }, { item: 'SCREW', quantity: 10, price: 60, tax }] })) as Order;
+    expect(await missing(order)).toBe(864);
+    await office.did('sales', 'reopen', order);
+    expect((await office.call('sales', 'DELETE', `/data/erp_sales_order_line/${order.lines[1]}`)).status).toBe(200);
+    expect([Number((await head(order)).deposit_amount), await missing(order)]).toEqual([864, 864]);
+    await office.did('sales', 'confirm', order);
+    expect([Number((await head(order)).deposit_amount), await missing(order)]).toEqual([648, 648]);
+  });
+
+  it('a deposit is rounded to the coin, and one coin less is not enough', async () => {
+    await office.desks(1);
+    const order = (await office.ordered({ deposit_percent: 30, lines: [{ item: 'DESK', quantity: 1, price: 100.05 }] })) as Order;
+    await pays(order, 30.01);
+    expect(await missing(order)).toBe(0.01);
+    expect(await deliver(order, 1)).toMatchObject(REFUSED);
+    await pays(order, 0.01);
+    expect(await deliver(order, 1)).toMatchObject(POSTED);
+  });
+
+  it('a delivery for two orders waits for both deposits, and money of one does not count for the other', async () => {
+    const [a, b] = [await ordered(), await ordered()];
+    const goods = { with: 'NORTH', lines: [a, b].map(({ lines }) => ({ for: lines[0], quantity: 1 })) };
+    expect((await office.tried('sales', goods)).message).toContain([a.number, b.number].join(', '));
+    await pays(a, 1296);
+    const refused = await office.tried('sales', goods);
+    expect(refused).toMatchObject(REFUSED);
+    expect(refused.message).toContain(`not in yet for ${b.number}.`);
+    await pays(b, 648);
+    expect(await office.tried('sales', goods)).toMatchObject(POSTED);
   });
 
   it('the approval of credit does not stand for it, and a copy of the order does not take it', async () => {

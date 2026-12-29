@@ -313,7 +313,9 @@ describe('random stories with bills and payments', () => {
         } else if (step.do === 'post document') {
           const document = model.document(step.document);
           const of = [...new Set(document.lines.map(({ order }) => order))];
-          if (document.kind !== 'delivery' || document.side !== 'sales') return void (isOn && answer.ok && document.side === 'sales' && of.some(isMissing) && meet('a return before the deposit'));
+          const isDelivery = document.kind === 'delivery' && document.side === 'sales';
+          if (!isDelivery && !answer.ok) expect(answer.rule, title).not.toBe(61);
+          if (!isDelivery) return void (isOn && answer.ok && document.side === 'sales' && of.some(isMissing) && meet('a return before the deposit'));
           const waiting = of.filter((id) => isMissing(id) && !letThrough.has(id));
           if (answer.ok) {
             if (isOn) expect(waiting, title).toEqual([]);

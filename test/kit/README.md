@@ -12,6 +12,7 @@ pnpm test:company      # test/company: one company on days of a story, with a se
 pnpm test:company:update   # the same month, begun on the version published last, which it builds from its tag (git fetch --tags) and keeps in ~/.cache/hoterp-published
 pnpm test:company:stories  # random stories of a whole company, 20 new ones and the seeds that ever failed; every night on five machines (.github/workflows/nightly.yml). One of them: STORIES=1 FROM_SEED=77
 pnpm exec playwright install chromium   # once
+pnpm test:company:browser  # the month of the company on the screens, in English on a computer and in Chinese on a phone, about 20 minutes each; every night (.github/workflows/nightly.yml). One of them: --project chinese
 pnpm test:browser      # test/browser: walks through screens
 ```
 
@@ -89,6 +90,8 @@ export TEST_POSTGRES_URL=postgres://postgres@localhost:5433/postgres
 - **Shortly before midnight UTC a file of `pnpm test` waits for the next day**, up to four minutes, and says so (`within-a-day.ts`). Otherwise the test and the app would work out dates of two days.
 - **Run what the change touches and leave the whole to CI.** There a full run takes dozens of machines (`.github/workflows/ci.yml`) about a quarter of an hour. One file: `pnpm vitest run <file>`,
   `pnpm test:postgres <file>`, `pnpm test:company <file>`, `pnpm test:browser <file>`.
+- **The month on the screens is one story, so its days cannot be run in any order.** `KEPT_DAYS=<folder>` keeps the database as each day begins, and `FROM_DAY=2027-03-19` goes on from
+  there in the next run, in the same language and on the same PostgreSQL. ⚠ A day that was kept is as old as the app that made it. The databases are called `hoterp_kept_…` and stay until you drop them.
 - **A test that fails once and passes again is a finding, not noise.** Note the seed or the round, and the commit, on a card before you run it again.
 - **A story is random and prints its seed when it fails.** Run that seed first, alone: `STORIES=1 FROM_SEED=<seed> pnpm vitest run <file of the story>`. The tests of prices
   and tax take `PRICES_SEED=<seed>` and `TAX_SEED=<seed>`. ⚠ Not every story reads these words, and one that does not tells its own seeds without a warning: look

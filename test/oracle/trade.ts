@@ -158,6 +158,8 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   isBeforeTax: boolean;
   /** Rule 85: the total with tax, goods that are billed at the price of their bill, at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
+  /** Rule 61: the total with tax of its last Confirm, also of lines that were deleted since. `null` where that was before stage 3. */
+  confirmedTotal: bigint | null;
   /** Rule 61: the deposit that its last Confirm asked for, or `null` when that asked for none. */
   askedDeposit: bigint | null;
   /** Rule 61a: who let it be delivered without its deposit, when, and what was asked for then. */
@@ -500,7 +502,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
       status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
       isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before && before.partner === head.partner && before.currency === head.currency ? before.approved : null,
-      askedDeposit: before?.askedDeposit ?? null, withoutDeposit: before?.withoutDeposit ?? null,
+      confirmedTotal: before?.confirmedTotal ?? null, askedDeposit: before?.askedDeposit ?? null, withoutDeposit: before?.withoutDeposit ?? null,
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);
@@ -664,6 +666,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.approved !== null && billing.totalToApprove(id) > order.approved) set(order, { approved: null });
       if (order.approved === null) billing.checkCredit(id);
       // Rule 61a: who let it through did so for a deposit up to that one.
+      set(order, { confirmedTotal: billing.totalOf(id) });
       set(order, { askedDeposit: billing.depositOf(id) });
       if (order.withoutDeposit !== null && (order.askedDeposit ?? 0n) > order.withoutDeposit.deposit) set(order, { withoutDeposit: null });
     }

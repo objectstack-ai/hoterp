@@ -2,36 +2,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, type Role } from '../../fixtures/stock-company';
 import { reserveAhead } from '../../orders/reserving/settings';
 import { lateAtConfirm } from '../../../src/logic/orders/confirm-order';
-import app from '../objectstack.config';
-import { openCredit, type CreditOffice } from './acts';
+import type { CreditOffice } from './acts';
+import { openWithOwnSellers, personOf } from './own-sellers';
 
 type Row = Record<string, any>;
-/** What Sales may do, but for something: as a company makes it on the screen. */
-const SALES = ((app as Row).permissions as Row[]).find(({ name }) => name === 'erp_sales')!;
-const OWN: Record<string, Row> = {
-  // Does not see what customers owe.
-  own_sales: { systemPermissions: SALES.systemPermissions.filter((may: string) => may !== 'erp_see_credit') },
-  // Opens the orders in euros, and no others.
-  own_orders: { rowLevelSecurity: [...SALES.rowLevelSecurity, { name: 'own_orders_read', object: 'erp_sales_order', operation: 'select', using: "currency == 'EUR'" }] },
-  // Opens no order at all.
-  no_orders: { objects: Object.fromEntries(Object.entries(SALES.objects).filter(([name]) => !name.startsWith('erp_sales_order'))) },
-};
-const personOf = (set: string) => `${set}@example.com` as Role;
-
 /** Rule 85a of docs/stages/03/design.md: Confirm says what the customer has overdue, and the page of the draft says it before. */
 describe('A customer who is late in paying', () => {
   let office: CreditOffice;
   let desk: CreditOffice['desk'];
   const seller = personOf('own_sales');
   beforeAll(async () => {
-    office = await openCredit({ ...(app as Row), permissions: [...(app as Row).permissions, ...Object.entries(OWN).map(([name, others]) => ({ ...SALES, name, label: name, isDefault: false, ...others }))] } as unknown as Parameters<typeof openCredit>[0]);
+    office = await openWithOwnSellers();
     ({ desk } = office);
-    for (const permission_set of Object.keys(OWN)) {
-      const person = personOf(permission_set);
-      (office.tokens as Row)[person] = await office.stack.signUp(person);
-      const [{ id: user_id }] = await office.rows('sys_user', { email: person });
-      await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
-    }
   });
   afterAll(() => office?.close());
   beforeEach(() => office.start());
