@@ -358,6 +358,19 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(await room.drafts(id)).toHaveLength(1);
   });
 
+  it('the draft for another work order is not taken off: who posts first is served', async () => {
+    await room.has('LEG', 10);
+    const [other, { id }] = [await room.workOf(1, ['LEG', 3]), await room.workOf(1, ['LEG', 5])];
+    await room.held({ item: 'LEG', quantity: 5 });
+    const issued = async (order: string) => {
+      expect(await room.issueMaterials(order)).toHaveProperty('issues');
+      const [draft] = await room.drafts(order);
+      return (await room.linesOf(draft.id)).map(([, item, , quantity]) => [item, quantity]);
+    };
+    expect(await issued(other.id)).toEqual([['LEG', 3]]);
+    expect(await issued(id)).toEqual([['LEG', 5]]);
+  });
+
   it('nothing is there but what waits, is held or is blocked: it says which of them', async () => {
     await room.batch('GLUE', 'L1', day(30));
     await room.has('GLUE', 5, { batch: 'L1' });
