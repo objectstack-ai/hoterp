@@ -317,6 +317,8 @@ export interface BillingSide {
 export interface CostSide {
   /** Returns are looked at day by day (rule 38 as stage 3 has it). */
   installed: boolean;
+  /** Refuses to confirm a purchase order, before anybody is asked to approve it. */
+  mayConfirm: (order: string) => void;
   /** After every Confirm of a purchase order. */
   confirmed: (order: string) => void;
   /** Rule 76: whether a cost entry that is in force after that day names the line of a supplier's bill. */
@@ -497,7 +499,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
-  const costs: CostSide = { installed: false, confirmed: () => {}, names: () => false, mayClose: () => {} };
+  const costs: CostSide = { installed: false, mayConfirm: () => {}, confirmed: () => {}, names: () => false, mayClose: () => {} };
   /** And `making.ts` here. */
   const making: MakingSide = {
     names: () => false, holds: () => false, needs: () => false, uses: () => undefined, isActive: () => true, reserved: () => 0n, holding: () => [], waiting: () => [], reservers: () => [], coming: () => 0n, asking: () => [],

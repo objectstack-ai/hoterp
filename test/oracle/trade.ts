@@ -641,6 +641,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) if (isNear(line)) reserveFree(order, line);
+    if (order.kind === 'purchase') stock.costs.mayConfirm(id);
     stock.approval.confirming(id, before);
     if (order.kind === 'purchase') stock.costs.confirmed(id);
     billing.confirmed(id);

@@ -578,7 +578,7 @@ describe('rules 341 to 351 beside the examples', () => {
     expect(posts('A')).toEqual(asks('BOSS'));
   });
 
-  it('347: what went on still still counts when who approved it does not', () => {
+  it('347: what went on still counts when who approved it does not', () => {
     approved('P', DESKS(20));
     expect(press('ANNA', 'P')).toEqual(OK);
     colleague('BOSS', {});
@@ -603,6 +603,19 @@ describe('rules 341 to 351 beside the examples', () => {
     row('P0', 'purchase order', 0, ['CHIEF']);
     buys('ANNA', 'P', DESKS(1, 0));
     expect(press('ANNA', 'P')).toEqual(asks('CHIEF'));
+  });
+
+  it('343: nobody is asked about a purchase order in a currency without a rate, once goods have a cost', () => {
+    const abroad = (id: string) => buys('ANNA', id, DESKS(1), { currency: 'CHF' });
+    abroad('P');
+    expect(press('ANNA', 'P')).toEqual(asks('CHIEF'));
+    model.costs.install();
+    abroad('Q');
+    expect(press('ANNA', 'Q')).toEqual(refusedBy(55));
+    expect(state('Q')).toMatchObject({ approval: null, requests: [] });
+    // Nor does an approver approve it by pressing.
+    expect(as('CHIEF', () => model.confirm('Q', ['purchasing']))).toEqual(refusedBy(55));
+    expect(state('Q').approvedBy).toBeNull();
   });
 
   it('343: an order that asks reserves nothing', () => {
