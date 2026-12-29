@@ -177,7 +177,7 @@ const valueAll = async (run: Run) => {
   let done = false;
 
   const more = await dueOrders(ctx, before, (found) => orders.set(found.id, found));
-  const { first, round: circling, not_met } = await readLevels(ctx, [...orders.values()], levels);
+  const { first, round: circling, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
   for (const item of first) at(0).items.add(item);
   // Those of a circle wait until everything else of their level is done, and take turns.
   const turns = new Map(circling.map((id, i) => [id, i]));

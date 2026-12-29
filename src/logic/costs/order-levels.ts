@@ -1,6 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { inPages } from '../pages.js';
+import { goesRound, readInto, type Carrying } from './carrying.js';
 import type { Making } from './circles.js';
 import { bothOn, madeAround, notMet } from './order-making.js';
 import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
@@ -49,18 +50,24 @@ export const levelsOf = async (ctx: Ctx, items: string[], levels: Map<string, nu
  * The levels of what these orders make: one above the highest of their materials, and the same for all items that these orders make from each other, as in rework. An order whose materials got a higher level since is not asked
  * again: its product follows with its next order, and until then the job only does some of it twice.
  *
- * Answers, for the orders in such a circle that need their expected cost or have a report without one, in what order they take their turns (rule 130). And the items of those circles that they use, which are valued once before,
- * so that there is a cost to expect; and `not_met`, what their reports made that has no cost yet.
+ * Answers, for the orders in such a circle that need their expected cost or have a report without one, in what order they take their turns (rule 130). And the items of those circles, which are valued once before, so that
+ * there is a cost to expect and what was valued already is up to date; and `not_met`, what their reports made that has no cost yet.
  */
-export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>) => {
+export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>, carrying: Carrying) => {
   const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
   const of = new Map(orders.map((order) => [order.id, order]));
+  // A circle can go through what orders made that have nothing new.
+  await readInto(ctx, carrying.into, new Set(from.keys()));
+  for (const product of [...from.keys()]) {
+    const round = goesRound(carrying, product);
+    for (const item of round) for (const one of carrying.into.get(item)!) if (round.has(one)) from.set(one, (from.get(one) ?? new Set()).add(item));
+  }
   const uses = new Map<string, Set<string>>();
   for (const some of inParts([...of.keys()], 1000))
     for (const { work_order, item, required_quantity } of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item', 'required_quantity'])) {
       const { id, product } = of.get(work_order)!;
       from.get(product)!.add(item);
-      // Only of what these orders make: what is bought is in no circle.
+      // Only of what is made: what is bought is in no circle.
       if (Number(required_quantity) && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
     }
   await levelsOf(ctx, [...new Set([...from].flatMap(([product, items]) => [product, ...items]))], levels);
@@ -77,7 +84,7 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   const round = all.filter(({ order }) => order.released || reported.has(order.id));
   return {
     not_met,
-    first: new Set(round.flatMap(({ items }) => items)),
+    first: new Set(round.flatMap(({ order }) => circles[circle.get(order.product)!])),
     round: turnsOf(sortedBy(round, ({ order }) => (order.first_released_at ? moment(order.first_released_at) : 0), ({ order }) => order.order_number ?? '').map(({ order: { id, product }, items }) => ({ id, product, items }))),
   };
 };

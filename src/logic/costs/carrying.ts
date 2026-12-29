@@ -39,7 +39,11 @@ export const keepMadeFrom = async (ctx: Ctx, { into }: Carrying, orders: Making[
     await MadeFrom.insert({ ...pair, ...(organization_id && { organization_id }) });
     into.get(pair.item)?.add(pair.product);
   }
-  for (let items = new Set(made.map(({ product }) => product)); items.size;) {
+  await readInto(ctx, into, new Set(made.map(({ product }) => product)));
+};
+/** Reads what was ever made from these items, and from that, and so on. */
+export const readInto = async (ctx: Ctx, into: Carrying['into'], from: Set<string>) => {
+  for (let items = from; items.size;) {
     const asked = [...items].filter((item) => !into.has(item));
     for (const item of asked) into.set(item, new Set());
     for (const { item, product } of await rowsBy(ctx, 'erp_item_made_from', 'item', asked, ['item', 'product'])) into.get(item)!.add(product);

@@ -403,7 +403,7 @@ describe('What a product costs', () => {
     tomorrow();
     await room.receive(day(0), 'DESK', 2, 60);
     await room.undo(report);
-    expect([await worth(), await room.lost()]).toEqual([[-400, -200, 200], [['reversed', 80]]]);
+    expect([await worth(), await room.lost()]).toEqual([[-400, -200, 200], [['reversed', -80]]]);
     expect([await room.costOf(order), await room.inStock('DESK')]).toMatchObject([{ material: 600, made_value: 0 }, [0, 0]]);
   });
 
