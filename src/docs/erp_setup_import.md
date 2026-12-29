@@ -70,9 +70,9 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
   A unit of your own is written with its name or its code: see [Codes of Units](./erp_setup_master_data.md#codes-of-units).
 - **When HotERP does not know a unit**, the row is refused, and the reason names the column as `base_unit` and the word: *'base_unit' holds
   'wagon', which is not a unit code …* Write another word, or the code.
-- Four more columns are there if you need them. **Kind** is *Stock* or *Service*, and left empty it is stock. **Preferred Supplier** is the
-  code of a supplier who is there already. **May Exceed the Order By** is a percentage without the sign, such as `2.5`. **Tax Rate** is the
-  name of a tax rate that is there already and active: see [Tax Rates](./erp_money_tax.md#tax-rates).
+- Five more columns are there if you need them. **Kind** is *Stock* or *Service*, and left empty it is stock. **Preferred Supplier** is the
+  code of a supplier who is there already. **May Exceed the Order By** and **May Be Delivered Above the Order By** are percentages without
+  the sign, such as `2.5`. **Tax Rate** is the name of a tax rate that is there already and active: see [Tax Rates](./erp_money_tax.md#tax-rates).
 - **Decimals** and **Kept in Batches** cannot change once an item has moved. Check them before you load your stock.
 
 ## Other Units

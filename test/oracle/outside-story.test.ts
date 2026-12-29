@@ -103,7 +103,7 @@ describe('random stories of work done outside', () => {
       'finish inspection changes nothing delivered', 'Good after All changes nothing delivered', 'Use as Is changes nothing delivered', 'Inspect Again changes nothing delivered',
       'Scrap changes nothing delivered', 'Scrap changes what is delivered, confirmed, not paid', 'Scrap changes what is delivered, closed, not paid', 'Scrap, rule 213: order n is draft',
       'take back changes nothing delivered', 'take back changes what is delivered, confirmed, not paid', 'take back changes what is delivered, closed, not paid',
-      'take back, rule 213: order n is draft', 'take back, rule 35: More COATING than order n allows', 'a hold goes with its receipt',
+      'take back, rule 213: order n is draft', 'take back, rule 35: More COATING than order n allows, which is n at most', 'a hold goes with its receipt',
     ]) expect([...said].sort()).toContain(what);
     expect([...said].filter((what) => what.includes(', paid'))).toEqual([]);
   });
