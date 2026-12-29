@@ -70,8 +70,8 @@ export const KeepCostEntryWithDraft = defineHook({
   ...draft, name: 'erp_cost_entry_of_draft', label: 'A cost entry changes only while it is a draft', object: 'erp_cost_entry', events: ['beforeUpdate', 'beforeDelete'],
   condition: P`record.last_line_number == previous.last_line_number`, handler: costEntrySaved, timeoutMs: 5_000, refusals: refusals('JUST_POSTED'),
 });
-/** Post writes the share and the item of each line, which needs nothing of this hook and is much slower with it. A person can write neither. */
+/** Post writes the share and the item of each line, and a return or a reversal whether its goods are gone. None of it needs this hook, and Post is much slower with it. A person can write none of them. */
 export const KeepCostEntryLineWithDraft = defineHook({
   ...draft, name: 'erp_cost_entry_line_of_draft', label: 'A line changes only while its cost entry is a draft', object: 'erp_cost_entry_line',
-  condition: P`previous == null ? record.line_number == null : (record.share == previous.share && record.item == previous.item)`, handler: costEntryLineSaved, timeoutMs: 30_000, refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
+  condition: P`previous == null ? record.line_number == null : (record.share == previous.share && record.item == previous.item && record.goods_gone == previous.goods_gone)`, handler: costEntryLineSaved, timeoutMs: 30_000, refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
 });
