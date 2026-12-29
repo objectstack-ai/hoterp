@@ -386,6 +386,8 @@ describe('Lines that 0.3.0 has written over', () => {
     expect(await room.fillIn(draft, 'sales')).toMatchObject({ ok: true });
     expect((await linesOf('sales'))[where.id]).toMatchObject({ unit: UNITS.kilogram, quantity: 2.5 });
     if (state === 'posted') expect(await room.postGoods('sales', draft)).toMatchObject({ ok: true });
+    // A delivery that is made later for the same order line has nothing to do with it.
+    await room.draftGoods('sales', { with: 'NORTH', lines: [{ for: order.lines[0]!, quantity: 1 }] });
     expect(await repair()).toEqual([1, 'degraded', named(`${draft.number} line 2`)]);
     expect((await linesOf('sales'))[where.id]).toMatchObject({ unit: UNITS.kilogram, quantity: 2.5 });
   });
