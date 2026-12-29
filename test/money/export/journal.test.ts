@@ -178,6 +178,17 @@ describe('The cost journal', () => {
     expect((await booked(id))['cost of goods']).toBe(0);
   });
 
+  it.each([false, true])('a credit with a quantity takes goods off the bill, also when somebody wrote the mark for goods sent back on it: %s', async (for_goods_sent_back) => {
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+    await room.received({ with: 'MILL', date: day(-10), lines: [{ for: order.lines[0], quantity: 8 }] });
+    const bill = await room.billed(-9, [{ order_line: order.lines[0], quantity: 10, price: 103 }]);
+    const credit = await room.credited(-7, [{ credited_line: bill.lines[0], quantity: 2 }]);
+    await room.credited(-6, [{ credited_line: bill.lines[0], price: 1, price_only: true }]);
+    await room.write('erp_purchase_bill_line', { id: credit.lines[0], for_goods_sent_back });
+    await room.closedThrough(day(-4));
+    expect(await linesOf(await room.exported())).toEqual([{ stock: 823, 'cost of goods': -823 }]);
+  });
+
   it('does not count a credit for a service that was marked for goods sent back before HotERP took the mark off', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'opening_stock', date: day(-10) });
     const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'ASSEMBLY', quantity: 1, price: 40 }] });
