@@ -85,10 +85,13 @@ people in again.
 ### 4. In the browser
 
 - The same steps, but each by the menu, list, form and button that this person has, and each number read from the page. Reading is by what a person
-  sees, so the test finds a field that is missing or in the wrong language too. The browser has the server's day.
+  sees, and by the names that the built app has in that language. So the test finds a field that is missing from the page, and
+  one that has no Chinese name. It does not find a name that is wrong, or one whose Chinese is still English: the test has it from the same place as
+  the page. The browser has the server's day.
 - In English at 1440 × 900, in Chinese at the size of a phone. The steps that nobody does on a phone (plan, closing, export) are done on
-  the computer in both runs; the test names them.
+  the computer in both runs; the test names them. The phone is the browser at the size of a phone, with a keyboard.
 - The papers of the story are printed and their totals read: order, deposit request, delivery, bill, credit, purchase order, shipping note to COATCO.
+- By hand: `pnpm test:company:browser`, one of them with `--project chinese`.
 
 ### The nightly run
 
@@ -136,7 +139,10 @@ The session that wrote the story does not write the test code, as [`AGENTS.md`](
 alone, by a session that did not see the answers: [`second-calculation.md`](second-calculation.md).
 
 When a test and the story differ, the code is not made to fit and neither is the story. The rule decides. A fault of the app becomes a card, and the pull
-request of that layer is merged only after its repair. ⛔ No step is skipped, and none expects the wrong number. A fault of the story is corrected in a pull request of its own that names the rule.
+request of that layer is merged only after its repair. A fault of the platform becomes a card there and one here that waits for it, as `AGENTS.md` asks, and
+nothing in `src/` goes around it. Where it stops the month on the screens, the test does what a person does who meets it, such as pressing *Refresh*: in one
+place for each fault, which names both cards, and still with the number of the story. The pull request that brings the repaired platform takes that place out.
+⛔ No step is skipped, and none expects the wrong number. A fault of the story is corrected in a pull request of its own that names the rule.
 The test has each number beside its CT number, and a review of either file compares the two.
 
 ## How long it may take
