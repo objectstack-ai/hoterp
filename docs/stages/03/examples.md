@@ -2947,6 +2947,7 @@ Rules 95, 95a.
 | 1 | The payment is posted | refused: the approval was given before the hold |
 | 2 | The hold is taken off, and the payment is posted | posted: the approval holds as before |
 
-In another case the hold stays, and the accounts manager approves the payment once more: posted.
+In another case the hold stays, and the accounts manager approves the payment once more: posted. In a third the payment is
+approved while the hold is on, and the hold is taken off and set again before it is posted: refused, as in row 1.
 
 Rules 95, 95a.

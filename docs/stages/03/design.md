@@ -253,20 +253,29 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     deposit. Collected is, of the deposits that name the order and are not reversed, what is still open and what was matched
     with bills of this order. So a deposit that the first bill has used still counts, and one that was paid back or written off
     does not; nor does money that names no order. It is looked at when the delivery is posted, for drafts made earlier too, and
-    the first delivery needs the whole deposit already. Returns and reversals are not refused, and nobody is kept from
+    the first delivery needs the whole deposit already. Returns and reversals are not refused, a delivery that replaces goods is
+    asked like any other, and nobody is kept from
     reserving, buying or making for the order.
 
     The message names the order, says that its deposit is not in yet and that the accounts manager lets it through. It names no
     amount and no percentage, because whoever posts deliveries may not see prices. **Deliver without Deposit** on a confirmed
-    order is for the accounts manager: it keeps who let it through, when, and the deposit asked for at that moment, and holds
-    until a later Confirm asks for a higher one. **Ask for the Deposit Again** takes it back. Copy does not take it, and
+    order that asks for a deposit, while the switch is on, is for the accounts manager: it keeps who let it through, when, and
+    the deposit asked for at that moment, and holds
+    until a later Confirm asks for a higher one; that Confirm takes it off. On an order whose deposit is in, it says so and
+    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order. Both
+    write only while the order is as it was read. Copy does not take it, and
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
-    whoever sees its prices, whether the deposit is in, how much is missing, or who let it through; a clerk sees only the
-    message.
+    whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
+    the deposit is in, how much is missing, or who let it through, worked out when the page is opened; everybody else sees only
+    the message.
 
     Accepted, and not stopped: whoever changes orders can lower the percentage or empty it and confirm again; an issue with the
     reason sale names no order; and a deposit that is reversed or paid back after goods have left only stops what is still to be
-    delivered. An order that was confirmed before the switch was on is asked too, at its next delivery.
+    delivered. A deposit that a bill has used goes on counting when the goods of that bill are credited and the money is paid
+    back on the credit. An
+    order that was confirmed before the switch was on is asked too, at its next delivery. A deposit that was paid in the old
+    system is an *opening* item and names no order (rule 60), so it does not count: such an order is brought over without a
+    deposit, or the accounts manager lets it through.
 62. A payment has one party, one currency and an amount above zero. Each line names an open item or an order and an amount above
     zero. An open item stands on one line only, with at most what is open there, compared without the sign. An order stands on one
     line only too. It is a confirmed, reopened or closed one of that party in that currency, and only for money that goes the
@@ -331,8 +340,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 **Money that goes out**
 
 95. **A large payment, and a large bill without goods, wait for the accounts manager.** Settings has two amounts in the
-    company currency, both empty at first: *approve payments above* and *approve bills without goods above*. Empty means
-    that nobody has to approve, zero that everything of the kind needs it. Post of a draft that needs an approval and has
+    company currency, both empty at first: *approve payments above* and *approve bills without goods above*. Empty means that
+    nobody has to approve, but for rule 95a; zero means that everything of the kind needs it. Post of a draft that needs an
+    approval and has
     none is refused; the message says why: the amount of the setting, the currency and day that have no rate, the order and
     what is left to pay in advance on it, or what is left over; and that the accounts manager approves.
     - **A payment** needs it when it takes money out, so when it is paid to a supplier or paid back to a customer, and its
@@ -393,7 +403,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     takes it off a draft; a posted document keeps it, and is reversed when it was wrong. A draft says whether an approval is
     *not needed*, *needed* or *given*, as of the last save of it or the last change of one of its lines, a deletion too, or
     as of the last Post of it that was refused for want of an approval: that leaves the draft saying *needed*, so that it is
-    listed for the accounts manager and *Approve* is on it. So lists show the old state until then when an amount in
+    listed for the accounts manager and *Approve* is on it. So lists show the old state until then when the hold of the supplier
+    was set or taken off, an amount in
     Settings was changed, the app was updated, or another document changed what is left to pay in advance on an order that
     the draft names; Post works it out anew, with the settings and the orders as they are then.
 
@@ -406,13 +417,19 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     about for this reason: what is left over and what is left on an order (rule 95) are asked about while *approve payments
     above* is filled in, as before.
 
-    The approval keeps whether payments to the supplier were on hold when it was given. One that was given before the hold was
-    set does not let the payment through while the hold is on, and *Approve* writes a new one over it; once the hold is off it
-    holds as before. The page of the draft shows the hold and its reason to everybody who reads it, and *Approve* answers with
+    The supplier keeps the moment at which its hold was last set. Another reason, entered while the hold is on, does not make it
+    a new hold. The approval keeps that moment as *Approve* read it, or
+    nothing when payments were not on hold then. It lets the payment through a hold only when it keeps the moment of that hold.
+    One that was given before the hold was set, also during an earlier hold that was taken off since, does not: Post says that
+    the approval is older than the hold, and *Approve* writes a new one over it. Once the hold is off it holds as before. The
+    reason goes when the hold is taken off; the audit log keeps who set the hold and who took it off, when, and the reason. The
+    page of the draft shows the hold and its reason to
+    everybody who reads it, and *Approve* answers with
     them.
 
     *Payables due* marks what is owed to such a supplier and shows the reason. *Pay* makes no draft for them, makes those for
-    the other suppliers that were ticked, and names whom it passed over; on a bill of theirs it is refused with the reason. A
+    the other suppliers that were ticked, and names whom it passed over, with the reason; on a bill of theirs it is refused with
+    the reason, and says that a payment entered by hand waits for the accounts manager. A
     draft is then entered by hand. Not stopped are orders, receipts and bills, money that a supplier pays back, credits,
     *Match*, a write-off and a reversal. Accepted: a firm that is a customer too can be paid back as one, and one that is
     entered twice is held only where the hold is set.
@@ -869,7 +886,8 @@ without them for everybody else.
 | *Received, not billed*, *billed, not here* and *delivered, not billed* on a day, the three windows | | | | open | open | |
 | Credit limit, credit approved on an order | read | | | read | read, write, approve credit, take the approval back | |
 | On hold | read | read | read | read | read, write | read |
-| *Hold payments* of a supplier, with its reason | | read | read | read | read, write | read |
+| *Hold payments* of a supplier, with its reason | read | read | read | read | read, write | read |
+| *Deliver only after the deposit*, in Settings | read | read | read | read | read, write | read |
 | *Deliver without Deposit* on an order, and taking it back | read | | | read | read, press | |
 | Cost entries | | | read, create, post *set cost* | read, create, post *added cost* | everything, reverse | |
 | Value ledger, item costs, *Costs missing* with the goods behind it | | | read | read | read | |
@@ -881,17 +899,19 @@ without them for everybody else.
 | Accounts in the accounting software, in Settings and on item groups; those of item groups every member reads | read | read | read | read | read, write | read |
 | Exchange rates | | | | read | read, create, edit, delete | |
 | Orders of both kinds, deliveries, receipts | as in stage 2 | as in stage 2 | as in stage 2 | read, with prices | read, with prices | |
-| Customers, suppliers | as in stage 2 | as in stage 2 | as in stage 1 | read, with the customer's other addresses | the same, and write credit limit and hold | as in stage 1 |
+| Customers, suppliers | as in stage 2 | as in stage 2 | as in stage 1 | read, with the customer's other addresses | the same, and write credit limit, hold and *hold payments* | as in stage 1 |
 | Stock movements with their lines and unit cost, stock ledger | as in stage 2 | as in stage 2 | as in stage 1 | read | read | |
 | Stock counts with their lines | | | as in stage 1 | | read | |
 
 - The accounts manager reads stock counts because a *set cost* names the line of a count. Accounts posts no *set cost*, and sees the
   goods of a count that miss a cost under *Costs missing*.
 - Every member reads payment terms and tax rates, with all their fields: the set *Employee* carries it, as it carries items.
-  Whoever reads customers reads *on hold*, a stock clerk too, and nobody but the accounts manager writes it. Employee and Stock
+  Whoever reads customers reads *on hold*, a stock clerk too, and nobody but the accounts manager writes it. Whoever reads
+  suppliers reads *hold payments* and its reason, Sales and a stock clerk too, so the reason is written for all of them.
+  Employee and Stock
   clerk get nothing else new. *HotERP Administrator* holds the new sets too. A small company gives one person several.
-- Master data keeps the rest of Settings, apart from the two amounts of rule 95, and of an item group, as before, and
-  creates the groups. An account left empty on a group is taken from the group above, so a new group does not wait for the
+- Master data keeps the rest of Settings, apart from the two amounts of rule 95 and the switch of rule 61a, and of an item
+  group, as before, and creates the groups. An account left empty on a group is taken from the group above, so a new group does not wait for the
   accounts manager. Every member reads the accounts of item groups, because every member reads item groups: they are names
   of accounts, not amounts.
 - The table says what the positions of HotERP may do. The accounts can also be written by whoever administers the installation,
@@ -905,14 +925,16 @@ without them for everybody else.
   prices of its side. They press no button of this stage and write nothing that posting writes, until they give themselves a
   position. The manual says so where it explains the positions: this person can read everything and give out every position.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only*, and what
-  an approval keeps (rule 95), are written by the actions and the job only, never by a person, an administrator included.
+  an approval keeps (rules 95 and 95a) and what *Deliver without Deposit* keeps (rule 61a), are written by the actions and the
+  job only, never by a person, an administrator included.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1.
-- A payment and a bill without goods need an approval only while the amounts in Settings are filled in (rule 95),
-  and while *approve payments above* is filled in, some matches are undone, and some open items written off, by the
-  accounts manager alone (rules 64 and 66). The accounts manager alone writes these two amounts, and every position that
-  reads Settings reads them. Whoever administers
-  the installation neither reads nor writes them, as with *on hold* and the credit limit: who cannot approve does not switch
-  the approval off.
+- A payment and a bill without goods need an approval only while the amounts in Settings are filled in (rule 95), except a
+  payment to a supplier whose payments are on hold, which always needs one (rule 95a), and while *approve payments above* is
+  filled in, some matches are undone, and some open items written off, by the accounts manager alone (rules 64 and 66). The
+  accounts manager alone writes these two amounts, and every position that reads Settings reads them. Whoever administers the
+  installation neither reads nor writes them, as with *on hold* and the credit limit: who cannot approve does not switch the
+  approval off. The switch of rule 61a and *hold payments* of a supplier are the accounts manager's in the same way: whoever
+  administers the installation writes neither.
 
 ## Screens
 
@@ -990,7 +1012,7 @@ and the export stay the last steps of the script, so that later stages can add d
 | Confirm of a purchase order; posting or reversing a receipt, a return to a supplier or a stock movement that is a receipt | bring value rows to the state of rules 74 and 75, after the stock ledger rows. A clerk who posts sees nothing of it |
 | Stage 1, before anything is posted | the company's currency is chosen with the time zone (rule 93) |
 | Stage 2, the currency of an order | rule 94: the form takes it from the customer or supplier when one is chosen |
-| Role tables | Master data does not write the accounts of Settings or of an item group, nor the two amounts of rule 95. Accounts and Accounts manager read customers with their other addresses, suppliers, stock movements and the stock ledger, and the accounts manager stock counts too. The tax rate of an order line, tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention. Every member reads payment terms and tax rates, as items in stage 1, so the sets of stages 4 to 6 need no line for it. Neither holds an amount. The menu lists the two as before |
+| Role tables | Master data does not write the accounts of Settings or of an item group, nor the two amounts of rule 95, the switch of rule 61a or *hold payments* of a supplier. Accounts and Accounts manager read customers with their other addresses, suppliers, stock movements and the stock ledger, and the accounts manager stock counts too. The tax rate of an order line, tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention. Every member reads payment terms and tax rates, as items in stage 1, so the sets of stages 4 to 6 need no line for it. Neither holds an amount. The menu lists the two as before |
 | Imports of items, customers and suppliers | carry the tax rate (rule 53), customers and suppliers the payment terms too |
 | Prints of orders | show tax, but for orders from before it |
 | Stage 2, *what later stages build on*: billing before delivery for a prepayment | dropped for sales: a deposit does it (rule 61). A supplier may bill ahead (rule 70) |
@@ -1098,7 +1120,7 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 
 Objects, views, permissions, validations, reports and prints are declared. Company amounts are the platform's home amounts. Action
 bodies: Bill, Settled Outside, Credit, Post, Reverse, Accept difference, Pay, Propose, Match, Undo, Write off, Approve,
-Approve credit, Take Approval Back, Close accounts, Export and Take back. One job body: rule 80 and the margins. Hooks: the
+Deliver without Deposit, Ask for the Deposit Again, Approve credit, Take Approval Back, Close accounts, Export and Take back. One job body: rule 80 and the margins. Hooks: the
 draft guard, line amounts, the document's tax and total. The parts they share (rounding, sharing, laying bills on receipts,
 matching) are functions in `src/logic/money`, which the build puts into every body that calls them. The figures of ageing
 and of the running month are worked out when the page is opened; those of a statement are worked out when **Statement** is
@@ -1192,8 +1214,6 @@ targets, not measurements.
     the bank is compared. The same holds for a supplier's credit with a quantity, for goods still to come, that the supplier
     never gave: its order then has more to pay in advance, by the part of the
     order's amount that is for these goods.
-    A company can also keep goods back until the deposit of their order is in (rule 61a), and hold what goes to one supplier
-    (rule 95a). Both are off until somebody switches them on, and the accounts manager lets a single case through.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.
@@ -1206,3 +1226,13 @@ targets, not measurements.
     month of that delivery (EX-03-261); goods that came back while they are still billed stand on the account below zero
     (EX-03-260); and what a customer brings back by a stock movement, without an order, lowers cost of goods on the day it
     comes, also when its sale was never billed.
+16. **A company can keep goods back until the deposit of their order is in** (rule 61a). It is off until somebody switches it
+    on. The disadvantages: the stock clerk is told only at Post, when the goods may be packed already; a deposit that arrives a
+    few cents short, for example after a bank charge, stops the delivery too; so does a deposit that was paid before HotERP was
+    used and brought over as an *opening* amount, or money that was entered without the order. In all these cases the accounts
+    manager has to let the order through, and no list shows the orders that wait. There are ways round it: Sales can empty the
+    percentage and confirm again, and goods can leave by an issue with the reason sale. It holds for sales only: a deposit to a
+    supplier is not asked about.
+17. **Payments to one supplier can be put on hold** (rule 95a). The disadvantages: it holds for the whole supplier and not for
+    one bill in dispute; the accounts manager can set it, approve a payment in spite of it and post that payment alone; and
+    HotERP only records payments, so it cannot stop one that is made at the bank.

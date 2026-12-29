@@ -21,7 +21,8 @@ Items used, unless an example says otherwise:
 | GLUE | stock | kilogram | 3 | yes | pail = 2.5 kilograms |
 | ASSEMBLY | service | hour | 2 | no | |
 
-No item may exceed its order. Warehouses: MAIN and SHOP; order lines are for MAIN. Customers NORTH and SOUTH, suppliers MILL and
+No item may exceed its order or be delivered above it. Warehouses: MAIN and SHOP; order lines are for MAIN. Customers NORTH and
+SOUTH, suppliers MILL and
 PAINTCO.
 
 ## From purchase to delivery

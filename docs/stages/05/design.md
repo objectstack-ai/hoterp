@@ -453,7 +453,7 @@ No set is added.
 | *Order*, *Request* on suggestions | yes | *Request* | | | |
 | *Make* on suggestions | | yes | | | |
 | *Planned by* and the fields beside it | write | write | | | |
-| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings and the two amounts of rule 95 are the accounts manager's (stage 3) | | | | |
+| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings, the two amounts of rule 95 and the switch of rule 61a are the accounts manager's (stage 3) | | | | |
 | *Outside work*; on order, sent, at the supplier, to order, to send, not needed, expected on | read | read | read | read | read |
 | *Order Outside Work* | yes | | | | |
 | *Send*, issues with pieces | | create drafts | read, create, post | the same, reverse | |
