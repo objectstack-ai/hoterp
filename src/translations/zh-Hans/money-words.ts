@@ -393,7 +393,7 @@ export const ageing = (party: string) => ({
     title: '账龄', description: '这一天的未结金额，按逾期天数列出。已收付或已退账而尚未使用的金额单独一列。不同币种不会相加。', acknowledge: '关闭',
     fields: { day: '截止日期' }, columns: { rows: { party, ...AGEING_COLUMNS } },
   },
-  texts: { total: { message: '合计' }, later: { message: '{{day}}（假设此前没有收付款）' } },
+  texts: { later: { message: '{{day}}（假设此前没有收付款）' } },
 });
 export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
 export const WRITE_OFF = {

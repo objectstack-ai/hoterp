@@ -58,7 +58,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       const table = page.getByRole('dialog').getByRole('table');
       await expect(table.getByRole('row', { name: /North/ })).toContainText('1510.50');
       await expect(table.getByRole('row', { name: /North/ })).toContainText('-40.00');
-      await expect(table.getByRole('row', { name: /All Together/ })).toContainText('1590.50');
+      await expect(table.getByRole('row', { name: /Σ/ })).toContainText('1590.50');
       await shoot(page, 'ageing');
     });
 

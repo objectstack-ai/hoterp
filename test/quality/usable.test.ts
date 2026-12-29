@@ -413,6 +413,32 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect((await room.linesOf(made.id)).map(([material, item, , quantity]) => [material, item, quantity])).toEqual([[2, 'LEG', 2]]);
   });
 
+  it('a draft of the same work order for another item is not taken off', async () => {
+    await room.has('LEG', 10);
+    await room.has('PANEL', 3);
+    const { id } = await room.workOf(1, ['LEG', 4], ['PANEL', 3]);
+    await room.held({ item: 'LEG', quantity: 5 });
+    const byHand = await room.draftIssue(id, { lines: [{ item: 'PANEL', quantity: 3 }] });
+    expect(await room.issueMaterials(id)).toHaveProperty('issues');
+    const [made] = (await room.drafts(id)).filter((one) => one.id !== byHand);
+    expect((await room.linesOf(made.id)).map(([material, item, , quantity]) => [material, item, quantity])).toEqual([[1, 'LEG', 4]]);
+  });
+
+  it('a draft of more than there is hides no shortage', async () => {
+    await room.has('LEG', 5);
+    const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 9]);
+    const hold = await room.held({ item: 'LEG', quantity: 1 });
+    expect(await room.issueMaterials(id)).toHaveProperty('issues');
+    const [draft] = await room.drafts(id);
+    const [first] = await issueLines(draft.id);
+    expect(await room.call('clerk', 'PATCH', `/data/erp_material_issue_line/${first.id}`, { quantity: 100 })).toMatchObject({ ok: true });
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(draft.issue_number);
+    expect(message).toContain(hold.number);
+    expect(message).toContain('not in the stock');
+  });
+
   it('goods on a draft for another material of the order are not called missing', async () => {
     await room.has('LEG', 9);
     const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 5]);
