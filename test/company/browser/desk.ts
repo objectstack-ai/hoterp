@@ -193,7 +193,11 @@ export class Desk {
       await expect(entries.getByRole('link').first()).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 45_000 });
     const heading = group && this.entry(group);
-    if (heading && (await heading.count()) && (await heading.getAttribute('aria-expanded')) !== 'true') await heading.click();
+    if (heading && (await heading.count()) && (await heading.getAttribute('aria-expanded')) !== 'true') {
+      await heading.click();
+      await expect(heading).toHaveAttribute('aria-expanded', 'true');
+      await expect(entries.getByRole('link').first()).toBeVisible();
+    }
     await expect(this.entry(entry)).toHaveCount(0);
   }
 

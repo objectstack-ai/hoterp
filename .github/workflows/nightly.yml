@@ -103,7 +103,7 @@ jobs:
       - run: pnpm exec playwright install --only-shell chromium
       # Without a Chinese font the pictures and the papers of a red night have boxes.
       - if: matrix.language == 'chinese'
-        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       # The step that failed is in the summary of the run. The report has a picture of each screen and what was pressed before.
       - run: pnpm test:company:browser --project ${{ matrix.language }}
       - uses: actions/upload-artifact@v7
