@@ -751,11 +751,20 @@ describe('while an approval holds', () => {
     expect(press('BEN', 'P')).toEqual(OK);
     expect(state('P').requests).toHaveLength(1);
   });
-  it('345: the row it was approved by says whether a writer may, as it stands at the press', () => {
+  it('345: the row it was approved by says whether a writer may, as it was then', () => {
     SMALL(['BOSS'], { ownToo: true });
     inEuros();
     SMALL(['BOSS'], { ownToo: false });
-    expect(press('BEN', 'P')).toEqual({ ...asks('CHIEF'), notCounted: { who: 'BOSS', why: 'wrote it' } });
+    expect(press('BEN', 'P')).toEqual(OK);
+  });
+  it('345: an administrator who is not in the row has none of *their own documents too*', () => {
+    SMALL(['BOSS'], { ownToo: true });
+    colleague('ANNA', { administrator: true });
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    approve('P', 'ANNA');
+    edits('ANNA', 'P', { quantity: 19 });
+    expect(press('BEN', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'ANNA', why: 'wrote it' } });
   });
 
   it('EX-07-243 a request goes round once more', () => {

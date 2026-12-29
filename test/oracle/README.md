@@ -215,7 +215,7 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - **Where the design does not say:** an approver who presses while an approval holds approves nothing new. *Release*, *Change Dates* on a
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
   Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
-  *Their own documents too* is asked of the row by which the document was approved, as that row stands at the press, and an administrator who is not in it does not have it. A request line whose item Purchasing set is, against what went on, a line of that item
+  *Their own documents too* is asked of the row by which the document was approved, as it was then, and an administrator who is not in it does not have it. A request line whose item Purchasing set is, against what went on, a line of that item
   like any other.
 
 It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,

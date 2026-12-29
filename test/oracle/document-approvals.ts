@@ -53,8 +53,8 @@ interface Approved {
   version: Version; by: string; at: number;
   /** By pressing, without a request. */
   byPressing: boolean;
-  /** The row by which it was approved, and whether whoever approved it was in it. */
-  row: { id: string; hasThem: boolean };
+  /** Whether the row by which it was approved said *their own documents too* then, for whoever approved it. */
+  ownToo: boolean;
 }
 interface ApprovalRequest { askedBy: string; askedOf: string[]; at: number; outcome: ApprovalAnswer | 'deleted'; by: string | null; words: string | null; version: Version; row: { id: string; approvers: string[] } }
 interface State {
@@ -152,10 +152,10 @@ export function createDocumentApprovals(
   };
   type Row = NonNullable<ReturnType<typeof rowFor>>;
   const mayDecide = (row: Row, state: State, who: string) => row.approvers.includes(who) && isApprover(who) && (row.ownToo || !isWriter(state, who));
-  /** Rule 345: why the approval that a document has does not count, or `null`. The row that it was given by says whether a writer may, and not the one that counts by now. */
-  const whyNot = ({ by, row }: Approved, state: State): NotCounted['why'] | null => {
+  /** Rule 345: why the approval that a document has does not count, or `null`. The row that it was given by said whether a writer may, and not the one that counts by now. */
+  const whyNot = ({ by, ownToo }: Approved, state: State): NotCounted['why'] | null => {
     if (!isActive(by)) return 'inactive';
-    if (isWriter(state, by) && !(row.hasThem && rules.get(row.id)!.ownToo)) return 'wrote it';
+    if (isWriter(state, by) && !ownToo) return 'wrote it';
     return isApprover(by) || (administers(by) && !isWriter(state, by)) ? null : 'no approver';
   };
 
@@ -184,7 +184,7 @@ export function createDocumentApprovals(
     if ((fits && why === null) || isCovered(before)) return goesOn(state, version, null);
     const canPress = mayDecide(row, state, who);
     const isAgent = stock.approval.actor.agent;
-    if (canPress && !isAgent) return goesOn(state, version, { version, by: who, at: now(), byPressing: true, row: { id: row.id, hasThem: true } });
+    if (canPress && !isAgent) return goesOn(state, version, { version, by: who, at: now(), byPressing: true, ownToo: row.ownToo });
     const saysOf = why === null ? {} : { notCounted: { who: approved!.by, why } };
     const askedOf = row.approvers.filter((one) => one !== who && mayDecide(row, state, one));
     if (askedOf.length === 0) refuse(345, canPress ? `${who} has to press it, and not an agent` : `The row of ${row.kind}s above ${formatDecimal(row.above)} needs another approver`, saysOf);
@@ -250,7 +250,7 @@ export function createDocumentApprovals(
     if (!request.askedOf.includes(who) && !administers(who)) refuse(345, `${who} is not asked`);
     if (outcome === 'rejected' && !words?.trim()) refuse(345, 'A rejection says why');
     end(state, request, outcome, who, words);
-    if (outcome === 'approved') set(state, { approved: { version: request.version, by: who, at: now(), byPressing: false, row: { id: request.row.id, hasThem: request.row.approvers.includes(who) } } });
+    if (outcome === 'approved') set(state, { approved: { version: request.version, by: who, at: now(), byPressing: false, ownToo: request.row.approvers.includes(who) && rules.get(request.row.id)!.ownToo } });
   };
 
   return {

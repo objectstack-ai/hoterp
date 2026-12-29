@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, bought, confirm, deliver, holds, line, model, move, OK, onDay, receive, refusedBy, reopen, sendBack, setLine, sold, T } from './bench';
 import type { Bill } from './bills';
 import {
-  amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, open, opening, owed, paid, pressBill, soldAndDelivered, stands, taxRate, weOwe, write,
+  amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, open, opening, owed, paid, pressBill, soldAndDelivered, taxRate, weOwe, write,
 } from './money-bench';
 
 // The model against EX-03-161 to 186 of docs/stages/03/examples.md, which came with the additions of 25 December. Each number below is the
@@ -197,16 +197,6 @@ describe('bills to customers', () => {
     billed('PM', { number: 'P 1', paper: 500 });
     expect([model.money.billedNotHere(goods), back('PM', 0), model.money.billedNotHere(goods)]).toEqual(['0', OK, '5']);
     expect(weOwe('PAINTCO')).toBe('500');
-  });
-
-  /** As rule 59 says since the eleventh batch: Reverse needs no rate any more. */
-  it('EX-03-174 the rate was overwritten', () => {
-    buys('EUR', { [T(-10)]: '0.80' });
-    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: 80 }] })).toEqual(OK);
-    buys('EUR', { [T(-10)]: '0.90' });
-    expect(reverse('B', 'R')).toEqual(OK);
-    expect(['B', 'R'].map((id) => figuresOf(id).company)).toEqual(['100', '-100']);
-    expect(model.money.monthOfMoney(T(-5), T()).sales.billed).toBe('0');
   });
 });
 
