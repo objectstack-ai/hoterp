@@ -43,17 +43,20 @@ export const purchaseCreditLineIsBack = (ctx: Restored) => once(ctx, purchaseCre
 /** After a line of goods or costs is back in a draft that was there. Post works out the rest. */
 const alone = async (ctx: Restored, hook: (ctx: any) => unknown) => { if (isBackAlone(ctx)) await asSavedAgain(ctx, hook); };
 /**
- * A line of a movement or of an issue says its base quantity while it is a draft. Post writes what it is by then, and until Post a line that comes back with its document must not say what its unit held before: it is saved
- * again when that has changed.
+ * A line of a movement or of an issue says its base quantity while it is a draft. Post writes what it is by then, and until Post a line that comes back with its document must not say what its unit held before. Only that is
+ * written: the hook of a changed line would refuse things that Post says better, and with one line the whole document would stay away. A line that takes goods from a hold keeps its base quantity, which is the most that a person
+ * may enter there (rule 214 of docs/stages/06-quality/design.md).
  */
 const inBaseUnits = async (ctx: Restored, hook: (ctx: any) => unknown) => {
   if (isBackAlone(ctx)) return asSavedAgain(ctx, hook);
   const line = ctx.result;
+  if (line.hold) return;
   const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
   if (!item) return;
   const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
-  const base = baseQuantity(line, item as typeof item & { code: string }, unit);
-  if (Number(line.base_quantity ?? 0) !== (base.refusal ? 0 : base.base_quantity)) await asSavedAgain(ctx, hook);
+  const { refusal, ...base } = baseQuantity(line, item as typeof item & { code: string }, unit);
+  const now = { ...(refusal ? { base_units_per_unit: null, base_quantity: null } : base), ...(ctx.object === 'erp_material_issue_line' ? { base_unit: item.base_unit } : {}) };
+  await asSavedAgain(ctx, (saved) => Object.assign(saved.input, now));
 };
 export const movementLineIsBack = (ctx: Restored) => inBaseUnits(ctx, movementLineSaved);
 export const deliveryLineIsBack = (ctx: Restored) => alone(ctx, deliveryLineSaved);
