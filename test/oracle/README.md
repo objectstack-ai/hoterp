@@ -6,7 +6,7 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
 [`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders,
-approvals, converting an item and shelves, parts 7A to 7E of
+approvals, converting an item, shelves, and checking and correcting, parts 7A to 7F of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -27,6 +27,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `converting-holds.ts`, `converting-story.ts` | for conversions what `holds.ts` and `trade-story.ts` are for orders |
 | `shelves.ts` | shelves in a warehouse: everything under `model.shelves` (rules 381, 382, 386 and 392). Stock by shelf, *Fill In* and counting are in `stock.ts` (383 to 385 and 388), *Move* in `quality.ts` (389), what a report takes in `making.ts` (387) |
 | `shelves-holds.ts`, `shelves-story.ts` | for shelves what `holds.ts` and `story.ts` are for the rest |
+| `balances.ts` | what is kept beside the ledgers, its checks, *Rebuild from the Ledger* and the reminder to close: everything under `model.keeping` (rules 401 to 407 and 411) |
+| `correcting.ts` | *Correct* on a posted document: everything under `model.correcting` (rules 408 to 410) |
+| `correcting-story.ts` | the corrections of a story |
 | `shelved.ts` | plays a story of another stage in a company whose goods all lie on shelves |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
@@ -308,6 +311,41 @@ expect(brokenShelves(shelfBooksOf(model, warehouses))).toEqual([]);   // after e
   - Goods can come onto an inactive shelf by a count or a reversal.
 
 It leaves out the place text on printed pages, labels and screens. The races of EX-07-166 and 171 are tried one after the other.
+
+## Checking what is kept, and *Correct*
+
+`examples-07-balances.test.ts` holds the model to EX-07-261 to 281, `rules-07-balances.test.ts` to points of rules 401 to 411 beside them.
+
+The model keeps none of the numbers of rule 401: it works each out when it is asked. So what is *kept* is that, and what a test has changed past every action:
+
+```ts
+const model = createModel({ checksBalances: true });        // or model.keeping.install() later
+model.keeping.underneath('on hand', { item: 'BOLT', warehouse: 'WH1' }, '12');   // null: the record is not there
+model.keeping.checkNow();
+model.keeping.run();                                        // the job, until nothing is left to do
+model.keeping.differences();                                // kept 12, worked out 10, open
+model.keeping.rebuild([1], 'A script went wrong');
+```
+
+- **To compare with an app:** `keeping.workedOut()` is every number of rule 401 as its source gives it, `keeping.lines()` what each line of a posted document says. An app that keeps
+  another number is wrong. How many numbers a check looked at depends on how an app divides its work, and is not here.
+- `ledgerRow`, `entry` and `documentLine` write a row, an entry or a line underneath. `lookAround`, `finish`, `fail` and `stop` are the job step by step; `notices()` says who is told what, `closings()` what
+  a closing keeps. `openSince(what, by)` is the reminder of rule 411.
+- `close` and `closeAccounts` take `{ anyway: true }`. `closing` in a refusal by rule 403 says why. Without the part, or `checksBalances`, a closing asks for nothing.
+- **`correcting.correct(id, as, { date, by })`** reverses a document and makes the draft `as`. The reversal is called `<id>, reversed for <as>`. `corrected` in the answer has the date, the lines of a bill that
+  differ, the cost entries that stay with the first document, and what is open again. `window(id)` is what the window shows, `links(id)` what the pages name.
+- `story({ …, corrections: true })` corrects what the story has posted, `CORRECTING_STEPS` are its steps. A seed without the switch tells what it told before.
+
+**Where the design does not say:**
+
+- A changed number of *on hand*, *waiting* or *held* counts in the rules about posting; the others are only shown and checked.
+- *Rebuild* on the costs of an item leaves the difference open until the costing job has run. Then it is *rebuilt*, unless what is wrong is dated in a closed time.
+- A record that is missing and has no source is no difference.
+- A closing without a check in the last 24 hours asks for one also where *Close anyway* is ticked. It keeps who ticked it also where nothing needed it.
+- Which three differences a notice names first is no rule.
+- A draft of *Correct* keeps the numbers of its lines, and the tick *another paper*.
+
+It leaves out which version of HotERP found a difference, and the pages of *Checks* and *Differences*.
 
 ## Checking bills and payments
 
