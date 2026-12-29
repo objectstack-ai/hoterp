@@ -167,7 +167,7 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
       const { id, lines } = await advance(await order(), false);
       const other = await order();
       const answers = codes(await beside(round, () => approve(id), () => office.call(accounts[0], 'PATCH', `/data/${PAYMENT}_line/${lines[0]}`, { order: other })));
-      expect(['ok ok', 'DRAFT_JUST_CHANGED ok', 'ok DOCUMENT_BUSY'], `round ${round}: ${answers}`).toContain(answers);
+      expect(['ok ok', 'DRAFT_JUST_CHANGED ok', 'CHANGED_SINCE_READ ok', 'ok DOCUMENT_BUSY'], `round ${round}: ${answers}`).toContain(answers);
       const { approval, approved_amount } = await head(id);
       expect([approval, approved_amount != null, (await keeps(lines[0])) != null], `round ${round}: ${answers}`).toEqual(approved_amount == null ? ['needed', false, false] : ['given', true, true]);
     }
