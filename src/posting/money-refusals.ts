@@ -374,10 +374,13 @@ export const MONEY_REFUSALS = {
       bill_above: { message: 'The lines without goods come to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },
       no_rate: { message: 'There is no exchange rate for {{currency}} on {{date}}, so nobody can tell how large the payment is.' },
       in_advance: { message: 'Line {{line}}: {{amount}} {{currency}} is more than the {{left}} that is left to pay in advance on {{order}}.' },
+      // For who does not see purchase prices, here and below: what is left on an order would tell them.
+      in_advance_unseen: { message: 'Line {{line}}: {{amount}} {{currency}} is more than is left to pay in advance on {{order}}.' },
       left_over: { message: 'Its lines leave {{left_over}} {{currency}} over, for no bill and no order.' },
       approved_for_less: { message: 'It comes to {{amount}} {{currency}} now, and was approved for {{approved}}.' },
       more_left_over: { message: 'Its lines leave {{left_over}} {{currency}} over now, and it was approved with {{approved}} left over.' },
       more_in_advance: { message: 'Line {{line}}: {{left}} {{currency}} is left to pay in advance on {{order}} now, so the line is above it by {{above}}. It was above it by {{approved}} when it was approved.' },
+      more_in_advance_unseen: { message: 'Line {{line}}: less is left to pay in advance on {{order}} than when it was approved, or the line is higher now.' },
       more: MORE,
     },
   },
@@ -436,4 +439,5 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['closed_through'],
   },
+  CLOSING_OF_ANOTHER_COMPANY: { message: 'Stock is closed and reopened for your own company only. Leave the company out.', status: 409 },
 };
