@@ -247,5 +247,7 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
       return { files, byHand: [...byHand, ...sheets.payments.map((payment) => payment.id)], matches: sheets.matches.map(({ match, isUndo }) => ({ match, isUndo })) };
     },
   };
-  return { calls, journalDays };
+  /** Whether an export in force holds the document. */
+  const holds = (id: string) => inForce().some(({ documents }) => documents.has(id));
+  return { calls, journalDays, holds };
 }
