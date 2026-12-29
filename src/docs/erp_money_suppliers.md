@@ -83,7 +83,7 @@ When goods went back, or will not come any more, the supplier sends a credit.
 - **The supplier gives back less than was billed**, because the goods were used, for example: type the amount that stands on the paper.
 - **Only the price was too high**, and the goods stay: press **Credit** on the posted bill and choose **Price Only**. Enter the amount on the line it is for, and delete the other lines.
 - **The goods were sent back with an issue**, not with **Return** on their receipt, as goods bought without an order always are: use **Price Only** as well and tick **For Goods Sent Back**. Only a line that credits a line for goods keeps the tick: saving takes it off one for a service or with a category.
-- **Goods came back to the supplier whose bill is not in HotERP**, because you bought them before you changed over: enter a new bill of the kind **Credit** with one line and a category. It does not count as credited for goods.
+- **You sent goods back whose bill is not in HotERP**, because you bought them before you changed over: enter a new bill of the kind **Credit** with one line and a category. It does not count as credited for goods.
 - **A credit for nothing in particular**, such as a yearly bonus: enter a new bill of the kind **Credit** with one line and a category.
 
 Goods that the supplier will replace are not credited.

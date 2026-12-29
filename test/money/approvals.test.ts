@@ -1038,6 +1038,23 @@ describe('Approvals', () => {
       expect(await out.postPayment((await pays(0.01)).id)).toMatchObject(REFUSED);
     });
 
+    it.each([
+      ['more', 30], ['less', 4], ['as many', 10],
+    ])('an order with nothing kept of its last Confirm leaves what was confirmed, when it is reopened and %s are entered', async (_, quantity) => {
+      const code = `CHAIR-${quantity}`;
+      const chair = await office.create('masterData', 'erp_item', { code, name: 'Chair', base_unit: 'H87' });
+      office.know(code, chair.id);
+      await office.create('masterData', 'erp_item_unit', { item: chair.id, unit: 'XBX', base_units_per_unit: 4 });
+      await above({ payments: 10000 });
+      const order = await bills.bought({ lines: [{ item: code, quantity: 10, unit: 'XBX', price: 100 }] });
+      await office.write('erp_purchase_order_line', { id: order.lines[0], confirmed_quantity: null, confirmed_unit: null, confirmed_price: null, confirmed_discount: null, confirmed_tax_rate: null });
+      expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', order.id, 'purchasing')).toMatchObject(POSTED);
+      await change('erp_purchase_order_line', order.lines[0], { quantity }, 'purchasing');
+      const pays = async (amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      expect(await pays(1000.01)).toMatchObject(REFUSED);
+      expect(await pays(1000)).toMatchObject(POSTED);
+    });
+
     it('a deposit that is paid back can be paid once more, and a closed order leaves what came', async () => {
       await above({ payments: 10000 });
       const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
