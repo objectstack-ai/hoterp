@@ -55,7 +55,9 @@ export const countLineSaved = async (ctx: HookContext<'erp_stock_count_line', Sa
   if (ctx.previous && id !== ctx.previous.stocktake) throw { code: 'LINE_STAYS' };
   for (let tries = 1; id && (!ctx.previous || byPerson); tries++) {
     const count = await Count.findOne({ where: { id } });
-    if (!count) break; // the platform refuses a line without a count or of one that does not exist
+    // The platform refuses a new line without a count or of one that does not exist, and not one that comes back while somebody deletes it.
+    if (!count && (ctx as { restored?: boolean }).restored) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'deleted' };
+    if (!count) break;
     const { status, last_line_number } = count;
     const document = count.count_number!;
     if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };

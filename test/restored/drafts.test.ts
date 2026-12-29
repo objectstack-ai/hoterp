@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { UNITS } from '../fixtures/stock-company';
 import { FULL } from '../making/work-orders/jobs';
 import { openReservingForWork, type ReservingForWork } from '../making/reserving/acts';
+import { chooseDollars } from '../money/accounts-office';
 import { ownerOf } from './bin';
 
 const back = { ok: true };
@@ -15,10 +16,11 @@ describe('The lines of any draft come back from the recycle bin', () => {
   beforeAll(async () => {
     room = await openReservingForWork();
     owner = await ownerOf(room);
+    await chooseDollars(room as never);
   });
   afterAll(() => room?.close());
   beforeEach(async () => {
-    for (const object of ['erp_maintenance_job_step', 'erp_maintenance_job_part', 'erp_maintenance_job', 'erp_equipment', 'erp_cost_entry_line', 'erp_cost_entry'])
+    for (const object of ['erp_customer_payment_line', 'erp_customer_payment', 'erp_supplier_payment_line', 'erp_supplier_payment', 'erp_maintenance_job_step', 'erp_maintenance_job_part', 'erp_maintenance_job', 'erp_equipment', 'erp_cost_entry_line', 'erp_cost_entry'])
       await engine().delete(object, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
     await room.begin();
   });
@@ -59,6 +61,12 @@ describe('The lines of any draft come back from the recycle bin', () => {
     const equipment = await owner.enter('erp_equipment', { code: 'SAW', name: 'Saw', responsible });
     return owner.enter('erp_maintenance_job', { equipment, subject: 'It squeaks', kind: 'repair' });
   };
+  const payment = async (party: 'customer' | 'supplier', code: string, kind: string) => {
+    const [account] = await room.rows('erp_money_account');
+    const money_account = account?.id ?? (await room.stack.seed('erp_money_account', [{ name: 'Bank', kind: 'bank', currency: 'USD' }]))[0].id;
+    const id = await owner.enter(`erp_${party}_payment`, { [party]: room.idOf(code), kind, money_account, amount: 5 });
+    return [id, await owner.enter(`erp_${party}_payment_line`, { [`${party}_payment`]: id, amount: 5 })];
+  };
   /** The document and its line, whose unit is a box where it names one. */
   const DRAFTS: Record<string, () => Promise<string[]>> = {
     erp_stock_movement: () => movement(),
@@ -69,6 +77,8 @@ describe('The lines of any draft come back from the recycle bin', () => {
       const id = await owner.enter('erp_purchase_request', {});
       return [id, await owner.enter('erp_purchase_request_line', { purchase_request: id, item: room.idOf('SCREW'), quantity: 1, unit: UNITS.box })];
     },
+    erp_customer_payment: () => payment('customer', 'NORTH', 'received'),
+    erp_supplier_payment: () => payment('supplier', 'MILL', 'paid'),
     erp_cost_entry: async () => {
       const [id, line] = await movement();
       expect(await room.press('erp_stock_movement', 'erp_post_movement', id, 'manager')).toMatchObject(back);
@@ -84,7 +94,7 @@ describe('The lines of any draft come back from the recycle bin', () => {
     expect(await room.rows(`${object}_line`, { [object.slice(4)]: id })).toHaveLength(1);
   });
 
-  it.each(Object.keys(DRAFTS).filter((object) => object !== 'erp_cost_entry'))('a line of %s in a unit that its item has lost stays away', async (object) => {
+  it.each(Object.keys(DRAFTS).filter((object) => !['erp_cost_entry', 'erp_customer_payment', 'erp_supplier_payment'].includes(object)))('a line of %s in a unit that its item has lost stays away', async (object) => {
     const [, line] = await DRAFTS[object]();
     expect((await owner.one(`${object}_line`, line)).unit).toBe(UNITS.box);
     await owner.remove(`${object}_line`, line);

@@ -64,6 +64,35 @@ describe('A line comes back from the recycle bin while its draft is confirmed or
     }
   });
 
+  it('a line of a purchase order that names a request never stays without its order when the draft is deleted in the same instant', async () => {
+    const { owner } = room.app;
+    const { id: request } = await room.create('employee', 'erp_purchase_request', {});
+    const asked = (await room.create('employee', 'erp_purchase_request_line', { purchase_request: request, item: room.idOf('DESK'), quantity: 1000, warehouse: room.idOf('MAIN') })).id;
+    expect(await room.press('erp_purchase_request', 'erp_submit_request', request, 'employee')).toMatchObject({ ok: true });
+    const draft = () => room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'LEG', quantity: 1, price: 1 }, { item: 'DESK', quantity: 1, price: 1, purchase_request_line: asked }] } as never);
+    const alone: string[] = [];
+    for (let round = 0; round < 20 && !alone.length; round++) {
+      const { id, lines } = await draft();
+      expect(await owner.call('DELETE', `/data/erp_purchase_order_line/${lines[1]}`)).toMatchObject({ ok: true });
+      const [entry] = await room.rows('sys_recycle_bin', { object_name: 'erp_purchase_order_line', record_id: lines[1] });
+      // Either begins first, at another moment of the other one in each round.
+      const gap = (round % 9) * 3 - 12;
+      const after = (ms: number) => new Promise((begin) => setTimeout(begin, Math.max(0, ms)));
+      const [restored, deleted] = await Promise.all([
+        after(gap).then(() => owner.call('POST', `/data/erp_purchase_order_line/recycle-bin/${entry.id}/restore`, {})),
+        after(-gap).then(() => owner.call('DELETE', `/data/erp_purchase_order/${id}`)),
+      ]);
+      const [order] = await room.rows('erp_purchase_order', { id });
+      const left = await room.rows('erp_purchase_order_line', { purchase_order: id });
+      if (!order && left.length) alone.push(`round ${round}: restore ${restored.ok}, delete ${deleted.ok}, ${left.length} line without its order`);
+    }
+    // What the next person meets who orders for the same request.
+    const next = await room.create('purchasing', 'erp_purchase_order', { supplier: room.idOf('MILL'), currency: 'USD' });
+    const line = await room.call('purchasing', 'POST', '/data/erp_purchase_order_line', { purchase_order: next.id, item: room.idOf('DESK'), quantity: 1, price: 1, warehouse: room.idOf('MAIN'), purchase_request_line: asked });
+    expect([alone, line.ok && line.status], line.message).toEqual([[], 201]);
+    expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', next.id, 'purchasing')).toMatchObject({ ok: true });
+  });
+
   it('a movement is held while its line comes back', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { id } = await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'found', to_warehouse: room.idOf('MAIN') });

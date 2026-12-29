@@ -131,6 +131,14 @@ describe('The lines of orders, bills and payments come back from the recycle bin
       await post(id);
     });
 
+    it('that comes back whole has the tax of today', async () => {
+      const { id } = await drafted();
+      await owner.remove(object, id);
+      await change('erp_tax_rate', office.idOf('5 percent'), { percentage: 10 });
+      expect(await owner.restore(object, id)).toMatchObject(back);
+      expect(await figures(id)).toMatchObject({ net: 117, tax: 20, total: 137 });
+    });
+
     it('does not take a line whose rate is inactive by now', async () => {
       const { id, lines } = await drafted();
       await owner.remove(line, lines[1]);
@@ -170,12 +178,23 @@ describe('The lines of orders, bills and payments come back from the recycle bin
     expect(await owner.restore('erp_purchase_bill_line', bill.lines[1])).toMatchObject(back);
     expect(await says('erp_purchase_bill', bill.id)).toEqual(['needed', false]);
 
+    await owner.remove('erp_purchase_bill', bill.id);
+    await office.write('erp_settings', { id: settings, approve_bills_above: 1000 });
+    expect(await owner.restore('erp_purchase_bill', bill.id)).toMatchObject(back);
+    expect(await says('erp_purchase_bill', bill.id)).toEqual(['not_needed', false]);
+
     for (const [side, party, by] of [['purchase', 'MILL', 'purchasing'], ['sales', 'NORTH', 'sales']] as const) {
       const PAYMENT = side === 'purchase' ? 'erp_supplier_payment' : 'erp_customer_payment';
       const order = await office.draftOrder(side, { with: party, lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
       expect(await office.press(`erp_${side}_order`, `erp_confirm_${side}_order`, order.id, by)).toMatchObject(back);
       const { id, lines } = await till(office, side).draftPayment({ amount: 100, lines: [{ order: order.id, amount: 100 }], ...(side === 'sales' ? { kind: 'paid_back' } : {}) } as never);
       expect(await says(PAYMENT, id)).toEqual(['needed', false]);
+      // A whole one says it by the limit of today, and so does a bill.
+      await owner.remove(PAYMENT, id);
+      await office.write('erp_settings', { id: settings, approve_payments_above: 1000 });
+      expect(await owner.restore(PAYMENT, id)).toMatchObject(back);
+      expect(await says(PAYMENT, id)).toEqual(['not_needed', false]);
+      await office.write('erp_settings', { id: settings, approve_payments_above: 60 });
       await owner.remove(`${PAYMENT}_line`, lines[0]);
       expect(await office.press(PAYMENT, `erp_approve_${PAYMENT.slice(4)}`, id, 'accountsManager')).toMatchObject(back);
       expect(await says(PAYMENT, id)).toEqual(['given', true]);

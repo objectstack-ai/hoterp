@@ -112,6 +112,7 @@ const REFUSALS = {
       'This line has no movement. If you import a file, its column Movement is empty in this row, or the columns were not matched: assign them before you start the import.',
     status: 400,
     reasons: {
+      deleted: { message: 'Its document has just been deleted, so the line does not come back. Restore the document first, and then the line.' },
       count: {
         message:
           'This line has no count. If you import a file, its column Count is empty in this row, or the columns were not matched: assign them before you start the import.',

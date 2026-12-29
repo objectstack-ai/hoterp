@@ -22,7 +22,7 @@ export interface LineHook extends Ctx {
   referentialFieldClear?: unknown;
   /** Set when the platform deletes a line because its document is deleted. A person who deletes the line itself cannot set it. */
   referentialCascadeDelete?: unknown;
-  /** Set by `asSavedAgain`: the line has come back from the recycle bin, and every line of its document can be read. */
+  /** Set by `asSavedAgain`: the line has come back from the recycle bin, and every line of its document can be read. `asEntered` sets it for one that comes back by itself, whose document must be there. */
   restored?: boolean;
 }
 
@@ -44,7 +44,7 @@ export const callerMay = (ctx: Pick<Ctx, 'user'>, capability: string) => (ctx.us
  * Rule 25a of docs/stages/01/design.md, for a hook before a record comes back from the recycle bin: the `ctx` that the hook of a new record would get, so that it refuses what it would refuse to whoever enters the record now.
  * What it writes on `input` goes to a copy and is lost, because a restore may change nothing on the record. What the app keeps because of the record is written after the restore.
  */
-export const asEntered = <C extends LineHook>(ctx: C): any => ({ ...ctx, event: 'beforeInsert', previous: undefined, input: { ...ctx.input } });
+export const asEntered = <C extends LineHook>(ctx: C): any => ({ ...ctx, event: 'beforeInsert', previous: undefined, input: { ...ctx.input }, restored: isBackAlone(ctx as { dispatch?: { mode: string } }) });
 
 /**
  * The same after it is back, for the line of a document: runs `hooks`, those of a changed line, on a line that a person saves as it is, and writes what they make of it. So its document gets the totals and the tax with it.
