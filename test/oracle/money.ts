@@ -241,7 +241,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     const isPaying = ({ item }: PaymentLine) => item === undefined || itemOf(item).amount > 0n === isUsual(kind);
     const leftOver = amount - partsOf(payment, isPaying) + partsOf(payment, (line) => !isPaying(line));
     const advances = kind === 'paid' ? lines.flatMap(({ line, order, amount: part }) => (order === undefined ? [] : [{ line, order, amount: parseDecimal(part) ?? 0n, left: advance.leftOn(order) }])) : [];
-    return { id, against: 'payments', currency, date, amount, leftOver: leftOver > 0n ? leftOver : 0n, advances };
+    return { id, against: 'payments', currency, date, amount, leftOver: leftOver > 0n ? leftOver : 0n, advances, hold: kind === 'paid' ? approvals.holdOn(payment.partner) : null };
   };
   /** Rule 95: whether a save leaves the approval on the draft. */
   const keepsApproval = (before: StoredPayment, after: StoredPayment) =>
@@ -429,7 +429,12 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   // ---- Who owes what ----
 
   const readable = (side: Side) => (side === 'sales' ? 'read receivables' : 'read payables');
-  const showItem = (item: OpenItem) => ({ ...item, amount: formatDecimal(item.amount), open: formatDecimal(open(item.id)) });
+  /** Rule 95a: what is owed to a supplier whose payments are on hold has the reason of it in `onHold`, and no other item has that. */
+  const showItem = (item: OpenItem) => {
+    const there = open(item.id);
+    const hold = item.side === 'purchase' && there > 0n ? approvals.holdOn(item.partner) : null;
+    return { ...item, amount: formatDecimal(item.amount), open: formatDecimal(there), ...(hold ? { onHold: hold.reason } : {}) };
+  };
   /** What somebody owes on a day. Matches change nothing in it. */
   const balance = (side: Side, partner: string, currency: string, through?: Day) => [...books.items.values()]
     .filter((item) => item.side === side && item.partner === partner && item.currency === currency)

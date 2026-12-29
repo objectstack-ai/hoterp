@@ -22,7 +22,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `approval-holds.ts`, `approval-story.ts` | for these approvals what `holds.ts` and `story.ts` are for stock, with a small company of their own |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
-| `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
+| `approvals.ts` | money that goes out (rules 95 and 95a): which payments and suppliers' bills need an approval, when one still holds, and to whom payments are on hold. The calls are in `model.money` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92; what a cost journal books is in `cost.ts`), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
 | `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
@@ -64,7 +64,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248, and `examples-03-payment-hold.test.ts` EX-03-268 and 269. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -301,6 +301,13 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
 - `story({ …, money: { approvals: true } })` fills in, empties and sets to zero the two amounts, and approves, changes and posts payments and bills, some in dinars on a day without a
   rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` after every step.
+- `holdPayments(supplier, reason, by)` puts payments to a supplier on hold (rule 95a), with another reason where they are on hold already, and with `null` takes the hold off. An empty
+  reason is refused, under rule 95 as all of this. `paymentHold(supplier)` gives the reason and the number of the hold: holds are counted as they are set, and `approval.hold` is the number of
+  the one that an approval was given in spite of, or `null`. Where the app compares moments, compare whether an approval lets the payment through. *Approve* and `toApprove` have the supplier
+  and the reason in `hold`. What is owed to such a supplier has the reason in `onHold` of the open item.
+- `pay` on ticked payables names in `passedSuppliers` for whom it made no draft because of a hold, only those who would have got one; `payBill` is *Pay* on a bill, and is refused.
+- `story({ …, money: { 'payment holds': true } })` sets holds, changes their reasons and takes them off, also between *Approve* and Post. `HOLD_STEP` is its step. It goes with and without
+  `approvals`; without either, a story is as before.
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
