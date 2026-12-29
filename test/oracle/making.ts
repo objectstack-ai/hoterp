@@ -206,7 +206,7 @@ interface StoredOrder {
 interface Flow { item: string; batch: string | null; document: string; place: number; date: Day; at: number; left: bigint; back: bigint }
 type Status = 'draft' | 'posted' | 'reversed' | 'reversal';
 interface StoredIssueLine extends IssueLine { line: number; item: string; hold?: string }
-interface PostedIssueLine { line: number; material: number; item: string; batch: string | null; shelf?: string; base: bigint; hold?: string }
+interface PostedIssueLine { line: number; material: number; item: string; batch: string | null; shelf?: string; base: bigint; /** What its unit held. */ perUnit?: bigint; hold?: string }
 interface StoredIssue extends Omit<MaterialIssue, 'lines' | 'date' | 'pieces'> {
   /** Its place among the issues, returns and reports that were posted. The `operation` is the `line` of one. */
   at?: number; pieces: bigint;
@@ -1161,6 +1161,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const { kind, warehouse, date, lines, operation, pieces } = issue;
     if (issue.status !== 'draft') refuse(8, `${id} is already ${issue.status}`);
     const order = releasedOrder(issue.order);
+    stock.checking.checkHeld(id, lines);
     if (pieces === 0n || lines.length > 0) stock.checkLineCount(lines);
     stock.checkDate(date);
     stock.checkWarehouse(warehouse);
@@ -1181,7 +1182,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const named = order.materials.find((one) => one.line === line.material);
       if (named && named.item !== line.item) refuse(110, `Material ${named.line} is ${named.item}, not ${line.item}`);
       stock.checkBatchOn(line, { type: kind === 'issue' ? 'issue' : 'receipt', reason, date }, by);
-      const goods = { item: line.item, batch: line.batch ?? null, base: convert(line).base, ...(line.hold === undefined ? {} : { hold: line.hold }) };
+      const goods = { item: line.item, batch: line.batch ?? null, ...convert(line), ...(line.hold === undefined ? {} : { hold: line.hold }) };
       let material = line.material ?? placeFor(order, kind, goods, posted)?.line;
       if (material === undefined) {
         if (kind === 'return' && line.hold !== undefined) return refuse(214, `${line.hold} has less than that out with ${order.id}`);

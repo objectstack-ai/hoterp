@@ -162,7 +162,7 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
 /** `byHand`: added to a draft return that a button made, so it names no line of what it returns (rules 38 and 214). */
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string; byHand?: true }
 /** `base` is what it adds to *delivered*. `work` are the pieces of work done outside. */
-interface PostedDocumentLine extends StoredDocumentLine { base: bigint; work?: { good: bigint; scrapped: bigint } }
+interface PostedDocumentLine extends StoredDocumentLine { base: bigint; /** What its unit held. */ perUnit?: bigint; work?: { good: bigint; scrapped: bigint } }
 interface StoredDocument {
   id: string;
   side: Order['kind'];
@@ -951,6 +951,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const servicesOnly = lines.length > 0 && lines.every((line) => isService(line.item) && workOf(line) === null);
     allow(by, side === 'purchase' ? 'post a receipt' : servicesOnly && kind === 'delivery' ? 'post a delivery of services only' : 'post a delivery');
     if (document.status !== 'draft') refuse(8, `${id} is already ${document.status}`);
+    stock.checking.checkHeld(id, lines);
     stock.checkLineCount(lines);
     stock.checkDate(date);
     if (!servicesOnly && warehouse === undefined) refuse('document', 'Goods need a warehouse');
@@ -970,7 +971,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (work) return { ...line, base: deliveredBy(line, work), work };
       if (kind === 'delivery' && isHeldUp(order)) refuse(85, `${partner} is on hold and ${line.order} is not approved`);
       stock.checkBatchOn(line, { type, reason, date }, by);
-      return { ...line, shelf, base: convert(line).base };
+      return { ...line, shelf, ...convert(line) };
     });
     if (kind === 'return') checkReturn(document, posted);
 
@@ -1065,7 +1066,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const again = original.kind === 'return' ? [] : inTurn(original.posted).reverse().flatMap(({ line }) => stock.outside.takeBack(`${id}/${line}`, date, `${as}/${line}`));
     const postedAt = stock.write(as, changes, (moved) => protect(moved, releases), step.kept);
     step.done();
-    const lines = original.posted.map(({ base, work, hold: _, ...line }) => ({ ...line, shelf: changes.find((one) => one.line === line.line)?.shelf, unit: undefined, quantity: formatDecimal(work?.good ?? base) }));
+    const lines = original.posted.map(({ base, work, hold: _, perUnit: _held, ...line }) => ({ ...line, shelf: changes.find((one) => one.line === line.line)?.shelf, unit: undefined, quantity: formatDecimal(work?.good ?? base) }));
     documents.set(as, { ...original, id: as, date, status: 'reversal', reverses: id, lines });
     if (original.side === 'purchase' && original.kind === 'return') reserveReceived(original.warehouse, original.posted.filter(({ hold }) => hold === undefined));
     return stock.told([...stock.markTakenBack(changes, postedAt), ...again], []);

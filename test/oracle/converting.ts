@@ -143,6 +143,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
     allow(by, 'post a conversion');
     const conversion = draftOf(id);
     const { date, warehouse, compareIn, lines } = conversion;
+    stock.checking.checkHeld(id, lines);
     // Rule 361.
     if (lines.length < 2 || lines.length > MAX_LINES) refuse(361, `A conversion has 2 to ${MAX_LINES} lines, not ${lines.length}`);
     const [out, comeIn] = [onSide(lines, 'out'), onSide(lines, 'in')];
