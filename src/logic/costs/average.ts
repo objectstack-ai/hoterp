@@ -149,9 +149,12 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
  * Rule 130 of docs/stages/04/design.md: the average of an item as if these reports were not there, or its last known one. `rows`: what they made, by row of the stock ledger. `from`: the first day of those. It
  * writes nothing.
  */
-export const averageWithout = async (ctx: Ctx, item: string, rows: Set<string>, from: string, force: { currency: string; open: string }): Promise<Pool | null> => {
+export const averageWithout = async (ctx: Ctx, item: string, rows: Set<string>, from: string, force: { currency: string; open: string }) => {
   const { rows: others, first, valued, opening, last_known } = await workOutItem(ctx, item, from, force, undefined, aroundItem, rows);
-  return others.some((row) => dayText(row.ledger_date) >= first!) ? valued.last_known : opening.quantity > 0n ? opening : last_known;
+  const average: Pool | null = others.some((row) => dayText(row.ledger_date) >= first!) ? valued.last_known : opening.quantity > 0n ? opening : last_known;
+  const cost = await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['missing_since'] });
+  // What is missing before the days that were worked out stays. *Cost Missing* of the item itself can still say what a run before it was valued.
+  return { average, missing: valued.missing.length > 0 || Boolean(cost?.missing_since && dayText(cost.missing_since) < first!) };
 };
 
 /** What of these receipts had no cost on a day, and at how much it came in: rule 89 has it under *received, not billed*. By the row of the stock ledger. */

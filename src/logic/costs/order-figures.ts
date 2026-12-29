@@ -5,7 +5,6 @@ import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText } from '../days.js';
 import { plannedMinutesOf } from '../production/order-numbers.js';
 import { averageWithout } from './average.js';
-import type { Pool } from './average-days.js';
 import { goesRound, judgeOf, keepMadeFrom, usedLater, type Carrying } from './carrying.js';
 import { makingsOf, type LedgerRow, type Made } from './order-making.js';
 import { grouped, inParts, rowsBy } from './reading.js';
@@ -126,7 +125,7 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
   const ids = orders.map(({ id }) => id);
   const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', ids, ['work_order', 'item', 'required_quantity']);
   const items = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', materials.map(({ item }) => item), ['item', 'last_value', 'last_quantity', 'cost_missing'])).map((cost) => [cost.item, cost]));
-  const without = new Map<string, Pool | null>();
+  const without = new Map<string, Awaited<ReturnType<typeof averageWithout>>>();
   if (round?.not_met.length)
     for (const item of new Set(materials.filter(({ item, required_quantity }) => Number(required_quantity) && round.items.has(item)).map(({ item }) => item)))
       without.set(item, await averageWithout(ctx, item, new Set(round.not_met.map(({ row }) => row)), round.not_met.map(({ day }) => day).sort()[0], force));
@@ -137,10 +136,11 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
     const required = counted(required_quantity ?? 0);
     if (!required) continue;
     const cost = items.get(item);
-    const { amount, quantity } = (without.has(item) ? without.get(item) : { amount: inCoins(cost?.last_value ?? 0, currency), quantity: counted(cost?.last_quantity ?? 0) }) ?? { amount: 0n, quantity: 0n };
+    const { average, missing } = without.get(item) ?? { average: { amount: inCoins(cost?.last_value ?? 0, currency), quantity: counted(cost?.last_quantity ?? 0) }, missing: cost?.cost_missing };
+    const { amount, quantity } = average ?? { amount: 0n, quantity: 0n };
     const order = found.get(work_order)!;
     if (quantity > 0n) order.material += divided(required * amount, quantity);
-    if (quantity <= 0n || cost?.cost_missing) order.missing = true;
+    if (quantity <= 0n || missing) order.missing = true;
   }
   const of = new Map(orders.map((order) => [order.id, order]));
   for (const { work_order, work_center, setup_minutes, minutes } of operations) {
