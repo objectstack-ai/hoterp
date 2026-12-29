@@ -2,6 +2,7 @@ import { counted, divided, inCoins, scaled, shared, sum, taxOfLines } from '../a
 import type { Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
+import { byId } from '../records.js';
 import { grouped, moment, rowsBy, sortedBy } from './reading.js';
 
 /** What suppliers billed for goods, laid on what came in: the part of rules 74 and 75 of docs/stages/03/design.md about bills. It only reads bills. */
@@ -66,16 +67,22 @@ export const layBills = (bills: BilledGoods[], kept: bigint[], day: string): Lai
   return { quantities, amounts, away };
 };
 
+/** The lines with the mark that count as goods sent back, for whatever adds them up. ⛔ Not the mark alone: a line posted before rule 72 left it off can have it for a service. */
+export const FOR_GOODS_SENT_BACK = { for_goods_sent_back: true, price_only: true, credited_line: { $ne: null }, item: { kind: { $ne: 'service' } } } as const;
+
 type Names = 'order_line' | 'movement_line' | 'id';
 /** By what these lines of bills name: the order line, the line of a movement, or for a cost entry the line itself. In the order in which the bills were posted, and those of one bill in line order. */
 export const billedLines = async (ctx: Ctx, by: Names, ids: Iterable<string>, company: string): Promise<Map<string, BilledGoods[]>> => {
-  const LINE = ['purchase_bill', 'line_number', 'order_line', 'movement_line', 'credited_line', 'base_quantity', 'amount', 'company_amount', 'tax_rate', 'exchange_rate', 'price_only', 'for_goods_sent_back'] as const;
+  const LINE = ['purchase_bill', 'line_number', 'order_line', 'movement_line', 'credited_line', 'base_quantity', 'amount', 'company_amount', 'tax_rate', 'exchange_rate', 'price_only', 'for_goods_sent_back', 'item'] as const;
   const named = await rowsBy(ctx, 'erp_purchase_bill_line', by, ids, [...LINE], { credited_line: null });
   if (!named.length) return new Map();
   const bills = new Map((await rowsBy(ctx, 'erp_purchase_bill', 'id', named.map((line) => line.purchase_bill), ['bill_number', 'bill_date', 'currency', 'posted_at'], { kind: { $in: ['bill', 'settled_outside'] }, status: { $in: ['posted', 'reversed'] } })).map((bill) => [bill.id, bill]));
   const lines = named.filter((line) => bills.has(line.purchase_bill));
 
-  const crediting = (await rowsBy(ctx, 'erp_purchase_bill_line', 'credited_line', lines.map(({ id }) => id), [...LINE])).filter((line) => !line.for_goods_sent_back);
+  const allCrediting = await rowsBy(ctx, 'erp_purchase_bill_line', 'credited_line', lines.map(({ id }) => id), [...LINE]);
+  // As `FOR_GOODS_SENT_BACK`: on a service the mark counts for nothing.
+  const marked = await byId(ctx, 'erp_item', allCrediting.flatMap((line) => (line.for_goods_sent_back && line.price_only && line.item) || []), ['kind']);
+  const crediting = allCrediting.filter((line) => !(line.for_goods_sent_back && line.price_only && marked.has(line.item!) && marked.get(line.item!)!.kind !== 'service'));
   const credits = new Map((await rowsBy(ctx, 'erp_purchase_bill', 'id', crediting.map((line) => line.purchase_bill), ['bill_number', 'bill_date', 'posted_at'], { kind: 'credit', status: { $in: ['posted', 'reversed'] } })).map((bill) => [bill.id, bill]));
   const reversals = await rowsBy(ctx, 'erp_purchase_bill', 'reverses', [...bills.keys(), ...credits.keys()], ['reverses', 'bill_date']);
   const reversedOn = new Map(reversals.map((bill) => [bill.reverses!, dayText(bill.bill_date)]));
