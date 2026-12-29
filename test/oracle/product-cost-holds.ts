@@ -49,7 +49,16 @@ export function brokenProductCosts(model: Model, day = LAST_DAY): string[] {
   const isByHand = (document: string) => !model.making.reports().includes(document) && !model.making.issues().includes(document);
   const byHand = new Set(model.ledger().filter(({ reason, document }) => ['made', 'used in making'].includes(reason) && isByHand(document)).map(({ row }) => row));
   const others = model.costs.valueRows().filter((one) => byHand.has(one.row) && one.kind !== 'added' && one.date <= day).reduce((all, { amount }) => all + number(amount), 0n);
-  const onAccount = number(costs.work(day)) - number(model.costs.figures(null, day).changes.production ?? '0') + others;
+  // Rule 293: what suppliers did is on it by their bills, and by what is received and not billed.
+  const forOrders = model.orders().flatMap((id) => model.order(id).lines.filter(({ operation }) => operation).map(({ line }) => model.costs.outside.received(id, line, day))).flat();
+  const isCounted = model.costs.figures(null, day).outsideWorkNotBilled !== undefined;
+  const outside = isCounted ? forOrders.reduce((all, { billed, expected }) => all + number(billed) + number(expected), 0n) : 0n;
+  const onAccount = outside + number(costs.work(day)) - number(model.costs.figures(null, day).changes.production ?? '0') + others;
+  if (isCounted) {
+    const { notBilled } = model.costs.outside.production(day);
+    const waiting = forOrders.reduce((all, { expected }) => all + number(expected), 0n);
+    if (number(notBilled) !== waiting) found.push(`${notBilled} of outside work is not billed, and the receipts say ${formatDecimal(waiting)}`);
+  }
   if (listed !== onAccount) found.push(`${formatDecimal(onAccount)} is on the account of production, and the lists explain ${formatDecimal(listed)}`);
   return found;
 }
