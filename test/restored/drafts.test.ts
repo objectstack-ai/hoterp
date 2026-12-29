@@ -83,7 +83,8 @@ describe('The lines of any draft come back from the recycle bin', () => {
       const [id, line] = await movement();
       expect(await room.press('erp_stock_movement', 'erp_post_movement', id, 'manager')).toMatchObject(back);
       const entry = await owner.enter('erp_cost_entry', { kind: 'set_cost' });
-      return [entry, await owner.enter('erp_cost_entry_line', { cost_entry: entry, movement_line: line, unit_cost: 1 })];
+      // The owner holds no position, so may neither read nor enter the unit cost.
+      return [entry, (await room.stack.seed('erp_cost_entry_line', [{ cost_entry: entry, movement_line: line, unit_cost: 1.25 }]))[0].id];
     },
   };
 
@@ -91,7 +92,9 @@ describe('The lines of any draft come back from the recycle bin', () => {
     const [id, line] = await DRAFTS[object]();
     await owner.remove(`${object}_line`, line);
     expect(await writes(object, async () => expect(await owner.restore(`${object}_line`, line)).toMatchObject(back))).toBeGreaterThan(0);
-    expect(await room.rows(`${object}_line`, { [object.slice(4)]: id })).toHaveLength(1);
+    const restored = await room.rows(`${object}_line`, { [object.slice(4)]: id });
+    expect(restored).toHaveLength(1);
+    if (object === 'erp_cost_entry') expect(restored[0].unit_cost).toBe(1.25);
   });
 
   it.each(Object.keys(DRAFTS).filter((object) => !['erp_cost_entry', 'erp_customer_payment', 'erp_supplier_payment'].includes(object)))('a line of %s in a unit that its item has lost stays away', async (object) => {

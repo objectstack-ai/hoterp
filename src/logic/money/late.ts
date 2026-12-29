@@ -3,6 +3,7 @@ import { fromCoins } from '../amounts.js';
 import type { Ctx, Row } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { compare } from '../records.js';
+import { orderAskedFor } from './order-asked-for.js';
 import { inWords } from './amounts.js';
 import { columnOf, daysOverdue, OPEN_ITEMS, openOn, steady } from './open-items.js';
 
@@ -41,22 +42,14 @@ export const lateOf = async (ctx: Says, customer: string): Promise<string | null
   return lines.length ? lines.join('\n') : null;
 };
 
-/** The order that the page asks for. */
-const askedFor = (where: unknown): string | undefined => {
-  if (!where || typeof where !== 'object') return undefined;
-  const { sales_order, $and } = where as { sales_order?: unknown; $and?: unknown[] };
-  const id = (sales_order as { $eq?: unknown } | undefined)?.$eq ?? sales_order;
-  return typeof id === 'string' ? id : ($and ?? []).map(askedFor).find(Boolean);
-};
-
-/** For the hook of `erp_late_customer`: the one row of the order that is asked for. It is there when nothing is overdue too, or the page would say that something is missing. Of all orders at once nobody asks. */
+/** For the hook of `erp_late_customer`: the one row of the order that is asked for. It is there when nothing is overdue too, or the page would say that something is missing. It has no `id`, because the page would then show *System information* of it. Of all orders at once nobody asks. */
 export const showLate = async (hook: Says & { input?: unknown; result?: unknown }) => {
   if (hook.session?.isSystem) return;
-  const id = askedFor((hook.input as { options?: { where?: unknown } } | undefined)?.options?.where);
+  const id = orderAskedFor((hook.input as { options?: { where?: unknown } } | undefined)?.options?.where);
   if (!id || !Array.isArray(hook.result)) return;
   const order = await hook.api.object('erp_sales_order').findOne({ where: { id }, fields: ['id', 'status', 'customer'] } as never) as Row | null;
   if (!order) return;
   const late = order.status === 'draft' && order.customer ? await lateOf(hook, order.customer) : null;
   const customer = late && (await hook.api.object('erp_customer').findOne({ where: { id: order.customer }, fields: ['id', 'name'] } as never) as Row | null);
-  hook.result = [{ id, sales_order: id, customer: customer ? customer.name : null, late }];
+  hook.result = [{ sales_order: id, customer: customer ? customer.name : null, late }];
 };

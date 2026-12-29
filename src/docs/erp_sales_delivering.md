@@ -112,6 +112,7 @@ A delivery with nothing but services can also be posted by *Sales*.
 | **… is an order of …** | The line belongs to another customer. Put it on a delivery of its own. |
 | **… Choose the batch** | Press **Fill in Batches**, or choose the batch on the line. |
 | **… batch … expired on …** | Expired goods are not delivered. If they left before that day and you enter it late, a stock manager posts it. |
+| **… the deposit is not in yet for …** | The company delivers only after the deposit. Ask Accounts whether it has come in. An accounts manager can let the order through: see [Deliver Only After the Deposit](./erp_money_tax.md#deliver-only-after-the-deposit). |
 | **… has no warehouse** | Choose the warehouse that the goods leave from. |
 | **… leaves the warehouse, so a stock clerk or a stock manager posts …** | Sales posts only deliveries of services. |
 
