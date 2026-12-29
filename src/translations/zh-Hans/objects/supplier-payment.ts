@@ -11,6 +11,8 @@ export const erp_supplier_payment: ObjectTranslationData = {
     ...paymentFields('purchase'),
     kind: { label: '类型', options: { paid: '付款', received_back: '供应商退款' } },
     supplier: { label: '供应商' },
+    approved_hold_at: { label: '批准时的暂停自', help: '批准时，给该供应商的付款已从这个时间起暂停。' },
+    payments_held_because: { label: '已暂停付款', help: '因为这个原因，给该供应商的付款已暂停。需要财务主管解除暂停，或批准这笔付款。' },
   },
   _actions: {
     erp_approve_supplier_payment: { ...approve('payment_number', '付款单'), ...APPROVED_PAYMENT, refusals: refusalsOf(ApproveSupplierPayment) },
