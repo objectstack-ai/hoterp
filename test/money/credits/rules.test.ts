@@ -385,6 +385,18 @@ describe('Credits to customers, refused and allowed', () => {
     await office.posted(lower);
   });
 
+  it('a credit is not posted when a unit that its bill does not have holds something else by now (rule 51)', async () => {
+    const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 400, price: 0.2 }] });
+    const delivery = await office.delivered(order.lines[0], 400);
+    const bill = await office.billed(order);
+    await office.back(delivery, 200);
+    const credit = await office.draftCredit(bill, [{ quantity: 1, unit: 'XBX' }]);
+    await office.unitHolds('SCREW', 'XBX', 100);
+    await refused(credit, 'Line 1: the unit of SCREW held 200 when the line was saved and holds 100 now. Enter the quantity again and save the line.');
+    await office.unitHolds('SCREW', 'XBX', 200);
+    await office.posted(credit);
+  });
+
   it('rule 58: a draft is in the unit of the bill where the quantity comes out exactly in it, else in the base unit', async () => {
     const drafted = async (item: string, unit: string, price: number, count: number, base: number, back: number) => {
       const order = await office.ordered({ lines: [{ item, unit, quantity: count, price }] });

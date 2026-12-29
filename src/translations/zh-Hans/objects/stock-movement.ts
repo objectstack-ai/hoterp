@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { reversedReceipt } from '../../../posting/reversed.js';
 import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
@@ -51,10 +52,10 @@ export const erp_stock_movement: ObjectTranslationData = {
       description: '过账一张数量相反的新单据。{{ record.movement_number }} 内容不变，并标记为已冲销。',
       submitText: '冲销',
       successMessage: '{{ record.movement_number }} 已由 {{ result.movement_number }} 冲销。',
-      outcomeMessages: {
-        count_again:
-          '{{ record.movement_number }} 已由 {{ result.movement_number }} 冲销。它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
-      },
+      outcomeMessages: reversedReceipt('{{ record.movement_number }} 已由 {{ result.movement_number }} 冲销。', {
+        count_again: '它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        date: '这些货物在此之后已有出库，而 {{ result.right_date }} 当天没有其他同样的货物：{{ result.left_since }}。重新填写正确的收货时，请使用这个日期，否则已出库货物的成本不对。',
+      }),
       params: { movement_date: { label: '日期', helpText: '留空表示今天。不能早于原单据的日期，也不能晚于今天。' } },
       refusals: refusalsOf(ReverseMovement),
     },

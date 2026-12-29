@@ -2,13 +2,15 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { withApproval, type Press, type Shown } from '../approvals/approve.js';
 import { approvalOfOrder, shownOfOrder, takeToConfirm } from '../approvals/orders.js';
-import { rowsOf, type Ctx, type Row } from '../context.js';
+import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { billedOf, openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
 import { forOutside, refuseOutsideLine, takeOutside, worksToDo, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { inWords } from '../money/amounts.js';
+import { lateOf } from '../money/late.js';
+import { MAY_ASK } from '../money/open-items.js';
 import { creditAtConfirm } from '../money/credit-limit.js';
 import { refuseBelowBilled } from '../money/supplier-bills.js';
 import { taxAtConfirm, type OnOrder } from '../money/tax-on-orders.js';
@@ -265,11 +267,19 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
 }, { require: true }));
 
 type OnPage = Parameters<typeof shownOfOrder>[0];
+/**
+ * Rule 85a. Read before the order is confirmed: if it cannot be read, nothing has happened yet. Whoever may not see what customers owe is told nothing, not even that something was left out.
+ */
+export const lateAtConfirm = async (ctx: OrderButton, customer: string) => (callerMay(ctx, MAY_ASK.sales) ? lateOf(ctx, customer) : null);
+
 /** On the order itself, and in its row of a list. */
 export const confirmSalesOrder = async (input: OnPage, ctx: ActionContext<'erp_sales_order', unknown>) => {
   const id = pressedOn(ctx, 'erp_keep_sales_orders');
   await makeRoom(ctx, ctx.record);
-  return confirmSales(ctx, id, shownOfOrder(input));
+  const late = await lateAtConfirm(ctx, ctx.record.customer);
+  const said = await confirmSales(ctx, id, shownOfOrder(input));
+  if (!late) return said;
+  return { ...said, outcome: said ? `${said.outcome}_and_late` : 'late', late };
 };
 export const confirmPurchaseOrder = async (input: OnPage & { confirm_anyway?: boolean }, ctx: ActionContext<'erp_purchase_order', unknown>) =>
   confirmPurchase(ctx, pressedOn(ctx, 'erp_keep_purchase_orders'), shownOfOrder(input), Boolean(input.confirm_anyway));
@@ -318,10 +328,24 @@ export const confirmSalesOrders = async (input: Ticked, ctx: ActionContext<'erp_
     ranked.push({ order, rank: (line ? dayText(line.promised_on) : 'none') + ' ' + order.order_number });
   }
   const orders = ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).map(({ order }) => order);
-  return confirmEach(ctx, started, 'erp_sales_order', orders, async (id, at) => {
+  // Each customer once, of whom an order was confirmed or waits for an approval now.
+  const late = new Map<string, string | null>();
+  const named = new Set<string>();
+  let waiting = false;
+  const answer = await confirmEach(ctx, started, 'erp_sales_order', orders, async (id, at) => {
+    const { customer } = orders[at];
     await makeRoom(ctx, orders[at]);
-    return confirmSales(ctx, id, shownOfOrder());
+    if (!late.has(customer)) late.set(customer, await lateAtConfirm(ctx, customer));
+    const said = await confirmSales(ctx, id, shownOfOrder());
+    if (late.get(customer)) {
+      named.add(customer);
+      waiting ||= Boolean(said && 'people' in said);
+    }
+    return said;
   });
+  if (!named.size) return answer;
+  const names = await byId(ctx, 'erp_customer', [...named], ['name']);
+  return { ...answer, outcome: waiting ? 'late_and_waiting' : 'late', late: [...named].map((customer) => `${names.get(customer)!.name}: ${late.get(customer)}`).join('\n') };
 };
 export const confirmPurchaseOrders = async (input: Ticked, ctx: ActionContext<'erp_purchase_order', unknown>) => {
   const ticked = tickedOf(input, ctx);

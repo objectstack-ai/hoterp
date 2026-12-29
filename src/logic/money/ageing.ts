@@ -1,20 +1,11 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { fromCoins } from '../amounts.js';
-import type { Row } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { isEmpty } from '../pressed.js';
 import { compare, rowsById } from '../records.js';
 import { inWords } from './amounts.js';
 import { ownOrganization } from './currency.js';
-import { daysOverdue, OPEN_ITEMS, openOn, refuseReader, steady, type MoneySide } from './open-items.js';
-
-const COLUMNS = ['not_due', 'to_30', 'to_60', 'to_90', 'more', 'not_used'] as const;
-const columnOf = ({ due_date, item_date }: Row, coins: bigint, day: string): (typeof COLUMNS)[number] => {
-  if (!due_date && coins < 0n) return 'not_used';
-  // Money that was paid back or came back has no due date: it is owed from its own date on.
-  const days = daysOverdue(dayText(due_date || item_date), day);
-  return days <= 0 ? 'not_due' : days <= 30 ? 'to_30' : days <= 60 ? 'to_60' : days <= 90 ? 'to_90' : 'more';
-};
+import { columnOf, COLUMNS, OPEN_ITEMS, openOn, refuseReader, steady, type MoneySide } from './open-items.js';
 
 /**
  * *Ageing* on the lists of what is owed, on any day: a later one shows what will be overdue by then. One row for each customer or supplier and currency, those of a currency together and after them their sum, because currencies are never

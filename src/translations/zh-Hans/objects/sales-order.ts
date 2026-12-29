@@ -3,8 +3,9 @@ import {
   ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
   Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock, TakeApprovalBack,
 } from '../../../actions/index.js';
+import { withLate } from '../../../posting/late.js';
 import { requestOutcomes } from '../../../actions/make-request.action.js';
-import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, LATE_WORDS, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, MAKE_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
 import { approvalFields, approvalSection, approvalViews, approvedByPressing, asked, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
@@ -46,16 +47,19 @@ export const erp_sales_order: ObjectTranslationData = {
   _actions: {
     erp_confirm_sales_order: {
       ...CONFIRM,
-      outcomeMessages: {
+      outcomeMessages: withLate({
         ...asked('order_number', '确认'),
         later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
         ...approvedByPressing,
         approved_later: '你已批准 {{ record.order_number }}，含税合计 {{ result.total }}，订单已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
-      },
+      }, '{{ record.order_number }} 已确认。', '该客户有逾期款项：\n{{ result.late }}'),
+      texts: LATE_WORDS,
       refusals: refusalsOf(ConfirmSalesOrder),
     },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
+      texts: { ...CONFIRM_TICKED.texts, ...LATE_WORDS },
+      outcomeMessages: { late: '已确认。以下客户有逾期款项：\n{{ result.late }}', late_and_waiting: '以下客户有逾期款项：\n{{ result.late }}' },
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',
       refusals: refusalsOf(ConfirmSalesOrders),
     },

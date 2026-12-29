@@ -40,6 +40,7 @@ export { PurchaseReceiptLine } from './purchase-receipt-line.object.js';
 export { PurchaseRequest } from './purchase-request.object.js';
 export { PurchaseRequestLine } from './purchase-request-line.object.js';
 export { ReorderLevel } from './reorder-level.object.js';
+export { LateCustomer } from './late-customer.object.js';
 export { ReservedBeyondNotice } from './reserved-beyond-notice.object.js';
 export { SalesOrder } from './sales-order.object.js';
 export { SalesOrderLine } from './sales-order-line.object.js';

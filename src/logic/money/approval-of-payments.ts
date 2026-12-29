@@ -13,7 +13,7 @@ import { lastConfirmed } from './to-bill.js';
 
 /** What a payment needs an approval for: rule 95 of docs/stages/03/design.md. */
 const ORDERED = [
-  'purchase_order', 'line_number', 'quantity', 'unit_changed', 'reopened', 'price', 'discount', 'tax_rate', 'confirmed_quantity', 'confirmed_price', 'confirmed_discount',
+  'purchase_order', 'line_number', 'quantity', 'unit_changed', 'reopened', 'price', 'discount', 'tax_rate', 'confirmed', 'confirmed_quantity', 'confirmed_price', 'confirmed_discount',
   'confirmed_tax_rate', 'ordered_quantity', 'delivered_quantity', 'returned_quantity', 'billed_quantity', 'open_quantity',
 ];
 /**

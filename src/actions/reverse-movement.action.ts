@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { reverseMovement } from '../logic/stock/reverse-movement.js';
+import { reversedReceipt } from '../posting/reversed.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -24,16 +25,16 @@ export const ReverseMovement = defineAction({
     },
   ],
   successMessage: '{{ record.movement_number }} is reversed by {{ result.movement_number }}.',
-  outcomeMessages: {
-    count_again:
-      '{{ record.movement_number }} is reversed by {{ result.movement_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
-  },
+  outcomeMessages: reversedReceipt('{{ record.movement_number }} is reversed by {{ result.movement_number }}.', {
+    count_again: ' It may already have been part of a count, so count these again: {{ result.count_again }}.',
+    date: ' These have left since, and nothing else of them was there on {{ result.right_date }}: {{ result.left_since }}. When you enter the right receipt, give it that date, or what left keeps a wrong cost.',
+  }),
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Reverses a posted stock movement: posts a new movement with the opposite quantities and marks the original as reversed. Neither can be undone. When it answers `count_again`, the goods it names have to be counted again.',
+      'Reverses a posted stock movement: posts a new movement with the opposite quantities and marks the original as reversed. Neither can be undone. When it answers `count_again`, the goods it names have to be counted again. When it answers `right_date`, the receipt that takes the place of this one has to be dated that day.',
   },
   refusals: refusals(
     'WAITS_FOR_APPROVAL',
