@@ -55,7 +55,7 @@ The page of the operation shows:
 | **To Send** | What is ready and not there yet. |
 
 **Outside: At the Supplier** lists every operation with pieces there. **Materials Out** names what was handed out for it, less what was brought back: the
-materials that the work order gives to this operation, and not what somebody added on the issue itself. On the page of an operation, the tab **Issues and Returns** lists its documents.
+materials that the work order gives to this operation. What somebody added on the issue itself counts for the first operation that is reported. On the page of an operation, the tab **Issues and Returns** lists its documents.
 
 **Nobody posted an issue, and the pieces came back?** You can enter what came back all the same. HotERP counts these pieces as sent. Do not post the pieces later: they would
 count as sent once more, or be refused. If materials went along, empty **Pieces** on the draft and post it, so that they leave the stock. Otherwise delete the draft.

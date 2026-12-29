@@ -17,8 +17,9 @@ export const FULL = { TOP: 1000, LEG: 1000, SCREW: 1000, GLUE: 100 };
  * Work orders as the examples write them: items, warehouses and operations by code and number. Issues and reports are other cards: what they would leave
  * behind is written here beneath the app, a report with its ledger rows and with the numbers that `numbersOf` works out.
  */
-export const openJobs = async (...app: Parameters<typeof openWorkshop>) => {
-  const room = await openWorkshop(...app);
+export const openJobs = async (...app: Parameters<typeof openWorkshop>) => jobsIn(await openWorkshop(...app));
+/** The same in a room that is open already. */
+export const jobsIn = (room: Awaited<ReturnType<typeof openWorkshop>>) => {
   const { stack, idOf, codeOf, rows, press, call } = room;
   const engine = () => stack.kernel.getService<any>('objectql');
   const system = { context: { isSystem: true } };

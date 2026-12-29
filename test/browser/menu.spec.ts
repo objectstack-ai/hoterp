@@ -74,7 +74,16 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
       ],
     },
   },
-  { who: OWNER, positions: [], groups: { Planning: ['Late for Customers'] } },
+  {
+    who: OWNER, positions: [],
+    groups: {
+      Planning: ['Late for Customers'],
+      Money: [
+        'Bills to Customers', 'Payments Received', 'Receivables', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order', 'Closings', 'Exports',
+        'Ledgers: Receivable Entries, Payable Entries', 'Settings: Payment Terms, Tax Rates, Bill Categories, Money Accounts, Exchange Rates',
+      ],
+    },
+  },
   {
     who: 'somebody without a position', positions: [], without: ['Sales', 'Production', 'Money', 'Quality'],
     groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },

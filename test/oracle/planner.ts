@@ -361,7 +361,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     if (accepted.length === 0) return { made: [], left };
     const made = way === 'make' ? makeDrafts(accepted, as) : way === 'request' ? [requestDraft(accepted, as)] : orderDrafts(accepted, as, supplierOf);
     acceptances++;
-    return { made, left };
+    return { made, left, ...(way === 'order' ? trade.inside.saysBeyondLeft(made) : {}) };
   };
   type Taken = { row: Row; on: Day; ready: Day };
   const done = (result: Answer, ones: Taken[], document: string) => {
