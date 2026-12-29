@@ -43,7 +43,7 @@ const count = (line: { base_quantity: number | null }) => BigInt(whole(line.base
  * What the bills asked for goods of confirmed orders that are billed and not with the customer, but are open again because others are to come, with the tax of the bill: they are in what is owed and in what is open.
  * `above` has how much that is of each order line.
  *
- * It is taken off as *Credit* would give it back (rules 57 and 58): the newest bill first, and of a line of a bill only what the credits before have left of its amount and its tax.
+ * It is taken off as *Credit* would give it back (rules 57 and 58): the newest bill first, by its date and then its number, and of a line of a bill only what the credits before have left of its amount and its tax.
  */
 const billedAbove = async (ctx: Ctx, above: Map<string, number>) => {
   const back = new Map<string, number>();
@@ -61,7 +61,10 @@ const billedAbove = async (ctx: Ctx, above: Map<string, number>) => {
       taxOf(own, percentages, bills.get(bill)!.currency!).ofLines.forEach((tax, i) => { if (taxes.has(own[i].id)) taxes.set(own[i].id, tax); });
     }
   }
-  billed.sort((a, b) => compare(bills.get(b.sales_bill)!.bill_number!, bills.get(a.sales_bill)!.bill_number!) || b.line_number! - a.line_number!);
+  billed.sort((a, b) => {
+    const [one, other] = [bills.get(a.sales_bill)!, bills.get(b.sales_bill)!];
+    return compare(dayText(other.bill_date), dayText(one.bill_date)) || compare(other.bill_number!, one.bill_number!) || b.line_number! - a.line_number!;
+  });
   for (const line of billed) {
     const orderLine = line.order_line!;
     const currency = bills.get(line.sales_bill)!.currency!;

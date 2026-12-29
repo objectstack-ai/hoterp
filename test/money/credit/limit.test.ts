@@ -180,6 +180,24 @@ describe('The credit limit, and customers on hold', () => {
       await upTo500();
     });
 
+    it('what is not counted twice is what the bill with the latest date asked for, and not the one that was posted last', async () => {
+      await office.setCredit('NORTH', { credit_limit: 5000 });
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      const delivery = await office.delivered(order.lines[0], 5);
+      await office.billed(order);
+      await office.did('sales', 'reopen', order);
+      await office.edit('sales', order.lines[0], { price: 80 });
+      await office.did('sales', 'confirm', order);
+      await office.delivered(order.lines[0], 5, { date: day(-3) });
+      const [late] = await office.made(office.bill(order));
+      await office.dated(late, day(-3));
+      await office.posted(late);
+      expect(await office.counts('NORTH')).toBe(900);
+      await office.back(delivery, 4, { replacement: true });
+      // 900.00 are owed and 4 at 80.00 are to come. The 4 that came back are of the bill of today, at 100.00.
+      expect(await office.counts('NORTH')).toBe(820);
+    });
+
     it('nothing is open, so what is owed counts, also when the order is closed', async () => {
       await office.did('sales', 'close', await some(false));
       expect(await office.counts('NORTH')).toBe(1000);
