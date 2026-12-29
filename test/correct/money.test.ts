@@ -171,6 +171,116 @@ describe('Correct, on bills, credits and payments', () => {
     expect(await office.progress(order.lines[0])).toMatchObject({ billed: 2 });
   });
 
+  describe('while large payments and bills need an approval', () => {
+    let settings: string;
+    beforeAll(async () => {
+      settings = (await office.stack.seed('erp_settings', [{ key: 'settings', approve_payments_above: 100, approve_bills_above: 100 }]))[0].id as string;
+    });
+    afterAll(() => office.write('erp_settings', { id: settings, approve_payments_above: null, approve_bills_above: null }));
+    const says = async (object: string, { id }: Bill) => (await office.rows(object, { id }))[0].approval;
+
+    it('the draft of an approved bill says at once that it needs one anew', async () => {
+      const bill = await office.draftPurchaseBill({ lines: [{ price: 500 }] });
+      expect(await says(PURCHASE, bill)).toBe('needed');
+      const approve = async ({ id }: Bill) => office.press(PURCHASE, 'erp_approve_purchase_bill', id, 'accountsManager', await office.asRead(PURCHASE, id));
+      expect(await approve(bill)).toMatchObject({ ok: true });
+      await office.from.posted(bill);
+      const { draft } = await office.corrected(PURCHASE, bill);
+      expect([draft.approval, draft.approved_by ?? null]).toEqual(['needed', null]);
+      expect(await office.from.postBill(draft as Bill)).toMatchObject({ ok: false });
+      expect(await approve(draft as Bill)).toMatchObject({ ok: true });
+      expect(await office.from.postBill(draft as Bill)).toMatchObject({ ok: true });
+    });
+
+    it('the draft of a small payment and of a small refund says that it needs none', async () => {
+      const bill = await office.from.posted(await office.draftPurchaseBill({ lines: [{ price: 50 }] }));
+      const payment = await office.paid.draftPayment({ amount: 50, lines: [{ for: bill.id, amount: 50 }] });
+      const advance = await office.received.paid({ amount: 50 });
+      const refund = await office.received.draftPayment({ kind: 'paid_back', amount: 50, lines: [{ for: advance.id, amount: 50 }] });
+      for (const [object, document, till] of [[PAID_OUT, payment, office.paid], [PAID_IN, refund, office.received]] as const) {
+        expect(await says(object, document), object).toBe('not_needed');
+        expect(await till.postPayment(document.id), object).toMatchObject({ ok: true });
+        const { draft } = await office.corrected(object, document);
+        expect(draft.approval, object).toBe('not_needed');
+        expect(await till.postPayment(draft.id), object).toMatchObject({ ok: true });
+      }
+    });
+  });
+
+  it('says that it is dated today where only the reversal finds out that the day of the document is too early', async () => {
+    const { bill, delivery } = await office.sold(2, { on: day(-5) });
+    expect(await office.reverseBill(bill)).toMatchObject({ ok: true });
+    // The window cannot know: whoever corrects a delivery may not read bills.
+    expect(await office.proposed('erp_delivery', delivery)).toMatchObject({ date: day(-5) });
+    const { reversal, draft, said } = await office.corrected('erp_delivery', delivery);
+    expect([dated(reversal.delivery_date), dated(draft.delivery_date), said.dated_today]).toEqual([day(), day(), day()]);
+    expect(said.redirectUrl).toContain(draft.id);
+  });
+
+  it('proposes today for a bill in a closed period of the accounts, and takes it', async () => {
+    const { bill } = await office.sold(2, { on: day(-5) });
+    const [closing] = await office.stack.seed('erp_accounts_closing', [{ closed_through: day(-2) }]);
+    try {
+      expect(await office.proposed(SALES, bill)).toMatchObject({ date: day() });
+      const { reversal, draft, said } = await office.corrected(SALES, bill);
+      expect([dated(reversal.bill_date), dated(draft.bill_date), said.dated_today]).toEqual([day(), day(), day()]);
+    } finally {
+      await office.stack.kernel.getService<any>('objectql').delete('erp_accounts_closing', { where: { id: closing.id }, context: { isSystem: true } });
+    }
+  });
+
+  it('names each line with another discount or tax rate, and no other', async () => {
+    await office.rate(10);
+    await office.rate(20);
+    const line = { item: 'DESK', quantity: 1, price: 100, tax: '10 percent' };
+    const order = await office.ordered({ lines: [line, line, line] });
+    for (const one of order.lines) await office.delivered(one, 1);
+    const [bill] = await office.made(office.bill(order));
+    await office.posted(bill);
+    await office.did('sales', 'reopen', order);
+    await office.editOrderLine('sales', order.lines[0], { discount: 5 });
+    await office.did('sales', 'confirm', order);
+    // The app keeps the rate of a line that is billed. One that has another all the same is beneath it.
+    await office.write('erp_sales_order_line', { id: order.lines[2], tax_rate: office.idOf('20 percent'), confirmed_tax_rate: office.idOf('20 percent') });
+    const { draft, lines, said } = await office.corrected(SALES, bill);
+    expect(said.other_prices).toBe('1, 3');
+    expect(lines.map(({ discount, tax_rate }) => [Number(discount), office.codeOf(tax_rate) ?? tax_rate])).toEqual([5, 0, 0].map((discount, i) => [discount, office.codeOf(office.idOf(i === 2 ? '20 percent' : '10 percent')) ?? office.idOf(i === 2 ? '20 percent' : '10 percent')]));
+    expect(await office.sums(draft as Bill)).toEqual([295, 39.5, 334.5]);
+  });
+
+  it('what was settled outside takes the tax rate that the order has now, and keeps its amount', async () => {
+    await office.rate(10);
+    await office.rate(20);
+    const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 2, price: 50, tax: '10 percent' }] });
+    await office.delivered(order.lines[0], 2);
+    const settled = await office.posted((await office.made(office.settle(order.lines)))[0], 'accountsManager');
+    await office.write('erp_sales_order_line', { id: order.lines[0], tax_rate: office.idOf('20 percent'), confirmed_tax_rate: office.idOf('20 percent') });
+    const { lines, said } = await office.corrected(SALES, settled);
+    expect(lines).toMatchObject([{ tax_rate: office.idOf('20 percent') }]);
+    expect(Number(lines[0].amount)).toBe(Number((await office.billLines(settled))[0].amount));
+    expect(said.other_prices).toBe('1');
+  });
+
+  it('says that something was written off of a bill, and does not write it off again', async () => {
+    const bill = await office.received.owes({ amount: 100 });
+    expect(await office.received.writeOff([bill], 'bank_charge', 'accountsManager', 5)).toMatchObject({ ok: true });
+    const { original, draft, said } = await office.corrected(SALES, { id: bill });
+    expect(said).toMatchObject({ written_off: original.bill_number });
+    await office.posted(draft as Bill, 'accountsManager');
+    expect(await office.received.open(draft.id)).toBe(100);
+  });
+
+  it('what a person emptied on a bill stays empty', async () => {
+    await office.terms('30 days', 30);
+    await office.write('erp_customer', { id: office.idOf('NORTH'), payment_terms: office.idOf('30 days') });
+    const bill = await office.draftSalesBill({ lines: [{ price: 5 }] });
+    expect(await office.head(bill)).toMatchObject({ payment_terms: office.idOf('30 days') });
+    expect(await office.editBill(bill, { payment_terms: null })).toMatchObject({ ok: true });
+    await office.posted(bill);
+    const { original, draft } = await office.corrected(SALES, bill);
+    expect([original.payment_terms ?? null, draft.payment_terms ?? null]).toEqual([null, null]);
+  });
+
   it('is refused for a movement that a supplier billed, which names the bill', async () => {
     const movement = await office.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 10 }], { supplier: office.idOf('MILL') });
     const [bill] = await office.from.made(office.from.billGoods(movement));
@@ -179,6 +289,50 @@ describe('Correct, on bills, credits and payments', () => {
     expect(refused).toMatchObject({ ok: false, status: 409, code: 'NOT_CORRECTED' });
     expect(refused.message).toContain((await office.from.head(bill)).bill_number);
     expect(await office.status(movement.id)).toBe('posted');
+  });
+
+  it('deleting and restoring the draft changes the link on the posted document, and nothing else', async () => {
+    await office.exchange('EUR', 1.1, day(-10));
+    office.know('Euros', (await office.create('accountsManager', 'erp_money_account', { name: 'Euros', kind: 'bank', currency: 'EUR' })).id);
+    const bought = await office.from.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+    await office.from.came(bought.lines[0], 10);
+    const [accepted] = await office.from.made(office.from.bill(bought));
+    expect(await office.from.editBillLine((await office.from.billLines(accepted))[0].id, { price: 102 })).toMatchObject({ ok: true });
+    await office.from.withPaper(accepted);
+    expect(await office.from.accept(accepted)).toMatchObject({ ok: true });
+    expect(await office.from.postBill(accepted)).toMatchObject({ ok: true });
+    const documents: [string, Bill][] = [
+      [PURCHASE, accepted],
+      [PURCHASE, await office.from.posted(await office.draftPurchaseBill({ currency: 'EUR', lines: [{ price: 100 }] }))],
+      [SALES, await office.posted(await office.draftSalesBill({ currency: 'EUR', lines: [{ price: 100 }] }))],
+      [PAID_IN, await office.received.paid({ amount: 100, money_account: office.idOf('Euros'), account_amount: 90 })],
+      [PAID_OUT, await office.paid.paid({ amount: 100, money_account: office.idOf('Euros'), account_amount: 90 })],
+    ];
+    expect((await office.from.head(accepted)).difference_accepted_by).toBeTruthy();
+    const drafts: Bill[] = [];
+    for (const [object, document] of documents) drafts.push((await office.corrected(object, document)).draft as Bill);
+    // All that has changed since is what a draft would take when it is saved again.
+    await office.exchange('EUR', 1.5, day());
+    await office.write('erp_money_account', { id: office.idOf('Euros'), currency: 'USD' });
+    const owner = await ownerOf(office);
+    for (const [i, [object, document]] of documents.entries()) {
+      const read = async () => {
+        const [{ corrected_by, updated_at: _, updated_by: __, ...kept }] = await office.rows(object, { id: document.id });
+        return { link: corrected_by ?? null, kept };
+      };
+      const { kept } = await read();
+      expect(await office.call('accounts', 'DELETE', `/data/${object}/${drafts[i].id}`), object).toMatchObject({ ok: true });
+      expect(await read(), object).toEqual({ link: null, kept });
+      expect((await owner.restore(object, drafts[i].id)).ok, object).toBe(true);
+      expect(await read(), object).toEqual({ link: drafts[i].id, kept });
+    }
+  });
+
+  it('the window answers as the person who asks, for what they may open and nothing else', async () => {
+    const [bill, movement] = [await office.received.owes({ amount: 100 }), await office.receive('MAIN', [{ item: 'DESK', quantity: 1 }])];
+    expect(await office.proposed(SALES, { id: bill })).toMatchObject({ date: expect.any(String) });
+    expect(await office.proposed(SALES, { id: bill }, 'manager')).toBeUndefined();
+    expect(await office.proposed('erp_stock_movement', movement)).toMatchObject({ date: expect.any(String) });
   });
 
   it('the draft of each is thrown away, and *corrected by* is empty then and filled again when it is restored', async () => {

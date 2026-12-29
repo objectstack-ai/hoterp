@@ -39,6 +39,9 @@ HotERP proposes the date of the document, so that the mistake disappears from th
 - when that day, or one since, would have less than nothing in stock,
 - when the bill, credit or payment is in an export already.
 
+Sometimes only the reversal finds out that the day is not possible, for example when a delivery was billed and that bill was reversed today. Then the window still proposes the date of the document, HotERP takes today, and
+the answer says **Dated Today, Because It Cannot Be Reversed as of Its Own Day**.
+
 The draft has the same date. A bill to a customer that gets another date is due by its payment terms from that date on. A supplier's bill stays due when the paper says so, but not before its date.
 
 ## What to Look At
@@ -49,6 +52,8 @@ The draft has the same date. A bill to a customer that gets another date is due 
 - **A payment** pays the same bills again when its draft is posted. Everything else that was matched with the document is open again. The window names it: match it with the new document.
 - **A delivery** keeps its goods for the order until the draft is posted.
 - **Counted since then.** If the goods were counted after the document, the window says so beforehand. The count may have found the mistake already. Then do not correct it a second time.
+- **These have left since.** Some of the goods of a receipt were used or delivered before it was corrected, and nothing else of them was there. Give the draft the date that the window calls the **Right Date**, or what
+  left keeps a wrong cost.
 - **Costs added later** do not come along. The window names the cost entries: reverse them, and enter them again for the new receipt.
 
 ## When It Is Refused

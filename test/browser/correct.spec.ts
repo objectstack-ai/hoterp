@@ -76,11 +76,18 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180, tax: '20 percent' }] });
       await office.delivered(order.lines[0], 10);
       const bill = await office.billed(order);
+      expect(await office.press('erp_sales_order', 'erp_reopen_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      expect(await office.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, { price: 170 })).toMatchObject({ ok: true });
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
       await openAs(page, office.app, office.users.accountsManager, `erp_sales_bill/record/${bill.id}`);
       await press(page, 'Correct');
       await dialog(page).getByRole('button', { name: 'Reverse and Make Draft' }).click();
       await expect(dialog(page)).toContainText('Reversed, With a New Draft');
       const [{ corrected_by, bill_number }] = await office.rows('erp_sales_bill', { id: bill.id });
+      // There is something else to say, and the draft is open behind it all the same.
+      await expect(dialog(page)).toContainText('Another Price, Discount or Tax Rate');
+      await dialog(page).getByRole('button', { name: 'Close' }).filter({ hasText: 'Close' }).first().click();
+      await expect(page).toHaveURL(new RegExp(corrected_by));
       await goTo(page, `erp_sales_bill/record/${corrected_by}/page/erp_sales_bill_print`);
       const paper = page.getByRole('main');
       await expect(paper).toContainText('Replaces');

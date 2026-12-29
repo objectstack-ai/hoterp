@@ -158,7 +158,8 @@ export const booksOfDocument = async (ctx: Ctx, object: OpenItemObject, document
     undone: {
       // The other item of each match that nobody's posting of this document made: the document matched by itself what it names, and does so again.
       matches: [...new Set(toUndo.filter((entry) => isMatch(entry) && !isOwn(entry)).map((entry) => books.items.get(entry[field])!).filter((item) => !isOwn(item)).map((item) => item.source_document_number as string))].sort(),
-      written_off: toUndo.some((entry) => !isMatch(entry) && !isOwn(entry)),
+      // A posting writes off on what its lines name, and never on its own item: that was the button, whose entries have the source of the item.
+      written_off: toUndo.some((entry) => !isMatch(entry) && (!isOwn(entry) || isOwn(books.items.get(entry[field])!))),
     },
     /**
      * Rules 59 and 68: undoes, as of today, every match and write-off that still stands, and then sets each item of the document off against a new one of its reversal, which is dated `date`.

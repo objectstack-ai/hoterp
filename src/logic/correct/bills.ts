@@ -3,6 +3,8 @@ import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { amountOnBill, priceInUnit } from '../money/amounts.js';
+import { APPROVED_PURCHASE_BILL } from '../money/approval-of-bills.js';
+import { sayApproval } from '../money/approval-of-drafts.js';
 import { insertBill } from '../money/billing.js';
 import { creditSteps } from '../money/crediting.js';
 import { billLinesLeft, creditAmounts } from '../money/left-to-credit.js';
@@ -98,6 +100,8 @@ const correctBill = (ctx: ActionContext<'erp_sales_bill' | 'erp_purchase_bill', 
         lines: (made) => lines.map((line) => ({ ...line, rate_date: made.rate_date, ...(side === 'purchase' ? { amount_typed: line.amount_typed || null } : {}) })),
       });
       if (Object.keys(totals).length) await rowsOf(ctx, of.object).update({ id: draft.id, ...totals });
+      // The hook said it when the draft had no lines yet, and leaves the lines of a button to the button.
+      if (side === 'purchase') await sayApproval(ctx, APPROVED_PURCHASE_BILL, draft.id);
       const differs = (field: string, i: number) => String(lines[i][field] ?? '') !== String(before[i][field] ?? '') && (field === 'tax_rate' || Number(lines[i][field] ?? NaN) !== Number(before[i][field] ?? NaN));
       const other_prices = before.filter((_, i) => ['price', 'discount', 'tax_rate'].some((field) => differs(field, i))).map(({ line_number }) => line_number).join(', ');
       return answerDraft(of.object, draft, 'bill_number', done, {

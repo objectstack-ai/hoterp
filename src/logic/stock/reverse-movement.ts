@@ -91,8 +91,9 @@ export const takeBackMovement = async (input: { movement_date?: string }, ctx: A
       for (const line of await ctx.api.object('erp_stock_movement_line').find({ where: { stock_movement: id, billed_quantity: { $gt: 0 } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 500 }))
         await ctx.api.object('erp_stock_movement_line').update({ not_here_quantity: line.billed_quantity }, { where: { id: line.id } });
     const again_counted = await countAgainAnswer(ctx, overtaken);
-    if (after) return after({ original, lines: await linesOf(ctx, id), date, today, reversal: reversal.movement_number!, count_again: again_counted.count_again });
-    return { id: reversal.id, movement_number: reversal.movement_number, ...(await reversedAnswer(ctx, movement_type === 'receipt' ? { ...taken, day: document_date } : null, again_counted)) };
+    const said = await reversedAnswer(ctx, movement_type === 'receipt' ? { ...taken, day: document_date } : null, again_counted);
+    if (after) return after({ original, lines: await linesOf(ctx, id), date, today, reversal: reversal.movement_number!, ...said });
+    return { id: reversal.id, movement_number: reversal.movement_number, ...said };
   }, { require: true });
 };
 

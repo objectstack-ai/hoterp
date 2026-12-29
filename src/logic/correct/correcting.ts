@@ -2,7 +2,6 @@ import type { AppObjectName } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
-import { openTheOnly } from '../only-draft.js';
 import { pressedBy } from '../pressed.js';
 import { inChunks, rowsById } from '../records.js';
 import type { Finding } from '../refusals.js';
@@ -26,11 +25,15 @@ export interface Reversed {
   reversal: string;
   /** Rule 22a, as Reverse answers it. */
   count_again?: string;
+  /** Rule 77 of docs/stages/03/design.md: goods that left since, and the day that the right receipt has to have. */
+  left_since?: string;
+  right_date?: string;
 }
 /** What it answers, the button answers in the place of what Reverse does. */
 export type AfterReverse<Done extends Reversed = Reversed> = (done: Done) => Promise<Answer>;
 export interface Answer {
-  redirectUrl?: string;
+  redirectUrl: string;
+  openIn: 'self';
 }
 
 /** What a button asks with, and where it is pressed. */
@@ -49,28 +52,35 @@ type OnDocument = Pick<ActionContext<AppObjectName>, 'user' | 'record' | 'record
 const withTheWayOn = (refusal: { code?: string; reason?: string; reasons?: Finding[]; params?: Record<string, string> }) => {
   if (!['NOT_ENOUGH_STOCK', 'NOT_ENOUGH_STOCK_THEN'].includes(refusal.code!)) return refusal;
   const { code, reason, params, reasons = [{ reason: reason!, params }] } = refusal;
+  // What waits for inspection or is held is there still, and the message says whom to ask.
+  if (reasons.every((one) => /^(waiting|held)/.test(one.reason))) return refusal;
   return { code, params, reasons: [...reasons, { reason: 'correcting', params: {} }] };
 };
+
+const BUSY = ['STOCK_BUSY', 'DOCUMENT_BUSY', 'MONEY_BUSY'];
 
 /**
  * Rule 409. Without a date it is that of the document, so that the mistake disappears from the day on which it was made, and today where Reverse is refused with that day: because the day is closed, because it
  * or a later one would be short, or for whatever else depends on the day. A document that is in an export is taken back today, since the accountant may have reported that month.
  *
- * The window says the same before anybody presses: `proposedDay` in proposing.ts.
+ * The window says the same before anybody presses, as far as it can be told without reversing: `showCorrection` in proposing.ts. So where today is taken after a refusal, the answer says it.
  */
-export const correct = async <T>(ctx: OnDocument, { object, dated, capabilities, wanted }: Correcting, reverse: (date: string) => Promise<T>): Promise<T> => {
+export const correct = async <T extends object>(ctx: OnDocument, { object, dated, capabilities, wanted }: Correcting, reverse: (date: string) => Promise<T>): Promise<T & { dated_today?: string }> => {
   for (const capability of capabilities) pressedBy(ctx, capability);
   const document = (await rowsOf(ctx, object).findOne({ where: { id: ctx.recordId! } })) as Row | null;
   if (!document) throw { code: 'DOCUMENT_NOT_FOUND' };
   const [today, day] = [dayText(document.today), dayText(document[dated])];
   const days = wanted ? [wanted] : document.accounting_export || day >= today ? [today] : [day, today];
-  for (;;)
+  for (let otherDay = false; ; otherDay = true)
     try {
-      return await reverse(days.shift()!);
+      const answer = await reverse(days.shift()!);
+      return otherDay ? { ...answer, dated_today: today } : answer;
     } catch (thrown) {
       const refusal = thrown as { code?: string } | null;
       // The platform makes the sentence of a refusal. What has no code is no refusal.
       if (!refusal?.code) throw thrown;
+      // Somebody else is at it: that says nothing about the day.
+      if (BUSY.includes(refusal.code)) throw thrown;
       if (!days.length) throw withTheWayOn(refusal);
     }
 };
@@ -98,9 +108,13 @@ export const insertDraft = async (
   return draft;
 };
 
-/** What the button answers. The draft is opened, unless something else is to be said: then the dialog says it. */
-export const answerDraft = (object: AppObjectName, draft: Row, number: string, { date, reversal, count_again }: Reversed, more: Record<string, string | undefined> = {}): Answer =>
-  openTheOnly(object, [{ id: draft.id }], { drafts: [{ number: draft[number], date, reversal }], count_again, ...more }, 'drafts');
+/** What the button answers. The draft is opened, and the dialog stands over it and says what else there is to say. */
+export const answerDraft = (
+  object: AppObjectName, draft: Row, number: string, { date, reversal, count_again, left_since, right_date }: Reversed, more: Record<string, string | undefined> = {},
+): Answer & Record<string, unknown> => ({
+  drafts: [{ number: draft[number], date, reversal }], count_again, ...(right_date === date ? {} : { left_since, right_date }), ...more,
+  redirectUrl: `/apps/app.objectstack.hoterp/${object}/record/${draft.id}`, openIn: 'self',
+});
 
 /**
  * Rule 76: what a posted cost entry added to a line of the document is no more on the new one. The numbers of these entries, to be reversed and entered again. ⛔ Not for a supplier's bill: Reverse refuses it

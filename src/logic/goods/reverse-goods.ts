@@ -106,10 +106,10 @@ export const takeBackGoods = async (input: Record<string, string | undefined>, c
       meant = meantFor(goods, goodsFor, warehouse, today);
       if (isReturn) locks = locksOf(goods, warehouse!);
     }
-    // Rule 277 of docs/stages/05/design.md: the reports that the receipt made go back before its goods.
     // What *Correct* reserves again for the orders: these places have to be held for that, as for goods that come in for somebody.
     if (after && kind === 'delivery' && !isReturn && warehouse)
       locks = lines.flatMap(({ order_line, item, base_unit }) => (named.get(order_line)!.warehouse === warehouse && items.get(item)!.kind !== 'service' ? [{ item, warehouse, unit: base_unit }] : []));
+    // Rule 277 of docs/stages/05/design.md: the reports that the receipt made go back before its goods.
     const reports = outside && (await outside.outsideReportsBack(ctx, { lines, document, date, today }, works!));
     if (reports) meant.push(...reports.meant);
     const given = isReturn ? [] : toRelease(meant);
@@ -146,8 +146,9 @@ export const takeBackGoods = async (input: Record<string, string | undefined>, c
       },
     });
     const again_counted = await countAgainAnswer(ctx, overtaken);
-    if (after) return after({ original, lines, date, today, reversal: reversal[DOC.number], count_again: again_counted.count_again, orders, named });
-    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await reversedAnswer(ctx, kind === 'receipt' && !isReturn ? { ...taken, day: document_date } : null, again_counted)) };
+    const said = await reversedAnswer(ctx, kind === 'receipt' && !isReturn ? { ...taken, day: document_date } : null, again_counted);
+    if (after) return after({ original, lines, date, today, reversal: reversal[DOC.number], ...said, orders, named });
+    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...said };
   });
 };
 

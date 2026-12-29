@@ -5,7 +5,7 @@ import { salesCreditLineSaved } from '../logic/money/credits-as-saved.js';
 import { refusals } from '../posting/refusals.js';
 
 /** What a saved line writes to its bill needs none of the hook of the bill, and nor does an export, which writes thousands of bills. A person cannot pass it by: they cannot write these fields. */
-export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previous.net && record.tax == previous.tax && record.last_line_number == previous.last_line_number && record.accounting_export == previous.accounting_export)`;
+export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previous.net && record.tax == previous.tax && record.last_line_number == previous.last_line_number && record.accounting_export == previous.accounting_export && record.corrected_by == previous.corrected_by)`;
 /**
  * Post writes the lines of a bill, and the hook of the bill its date to each of them, without the exchange rate. Neither needs the hook of the line. With it, 500 lines take three times as long. The
  * command of the platform that works out company amounts again needs it, and always writes a rate. A person can write none of these fields.

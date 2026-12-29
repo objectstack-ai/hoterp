@@ -29,18 +29,12 @@ interface GuardedLines extends GuardedDocument {
 }
 
 /**
- * Rule 410 of docs/stages/07/design.md: when the draft that corrects a posted document is deleted, the platform empties *corrected by* on that document, and it writes it again when the draft is restored. ⛔ Neither
- * is a change by a person: the field is read-only, so what a person sends for it never comes this far.
- */
-export const linkOfCorrection = (ctx: { input: any }) => ctx.input?.corrected_by !== undefined;
-
-/**
  * For the hook of the document itself, before update and delete. Answers `id`: the id of the document, or undefined for a new one. And `before`: the
  * document as it is now. ⛔ Whatever comes after this takes that and not `ctx.previous`, which was read before the wait.
  */
 export const draftOnly = async (ctx: LineHook, { object, number, refusal }: GuardedDocument): Promise<{ id?: string; before: any }> => {
   const id = ctx.previous?.id;
-  if (!id || !isByPerson(ctx) || linkOfCorrection(ctx)) return { id, before: ctx.previous };
+  if (!id || !isByPerson(ctx)) return { id, before: ctx.previous };
   const drafts = await rowsOf(ctx, object).update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
   if (drafts !== 1) throw { code: refusal, params: { document: ctx.previous[number] } };
   return { id, before: (await rowsOf(ctx, object).findOne({ where: { id } })) || ctx.previous };

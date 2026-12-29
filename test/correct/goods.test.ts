@@ -45,7 +45,7 @@ describe('Correct, on documents of goods', () => {
     expect(await room.proposed(RECEIPT, receipt)).toEqual({ date: day(-3), counted: null });
     const { original, reversal, draft, lines, said } = await room.corrected(RECEIPT, receipt);
     expect([dated(reversal.receipt_date), dated(draft.receipt_date)]).toEqual([day(-3), day(-3)]);
-    expect(draft).toMatchObject({ supplier: room.idOf('MILL'), warehouse: room.idOf('MAIN'), supplier_document_number: 'DN-7', note: 'Two boxes', kind: 'receipt', corrects: receipt.id });
+    expect(draft).toMatchObject({ supplier: room.idOf('MILL'), warehouse: room.idOf('MAIN'), supplier_document_number: 'DN-7', note: 'Two boxes', kind: 'receipt', corrects: receipt.id, last_line_number: 1 });
     expect(lines).toMatchObject([{ line_number: 1, order_line: order.lines[0], purchase_order: order.id, item: room.idOf('DESK') }]);
     // Nothing else is to be said, so the draft is opened.
     expect(said.redirectUrl).toContain(draft.id);
@@ -102,6 +102,26 @@ describe('Correct, on documents of goods', () => {
     expect(await Promise.all([-3, -2, -1].map(async (ago) => (await room.stockOn(day(ago)))[DESK]))).toEqual([10, 7, 12]);
   });
 
+  it('says which day the draft needs when goods have left since, or what left has a wrong cost (rule 77 of stage 3)', async () => {
+    for (const bring of [
+      async () => [RECEIPT, (await tenInsteadOfTwelve()).receipt] as const,
+      async () => [MOVEMENT, await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { date: day(-3) })] as const,
+    ]) {
+      await room.start();
+      const [object, document] = await bring();
+      await deliverDesks(3, 2);
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 60 }], { date: day(-1) });
+      const { said } = await room.corrected(object, document);
+      expect(said, object).toMatchObject({ left_since: 'DESK', right_date: day(-3), dated_today: day() });
+    }
+  });
+
+  it('says nothing of that day when the draft has it', async () => {
+    const { receipt } = await tenInsteadOfTwelve();
+    const { said } = await room.corrected(RECEIPT, receipt);
+    expect(Object.keys(said).filter((field) => said[field] != null).sort()).toEqual(['drafts', 'openIn', 'redirectUrl']);
+  });
+
   it('EX-07-280: the goods stay with the order', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
     const a = await room.sold(10);
@@ -140,7 +160,8 @@ describe('Correct, on documents of goods', () => {
     expect(await room.postCount(count.id)).toMatchObject({ ok: true });
     expect(await room.proposed(RECEIPT, receipt)).toEqual({ date: day(), counted: `DESK @ MAIN (${count.number})` });
     const { draft, said } = await room.corrected(RECEIPT, receipt);
-    expect(said.redirectUrl).toBeUndefined();
+    // The draft is opened, and the dialog stands over it.
+    expect(said.redirectUrl).toContain(draft.id);
     expect(said).toMatchObject({ drafts: [{ number: draft.receipt_number, date: day() }], count_again: expect.stringContaining('DESK') });
   });
 
@@ -154,6 +175,80 @@ describe('Correct, on documents of goods', () => {
     expect(await room.call('clerk', 'PATCH', `/data/${MOVEMENT}_line/${lines[0].id}`, { quantity: 2 })).toMatchObject({ ok: true });
     expect(await room.post(draft.id)).toMatchObject({ ok: true });
     expect(await room.onHand()).toEqual({ 'SCREW MAIN': 200 });
+  });
+
+  it('names the posted cost entries of a receipt and of a movement, to be entered again', async () => {
+    const { receipt } = await tenInsteadOfTwelve();
+    const movement = await room.receive('MAIN', [{ item: 'SCREW', quantity: 4, unit_cost: 2 }], { supplier: room.idOf('MILL') });
+    for (const [object, document, line] of [[RECEIPT, receipt, { receipt_line: receipt.lines[0] }], [MOVEMENT, movement, { movement_line: movement.lines[0] }]] as const) {
+      const entry = await room.entered({ kind: 'added_cost', amount: 50 }, [line]);
+      expect(await room.postEntry(entry)).toMatchObject({ ok: true });
+      // One that is a draft still was never added.
+      await room.entered({ kind: 'added_cost', amount: 7 }, [line]);
+      const { said } = await room.corrected(object, document);
+      expect(said.cost_entries, object).toBe(entry.number);
+    }
+  });
+
+  it('a receipt and a delivery are refused at Post too while a unit holds something else', async () => {
+    const line = { item: 'SCREW', quantity: 2, unit: 'XBX' };
+    const [bought, sold] = [await room.confirmed('purchase', { with: 'MILL', lines: [line] }), await room.confirmed('sales', { with: 'NORTH', lines: [line] })];
+    const receipt = await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 2, unit: 'XBX' }] });
+    await room.receive('MAIN', [line]);
+    const delivery = await room.delivered({ with: 'NORTH', lines: [{ for: sold.lines[0], quantity: 2, unit: 'XBX' }] });
+    const drafts = [['sales', (await room.corrected(DELIVERY, delivery)).draft], ['purchase', (await room.corrected(RECEIPT, receipt)).draft]] as const;
+    await room.unitHolds('SCREW', 'XBX', 100);
+    try {
+      for (const [side, draft] of drafts) {
+        const refused = await room.postGoods(side, draft as { id: string });
+        expect(refused, side).toMatchObject({ ok: false, status: 409 });
+        expect(refused.message, side).toMatch(/200.*100/);
+      }
+    } finally {
+      await room.unitHolds('SCREW', 'XBX', 200);
+    }
+    for (const [side, draft] of [...drafts].reverse()) expect(await room.postGoods(side, draft as { id: string }), side).toMatchObject({ ok: true });
+  });
+
+  describe('what a corrected delivery reserves again', () => {
+    const reservedFor = async (line: string) => Number((await room.rows('erp_sales_order_line', { id: line }))[0].reserved_quantity ?? 0);
+
+    it('is no more than its draft asks for, though the order waits for more and more is free', async () => {
+      const { line } = await room.sold(20, { reserve_stock: 'by_hand' });
+      await room.desks(15);
+      const delivery = await room.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 4 }] });
+      expect(await reservedFor(line)).toBe(0);
+      await room.corrected(DELIVERY, delivery);
+      expect(await reservedFor(line)).toBe(4);
+    });
+
+    it('is nothing in another warehouse than that of the order line', async () => {
+      const { line } = await room.sold(4, { reserve_stock: 'by_hand' });
+      await room.desks(4);
+      await room.desks(4, 'SHOP');
+      const delivery = await room.delivered({ with: 'NORTH', warehouse: 'SHOP', lines: [{ for: line, quantity: 4 }] });
+      await room.corrected(DELIVERY, delivery);
+      expect(await reservedFor(line)).toBe(0);
+    });
+
+    it('is nothing for a return', async () => {
+      const { line } = await room.sold(10, { reserve_stock: 'by_hand' });
+      await room.desks(10);
+      const delivery = await room.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 6 }] });
+      const back = await room.cameBack('sales', delivery, room.some(delivery, 2, true));
+      const before = await reservedFor(line);
+      await room.corrected(DELIVERY, back);
+      expect(await reservedFor(line)).toBe(before);
+    });
+  });
+
+  it('a return is corrected though its order is closed by now', async () => {
+    const { order, receipt } = await tenInsteadOfTwelve();
+    const back = await room.cameBack('purchase', receipt, room.some(receipt, 4));
+    await room.did('purchase', 'close', { id: order.id });
+    const { draft } = await room.corrected(RECEIPT, back);
+    expect(await room.postGoods('purchase', draft as { id: string })).toMatchObject({ ok: true });
+    expect(await onHand()).toBe(6);
   });
 
   it('is refused for a line of a closed order, and nothing is reversed', async () => {

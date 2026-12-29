@@ -1,5 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Side } from '../../objects/money.js';
+import { sayApproval } from '../money/approval-of-drafts.js';
+import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from '../money/approval-of-payments.js';
 import { reversePayment, SIDES } from '../money/payments.js';
 import { answerDraft, correct, insertDraft, taken } from './correcting.js';
 
@@ -16,6 +18,8 @@ const correctPayment = (ctx: ActionContext<'erp_customer_payment' | 'erp_supplie
         object: of.payment, field: of.field, original, header: { ...taken(original, [...PAYMENT_FIELDS, of.party]), payment_date: date },
         lines: () => lines.map((line) => taken(line, [...PAYMENT_LINE_FIELDS, of.open_item, of.party])),
       });
+      // The hook said it when the draft had no lines yet, and leaves the lines of a button to the button.
+      await sayApproval(ctx, side === 'sales' ? APPROVED_CUSTOMER_PAYMENT : APPROVED_SUPPLIER_PAYMENT, draft.id);
       return answerDraft(of.payment, draft, 'payment_number', done, { to_match: undone.matches.join(', ') || undefined, written_off: undone.written_off ? original.payment_number : undefined });
     }));
 };

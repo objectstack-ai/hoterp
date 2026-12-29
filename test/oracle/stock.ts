@@ -175,6 +175,8 @@ export type Answer =
       needsNone?: true;
       /** Rule 366: the expiry of what went out, where an item without batches came in. */
       expiryLost?: Day;
+      /** *Deliver without Deposit* on an order whose deposit is in: nothing is written (rule 61a). */
+      depositIsIn?: true;
       /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. `hold`: where payments to the supplier are on hold (rule 95a). */
       approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[]; hold?: { supplier: string; reason: string } };
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
@@ -346,6 +348,12 @@ export interface BillingSide {
   onHold: (customer: string) => boolean;
   /** Of an order as it stands, goods that are billed at the price of their bill (rule 85). */
   totalToApprove: (order: string) => bigint;
+  /** Rule 61: the deposit that a Confirm now asks for, `null` for none. */
+  depositOf: (order: string) => bigint | null;
+  /** The total of an order with tax as it stands. */
+  totalOf: (order: string) => bigint | null;
+  /** Rule 61a: refuses a delivery before the deposit is in. */
+  checkDeposit: (order: string) => void;
 }
 
 /** And what the costs of part 3C say. */
@@ -566,6 +574,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `bills.ts` here. */
   const billing: BillingSide = {
     installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalToApprove: () => 0n,
+    depositOf: () => null, totalOf: () => null, checkDeposit: () => {},
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';

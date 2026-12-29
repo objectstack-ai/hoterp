@@ -23,7 +23,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     warehouse: { label: '仓库', help: '货物收入或退出的仓库。只有服务时不需要填写。' },
   },
   _actions: {
-    erp_correct_purchase_receipt: { ...correct('receipt_number', ['cost_entries', 'count_again']), refusals: refusalsOf(CorrectReceipt) },
+    erp_correct_purchase_receipt: { ...correct('receipt_number', ['left_since', 'right_date', 'cost_entries', 'count_again']), refusals: refusalsOf(CorrectReceipt) },
     erp_bill_receipts: { ...ENTER_BILLS, label: '开账单', refusals: refusalsOf(BillReceipts) },
     erp_post_receipt: {
       label: '过账',
