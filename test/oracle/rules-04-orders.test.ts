@@ -381,6 +381,24 @@ describe('Issue, rule 112 with reservations', () => {
     expect(model.making.proposeIssue('A', 'J')).toMatchObject({ made: ['J-1'], missing: [{ quantity: '5' }], keptBy: [expect.any(String)] });
     expect(linesOf('J-1')).toEqual([[1, '3']]);
   });
+
+  it('while something is held, what a draft or the same press gives already is taken off what is usable (rule 218)', () => {
+    furnishQuality(model);
+    holds([['LEG', 10]], { reason: 'opening stock' });
+    without('A', 'DESK', 8, [{ item: 'LEG', ...byHand }]);
+    ok(putAside('LEG', 5));
+    expect(model.making.proposeIssue('A', 'I')).toMatchObject({ made: ['I-1'], missing: [{ quantity: '3' }] });
+    expect(linesOf('I-1')).toEqual([[1, '5']]);
+    expect(model.making.proposeIssue('A', 'J')).toMatchObject({ made: [], missing: [{ quantity: '3' }], drafts: ['I-1'] });
+  });
+  it('while something is held, two materials of one order share what is usable (rule 218)', () => {
+    furnishQuality(model);
+    holds([['LEG', 10]], { reason: 'opening stock' });
+    without('A', 'DESK', 1, [{ item: 'LEG', ...byHand, quantity: 4 }, { item: 'LEG', ...byHand, quantity: 5 }]);
+    ok(putAside('LEG', 5));
+    expect(model.making.proposeIssue('A', 'I')).toMatchObject({ made: ['I-1'], missing: [{ line: 2, quantity: '4' }] });
+    expect(linesOf('I-1')).toEqual([[1, '4'], [2, '1']]);
+  });
 });
 
 describe('the queue, rule 125', () => {
