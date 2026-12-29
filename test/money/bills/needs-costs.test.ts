@@ -47,7 +47,7 @@ describe("Who enters suppliers' bills sees costs", () => {
     const draft = await office.draftPurchaseBill({ lines: [{ price: 5, tax: await office.rate(10) }] });
     const [tax] = await office.rows(`${BILL}_tax`, { purchase_bill: draft.id });
     const changes = [
-      ['PATCH', `${BILL}/${draft.id}`, { note: 'As agreed' }], ['PATCH', `${BILL}/${draft.id}`, { total_on_paper: 5.5 }], ['PATCH', `${BILL}_line/${draft.lines[0]}`, { price: 6 }],
+      ['PATCH', `${BILL}/${draft.id}`, { note: 'As agreed' }], ['PATCH', `${BILL}/${draft.id}`, { note: 'By agreement', corrected_by: null }], ['PATCH', `${BILL}/${draft.id}`, { total_on_paper: 5.5 }], ['PATCH', `${BILL}_line/${draft.lines[0]}`, { price: 6 }],
       ['PATCH', `${BILL}_line/${draft.lines[0]}`, { description: 'By lorry' }], ['POST', `${BILL}_line`, freight(draft)], ['PATCH', `${BILL}_tax/${tax.id}`, { tax: 0.61 }],
     ] as const;
     const all = async () => [await office.rows(BILL), await office.rows(`${BILL}_line`), await office.rows(`${BILL}_tax`)];
