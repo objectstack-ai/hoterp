@@ -1,7 +1,7 @@
-import type { AppRecord, HookContext } from '@objectstack/spec/data';
+import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { fromCoins, inCoins } from '../amounts.js';
-import { rowsOf, type Ctx, type Row } from '../context.js';
+import { rowsOf, type Ctx } from '../context.js';
 import type { GoodsLine } from '../goods/documents.js';
 import type { AnyOrder, OrderLine, TakenOrder } from '../goods/orders.js';
 import { pressedBy } from '../pressed.js';
@@ -103,16 +103,24 @@ export const askForDepositAgain = (_input: unknown, ctx: OnOrderPage) => onHeldO
   await ctx.api.object('erp_sales_order').update({ id: order.id, ...NOT_LET_THROUGH });
 });
 
+/** The order that the page asks for. */
+const askedFor = (where: unknown): string | undefined => {
+  if (!where || typeof where !== 'object') return undefined;
+  const { sales_order, $and } = where as { sales_order?: unknown; $and?: unknown[] };
+  const id = (sales_order as { $eq?: unknown } | undefined)?.$eq ?? sales_order;
+  return typeof id === 'string' ? id : ($and ?? []).map(askedFor).find(Boolean);
+};
+
 /**
- * For the page of an order that was confirmed and asks for a deposit: how much of it is missing, worked out as the page is read. Zero says that it is in. ⛔ Nothing is written, and not for what the app itself reads: see
- * approval-shown.ts, which does the same for payments.
+ * For the hook of `erp_order_deposit`: the one row of the order that is asked for, with what is missing of its deposit. Zero says that it is in. The row is there when the order asks for none too, or the page would say
+ * that something is missing. It has no `id`, because the page would then show *System information* of it. ⛔ Nothing is written, and of all orders at once nobody asks.
  */
-export const showDepositMissing = async (hook: HookContext<'erp_sales_order', 'afterFind'>) => {
+export const showDepositMissing = async (hook: Ctx & { input?: unknown; result?: unknown }) => {
   if (hook.session?.isSystem) return;
-  const [read, ...others] = ([hook.result ?? []] as unknown[]).flat() as Row[];
-  if (!read || others.length) return;
-  const ctx = hook as unknown as Ctx;
-  const order = (await rowsOf(ctx, 'erp_sales_order').findOne({ where: { id: read.id }, fields: ['id', 'currency', 'deposit_amount', 'first_confirmed_at'] } as never)) as SalesOrder | null;
-  if (!order?.first_confirmed_at || !(Number(order.deposit_amount ?? 0) > 0)) return;
-  read.deposit_missing = fromCoins((await shortOf(ctx, [order])).get(order.id) ?? 0n, order.currency!);
+  const id = askedFor((hook.input as { options?: { where?: unknown } } | undefined)?.options?.where);
+  if (!id || !Array.isArray(hook.result)) return;
+  const order = (await rowsOf(hook, 'erp_sales_order').findOne({ where: { id }, fields: ['id', 'currency', 'deposit_amount', 'first_confirmed_at'] } as never)) as SalesOrder | null;
+  if (!order) return;
+  const asks = order.first_confirmed_at && Number(order.deposit_amount ?? 0) > 0;
+  hook.result = [{ sales_order: id, currency: order.currency, missing: asks ? fromCoins((await shortOf(hook, [order])).get(id) ?? 0n, order.currency!) : null }];
 };

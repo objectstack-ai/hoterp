@@ -14,8 +14,8 @@ export const DeliverWithoutDeposit = defineAction({
   label: 'Deliver without Deposit',
   icon: 'package-check',
   order: 10,
-  // Whether the switch in Settings is on, a page cannot ask: the button says so.
-  visible: P`record.status == 'confirmed' && has(record.deposit_amount) && record.deposit_amount != null && record.deposit_amount > 0 && !(has(record.deposit_missing) && record.deposit_missing == 0)`,
+  // Whether the switch in Settings is on and what is missing, a button cannot ask before it is pressed: it says so.
+  visible: P`record.status == 'confirmed' && has(record.deposit_amount) && record.deposit_amount != null && record.deposit_amount > 0`,
   confirmText: 'Let the goods of {{ record.order_number }} leave although its deposit is not in? It holds until the order is confirmed with a higher deposit.',
   successMessage: '{{ record.order_number }} can be delivered without its deposit.',
   outcomeMessages: { is_in: 'The deposit of {{ record.order_number }} is in, so it can be delivered. Nothing was changed.' },
