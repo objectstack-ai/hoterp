@@ -95,3 +95,4 @@ export { DownloadCsv, DownloadExcel, DownloadInvoices, MakeAccountingExport, Tak
 export { BilledNotHereOnADay, DeliveredNotBilledAtClosing, DeliveredNotBilledOnADay, ReceivedNotBilledOnADay } from './on-a-day.action.js';
 export { AddCostToConversion, ConversionCosts, WhatAConversionIsWorth } from './conversion-costs.action.js';
 export { ConvertStock, CopyConversion, FillInConversionBatches, PostConversion, PrintConversion, ReverseConversion } from './conversions.action.js';
+export { ShowLineOfBill } from './line-of-margin.action.js';
