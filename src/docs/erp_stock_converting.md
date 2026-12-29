@@ -67,8 +67,8 @@ Batch**, or choose a **Batch** that is there already.
 The new batch expires when the first of the batches that went into it does. If it expires earlier, because the drum was open, enter that day under **Expires On**. A later day is
 refused: new bottles do not make old glue young.
 
-A batch that is there already but never had anything in it, or only what was reversed, is dated as a new one, also when somebody entered its expiry by hand. If that changes its expiry, Post says what it
-was. Whoever may change batches can correct it on the page of the batch.
+A batch that is there already but never had anything in it, or only what was reversed, is dated as a new one. When nothing that goes into it expires, it keeps the expiry that it has. Post says which
+expiry it has now and which it had before. Whoever may change batches can correct it on the page of the batch.
 
 [Where Did It Go and What Is in It](./erp_making_batches.md#tracing-a-batch) go through a conversion as they go through a work order.
 

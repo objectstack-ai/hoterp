@@ -110,6 +110,6 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
     await Conversions.update({ id, posted_at, items_out: codesOf(out), items_in: codesOf(came), ...(await lossOf(ctx, lines, conversion.compare_in)) });
     const again = await countAgainAnswer(ctx, overtaken);
     const told = [...(again.outcome ? [again.outcome] : []), ...(lost ? ['expiry_lost'] : []), ...(replaced ? ['expiry'] : [])];
-    return { ...again, ...(replaced && { batch: replaced.batch, was: replaced.was, now_expires_on: replaced.expires_on ?? '–' }), ...lost, ...(told.length ? { outcome: told.join('_and_') } : {}) };
+    return { ...again, ...(replaced && { batch: replaced.batch, was: replaced.was, now_expires_on: replaced.expires_on }), ...lost, ...(told.length ? { outcome: told.join('_and_') } : {}) };
   }, { require: true });
 };

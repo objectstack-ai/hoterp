@@ -13,7 +13,7 @@ const ofConversion = { objectName: 'erp_conversion', type: 'script' as const, lo
 const POSTED = '{{ record.conversion_number }} is posted.';
 const COUNT_AGAIN = 'What it moved may already have been part of a count, so count these again: {{ result.count_again }}.';
 const LOST = 'What went out expires on {{ result.expires_on }}, and nobody will know that of these, because they are not kept in batches: {{ result.lost }}.';
-const EXPIRY = 'Batch {{ result.batch }} had nothing in it, so it is dated as a new one. Its expiry was {{ result.was }} and is now {{ result.now_expires_on }}.';
+const EXPIRY = 'Batch {{ result.batch }} had nothing in it. It now expires on {{ result.now_expires_on }} (before: {{ result.was }}). If that is wrong, correct it on the batch.';
 
 export const PostConversion = defineAction({
   ...ofConversion,

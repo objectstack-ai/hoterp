@@ -69,13 +69,16 @@ export const findBatches = async (ctx: Ctx, wanted: Map<string, Wanted>): Promis
   return found;
 };
 
-/** Makes those that are not there. Before the transaction, because in it PostgreSQL would not go on once somebody else's batch was faster. */
+/**
+ * Makes those that are not there. Before the transaction, because in it PostgreSQL would not go on once somebody else's batch was faster. They get their expiry in it, from `dateBatches`: a posting that is refused then
+ * leaves none behind.
+ */
 export const makeBatches = async (ctx: Ctx, wanted: Map<string, Wanted>): Promise<Map<string, Batch>> => {
   const found = await findBatches(ctx, wanted);
   for (const one of wanted.values()) {
     if (found.has(one.key)) continue;
     try {
-      found.set(one.key, await ctx.api.object('erp_batch').insert({ item: one.item.id, batch_number: one.number, made_on: one.made_on, expires_on: one.expires_on }));
+      found.set(one.key, await ctx.api.object('erp_batch').insert({ item: one.item.id, batch_number: one.number, made_on: one.made_on }));
     } catch (error) {
       // Somebody else's first conversion into it was faster, which is as good.
       const made = await findBatches(ctx, new Map([[one.key, one]])).catch(() => null);
@@ -86,12 +89,12 @@ export const makeBatches = async (ctx: Ctx, wanted: Map<string, Wanted>): Promis
   return found;
 };
 
-/** What is told about a batch whose expiry was replaced, because nothing was in it. */
-export interface Replaced { batch: string; was: string; expires_on: string | null }
+/** What is told about a batch in which nothing was, when it had another expiry than what goes into it says. */
+export interface Replaced { batch: string; was: string; expires_on: string }
 
 /**
  * Of the batches that are held now: one of which nothing is in the ledger, or nothing that was not reversed (rule 118 of docs/stages/04/design.md), is dated as a new one. Any other is taken as it is, unless it
- * expires later than what goes into it. Answers the first expiry that was replaced.
+ * expires later than what goes into it. Answers the first expiry that has to be told.
  */
 export const dateBatches = async (ctx: Ctx, wanted: Map<string, Wanted>, batches: Map<string, Batch>): Promise<Replaced | undefined> => {
   const Batches = ctx.api.object('erp_batch');
@@ -113,9 +116,10 @@ export const dateBatches = async (ctx: Ctx, wanted: Map<string, Wanted>, batches
       if (expires_on && was! > expires_on) throw { code: 'EXPIRES_AFTER_WHAT_GOES_IN', params: { ...params, expires_on: was, earliest: expires_on } };
       continue;
     }
-    // Without a day when nothing says one: what stands there may be of a conversion that was refused, or reversed.
-    if (!now.made_on || dayText(now.made_on) !== made_on || expires_on !== was) await Batches.update({ id, made_on, expires_on });
-    if (was && was !== expires_on) replaced ??= { batch: batch_number, was, expires_on };
+    // When nothing says a day, the one that it has stays (rule 118), and that is told too: it may be of a conversion that was reversed.
+    const is = expires_on ?? was;
+    if (!now.made_on || dayText(now.made_on) !== made_on || is !== was) await Batches.update({ id, made_on, expires_on: is });
+    if (was && was !== expires_on) replaced ??= { batch: batch_number, was, expires_on: is! };
   }
   return replaced;
 };

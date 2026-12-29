@@ -5,7 +5,7 @@ import { refusalsOf } from '../refusals.js';
 const POSTED = '{{ record.conversion_number }} 已过账。';
 const COUNT_AGAIN = '这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。';
 const LOST = '转出的货物在 {{ result.expires_on }} 到期，而以下物料不按批次管理，以后就没人知道到期日了：{{ result.lost }}。';
-const EXPIRY = '批次 {{ result.batch }} 里原来没有货物，所以按新批次记录日期：到期日从 {{ result.was }} 改为 {{ result.now_expires_on }}。';
+const EXPIRY = '批次 {{ result.batch }} 里原来没有货物。它现在的到期日是 {{ result.now_expires_on }}（原来是 {{ result.was }}）。如果不对，请在批次上更正。';
 
 const SIDE = { line: '行号', item: '物料', batch: '批次', quantity: '数量' };
 const LINE = { conversion: '转换单', date: '日期', item: '物料', quantity: '数量', line: '行号' };

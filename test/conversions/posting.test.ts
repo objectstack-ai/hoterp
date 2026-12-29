@@ -74,27 +74,30 @@ describe('Converting items: what is posted and what is refused', () => {
     expect(await room.onHand()).toMatchObject({ 'GLUEB B7 MAIN': 2, 'GLUEB B8 MAIN': 12, 'GLUE G2 MAIN': 5 });
   });
 
-  it('a batch that a refused conversion left is dated as a new one, and the answer says so', async () => {
+  it('a conversion that is refused leaves no expiry on the batch that it made', async () => {
     const { room } = its;
     await glue(['G0', 100, 10], ['G1', 20, 3]);
     await room.write('erp_batch', { id: room.idOf('G0'), expires_on: null });
     const draft = await room.drafted([['5 GLUE', { batch: 'G1' }]], ['10 GLUEB']);
     expect(await room.postConversion(draft)).toMatchObject(refused('NOT_ENOUGH_STOCK'));
-    expect(await batchOf(draft.number)).toBe(day(20));
+    expect(await batchOf(draft.number)).toBe('');
     const [leaves] = await room.conversionLines(draft);
     expect(await room.call('clerk', 'PATCH', `/data/erp_conversion_line/${leaves.id}`, { batch: room.idOf('G0') })).toMatchObject(ok);
-    expect(await room.postConversion(draft)).toMatchObject({ ...ok, data: { outcome: 'expiry', batch: draft.number, was: day(20), now_expires_on: '–' } });
+    const posted = await room.postConversion(draft);
+    expect(posted).toMatchObject(ok);
+    expect(posted.data).not.toHaveProperty('outcome');
     expect(await batchOf(draft.number)).toBe('');
   });
 
-  it('the number of a conversion that was reversed, used again', async () => {
+  it.each([['another day', 50, 50], ['no day', null, 20]])('the number of a conversion that was reversed, used again for what expires on %s', async (_, expires, then) => {
     const { room } = its;
     await glue(['G1', 20, 5], ['G2', 50, 5]);
+    if (expires === null) await room.write('erp_batch', { id: room.idOf('G2'), expires_on: null });
     const into = [['10 GLUEB', { new_batch: 'B1' }]] as Goods[];
     await room.undone(await room.converted([['5 GLUE', { batch: 'G1' }]], into));
     expect(await batchOf('B1')).toBe(day(20));
-    expect(await room.tried([['5 GLUE', { batch: 'G2' }]], into)).toMatchObject({ ...ok, data: { outcome: 'expiry', batch: 'B1', was: day(20), now_expires_on: day(50) } });
-    expect(await batchOf('B1')).toBe(day(50));
+    expect(await room.tried([['5 GLUE', { batch: 'G2' }]], into)).toMatchObject({ ...ok, data: { outcome: 'expiry', batch: 'B1', was: day(20), now_expires_on: day(then) } });
+    expect(await batchOf('B1')).toBe(day(then));
   });
 
   it.each([['the first by its record', true], ['the first by its number', false], ['both by their number', null]])('two lines into one batch without goods, %s: the earliest day counts', async (_, named) => {
