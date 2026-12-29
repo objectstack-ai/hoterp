@@ -23,6 +23,10 @@ return or reverse receipts and deliveries from before the update. It does not gu
 has the status *degraded* and names the document and the line, to be compared with the paper. That is so for a draft that somebody has changed since, for one that was posted in the wrong unit, and where there is no
 audit log any more. A line whose unit was wrong when it was posted has moved the wrong quantity of stock: reverse the document and enter it again.
 
+If you deliver more than ordered of some items, enter **May Be Delivered Above the Order By** on them right after that update. **May Exceed the Order By**
+used to hold for deliveries too and holds for receipts alone from then on, and the new percentage starts at 0. The [import of items](/docs/setup/import) can fill
+it in for many items at once.
+
 Do it when nobody works in HotERP: it is away for some minutes.
 
 1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you.

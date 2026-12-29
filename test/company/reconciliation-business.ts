@@ -385,7 +385,7 @@ export const doBusiness = async (day: Day<Person>, tomorrow: () => Promise<Day<P
   await change(people.accounts, 'erp_purchase_bill_tax', (await only(`select id from erp_purchase_bill_tax where purchase_bill = '${partly}'`)).id, { tax: 0.41 });
   await onPaper(partly);
   await postBill('purchase', partly);
-  for (const [number, amount] of [['BC-4', 1.1], ['BC-5', 2.9]] as const) {
+  for (const [number, amount] of [['BC-4', 1.05], ['BC-5', 2.95]] as const) {
     const allowance = (await press(people.accounts, 'erp_purchase_bill', 'erp_credit_purchase_bill', partly, { price_only: true })).drafts[0].id as string;
     await change(people.accounts, 'erp_purchase_bill_line', (await only(`select id from erp_purchase_bill_line where purchase_bill = '${allowance}'`)).id, { amount });
     await change(people.accounts, 'erp_purchase_bill', allowance, { supplier_bill_number: number });

@@ -636,7 +636,7 @@ describe('changing, closing, cancelling', () => {
   });
 
   it('EX-02-69 a line that got more than ordered', () => {
-    model.saveItem({ ...ITEMS.DESK, mayExceed: 10 });
+    model.saveItem({ ...ITEMS.DESK, mayBeDeliveredAbove: 10 });
     holds([['DESK', 20]]);
     sold('A', [['DESK', 10]]);
     expect(deliver([['A', 1, 11]])).toEqual(OK);
@@ -1354,13 +1354,29 @@ describe('from the second calculation', () => {
     expect([onHand(), line('A', 2).open, line('B').open]).toEqual(['0', '1', '2']);
   });
 
+  it('EX-02-151 more may come than may leave', () => {
+    const above = (percent: number) => expect(model.saveItem({ ...ITEMS.DESK, mayExceed: 10, mayBeDeliveredAbove: percent })).toEqual(OK);
+    above(0);
+    bought('P', [['DESK', 10]]);
+    expect(receive([['P', 1, 11]])).toEqual(OK);
+    expect(onHand()).toBe('11');
+    sold('A', [['DESK', 10]]);
+    const tooMuch = { rule: 35, says: expect.stringContaining('10 at most') };
+    expect(deliver([['A', 1, 11]], { id: 'D' })).toMatchObject(tooMuch);
+    above(5);
+    expect(model.postDocument('D')).toMatchObject(tooMuch);
+    above(10);
+    expect(model.postDocument('D')).toEqual(OK);
+    expect(onHand()).toBe('0');
+  });
+
   it('EX-02-118 a percentage that is lowered', () => {
-    model.saveItem({ ...ITEMS.DESK, mayExceed: 10 });
+    model.saveItem({ ...ITEMS.DESK, mayBeDeliveredAbove: 10 });
     holds([['DESK', 30]]);
     sold('A', [['DESK', 10]]);
     expect(deliver([['A', 1, 11]], { id: 'D' })).toEqual(OK);
     expect(sendBack('D', [[1, 1]], { id: 'R' })).toEqual(OK);
-    model.saveItem({ ...ITEMS.DESK, mayExceed: 0 });
+    model.saveItem({ ...ITEMS.DESK, mayBeDeliveredAbove: 0 });
     expect(takeBack('R')).toEqual(OK);
     expect(line('A')).toMatchObject({ delivered: '11', returned: '0', open: '0' });
     expect(onHand()).toBe('19');

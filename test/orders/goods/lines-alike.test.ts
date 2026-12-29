@@ -41,7 +41,7 @@ const orderLine = (values: Partial<OrderLine>) => ({
   billed_quantity: 0, to_bill_quantity: 0, to_credit_quantity: 0, ...values,
 }) as OrderLine;
 const moved = (order_line: OrderLine, delivered: number) => moveOrderLines(
-  [{ line_number: 1, order_line, order: { id: 'ORDER', order_number: 'O-1', status: 'confirmed', ready: true } as TakenOrder, item: { code: 'BOLT', decimals: 0, may_exceed_percent: 0 }, delivered, returned: 0, to_replace: 0 }],
+  [{ line_number: 1, order_line, order: { id: 'ORDER', order_number: 'O-1', status: 'confirmed', ready: true } as TakenOrder, item: { code: 'BOLT', decimals: 0, may_exceed_percent: 0, may_be_delivered_above_percent: 0 }, delivered, returned: 0, to_replace: 0 }],
   'MAIN',
 );
 /** Half of the 10 that are ordered. */

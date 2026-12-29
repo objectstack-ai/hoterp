@@ -7,9 +7,11 @@
  * the other, and a refused call changes nothing.
  */
 import { exactly, formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
+import type { Version } from './document-approvals';
 import type { MakingAnswer, MakingRefusal } from './making';
 import type { QualityAnswer, QualityRefusal } from './quality';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
+import type { StoredOrder } from './trade';
 import { createUndo } from './undo';
 
 /** A calendar day, `2026-12-23`. */
@@ -25,8 +27,10 @@ export interface Item {
   active?: boolean;
   /** Stock when left out. */
   kind?: 'stock' | 'service';
-  /** *May exceed the order by*, in percent; 0 when left out. */
+  /** *May exceed the order by*, for what is received, in percent; 0 when left out. */
   mayExceed?: Decimal;
+  /** *May be delivered above the order by*, in percent; 0 when left out. */
+  mayBeDeliveredAbove?: Decimal;
   /** The preferred supplier. */
   supplier?: string;
   /** Stage 3: the tax rate of a new line, where the customer or supplier has none. */
@@ -110,6 +114,8 @@ export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' 
 export interface BeyondLeft extends LineRef { item: string; left: string; by: string }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
+/** In the base unit: what was requested, what each other order counts for it, and what lines never confirmed ask for on others. */
+export interface OrderedTwice extends RequestRef { requested: string; ordered: { order: string; quantity: string }[]; drafts: { order: string; quantity: string }[] }
 export type Answer =
   | MakingAnswer & QualityAnswer & {
       ok: true;
@@ -143,8 +149,14 @@ export type Answer =
       receiptsPassedOver?: string[];
       /** What *Pay* says of bills whose goods are not all here, in the base unit (rule 70). */
       notHere?: { bill: string; item: string; quantity: string }[];
+      /** Rule 343: the button did not go on. These people were asked, and the document waits. */
+      asked?: string[];
+      /** Rule 345: whose approval would cover the document and does not count. */
+      notCounted?: NotCounted;
       /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
       needsNone?: true;
+      /** Rule 366: the expiry of what went out, where an item without batches came in. */
+      expiryLost?: Day;
       /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. */
       approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[] };
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
@@ -160,6 +172,8 @@ export type Answer =
       /** Rule 14: the first day that would end below zero, and with how much. */
       day?: Day;
       left?: string;
+      /** Rule 46: the request lines that other orders have ordered, for which *Confirm* asks for more than they left. */
+      orderedTwice?: OrderedTwice[];
       /** Rules 13, 22 and 23 for a count: what to count again. */
       again?: Again[];
       /** Rule 42: the orders that hold the reservations. */
@@ -170,11 +184,17 @@ export type Answer =
       toBill?: string;
       /** Rule 326: the line of a blanket order of which not enough is left, and how much more the order would take. */
       blanket?: { blanket: string; line: number; item: string; agreed: string; left: string; more: string };
+      /** Rule 344: who is asked about the document that waits. */
+      askedOf?: string[];
+      /** Rule 345: whose approval would cover the document and does not count, where nobody else is left to ask. */
+      notCounted?: NotCounted;
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
       /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
       notUndone?: { match: number; rule: Broken; says: string }[];
     };
+/** Rule 345: whose approval does not count, and why. */
+export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' }
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */
 export type Work = () => Again[] | Done | void;
@@ -194,6 +214,13 @@ export class Refusal extends Error {
 export const refuse = (...why: ConstructorParameters<typeof Refusal>): never => {
   throw new Refusal(...why);
 };
+
+/** Rule 343: an asking button that asks. All that it wrote is taken back first, and `then` writes whom it asks and gives what it answers. */
+export class Waits extends Error {
+  constructor(readonly then: () => Done) {
+    super('Somebody is asked');
+  }
+}
 
 interface Row extends Omit<LedgerRow, 'row' | 'quantity'> { quantity: bigint }
 export type Change = Omit<Row, 'document' | 'postedAt'>;
@@ -298,6 +325,8 @@ export interface BillingSide {
 export interface CostSide {
   /** Returns are looked at day by day (rule 38 as stage 3 has it). */
   installed: boolean;
+  /** Refuses to confirm a purchase order, before anybody is asked to approve it. */
+  mayConfirm: (order: string) => void;
   /** After every Confirm of a purchase order. */
   confirmed: (order: string) => void;
   /** Rule 76: whether a cost entry that is in force after that day names the line of a supplier's bill. */
@@ -420,6 +449,33 @@ export interface QualitySide {
   checkPlan: (plan: string) => void;
 }
 
+type RequestVersionLines = Extract<Version, { kind: 'purchase request' }>['lines'];
+/** Part 7C: what the approval of documents says to orders, requests and movements. `document-approvals.ts` puts its own here. */
+export interface ApprovalSide {
+  /** Who works now, and whether an agent presses for them. */
+  actor: { who: string; agent: boolean };
+  /** Rule 344: refuses a change of a document that waits, or an asking button on it. */
+  checkFree: (id: string) => void;
+  /** A draft was saved: who creates it, or has changed it. */
+  saved: (id: string, isNew: boolean, isChanged: boolean, who?: string) => void;
+  deleted: (id: string) => void;
+  /** Rule 347: an order as its lines keep it from their last Confirm. */
+  lastConfirmed: (order: StoredOrder) => Version | null;
+  /** The last check of Confirm, Submit and Post (rule 343). */
+  confirming: (order: string, before: Version | null) => void;
+  submitting: (request: string, lines: RequestVersionLines, who: string) => void;
+  posting: (movement: Pick<Movement, 'id' | 'type' | 'partner' | 'reason' | 'from' | 'to'>, lines: { item: string; base: bigint }[]) => void;
+  /** Purchasing has set the item of a line of a submitted request. */
+  itemSet: (request: string, line: number, patch: Pick<RequestVersionLines[number], 'item' | 'unit' | 'base'>) => void;
+}
+
+/** Part 7D: what conversions say to the trail of a batch. `converting.ts` puts its own here. */
+export interface ConvertingSide {
+  /** Rule 367: those in force, with what went out as *used* and what came in as *made*. */
+  stops: () => { id: string; date: Day; used: Portion[]; made: Portion[] }[];
+}
+export interface Portion { item: string; batch: string | null; quantity: bigint }
+
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
 export const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export const total = (rows: { quantity: bigint }[]) => rows.reduce((sum, row) => sum + row.quantity, 0n);
@@ -437,7 +493,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const dayOf = (moment: number): Day => calendar.format(moment);
 
   const items = new Map<string, StoredItem>();
-  const highestExceed = new Map<string, bigint>();
+  const highestExceed = new Map<string, { purchase: bigint; sales: bigint }>();
   const parentGroups = new Map<string, string | undefined>();
   const warehouses = new Map<string, { active: boolean }>();
   const batches = new Map<string, Batch>();
@@ -458,7 +514,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
-  const costs: CostSide = { installed: false, confirmed: () => {}, names: () => false, mayClose: () => {} };
+  const costs: CostSide = { installed: false, mayConfirm: () => {}, confirmed: () => {}, names: () => false, mayClose: () => {} };
   /** And `making.ts` here. */
   const making: MakingSide = {
     names: () => false, holds: () => false, needs: () => false, uses: () => undefined, isActive: () => true, reserved: () => 0n, holding: () => [], waiting: () => [], reservers: () => [], coming: () => 0n, asking: () => [],
@@ -468,6 +524,12 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const outside: OutsideSide = {
     lines: () => [], supplier: (code) => ({ name: code, address: null }), operation: () => refuse(272, 'There are no work orders'), numberOf: () => null, report: () => ({}), takeBack: () => [],
   };
+  /** And `document-approvals.ts` here. */
+  const approval: ApprovalSide = {
+    actor: { who: 'somebody', agent: false }, checkFree: () => {}, saved: () => {}, deleted: () => {}, lastConfirmed: () => null, confirming: () => {}, submitting: () => {}, posting: () => {}, itemSet: () => {},
+  };
+  /** And `converting.ts` here. */
+  const converting: ConvertingSide = { stops: () => [] };
   /** And `planner.ts` here. */
   const planning: PlanningSide = { isPlanned: () => false, reserveThrough: () => null, isInstalled: () => false, daysToGet: () => 0 };
 
@@ -486,6 +548,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (!Array.isArray(done)) return { ok: true, ...done };
       return done.length > 0 ? { ok: true, again: done } : { ok: true };
     } catch (error) {
+      if (error instanceof Waits) return { ok: true, ...error.then() };
       if (!(error instanceof Refusal)) throw error;
       return { ok: false, rule: error.rule, says: error.message, ...error.details };
     }
@@ -730,6 +793,16 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
   };
 
+  /** What a draft says, however its numbers and its base unit were typed. */
+  const asWritten = ({ type, reason, date, from, to, note, partner, lines }: StoredMovement) => {
+    const exact = (value: Decimal) => {
+      const parsed = parseDecimal(value);
+      return parsed === null ? String(value) : formatDecimal(parsed);
+    };
+    const its = lines.map(({ line, item, batch, quantity, unit = itemOf(item).unit, unitCost, hold }) => [line, item, batch, exact(quantity), unit, unitCost === undefined ? null : exact(unitCost), hold]);
+    return JSON.stringify([type, reason, date, from, to, note || null, partner, its]);
+  };
+
   /** What a draft needs before it can be saved, and `before` is it as it was. Everything else is checked when it is posted. */
   const checkDraft = ({ type, reason, from, to, lines }: Movement, before?: StoredMovement) => {
     if (type === 'transfer' ? reason !== undefined : !REASONS[type].includes(reason ?? '')) refuse('document', `Not a reason for a ${type}: ${reason}`);
@@ -759,10 +832,12 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (line.unitCost !== undefined) limitDecimals(line.unitCost, 'document', 'The unit cost');
   };
 
-  const post = (id: string, by: PermissionSet[]): Done => {
+  /** `asks`: somebody presses *Post*, and not the decision about a hold (rule 349). */
+  const post = (id: string, by: PermissionSet[], asks = false): Done => {
     allow(by, 'post a movement');
     const movement = movementOf(id);
     if (movement.status !== 'draft') refuse(8, `${id} is already ${movement.status}`);
+    if (asks) approval.checkFree(id);
     const { type, reason, date, from, to, note, lines } = movement;
     if (CORRECTIONS.includes(reason ?? '')) allow(by, 'post a correction');
     if (reason === 'other' && !note?.trim()) refuse('document', 'The reason *other* needs a note');
@@ -786,7 +861,10 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     // Rule 42: scrap reports what is already so.
     const goods = converted.map(({ line: { line, item, batch = null, hold }, base }) => ({ line, item, batch, base, hold }));
     const step = quality.posting({ document: id, reason: reason ?? type, warehouse: (from ?? to)!, partner: movement.partner, lines: goods });
-    const postedAt = write(id, changes, reason === 'scrap' ? undefined : orders.protect, step.kept);
+    const postedAt = write(id, changes, (moved) => {
+      if (reason !== 'scrap') orders.protect(moved);
+      if (asks) approval.posting(movement, converted.map(({ line: { item }, base }) => ({ item, base })));
+    }, step.kept);
     movement.status = 'posted';
     movement.postedLines = converted.map(({ line, perUnit, base }) => ({
       ...line,
@@ -897,7 +975,10 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const movement = movementOf(id);
     if (movement.status !== 'draft') refuse(8, `${id} is already ${movement.status}`);
     if (movement.type === 'receipt') refuse(17, 'Batches are filled in on an issue or a transfer');
+    approval.checkFree(id);
+    const before = JSON.stringify(movement.lines);
     fillIn(movement, known(movement.from, `where ${id} takes its stock`));
+    approval.saved(id, false, JSON.stringify(movement.lines) !== before);
   };
 
   // ---- Counts ----
@@ -1076,21 +1157,27 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const usedBy = item.active === false ? making.uses('service', item.code) : undefined;
       if (usedBy !== undefined) refuse(279, `${usedBy} has ${item.code} done outside`);
       if (item.kind === 'service' && item.batches) refuse(50, `${item.code} is a service and has no batches`);
-      const percent = parseDecimal(item.mayExceed ?? 0);
-      if (percent === null || percent % 1000n !== 0n || percent < 0n || percent > 100n * 10n ** BigInt(PLACES)) {
-        refuse(35, `Not a percentage from 0 to 100 with at most 2 decimals: ${item.mayExceed}`);
-      }
+      const [purchase, sales] = [item.mayExceed, item.mayBeDeliveredAbove].map((value = 0) => {
+        const percent = parseDecimal(value);
+        if (percent === null || percent % 1000n !== 0n || percent < 0n || percent > 100n * 10n ** BigInt(PLACES)) {
+          return refuse(35, `Not a percentage from 0 to 100 with at most 2 decimals: ${value}`);
+        }
+        return percent;
+      });
       billing.checkTaxRate(item.taxRate);
       items.set(item.code, { ...item, units: before?.units ?? new Map() });
-      const highest = highestExceed.get(item.code) ?? 0n;
-      highestExceed.set(item.code, percent! > highest ? percent! : highest);
+      const highest = highestExceed.get(item.code) ?? { purchase: 0n, sales: 0n };
+      highestExceed.set(item.code, { purchase: purchase > highest.purchase ? purchase : highest.purchase, sales: sales > highest.sales ? sales : highest.sales });
     }),
     item: (code: string): Item => {
       const { units: _, ...item } = itemOf(code);
       return item;
     },
-    /** The highest percentage by which this item was ever allowed to exceed an order. */
-    highestExceed: (code: string) => formatDecimal(known(highestExceed.get(code), `item ${code}`)),
+    /** The highest percentages by which this item was ever allowed to exceed an order: what is received, and what is delivered. */
+    highestExceed: (code: string) => {
+      const { purchase, sales } = known(highestExceed.get(code), `item ${code}`);
+      return { mayExceed: formatDecimal(purchase), mayBeDeliveredAbove: formatDecimal(sales) };
+    },
     /** Another unit of an item, and how many base units it holds. */
     saveUnit: (item: string, unit: string, holds: Decimal, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write master data');
@@ -1152,6 +1239,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       allow(by, 'write a movement');
       const before = movements.get(movement.id);
       if (before && before.status !== 'draft') refuse(8, `${movement.id} is already ${before.status}`);
+      if (before) approval.checkFree(movement.id);
       checkDraft(movement, before);
       for (const line of movement.lines) checkMoves(itemOf(line.item));
       if (movement.lines.some((line) => line.unitCost !== undefined)) allow(by, 'see and write unit costs');
@@ -1160,9 +1248,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const kept = keepHolds(lines, before?.lines, head);
       // To another one, but not to nobody.
       if (before?.partner !== undefined && movement.partner === undefined && kept.some(({ hold }) => hold !== undefined)) refuse(214, 'What goes back needs a supplier');
-      movements.set(movement.id, { ...movement, lines: kept, lastLine, date: movement.date ?? dayOf(now()), status: 'draft' });
+      const saved: StoredMovement = { ...movement, lines: kept, lastLine, date: movement.date ?? dayOf(now()), status: 'draft' };
+      movements.set(movement.id, saved);
+      approval.saved(movement.id, before === undefined, before !== undefined && asWritten(before) !== asWritten(saved));
     }),
-    post: (id: string, by = ADMINISTRATOR) => answer(() => post(id, by)),
+    post: (id: string, by = ADMINISTRATOR) => answer(() => post(id, by, true)),
     /** Posts a new movement `as` that takes back `id`, dated today unless a date is given. */
     reverse: (id: string, as: string, { date, by = ADMINISTRATOR }: { date?: Day; by?: PermissionSet[] } = {}) =>
       answer(() => reverse(id, as, date ?? dayOf(now()), by)),
@@ -1173,7 +1263,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     movement: (id: string, by = ADMINISTRATOR) => {
       const { postedLines, lines, lastLine: _, ...head } = movementOf(id);
       const shown: (NumberedLine & Partial<PostedLine>)[] = structuredClone(postedLines ?? lines);
-      if (!may(by, 'see and write unit costs')) for (const line of shown) delete line.unitCost;
+      if (!may(by, 'see unit costs')) for (const line of shown) delete line.unitCost;
       return { ...head, lines: shown };
     },
 
@@ -1261,8 +1351,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     calls,
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
-      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, converting, outside,
+      quality, undo, told, canLeave, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
   };

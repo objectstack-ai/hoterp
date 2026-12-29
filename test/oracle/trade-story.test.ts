@@ -9,7 +9,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 type AnyStep = Step | TradeStep;
 
 /** Plays a story with orders from the beginning, the way a posting card's test does. */
-function retell(options: Omit<StoryOptions, 'today' | 'blankets' | 'requests' | 'money' | 'costs' | 'making' | 'quality'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
+function retell(options: Omit<StoryOptions, 'today' | 'blankets' | 'conversions' | 'requests' | 'money' | 'costs' | 'making' | 'quality'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
   const steps = story({ today: TODAY, trade: true, ...options });
   const moments: number[] = [];
   const places = world(TODAY, true);
@@ -76,15 +76,15 @@ describe('random stories with orders', () => {
         const orders = model.orders().map((id) => model.order(id));
         if (orders.some((order) => order.revision > 3)) accepted.add('a fourth revision');
         if (model.reservedBeyond().length > 0) accepted.add('reserved beyond stock');
-        if (orders.some(({ lines }) => lines.some((line) => Number(line.delivered) > Number(line.ordered) && line.toBeReplaced === '0'))) accepted.add('more than ordered');
+        for (const { kind, lines } of orders) if (lines.some((line) => Number(line.delivered) > Number(line.ordered) && line.toBeReplaced === '0')) accepted.add(`more than ordered, ${kind}`);
       });
     }
     for (const rule of [6, 8, 13, 14, 16, 18, 26, 27, 28, 29, 30, 31, 32, 34, 35, 38, 40, 41, 42, 50, 'role']) expect([...met]).toContain(rule);
     const all: string[] = [
       'save order', 'delete order', 'confirm', 'reopen', 'close order', 'cancel', 'reserve', 'release', 'change dates', 'copy order', 'order low',
-      'share out', 'deliver', 'receive', 'save document', 'save return', 'fill delivery', 'delete document', 'post document', 'reverse document', 'may exceed',
+      'share out', 'deliver', 'receive', 'save document', 'save return', 'fill delivery', 'delete document', 'post document', 'reverse document', 'may exceed', 'may be delivered above',
       'post document, to be counted again', 'reverse document, to be counted again', 'order low made one', 'receipt, purchase', 'delivery, sales',
-      'return, purchase', 'return, sales', 'one document for several orders', 'replacement wanted', 'a fourth revision', 'reserved beyond stock', 'more than ordered',
+      'return, purchase', 'return, sales', 'one document for several orders', 'replacement wanted', 'a fourth revision', 'reserved beyond stock', 'more than ordered, purchase', 'more than ordered, sales',
       'an order passed over', 'another currency', 'switch partner', 'correct batch',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);

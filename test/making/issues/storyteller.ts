@@ -94,14 +94,16 @@ const followOrder = async (name: string, { do: does, by }: MakingStep, shop: Sho
   const work_order: string = old ?? (data.record ?? data).id;
   orders.set(name, work_order);
   const engine = room.stack.kernel.getService<any>('objectql');
-  /** Rows that stay keep their id, because another order can be made for a material. Answers the way to delete those that are gone. */
+  /** Rows that stay keep their id, because another order can be made for a material. Two operations can have one number until Release refuses it, and are two rows. Answers the way to delete those that are gone. */
   const follow = async (object: string, rows: Row[], key: string, wanted: Row[]) => {
+    const stay = new Set<Row>();
     for (const values of wanted) {
-      const there = rows.find((row) => row[key] === values[key]);
+      const there = rows.find((row) => row[key] === values[key] && !stay.has(row));
+      if (there) stay.add(there);
       await (there ? room.write(object, { id: there.id, ...values }) : room.seed(object, { work_order, ...values }));
     }
     return async () => {
-      for (const row of rows) if (!wanted.some((one) => one[key] === row[key])) await engine.delete(object, { where: { id: row.id }, context: { isSystem: true } });
+      for (const row of rows) if (!stay.has(row)) await engine.delete(object, { where: { id: row.id }, context: { isSystem: true } });
     };
   };
   // A story numbers operations below zero too, which the app has no field for.
