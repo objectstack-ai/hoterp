@@ -54,6 +54,40 @@ describe('Closing the accounts', () => {
     expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-5) })).toMatchObject({ ok: true });
   });
 
+  it('rule 87: a closing of stock is for the company of whoever enters it, and one that names another company is refused', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-9) });
+    await room.valued();
+    await room.closedThrough(day(-5));
+    const entered = (values: Record<string, unknown>) => room.call('manager', 'POST', '/data/erp_stock_closing', values);
+    const before = await room.rows('erp_stock_closing');
+    const [{ organization_id }] = before;
+    const [other] = await room.stack.seed('sys_organization', [{ name: 'Elsewhere', slug: 'elsewhere' }]);
+    try {
+      const refused = { ok: false, status: 409, message: 'Stock is closed and reopened for your own company only. Leave the company out.' };
+      for (const closed_through of [day(-8), day(-3)]) expect(await entered({ closed_through, organization_id: other.id })).toMatchObject(refused);
+      const imported = await room.call('manager', 'POST', '/data/erp_stock_closing/import', { format: 'json', writeMode: 'insert', rows: [{ closed_through: day(-8), organization_id: other.id }] });
+      expect(imported.data).toMatchObject({ created: 0, errors: 1, results: [{ code: 'CLOSING_OF_ANOTHER_COMPANY', error: refused.message }] });
+      expect(await room.rows('erp_stock_closing')).toHaveLength(before.length);
+      // Rule 87 holds whatever is said of the company, and the entry is in the own one.
+      for (const own of [{}, { organization_id }, { organization_id: null }]) {
+        expect(await entered({ closed_through: day(-8), ...own })).toMatchObject({ ok: false, message: expect.stringContaining('stock is not reopened to an earlier day') });
+        expect(await entered({ closed_through: day(-4), ...own })).toMatchObject({ ok: true });
+      }
+      // The installation itself works in no company and says for which. A person without one may not.
+      const objectql = room.stack.kernel.getService<any>('objectql');
+      const inserted = (context: Record<string, unknown>) => objectql.insert('erp_stock_closing', { closed_through: day(-4), organization_id }, { context: { isSystem: true, ...context } });
+      const [{ id: userId }] = await room.rows('sys_user');
+      await expect(inserted({ userId })).rejects.toMatchObject({ code: 'CLOSING_OF_ANOTHER_COMPANY' });
+      await inserted({});
+      const after = await room.rows('erp_stock_closing');
+      expect(after).toHaveLength(before.length + 4);
+      expect(new Set(after.map((row) => row.organization_id))).toEqual(new Set([organization_id]));
+      expect(new Set(after.map(({ turn }) => turn)).size).toBe(after.length);
+    } finally {
+      await room.stack.kernel.getService<any>('objectql').delete('sys_organization', { where: { id: other.id }, context: { isSystem: true } });
+    }
+  });
+
   it('EX-03-73: the month in figures', async () => {
     const { sale } = await month();
     // NORTH is billed for 3 of the 4.

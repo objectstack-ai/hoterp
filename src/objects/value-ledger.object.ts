@@ -52,5 +52,14 @@ export const ValueLedger = ObjectSchema.create({
     posted_by: { type: 'user', label: 'Posted By', inlineHelpText: 'Empty when the scheduled job worked it out.' },
     posted_at: { type: 'datetime', label: 'Posted At', required: true },
   },
-  indexes: [{ fields: ['stock_ledger'] }, { fields: ['item', 'value_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['value_date'] }],
+  // The last three as in the stock ledger. The kind stands in one of them because the costing job asks when anything else than an average was posted.
+  indexes: [
+    { fields: ['stock_ledger'] },
+    { fields: ['item', 'value_date'] },
+    { fields: ['source_object', 'source_record'] },
+    { fields: ['value_date'] },
+    { fields: ['posted_at'] },
+    { fields: ['item', 'kind', 'posted_at'] },
+    { fields: ['item', 'id'] },
+  ],
 });
