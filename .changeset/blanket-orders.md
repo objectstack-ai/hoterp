@@ -4,7 +4,7 @@
 
 **Blanket orders**, for customers and for suppliers: quantities and prices that are agreed for a period and ordered in parts.
 
-- *Sales* and *Purchasing* each get a list *Blanket Orders*. A blanket order has a first and a last day, up to 500 lines with a quantity and a price, and the signed contract as a file. It is confirmed, reopened, closed and cancelled as an order is.
+- *Sales* and *Purchasing* each get a list *Blanket Orders*, and *What Is Left* with the lines that can still be ordered. A blanket order has a first and a last day, up to 500 lines with a quantity and a price, and the signed contract as a file. It is confirmed, reopened, closed and cancelled as an order is.
 - An order line finds its blanket order by itself, by customer or supplier, currency, item and order date, and gets the agreed price and discount. That holds for lines that are typed, imported, copied, and made by *Order*. A price that somebody enters stays.
 - A blanket order shows what is agreed, taken and left. *Confirm* of an order refuses more than is left and says how much there is.
 - **Call Off** makes a draft order of what is left, of the whole blanket order or of ticked lines, and leaves out what drafts already ask for.

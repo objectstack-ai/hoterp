@@ -66,7 +66,7 @@ Order**. Do one of the three things before you confirm.
 
 ## Call Off
 
-**Call Off** makes the order for you. On the page of a confirmed blanket order it makes a draft, dated today, of all that is left. Under **What Is Left** you can tick lines, also of several blanket orders: each
+**Call Off** makes the order for you. On the page of a confirmed blanket order it makes a draft, dated today, of all that is left. Under **Sales › What Is Left**, or **Purchasing › What Is Left**, you can tick lines, also of several blanket orders: each
 blanket order gets a draft of its own. For one line you can enter a **Quantity**, in the unit of the blanket order.
 
 What draft orders already ask for is not called off again. The answer names those drafts, and also what was left out: lines with nothing left, items that are inactive, and blanket orders that are not confirmed or do not run
