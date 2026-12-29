@@ -16,6 +16,10 @@ Every quantity HotERP shows is the sum of what was posted. Drafts are never in i
 | everything about one item | the item, in **Items** | everyone |
 | why the quantity is what it is | **Ledger**, under **Reports** | stock clerks and stock managers |
 | how much there was on a day in the past | **Stock on a Past Date**, under **Reports** | stock clerks and stock managers |
+| how much there was at the start and at the end of a month, and what came and went in between | [**Stock Summary**](#stock-summary), under **Reports** | stock clerks, stock managers, Production, Accounts and accounts managers |
+| the same for each warehouse | **Stock Summary by Warehouse**, under **Reports** | the same people |
+| the same for each batch | **Stock Summary by Batch**, under **Reports** | the same people |
+| the same in money | [**Stock Summary at Cost**](./erp_money_margins.md#stock-summary-at-cost), in the module **Costs** | of these people, those who also see costs |
 
 On a phone HotERP opens with the menu of the module you used last. The arrow at the top left leads back to it.
 
@@ -95,6 +99,34 @@ The report opens with what is on hand now. To see the end of another day:
 - A movement that is entered late counts from its **Date**. So the stock of a past day can still change, until a stock manager
   [closes the period](./erp_stock_movements.md).
 - Stock managers can save it as a spreadsheet with **Export**.
+
+## Stock Summary
+
+**Stock Summary** has a line for each item. It opens with the current month. Choose another period above the table. Without a first date it begins with the first movement, and without a second one it ends today.
+
+| Column | Is |
+|---|---|
+| **At Start** | what was there before the first day |
+| **Bought** | what came from suppliers, less what went back to them |
+| **Made** | what your workshop made |
+| **Other In** | opening stock, what was found or brought back, receipts with the reason *Other*, and counts that found more |
+| **Sold** | what went to customers, less what they returned |
+| **Used in Making** | what work orders used, less what came back from them |
+| **Other Out** | own use, samples, scrap, issues with the reason *Other*, and counts that found less |
+| **At End** | what was there at the end of the last day |
+
+What was at the start, with what came in and without what went out, is what is there at the end. For example: 16 desks at the start, 10 bought, 5 sold and 1 scrapped leave 20.
+
+**A number can be below zero.** What is taken back lowers the column in which it stood, and does not count on the other side. When a receipt of November is reversed in December, December has *Bought* −10. When customers return more in a month than they buy, *Sold* is below zero.
+
+- **Stock Summary by Warehouse** also has **Moved In** and **Moved Out**, for transfers. The other pages leave transfers out, because the goods stay in the company.
+- **Stock Summary by Batch** lists only items with batches.
+- An item that has stock is listed also when nothing moved. One without stock that did not move is not listed.
+- To see fewer lines, choose an **Item** or a **Group** above the table, and by warehouse also a **Warehouse**. A group includes the groups below it.
+- Press a number to see the ledger rows behind it.
+- Quantities are in the item's base unit and have no total, because pieces and kilograms cannot be added.
+- What is entered late counts in the period of its **Date**. A period that is closed does not change any more.
+- Stock managers can save each page as a spreadsheet with **Export**.
 
 ## Printing a Slip
 

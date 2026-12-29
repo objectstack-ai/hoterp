@@ -25,6 +25,8 @@ const readsInspections = "current_user.can('erp_inspection', 'read')";
 const keepsMoney = ['erp_enter_money'];
 /** A report is not hidden by itself from who may not read what it shows. */
 const READS_COSTS = "current_user.can('erp_value_ledger', 'read')";
+/** *In* and *out* at cost are told apart by the stock ledger, so that summary asks for both. */
+const READS_STOCK_LEDGER = "current_user.can('erp_stock_ledger', 'read')";
 const seesMargins = ['erp_see_margins', 'erp_see_costs'];
 /** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
 const READS_MONEY = "current_user.can('erp_money_account', 'read')";
@@ -84,6 +86,11 @@ const PURCHASING: Entry[] = [
   { id: 'nav_receipts', type: 'object', objectName: 'erp_purchase_receipt', label: 'Receipts', icon: 'package-check' },
   { id: 'nav_supplier_items', type: 'object', objectName: 'erp_supplier_item', label: 'Supplier Items', icon: 'package-search' },
 ];
+const STOCK_SUMMARIES: Entry[] = [
+  { id: 'nav_stock_summary', reportName: 'erp_stock_summary', label: 'Stock Summary' },
+  { id: 'nav_stock_summary_by_warehouse', reportName: 'erp_stock_summary_by_warehouse', label: 'Stock Summary by Warehouse' },
+  { id: 'nav_stock_summary_by_batch', reportName: 'erp_stock_summary_by_batch', label: 'Stock Summary by Batch' },
+].map((entry) => ({ ...entry, type: 'report' as const, icon: 'chart-column', visible: READS_STOCK_LEDGER }));
 const STOCK: Entry[] = [
   { id: 'nav_on_hand', type: 'object', objectName: 'erp_stock_balance', icon: 'boxes' },
   { id: 'nav_movements', type: 'object', objectName: 'erp_stock_movement', label: 'Movements', icon: 'arrow-left-right' },
@@ -107,6 +114,7 @@ const STOCK: Entry[] = [
         icon: 'calendar-clock',
         requiredPermissions: ['erp_enter_stock'], // whoever reads the ledger: a report is not hidden by itself
       },
+      ...STOCK_SUMMARIES,
       { id: 'nav_expiring', type: 'report', reportName: 'erp_expiring_batches', label: 'Batches Expiring Soon', icon: 'hourglass' },
     ],
   },
@@ -276,6 +284,7 @@ const COSTS: Entry[] = [
     expanded: false,
     children: [
       { id: 'nav_stock_value_on_a_day', type: 'report', reportName: 'erp_stock_value_on_a_day', label: 'Stock Value on a Day', icon: 'chart-column', visible: READS_COSTS, requiredPermissions: ['erp_see_costs'] },
+      { id: 'nav_stock_summary_at_cost', type: 'report', reportName: 'erp_stock_summary_at_cost', label: 'Stock Summary at Cost', icon: 'chart-column', visible: `${READS_STOCK_LEDGER} && ${READS_COSTS}`, requiredPermissions: ['erp_see_costs'] },
       { id: 'nav_received_not_billed_on', type: 'action', actionDef: { actionName: 'erp_received_not_billed_on' }, label: 'Received, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: [...keepsMoney, 'erp_see_costs'] },
       { id: 'nav_billed_not_here_on', type: 'action', actionDef: { actionName: 'erp_billed_not_here_on' }, label: 'Billed, Not Here on a Day', icon: 'calendar-search', requiredPermissions: [...keepsMoney, 'erp_see_costs'] },
       { id: 'nav_delivered_not_billed_on', type: 'action', actionDef: { actionName: 'erp_delivered_not_billed_on' }, label: 'Delivered, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: [...keepsMoney, 'erp_see_costs'] },
