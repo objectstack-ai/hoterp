@@ -83,6 +83,24 @@ At 1,000,000 ledger rows and 10,000 work orders of 5 materials, 500 of them rele
 - Materials and lines cost about 0.09 s each to import, because the line hook runs for each: 9 s for 100. An action that makes lines, such as
   *Release*, *Issue* or the copy of a bill, writes what the hook would and passes it by.
 
+### What the costs of work orders take
+
+At 10,000 finished work orders of 5 materials, 500 products and 2,000 materials, on PostgreSQL (`test/trials/costs/many-orders.test.ts`), and
+with orders in circles:
+
+| | Measured | Target |
+|---|---|---|
+| The first run after the update, which works out all 10,000 | 8 min, the time that a run has; the next one finds what is left | |
+| The run after 5,000 new rows of 500 products, with the 10,000 orders there | 46 s | 60 s |
+| 400 orders that rework one product among each other, all of them new | 29 s | |
+| The same after one more report among them | 20 s | |
+| 1,200 such orders | 63 s, and 46 s after one more | |
+
+- Two runs may be under way at once, as when the clock starts one beside a long first run. They took the rows of the same orders in different
+  orders and one was stopped by the database; it had lost nothing, and since then both take them in the same one.
+- An order in a circle is judged by what it and the orders that used its product did, and each such list is read once in a run. Before, each
+  order read all others: 439 s for the 400.
+
 ### Other questions
 
 | Tried | Answer |
@@ -100,4 +118,4 @@ At 1,000,000 ledger rows and 10,000 work orders of 5 materials, 500 of them rele
 ## Not tried
 
 The reservations of part 4B, which work as those of stage 2 and are measured there; *Start* and *Issue* on a phone, which open as *Report*
-does; the values of part 4C.
+does.
