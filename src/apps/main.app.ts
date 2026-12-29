@@ -25,7 +25,7 @@ const readsInspections = "current_user.can('erp_inspection', 'read')";
 const keepsMoney = ['erp_enter_money'];
 /** A report is not hidden by itself from who may not read what it shows. */
 const READS_COSTS = "current_user.can('erp_value_ledger', 'read')";
-const seesMargins = ['erp_see_margins'];
+const seesMargins = ['erp_see_margins', 'erp_see_costs'];
 /** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
 const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 /** Accounts, its manager and Purchasing: what a supplier billed and has not sent is for them. Others read the lines of orders and movements too. */
