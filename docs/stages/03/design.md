@@ -607,7 +607,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     reversal itself leaves by rule 77, *What goes back*, as with a receipt. A receipt line can have two of these parts, what
     went back and what it keeps without a cost; each part is rounded by itself. So a mistyped cost or goods sent back do not
     stay in the average. If a step finds nothing else there that day, its goods come in at the item's last known cost (the
-    average of the last earlier day on which there was any), else at zero. Receipts for orders and with the other reasons that
+    average of the last earlier day that has one: a day on which work orders took the last of the item, rule 133 of stage 4, or
+    on which it was in an empty ring, rule 365 of stage 7, has none), else at zero. Receipts for orders and with the other
+    reasons that
     have no cost of their own, and goods found, or returned or brought back by a stock movement, that came in at zero because
     there was neither stock nor a last known cost, are listed under *Costs missing* until a cost is set or billed or a Confirm
     gives the order line a price. The list has the items, and an item opens on the receipts and lines that miss a cost. The line

@@ -49,10 +49,11 @@ const same: Trade['same'] = async (stage, model) => {
   for (const order of model.orders()) {
     if (model.order(order).kind !== 'sales') continue;
     const { data } = await stage.room.call('accounts', 'GET', `/data/erp_sales_order/${orderIdOf(order)}`);
-    const { deposit_missing, deposit_waived_amount, deposit_waived_by } = data.record;
+    const { deposit_waived_amount, deposit_waived_by } = data.record;
+    const { data: { records: [{ missing }] } } = await stage.room.call('accounts', 'GET', `/data/erp_order_deposit?$top=1&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', orderIdOf(order)]]))}`);
     const state = model.money.depositState(order, ['accounts']);
     if (state && Number(state.missing) === 0) met.collected++;
-    expect({ order, missing: number(deposit_missing), letThrough: number(deposit_waived_amount), by: deposit_waived_by != null }).toEqual({
+    expect({ order, missing: number(missing), letThrough: number(deposit_waived_amount), by: deposit_waived_by != null }).toEqual({
       order, missing: number(state?.missing), letThrough: number(state?.letThrough?.deposit), by: state?.letThrough != null,
     });
   }

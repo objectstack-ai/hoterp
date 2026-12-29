@@ -98,15 +98,16 @@ describe('A price never reaches somebody who may not see it', () => {
         ...party, order, kind: 'deposit', source_object: 'none', source_record: 'none', source_document_number: 'D1', currency: 'USD', amount: 5, open_amount: 5, item_date: '2026-01-01',
       });
     }
+    // The app never stores one. This one is there to be read.
+    await seed('erp_order_deposit', { sales_order: ids.erp_sales_order, currency: 'USD' });
     await seed('erp_purchase_order_cost', {
       purchase_order_line: ids.erp_purchase_order_line, valid_from: '2026-01-01', amount: 5, currency: 'USD', ordered_quantity: 3, unit: 'H87', exchange_rate: 1, confirmed_at: '2026-01-01T00:00:00.000Z',
     });
   });
   afterAll(() => room?.close());
 
-  /** Hidden with the price, but not one: how much was delivered or received, such as "1 H87", which everybody who reads the line sees in *Delivered* too. What is missing of a deposit is on the page of one order
-   * alone, in no list or filter: test/money/deposit-first.test.ts. */
-  const NO_PRICE = ['delivered_at_price', 'deposit_waived_by', 'deposit_waived_at', 'deposit_missing', 'deliver_after_deposit'];
+  /** Hidden with the price, but not one: how much was delivered or received, such as "1 H87", which everybody who reads the line sees in *Delivered* too. */
+  const NO_PRICE = ['delivered_at_price', 'deposit_waived_by', 'deposit_waived_at', 'deliver_after_deposit'];
   it('every price field is asked for here, and has the number that is looked for', async () => {
     for (const text of ['{"amount":2397.4}', '{"amount":"2397.40"}', 'Amount: $2,397.40', '2397.4,1', '2397.4']) expect(has(text, 2397.4), text).toBe(true);
     for (const text of ['12397.4', '2397.41', '"2026-12-24T14:50:12397.4Z"']) expect(has(text, 2397.4), text).toBe(false);
@@ -226,6 +227,7 @@ describe('A price never reaches somebody who may not see it', () => {
     { from: 'erp_supplier_payment_line', link: 'order', to: 'erp_purchase_order' },
     { from: 'erp_receivable', link: 'order', to: 'erp_sales_order' },
     { from: 'erp_payable', link: 'order', to: 'erp_purchase_order' },
+    { from: 'erp_order_deposit', link: 'sales_order', to: 'erp_sales_order', reads: ['sales', ...ACCOUNTS, 'administrator', 'installer'] },
     // The plan has readers of its own.
     { from: 'erp_suggestion', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },
     { from: 'erp_plan_message', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },
