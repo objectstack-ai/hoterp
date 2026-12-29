@@ -302,6 +302,36 @@ describe('What a product costs', () => {
     expect([await expected(), await room.valued(report)]).toEqual([30.1, { material: [6.02, 0], work: [0, 0] }]);
   });
 
+  it('EX-04-162: reported before it has taken anything, and sold out', async () => {
+    await room.receive(day(-1), 'DESK', 1, 100);
+    await room.leaves(day(-1), 'DESK', 1);
+    await room.receive(day(0), 'DESK', 2, 150);
+    const by_hand = { lines: [{ item: 'DESK', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] };
+    const order = await room.released('DESK', 2, by_hand);
+    const report = await room.did(order.id, 10, 2);
+    await room.leaves(day(0), 'DESK', 3);
+    await room.run();
+    expect(Number((await room.rows('erp_work_order_cost', { work_order: order.id }))[0].expected_material)).toBe(300);
+    expect(await room.valued(report)).toEqual({ material: [300, 0], work: [0, 0] });
+  });
+
+  it.each([['the 5 were valued before', true], ['all of it is met at once', false]])('EX-04-163: one order is finished, and another needs what it made: %s', async (_, valued) => {
+    const by_hand = (item: string) => ({ lines: [{ item, base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
+    await room.receive(day(-1), 'LEG', 5, 20);
+    const a = await room.released('DESK', 5, by_hand('LEG'));
+    await room.run();
+    const report = valued && (await room.did(a.id, 10, 5));
+    await room.run();
+    if (report) expect(await room.valued(report)).toEqual({ material: [100, 0], work: [0, 0] });
+    await room.receive(day(-1), 'BOARD', 1, 100);
+    await room.issued(a.id, [{ item: 'LEG', quantity: 5 }, { item: 'BOARD', quantity: 1 }]);
+    if (!valued) await room.did(a.id, 10, 5);
+    await room.good(room.press('erp_work_order', 'erp_finish_work_order', a.id, 'production', { finish_anyway: true }));
+    const b = await room.released('TOP', 5, by_hand('DESK'));
+    await room.run();
+    expect(Number((await room.rows('erp_work_order_cost', { work_order: b.id }))[0].expected_material)).toBe(200);
+  });
+
   it('rework that was posted before the first run is expected to cost what the desks cost that another order made', async () => {
     await room.receive(day(-3), 'BOARD', 20, 8);
     const by_hand = (item: string, base_quantity: number) => ({ lines: [{ item, base_quantity, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
