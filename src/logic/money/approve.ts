@@ -72,7 +72,7 @@ const approve = async (input: Read, ctx: OnDraft, of: Approved) => {
     await keepAboveOrders(ctx, of, lines, new Map(in_advance.map(({ line, above }) => [line.id, above])));
     await rowsOf(ctx, of.object).update({ id: document.id, ...approved, approval: stateOf({ ...document, ...approved }, { ...asked, in_advance }) });
     answer = answered(ctx, of, document, asked);
-  }, input);
+  }, { updated_at: input?.updated_at });
   return answer!;
 };
 const takeBack = (ctx: OnDraft, of: Approved) => onHeldDraft(ctx, of, async (document, _asked, lines) => {
