@@ -251,11 +251,12 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   const whole = { ...start };
   const kept: { row: Row; quantity: bigint }[] = [];
   const undone: { row: Row; quantity: bigint }[] = [];
-  /** Of a circle: what was undone on its own day. Elsewhere it is worth the same as what is undone later. */
+  /** Of a circle: what of its own lines, and of what came in, was undone on its own day. Elsewhere it is worth the same as what is undone later. */
   const at_once: typeof undone = [];
-  /** What left for a work order on this day and was undone on it, elsewhere than in a circle: it leaves and comes in at one amount, the average of the day without either, and changes nothing. */
+  /** What left for a work order on this day and was undone on it, and on a day with a circle whatever else did: it leaves and comes in at one amount, the average of the day without either, and changes nothing. */
   const returned: { row: Row; lines: { row: Row; quantity: bigint }[] }[] = [];
-  const stays_out = new Map(day.rows.filter((row) => row.for_order && !circle).map((row) => [row, row.reversed === row.day && row.day <= on ? 0n : -row.quantity]));
+  const of_circle = new Set(circle?.map(({ row }) => row));
+  const stays_out = new Map(day.rows.filter((row) => (circle ? row.quantity < 0n && !of_circle.has(row) : row.for_order)).map((row) => [row, row.reversed === row.day && row.day <= on ? 0n : -row.quantity]));
   /** How much of what a return brings back left on this day: of the line posted last first. */
   const undoes = (row: Row, quantity: bigint) => {
     const lines = [];
@@ -284,14 +285,17 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     const left = all.get(goesBackTo(row) ?? '');
     const open = row.quantity - row.price.quantity;
     if (row.reversed && row.reversed <= on) undoneOn(row.reversed, row, open);
-    else if (left && stays_out.has(left) && left.day === row.day) returned.push({ row, lines: [{ row: left, quantity: open }] });
+    else if (left && stays_out.has(left)) {
+      returned.push({ row, lines: [{ row: left, quantity: open }] });
+      if (!row.reverses) stays_out.set(left, stays_out.get(left)! - open);
+    }
     else if (left && left.day === row.day) undoneOn(row.day, row, open);
     else if (cameBack(row)) {
       const back = backFromOrder(row, holds);
       worth.set(row, back);
       add(own, back);
       add(whole, back);
-      undoneOn(row.day, row, circle ? open - back.quantity : undoes(row, open - back.quantity));
+      undoneOn(row.day, row, circle?.some((line) => line.row.made_for === row.made_for) ? open - back.quantity : undoes(row, open - back.quantity));
     } else if (left) {
       const back = { quantity: open, amount: backAt(left, row, holds) };
       worth.set(row, back);
@@ -339,24 +343,27 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     return rest > 0n ? [...lines, { row, quantity: rest }] : lines;
   });
   for (const row of day.rows) Object.assign(row, { off: 0n, free: 0n });
-  const out = day.rows.filter((row) => row.quantity < 0n && !circle?.some((line) => line.row === row));
+  const out = day.rows.filter((row) => row.quantity < 0n && !of_circle.has(row));
   /** Of a circle: what else there was, without what was undone on the day. */
   let around: Pool | null = null;
+  let at: Pool | null = null;
   if (circle) circles!.close(circle, whole, worth, () => {
     // At the average at which everything else leaves: what goes back that came in on an earlier day is taken off first.
     const { back, rest } = goBack(out.filter((row) => !at_once.some((undone) => undone.row.id === cameWith(row))), whole, all, holds);
     around = { ...rest };
-    comeBack(parts, back.size ? rest : before_undone.quantity > 0n ? before_undone : { ...whole }, null).forEach((amount, i) => { if (parts[i].of) parts[i].of.amount = amount; });
+    at = back.size ? rest : before_undone.quantity > 0n ? before_undone : { ...whole };
+    comeBack(parts, at, null).forEach((amount, i) => { if (parts[i].of) parts[i].of.amount = amount; });
   });
   const { back, rest } = goBack(out, whole, all, holds);
   const others = out.filter((row) => !back.has(row));
   const amounts = rest.quantity > 0n ? shareOut(rest, others.map((row) => stays_out.get(row) ?? -row.quantity)) : others.map(() => 0n);
   for (const [row, at] of [...back, ...others.map((row, i) => [row, amounts[i]] as const)]) worth.set(row, { quantity: row.quantity, amount: -at });
   const in_all = { ...whole };
+  // Where everything goes back that there is, the average is that of all of it (rule 77 of stage 3).
+  at ??= rest.quantity > 0n ? rest : whole.quantity > 0n ? whole : known;
   for (const { row, lines } of returned) {
-    const at = rest.quantity > 0n ? rest : known;
     // Each part is rounded by itself, so that its line leaves at what comes back of it.
-    const parts = lines.map((line) => ({ quantity: line.quantity, amount: at ? part(line.quantity, at) : 0n }));
+    const parts = lines.map((line) => ({ quantity: line.quantity, amount: at && at.quantity > 0n ? part(line.quantity, at) : 0n }));
     for (const pool of [worth.get(row)!, row.gone, in_all]) for (const some of parts) add(pool, some);
     parts.forEach(({ amount }, i) => { worth.get(lines[i].row)!.amount -= amount; });
   }
