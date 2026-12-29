@@ -44,8 +44,9 @@ export const openModule = async (page: Page, name: string) => {
     if (!(await list.isVisible())) await computer.or(phone).first().click({ timeout: 2_000 });
     await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
     await expect(list).toBeHidden({ timeout: 2_000 });
-    // The console drops a module picked while HotERP is still opening its own page (objectstack#46890). It decides within a second.
-    await expect.poll(hasOpened, { timeout: 5_000 }).toBe(true);
+    // PLATFORM-GAP objectstack-ai/objectstack#46890: the console drops a module picked while HotERP is still opening its own page.
+    // It decides within a second, so after five the module is picked again.
+    await expect.poll(hasOpened, { message: `the module ${name} opens`, timeout: 5_000 }).toBe(true);
   }).toPass({ timeout: 30_000 });
   if (await computer.isVisible()) return;
   // On a phone the page that opens covers the menu of the module, and going back is a step or two. The browser first has to remember the page as the last one.
