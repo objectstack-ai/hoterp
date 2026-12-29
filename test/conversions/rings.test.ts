@@ -287,6 +287,21 @@ describe('What converted items are worth when they are converted back', () => {
     });
   });
 
+  it('goods without a price after an empty ring that began with stock come in at what was known before it', async () => {
+    const { room } = its;
+    await room.bought('DESK', 15, 100, at(-4));
+    await convert('15 DESK > 15 NEW', -2);
+    await convert('15 NEW > 5 DESK', -2);
+    await room.sale('DESK', 5, day(-3));
+    await room.valued();
+    await room.earlier(10);
+    await room.valued();
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 3, price: null }] });
+    await room.received({ with: 'MILL', date: day(-1), lines: [{ for: order.lines[0], quantity: 3 }] });
+    await room.valued();
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [3, 300], NEW: [0, 0] });
+  });
+
   it('goods without a price after an empty ring are received and not billed at what was known before it', async () => {
     const { room } = its;
     await room.bought('DESK', 10, 100, at(-5));

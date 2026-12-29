@@ -67,7 +67,7 @@ Batch**, or choose a **Batch** that is there already.
 The new batch expires when the first of the batches that went into it does. If it expires earlier, because the drum was open, enter that day under **Expires On**. A later day is
 refused: new bottles do not make old glue young.
 
-When something that comes in is not kept in batches, nobody knows its expiry any more, so only a stock manager can post that. What has the share 0, such as the empty drum, does not count when other goods that come in are kept
+When goods that expire go out and something that comes in is not kept in batches, nobody knows its expiry any more, so only a stock manager can post that. What has the share 0, such as the empty drum, does not count when other goods that come in are kept
 in batches.
 
 A batch that is there already but never had anything in it, or only what was reversed, is dated as a new one. When nothing that goes into it expires, it keeps the expiry that it has. Post says which

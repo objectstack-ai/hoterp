@@ -118,6 +118,11 @@ describe('conversions on plain data', () => {
     w.receive('D', 0, 30, null); expect(w.run().D).toEqual([30, 1999.95]);
     w = world(); w.receive('D', -4, 10, 100); w.run(); w.receive('D', -2, 5, 40); w.convert(-2, [['D', 15]], [['N', 15]]); w.convert(-2, [['N', 15]], [['D', 10]]); w.issue('D', -4, 10); w.receive('D', 0, 3, null);
     expect(w.run()).toMatchObject({ D: [3, 300], N: [0, 0] });
+    // The same where the ring began with stock.
+    for (const between of [false, true]) {
+      w = world(); w.receive('D', -4, 15, 100); w.convert(-2, [['D', 15]], [['N', 15]]); w.convert(-2, [['N', 15]], [['D', 5]]); w.issue('D', -3, 5); if (between) w.run(); w.receive('D', 0, 3, null);
+      expect(w.run(between ? day(0) : undefined)).toMatchObject({ D: [3, 300], N: [0, 0] });
+    }
   });
   it('EX-07-129: no cost, in a ring', () => {
     let w = world(); const r = w.receive('D', 0, 5, null); w.convert(0, [['D', 5]], [['N', 5]]); w.convert(0, [['N', 2]], [['D', 2]]); expect(w.run()).toEqual({ D: [2, 0], N: [3, 0] });

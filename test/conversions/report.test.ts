@@ -64,6 +64,25 @@ describe('Conversion Costs', () => {
     expect(data.compared).toMatchObject([{ item: 'CHAIR', came_in_at: 100, worth_before: 40, times_before: 2.5 }]);
   });
 
+  it('worth before is what was known before a ring that is empty', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, { date: day(-5) });
+    await room.reversedMovement(await room.bought('DESK', 1, 70, { date: day(-5) }), day(-4));
+    await room.bought('DESK', 5, 40, { date: day(-3) });
+    await room.converted(['15 DESK'], ['15 NEW'], { date: day(-3) });
+    await room.converted(['15 NEW'], ['10 DESK'], { date: day(-3) });
+    await room.sale('DESK', 10, day(-4));
+    await room.bought('CHAIR', 1, 60, { date: day(-2) });
+    await room.converted(['1 CHAIR'], ['1 DESK'], { date: day(-1) });
+    await room.valued();
+    const { data } = await room.costsReport({ from_date: day(-1), to_date: day(-1) });
+    expect(data.compared).toMatchObject([{ item: 'DESK', came_in_at: 60, worth_before: 100 }]);
+    // An item that a version before valued is valued once more, and not at every run of the job.
+    for (const { id } of await room.rows('erp_item_cost')) await room.write('erp_item_cost', { id, returns_counted: null });
+    await room.valued();
+    expect((await room.rows('erp_item_cost')).filter(({ returns_counted }) => !returns_counted)).toEqual([]);
+  });
+
   it('worth before on each of two days', async () => {
     const { room } = its;
     await room.bought('CHAIR', 10, 40, { date: day(-4) });
