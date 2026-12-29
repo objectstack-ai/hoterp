@@ -1394,7 +1394,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const all = wants.filter(({ wanted }) => wanted > 0n).map((one) => ({ ...one, given: 0n }));
       for (const { material: { item, warehouse, reserved } } of all) {
         const key = keyOf(item, warehouse);
-        const there = left.get(key) ?? { canLeave: notBelowZero(stock.canLeave({ item, warehouse, batch: null, date: report.date })), pool: notBelowZero(free(item, warehouse)) };
+        const there = left.get(key) ?? { canLeave: notBelowZero(smaller(stock.canLeave({ item, warehouse, batch: null, date: report.date }), stock.usableHere(item, warehouse, null))), pool: notBelowZero(free(item, warehouse)) };
         left.set(key, { ...there, pool: there.pool + reserved });
       }
       for (const isOwn of [true, false]) {
