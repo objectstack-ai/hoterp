@@ -26,6 +26,7 @@ export const ApprovalRule = ObjectSchema.create({
         { value: 'issue', label: 'Issue', color: 'orange' },
         { value: 'transfer', label: 'Transfer', color: 'indigo' },
       ],
+      inlineHelpText: 'Each kind has rows of its own. If transfers need an approval, add a row for issues as well.',
     },
     above: {
       type: 'currency',

@@ -32,6 +32,8 @@ The amount is the total with tax, in the currency of your company. Other currenc
 approval. A purchase order that has a line without a price, and a sales order whose
 currency has no exchange rate, go to whoever approves the largest amount. A purchase order whose currency has no exchange rate cannot be confirmed.
 
+A company that has transfers approved should have issues approved as well.
+
 Most companies need the approval either on requests or on purchase orders above an amount. With both, somebody approves the same purchase twice.
 
 ## Ask for an Approval
