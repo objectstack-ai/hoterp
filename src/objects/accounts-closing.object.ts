@@ -24,7 +24,7 @@ export const AccountsClosing = ObjectSchema.create({
     turn: { type: 'number', label: 'Turn', scale: 0, readonly: true, hidden: true },
     note: { type: 'text', label: 'Note', maxLength: 500 },
     // `MonthInFigures` of src/logic/accounts/month-in-figures.ts. A document and no columns, because it has a row for each tax rate, money account and currency.
-    figures: { type: 'json', label: 'Month in Figures', hidden: true },
+    figures: { type: 'json', label: 'Month in Figures', hidden: true, requiredPermissions: ['erp_see_costs'] },
   },
   indexes: [{ fields: ['created_at'] }, { fields: ['turn'] }, { fields: ['closed_through'] }],
 });
