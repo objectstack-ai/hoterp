@@ -85,10 +85,10 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     const { reason, reverses, document } = stock.ledger[index];
     return (reason === 'brought back' || making.reports.has(document)) && (reverses !== null || isReversed(index, day));
   };
-  /** Rule 132: what reversed returns came in at, less what their reversals left at. */
+  /** Rule 132: what reversed returns came in at, less what their reversals left at, and what the materials of reversed reports came back at, less what they had left at. */
   const onNoOrder = (day: Day) => {
     const valued = through(day);
-    const rows = [...making.orders.values()].flatMap((order) => usedBy(order, day)).filter((index) => isTakenBack(index, day) && stock.ledger[index].reason === 'brought back');
+    const rows = [...making.orders.values()].flatMap((order) => usedBy(order, day)).filter((index) => isTakenBack(index, day));
     return -worthOfAll(rows, valued);
   };
   const costOf = (order: WorkOrder, day: Day, valued = through(day), bills = billCosts(day)): Record<MadeKind, bigint> => {
@@ -131,7 +131,7 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     const { items } = through(LAST_DAY);
     const withoutValue: string[] = [];
     const material = sum(order.materials.map(({ item, required }) => {
-      const average = items.get(item)?.known;
+      const average = items.get(item)?.averageOn(today());
       if (!average || average.value === 0n) withoutValue.push(item);
       return average ? divide(required * average.value, average.quantity, step) : 0n;
     }));
@@ -219,7 +219,7 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
       )),
       /** What a work order has cost through a day. */
       cost: (order: string, day: Day = LAST_DAY) => show(costOf(making.orderOf(order), day)),
-      /** What reversed returns of work orders came in at, less what their reversals left at. It is on no order. */
+      /** What reversed returns and reports of work orders have left behind, together. It is on no order. */
       onNoOrder: (day: Day = LAST_DAY) => formatDecimal(onNoOrder(day)),
       /** The receipt lines of a work order that cost nothing so far, because their order line has no price and no bill has come. */
       withoutPrice: (order: string) => linesFor(order).flatMap((line) => receivedOn(line, LAST_DAY)).filter(({ hasNoPrice }) => hasNoPrice).map(({ document, line }) => ({ document, line })),

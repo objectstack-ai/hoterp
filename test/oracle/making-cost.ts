@@ -30,7 +30,7 @@ export interface ReportRow { date: Day; document: string; kind: MadeKind; expect
 
 export function createMakingCosts(stock: Stock['inside'], making: Making['inside'], costs: Costs['inside'], homeCurrency: string) {
   type WorkOrder = ReturnType<typeof making.orderOf>;
-  const { ledger } = stock;
+  const { ledger, now, dayOf } = stock;
   const { through, without, costsMissing, days, isMade, isUsed, isMaterialBack, usedBy, isReversed, conversionsThrough, givesTo, takesFrom } = costs;
   const step = cent(homeCurrency);
 
@@ -177,10 +177,11 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     absent = new Set(notMet);
     const valuation = without(absent, LAST_DAY);
     [toCome, absent] = [new Set(), new Set()];
+    const today = dayOf(now());
     const missing = new Set(costsMissing(valuation).map(({ item }) => item));
     const withoutValue: string[] = [];
     const material = sum(order.materials.map(({ item, required }) => {
-      const average = valuation.items.get(item)?.known;
+      const average = valuation.items.get(item)?.averageOn(today);
       // One of which nothing is needed misses nothing.
       if (required > 0n && (!average || missing.has(item))) withoutValue.push(item);
       return average ? divide(required * average.value, average.quantity, step) : 0n;
@@ -295,10 +296,19 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
 
   // ---- Rule 132: the lists ----
 
+  /** The lists of the days before a Reopen keep what they say of an order that was finished on them (rule 131, and in the same way rule 132). */
+  const wasFinished = (order: WorkOrder, day: Day) => finishedBy(order, day) || order.undone.some(({ from, until }) => from <= day && day < until);
+  const isLost = (order: WorkOrder, day: Day) => wasFinished(order, day) && madeBy(order.id, day).length === 0;
+  const isNotSettled = (order: WorkOrder, day: Day, flows: () => Flows) => wasFinished(order, day) && madeBy(order.id, day).length > 0 && usedItsOwn(order.id, flows());
+
   const show = (made: Made): MadeAmounts => ({
     material: formatDecimal(made.material), work: formatDecimal(made.work), outside: formatDecimal(made.outside), together: formatDecimal(made.material + made.work + made.outside),
   });
-  const outputOf = (order: string, day: Day, values: Map<number, RowValue>) => madeBy(order, day).reduce((all, index) => add(all, values.get(index)!), NONE);
+  /** One that was reversed before a run met it is worth an *average* on the days before (rule 130). */
+  const outputOf = (order: string, day: Day, values: Map<number, RowValue>) => madeBy(order, day).reduce((all, index) => {
+    const value = values.get(index)!;
+    return add(add(all, value), { ...NONE, material: value.gone });
+  }, NONE);
   const released = () => [...making.orders.values()].filter(({ revision }) => revision > 0);
   /** What an order has cost less what its reports are valued at, of those that are asked for. */
   const difference = (day: Day, isAsked: (order: WorkOrder) => boolean) => {
@@ -351,14 +361,17 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
         }));
       },
       /** *Loss in production*: what finished orders have cost that made nothing. */
-      losses: (day: Day = LAST_DAY) => difference(day, (order) => finishedBy(order, day) && madeBy(order.id, day).length === 0),
+      losses: (day: Day = LAST_DAY) => difference(day, (order) => isLost(order, day)),
       /** Finished orders that used what they had made and are not settled: what they cost less what they made is valued at. */
       notSettled: (day: Day = LAST_DAY) => {
         const flows = flowsOnce(day);
-        return difference(day, (order) => settlesOn(order, day, flows) === false);
+        return difference(day, (order) => isNotSettled(order, day, flows));
       },
       /** *Work in progress* of the orders that are not finished. */
-      inProgress: (day: Day = LAST_DAY) => difference(day, (order) => !finishedBy(order, day)),
+      inProgress: (day: Day = LAST_DAY) => {
+        const flows = flowsOnce(day);
+        return difference(day, (order) => !finishedBy(order, day) && !isLost(order, day) && !isNotSettled(order, day, flows));
+      },
       /** Beside the losses: the differences of reversed returns and reports, and what was *taken off*. */
       beside: (day: Day = LAST_DAY) => {
         const { returns, reports, takenOff } = beside(day);

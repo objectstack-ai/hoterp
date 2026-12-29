@@ -1,28 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { brokenCosts, changedWhenClosed, costBooksOf, outOfBalance, type CostBooks } from './cost-holds';
-import { createModel } from './model';
-import { brokenProductCosts } from './product-cost-holds';
-import { productCostStory } from './product-cost-story';
+import { createModel, type Model } from './model';
+import { brokenDays, brokenProductCosts, daysOf } from './product-cost-holds';
+import { productCostStory, type ProductCostStep } from './product-cost-story';
 import { play, settle, story, world } from './story';
 
 const TODAY = '2026-12-23';
 const seeds = (count: number) => Array.from({ length: count }, (_, at) => at + 1);
 
+const KINDS_OF_STEPS: ProductCostStep['do'][] = [
+  'save', 'reverse', 'cost entry', 'post conversion', 'reverse conversion', 'release work order', 'post material issue', 'post report', 'reverse made', 'finish', 'reopen work order',
+  'save return', 'post document', 'reverse document', 'close accounts', 'next day', 'value',
+];
+/** Rule 129, by hand: minutes × the hourly rate ÷ 60 of each report that is not reversed, rounded to the cent. */
+const wagesOf = (model: Model) => {
+  const cents = model.making.reports().map((id) => model.making.reportOf(id)).filter(({ status }) => status === 'posted').reduce((all, { order, operation, minutes, reverses }) => {
+    if (reverses) return all;
+    const { workCenter } = model.making.order(order).operations.find(({ number }) => number === operation)!;
+    return all + Math.round((Number(minutes ?? 0) * (workCenter ? RATES[workCenter as keyof typeof RATES] : 0) * 100) / 60 + 1e-9);
+  }, 0);
+  return String(cents / 100);
+};
+/** Of the world of the stories. */
+const RATES = { SAW1: 36, OVEN: 24.5 };
+
 describe('random stories of what products cost', () => {
-  const told = { runs: 0, settled: 0, notSettled: 0, losses: 0, atZero: 0, takenOff: 0 };
+  const steps = new Map<string, number>();
+  const told = { runs: 0, closedOverProducts: 0, settled: 0, notSettled: 0, losses: 0, atZero: 0, takenOff: 0 };
   it('are the same for the same seed', () => expect(productCostStory({ seed: 7, today: TODAY })).toEqual(productCostStory({ seed: 7, today: TODAY })));
 
   // Many hundreds of thousands of steps were played while this was written. The seeds after 400 are those that found something then.
   it.each([...seeds(400), 429, 926, 1824, 4757, 5893])('seed %i: nothing is lost, every order comes to an end, and another run changes nothing', (seed) => {
+    let before: CostBooks | undefined;
+    /** The orders that were finished since the last run. */
+    const finished = new Set<string>();
     productCostStory({ seed, today: TODAY }, (model, step) => {
-      if (step.do !== 'value') return;
+      steps.set(step.do, (steps.get(step.do) ?? 0) + 1);
+      if (step.do === 'finish') finished.add(step.order);
+      if (step.do === 'value') finished.clear();
+      if (step.do !== 'value' && step.do !== 'close accounts') return;
       const { making } = model.costs;
       const orders = model.making.orders();
-      expect([...brokenCosts(costBooksOf(model)), ...brokenProductCosts(model)]).toEqual([]);
+      const books = costBooksOf(model);
+      if (before) expect(changedWhenClosed(before, books)).toEqual([]);
+      before = books;
+      if (step.do === 'close accounts') {
+        // Rule 88: a closing waits for a run that settles what was finished by then.
+        expect([...finished].filter((id) => model.making.order(id).status === 'finished' && model.making.order(id).finishedOn! <= step.through)).toEqual([]);
+        if (model.ledger().some(({ reason, date }) => reason === 'made' && date <= step.through)) told.closedOverProducts++;
+        return;
+      }
+      expect([...brokenCosts(books), ...brokenDays(model), ...daysOf(model).flatMap((day) => brokenProductCosts(model, day))]).toEqual([]);
+      expect(making.work()).toBe(wagesOf(model));
       const state = () => [model.costs.valueRows(), orders.map((id) => making.rows(id))];
-      const before = state();
+      const was = state();
       model.costs.run();
-      expect(state()).toEqual(before);
+      expect(state()).toEqual(was);
 
       told.runs++;
       const notSettled = making.notSettled();
@@ -35,7 +68,11 @@ describe('random stories of what products cost', () => {
   });
   it('come to all that they are for', () => {
     expect(told.runs).toBeGreaterThan(1500);
-    for (const [what, count] of Object.entries(told)) expect(count, what).toBeGreaterThan(80);
+    const { closedOverProducts, ...others } = told;
+    for (const [what, count] of Object.entries(others)) expect(count, what).toBeGreaterThan(80);
+    expect(closedOverProducts).toBeGreaterThan(15);
+    // Without a kind of step the rest would stay green.
+    for (const step of KINDS_OF_STEPS) expect(steps.get(step) ?? 0, step).toBeGreaterThan(20);
   });
 });
 

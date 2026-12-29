@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, deliver, model, moveTo, OK, receive, sendBack, sold, T } from './bench';
+import { bought, deliver, model, move, moveTo, OK, receive, sendBack, sold, T } from './bench';
 import { begin, billed, issued, left, missing, ordered, received, setCost, valueRows, worth } from './cost-bench';
 import { converted } from './converting-bench';
 import { bringBack, change, did, issueFor, makingThings, release, reopen, without } from './making-bench';
+import { brokenCosts, costBooksOf } from './cost-holds';
 import type { Material } from './model';
+import { brokenProductCosts } from './product-cost-holds';
 
 // What rules 78, 80, 82, 88, 89, 91 and 129 to 133 say beyond their examples, for part 4C: what a product costs. The costing job runs where `run` says so.
 
@@ -760,6 +762,97 @@ describe('rule 132: what stands beside the losses', () => {
     expect([worth('P'), worth('O'), worth('P reversed')]).toEqual([['0'], ['-66.67'], ['-33.33']]);
     expect(costs().beside()).toEqual({ returns: '0', reports: '33.33', takenOff: '0' });
     expect(cost()).toBe('0');
+  });
+});
+
+describe('what a second look at rules 129 to 133 found', () => {
+  const holds = (n = 0) => [...brokenCosts(costBooksOf(model)), ...brokenProductCosts(model, T(n))];
+  it('rule 74: in a circle too, a return to a supplier that is reversed later takes nothing off its receipt', () => {
+    received('E', [['DESK', 4, 25]], day(-3));
+    bought('P', [['DESK', 10, { price: 40 }]]);
+    without('A', 'DESK', 9, byHand('DESK'));
+    run();
+    issue('I', 'DESK', 2, -1);
+    make('M', 1, -1);
+    done(receive([['P', 1, 10]], { id: 'R', ...day(-1) }));
+    done(sendBack('R', [[1, 4]], { id: 'S', ...day(-1) }));
+    done(model.reverseDocument('S', 'S reversed', day(0)));
+    run();
+    expect([left(), worth('R'), holds()]).toEqual([{ quantity: '13', value: '475' }, ['400'], []]);
+  });
+  it('rule 131: the lists of the days before a Reopen keep an order that was not settled', () => {
+    received('D', [['DESK', 4, 25]], day(-9));
+    without('A', 'DESK', 9, byHand('DESK'));
+    run();
+    make('P', 2, -2);
+    issue('I', 'DESK', 3, -1);
+    finish();
+    run();
+    expect(costs().notSettled(T(0)).A?.together).toBe('25');
+    moveTo(T(2));
+    reopen('A');
+    run();
+    expect([costs().notSettled(T(1)).A?.together, costs().inProgress(T(1)), costs().notSettled(T(2)), costs().inProgress(T(2)).A?.together]).toEqual(['25', {}, {}, '25']);
+  });
+  it('rule 132: and one that made nothing stays a loss on them', () => {
+    received('L', [['LEG', 4, 25]], day(-9));
+    without('A', 'DESK', 9, byHand('LEG'));
+    issue('I', 'LEG', 3);
+    finish();
+    run();
+    moveTo(T(2));
+    reopen('A');
+    run();
+    expect([costs().losses(T(1)).A?.together, costs().inProgress(T(1)), costs().losses(T(2)), costs().inProgress(T(2)).A?.together]).toEqual(['75', {}, {}, '75']);
+  });
+  it('rule 130: a report that was reversed before a run met it is in work in progress on the days before', () => {
+    received('D', [['DESK', 4, 25]], day(-9));
+    without('A', 'DESK', 9, byHand('LEG'));
+    run();
+    make('P', 2, -2);
+    reverse('P');
+    run();
+    expect([worth('P', T(-2)), costs().output('A', T(-2)).together, costs().inProgress(T(-2)).A?.together, holds(-2)]).toEqual([['50'], '50', '-50', []]);
+  });
+  it('rule 130: the average is that of the day on which the amounts are worked out, also when nothing moves on it', () => {
+    received('L', [['LEG', 3, 0]], day(-5));
+    done(setCost('C', 'L', '0.33333', day(-5)));
+    issued('U', [['LEG', 1]], day(-1));
+    expect(left('LEG')).toEqual({ quantity: '2', value: '0.67' });
+    without('A', 'DESK', 300, byHand('LEG'));
+    run();
+    expect(costs().expected('A')?.material).toBe('100.5');
+  });
+  it('rule 78: what the orders have taken to the last piece has no average on that day', () => {
+    received('D', [['DESK', 4, 25]], day(-1));
+    without('A', 'DESK', 2, byHand('DESK'));
+    run();
+    issue('I', 'DESK', 4);
+    make('P', 2);
+    issue('I2', 'DESK', 2);
+    run();
+    moveTo(T(1));
+    done(move('receipt', [['DESK', 1]], { id: 'F', reason: 'found', ...day(1) }));
+    run();
+    expect(worth('F')).toEqual(['25']);
+  });
+  it('rule 130: when the first order of a circle is taken out, the rest is sorted anew', () => {
+    received('L', [['LEG', 10, 2]], day(-5));
+    without('A', 'DESK', 1, byHand('LEG'));
+    without('B', 'LEG', 1, byHand('TOP'));
+    without('C', 'TOP', 1, byHand('DESK'));
+    for (const order of ['A', 'B', 'C']) make(`P${order}`, 1, 0, order);
+    run();
+    expect(['A', 'C', 'B'].map((order) => costs().expected(order)!.material)).toEqual(['2', '2', '2']);
+  });
+  it('rule 130: a material of which nothing is required puts no order first, nor does what an unfinished order used', () => {
+    received('L', [['TOP', 10, 2], ['LEG', 10, 1]], day(-5));
+    without('B', 'LEG', 1, byHand('DESK'));
+    without('A', 'DESK', 1, [...byHand('TOP'), { item: 'LEG', quantity: 0, how: 'by hand' }]);
+    issue('X', 'LEG', 1, -1);
+    make('PA', 1);
+    run();
+    expect(costs().expected('B')!.material).toBe('2');
   });
 });
 

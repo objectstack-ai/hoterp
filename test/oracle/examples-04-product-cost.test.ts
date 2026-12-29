@@ -6,7 +6,7 @@ import { converted } from './converting-bench';
 import { decide, reject } from './quality-bench';
 import type { Material, Operation } from './model';
 
-// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109 and 149 to 160 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
+// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
 // EX-07-132 of stage 7: part 4C, what a product costs. Each number of an example is the example's. "The costing job runs after every posting": `done` runs it.
 
 const done = (answer: unknown) => {
@@ -186,12 +186,12 @@ describe('EX-04-157 a cent that does not divide, shared step by step', () => {
     expect(model.costs.making.rows('A').slice(3).map(({ amount }) => amount)).toEqual(['0.83', '0.84', '0.83']);
   });
   it('nine cents over five', () => {
-    received('R', [['SCREW', 9, 0.01]], day(-3));
+    received('R', [['SCREW', 1, 0.09]], day(-3));
     without('A', 'TOP', 12, []);
     model.costs.run();
     const pieces = { a: 2, b: 6, c: 1, d: 2, e: 1 };
     for (const [id, quantity] of Object.entries(pieces)) make(id, quantity);
-    expect(issueFor('A', [['SCREW', 9]], day(0))).toMatchObject(OK);
+    expect(issueFor('A', [['SCREW', 1]], day(0))).toMatchObject(OK);
     finish();
     expect(Object.keys(pieces).map((id) => report(id).material)).toEqual(['0.02', '0.04', '0.01', '0.01', '0.01']);
   });
@@ -203,7 +203,9 @@ it('EX-04-98 three from four boards', () => {
   toMake('A', 3, 'TOP');
   model.costs.run();
   make('two', 2);
+  expect(left('BOARD')).toEqual({ quantity: '1', value: '25' });
   make('one', 1);
+  expect(left('BOARD')).toEqual({ quantity: '0', value: '0' });
   expect(model.costs.making.expected('A')).toMatchObject(together('100'));
   finish();
   expect([report('two').material, report('one').material]).toEqual(['66.67', '33.33']);
@@ -389,13 +391,13 @@ it('EX-04-158 issued and taken back on one day', () => {
 });
 
 it('EX-04-159 released again, then reported, then the job', () => {
-  received('R', [['LEG', 10, 0.39]], day(-1));
+  received('R', [['LEG', 1, 0.39]], day(-1));
   without('A', 'DESK', 5, [{ item: 'LEG', quantity: 1, how: 'by hand' }]);
   model.costs.run();
   expect(model.costs.making.expected('A')).toMatchObject(together('1.95'));
   reopen('A');
   release('A');
-  received('dear', [['LEG', 10, 11.65]], day(0));
+  received('dear', [['LEG', 1, 11.65]], day(0));
   expect(did('A', 10, 1, 0, { id: 'P', minutes: 0 })).toMatchObject(OK);
   model.costs.run();
   expect(model.costs.making.expected('A')).toMatchObject(together('30.1'));

@@ -79,10 +79,14 @@ export interface ItemState extends Average {
   /** The average of the last day on which there was any. */
   known: Average | null;
 }
+export interface ItemAtEnd extends ItemState {
+  /** The average of a day on or after the last movement (rule 77), and of the last one on which there was any where nothing is left. */
+  averageOn: (day: Day) => Average | null;
+}
 export interface Valuation {
   /** By position in the stock ledger, from 0. Transfers have none. */
   rows: Map<number, RowValue>;
-  items: Map<string, ItemState>;
+  items: Map<string, ItemAtEnd>;
   billedNotHere: bigint;
   /** Rule 74: what lines still cost although all their quantity is credited. It is on no value row and not *billed, not here*. */
   creditedShort: { bill: string; line: number; amount: bigint }[];
@@ -448,7 +452,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const quantity = row.quantity < 0n ? -row.quantity : row.quantity;
       const original = leftWith(index);
       if (original !== undefined) {
-        return ledger[original].date === date && !(row.reverses === null && isReversed(index, date)) ? [{ index, of: [{ index: original, quantity }] }] : [];
+        return ledger[original].date === date && !(row.reverses === null && isReversed(index, row.quantity < 0n ? day : date)) ? [{ index, of: [{ index: original, quantity }] }] : [];
       }
       if (!isMaterialBack(row) || isReversed(index, day)) return [];
       // Of the order's lines for that item and batch the one posted last first.
@@ -668,6 +672,12 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     /** What the in lines of a conversion get of what its out lines left at. */
     const bringIn = (conversion: Conversion, worth = -sum(conversion.out.map((index) => worthOf(values.get(index))))) => share(worth, conversion.weights, step);
 
+    /** The day of the average that is known of an item. */
+    const averageOf = new Map<Course, Day>();
+    const setAverage = (state: Course) => {
+      state.known = { value: state.value, quantity: state.quantity };
+      averageOf.set(state, date);
+    };
     const comeIn = (state: Course, parts: Part[]) => {
       const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity } : state.known;
       for (const part of parts) {
@@ -820,13 +830,13 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         end(morning, out);
         return false;
       }
-      if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
+      if (state.quantity > 0n) setAverage(state);
       // What goes back leaves first, at what it came in at. In two cases it leaves with everything else.
       const back = goingBack(out);
       const [quantity, cameInAt] = [sum(back.map((one) => one.quantity)), sum(back.map(({ amount }) => amount))];
       const isFirst = quantity === state.quantity ? state.value === cameInAt : quantity < state.quantity && state.value > cameInAt;
       if (isFirst) for (const { index, amount } of back) leave(state, index, amount);
-      if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
+      if (state.quantity > 0n) setAverage(state);
       end(morning, isFirst ? out.filter((index) => !back.some((one) => one.index === index)) : out);
       for (const { index, amount } of back) values.get(index)!.cameInAt = amount;
       return true;
@@ -978,7 +988,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           state.quantity += quantityOf(index);
         }
         // What is in the books counts, as for every item, and not the exact average of the equations.
-        if (averages) state.known = { value: state.value, quantity: state.quantity };
+        if (averages) setAverage(state);
         for (const index of into) {
           values.set(index, { ...NOTHING, average: -worth.get(index)! });
           state.value -= worth.get(index)!;
@@ -1075,7 +1085,12 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         else together(knot, date, (item) => items.get(item)!, today.filter((one) => takesFrom(one).some((item) => knot.includes(item)) && givesTo(one).some((item) => knot.includes(item))));
       }
     }
-    const items = new Map([...courses].map(([item, { quantity, value, known: last }]) => [item, { quantity, value, known: last }]));
+    const items = new Map([...courses].map(([item, state]) => {
+      const { quantity, value, known: last } = state;
+      /** Rule 77: the average of a day that is not before the last movement. Without a movement it is that of what the day begins with. */
+      const averageOn = (on: Day) => (quantity > 0n && (averageOf.get(state) ?? '') < on ? { value, quantity } : last);
+      return [item, { quantity, value, known: last, averageOn }] as const;
+    }));
     return { rows: values, items, billedNotHere, creditedShort, costNotKnown };
   };
 

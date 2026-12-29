@@ -435,6 +435,26 @@ describe('part 7D', () => {
     expect(lose('A', 'clerk')).toEqual(refusedBy('role'));
     expect(lose('B', 'manager')).toEqual({ ok: true, expiryLost: T(5) });
   });
+  it('EX-07-228 bottles, and an empty drum', () => {
+    glue('G2', 90, 50);
+    const drum = (id: string, share: number, by: 'clerk' | 'manager') => convert(
+      id, [['GLUE', 25, { batch: 'G2' }]], [['GLUEB', 48, { share: 1 }], ['EMPTY', 1, { share }]], { shareBy: 'typed shares', by: [by] },
+    );
+    expect(drum('A', 0, 'clerk')).toEqual(OK);
+    expect(expiry('GLUEB', 'A')).toBe(T(90));
+    expect(drum('B', 0.1, 'clerk')).toEqual(refusedBy('role'));
+    expect(drum('B2', 0.1, 'manager')).toEqual({ ok: true, expiryLost: T(90) });
+  });
+  it('366: a share of 0 loses the expiry where nothing with batches has a share above 0', () => {
+    glue('G2', 90, 50);
+    const into = (id: string, bottles: number, paste: number) => convert(
+      id, [['GLUE', 5, { batch: 'G2' }]], [['GLUEB', 9, { share: bottles }], ['EMPTY', 1, { share: 0 }], ['PASTE', 1, { share: paste }]], { shareBy: 'typed shares', by: ['manager'] },
+    );
+    expect(into('A', 0, 1)).toEqual({ ok: true, expiryLost: T(90) });
+    expect(convert('B', [['GLUE', 5, { batch: 'G2' }]], [['EMPTY', 1, { share: 0 }], ['PASTE', 1, { share: 1 }]], { shareBy: 'typed shares', by: ['clerk'] })).toEqual(refusedBy('role'));
+    // A share that is typed says nothing while the cost is shared by quantity.
+    expect(convert('C', [['GLUE', 5, { batch: 'G2' }]], [['EMPTY', 1, { share: 0 }], ['GLUEB', 9]], { shareBy: 'quantity', by: ['clerk'] })).toEqual(refusedBy('role'));
+  });
 
   it('EX-07-137 more than went out, and nothing to compare', () => {
     glue('G1', undefined, 20);

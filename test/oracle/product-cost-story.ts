@@ -1,15 +1,17 @@
 /**
  * Short stories of what products cost and little else (part 4C): a few pieces of two to four items for a few cents, made of each other by work
- * orders within some days, reworked, issued and brought back, reported, finished, reopened and reversed, some of it dated back, with a run of
- * the costing job now and then.
+ * orders within some days, reworked, issued and brought back, reported, finished, reopened and reversed, some of it dated back, some sent back
+ * to its supplier, with a run of the costing job now and then and, in every fourth story or so, closings of the accounts.
  */
 import type { CostStep } from './cost-story';
 import type { ConvertingStep } from './converting-story';
 import type { MakingStep } from './making-story';
+import type { MoneyStep } from './money-story';
 import { createModel, type ConversionLine, type Day, type Model, type Movement } from './model';
 import { addDays, dice, nameOnFailure, play, settle, world, type Step } from './story';
+import type { TradeStep } from './trade-story';
 
-export type ProductCostStep = Step | ConvertingStep | CostStep | MakingStep;
+export type ProductCostStep = Step | ConvertingStep | CostStep | MakingStep | TradeStep | MoneyStep;
 export interface ProductCostStory {
   seed: number;
   today: Day;
@@ -32,6 +34,8 @@ export function productCostStory({ seed, today, length = 60, kind = KINDS[seed %
   const items = ['BOLT', 'LAMP', 'PNT1', 'WIRE'].slice(0, between(kind === 'chain' ? 3 : 2, 4));
   /** In some stories nearly all of what is there goes on. */
   const goesOn = pick([0.3, 0.6, 0.95]);
+  /** A closing keeps documents from being dated back, so there are few stories with one. */
+  const closes = chance(0.25);
   const places = workshopWorld(today);
   const steps: ProductCostStep[] = [];
   const moments: number[] = [];
@@ -151,6 +155,44 @@ export function productCostStory({ seed, today, length = 60, kind = KINDS[seed %
     if (chance(0.8)) tell({ do: 'release work order', order: order.id, by: 'production' });
     else if (chance(0.5)) tell({ do: 'finish', order: order.id, anyway: true, by: 'production' });
   };
+  // ---- What goes back to a supplier, and closings ----
+
+  const buy = () => {
+    const [order, id, on] = [newId('O'), newId('G'), date()];
+    const quantity = String(between(2, 9));
+    if (!tell({ do: 'save order', order: { id: order, kind: 'purchase', date: day, partner: 'SU1', lines: [{ item: pick(items), quantity, price: cents(chance(0.5) ? 40 : 900), warehouse: 'WH1' }] }, by: 'purchasing' })) return;
+    if (!tell({ do: 'confirm', order, by: 'purchasing' })) return;
+    if (!tell({ do: 'save document', document: { id, kind: 'receipt', partner: 'SU1', warehouse: 'WH1', date: on, lines: [{ order, orderLine: 1, quantity }] }, by: 'manager' })) return;
+    if (tell({ do: 'post document', document: id, by: 'manager' }) && chance(0.4)) sendBack(id, on);
+  };
+  const sendBack = (of: string, on: Day) => {
+    const { item, quantity } = model.document(of).lines[0];
+    const most = Math.min(there(item, on), Number(quantity));
+    if (most < 1) return;
+    const id = newId('T');
+    if (!tell({ do: 'save return', back: { id, of, warehouse: 'WH1', date: on, lines: [{ returns: 1, quantity: String(between(1, most)) }] }, by: 'manager' })) return;
+    if (!tell({ do: 'post document', document: id, by: 'manager' })) tell({ do: 'delete document', document: id, by: 'manager' });
+  };
+  const goods = (kind: 'receipt' | 'return') => model.documents().map((id) => model.document(id)).filter((one) => one.kind === kind && one.status === 'posted' && one.lines.every(({ item }) => items.includes(item)));
+  const sendSomeBack = () => {
+    const receipt = pick(goods('receipt'));
+    if (receipt) sendBack(receipt.id, chance(0.5) ? receipt.date : day);
+  };
+  const undoReturn = () => {
+    const back = pick(goods('return'));
+    if (back) tell({ do: 'reverse document', document: back.id, as: newId('R'), date: chance(0.4) ? back.date : day, by: 'manager' });
+  };
+  /** Of the days before, mostly after a run. Now and then an order was finished after it: such a closing is to be refused (rule 88). */
+  const close = () => {
+    if (chance(0.7)) run();
+    if (chance(0.3)) {
+      finish();
+      nextDay();
+    }
+    const through = addDays(day, -pick([1, 1, 2]));
+    if (through > model.accountsClosedThrough() && tell({ do: 'close', through, by: 'manager' })) tell({ do: 'close accounts', through, by: 'accounts manager' });
+  };
+
   const nextDay = () => {
     if (kind === 'one day' && chance(0.7)) return;
     day = addDays(day, 1);
@@ -158,9 +200,10 @@ export function productCostStory({ seed, today, length = 60, kind = KINDS[seed %
   };
   const run = () => void tell({ do: 'value' });
 
-  const bag = Object.entries({ receive: 4, issue: 1, setCost: 1, convert: conversions ? 2 : 0, newOrder: 3, takeMaterial: 6, bringBack: 2, report: 6, takeBack: 2, finish: 2, reopen: 1, nextDay: 1, run: 3 })
+  const bag = Object.entries({ receive: 4, issue: 1, setCost: 1, convert: conversions ? 2 : 0, newOrder: 3, takeMaterial: 6, bringBack: 2, report: 6, takeBack: 2, finish: 2, reopen: 1, nextDay: 1, run: 3,
+    buy: 2, sendSomeBack: 1, undoReturn: 1, close: closes ? 1 : 0 })
     .flatMap(([name, weight]) => Array.from({ length: weight }, () => name));
-  const tellers: Record<string, () => void> = { receive, issue, setCost, convert, newOrder, takeMaterial, bringBack, report, takeBack, finish, reopen, nextDay, run };
+  const tellers: Record<string, () => void> = { receive, issue, setCost, convert, newOrder, takeMaterial, bringBack, report, takeBack, finish, reopen, nextDay, run, buy, sendSomeBack, undoReturn, close };
   receive();
   receive();
   newOrder();
