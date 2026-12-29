@@ -14,6 +14,9 @@ export const STILL_NEW = 2 * MINUTE;
 /** How often the job looks. */
 const EVERY = 10 * MINUTE;
 
+/** The value rows that say something new about an item. The others are those of the calculation of its average itself. */
+export const NOT_BY_THE_AVERAGE = { $and: [{ kind: { $ne: 'average' as const } }, { kind: { $ne: 'taken_off' as const } }] };
+
 /** When something about each item was posted last: a movement, or what a price, a bill or an added cost changed. With `through`, only of what is dated through that day. What the job itself wrote does not count. */
 export const lastPosted = async (ctx: Ctx, which: object, through?: string): Promise<Map<string, number>> => {
   const newest = new Map<string, number>();
@@ -23,7 +26,7 @@ export const lastPosted = async (ctx: Ctx, which: object, through?: string): Pro
   };
   const until = through && { $lte: through };
   await about('erp_stock_ledger', { ...(until && { ledger_date: until }) });
-  await about('erp_value_ledger', { kind: { $ne: 'average' }, ...(until && { value_date: until }) });
+  await about('erp_value_ledger', { ...NOT_BY_THE_AVERAGE, ...(until && { value_date: until }) });
   return newest;
 };
 

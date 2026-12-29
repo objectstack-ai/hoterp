@@ -23,7 +23,7 @@ export const openCosting = async (app: { data?: unknown[] } = {}) => {
     },
     /** As if everything had been posted, and whatever is valued been valued, so many minutes ago. */
     async earlier(minutes: number) {
-      for (const [object, field] of [['erp_stock_ledger', 'posted_at'], ['erp_value_ledger', 'posted_at'], ['erp_item_cost', 'valued_through'], ['erp_item_cost', 'looked_at']] as const)
+      for (const [object, field] of [['erp_stock_ledger', 'posted_at'], ['erp_value_ledger', 'posted_at'], ['erp_item_cost', 'valued_through'], ['erp_item_cost', 'looked_at'], ['erp_item_cost', 'orders_from'], ['erp_work_order_cost', 'looked_at']] as const)
         for (const row of await room.rows(object)) if (row[field]) await room.write(object, { id: row.id, [field]: new Date(Number(new Date(row[field])) - minutes * 60_000).toISOString() });
     },
     /** What each item costs, by its code. */
