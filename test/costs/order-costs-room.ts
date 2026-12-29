@@ -92,7 +92,10 @@ export const openOrderCosts = async () => {
     /** As if the job had never been there, but for the expected cost, which depends on when it was. */
     async forget() {
       for (const kind of ['average', 'taken_off']) await costs.remove('erp_value_ledger', { kind });
-      for (const kind of ['material', 'work']) await costs.remove('erp_value_ledger', { kind, expected: false });
+      // What a Finish added stays while the order is open again.
+      const finished = new Set((await costs.rows('erp_work_order')).filter(({ finished_on }) => finished_on).map(({ id }) => id));
+      const reports = (await costs.rows('erp_production_report')).filter(({ work_order }) => finished.has(work_order)).map(({ id }) => id);
+      for (const source_record of reports) await costs.remove('erp_value_ledger', { source_record, expected: false });
       await costs.remove('erp_production_loss');
       await costs.remove('erp_goods_without_cost');
       await costs.remove('erp_item_cost');

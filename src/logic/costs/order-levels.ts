@@ -3,13 +3,13 @@ import type { Ctx } from '../context.js';
 import { inPages } from '../pages.js';
 import type { Making } from './circles.js';
 import { bothOn, madeAround } from './order-making.js';
-import { inParts, moment, rowsBy } from './reading.js';
+import { inParts, moment, rowsBy, sortedBy } from './reading.js';
 
 /** Which work orders the costing job works out, and in what order: rule 133 of docs/stages/04/design.md. */
 
 /** How many orders one round takes. The job keeps them all in its memory. */
 export const MOST_ORDERS = 20_000;
-export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id'> & {
+export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id' | 'first_released_at'> & {
   due: boolean;
   /** Whether it was released since its expected cost was worked out. */
   released: boolean;
@@ -22,13 +22,13 @@ export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: 
 /** Every order that was released once and is due. Answers whether there are more. */
 export const dueOrders = async (ctx: Ctx, before: number, each: (order: DueOrder) => unknown) => {
   let found = 0;
-  await inPages(ctx, 'erp_work_order', { revision: { $gt: 0 } }, [...NAMED, 'revision', 'updated_at'], async (orders) => {
+  await inPages(ctx, 'erp_work_order', { revision: { $gt: 0 } }, [...NAMED, 'revision', 'first_released_at', 'updated_at'], async (orders) => {
     if (found >= MOST_ORDERS) return;
     const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'revision'])).map((cost) => [cost.work_order, cost]));
     for (const order of orders) {
       if (!isOrderDue(order, costs.get(order.id), before)) continue;
       found++;
-      each({ id: order.id, product: order.product, order_number: order.order_number, organization_id: order.organization_id, due: true, released: costs.get(order.id)?.revision !== order.revision });
+      each({ id: order.id, product: order.product, order_number: order.order_number, organization_id: order.organization_id, first_released_at: order.first_released_at, due: true, released: costs.get(order.id)?.revision !== order.revision });
     }
   });
   return found >= MOST_ORDERS;
@@ -46,33 +46,60 @@ export const levelsOf = async (ctx: Ctx, items: string[], levels: Map<string, nu
 };
 
 /**
- * The levels of what these orders make, one above the highest of their materials. An order whose materials got a higher level since is not asked again: its product follows with its next order, and until then the job only does
- * some of it twice. In a circle there is no end to it, so it stops after some rounds.
+ * The levels of what these orders make: one above the highest of their materials, and the same for all items that these orders make from each other, as in rework. An order whose materials got a higher level since is not asked
+ * again: its product follows with its next order, and until then the job only does some of it twice.
  *
- * Answers the materials that are not below what is made of them, as in rework, of orders that need their expected cost: they are valued once before, so that there is a cost to expect.
+ * Answers, for the orders that need their expected cost and are in such a circle, in what order they get it: the one released first comes first (rule 130). And the items of those circles that they use, which are valued once
+ * before, so that there is a cost to expect.
  */
 export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>) => {
   const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
   const of = new Map(orders.map((order) => [order.id, order]));
-  const expects = new Map<string, Set<string>>(orders.filter(({ released }) => released).map(({ product }) => [product, new Set()]));
+  const uses = new Map<string, Set<string>>();
   for (const some of inParts([...of.keys()], 1000))
     for (const { work_order, item } of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item'])) {
-      const { product, released } = of.get(work_order)!;
-      if (item !== product) from.get(product)!.add(item);
-      if (released) expects.get(product)!.add(item);
+      const { id, product, released } = of.get(work_order)!;
+      from.get(product)!.add(item);
+      // Only of what these orders make: what is bought is in no circle.
+      if (released && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
     }
   await levelsOf(ctx, [...new Set([...from].flatMap(([product, items]) => [product, ...items]))], levels);
-  for (let round = 0, more = true; more && round < 30; round++) {
-    more = false;
-    for (const [product, items] of from) {
-      let level = 1;
-      for (const item of items) level = Math.max(level, 1 + (levels.get(item) ?? 0));
-      if (level <= (levels.get(product) ?? 0)) continue;
-      levels.set(product, level);
-      more = true;
-    }
+  const circles = inCircles(from);
+  const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
+  for (const items of circles) {
+    let level = 1;
+    for (const item of items) level = Math.max(level, levels.get(item) ?? 0, ...[...from.get(item)!].filter((one) => circle.get(one) !== circle.get(item)).map((one) => 1 + (levels.get(one) ?? 0)));
+    for (const item of items) levels.set(item, level);
   }
-  return [...new Set([...expects].flatMap(([product, items]) => [...items].filter((item) => levels.get(item)! >= levels.get(product)!)))];
+  const round = [...uses].map(([id, items]) => ({ order: of.get(id)!, items: [...items].filter((item) => circle.get(item) === circle.get(of.get(id)!.product)) })).filter(({ items }) => items.length);
+  return {
+    first: new Set(round.flatMap(({ items }) => items)),
+    round: sortedBy(round.map(({ order }) => order), ({ first_released_at }) => (first_released_at ? moment(first_released_at) : 0), ({ order_number }) => order_number ?? '').map(({ id }) => id),
+  };
+};
+
+/** The items that can become each other, each circle after those that it is made from: the way of Tarjan. An item that is in no circle is one by itself. */
+const inCircles = (from: Map<string, Set<string>>) => {
+  const [seen, lowest] = [new Map<string, number>(), new Map<string, number>()];
+  const [path, on] = [[] as string[], new Set<string>()];
+  const circles: string[][] = [];
+  const visit = (item: string) => {
+    seen.set(item, seen.size);
+    lowest.set(item, seen.get(item)!);
+    path.push(item);
+    on.add(item);
+    for (const one of from.get(item)!) {
+      if (!from.has(one)) continue;
+      if (!seen.has(one)) visit(one);
+      if (on.has(one)) lowest.set(item, Math.min(lowest.get(item)!, lowest.get(one)!));
+    }
+    if (lowest.get(item) !== seen.get(item)) return;
+    const circle = path.splice(path.indexOf(item));
+    for (const one of circle) on.delete(one);
+    circles.push(circle);
+  };
+  for (const item of from.keys()) if (!seen.has(item)) visit(item);
+  return circles;
 };
 
 /** When this order took items round on a day (rule 133): all items that were made on such a day and can be of that circle, and the first day. */

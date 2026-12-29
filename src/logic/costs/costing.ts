@@ -171,8 +171,11 @@ const valueAll = async (run: Run) => {
   let done = false;
 
   const more = await dueOrders(ctx, before, (found) => orders.set(found.id, found));
-  for (const item of await readLevels(ctx, [...orders.values()], levels)) at(0).items.add(item);
-  for (const { id, product } of orders.values()) at(levels.get(product)!).orders.add(id);
+  const { first, round: circling } = await readLevels(ctx, [...orders.values()], levels);
+  for (const item of first) at(0).items.add(item);
+  // Those of a circle wait until everything else of their level is done, and take turns.
+  const turns = new Set(circling);
+  for (const { id, product } of orders.values()) at(levels.get(product)! + (turns.has(id) ? 0.5 : 0)).orders.add(id);
 
   /** The orders of which a material has another value now. */
   const changes = async ({ orders: named, cost }: Pick<Valued, 'orders' | 'cost'>) => {
@@ -201,7 +204,7 @@ const valueAll = async (run: Run) => {
     if (Date.now() > until) return;
     const { orders: these, items } = work.get(level)!;
     if (these.size) {
-      const some = [...these].slice(0, 50).map((id) => orders.get(id)!);
+      const some = (Number.isInteger(level) ? [...these].slice(0, 50) : circling.filter((id) => these.has(id)).slice(0, 1)).map((id) => orders.get(id)!);
       for (const { id } of some) these.delete(id);
       const looked_at = new Date().toISOString();
       const answer = await workSome(run, some, levels);
