@@ -109,10 +109,10 @@ export const PurchaseOrder = ObjectSchema.create({
       inlineHelpText: 'When it was confirmed, it ordered work for a work order.',
     },
     confirmed_anyway_by: {
-      type: 'user', label: 'Confirmed By', reference: 'sys_user', readonly: true, deleteBehavior: 'set_null', visibleWhen: CONFIRMED_ANYWAY,
+      type: 'user', label: 'Who Confirmed Anyway', reference: 'sys_user', readonly: true, deleteBehavior: 'set_null', visibleWhen: CONFIRMED_ANYWAY,
       inlineHelpText: 'Who confirmed it although other orders had ordered for the same purchase request. The next Confirm writes this anew.',
     },
-    confirmed_anyway_at: { type: 'datetime', label: 'Confirmed At', readonly: true, visibleWhen: CONFIRMED_ANYWAY },
+    confirmed_anyway_at: { type: 'datetime', label: 'When Confirmed Anyway', readonly: true, visibleWhen: CONFIRMED_ANYWAY },
     ordered_already: {
       type: 'textarea', label: 'Ordered Already', readonly: true, visibleWhen: CONFIRMED_ANYWAY,
       inlineHelpText: 'For each line of a request, the other orders with what they had ordered for it at that moment, in the base unit of the item.',

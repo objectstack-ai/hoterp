@@ -265,6 +265,28 @@ describe('Deliver', () => {
     expect(await room.nothing('sales', order)).toContain(`5 DESK in MAIN are held: ${hold.number}.`);
   });
 
+  it('one ticked line is told of the draft that has the goods for another line of its order', async () => {
+    await room.has('DESK', 10);
+    const order = await room.sold(9, { lines: [{ item: 'DESK', quantity: 4 }, { item: 'DESK', quantity: 5 }] });
+    const hold = await room.held({ item: 'DESK', quantity: 5 });
+    const { drafts: [draft] } = await room.makes('sales', [order.lines[1]]);
+    expect(draft.lines.map(([, quantity]) => quantity)).toEqual([5]);
+    const told = await room.nothing('sales', [order.lines[0]]);
+    expect(told).toContain(draft.number);
+    expect(told).toContain(hold.number);
+  });
+
+  it('a draft of the same order in another warehouse is not taken off', async () => {
+    await room.has('DESK', 10);
+    const order = await room.sold(9, { lines: [{ item: 'DESK', quantity: 4 }, { item: 'DESK', quantity: 5 }] });
+    await room.held({ item: 'DESK', quantity: 5 });
+    const { drafts: [draft] } = await room.makes('sales', order);
+    expect(draft.lines.map(([, quantity]) => quantity)).toEqual([4, 1]);
+    expect(await room.call('clerk', 'PATCH', `/data/erp_delivery/${draft.id}`, { warehouse: room.idOf('SHOP') })).toMatchObject({ ok: true });
+    // Line 1 is on that draft, and of line 2 are 4 left.
+    expect((await room.makes('sales', order)).drafts.map(({ lines }) => lines.map(([line, quantity]) => [line, quantity]))).toEqual([[[`${order.number}/2`, 4]]]);
+  });
+
   it('EX-06-179 reserved, but held', async () => {
     await room.has('DESK', 10);
     const order = await room.sold(5);
@@ -310,6 +332,8 @@ describe('Deliver', () => {
 });
 
 describe('Issue, Check Materials and Short Materials', () => {
+  const issueLines = async (material_issue: string) => (await room.rows('erp_material_issue_line', { material_issue })).sort((a, b) => a.line_number - b.line_number);
+
   it('Issue offers no more than is usable, and names the rest', async () => {
     await room.batch('GLUE', 'L1', day(30));
     await room.has('GLUE', 5, { batch: 'L1' });
@@ -369,6 +393,42 @@ describe('Issue, Check Materials and Short Materials', () => {
     };
     expect(await issued(other.id)).toEqual([['LEG', 3]]);
     expect(await issued(id)).toEqual([['LEG', 5]]);
+  });
+
+  it('a draft of the same work order in another warehouse is not taken off', async () => {
+    await room.has('LEG', 10);
+    const { id } = await room.workOf(1, ['LEG', 2], ['LEG', 3]);
+    await room.held({ item: 'LEG', quantity: 5 });
+    expect(await room.issueMaterials(id)).toHaveProperty('issues');
+    const [draft] = await room.drafts(id);
+    const second = (await issueLines(draft.id))[1];
+    expect(Number(second.quantity)).toBe(3);
+    expect(await room.call('clerk', 'PATCH', `/data/erp_material_issue_line/${second.id}`, { quantity: 1 })).toMatchObject({ ok: true });
+    expect(await room.call('clerk', 'PATCH', `/data/erp_material_issue/${draft.id}`, { warehouse: room.idOf('SHOP') })).toMatchObject({ ok: true });
+    await room.has('LEG', 1);
+    await room.held({ item: 'LEG', quantity: 4 });
+    // 11 are on hand and 9 of them held. The second material needs 2 more, and the draft in SHOP takes nothing of them.
+    expect(await room.issueMaterials(id)).toHaveProperty('issues');
+    const [made] = (await room.drafts(id)).filter((one) => one.id !== draft.id);
+    expect((await room.linesOf(made.id)).map(([material, item, , quantity]) => [material, item, quantity])).toEqual([[2, 'LEG', 2]]);
+  });
+
+  it('goods on a draft for another material of the order are not called missing', async () => {
+    await room.has('LEG', 9);
+    const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 5]);
+    const hold = await room.held({ item: 'LEG', quantity: 2 });
+    expect(await room.issueMaterials(id)).toHaveProperty('issues');
+    const [draft] = await room.drafts(id);
+    const [first, second] = await issueLines(draft.id);
+    expect([first, second].map(({ quantity }) => Number(quantity))).toEqual([4, 3]);
+    // Somebody writes all 7 for the first.
+    expect(await room.call('clerk', 'DELETE', `/data/erp_material_issue_line/${second.id}`)).toMatchObject({ ok: true });
+    expect(await room.call('clerk', 'PATCH', `/data/erp_material_issue_line/${first.id}`, { quantity: 7 })).toMatchObject({ ok: true });
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(draft.issue_number);
+    expect(message).toContain(hold.number);
+    expect(message).not.toContain('not in the stock');
   });
 
   it('nothing is there but what waits, is held or is blocked: it says which of them', async () => {

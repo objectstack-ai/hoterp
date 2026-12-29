@@ -123,6 +123,32 @@ describe('EX-02-150 requested once, ordered twice', () => {
       expect(await kept(b)).toEqual(nothing);
     });
 
+    it('it is who confirmed it, not who wrote it', async () => {
+      const { line } = await requested();
+      await confirmed(10, line);
+      const written = await room.stack.apiAs(owner, 'POST', '/data/erp_purchase_order', { supplier: room.idOf('MILL'), warehouse: room.idOf('MAIN') });
+      expect(written.status).toBe(201);
+      const { record } = (await written.json()) as { record: { id: string } };
+      const b = { id: record.id } as Order;
+      await room.create('purchasing', 'erp_purchase_order_line', { purchase_order: b.id, item: room.idOf('DESK'), quantity: 10, purchase_request_line: line });
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      const [{ created_by }] = await room.rows('erp_purchase_order', { id: b.id });
+      expect(created_by).not.toBe(await purchaser());
+      expect((await kept(b)).by).toBe(await purchaser());
+    });
+
+    it('it keeps as many request lines as the message names, and how many more there were', async () => {
+      const { number, lines } = await room.requested(Array.from({ length: 22 }, () => ['DESK', 1] as [string, number]));
+      const all = (some = lines) => room.draftOrder('purchase', { with: 'MILL', lines: some.map((purchase_request_line) => ({ item: 'DESK', quantity: 1, purchase_request_line })) }) as Promise<Order>;
+      const [a, b] = [await all(), await all()];
+      const c = await all(lines.slice(0, 1));
+      expect(await confirm(a)).toMatchObject({ ok: true });
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      const says = await kept(b);
+      expect((says.ordered as string).split('\n')).toEqual([...Array.from({ length: 20 }, (_, i) => `${number} / ${i + 1}, DESK: ${a.number}: 1`), '(+2)']);
+      expect(says.drafts).toBe(`${number} / 1, DESK: ${c.number}: 1`);
+    });
+
     it('nobody writes it, and a copy of the order has none of it', async () => {
       const { line } = await requested();
       await confirmed(10, line);

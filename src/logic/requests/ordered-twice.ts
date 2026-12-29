@@ -69,8 +69,12 @@ export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: Ta
 export const MOST_NAMED = 20;
 
 /**
- * What an order that was confirmed anyway keeps of that message: a line of text for each request line, such as `RQ-000001 / 1, DESK: PO-000001: 10`. Without words, because everybody reads it in
- * their own language.
+ * What an order that was confirmed anyway keeps of that message: a line of text for each request line, such as `RQ-000001 / 1, DESK: PO-000001: 10`, and `(+5)` when the message left out five more.
+ * Without words, because everybody reads it in their own language.
  */
-export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string | null =>
-  found.slice(0, MOST_NAMED).filter(({ params }) => params![what]).map(({ params }) => `${params!.request} / ${params!.request_line}, ${params!.item}: ${params![what]}`).join('\n') || null;
+export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string | null => {
+  const has = ({ params }: Finding) => Boolean(params![what]);
+  const lines = found.slice(0, MOST_NAMED).filter(has).map(({ params }) => `${params!.request} / ${params!.request_line}, ${params!.item}: ${params![what]}`);
+  const more = found.slice(MOST_NAMED).filter(has).length;
+  return [...lines, ...(more ? [`(+${more})`] : [])].join('\n') || null;
+};

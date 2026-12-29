@@ -144,6 +144,8 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
   const reservedFor: Reserved = new Map();
   /** By order and place, what drafts hold there for any line of the order. */
   const heldForOrder = new Map<string, number>();
+  /** Their numbers. */
+  const draftsOfOrder = new Map<string, string[]>();
   let aside = new Map<string, Aside>();
   const lacking = new Set<string>();
   if (SIDE.fromStock) {
@@ -158,10 +160,13 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
     aside = await setAsideIn(ctx, wanted);
     const others = await rowsById(ctx, SIDE.order + '_line', held.map(({ order_line }) => order_line), ['item', 'warehouse', 'reserved_quantity', SIDE.of]);
     for (const line of [...picked, ...others.values()]) reservedFor.set(line.id, { place: placeOf(line as Row & Place), quantity: whole(line.reserved_quantity || 0) });
-    for (const { item, warehouse, order_line, quantity } of held) {
+    for (const { item, warehouse, order_line, number, quantity } of held) {
       hold(places.get(item + '|' + warehouse), reservedFor, order_line, quantity!);
       const other = others.get(order_line);
-      if (other) add(heldForOrder, [other[SIDE.of], item, warehouse].join('|'), quantity!);
+      if (!other) continue;
+      const key = [other[SIDE.of], item, warehouse].join('|');
+      add(heldForOrder, key, quantity!);
+      draftsOfOrder.set(key, [...(draftsOfOrder.get(key) || []), number]);
     }
   }
 
@@ -274,7 +279,9 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
   const answer = leftOut.sort(inOrder).map(({ line, why }): LeftOut => {
     const { code, decimals } = items.get(line.item)!;
     const others = why === 'held' ? reservations.get(place(line))!.filter(({ id }) => id !== line.id) : [];
-    const has = why === 'not_confirmed' || why === 'nothing_open' ? [] : named([...(byLine.get(line.id) || []), ...((why === 'held' && byPlace.get(place(line))) || [])]);
+    // Where something is set aside, a draft for another line of the order can have what is usable.
+    const ofOrder = why === 'held' && aside.has(place(line)) ? draftsOfOrder.get(orderOf(line).id + '|' + place(line)) || [] : [];
+    const has = why === 'not_confirmed' || why === 'nothing_open' ? [] : named([...(byLine.get(line.id) || []), ...((why === 'held' && byPlace.get(place(line))) || []), ...ofOrder]);
     return {
       line: line.id, why: why === 'held' && !has.length && !others.length ? (lacking.has(place(line)) ? 'aside' : 'changed') : why,
       order: orderOf(line).order_number, item: code, warehouse: codeOf(line.warehouse), drafts: has,
