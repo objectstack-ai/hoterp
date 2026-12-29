@@ -153,8 +153,11 @@ describe('random stories with purchase requests', () => {
     const met = { asked: 0, anyway: 0, 'a draft asks for it too': 0, 'the only order': 0, 'no more than is left': 0, 'as it was confirmed last': 0 };
     for (const seed of SEEDS) {
       let ordersBefore: ReturnType<Model['order']>[] = [];
+      let refused: { request: string; line: number }[] = [];
       retell({ seed }, (model, step, answer) => {
         const before = ordersBefore;
+        const wasRefused = refused;
+        refused = [];
         const orders = (ordersBefore = model.orders().map((id) => model.order(id)));
         if (step.do !== 'confirm' || !('order' in step)) return;
         const told = `seed ${seed}: ${JSON.stringify(step)}`;
@@ -166,10 +169,9 @@ describe('random stories with purchase requests', () => {
           met.asked++;
           if (drafts.length > 0) met['a draft asks for it too']++;
         }
-        if (!answer.ok) return;
-        if (step.anyway) return void met.anyway++;
+        if (!answer.ok) return void (refused = twice);
         const lines = orders.find(({ id }) => id === step.order)!.lines;
-        for (const { request: ref } of lines) {
+        for (const ref of step.anyway ? wasRefused : lines.map((one) => one.request)) {
           if (!ref) continue;
           const isIt = (one: { request: typeof ref | null }) => one.request?.request === ref.request && one.request.line === ref.line;
           const total = (some: { ordered: string }[]) => some.reduce((sum, { ordered }) => sum + inSteps(ordered), 0);
@@ -177,7 +179,11 @@ describe('random stories with purchase requests', () => {
           const mine = total(lines.filter(isIt));
           // What it asked for before is what it counted when it was confirmed last.
           const others = inSteps(ordered) - mine;
-          if (others <= 0) met['the only order']++;
+          // It was refused before, so it asks for more than the others have left.
+          if (step.anyway) {
+            expect([others > 0, mine > Math.max(0, inSteps(baseQuantity!) - others)], told).toEqual([true, true]);
+            met.anyway++;
+          } else if (others <= 0) met['the only order']++;
           else if (mine <= inSteps(baseQuantity!) - others) met['no more than is left']++;
           else {
             expect(mine, told).toBeLessThanOrEqual(total(before.find(({ id }) => id === step.order)!.lines.filter(isIt)));
