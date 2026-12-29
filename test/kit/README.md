@@ -8,6 +8,7 @@ docker run -d --name hoterp-test -p 5433:5432 -e POSTGRES_PASSWORD=test postgres
 export TEST_POSTGRES_URL=postgres://postgres:test@localhost:5433/postgres
 
 pnpm test:postgres     # test/postgres: several people at once
+pnpm test:company      # test/company: one company on days of a story, with a server of its own for each day (docs/company-test/design.md)
 pnpm exec playwright install chromium   # once
 pnpm test:browser      # test/browser: walks through screens
 ```
@@ -37,9 +38,11 @@ await app.stop();
 - `await app.startAnother()` starts a second server on the same build and database, for work that both may do at once. Given another
   configuration, it is the next version of the app on the data of this one, for what must survive an upgrade.
 - `app.serverLog()` is what the servers printed: look there when a call fails and its answer does not say why.
-- `app.database.query` reads the database directly. ⛔ Never write through it. Three exceptions: `test/fixtures/volume.ts` loads a
+- `app.database.query` reads the database directly. ⛔ Never write through it. Four exceptions: `test/fixtures/volume.ts` loads a
   million ledger rows and 100,000 maintenance jobs, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app,
-  and `test/postgres/planning-accepting-too-late.test.ts` takes suggestions away as a run would at a moment that no run can be made to hit.
+  `test/postgres/planning-accepting-too-late.test.ts` takes suggestions away as a run would at a moment that no run can be made to hit,
+  and `test/company/reconciliation.test.ts` spoils one number or row after another and puts it back, when its server has stopped, so that no check of `reconciliation.ts` there passes because it looks at nothing.
+  The other tests of `test/company` write no row themselves, but `test/company` gives each table a trigger, so that the moments which the database writes by itself are on the day of the story too (`database-clock.ts` there).
 
 `boot.ts` is for the other tests, which run in one process without PostgreSQL: `bootStack` of the platform, with all example data loaded.
 
@@ -80,7 +83,7 @@ export TEST_POSTGRES_URL=postgres://postgres@localhost:5433/postgres
 
 - **Shortly before midnight UTC a file of `pnpm test` waits for the next day**, up to four minutes, and says so (`within-a-day.ts`). Otherwise the test and the app would work out dates of two days.
 - **Run what the change touches and leave the whole to CI.** There a full run takes dozens of machines (`.github/workflows/ci.yml`) about a quarter of an hour. One file: `pnpm vitest run <file>`,
-  `pnpm test:postgres <file>`, `pnpm test:browser <file>`.
+  `pnpm test:postgres <file>`, `pnpm test:company <file>`, `pnpm test:browser <file>`.
 - **A test that fails once and passes again is a finding, not noise.** Note the seed or the round, and the commit, on a card before you run it again.
 - **A story is random and prints its seed when it fails.** Run that seed first, alone: `STORIES=1 FROM_SEED=<seed> pnpm vitest run <file of the story>`. The tests of prices
   and tax take `PRICES_SEED=<seed>` and `TAX_SEED=<seed>`. ⚠ Not every story reads these words, and one that does not tells its own seeds without a warning: look

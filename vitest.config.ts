@@ -9,9 +9,9 @@ export default defineConfig({
     globalSetup: './test/kit/build-scripts.ts',
     // A file begins only when enough of the day is left for it.
     setupFiles: './test/kit/within-a-day.ts',
-    // These need a PostgreSQL server and have commands of their own: `pnpm test:postgres`, `pnpm test:browser`, `pnpm test:trials`.
+    // These need a PostgreSQL server and have commands of their own: `pnpm test:postgres`, `pnpm test:company`, `pnpm test:browser`, `pnpm test:trials`.
     // In docs/ there are none: a pull request that changes only documents runs no tests (.github/workflows/ci.yml).
-    exclude: [...configDefaults.exclude, 'docs/**', 'test/postgres/**', 'test/browser/**', 'test/trials/**'],
+    exclude: [...configDefaults.exclude, 'docs/**', 'test/postgres/**', 'test/company/**', 'test/browser/**', 'test/trials/**'],
     // Each worker keeps one processor busy by itself. V8's helper threads (garbage collection, compiling) would only take time from the
     // other workers: without them the same tests are done in four fifths of the time.
     // Clock of the test: a job runs on a thread of its own (test/kit/clock.mjs).
