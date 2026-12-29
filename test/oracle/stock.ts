@@ -1592,7 +1592,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, converting, outside,
-      quality, shelves, checking, isClosed, closedThrough: () => closings.at(-1) ?? '', placeLines, shelfOf, sums, undo, told, canLeave, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
+      quality, shelves, checking, isClosed, closedThrough: () => closings.at(-1) ?? '', placeLines, shelfOf, sums, undo, told, canLeave, firstDayBelowZero, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, countings, post,
     },
   };

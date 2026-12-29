@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { beginOn, bought, confirm, countOf, deliver, draftDocument, free, holds, line, model, move, moveTo, next, OK, onDay, onHand, receive, refusedBy, sendBack, sold, start, T, takeBack } from './bench';
+import { batch, beginOn, bought, confirm, countOf, deliver, draftDocument, free, holds, line, model, move, moveTo, next, OK, onDay, onHand, receive, refusedBy, reopen, sendBack, setLine, sold, start, T, takeBack } from './bench';
 import { addCost, begin as beginCosts, credited, plain, received, setCost } from './cost-bench';
 import { beginConverting, converted } from './converting-bench';
 import { beginMaking, bringBack, full, issueFor, material, toMake } from './making-bench';
@@ -449,11 +449,24 @@ describe('*Correct*, goods (rule 408)', () => {
     expect(correct('D', { date: T(-2) })).toMatchObject({ ok: false, rule: 40 });
     expect(correct('D')).toMatchObject({ corrected: { date: T() } });
   });
-  it('409: where both days are refused it proposes that of the document', () => {
+  it('409: today where the day of the document or a later one would be short of stock, also when today is refused too', () => {
     beginOn(start());
     desks(10, 'R', { date: T(-3) });
     expect(move('issue', [['DESK', 4]], { reason: 'own use', date: T(-1) })).toEqual(OK);
+    expect(model.correcting.window('R').date).toBe(T());
+    expect(correct('R')).toMatchObject({ ok: false, rule: 6 });
+    // Enough by now, but not on T-1.
+    desks(4, 'S');
+    expect(model.correcting.window('R').date).toBe(T());
+    expect(correct('R')).toMatchObject({ corrected: { date: T() } });
+  });
+  it('409: the day of the document where both days are refused for another reason than stock', () => {
+    beginOn(start());
+    desks(10, 'R', { date: T(-3) });
+    sold('N', [['DESK', 4]], { reserve: 'by hand' });
+    expect(model.reserve('N')).toMatchObject(OK);
     expect(model.correcting.window('R').date).toBe(T(-3));
+    expect(correct('R')).toEqual(refusedBy(42));
   });
 
   it('a delivery: what it reserves again', () => {
@@ -470,6 +483,20 @@ describe('*Correct*, goods (rule 408)', () => {
     expect([line('A').reserved, line('B').reserved, free()]).toEqual(['6', '6', '3']);
     expect(model.postDocument('NEW')).toEqual(OK);
     expect([line('A').reserved, free()]).toEqual(['0', '3']);
+  });
+  it('a delivery reserves no more than is free now, where more was reserved than is usable', () => {
+    beginOn(start());
+    batch('OLD', T());
+    batch('GOOD', T(90));
+    holds([['GLUE', 5, 'OLD'], ['GLUE', 6, 'GOOD']]);
+    sold('A', [['GLUE', 6]], { reserve: 'by hand' });
+    sold('B', [['GLUE', 4]], { reserve: 'by hand' });
+    expect(deliver([['A', 1, 6, { batch: 'GOOD' }]], { id: 'D' })).toEqual(OK);
+    expect(model.reserve('B')).toMatchObject(OK);
+    moveTo(T(1));
+    // The 4 for B are of the batch that has expired: of the 6 that come back 2 are free.
+    expect(correct('D')).toMatchObject(OK);
+    expect([line('A').reserved, line('B').reserved, free('GLUE')]).toEqual(['2', '4', '0']);
   });
   it('a delivery from another warehouse than that of its order line frees nothing there', () => {
     beginOn(start());
@@ -514,6 +541,25 @@ describe('*Correct*, goods (rule 408)', () => {
     expect(onHand('NEW')).toBe('4');
     model.costs.run();
     expect(model.costs.onDay('NEW')).toEqual({ quantity: '4', value: '400' });
+  });
+  it('a unit that holds something else: of an issue and of a conversion', () => {
+    beginMaking();
+    full();
+    toMake('A', 10);
+    const { line: screws } = material('SCREW');
+    expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: screws, quantity: 1, unit: 'box' }] })).toEqual(OK);
+    expect(model.making.postIssue('I')).toEqual(OK);
+    expect(correct('I')).toMatchObject(OK);
+    expect(model.saveUnit('SCREW', 'box', 250)).toEqual(OK);
+    expect(model.making.postIssue('NEW')).toMatchObject({ rule: 408, says: expect.stringMatching(/Line 1.*200.*250/) });
+
+    beginConverting();
+    expect(model.saveUnit('DESK', 'pair', 2)).toEqual(OK);
+    received('R', [['DESK', 10, 100]]);
+    converted('C', [['DESK', 2, { unit: 'pair' }]], [['NEW', 4]]);
+    expect(correct('C', {}, 'C2')).toMatchObject(OK);
+    expect(model.saveUnit('DESK', 'pair', 3)).toEqual(OK);
+    expect(model.converting.post('C2')).toMatchObject({ rule: 408, says: expect.stringMatching(/Line 1.*2.*3/) });
   });
   it('a delivery: several lines of one order line, a service, and lines of another order', () => {
     beginOn(start());
@@ -625,6 +671,30 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
     expect(model.money.postBill('NEW')).toEqual(OK);
     expect(open('NEW')).toEqual(['70']);
     expect(line('N').billed).toBe('1');
+  });
+  it('a bill without *use deposits*: a deposit that was matched by hand is named', () => {
+    sold('N', [['DESK', 1, { price: 100 }]]);
+    holds([['DESK', 1]]);
+    paid('Z', 30, [{ order: 'N', amount: 30 }]);
+    expect(deliver([['N', 1, 1]])).toEqual(OK);
+    const bill = billed('N', { useDeposits: false });
+    expect(model.money.match([bill, 'Z/N'])).toEqual(OK);
+    expect(open(bill)).toEqual(['70']);
+    expect(correct(bill)).toMatchObject({ corrected: { open: [{ item: 'Z/N', open: '-30' }] } });
+    expect(model.money.postBill('NEW')).toEqual(OK);
+    expect(open('NEW', 'Z/N')).toEqual(['100', '-30']);
+  });
+  it('a bill names the lines whose price or discount is another now', () => {
+    sold('N', [['DESK', 1, { price: 100 }], ['DESK', 1, { price: 100 }], ['DESK', 1, { price: 100 }]]);
+    holds([['DESK', 3]]);
+    expect(deliver([['N', 1, 1], ['N', 2, 1], ['N', 3, 1]])).toEqual(OK);
+    const bill = billed('N');
+    // A tax rate cannot be another: it stays while its line is billed (rule 31).
+    reopen('N');
+    expect([setLine('N', 1, { discount: 5 }), setLine('N', 3, { price: 90 })]).toEqual([OK, OK]);
+    confirm('N');
+    expect(correct(bill)).toMatchObject({ corrected: { lines: [1, 3] } });
+    expect(model.money.showBill('NEW').lines.map(({ price, discount }) => [Number(price), Number(discount ?? 0)])).toEqual([[100, 5], [100, 0], [90, 0]]);
   });
   it('a payment: another match and a deposit are not made again', () => {
     owes('B', 100);

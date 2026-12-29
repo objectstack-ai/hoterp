@@ -10,7 +10,7 @@ import { formatDecimal, parseDecimal } from './decimal';
 import type { Making } from './making';
 import type { Owed } from './money';
 import { ADMINISTRATOR, type Act, type PermissionSet } from './roles';
-import { keyOf, Refusal, refuse, Tried, type Answer, type Corrected, type Day, type Stock } from './stock';
+import { keyOf, Refusal, refuse, Tried, type Answer, type Corrected, type Day, type Row, type Stock } from './stock';
 import type { Trade } from './trade';
 
 interface Correction { document: string; draft: string; reversal: string; date: Day; isMoney: boolean }
@@ -248,13 +248,22 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     return known(find(id), `the document ${id}`);
   };
 
+  /** Whether that day or a later one would be short of stock with the document taken back on its own day (rule 14), whatever else refuses it. */
+  const isShort = (id: string) => {
+    const back = new Map<string, Row[]>();
+    for (const row of stock.ledger) {
+      if (row.document !== id) continue;
+      const key = keyOf(row.item, row.warehouse, row.batch);
+      back.set(key, [...(back.get(key) ?? []), { ...row, quantity: -row.quantity }]);
+    }
+    return [...back.values()].some((same) => stock.firstDayBelowZero(same) !== undefined);
+  };
   /** Rule 409: the day that the window proposes for the reversal. */
   const proposed = (id: string, kind: Kind, by: PermissionSet[]): Day => {
     const isClosed = kind.isMoney ? kind.date <= stock.accountsClosedThrough() : stock.isClosed(kind.date);
     if (isClosed || (kind.isMoney && isExported(id))) return today();
-    const then = kind.attempt(kind.date, by);
-    if (then.ok) return kind.date;
-    return then.rule === 14 || kind.attempt(today(), by).ok ? today() : kind.date;
+    if (kind.attempt(kind.date, by).ok) return kind.date;
+    return isShort(id) || kind.attempt(today(), by).ok ? today() : kind.date;
   };
 
   /** Rule 408: what was matched with the document, is open now, and is not matched again when the draft is posted. */

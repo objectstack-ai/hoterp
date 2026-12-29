@@ -210,6 +210,7 @@ describe('part 7F, *Correct*', () => {
     ten();
     sold('N', [['DESK', 3]]);
     expect(deliver([['N', 1, 3]], { date: T(-1) })).toEqual(OK);
+    expect(model.correcting.window('R').date).toBe(T());
     const answer = correct('R');
     expect(answer).toMatchObject({ ok: false, rule: 6, short: [{ item: 'DESK', onHand: '7' }], says: expect.stringContaining('as a receipt') });
     expect([model.documents().includes('NEW'), model.document('R').status, onHand(), model.correcting.links('R').correctedBy]).toEqual([false, 'posted', '7', null]);
