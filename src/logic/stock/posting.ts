@@ -596,19 +596,20 @@ const lookAtCountings = async (ctx: Ctx, rows: PostingRow[], today: string) => {
       if (balance.shelf) late.get(key)!.shelves = true;
       if (balance.last_counted_at) asks(key, balance.last_stocktake!, balance.last_counted_at);
     }
-    // A line that is counted and not posted yet: rule 22 refuses it. Without shelves that says it all.
-    if (some.some(([, { shelves }]) => shelves)) {
-      const lines = await allOf(ctx, 'erp_stock_count_line', { item: of.item, counted_quantity: { $ne: null }, stocktake: { status: 'draft', warehouse: of.warehouse } }, ['item', 'batch', 'shelf', 'stocktake', 'counted_on']);
-      const counts = await byId(ctx, 'erp_stock_count', lines.map(({ stocktake }) => stocktake), ['warehouse', 'counted_at']);
-      for (const { item, batch, shelf, stocktake, counted_on } of lines) {
-        const { warehouse, counted_at } = counts.get(stocktake!)!;
-        const key = groupKey({ item: item!, warehouse: warehouse!, batch });
-        const one = late.get(key);
-        if (!one?.shelves || !asksFor(ctx, one, counted_at || counted_on)) continue;
-        asks(key, stocktake!, (counted_at || counted_on)!);
-        (one.drafts ??= new Map()).set(balanceKey({ item: item!, warehouse: warehouse!, batch, shelf }), stocktake!);
-        beside.push({ item: item!, warehouse: warehouse!, batch, shelf, unit: one.unit, quantity: 0 });
-      }
+    // A line that is counted and not posted yet: rule 22 refuses it. Without shelves that says it all, and with them such a line can be the first to name one.
+    const lines = await allOf(ctx, 'erp_stock_count_line', { item: of.item, counted_quantity: { $ne: null }, stocktake: { status: 'draft', warehouse: of.warehouse } }, ['item', 'batch', 'shelf', 'stocktake', 'counted_on']);
+    const counts = await byId(ctx, 'erp_stock_count', lines.map(({ stocktake }) => stocktake), ['warehouse', 'counted_at']);
+    const drafted = lines.map(({ item, batch, shelf, stocktake, counted_on }) => {
+      const { warehouse, counted_at } = counts.get(stocktake!)!;
+      return { row: { item: item!, warehouse: warehouse!, batch, shelf }, stocktake: stocktake!, at: counted_at || counted_on };
+    }).filter(({ row }) => late.has(groupKey(row)));
+    for (const { row } of drafted) if (row.shelf) late.get(groupKey(row))!.shelves = true;
+    for (const { row, stocktake, at } of drafted) {
+      const one = late.get(groupKey(row))!;
+      if (!one.shelves || !asksFor(ctx, one, at)) continue;
+      asks(groupKey(row), stocktake, at!);
+      (one.drafts ??= new Map()).set(balanceKey(row), stocktake);
+      beside.push({ ...row, unit: one.unit, quantity: 0 });
     }
     for (const [key, { count }] of asking) late.get(key)!.count = count;
     for (const { item, warehouse, batch, shelf, unit, on_hand, last_counted_at } of balances) {

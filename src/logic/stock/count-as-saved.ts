@@ -184,6 +184,7 @@ export const countLineRefused = async (ctx: HookContext<'erp_stock_count_line', 
 };
 /** And after it: what the system held is worked out again, because *Counted At* and what was posted may have changed. Where it was counted is for the recycle bin alone: on the line it would keep that warehouse from being deleted. */
 export const countLineRestored = async (ctx: HookContext<'erp_stock_count_line', 'afterRestore'>) => {
-  await ctx.api.object('erp_stock_count_line').update({ id: ctx.result.id, system_quantity: null, counted_in: null });
+  const { id, system_quantity, counted_in } = ctx.result;
+  if (system_quantity != null || counted_in != null) await ctx.api.object('erp_stock_count_line').update({ id, system_quantity: null, counted_in: null });
   await shelvesAreBack(ctx, 'erp_stock_count', 'stocktake', ({ warehouse }) => ({ warehouse, comesIn: false }));
 };

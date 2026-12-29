@@ -111,6 +111,19 @@ describe('Counting shelves', () => {
     expect(await again()).toEqual([]);
   });
 
+  it('a late paper on no shelf beside a draft count that alone names a shelf, whichever of its lines comes first (rule 388)', async () => {
+    for (const first of ['B1', '–']) {
+      await room.fresh();
+      const count = await room.counts.startCount();
+      const quantities: Record<string, number> = { B1: 3, '–': 0 };
+      for (const shelf of [first, first === 'B1' ? '–' : 'B1']) room.well(await room.counts.addLine(count.id, { item: room.idOf('DESK'), shelf: room.shelfOf(shelf), counted_quantity: quantities[shelf] }));
+      const answer = room.well(await room.move({ type: 'receipt', to: 'MAIN', date: day(-2), lines: room.linesOn(['DESK', 3, null]) }));
+      expect(JSON.stringify(answer)).toContain('DESK');
+      expect(await again(), first).toEqual(['B1', '–']);
+      expect(await room.counts.postCount(count.id)).toMatchObject({ ok: false, code: 'COUNT_AGAIN' });
+    }
+  });
+
   it('EX-07-177 a reversal after the goods were moved and counted', async () => {
     await room.put('DESK', { A1: 10 });
     const issue = await room.moved({ type: 'issue', from: 'MAIN', lines: room.linesOn(['DESK', 3, 'A1']) });

@@ -123,6 +123,19 @@ describe('Shelves and what names them come back from the recycle bin', () => {
     expect(await room.rows('erp_stock_movement_line', { id: one })).toEqual([]);
   });
 
+  it('a count comes back whole: a line that is not the first has the place that its shelf has by now, and is refused where it is none for it', async () => {
+    const { id } = await room.counts.startCount('MAIN');
+    await owner.enter('erp_stock_count_line', { stocktake: id, item: room.idOf('DESK') });
+    const onA = await owner.enter('erp_stock_count_line', { stocktake: id, item: room.idOf('DESK'), shelf: shelfOf('A1') });
+    await owner.remove('erp_stock_count', id);
+    await owner.change('erp_shelf', shelfOf('A1'), { walk_number: 4 });
+    const below = await room.shelf('A11', 'A1');
+    expect(await owner.restore('erp_stock_count', id)).toMatchObject(refused('ine 2', 'A1'));
+    await owner.remove('erp_shelf', below);
+    expect(await owner.restore('erp_stock_count', id)).toMatchObject(back);
+    expect((await owner.one('erp_stock_count_line', onA)).shelf_place).toBe((await owner.one('erp_shelf', shelfOf('A1'))).place);
+  });
+
   it('a line of a count comes back only among the shelves that the count is for by now (rule 388)', async () => {
     const { id } = await room.counts.startCount('MAIN');
     const line = (shelf: string | null) => owner.enter('erp_stock_count_line', { stocktake: id, item: room.idOf('DESK'), shelf: shelfOf(shelf ?? '–') });

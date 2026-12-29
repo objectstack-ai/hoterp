@@ -85,7 +85,7 @@ export const CountLineComesBack = defineHook({
   refusals: refusals('COUNTED_ELSEWHERE', ...OF_COUNT_LINE),
   handler: countLineRefused,
 });
-export const CountLineIsBack = defineHook({ ...after('erp_stock_count_line'), condition: P`record.system_quantity != null || record.counted_in != null || record.shelf != null`, refusals: refusals('SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'), handler: countLineRestored });
+export const CountLineIsBack = defineHook({ ...after('erp_stock_count_line'), refusals: refusals('SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'), handler: countLineRestored });
 
 /** Rules 381 and 386 of docs/stages/07/design.md. */
 export const ShelfComesBack = defineHook({ ...before('erp_shelf'), refusals: KeepShelf.refusals, handler: shelfRefused });
