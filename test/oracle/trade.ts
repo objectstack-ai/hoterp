@@ -76,7 +76,7 @@ export interface Order {
   /** *When confirmed* when left out. */
   reserve?: 'when confirmed' | 'by hand';
   /** Stage 3, of a sales order: the percentage of the total with tax that is asked for in advance. */
-  deposit?: Decimal;
+  deposit?: Decimal | null;
   lines: OrderLine[];
 }
 
@@ -154,6 +154,10 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   isBeforeTax: boolean;
   /** Rule 85: the total with tax, goods that are billed at the price of their bill, at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
+  /** Rule 61: the deposit that its last Confirm asked for, or `null` when that asked for none. */
+  askedDeposit: bigint | null;
+  /** Rule 61a: who let it be delivered without its deposit, when, and what was asked for then. */
+  withoutDeposit: { by: PermissionSet[]; at: number; deposit: bigint } | null;
 }
 /** `byHand`: added to a draft return that a button made, so it names no line of what it returns (rules 38 and 214). */
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string; byHand?: true }
@@ -397,7 +401,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       reserve: given.reserve ?? before?.reserve ?? 'when confirmed',
       // Rule 54.
       terms: !billing.installed ? null : given.terms !== undefined ? given.terms : before?.partner === given.partner ? before.terms : partner.terms ?? null,
-      deposit: given.deposit === undefined ? before?.deposit ?? null : formatDecimal(limitDecimals(given.deposit, 61, 'The deposit')),
+      deposit: given.deposit === undefined ? before?.deposit ?? null : given.deposit === null ? null : formatDecimal(limitDecimals(given.deposit, 61, 'The deposit')),
     } as const;
 
     const { lines: numberedLines, lastLine } = stock.numbered(given.lines, before);
@@ -485,6 +489,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
       status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
       isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before && before.partner === head.partner && before.currency === head.currency ? before.approved : null,
+      askedDeposit: before?.askedDeposit ?? null, withoutDeposit: before?.withoutDeposit ?? null,
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);
@@ -640,6 +645,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       // Rule 85: an approval holds until a Confirm has a higher total.
       if (order.approved !== null && billing.totalToApprove(id) > order.approved) set(order, { approved: null });
       if (order.approved === null) billing.checkCredit(id);
+      // Rule 61a: who let it through did so for a deposit up to that one.
+      set(order, { askedDeposit: billing.depositOf(id) });
+      if (order.withoutDeposit !== null && (order.askedDeposit ?? 0n) > order.withoutDeposit.deposit) set(order, { withoutDeposit: null });
     }
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) if (isNear(line)) reserveFree(order, line);
@@ -947,6 +955,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (kind !== 'return' && order.status !== 'confirmed' && !takesOnlyOwed) refuse(34, `${line.order} is ${order.status}`);
       if (work) return { ...line, base: deliveredBy(line, work), work };
       if (kind === 'delivery' && isHeldUp(order)) refuse(85, `${partner} is on hold and ${line.order} is not approved`);
+      if (kind === 'delivery') billing.checkDeposit(line.order);
       stock.checkBatchOn(line, { type, reason, date }, by);
       return { ...line, base: convert(line).base };
     });
