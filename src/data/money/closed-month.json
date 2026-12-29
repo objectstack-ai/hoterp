@@ -14,7 +14,7 @@
   {"id":"maple_lane_ce_000006","entry_number":"CE-000006","status":"posted","posted_at":"23 16:13:00","kind":"added_cost","entry_date":23,"amount":14,"note":"The courier for the knobs.","last_line_number":1,"created_at":"23 16:10:00","created_by":"Edith Varga"}
  ],
  "erp_accounting_export": [
-  {"id":"maple_lane_ae_000001","export_number":"AE-000001","through":31,"status":"made","collected_at":"1 20:50:00","closing_turn":1,"closings":["maple_lane_accounts_closing_month_1"],"created_at":"1 20:50:00","created_by":"Edith Varga"}
+  {"id":"maple_lane_ae_000001","export_number":"AE-000001","through":31,"status":"made","collected_at":"1 20:50:00","closing_turn":1,"closings":["maple_lane_accounts_closing_month_1"],"empty_sheet":"purchase_bill_taxes","created_at":"1 20:50:00","created_by":"Edith Varga"}
  ],
  "erp_work_order_cost": [
   {"id":"maple_lane_work_order_cost_month_1","work_order":"demo-work-order-hotel","item":"CHR-OAK","material":0,"work":0,"total":0,"made_value":0,"in_progress":0,"expected_material":406.55,"expected_work":149.33,"expected_quantity":10,"unit":"H87","revision":1,"making_level":1,"looked_at":"1 20:10:00","created_at":"1 20:00:00"},

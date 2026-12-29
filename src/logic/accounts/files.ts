@@ -7,31 +7,48 @@ import { invoicesFrom, sheetsOf, type Piece } from './sheets.js';
 
 /** The platform hands out 50,000 rows at once, and one piece of a sheet may bring 5,000 more than this. */
 const MOST_ROWS = 20_000;
+/** So many pieces are read in one step, whether they bring rows or not. */
+const MOST_PIECES = 20;
 
 /**
- * Writes the files of an export: rules 91 and 92 of docs/stages/03/design.md. A long spreadsheet comes in parts, each written in a transaction of its own that says where the next one begins. So whoever goes on after a
- * stop writes no part a second time. A spreadsheet without a row makes no file. Answers false when the time is over before all are written.
+ * Writes the files of an export: rules 91 and 92 of docs/stages/03/design.md. A long spreadsheet comes in parts. It is written in steps, each in a transaction of its own that says how far it has read. So whoever goes on
+ * after a stop writes no row a second time, and a step is short also where thousands of documents bring no row. Answers false when the time is over before all are written.
+ *
+ * How far it has read stands on the last part (`next`), or on the export (`empty_sheet`, `empty_next`) while the spreadsheet has no row: one without a row makes no file. Those before `empty_sheet` are written.
  */
 export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, step: Step, isTime: () => boolean): Promise<boolean> => {
   const sheets = sheetsOf(ctx, made, accounts);
+  const Exports = ctx.api.object('erp_accounting_export');
+  const emptyOne = async () => (await Exports.findOne({ where: { id: made.id }, fields: ['empty_sheet', 'empty_next'] }))!;
+  const { empty_sheet: reached } = await emptyOne();
+  const begun = (EXPORT_SHEETS as readonly unknown[]).indexOf(reached);
   const Files = ctx.api.object('erp_export_file');
   for (const [index, sheet] of EXPORT_SHEETS.entries()) {
-    if (sheet === 'cost_journal') continue; // journal.ts
+    if (sheet === 'cost_journal' || index < begun) continue; // the first is in journal.ts
     const { columns, read } = sheet === INVOICES ? { columns: INVOICE_COLUMNS, read: (position: number) => invoicesFrom(ctx, made, position) } : sheets[sheet];
     for (let isDone = false; !isDone;) {
       if (!isTime()) return false;
       const goesOn = await step(async () => {
         const [last] = await Files.find({ where: { accounting_export: made.id, sheet }, orderBy: [{ field: 'part', order: 'desc' }], limit: 1 });
-        if (last && last.next === null) {
+        const { empty_sheet, empty_next } = await emptyOne();
+        const isRead = !last && empty_sheet === sheet;
+        // Another server has read this one to its end meanwhile, and is at a later one. Its mark stays, or the two send each other back again and again.
+        if (!last && (EXPORT_SHEETS as readonly unknown[]).indexOf(empty_sheet) > index) {
           isDone = true;
           return;
         }
-        const part = (last?.part ?? 0) + 1;
-        let file: string | undefined;
-        let count = 0;
-        let piece: Piece = { rows: [], next: last?.next ?? 0 };
-        // A file of invoices is one piece.
-        while (piece.next !== null && (sheet === INVOICES ? !count : count < MOST_ROWS)) {
+        if (last ? last.next === null : isRead && empty_next === null) {
+          isDone = true;
+          return;
+        }
+        // A file of invoices is one piece. Another one with fewer rows is not full yet, and gets what comes.
+        const isFull = (rows: number) => (sheet === INVOICES ? rows > 0 : rows >= MOST_ROWS);
+        const open = last && !isFull(Number(last.rows)) ? last : undefined;
+        const part = open?.part ?? (last?.part ?? 0) + 1;
+        let file = open?.id;
+        let count = Number(open?.rows ?? 0);
+        let piece: Piece = { rows: [], next: last?.next ?? (isRead ? empty_next : 0) };
+        for (let pieces = 0; piece.next !== null && pieces < MOST_PIECES && !isFull(count); pieces++) {
           piece = await read(piece.next);
           if (!piece.rows.length) continue;
           file ??= (await Files.insert({ ...ofCompany(made), accounting_export: made.id, sheet, part, rows: 0, position: index * 10_000 + part, columns: columns.join(',') })).id;
@@ -44,8 +61,9 @@ export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, s
           }
         }
         if (file) await Files.update({ id: file, rows: count, next: piece.next });
-        // Nothing more came. The part before it said that something might.
-        else if (last) await Files.update({ id: last.id, next: null });
+        // Nothing more came yet. The part before it says how far that is.
+        else if (last) await Files.update({ id: last.id, next: piece.next });
+        else await Exports.update({ id: made.id, empty_sheet: sheet, empty_next: piece.next });
         isDone = piece.next === null;
       });
       if (!goesOn) return false;
