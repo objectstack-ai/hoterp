@@ -193,7 +193,8 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
     case 'change unit': return model.saveUnit(step.item, step.unit, step.holds);
     case 'switch item': {
       const { units: _, ...item } = items.find(({ code }) => code === step.item)!;
-      return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
+      const { mayExceed, mayBeDeliveredAbove } = model.item(step.item);
+      return model.saveItem({ ...item, mayExceed, mayBeDeliveredAbove, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
     default: return isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
