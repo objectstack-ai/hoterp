@@ -7,7 +7,9 @@ import type { ForRef } from './stock';
 export type OrderWho = 'sales' | 'purchasing' | 'clerk' | 'manager';
 export type TradeStep =
   | { do: 'save order'; order: Order & { date: Day }; by: OrderWho }
-  | { do: 'delete order' | 'confirm' | 'reopen' | 'close order' | 'cancel' | 'reserve'; order: string; by: OrderWho }
+  /** `anyway`: *Confirm anyway* is ticked (rule 46). */
+  | { do: 'confirm'; order: string; anyway?: true; by: OrderWho }
+  | { do: 'delete order' | 'reopen' | 'close order' | 'cancel' | 'reserve'; order: string; by: OrderWho }
   /** Of ticked lines, or of the whole order. */
   | { do: 'release'; order: string; lines?: number[]; by: OrderWho }
   | { do: 'change dates'; order: string; lines: number[]; due: Day | null; by: OrderWho }
@@ -73,7 +75,7 @@ export function playTrade(model: Model, step: TradeStep): Answer {
   switch (step.do) {
     case 'save order': return model.saveOrder(step.order, by);
     case 'delete order': return model.deleteOrder(step.order, by);
-    case 'confirm': return model.confirm(step.order, by);
+    case 'confirm': return model.confirm(step.order, by, { anyway: step.anyway });
     case 'reopen': return model.reopen(step.order, by);
     case 'close order': return model.closeOrder(step.order, by);
     case 'cancel': return model.cancel(step.order, by);
@@ -426,7 +428,9 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   const tellMore = () => {
     const [item, hundredths] = [pick(['WIRE', 'BOLT']), chance(0.2) ? 0 : between(1, 1000)];
     const percent = decimal(hundredths, 2);
-    tell(hundredths % 2 === 0 ? { do: 'may exceed', item, mayExceed: percent } : { do: 'may be delivered above', item, mayBeDeliveredAbove: percent });
+    // 0 takes back what is there, by nothing that would take a die more.
+    const isReceived = hundredths === 0 ? Number(model.item(item).mayBeDeliveredAbove ?? 0) === 0 : hundredths % 2 === 0;
+    tell(isReceived ? { do: 'may exceed', item, mayExceed: percent } : { do: 'may be delivered above', item, mayBeDeliveredAbove: percent });
   };
 
   const tellMasterData = () => {

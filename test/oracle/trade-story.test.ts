@@ -9,7 +9,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 type AnyStep = Step | TradeStep;
 
 /** Plays a story with orders from the beginning, the way a posting card's test does. */
-function retell(options: Omit<StoryOptions, 'today' | 'blankets' | 'requests' | 'money' | 'costs' | 'making' | 'quality'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
+function retell(options: Omit<StoryOptions, 'today' | 'blankets' | 'conversions' | 'requests' | 'money' | 'costs' | 'making' | 'quality'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
   const steps = story({ today: TODAY, trade: true, ...options });
   const moments: number[] = [];
   const places = world(TODAY, true);
@@ -89,6 +89,33 @@ describe('random stories with orders', () => {
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
+  });
+
+  it('take each percentage of rule 35 back to 0', () => {
+    const met = { mayExceed: 0, mayBeDeliveredAbove: 0 };
+    for (const seed of SEEDS) {
+      const now = new Map<string, number>();
+      for (const step of retell({ seed }).steps) {
+        if (step.do !== 'may exceed' && step.do !== 'may be delivered above') continue;
+        const [side, percent] = step.do === 'may exceed' ? ['mayExceed', step.mayExceed] as const : ['mayBeDeliveredAbove', step.mayBeDeliveredAbove] as const;
+        if (now.get(`${side} ${step.item}`) && Number(percent) === 0) met[side]++;
+        now.set(`${side} ${step.item}`, Number(percent));
+      }
+    }
+    expect(Object.values(met).every((times) => times > 0), JSON.stringify(met)).toBe(true);
+  });
+
+  it('leave an item both percentages when it is switched off and on', () => {
+    const places = world(TODAY, true);
+    const model = createModel();
+    settle(model, places);
+    const percentages = { mayExceed: '2.50', mayBeDeliveredAbove: '7.50' };
+    const { units: _, ...lamp } = places.items.find(({ code }) => code === 'LAMP')!;
+    expect(model.saveItem({ ...lamp, ...percentages })).toMatchObject({ ok: true });
+    for (const active of [false, true]) {
+      expect(play(model, { do: 'switch item', item: 'LAMP', active }, [], places)).toMatchObject({ ok: true });
+      expect(model.item('LAMP')).toMatchObject({ active, ...percentages });
+    }
   });
 
   it('hold nothing that is refused when refusals are off', () => {

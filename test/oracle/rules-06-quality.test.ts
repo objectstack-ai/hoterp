@@ -815,6 +815,29 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     expect(wants()).toEqual([['3', '3']]);
   });
 
+  describe('a report takes no more than is usable, also of what its order has reserved (rules 116 and 204)', () => {
+    /** 10 DESK for 4 legs each, of which 2 were reported when only 3 legs were there. 6 more came and 5 of them are held. */
+    beforeEach(() => {
+      model.making.install();
+      has([['LEG', 3]]);
+      without('A', 'DESK', 10, [{ item: 'LEG', quantity: 4 }]);
+      expect(did('A', 10, 2, 0, { anyway: true })).toEqual(OK);
+      has([['LEG', 6]]);
+      ok(model.making.reserve('A'));
+      ok(putAside('LEG', 5));
+      expect([material('LEG').taken, material('LEG').reserved, onHand('LEG')]).toEqual(['3', '6', '6']);
+    });
+    it('without pieces it takes what is usable of what is owed, and is not refused for the rest', () => {
+      expect(did('A', 10, 0, 0, { minutes: 5 })).toEqual(OK);
+      expect([material('LEG').taken, onHand('LEG')]).toEqual(['4', '5']);
+    });
+    it('with pieces it is refused for what is missing, and *Report anyway* takes what is usable', () => {
+      expect(did('A', 10, 1, 0, { id: 'one' })).toMatchObject({ rule: 116, short: [{ item: 'LEG', asked: '9', onHand: '1' }] });
+      expect(did('A', 10, 1, 0, { id: 'one', anyway: true })).toEqual(OK);
+      expect([material('LEG').taken, onHand('LEG')]).toEqual(['4', '5']);
+    });
+  });
+
   it('a replacement is only asked for where an order can give it', () => {
     const hold = reject(arrives('PANEL', 10), 4);
     expect(decide(hold, 'Return to Supplier', 1, { replacement: true })).toEqual(refusedBy(213));

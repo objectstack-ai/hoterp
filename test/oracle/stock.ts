@@ -114,6 +114,8 @@ export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' 
 export interface BeyondLeft extends LineRef { item: string; left: string; by: string }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
+/** In the base unit: what was requested, what each other order counts for it, and what lines never confirmed ask for on others. */
+export interface OrderedTwice extends RequestRef { requested: string; ordered: { order: string; quantity: string }[]; drafts: { order: string; quantity: string }[] }
 export type Answer =
   | MakingAnswer & QualityAnswer & {
       ok: true;
@@ -155,6 +157,8 @@ export type Answer =
       notCounted?: NotCounted;
       /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
       needsNone?: true;
+      /** Rule 366: the expiry of what went out, where an item without batches came in. */
+      expiryLost?: Day;
       /** *Deliver without Deposit* on an order whose deposit is in: nothing is written (rule 61a). */
       depositIsIn?: true;
       /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. `hold`: where payments to the supplier are on hold (rule 95a). */
@@ -172,6 +176,8 @@ export type Answer =
       /** Rule 14: the first day that would end below zero, and with how much. */
       day?: Day;
       left?: string;
+      /** Rule 46: the request lines that other orders have ordered, for which *Confirm* asks for more than they left. */
+      orderedTwice?: OrderedTwice[];
       /** Rules 13, 22 and 23 for a count: what to count again. */
       again?: Again[];
       /** Rule 42: the orders that hold the reservations. */
@@ -471,6 +477,13 @@ export interface ApprovalSide {
   itemSet: (request: string, line: number, patch: Pick<RequestVersionLines[number], 'item' | 'unit' | 'base'>) => void;
 }
 
+/** Part 7D: what conversions say to the trail of a batch. `converting.ts` puts its own here. */
+export interface ConvertingSide {
+  /** Rule 367: those in force, with what went out as *used* and what came in as *made*. */
+  stops: () => { id: string; date: Day; used: Portion[]; made: Portion[] }[];
+}
+export interface Portion { item: string; batch: string | null; quantity: bigint }
+
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
 export const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export const total = (rows: { quantity: bigint }[]) => rows.reduce((sum, row) => sum + row.quantity, 0n);
@@ -524,6 +537,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const approval: ApprovalSide = {
     actor: { who: 'somebody', agent: false }, checkFree: () => {}, saved: () => {}, deleted: () => {}, lastConfirmed: () => null, confirming: () => {}, submitting: () => {}, posting: () => {}, itemSet: () => {},
   };
+  /** And `converting.ts` here. */
+  const converting: ConvertingSide = { stops: () => [] };
   /** And `planner.ts` here. */
   const planning: PlanningSide = { isPlanned: () => false, reserveThrough: () => null, isInstalled: () => false, daysToGet: () => 0 };
 
@@ -1345,7 +1360,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     calls,
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, converting, outside,
       quality, undo, told, canLeave, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },

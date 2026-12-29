@@ -49,13 +49,11 @@ const same: Trade['same'] = async (stage, model) => {
   for (const order of model.orders()) {
     if (model.order(order).kind !== 'sales') continue;
     const { data } = await stage.room.call('accounts', 'GET', `/data/erp_sales_order/${orderIdOf(order)}`);
-    const { status, deposit_missing, deposit_waived_amount, deposit_waived_by } = data.record;
+    const { deposit_missing, deposit_waived_amount, deposit_waived_by } = data.record;
     const state = model.money.depositState(order, ['accounts']);
     if (state && Number(state.missing) === 0) met.collected++;
-    // While an order is changed the app shows what is missing of the *Deposit Amount* beside it, which follows the percentage at once, and the second calculation keeps to the last Confirm. Nothing is delivered then.
-    const isChanged = status === 'draft';
-    expect({ order, missing: isChanged ? null : number(deposit_missing), letThrough: number(deposit_waived_amount), by: deposit_waived_by != null }).toEqual({
-      order, missing: isChanged ? null : number(state?.missing), letThrough: number(state?.letThrough?.deposit), by: state?.letThrough != null,
+    expect({ order, missing: number(deposit_missing), letThrough: number(deposit_waived_amount), by: deposit_waived_by != null }).toEqual({
+      order, missing: number(state?.missing), letThrough: number(state?.letThrough?.deposit), by: state?.letThrough != null,
     });
   }
 };

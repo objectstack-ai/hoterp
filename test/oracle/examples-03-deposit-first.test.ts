@@ -134,8 +134,8 @@ describe('EX-03-266 no delivery before the deposit', () => {
     };
     forOrder('M', 216);
     percent(10);
-    // Reopened, it is asked for what was confirmed.
-    expect(state()).toMatchObject({ asked: '648', missing: '432' });
+    // Reopened, the page says what is missing of what it shows.
+    expect(state()).toMatchObject({ asked: '216', missing: '0' });
     confirm('A');
     expect(state()).toMatchObject({ asked: '216', missing: '0' });
     for (const none of [0, null]) {
@@ -147,6 +147,24 @@ describe('EX-03-266 no delivery before the deposit', () => {
       expect(state()).toBeNull();
       expect(deliver([['A', 1, 1]])).toEqual(OK);
     }
+  });
+  it('a reopened order says what is missing of the deposit that its page shows', () => {
+    forOrder('M', 200);
+    expect(state()).toMatchObject({ asked: '648', missing: '448' });
+    reopen('A');
+    const typed = (deposit: number | null) => expect(model.saveOrder({ ...model.order('A'), deposit } as never)).toEqual(OK);
+    typed(50);
+    expect([state(), model.money.orderTotals('A').deposit]).toEqual([{ asked: '1080', missing: '880', letThrough: null }, '1080']);
+    typed(5);
+    expect(state()).toMatchObject({ asked: '108', missing: '0' });
+    typed(null);
+    expect(state()).toBeNull();
+    typed(30);
+    // The quantity counts only once it is confirmed again (rule 61).
+    expect(setLine('A', 1, { quantity: 20 })).toEqual(OK);
+    expect(state()).toMatchObject({ asked: '648', missing: '448' });
+    confirm('A');
+    expect(state()).toMatchObject({ asked: '1296', missing: '1096' });
   });
   it('a purchase order is not asked, and goods without an order neither', () => {
     bought('P', [['DESK', 1, { price: 10 }]], { deposit: 50 });
