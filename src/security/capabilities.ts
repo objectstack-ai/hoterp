@@ -34,7 +34,7 @@ export const PostCount = defineCapability({
 export const SeeCosts = defineCapability({
   name: 'erp_see_costs',
   label: 'See and enter costs',
-  description: 'See and enter the unit cost on receipt lines, what suppliers ask (prices, discounts, amounts and totals in purchasing) and the hourly rates of work centers. See the amounts of item costs, expected costs, cost entries, margins and the value ledger, and the month in figures. Closing the accounts and making an export need it too.',
+  description: 'See and enter the unit cost on receipt lines, what suppliers ask (prices, discounts, amounts and totals in purchasing) and the hourly rates of work centers. See the amounts of item costs, expected costs, cost entries, margins and the value ledger, the hourly rate of a production report, and the month in figures. Posting and reversing cost entries, closing the accounts and making an export need it too.',
   scope: 'org',
 });
 export const SeeSalesPrices = defineCapability({

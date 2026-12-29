@@ -43,7 +43,7 @@ describe('Cost entries and margins without See and enter costs', () => {
     expect(lines).toEqual(expect.arrayContaining([[1, null, 30], [1, 7, null]]));
     expect(await read(manager, LINE, ['line_number', 'unit_cost', 'share'])).toEqual([[1, null, null], [1, null, null]]);
     expect(await room.call(accounts, 'POST', `/data/${ENTRY}`, { kind: 'added_cost', amount: 5 })).toMatchObject({ ok: false, status: 403 });
-    for (const [action, { id }] of [['erp_post_cost_entry', set], ['erp_reverse_cost_entry', added]] as const) expect(await room.press(ENTRY, action, id, manager), action).toMatchObject({ ok: false, status: 404 });
+    for (const [action, { id }] of [['erp_post_cost_entry', set], ['erp_reverse_cost_entry', added]] as const) expect([403, 404], action).toContain((await room.press(ENTRY, action, id, manager)).status);
   });
 
   it('a margin, of which only what was billed is left', async () => {
@@ -74,6 +74,8 @@ describe('Cost entries and margins without See and enter costs', () => {
     const sorted = async (by: Role) => (await read(by, 'erp_export_row', shown)).map((row) => row.join()).sort();
     expect(await sorted('accounts')).toEqual([',,765.25', ',4321.5,', '4321.5,,']);
     expect(await sorted(accounts)).toEqual([',,', ',,', ',,765.25']);
+    // On the cost journal these two are for who sees its amounts.
+    for (const name of ['erp_download_excel', 'erp_download_csv']) expect(JSON.stringify(config.actions!.find((action) => action.name === name)!.visible), name).toContain("record.sheet != 'cost_journal' || current_user.hasCapability('erp_see_costs')");
     // The links of the buttons CSV and For Excel.
     const loaded = async (by: Role, id: string, fields: string) => {
       const query = `format=csv&fields=${fields}&orderby=row_number:asc&limit=50000&filter=${encodeURIComponent(JSON.stringify({ export_file: id }))}`;
