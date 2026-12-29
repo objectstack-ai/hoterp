@@ -1739,3 +1739,22 @@ up to nothing. The reversal leaves at 120.00, and âˆ’80.00 are listed (120.00 âˆ
 MAIN holds none.
 
 Rules 132 and 133.
+
+### EX-04-162 Reported before it has taken anything, and sold out (4C)
+
+There is no DESK, and its last known cost is 100.00. On T 2 DESK are received at 150.00 each. A rework order for 2 DESK, DESK 1 by hand, is
+released and reports 2 before anything is issued. 3 DESK are sold. The job runs.
+
+**Answer.** Without the reports 2 were there and 3 have left, so nothing is left, and 1 left of the reports. The last known cost is the
+average of T without them, 150.00: *material* is 300.00, and the 2 reported are worth that.
+
+Rules 78, 130.
+
+### EX-04-163 One order is finished, and another needs what it made (4C)
+
+The 5 DESK of order A are valued at an expected 100.00 and have cost 200.00. Order B needs these 5. A is finished and B is released, and
+then the job runs. In a second case A reports its 5 only now as well, so that the run meets all of it at once.
+
+**Answer.** In both cases *material* of B is 200.00.
+
+Rules 130, 131.

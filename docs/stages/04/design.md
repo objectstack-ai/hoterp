@@ -432,14 +432,17 @@ amount below is rounded half away from zero to the decimals of the organization'
      back when *material* is written. So the value rows of a row of the stock ledger always add up to its quantity once. A run that meets a
      new Release works out its amounts before it values any report of the order, so a report that it meets for the first time takes the
      amounts of the newest Release, also when it was posted before that; what an earlier run has valued stays. In one run the job takes the
-     orders for which it works out amounts or values reports one after the other, and is done with each, first its amounts and then its
-     reports, before it goes on. An order whose product is a material of another of them, with something *required*, comes before that
+     orders for which it works out amounts or values reports one after the other, and is done with each, first its amounts, then its
+     reports, and then what a Finish settles (rule 131), before it goes on. What a Finish settles for an order that needs neither, and what
+     a later change of cost settles anew, is in the averages from the start. An order whose product is a material of another of them, with
+     something *required*, comes before that
      other; so the amounts of an order contain what such an order made, also when both are met for the first time. The averages for an
      order's amounts are worked out without the reports that the run has not valued yet when it comes to that order, quantity and value: the
      order's own, and, where orders go round in a circle, those of the orders that come later. Where on a day more of the item has left than
      there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day or on a later
      one. When the run comes to the order, the item has stock, for the last known cost below, only as far as something of it is left without
-     them. In a circle the order whose first Release is
+     them; and its last known cost is then the average of the last day that has one without them, the day on which the amounts are worked
+     out included. In a circle the order whose first Release is
      the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. What was valued by
      an earlier run is in the
      average like all other stock, also for a later Release of the same order. An order that is reopened when the job first meets it has
