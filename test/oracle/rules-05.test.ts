@@ -1239,8 +1239,9 @@ describe('rules 271 to 279: work done outside', () => {
 });
 
 describe('rules 291 to 293: what it costs', () => {
-  beforeEach(() => beginOutside(begin));
+  beforeEach(() => beginOutside(() => begin(true, { outsideWorkCosts: true })));
   const costs = () => model.costs.outside;
+  const made = () => model.costs.making;
   const started = (quantity = 20, welded = quantity) => {
     received('stock', [['TUBE', 200, 2], ['HANGER', 50, 0.5]]);
     toMake('W', quantity, 'FRAME');
@@ -1256,7 +1257,7 @@ describe('rules 291 to 293: what it costs', () => {
     expect(costs().received('P')).toEqual([
       { document: 'R1', line: 1, keeps: '5', billed: '35', expected: '0' }, { document: 'R2', line: 1, keeps: '5', billed: '14', expected: '18' }, { document: 'R3', line: 1, keeps: '2', billed: '0', expected: '12' },
     ]);
-    expect([costs().cost('W').outside, costs().notBilled()]).toEqual(['79', '30']);
+    expect([made().cost('W').outside, costs().notBilled()]).toEqual(['79', '30']);
     // A receipt that is reversed keeps nothing, and the bill goes to the others.
     expect(takeBack('R1')).toEqual(OK);
     expect(costs().received('P').map(({ billed: final, expected }) => [final, expected])).toEqual([['0', '0'], ['35', '0'], ['14', '0']]);
@@ -1269,11 +1270,11 @@ describe('rules 291 to 293: what it costs', () => {
     model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, unit: 'piece', currency: 'USD' });
     coating('Q', 20);
     expect(receiveWork('Q', 5, 0, { id: 'R' })).toEqual(OK);
-    expect([costs().cost('W').outside, costs().withoutPrice('W')]).toEqual(['0', [{ document: 'R', line: 1 }]]);
+    expect([made().cost('W').outside, costs().withoutPrice('W')]).toEqual(['0', [{ document: 'R', line: 1 }]]);
     expect(setCost('C', 'R', 5)).toEqual(refusedBy(75));
     expect(addCost('A', ['R'], { amount: 5 })).toEqual(refusedBy(76));
     billed('B', [{ goods: ordered('Q'), quantity: 5, amount: 30 }], { partner: BRIGHT });
-    expect([costs().cost('W').outside, costs().withoutPrice('W')]).toEqual(['30', []]);
+    expect([made().cost('W').outside, costs().withoutPrice('W')]).toEqual(['30', []]);
   });
 
   it('291 each day stands by itself', () => {
@@ -1281,7 +1282,7 @@ describe('rules 291 to 293: what it costs', () => {
     coating('P', 20);
     expect(receiveWork('P', 10)).toEqual(OK);
     onDay(4, () => bill('B', 10, 65, { date: T(4) }));
-    expect([costs().cost('W', T(3)).outside, costs().cost('W', T(4)).outside, costs().notBilled(T(3))]).toEqual(['60', '65', '60']);
+    expect([made().cost('W', T(3)).outside, made().cost('W', T(4)).outside, costs().notBilled(T(3))]).toEqual(['60', '65', '60']);
   });
 
   it('292 the newest confirmed line, else the supplier\'s price at the rate of today', () => {
@@ -1290,17 +1291,17 @@ describe('rules 291 to 293: what it costs', () => {
     expect(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: 3, unit: 'piece', currency: 'EUR' })).toEqual(OK);
     toMake('W', 20, 'FRAME');
     model.costs.run();
-    expect(costs().expected('W')).toEqual({ toMake: '20', material: '140', outside: '120', withoutValue: [], withoutPrice: [] });
+    expect(made().expected('W')).toEqual({ toMake: '20', material: '140', work: '0', outside: '120', together: '260', withoutValue: [], withoutPrice: [] });
     coating('P', 5, { price: 7 });
     coating('Q', 5, { price: 8, discount: 50 });
     model.costs.run();
-    expect(costs().expected('W')).toMatchObject({ outside: '80' });
+    expect(made().expected('W')).toMatchObject({ outside: '80' });
     // Confirmed again, it is the newest one again, at what it says then.
     reopenPurchase('P');
     expect(model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [{ line: 1, item: 'COATING', quantity: 5, operation: { order: 'W', number: COAT }, price: 9 }] })).toEqual(OK);
     confirm('P');
     model.costs.run();
-    expect(costs().expected('W')).toMatchObject({ outside: '180' });
+    expect(made().expected('W')).toMatchObject({ outside: '180' });
     // Set to 0 it is left out, and the one before counts again. An order has to ask for something, here for a tube.
     reopenPurchase('P');
     const line = { line: 1, item: 'COATING', operation: { order: 'W', number: COAT }, price: 9 };
@@ -1308,21 +1309,21 @@ describe('rules 291 to 293: what it costs', () => {
     expect(model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [{ ...line, quantity: 0 }, tube] })).toEqual(OK);
     confirm('P');
     model.costs.run();
-    expect(costs().expected('W')).toMatchObject({ outside: '80' });
+    expect(made().expected('W')).toMatchObject({ outside: '80' });
     reopenPurchase('P');
     expect(model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [{ ...line, quantity: 5 }, tube] })).toEqual(OK);
     confirm('P');
     // A draft and a line for another work order say nothing.
     buy('R', [workLine(5, 'W', COAT, { price: 1 })], { partner: BRIGHT });
     model.costs.run();
-    expect(costs().expected('W')).toMatchObject({ outside: '180' });
+    expect(made().expected('W')).toMatchObject({ outside: '180' });
   });
 
   it('292 a price in a currency without a rate is no price', () => {
     expect(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: 3, unit: 'piece', currency: 'GBP' })).toEqual(OK);
     started();
     model.costs.run();
-    expect(costs().expected('W')).toMatchObject({ outside: '0', withoutPrice: [COAT] });
+    expect(made().expected('W')).toMatchObject({ outside: '0', withoutPrice: [COAT] });
   });
 
   it('130 and 292 after another Release everything is worked out again, but what was valued keeps its amounts', () => {
@@ -1332,13 +1333,13 @@ describe('rules 291 to 293: what it costs', () => {
     expect(receiveWork('P', 8)).toEqual(OK);
     expect(did('W', PACK, 4, 0, { id: 'first' })).toEqual(OK);
     model.costs.run();
-    expect(costs().worth('first').together).toBe('52');
+    expect(made().report('first').together).toBe('52');
     reopen('W');
     expect(change('W', () => ({ quantity: 10 }))).toEqual(OK);
     release('W');
     model.costs.run();
-    expect(costs().expected('W')).toMatchObject({ toMake: '10', material: '70', outside: '60' });
-    expect(costs().worth('first').together).toBe('52');
+    expect(made().expected('W')).toMatchObject({ toMake: '10', material: '70', outside: '60' });
+    expect(made().report('first').together).toBe('52');
   });
 
   it('131 Finish shares what the order cost, and the last report takes what rounding leaves', () => {
@@ -1349,16 +1350,16 @@ describe('rules 291 to 293: what it costs', () => {
     bill('B', 3, 20);
     expect(model.making.finish('W', { anyway: true })).toMatchObject(OK);
     model.costs.run();
-    expect(['one', 'two', 'three'].map((id) => costs().worth(id))).toEqual([
-      { material: '6', outside: '6.67', together: '12.67' }, { material: '6', outside: '6.67', together: '12.67' }, { material: '6', outside: '6.66', together: '12.66' },
+    expect(['one', 'two', 'three'].map((id) => made().report(id))).toEqual([
+      { material: '6', work: '0', outside: '6.67', together: '12.67' }, { material: '6', work: '0', outside: '6.67', together: '12.67' }, { material: '6', work: '0', outside: '6.66', together: '12.66' },
     ]);
     // The rows since then add only what differs, dated when the cost changed.
     onDay(3, () => {
       billReversed('B', T(3));
       model.costs.run();
     });
-    expect(costs().rows('W').filter(({ date }) => date === T(3))).toEqual([
-      { date: T(3), report: 'one', kind: 'outside', quantity: '0', amount: '-0.67' }, { date: T(3), report: 'two', kind: 'outside', quantity: '0', amount: '-0.67' }, { date: T(3), report: 'three', kind: 'outside', quantity: '0', amount: '-0.66' },
+    expect(made().rows('W').filter(({ date }) => date === T(3))).toEqual([
+      { date: T(3), document: 'one', kind: 'outside', expected: false, quantity: '0', amount: '-0.67' }, { date: T(3), document: 'two', kind: 'outside', expected: false, quantity: '0', amount: '-0.67' }, { date: T(3), document: 'three', kind: 'outside', expected: false, quantity: '0', amount: '-0.66' },
     ]);
   });
 
@@ -1371,7 +1372,7 @@ describe('rules 291 to 293: what it costs', () => {
     for (const id of ['two', 'three', 'one']) expect(model.making.postReport(id)).toEqual(OK);
     expect(model.making.finish('W', { anyway: true })).toMatchObject(OK);
     model.costs.run();
-    expect(['one', 'two', 'three'].map((id) => costs().worth(id).outside)).toEqual(['6.66', '6.67', '6.67']);
+    expect(['one', 'two', 'three'].map((id) => made().report(id).outside)).toEqual(['6.66', '6.67', '6.67']);
   });
 
   it('131 a report that is reversed is worth nothing, and the others carry its part', () => {
@@ -1380,11 +1381,11 @@ describe('rules 291 to 293: what it costs', () => {
     expect(receiveWork('P', 4)).toEqual(OK);
     for (const id of ['one', 'two']) expect(did('W', PACK, 2, 0, { id })).toEqual(OK);
     model.costs.run();
-    expect(costs().worth('one').outside).toBe('12');
+    expect(made().report('one').outside).toBe('12');
     expect(undo('one')).toEqual(OK);
     expect(model.making.finish('W', { anyway: true })).toMatchObject(OK);
     model.costs.run();
-    expect([costs().worth('one').together, costs().worth('two')]).toEqual(['0', { material: '24', outside: '24', together: '48' }]);
+    expect([made().report('one').together, made().report('two')]).toEqual(['0', { material: '24', work: '0', outside: '24', together: '48' }]);
   });
 
   it('291 a receipt that is reversed on its own day, and receipts in the order of posting', () => {
@@ -1406,11 +1407,11 @@ describe('rules 291 to 293: what it costs', () => {
     expect(did('V', WELD, 10)).toEqual(OK);
     bought('P', [workLine(20), workLine(10, 'V', COAT, { price: 9 }), ['HANGER', 10, { price: 1 }]], { partner: BRIGHT });
     model.costs.run();
-    expect(['W', 'V'].map((order) => costs().expected(order)!.outside)).toEqual(['120', '90']);
+    expect(['W', 'V'].map((order) => made().expected(order)!.outside)).toEqual(['120', '90']);
     const lines = [[1, 20], [2, 10], [3, 10]].map(([orderLine, quantity]) => ({ order: 'P', orderLine, quantity }));
     expect(model.saveDocument({ id: 'R', kind: 'receipt', partner: BRIGHT, warehouse: 'MAIN', lines })).toEqual(OK);
     expect(model.postDocument('R')).toEqual(OK);
-    expect(['W', 'V'].map((order) => costs().cost(order).outside)).toEqual(['120', '90']);
+    expect(['W', 'V'].map((order) => made().cost(order).outside)).toEqual(['120', '90']);
     billed('B', [{ goods: ordered('P', 1), quantity: 20, amount: 120 }, { goods: ordered('P', 3), quantity: 10, amount: 10 }], { partner: BRIGHT });
     expect(costs().production()).toMatchObject({ billed: '120', notBilled: '90' });
   });

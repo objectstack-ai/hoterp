@@ -1,5 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson, type Ctx } from '../context.js';
+import { asEntered, asSavedAgain, isByPerson, type Ctx } from '../context.js';
 import { BILL, BILL_OPERATIONS, draftOnly, lineOfDraft, operationOfDraft } from '../drafts.js';
 import { outsideOnBill } from '../outside/operations.js';
 import { serviceNamedOnBill, takenByHand } from '../outside/sending.js';
@@ -115,3 +115,9 @@ export const billOperationSaved = async (ctx: HookContext<'erp_bill_of_materials
   outsideOnBill(ctx, taken.line);
   await serviceNamedOnBill(ctx, taken);
 };
+
+/** Rule 25a of docs/stages/01/design.md for a draft, a line and an operation that come back from the recycle bin: refused as if they were entered now, and then with the code and the base unit that the item has by now. */
+export const billRefused = (ctx: HookContext<'erp_bill_of_materials', 'beforeRestore'>) => billSaved(asEntered(ctx));
+export const billRestored = (ctx: HookContext<'erp_bill_of_materials', 'afterRestore'>) => asSavedAgain(ctx, billSaved);
+export const billLineRestored = (ctx: HookContext<'erp_bill_of_materials_line', 'afterRestore'>) => asSavedAgain(ctx, billLineSaved);
+export const billOperationRefused = (ctx: HookContext<'erp_bill_of_materials_operation', 'beforeRestore'>) => billOperationSaved(asEntered(ctx));

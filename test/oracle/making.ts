@@ -1283,8 +1283,8 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const givenHere = given.filter((one) => one.material.item === item && one.material.warehouse === warehouse);
       const freeForIt = notBelowZero(free(item, warehouse) - heldBeyond(material, [...others, ...givenHere]));
       let quantity = smaller(wanted, notBelowZero(reserved + freeForIt - takenHere));
-      // Rule 218: no more than is usable, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
-      if (stock.isKeptBack(item, warehouse)) quantity = smaller(quantity, notBelowZero(stock.usable(item, warehouse) - takenHere - sum(givenHere.map(({ base }) => base))));
+      // Rule 218: no more than is usable less what drafts for this order hold there, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
+      if (stock.isKeptBack(item, warehouse)) quantity = smaller(quantity, notBelowZero(stock.usable(item, warehouse) - takenHere - sum(others.map(({ base }) => base)) - sum(givenHere.map(({ base }) => base))));
       if (quantity < wanted) {
         missing.push(ofMaterial(material, wanted - quantity));
         for (const one of others) drafts.add(one.id);

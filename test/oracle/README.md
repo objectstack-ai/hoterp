@@ -58,6 +58,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `planning.ts` | working out a plan: `workOut(books)`, a function of plain data (rules 251 to 261) |
 | `planner.ts` | runs of the plan and accepting suggestions: everything under `model.planning` (rules 251, 252 and 262 to 265) |
+| `company-month.test.ts` | plays the month of [`docs/company-test/story.md`](../../docs/company-test/story.md), the figures *with 4C alone* |
 | `outside.ts` | *Order Outside Work* and the lists *Outside work*: `model.outside`. Receipts and orders for such work are in `trade.ts`, issues with pieces and Send in `making.ts` |
 | `outside-cost.ts` | what work done outside costs: `model.costs.outside` (rules 291 to 293) |
 | `planning-story.ts`, `outside-story.ts` | random books for a plan and random stories of work done outside, each with what must hold |
@@ -168,11 +169,12 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
   sometimes the inactive one of the world. It also submits requests with stock items that name no warehouse, some of them named by an order that is a draft,
   confirmed or cancelled. Without the switch no step has a `warehouse`, and a story is as before.
 - *Confirm* of a purchase order asks before a request line is ordered twice (rule 46): it refuses with `orderedTwice`, which has for each request line what
-  was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*. From
+  was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*,
+  and `confirmedAnyway(id)` says what the order keeps of it until its next Confirm: `who` (of `approval.as`), `at`, and in `named` what the refusal says in `orderedTwice`. From
   the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
   The model cannot bring a line back from the recycle bin: that such a line asks for all of its quantity is held by the app's own tests alone.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
-- It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
+- It leaves out orders that were closed and reopened before the update (rule 46), the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
   drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
   up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names every
@@ -185,7 +187,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 ## Checking blanket orders
 
 `model.blanket` has `save`, `confirm`, `reopen`, `close`, `cancel`, `delete`, `callOff`, `addContract`, `removeContract`, `order` (what a reader sees of one),
-`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60 and 181 to 185, and to points of rules 321 to 329 that no example reaches.
+`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60, 181 to 184, 186 and 187, and to points of rules 321 to 329 that no example reaches.
 `story({ …, trade: true, blankets: true })` adds blanket orders on both sides, orders that are typed for them, links that are chosen and emptied, *Call Off*, and goods that
 come back after an order was closed. `BlanketStep` lists the steps. Without `blankets` a story is as before.
 
@@ -195,7 +197,7 @@ expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksO
 
 - `order(id)` shows on a line that names one its `blanket`, what it `takes`, and `confirmedFor`: whether it named one at its last Confirm.
 - **A saved order is a save of its lines one after the other**, by number. Each looks for a blanket order with the lines before it as they are by then. `importOrder` is
-  one import, whose lines, new or changed, do not see each other (rule 324).
+  one import of up to 200 rows: it saves what it changes first, its new lines do not see each other, and every line sees those that were there as they are after it (rule 324).
 - `blanket` on a line of `saveOrder`: a line of a blanket order is chosen, `null` empties the field. Left out, the line keeps the one it has, and looks for one when it is new, has
   another item, or the order another customer or supplier.
 - A `discount` is *entered* when it is another than the line had. Left out on a line that names a blanket order, or named one, it stays what it was.
@@ -210,8 +212,8 @@ It leaves out the search, the prints, exports, the notes that a page shows, the 
 
 ## Checking approvals of documents
 
-The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`, and nothing else has changed. `examples-07-approval.test.ts`
-holds the model to EX-07-61 to 100 and 241 to 243, and to points of rules 341 to 351 beside them.
+The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`. `examples-07-approval.test.ts`
+holds the model to EX-07-61 to 100 and 241 to 245, and to points of rules 341 to 351 beside them.
 
 ```ts
 model.approval.saveColleague({ who: 'BOSS', approver: true });
@@ -223,6 +225,10 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 
 - **`as(who, work)`** says who writes and presses in `work`; outside it, it is *somebody*, who is no *Approver*. `{ agent: true }`: an agent presses for them. What a person may
   write or press is still said by the permission sets that a call is given.
+- **What the page showed (rule 345).** `page(id)` is what a reader has before them; given back as `as(who, work, { page })` it is what their button carries. Left out, they have just
+  opened it, and `null` is a press in a list or over the API. An approver who would approve by pressing is refused with `toRead`: `just changed` or `not opened`. An answer that has
+  approved something says so in `byPressing`: who, and the total with its currency (`withoutPrice`: the first ten lines of a purchase order without a price) or the number of lines.
+- `handOn(id, from, to, of)`: an administrator who is not asked hands on for `of`. If they asked for it or wrote the document, no answer to it counts: `notCounted` with `handed on`.
 - `of(id)` is what the page of a document says: the answer, who is asked, the writers, who approved, and the requests. `handOn`, `stopAsking` and `reject` are the inbox.
 - `notCounted` in an answer: whose approval would cover the document and does not count, and why. `askedOf` in a refusal by rule 344: who is asked already.
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
@@ -230,9 +236,9 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each.
 - **Where the design does not say:** *Release*, *Change Dates* on a
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
-  Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
+  Batches* does; a save that changes nothing does not, and moves *last changed* only when it changes the total with tax. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
 
-It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
+It leaves out *Confirm anyway* (rule 348), restoring a line or a document that was deleted while it waited (rule 344), an approval that a company has built itself (rule 351), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
 which has no approvals: EX-07-98 posts an ordinary draft in its place.
 
 ## Checking conversions
@@ -254,9 +260,9 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
 - The value rows of a conversion's in lines have the kind `converted`, those of its out lines `average`. `conversions` is a cause of the month in figures.
 - `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own. `goesBack` of its books names by day the rows that take back what came in before (`wentBack(day)`).
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
+- `keptExpiry` in an answer: the day that a batch without a row in the ledger keeps (rule 366). `replacedExpiry`: the day it had, where another took its place.
 - **Where the design does not say:**
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
-  - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
   - A share that is typed while the cost is shared by quantity is not looked at.
   - *Copy* keeps the note, the warehouse and *compare in*.
@@ -380,6 +386,9 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   of the document, and in `above` of each line for a purchase order by how much it was above what was left to pay in advance. On a draft they have `approvalState`, as of its last save;
   a Post that is refused for want of an approval leaves *needed* there, the only thing that a refusal leaves. `toApprove(payment, by)` is what the page of a draft shows before *Approve*:
   what is left over, and of each line for an order what is left on it and by how much the line is above; `null` when nobody has to approve. *Approve* answers the same in `approved`, with the amount. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
+- `approvePayment(id, by, { page })` and `approveBill` are refused with `toRead`, `just changed` or `not opened`, when the draft was changed since `paymentPage(id)` or `billPage(id)`
+  was read, or when `page` is `null`: the press does not say. Left out, they have just opened it. **Where the design does not say:** a draft that needs no approval answers `needsNone`
+  all the same, and a save that changes nothing does not move *last changed*. Who approves always sees purchase prices here, so no message leaves amounts of an order out.
 - While the amount for payments is filled in, zero too, only the accounts manager undoes a match with an open item of a payment that took money out, and writes off on such an
   item, on the line of any payment too (rules 64 and 66). A write-off is undone by its reason. The story does all of it with both roles.
 - `undo` takes one number or several, which are undone all or none; the same number twice is one match. Refused with several, the answer has each of the refused ones in `notUndone`, and names at most five.
@@ -398,7 +407,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
-It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
+It leaves out that entering a supplier's bill asks for *Sees costs*, the lines of an order that an early version had confirmed (rule 95), the organization of a closing (rule 87),
+what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
 currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, and what
 `make export` writes into files. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
 `matches` the matches, write-offs and their Undo. The cost journal is on neither: it has its own file.
@@ -481,9 +491,9 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
 - **Two kinds of stories.** `productCostStory({ seed, today })` with `workshopWorld(today)` is short and dense: a few pieces of two to four items made of each
   other within some days, by orders that use their own product, wait, are finished, reopened and reversed, some of it dated back or sent back to its supplier,
   conversions in every third one and closings of the accounts in every fourth or so. It tells only what is accepted. `story({ …, trade: true, costs: true, making: true, productCosts: true })` with `world(today, true, true, true)` is the long one, with
-  everything else. That a closing is refused because an order is not settled yet (rule 88) comes in the short ones. Both have the step `value`, and `play` plays them.
+  everything else. The short ones also try a closing that is refused because an order is not settled yet (rule 88), but do not tell it. Both have the step `value`, and `play` plays them.
 - `making.cost(order, day)` is what it has cost, `output(order, day)` what its reports are valued at, `report(id, day)` the same of one report, `expected(order)` the newest amounts of
-  rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero until part 5C is here.
+  rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero without part 5C, see *Checking work done outside*.
 - `rows(order)` gives the rows of these kinds on what was made, as the runs wrote them, with the pieces that each is for: all of them on *material*, none on *work* and none on what a Finish adds.
   They say `expected` where rule 130 does, and `valueRows` does too.
   The model writes the rows of a Finish anew in each run. So compare sums by day, not row by row.
@@ -495,7 +505,7 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
 - The lists of the days before a Reopen keep an order that was finished on them, as a loss or as not settled (rules 131 and 132).
 - With an inspection plan every row that comes into stock carries its own part (stage 6).
 
-`product-cost-story.test.ts` plays some hundreds of stories; EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164, EX-06-155, EX-06-178 and
+`product-cost-story.test.ts` plays some hundreds of stories; EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161, 164 and 165, EX-06-155, EX-06-178 and
 EX-07-132 are in `examples-04-product-cost.test.ts`, EX-04-162, 163 and points of the rules in `rules-04-product-cost.test.ts`, EX-04-108, 131, 145 to 147 in `examples-04-cost.test.ts`.
 
 Where the design does not say, the model takes it so:
@@ -507,15 +517,15 @@ Where the design does not say, the model takes it so:
   - A Finish never closes a circle that reports do not: such an order is not settled (rule 131).
   - An order that waits for its turn in a run is worth what the last run has left, whatever has changed since.
   - Rule 88 waits for every order finished in the period until a run has seen its Finish, also one that made nothing.
-  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run only when it has made something, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
+  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run when no run has met its last Release, or when it has made something, rule 131 settles it, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
 
-It leaves out the date of a correction in a closed period, who sees what an order cost, printing, and the kind *outside*: what outside work costs is
-still beside the value ledger, see *Checking work done outside*.
+It leaves out the date of a correction in a closed period, who sees what an order cost, and printing. What outside work costs is under
+*Checking work done outside*.
 
 ## Checking the stock summary
 
 `model.summary` has the four pages of part 7A: `byItem`, `byWarehouse`, `byBatch` and `atCost`, each for a period `{ from, through, item, group }`, the second narrowed to a `warehouse`
-too. Every number is there, 0 as well; what a page leaves out by rule 306 is not. `examples-07-summary.test.ts` holds it to EX-07-01 to 19.
+too. Every number is there, 0 as well; what a page leaves out by rule 306 is not. `examples-07-summary.test.ts` holds it to EX-07-01 to 20.
 
 ```ts
 const pages = summaryPagesOf(model, period); // or the pages of the app, in the same form
@@ -646,18 +656,16 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
 - *Issue* answers `send`, the numbers of the operations whose materials it leaves to *Send*, and *Copy* `leftOutLines`, how many lines
   for outside work it left out. `sentTo` of an issue has the texts for the shipping note: supplier, address and numbers of the orders.
   A supplier has one address in the model: give it the one that rule 274 chooses, the delivery address or else the billing address.
-- `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
-  work order has cost, `onNoOrder(day)` what reversed returns came in at less what their reversals left at (rule 132), `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
-  `worth(report, day)` and `rows(order)` what its pieces are worth, `rows` with the pieces that each row is for (rule 130; the row *average* on a reversed
-  report is not among them), and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
-  received*) and `production(day)` the figures of rule 293. These depend on when `model.costs.run()` was called: run it when the
-  app's job runs.
-- They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
-  its cost journal nor its month in figures knows outside work. An order that uses what another one made counts it at nothing.
-
-It has the kind *material* of its own, worked out without part 4C, and leaves out the kind *work* (see *Checking what products cost*), the
-date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since
-when something is at the supplier, and who may see what outside work costs.
+- **What it costs (part 5C).** `createModel({ costs: true, outsideWorkCosts: true })` has rules 291 to 293, with part 4C, and `model.costs.outside.install()` brings them later. What an order has cost, is
+  expected to cost and what its reports carry is in `model.costs.making`, as the kind *outside* beside *material* and *work* (see *Checking what products cost*). `withoutValue` of `expected(order)` has the
+  materials, and the outside operations without a price are named beside them.
+- `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `withoutPrice(order)` the receipts that have no cost yet, `notBilled(day)`, `billedAhead(day)`
+  (*outside work billed, not received*) and `production(day)` the figures of rule 293, and `elsewhere(account)` the services whose group has another account. The month in figures has `outsideWorkNotBilled` and
+  `outsideWorkNotReceived`, and the cost journal its lines. Closing waits for a service as for an item (rule 88).
+- `productCostStory({ seed, today, outside: true })` with `workshopWithSuppliers(today)` tells of products with outside operations: orders, receipts, bills, credits, *settled outside*, Confirms at another price.
+- What is expected depends on when `model.costs.run()` was called: run it when the app's job runs. A run that sees a Confirm and a report works the amount out first (rule 292).
+- Left out: the date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since when something is at the supplier, and who may see what
+  outside work costs.
 
 ## Checking inspections and held goods
 
@@ -719,8 +727,6 @@ from; EX-06-155 and 178 with their costs are in `examples-04-product-cost.test.t
 It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the
 bill or the work order, by whoever may write that), the picture of *how to do it*, printing, the Quality Overview, a person who is
 missing (rule 220), and Copy of a document with held goods.
-What outside work costs (`model.costs.outside`) is still shared out over all good pieces of a report at once, those that wait or are held
-included; with part 4C (`model.costs.making`) every row is valued when it comes into stock.
 
 ## Checking maintenance
 
