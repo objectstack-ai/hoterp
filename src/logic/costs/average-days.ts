@@ -121,7 +121,8 @@ export interface Day {
   closing: Pool;
   /** What there was of it in the course of the day, but nothing that went back: the average is that of this. */
   whole: Pool;
-  /** How much left that was of `absent`. */
+  /** How much of `absent` had not left before, and how much of it left on this day. */
+  spare: bigint;
   spared: bigint;
 }
 
@@ -153,7 +154,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
     }
     rows.get(row.returns ?? row.reverses ?? '')?.back.push(row);
     if (row.day < first) continue;
-    if (days.at(-1)?.day !== row.day) days.push({ day: row.day, rows: [], opening: none(), known: null, closing: none(), whole: none(), spared: 0n });
+    if (days.at(-1)?.day !== row.day) days.push({ day: row.day, rows: [], opening: none(), known: null, closing: none(), whole: none(), spare: 0n, spared: 0n });
     days.at(-1)!.rows.push(row);
     if (row.day < from) continue;
     changes(later(row.day), row.day);
@@ -200,9 +201,9 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
       if (day.day > on) break;
       if (dated.get(on)!.has(day.day) || !same(day.opening, before_it.closing) || !same(day.known, before_it.known) || day.rows.some((row) => moved.has(goesBackTo(row) ?? '') || moved.has(cameWith(row) ?? '') || moved.has(cameBack(row) ? row.made_for! : ''))) {
         Object.assign(day, { opening: before_it.closing, known: before_it.known });
+        day.spare = sum(absent.filter((some) => some.day <= day.day).map(({ quantity }) => quantity)) - sum(days.filter((some) => some.day < day.day).map(({ spared }) => spared));
         for (const row of workOut(day, on, rows, circles)) moved.add(row.id).add(goesBackTo(row) ?? row.id).add(row.made_for ?? row.id);
         for (const row of day.rows) touched.add(row);
-        day.spared = leaveOut(day, sum(absent.filter((some) => some.day <= day.day).map(({ quantity }) => quantity)) - sum(days.filter((some) => some.day < day.day).map(({ spared }) => spared)));
       }
       before_it = { closing: day.closing, known: day.whole.quantity > 0n ? day.whole : day.known };
     }
@@ -221,14 +222,6 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
     missing, missing_since: missing[0]?.day ?? null,
     circled: days.flatMap((day) => day.rows.filter(({ free, off }) => free || off).map(({ id, free, off }) => ({ row: id, free, off }))),
   };
-};
-
-/** Rule 130 of docs/stages/04/design.md: what left beyond what there was without the reports that wait for their value was of those, without a value. `spare`: how much of them did not leave before. */
-const leaveOut = (day: Day, spare: bigint) => {
-  const { quantity } = day.closing;
-  const some = quantity < 0n && spare > 0n ? least(-quantity, spare) : 0n;
-  if (some) day.closing = { quantity: quantity + some, amount: part(quantity + some, day.closing) };
-  return some;
 };
 
 const take = (row: Row, { kind, quantity, amount }: Written) => {
@@ -349,7 +342,10 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   });
   const { back, rest } = goBack(out, whole, all, holds);
   const others = out.filter((row) => !back.has(row));
-  const amounts = rest.quantity > 0n ? shareOut(rest, others.map((row) => stays_out.get(row) ?? -row.quantity)) : others.map(() => 0n);
+  // Rule 130 of docs/stages/04/design.md: what leaves beyond what there is without the reports that wait for their value is of those, and takes no value.
+  const beyond = -(whole.quantity + sum(returned.flatMap(({ lines }) => lines.map(({ quantity }) => quantity))) + sum(out.map((row) => row.quantity)));
+  day.spared = beyond > 0n && day.spare > 0n ? least(beyond, day.spare) : 0n;
+  const amounts = rest.quantity > 0n ? shareOut({ quantity: rest.quantity + day.spared, amount: rest.amount }, others.map((row) => stays_out.get(row) ?? -row.quantity)) : others.map(() => 0n);
   for (const [row, at] of [...back, ...others.map((row, i) => [row, amounts[i]] as const)]) worth.set(row, { quantity: row.quantity, amount: -at });
   const in_all = { ...whole };
   for (const { row, lines } of returned) {
@@ -361,7 +357,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   }
   const average = around ?? rest;
   day.whole = average.quantity > 0n ? average : circle && day.opening.quantity > 0n ? day.opening : whole;
-  day.closing = { quantity: in_all.quantity + sum(out.map((row) => row.quantity)), amount: in_all.amount + sum(out.map((row) => worth.get(row)!.amount)) };
+  day.closing = { quantity: in_all.quantity + day.spared + sum(out.map((row) => row.quantity)), amount: in_all.amount + sum(out.map((row) => worth.get(row)!.amount)) };
 
   // A return that is reversed leaves its share to the others, even where another one of the same quantity takes its place on that day and what is gone is the same.
   const changed = [...worth].filter(([row, value]) => !same(row.average, value) || !same(row.gone, gone.get(row)!) || row.reversed === on || row.back.some((back) => back.reversed === on)).map(([row]) => row);
