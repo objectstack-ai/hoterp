@@ -10,6 +10,7 @@
  * reports of stage 4, which `making-story.ts` tells. With `costs` goods have a cost, and `cost-story.ts` tells what belongs to that.
  * With `conversions` goods are converted, which `converting-story.ts` tells.
  * With `blankets` orders are taken from blanket orders, which `blanket-story.ts` tells.
+ * Goods on shelves have a story of their own, `shelves-story.ts`.
  * With `quality` some goods and pieces are inspected, and `quality-story.ts` tells the inspections, holds, decisions and blocked batches.
  */
 import { onTestFailed } from 'vitest';
@@ -22,10 +23,11 @@ import { madeBatches, madeItems, makingTellers, playMaking, workshop, type Makin
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyExtra, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
 import { isOn, laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityStep, type QualitySwitches } from './quality-story';
 import { isRequest, playRequest, requestTellers, type RequestStep } from './request-story';
+import { playShelves, SHELF_STEPS, type ShelfStep } from './shelves-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
 const DAY = 86_400_000;
-const addDays = (day: Day, days: number): Day => new Date(Date.parse(day) + days * DAY).toISOString().slice(0, 10);
+export const addDays = (day: Day, days: number): Day => new Date(Date.parse(day) + days * DAY).toISOString().slice(0, 10);
 
 // ---- The company a story starts from ----
 
@@ -148,7 +150,7 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 
 export type Who = 'clerk' | 'manager';
 /** Any step that a story may hold. */
-export type AnyStep = BlanketStep | ConvertingStep | CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
+export type AnyStep = ShelfStep | BlanketStep | ConvertingStep | CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
 export type Step =
   /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
   | { do: 'next day'; day: Day }
@@ -160,9 +162,9 @@ export type Step =
    * A count written on paper has a *counted at*: right after an earlier step of the story (`countedAfter`, its index), or a moment
    * on a day before the story (`countedAt`), when the system held nothing yet.
    */
-  | { do: 'start count'; count: string; warehouse: string; group?: string; countedAfter?: number; countedAt?: string; by: Who }
+  | { do: 'start count'; count: string; warehouse: string; group?: string; countedAfter?: number; countedAt?: string; shelf?: string; by: Who }
   | { do: 'load stock'; count: string; by: Who }
-  | { do: 'enter'; count: string; item: string; batch: string | null; quantity: string | null; by: Who }
+  | { do: 'enter'; count: string; item: string; batch: string | null; shelf?: string; quantity: string | null; by: Who }
   | { do: 'work out'; count: string; by: Who }
   | { do: 'post count'; count: string; by: Who }
   | { do: 'close'; through: Day; by: Who }
@@ -183,12 +185,12 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
     case 'post': return model.post(step.movement, [step.by]);
     case 'reverse': return model.reverse(step.movement, step.as, { date: step.date, by: [step.by] });
     case 'start count': {
-      const { count, warehouse, group, countedAfter } = step;
+      const { count, warehouse, group, shelf, countedAfter } = step;
       const countedAt = countedAfter !== undefined ? moments[countedAfter] : step.countedAt && Date.parse(step.countedAt);
-      return model.startCount({ id: count, warehouse, group, countedAt: countedAt || undefined }, [step.by]);
+      return model.startCount({ id: count, warehouse, group, shelf, countedAt: countedAt || undefined }, [step.by]);
     }
     case 'load stock': return model.loadStock(step.count, [step.by]);
-    case 'enter': return model.enter(step.count, step.item, step.batch, step.quantity, [step.by]);
+    case 'enter': return model.enter(step.count, step.item, step.batch, step.quantity, [step.by], step.shelf ?? null);
     case 'work out': return model.workOut(step.count, [step.by]);
     case 'post count': return model.postCount(step.count, [step.by]);
     case 'close': return model.close(step.through, [step.by]);
@@ -198,9 +200,10 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
       return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
-    default: return isConverting(step) ? playConverting(model, step) : isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
+    default: return isOfShelves(step) ? playShelves(model, step) : isConverting(step) ? playConverting(model, step) : isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
   }
 }
+const isOfShelves = <T extends { do: string }>(step: T | ShelfStep): step is ShelfStep => SHELF_STEPS.has(step.do);
 const isConverting = <T extends { do: string }>(step: T | ConvertingStep): step is ConvertingStep => CONVERTING_STEPS.has(step.do);
 const isBlanket = <T extends { do: string }>(step: T | BlanketStep): step is BlanketStep => BLANKET_STEPS.has(step.do);
 const isQuality = (step: TradeStep | MakingStep | MoneyStep | CostStep | QualityStep): step is QualityStep => QUALITY_STEPS.has(step.do);

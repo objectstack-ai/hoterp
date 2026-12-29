@@ -10,7 +10,7 @@ import type { BillFigures } from './bills';
 import { fraction, knots, plus, solve, times, type Fraction } from './fractions';
 import { addDays, cent, type Exchange, type MoneyData } from './money-data';
 import { divide, share } from './sharing';
-import { compare, keyOf, type Day, type Goods, type Stock } from './stock';
+import { compare, isTransfer, keyOf, type Day, type Goods, type Stock } from './stock';
 import type { Trade } from './trade';
 
 type Row = Stock['inside']['ledger'][number];
@@ -104,7 +104,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const rowOf = new Map<string, number>();
     ledger.forEach((row, index) => {
       if (row.reverses !== null) return void reversedBy.set(row.reverses - 1, index);
-      if (row.reason === 'transfer') return;
+      if (isTransfer(row)) return;
       rowOf.set(keyOf(row.document, String(row.line)), index);
       const document = documents.get(row.document);
       if (document?.kind !== 'return') return;
@@ -243,7 +243,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const costs = billCosts(day);
     let billedNotHere = 0n;
     const receiptsOf = new Map<string, { goods: Goods & { order: string }; rows: number[] }>();
-    const rowsThrough = ledger.flatMap((row, index) => (row.date <= day && row.quantity > 0n && row.reverses === null && row.reason !== 'transfer' ? [index] : []));
+    const rowsThrough = ledger.flatMap((row, index) => (row.date <= day && row.quantity > 0n && row.reverses === null && !isTransfer(row) ? [index] : []));
 
     for (const index of rowsThrough) {
       const row = ledger[index];
@@ -666,7 +666,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
 
     const byDate = new Map<Day, Map<string, number[]>>();
     ledger.forEach((row, index) => {
-      if (row.date > day || row.reason === 'transfer') return;
+      if (row.date > day || isTransfer(row)) return;
       const items = byDate.get(row.date) ?? new Map<string, number[]>();
       items.set(row.item, [...(items.get(row.item) ?? []), index]);
       byDate.set(row.date, items);

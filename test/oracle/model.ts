@@ -18,6 +18,7 @@ import { createQuality } from './quality';
 import { createRequests } from './requests';
 import { createMissing } from './missing';
 import type { PermissionSet } from './roles';
+import { createShelves, type LooseRow } from './shelves';
 import { createStock, type Day, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 
@@ -27,6 +28,7 @@ export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
 export type { ApprovalKind, ApprovalRule, Colleague } from './document-approvals';
 export type { Conversion, ConversionLine } from './converting';
+export type { Shelf } from './shelves';
 export type { BlanketLine, BlanketOrder } from './blanket';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
 export type { Person, PurchaseRequest, RequestLine } from './requests';
@@ -51,6 +53,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const stock = createStock(options);
   /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const { undo } = stock.inside;
+  const shelves = createShelves(stock.inside);
   const trade = createTrade(stock.inside, currency);
   const requests = createRequests(stock.inside, trade.inside);
   const making = createMaking(stock.inside, workOrderReservations);
@@ -81,6 +84,11 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
     approval,
     /** Conversions (part 7D). What they cost is `costs.conversions`. */
     converting: converting.calls,
+    /** Shelves in a warehouse (part 7E). */
+    shelves: {
+      ...shelves,
+      putAway: (rows: LooseRow[], as: string, by?: PermissionSet[]) => shelves.putAway(rows, as, (movement) => void stock.calls.save(movement), by),
+    },
     planning: createPlanner(stock.inside, trade, making),
     /** Its machines are those of `createWorkshop`: here there is none to measure with. */
     quality: createQuality(stock.inside, trade.inside, making.inside, (device) => `There is no equipment ${device}`),
