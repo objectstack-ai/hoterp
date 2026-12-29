@@ -38,9 +38,11 @@ export const openModule = async (page: Page, name: string) => {
   await expect(async () => {
     if (!(await list.isVisible())) await computer.or(phone).first().click({ timeout: 2_000 });
     await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
+    // Where HotERP opens its own page only now, that takes the place of the module that was picked.
+    if (await computer.isVisible()) await expect(computer).toContainText(name, { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await expect(list).toBeHidden();
-  if (await computer.isVisible()) return expect(computer).toContainText(name);
+  if (await computer.isVisible()) return;
   // On a phone the page that opens covers the menu of the module, and going back is a step or two. The browser first has to remember the page as the last one.
   await expect(page).not.toHaveURL(before);
   const [, app, opened] = /^(.*\/_console\/apps\/[^/]+)(\/[^?]+)/.exec(page.url())!;
