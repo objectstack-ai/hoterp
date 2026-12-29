@@ -206,7 +206,7 @@ export type Answer =
       askedOf?: string[];
       /** Rule 345: whose approval would cover the document and does not count, where nobody else is left to ask. */
       notCounted?: NotCounted;
-      /** Rule 345: an approver has to read the document first, because it was changed since or because the press does not say what the page showed. */
+      /** Rules 95 and 345: an approver has to read the document first, because it was changed since or because the press does not say what the page showed. */
       toRead?: 'just changed' | 'not opened';
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;

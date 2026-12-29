@@ -94,8 +94,8 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   /** What a line of a draft asks for: what Submit would make of it now, or the quantity that it would refuse (rule 47). */
   const drafted = ({ item, quantity, unit }: StoredRequestLine): Asked => (item === null ? NOTHING_ASKED : stock.asks({ item, quantity, unit: unit ?? undefined }));
 
-  /** Rule 46: what lines of a purchase order ask for a request line, against what the others have left of it. */
-  const checkOrdered: typeof trade.requests.checkOrdered = (order, asked) => {
+  /** Rule 46: what lines of a purchase order ask for a request line, against what the others have left of it. With *Confirm anyway* it says what it would have refused. */
+  const checkOrdered: typeof trade.requests.checkOrdered = (order, asked, anyway) => {
     const refs = asked.flatMap(({ line }) => line.request ?? []).filter((ref, index, every) => every.findIndex((one) => isSameRequest(one, ref)) === index);
     const twice = refs.flatMap((ref): OrderedTwice[] => {
       const add = (some: { order: string; quantity: bigint }[]) => [...new Set(some.map((one) => one.order))].map((id) => ({ order: id, quantity: total(some.filter((one) => one.order === id)) }))
@@ -112,10 +112,10 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       const drafts = add(others.filter(isNeverConfirmed).map(({ order: { id }, line }) => ({ order: id, quantity: stock.baseOf(line) ?? 0n })));
       return [{ ...ref, requested: formatDecimal(requested), ordered: shown(ordered), drafts: shown(drafts) }];
     });
-    if (twice.length === 0) return;
+    if (twice.length === 0 || anyway) return twice;
     const say = (one: OrderedTwice) => `${one.requested} were requested on line ${one.line} of ${one.request}`
       + one.ordered.map((other) => `, ${other.order} has ordered ${other.quantity}`).join('') + one.drafts.map((other) => `, the draft ${other.order} asks for ${other.quantity}`).join('');
-    refuse(46, twice.map(say).join('; '), { orderedTwice: twice });
+    return refuse(46, twice.map(say).join('; '), { orderedTwice: twice });
   };
 
   // ---- A request and its states ----

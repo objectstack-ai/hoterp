@@ -168,7 +168,8 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
   sometimes the inactive one of the world. It also submits requests with stock items that name no warehouse, some of them named by an order that is a draft,
   confirmed or cancelled. Without the switch no step has a `warehouse`, and a story is as before.
 - *Confirm* of a purchase order asks before a request line is ordered twice (rule 46): it refuses with `orderedTwice`, which has for each request line what
-  was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*. From
+  was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*,
+  and `confirmedAnyway(id)` says what the order keeps of it until its next Confirm: `who` (of `approval.as`), `at`, and in `named` what the refusal says in `orderedTwice`. From
   the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
   The model cannot bring a line back from the recycle bin: that such a line asks for all of its quantity is held by the app's own tests alone.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
@@ -384,6 +385,9 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   of the document, and in `above` of each line for a purchase order by how much it was above what was left to pay in advance. On a draft they have `approvalState`, as of its last save;
   a Post that is refused for want of an approval leaves *needed* there, the only thing that a refusal leaves. `toApprove(payment, by)` is what the page of a draft shows before *Approve*:
   what is left over, and of each line for an order what is left on it and by how much the line is above; `null` when nobody has to approve. *Approve* answers the same in `approved`, with the amount. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
+- `approvePayment(id, by, { page })` and `approveBill` are refused with `toRead`, `just changed` or `not opened`, when the draft was changed since `paymentPage(id)` or `billPage(id)`
+  was read, or when `page` is `null`: the press does not say. Left out, they have just opened it. **Where the design does not say:** a draft that needs no approval answers `needsNone`
+  all the same, and a save that changes nothing does not move *last changed*. Who approves always sees purchase prices here, so no message leaves amounts of an order out.
 - While the amount for payments is filled in, zero too, only the accounts manager undoes a match with an open item of a payment that took money out, and writes off on such an
   item, on the line of any payment too (rules 64 and 66). A write-off is undone by its reason. The story does all of it with both roles.
 - `undo` takes one number or several, which are undone all or none; the same number twice is one match. Refused with several, the answer has each of the refused ones in `notUndone`, and names at most five.

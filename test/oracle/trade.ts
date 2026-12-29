@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, NOTHING_ASKED, onShelf, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
+  compare, keyOf, NOTHING_ASKED, onShelf, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type Kept, type Left, type LineRef, type Moved, type OrderedTwice, type Releases,
   type RequestRef, type Reserver, type Stock, type Waiting,
 } from './stock';
 
@@ -158,6 +158,8 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   isBeforeTax: boolean;
   /** Rule 85: the total with tax, goods that are billed at the price of their bill, at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
+  /** Rule 46: who confirmed it anyway the last time, and what *Confirm* had named. */
+  confirmedAnyway: { who: string; at: number; named: OrderedTwice[] } | null;
 }
 /** `byHand`: added to a draft return that a button made, so it names no line of what it returns (rules 38 and 214). */
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string; byHand?: true }
@@ -200,7 +202,7 @@ export interface RequestSide {
   checkNamed: (ref: RequestRef) => void;
   itemOn: (ref: RequestRef) => string | null;
   /** Rule 46, for *Confirm*: refuses what is asked for a request line beyond what other orders have left of it. */
-  checkOrdered: (order: string, asked: { line: StoredLine; base: bigint }[]) => void;
+  checkOrdered: (order: string, asked: { line: StoredLine; base: bigint }[], anyway: boolean) => OrderedTwice[];
   /** Rule 48: open on submitted requests for the warehouse. */
   coming: (item: string, warehouse: string) => bigint;
   /** Rule 47: what draft requests ask for. */
@@ -248,7 +250,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   const requests: RequestSide = {
     checkNamed: ({ request }) => { throw new Error(`The model does not know request ${request}`); },
-    checkOrdered: () => {}, itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
+    checkOrdered: () => [], itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
   };
   const blankets: BlanketSide = {
     find: () => null, checkChosen: ({ order }) => { throw new Error(`The model does not know blanket order ${order}`); }, priceFor: () => null, checkLeft: () => {}, beyondLeft: () => [],
@@ -509,7 +511,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     dropLines(given.id, gone);
     const order: StoredOrder = {
       number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
-      status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
+      status: 'draft', revision: before?.revision ?? 0, confirmedAnyway: before?.confirmedAnyway ?? null, firstConfirmedAt: before?.firstConfirmedAt ?? null,
       isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before && before.partner === head.partner && before.currency === head.currency ? before.approved : null,
       ...head, lines, lastLine,
     };
@@ -654,7 +656,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (worked.every(({ base }) => base === 0n)) refuse(29, 'Nothing is ordered');
     checkBlankets(order, worked);
     // After every refusal that *Confirm anyway* does not pass.
-    if (!anyway) requests.checkOrdered(id, worked);
+    const named = requests.checkOrdered(id, worked, anyway);
+    set(order, { confirmedAnyway: named.length === 0 ? null : { who: stock.approval.actor.who, at: now(), named } });
 
     for (const { line, perUnit, base } of worked) {
       set(line, {
@@ -1183,9 +1186,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         const wanted = smaller(quantity, line.reserved + there - own);
         quantity = smaller(quantity, line.reserved + notBelowZero(there - others.sum) - own);
         if (quantity < wanted) for (const id of others.ids) drafts.add(id);
-        // Rule 218: no more than is usable, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
+        // Rule 218: no more than is usable less what drafts for this order hold there, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
         const alsoGiven = [...given].reduce((sum, [other, base]) => (other.item === line.item && other.warehouse === line.warehouse ? sum + base : sum), 0n);
-        if (stock.isKeptBack(line.item, line.warehouse)) quantity = smaller(quantity, usable(line.item, line.warehouse) - own - alsoGiven);
+        const heldForOrder = held.reduce((sum, one) => (order.lines.includes(one.line) && one.line.item === line.item && one.warehouse === line.warehouse ? sum + one.base : sum), 0n);
+        if (stock.isKeptBack(line.item, line.warehouse)) quantity = smaller(quantity, usable(line.item, line.warehouse) - heldForOrder - alsoGiven);
         if (quantity < openOf(order, line) - own) {
           for (const one of stock.quality.keepers()) if (one.item === line.item && one.warehouse === line.warehouse) keepers.add(one.document);
           for (const batch of stock.blockedIn(line.item, line.warehouse)) blocked.set(keyOf(line.item, batch), { item: line.item, batch });
@@ -1445,6 +1449,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       };
     },
     orders: () => [...orders.keys()],
+    /** Rule 46: who confirmed the order anyway at its last Confirm, when, and what the message named. */
+    confirmedAnyway: (id: string) => structuredClone(orderOf(id).confirmedAnyway),
     document: (id: string) => {
       const { posted, lines, lastLine: _, ...head } = documentOf(id);
       return {
