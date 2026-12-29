@@ -1,6 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { takenFromBlanket, WITH_SUPPLIER } from './blanket.js';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { billedBy } from './money.js';
 import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
@@ -13,6 +14,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   icon: 'list',
   color: 'teal',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   // A picker shows the first two after the name, as far as they fit beside it.

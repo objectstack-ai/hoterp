@@ -1,4 +1,5 @@
 import { cel, F } from '@objectstack/spec';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { LONGEST_DESCRIPTION } from './longest-description.js';
 import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderTotal, pricedLineValidations, searchText } from './order-lines.js';
 import { PRICE, QUANTITY } from './quantity.js';
@@ -113,6 +114,7 @@ export const blanketOrderLine = (side: Side) => {
   const document = side.object.slice(4) as 'blanket_sales_order' | 'blanket_purchase_order';
   return {
     sharingModel: 'controlled_by_parent' as const,
+    ...MADE_ON_ITS_DOCUMENT,
     ownership: 'none' as const,
     nameField: 'name',
     // A picker shows the first two after the name, as far as they fit beside it. No price: somebody who picks may not see it.
