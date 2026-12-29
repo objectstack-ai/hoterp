@@ -1699,3 +1699,14 @@ open 0: the line that came back counts as never confirmed and orders nothing unt
 is refused: B has ordered 9, and A asks for 11.
 
 Rules 46; 25a of stage 1.
+
+### EX-02-155 Confirmed anyway, and who did so
+
+As EX-02-150 up to row 3, by the purchaser. Then the order is reopened and confirmed once more.
+
+**Answer.** After row 3 order B says that the purchaser confirmed it although order A had ordered 10 and the draft C asks for 4, each with
+its quantity. After the
+next Confirm, at which
+nothing is asked, it says nothing of this.
+
+Rule 46.

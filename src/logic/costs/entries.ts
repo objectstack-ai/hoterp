@@ -105,7 +105,7 @@ const refuseDate = async (ctx: Ctx, date: string, today: string, organization: O
 };
 
 /** What is wrong with the goods of an entry, line by line. `came` are the goods that did come in with them. */
-const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[], came: Map<string, CameIn>, codes: Map<string, string>): Promise<Finding[]> => {
+const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[], came: Map<string, CameIn>, codes: Map<string, string>, stored: Map<string, string | null>): Promise<Finding[]> => {
   const [set, date] = [entry.kind === 'set_cost', dayText(entry.entry_date)];
   const costs = set ? await costsOfLines(ctx, named.flatMap(({ order_line }) => (order_line ? [order_line] : []))) : new Map();
   const orders = new Map((await rowsBy(ctx, 'erp_purchase_order_line', 'id', costs.keys(), ['purchase_order'])).map((line) => [line.id, line.purchase_order]));
@@ -128,6 +128,9 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
     if (keeps(some, LATER) === 0n) return found('goods_gone', about);
     if (!set) return line.unit_cost == null ? [] : found('cost_typed');
     if (line.unit_cost == null) return found('cost_missing');
+    // The cost was typed for the item that the line said. ⛔ Not when that is the item that came in, or what the goods still say: then a receipt line names a wrong item (#768), and to save the line again would change nothing.
+    const typed = stored.get(line.id);
+    if (typed && typed !== some.item && typed !== own[0].item) return found('other_item', { ...about, goods: codes.get(typed) ?? '', other_goods: about.goods });
     // While the order line has a price on the date of the entry, that holds and a set cost does not (rule 75). ⛔ Also when the goods came later, and the price was gone by then.
     if (order_line && costInForce(costs.get(order_line) ?? [], date)?.amount != null) return found('ordered_price', { ...about, order: numbers.get(orders.get(order_line)!)! });
     return [];
@@ -216,8 +219,8 @@ export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cos
     for (const goods of GOODS) for (const [line, some] of await cameWith(ctx, goods, named.filter((one) => one.goods === goods).map((one) => one.id), currency!)) came.set(line, some);
     // Goods that were a draft when the line was saved can be of another item by now. The value rows take theirs from the stock ledger, and so does the line. What did not come in is not there.
     for (const { id: goods, line, item } of named) line.item = came.get(goods)?.item ?? item;
-    const codes = new Map((await rowsBy(ctx, 'erp_item', 'id', lines.flatMap(({ item }) => (item ? [item] : [])), ['code'])).map((item) => [item.id, item.code!]));
-    const found = await wrongGoods(ctx, entry, lines, named, came, codes);
+    const codes = new Map((await rowsBy(ctx, 'erp_item', 'id', [...stored.values(), ...lines.map(({ item }) => item)].flatMap((item) => (item ? [item] : [])), ['code'])).map((item) => [item.id, item.code!]));
+    const found = await wrongGoods(ctx, entry, lines, named, came, codes, stored);
     if (conversion && lines.length) found.splice(0, found.length, { reason: 'conversion_and_lines', params: { receipt: conversion.conversion_number! } });
     if (conversion && conversion.status !== 'posted') found.push({ reason: 'conversion_not_in_force', params: { receipt: conversion.conversion_number! } });
     const amount = kind === 'added_cost' ? await amountOf(ctx, entry, currency!, found) : null;

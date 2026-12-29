@@ -103,6 +103,7 @@ Only stock managers see **Reverse**, on a posted receipt. It posts a new documen
 today.
 
 - The receipt is reversed as a whole. Then enter it again as it should have been.
+- When some of its goods have left since, the message may name the date that the right receipt has to have. With a later one, what left in between has no right cost.
 - It gives back what it had reserved for a sales order, as far as that is needed.
 - The orders on it must be confirmed or closed, not reopened. A closed order stays closed, with nothing open.
 

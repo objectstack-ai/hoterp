@@ -52,6 +52,8 @@ the design says who is right, and where the design is silent, the question goes 
 | `quality-story.ts` | its inspections, holds, decisions and blocked batches |
 | `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
 | `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79, with *What goes back* of rule 77 |
+| `making-cost.ts` | what a product costs (part 4C): `model.costs.making` (rules 129 to 132). Circles of work orders, rule 133, are in `valuation.ts` |
+| `product-cost-holds.ts`, `product-cost-story.ts` | what must hold for it, and short random stories of it |
 | `export-holds.ts` | what must hold for exports: `brokenExports`, `inNoExport` |
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `planning.ts` | working out a plan: `workOut(books)`, a function of plain data (rules 251 to 261) |
@@ -236,7 +238,7 @@ which has no approvals: EX-07-98 posts an ordinary draft in its place.
 ## Checking conversions
 
 `model.converting` has `save`, `post`, `reverse`, `fillBatches`, `copy`, `all` and `conversion` (what a reader sees of one). `examples-07-converting.test.ts` holds it to EX-07-101 to
-140 and 221 to 228, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
+140 and 221 to 233, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
 
 ```ts
 model.converting.save({ id: 'A', warehouse: 'MAIN', lines: [{ side: 'out', item: 'DESK', quantity: 10 }, { side: 'in', item: 'NEW', quantity: 10 }] });
@@ -253,20 +255,16 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
 - `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own. `goesBack` of its books names by day the rows that take back what came in before (`wentBack(day)`).
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
 - **Where the design does not say:**
-  - The value rows of what a reversed conversion brought stay of the kind `converted`.
-  - The last known cost of an item of a ring is what is in the books that day, value in whole cents over quantity, and not the exact average of the equations. An empty ring leaves it as it was.
-  - The two exceptions of rule 77 in a ring. Where only what goes round would be left, all that goes back leaves with everything else. Otherwise that of each item does whose average would not
-    be above zero, or whose value in whole cents would not be above what goes back of it, until there is no such item.
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
   - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
   - A share that is typed while the cost is shared by quantity is not looked at.
   - *Copy* keeps the note, the warehouse and *compare in*.
   - A conversion that is reversed on a later day, where nothing but its ring brought the item on its day: the ring does not count as something else that was there (rule 370), so its lines stay at what they were worth.
-    10 DESK at 100.00, then 2 DESK → 3 NEW, 5 DESK → 5 NEW and 2 NEW → 2 DESK, the first one reversed the next day: 7 DESK are worth 682.93, 3 NEW 256.09, and *conversions* has −60.98.
+    10 DESK at 100.00, then 2 DESK → 3 NEW, 5 DESK → 5 NEW and 2 NEW → 2 DESK, the first one reversed the next day: 7 DESK are worth 682.93, 3 NEW 317.07, and *conversions* has 0.
   - The added cost of a ring's own conversion is no part of the average at which found goods come in: with 10 NEW at 130.00, 2 found and an added cost of 50.00 they come in at 260.00.
 
-It leaves out work orders in the circle and EX-07-132, which wait for part 4C, *Convert* on *On hand*, the draft that *Add Cost* makes, deleting, prints and screens.
+A work order in the circle (EX-07-132) is under *Checking what products cost*. It leaves out *Convert* on *On hand*, the draft that *Add Cost* makes, deleting, prints and screens.
 
 ## Checking shelves
 
@@ -460,9 +458,59 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - A cost entry is entered and posted at once. `item` on a line of a *set cost* says what the goods were when the line was saved, for goods that were a draft then (rule 75).
 
 What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no
-value yet: the kinds *material* and *work* are left out, and so is what work orders that go round in a circle use (rule 133, EX-04-151), and no cost entry of a story names it. A story with `trade: true, costs: true,
+value until part 4C is installed, see below, and no cost entry of a story names it. A story with `trade: true, costs: true,
 making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
 the job came.
+
+## Checking what products cost
+
+Part 4C (rules 129 to 133 of stage 4) is there once asked for: `createModel({ costs: true, workOrderCosts: true })` has it from the beginning,
+`model.costs.making.install()` puts it on a company that has worked without it. Without that the model is the same as before, and what a report
+made is a receipt without a cost (rule 78).
+
+```ts
+await runTheCostingJob();                                  // yours, at every step `value` and at no other time
+model.costs.run();                                         // at the same moment: here it does change amounts
+expect(summed(rows)).toEqual(model.costs.valueRows());     // now with the kinds material, work and taken off
+for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.making.cost(id));
+```
+
+- **`run` matters here.** What an order is expected to cost is worked out by the first `run` after a Release and kept, and a report gets it at the first
+  `run` that meets the report (rule 130). So does what a Finish brought its reports to, for as long as the order is reopened (rule 131). All else hangs on
+  the documents alone.
+- **Two kinds of stories.** `productCostStory({ seed, today })` with `workshopWorld(today)` is short and dense: a few pieces of two to four items made of each
+  other within some days, by orders that use their own product, wait, are finished, reopened and reversed, some of it dated back or sent back to its supplier,
+  conversions in every third one and closings of the accounts in every fourth or so. It tells only what is accepted. `story({ …, trade: true, costs: true, making: true, productCosts: true })` with `world(today, true, true, true)` is the long one, with
+  everything else. That a closing is refused because an order is not settled yet (rule 88) comes in the short ones. Both have the step `value`, and `play` plays them.
+- `making.cost(order, day)` is what it has cost, `output(order, day)` what its reports are valued at, `report(id, day)` the same of one report, `expected(order)` the newest amounts of
+  rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero until part 5C is here.
+- `rows(order)` gives the rows of these kinds on what was made, as the runs wrote them, with the pieces that each is for: all of them on *material*, none on *work* and none on what a Finish adds.
+  They say `expected` where rule 130 does, and `valueRows` does too.
+  The model writes the rows of a Finish anew in each run. So compare sums by day, not row by row.
+- The lists of rule 132 have what was lost above zero, by order: `losses(day)` where nothing was made, `notSettled(day)` where an order used what it had made, `inProgress(day)`. An amount of
+  zero is left out. `beside(day)` has what belongs to no order: `returns`, `reports` (what reversed ones took more than their reversal brought back) and `takenOff`. `takenOff()` and `atZero()` name the rows behind rule 133, by their
+  place in `model.ledger()`, from 1.
+- `brokenProductCosts(model, day)` says that what a settled order has cost is on what it made, to the cent, and that the account of production is explained by wages and these lists.
+  `brokenDays(model)` compares what each item is worth at the end of a day with the two ledgers. `daysOf(model)` has the days to ask for: those after the last closing.
+- The lists of the days before a Reopen keep an order that was finished on them, as a loss or as not settled (rules 131 and 132).
+- With an inspection plan every row that comes into stock carries its own part (stage 6).
+
+`product-cost-story.test.ts` plays some hundreds of stories; EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164, EX-06-155, EX-06-178 and
+EX-07-132 are in `examples-04-product-cost.test.ts`, EX-04-162, 163 and points of the rules in `rules-04-product-cost.test.ts`, EX-04-108, 131, 145 to 147 in `examples-04-cost.test.ts`.
+
+Where the design does not say, the model takes it so:
+
+  - A report that no run has met yet comes in at the average without it, by the second step of rule 78. It is never under *Costs missing*.
+  - The averages for an order's amounts, without the reports that are not valued yet (rule 130): everything is worked out as if those had brought in nothing. Where on a day more of the item has left than there was
+    without them, the rest is taken off the lines of that day posted last, but for what came back or went back on the same day.
+  - The average for an order's amounts is that of the day on which they are worked out (rule 77): of what the day begins with where nothing moves on it, and not that of the last movement.
+  - A Finish never closes a circle that reports do not: such an order is not settled (rule 131).
+  - An order that waits for its turn in a run is worth what the last run has left, whatever has changed since.
+  - Rule 88 waits for every order finished in the period until a run has seen its Finish, also one that made nothing.
+  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run only when it has made something, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
+
+It leaves out the date of a correction in a closed period, who sees what an order cost, printing, and the kind *outside*: what outside work costs is
+still beside the value ledger, see *Checking work done outside*.
 
 ## Checking the stock summary
 
@@ -538,7 +586,7 @@ workOrderReservations: true })` tells of reservations. Without that the model an
   `requests` also `request materials` and what becomes of such a request, which belongs to the person `PLANNER` with the set *Production*. It
   presses *Order* and *Request* on levels of what is made, too. The quantities are not in the checks: compare them with the model's.
 
-It leaves out part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
+It leaves out notices, customers and suppliers
 in the trail, printing, and whose draft it is.
 
 ## Checking the plan
@@ -607,7 +655,7 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
 - They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
   its cost journal nor its month in figures knows outside work. An order that uses what another one made counts it at nothing.
 
-It leaves out the kind *work* and the rest of part 4C, the
+It has the kind *material* of its own, worked out without part 4C, and leaves out the kind *work* (see *Checking what products cost*), the
 date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since
 when something is at the supplier, and who may see what outside work costs.
 
@@ -665,14 +713,14 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
 - `makingBooksOf` also wants the pieces that decisions have scrapped (`decidedScrap`).
 
 `quality-holds.ts` does not see what Finish reserves, how much to look at, the reports or who is told: those rest on the examples and
-`rules-06-quality.test.ts`. Of EX-06-155, 176, 177 and 178, which need parts 4B and 4C, only the quantities that those parts start
-from are the model's; the rest is worked out in the test.
+`rules-06-quality.test.ts`. Of EX-06-155, 176, 177 and 178, which need parts 4B and 4C, it has only the quantities that those parts start
+from; EX-06-155 and 178 with their costs are in `examples-04-product-cost.test.ts`.
 
 It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the
 bill or the work order, by whoever may write that), the picture of *how to do it*, printing, the Quality Overview, a person who is
 missing (rule 220), and Copy of a document with held goods.
 What outside work costs (`model.costs.outside`) is still shared out over all good pieces of a report at once, those that wait or are held
-included: that a row is valued when it comes into stock belongs to part 4C.
+included; with part 4C (`model.costs.making`) every row is valued when it comes into stock.
 
 ## Checking maintenance
 

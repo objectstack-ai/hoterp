@@ -9,7 +9,7 @@ export const COST_REFUSALS = {
   COST_ENTRY_NOT_POSTED: {
     message: '{{document}} was not posted.',
     status: 409,
-    params: ['document', 'line', 'other_line', 'goods', 'receipt', 'order', 'bill', 'bill_line', 'other', 'date', 'amount', 'currency', 'decimals', 'cost', 'count'],
+    params: ['document', 'line', 'other_line', 'goods', 'other_goods', 'receipt', 'order', 'bill', 'bill_line', 'other', 'date', 'amount', 'currency', 'decimals', 'cost', 'count'],
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose the goods: a receipt line, a movement line, or to set a cost a count line.' },
       names_two: { message: 'Line {{line}}: it names two kinds of goods. Leave only one of them.' },
@@ -21,6 +21,7 @@ export const COST_REFUSALS = {
       found: { message: 'Line {{line}}: {{goods}} was found in a count. Nothing is added to its cost. Set it instead.' },
       cost_missing: { message: 'Line {{line}}: enter the cost per base unit. Zero is a cost too.' },
       cost_typed: { message: 'Line {{line}}: an added cost has no cost per base unit. Remove it, or choose the kind Set Cost.' },
+      other_item: { message: 'Line {{line}}: the cost was entered for {{goods}}, and {{receipt}} brought {{other_goods}}. Enter the cost of one {{other_goods}} and save the line.' },
       ordered_price: { message: 'Line {{line}}: {{goods}} has a price on {{order}}. Reopen the order, correct the price and confirm it.' },
       no_currency: { message: 'The company has not chosen its currency yet. Ask an administrator to do so under Settings > Localization.' },
       amount_missing: { message: 'Enter the amount. It must be above zero.' },

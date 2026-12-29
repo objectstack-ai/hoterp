@@ -1369,3 +1369,13 @@ first case nothing is open on the order: its line is raised to 14 and confirmed,
 nothing is to bill. In the second case 4 are open already, and they are delivered without a change of the order.
 
 Rules 35, 38, 214, 216.
+
+### EX-06-217 Two lines of one work order for the same item
+
+10 LEG are on hand. Two lines of one work order need 4 and 5 LEG and have reserved them; then 5 of the 10 on hand
+are held. *Issue* is pressed twice, and the draft of the
+first time is not posted.
+
+**Answer.** The first draft has all 5 that are usable, and the answer names LEG. The second press makes no draft and names LEG again.
+
+Rules 112, 218.

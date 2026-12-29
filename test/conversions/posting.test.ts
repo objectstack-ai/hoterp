@@ -291,6 +291,18 @@ describe('Converting items: what is posted and what is refused', () => {
     expect(await room.tried([['25 GLUE', { batch: 'G1' }]], [['48 GLUEB', { share: 0, new_batch: 'B3' }], ['1 EMPTY', { share: 1 }]], { share_by: 'shares' }, 'clerk')).toMatchObject(refused('EXPIRY_IS_LOST', 'EMPTY', day(90)));
   });
 
+  it('EX-07-234: a batch that has a day already', async () => {
+    const { room } = its;
+    await room.desks(2);
+    await room.batch('GLUE', 'L9', day(40));
+    await room.batch('GLUE', 'L10', day(40));
+    const kept = await room.tried(['1 DESK'], [['1 GLUE', { batch: 'L9' }]]);
+    expect(kept).toMatchObject({ ...ok, data: { outcome: 'expiry', batch: 'L9', now_expires_on: day(40) } });
+    expect(await batchOf('L9')).toBe(day(40));
+    expect(await room.tried(['1 DESK'], [['1 GLUE', { batch: 'L10', expires_on: day(20) }]])).toMatchObject({ ...ok, data: { outcome: 'expiry', batch: 'L10', was: day(40), now_expires_on: day(20) } });
+    expect(await batchOf('L10')).toBe(day(20));
+  });
+
   it('EX-07-137: more than went out, and nothing to compare', async () => {
     const { room } = its;
     await glue(['G1', 100, 20]);

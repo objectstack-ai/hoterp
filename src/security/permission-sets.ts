@@ -107,6 +107,7 @@ const suppliersMoney = <R extends object>(documents: R) => ({
 });
 /** What Accounts reads beside its own documents. The prices on orders are for whoever holds the capabilities for them. */
 const behindMoney = {
+  erp_late_customer: read,
   erp_customer: read, erp_customer_address: read, erp_supplier: read, erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
   erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
   erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
@@ -404,6 +405,7 @@ export const SalesPermissions = defineSet({
     ...moneyMasterData,
     ...customersMoney(read),
     ...lateForCustomers,
+    erp_late_customer: read,
     ...inspections,
   },
   fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS, ...READS_NO_BILLS },

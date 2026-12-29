@@ -13,6 +13,6 @@ tellMakingStories('Conversions among orders, work orders and counts agree with t
   acts: { ...countingActs, 'fill batches': fillBatches, ...orderActs, ...goodsActs, ...returnActs, ...convertingActs },
   trade: withConversions(trade()),
   costs: conversionCosts(costs()),
-  seeds: [5, 9, 14],
+  seeds: [2, 9, 14],
   length: 200,
 });
