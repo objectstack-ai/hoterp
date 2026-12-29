@@ -290,6 +290,20 @@ describe('What a product costs', () => {
     expect([await expected(a.id), await expected(b.id)]).toEqual([80, 80]);
   });
 
+  it('goods that had a value are now of a report that has none yet, down to the last piece', async () => {
+    await room.receive(day(-3), 'DESK', 4, 100);
+    const first = await room.issued(await rework(1), [{ item: 'DESK', quantity: 4 }], { date: T });
+    await room.run();
+    expect(await room.worth(first, T)).toBe(-400);
+    // Posted later and dated before: these take the four, and the first issue takes four of the ten.
+    const order = await rework(10);
+    const report = await room.did(order, 10, 10, null, { report_date: day(-1) });
+    const second = await room.issued(order, [{ item: 'DESK', quantity: 4 }], { date: day(-1) });
+    await room.finished(order);
+    await room.run();
+    expect([await room.worth(second, day(-1)), await room.worth(report, T, 0), await room.worth(first, T)]).toEqual([-400, 400, -160]);
+  });
+
   it('EX-04-159: released again, then reported, then the job', async () => {
     await room.receive(day(-1), 'LEG', 5, 0.39);
     const order = await room.released('DESK', 5, { lines: [{ item: 'LEG', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
