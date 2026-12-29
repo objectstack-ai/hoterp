@@ -103,7 +103,6 @@ describe('Money at Maple Lane Furniture', () => {
     expect(states).toEqual(expect.arrayContaining(['open', 'paid']));
   });
 
-  // The README says so to whoever signs in as the accounts manager.
   it('has a supplier whose payments are on hold, with an overdue bill that Pay leaves alone (rule 95a)', async () => {
     const [{ id, code, payments_held_because: why, payments_held_at }, ...others] = await office.rows('erp_supplier', { payments_on_hold: true });
     expect([others.length, code, payments_held_at != null]).toEqual([0, 'S-1007', true]);
@@ -116,6 +115,7 @@ describe('Money at Maple Lane Furniture', () => {
     expect(answer.message).toContain(String(why));
   });
 
+  // The README says so to whoever signs in as the accounts manager.
   it('has drafts that can be posted, and a bill that waits until Purchasing accepts what it costs', async () => {
     const draft = async (object: string, more: Record<string, unknown> = {}) => (await office.rows(object, { status: 'draft', ...more }))[0].id as string;
     const post = (object: string, id: string) => office.press(object, `erp_post_${object.slice(4)}`, id, 'accountsManager');

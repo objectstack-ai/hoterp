@@ -6,7 +6,7 @@ import { EVERYBODY as WITH_ORDERS, openWithEverybody, type Company, type Person 
 // "A price never reaches somebody who may not see it": every price field of docs/stages/02/design.md, and what docs/stages/03/design.md adds to orders, asked for in every way the API has, by everybody.
 // Numbers that stand nowhere else in the company, so that they are looked for in the whole answer.
 const VALUES = {
-  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, confirmed_total_with_tax: 4051.69, credit_approved_total: 4063.87 },
+  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, confirmed_total_with_tax: 4051.69, credit_approved_total: 4063.87, deposit_waived_amount: 712.34 },
   erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53, confirmed_price: 1357.91, confirmed_discount: 12.53 },
   erp_sales_price: { price: 2468.13 },
   erp_purchase_order: { total: 2897.35, tax: 579.47, total_with_tax: 3476.82 },
@@ -98,7 +98,8 @@ describe('A price never reaches somebody who may not see it', () => {
         ...party, order, kind: 'deposit', source_object: 'none', source_record: 'none', source_document_number: 'D1', currency: 'USD', amount: 5, open_amount: 5, item_date: '2026-01-01',
       });
     }
-    // The app never stores one. This one is there to be read.
+    // The app never stores these. They are there to be read.
+    await seed('erp_order_deposit', { sales_order: ids.erp_sales_order, currency: 'USD' });
     await seed('erp_late_customer', { sales_order: ids.erp_sales_order });
     await seed('erp_purchase_order_cost', {
       purchase_order_line: ids.erp_purchase_order_line, valid_from: '2026-01-01', amount: 5, currency: 'USD', ordered_quantity: 3, unit: 'H87', exchange_rate: 1, confirmed_at: '2026-01-01T00:00:00.000Z',
@@ -107,7 +108,7 @@ describe('A price never reaches somebody who may not see it', () => {
   afterAll(() => room?.close());
 
   /** Hidden with the price, but not one: how much was delivered or received, such as "1 H87", which everybody who reads the line sees in *Delivered* too. */
-  const NO_PRICE = ['delivered_at_price'];
+  const NO_PRICE = ['delivered_at_price', 'deposit_waived_by', 'deposit_waived_at', 'deliver_after_deposit'];
   /** The amount again, for the table of lines in the form: a formula, by which the platform lets nobody filter, sort or add up. It is read like the amount. */
   const FOR_THE_FORM = PRICES.filter(({ field }) => field === 'amount').map((price) => ({ ...price, field: 'amount_now' }));
   it('every price field is asked for here, and has the number that is looked for', async () => {
@@ -176,7 +177,7 @@ describe('A price never reaches somebody who may not see it', () => {
   const questions = ({ object, field, value }: (typeof PRICES)[number]): [string, string, string, unknown?][] => {
     const query = (body: unknown): [string, string, unknown] => ['POST', `/data/${object}/query`, body];
     const above = { [field]: { $gt: value - 1 } };
-    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'confirmed_total_with_tax', 'credit_approved_total'].includes(field) ? { groupBy: ['currency'] } : {};
+    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'confirmed_total_with_tax', 'credit_approved_total', 'deposit_waived_amount'].includes(field) ? { groupBy: ['currency'] } : {};
     return [
       ['filters', 'GET', `/data/${object}?filter=${encodeURIComponent(JSON.stringify(above))}`],
       ['filters by its value', 'GET', `/data/${object}?${field}=${value}`],
@@ -238,6 +239,7 @@ describe('A price never reaches somebody who may not see it', () => {
     { from: 'erp_supplier_payment_line', link: 'order', to: 'erp_purchase_order' },
     { from: 'erp_receivable', link: 'order', to: 'erp_sales_order' },
     { from: 'erp_payable', link: 'order', to: 'erp_purchase_order' },
+    { from: 'erp_order_deposit', link: 'sales_order', to: 'erp_sales_order', reads: ['sales', ...ACCOUNTS, 'administrator', 'installer'] },
     { from: 'erp_late_customer', link: 'sales_order', to: 'erp_sales_order', reads: ['sales', ...ACCOUNTS, 'administrator', 'installer'] },
     // The plan has readers of its own.
     { from: 'erp_suggestion', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },

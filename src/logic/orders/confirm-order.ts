@@ -9,6 +9,7 @@ import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { lateOf } from '../money/late.js';
 import { MAY_ASK } from '../money/open-items.js';
 import { creditAtConfirm } from '../money/credit-limit.js';
+import { depositAtConfirm } from '../money/deposit-first.js';
 import { refuseBelowBilled } from '../money/supplier-bills.js';
 import { taxAtConfirm, type OnOrder } from '../money/tax-on-orders.js';
 import { toBillOn } from '../money/to-bill.js';
@@ -173,6 +174,7 @@ const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, SALES_ORDER, { order, confirmed, onOrder });
   await creditAtConfirm(ctx, { order, confirmed, onOrder });
+  depositAtConfirm({ order, onOrder });
   // Rule 266: a line that waits for its day keeps what it has and takes nothing more.
   const ahead = await daysAhead(ctx);
   const later: ReturnType<typeof asConfirmed>[] = [];
