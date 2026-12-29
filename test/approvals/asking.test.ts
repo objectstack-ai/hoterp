@@ -41,6 +41,16 @@ describe('Asking for an approval', () => {
     expect(await room.head('sales_order', id)).toMatchObject({ status: 'draft', approved_by: null, asked_by: room.personId('BOSS') });
   });
 
+  it('an assistant asks also without the window of a page, and where an approval no longer covers the order', async () => {
+    await room.rules({ sales_order: [{ above: 5000, approvers: ['BOSS', 'CHIEF'] }] });
+    const { id, lines } = await sold();
+    expect(await room.pressed('sales_order', id, 'SAM')).toBe('asks BOSS, CHIEF');
+    await room.approve('sales_order', id, 'CHIEF');
+    expect(await room.call('SAM' as Role, 'PATCH', `/data/erp_sales_order_line/${lines[0]}`, { quantity: 2 })).toMatchObject({ ok: true });
+    assistant = true;
+    expect(await room.pressed('sales_order', id, 'BOSS', {})).toBe('asks CHIEF');
+  });
+
   it('is refused where nobody else can approve, and the person presses the button', async () => {
     await room.rules({ sales_order: [{ above: 5000, approvers: ['BOSS'] }] });
     const { id, number } = await sold();

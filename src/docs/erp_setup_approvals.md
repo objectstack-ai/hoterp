@@ -56,8 +56,11 @@ The lists have two views for this: **Waiting for Approval**, and **Approved, to 
 
 ⚠ Everybody who may open the document reads these words. Write no prices or amounts in them.
 
-An approver who presses **Confirm**, **Submit** or **Post** on a document that others wrote approves it by that, and it goes on at once. When you confirm an order by itself, the answer says for what total with tax. When you are away, name somebody in your place who is an **Approver** too: the answer of anybody
-else does not count.
+An approver who presses **Confirm**, **Submit** or **Post** on a document that others wrote approves it by that, and it goes on at once. You approve what the page showed: the window names the total with tax of an order, or the number of lines, and when the document was last changed. If somebody has
+changed it since, nothing goes on, and you are asked to read it again. The answer says for what total you approved an order. Orders that you tick together in a list are not approved that way: open them one by one.
+
+When you are away, name somebody in your place who is an **Approver** too: the answer of anybody
+else does not count. If you have named nobody, an administrator of the organization can hand the request on to another **Approver**, unless they wrote the document or asked for the approval themselves.
 
 ## Your Own Documents
 
@@ -80,7 +83,7 @@ What went on once counts as approved, too. So you can reopen a confirmed order t
 ## Before You Switch It On
 
 - Orders that you bring over from another program: [import and confirm them](./erp_setup_orders.md) first. Otherwise each of them asks for an approval.
-- If your company has built an approval of its own on one of these documents, switch that one off first. Two approvals on one document get in each other's way.
+- If your company has built an approval of its own on one of these documents, switch that one off first. As long as it is asked about a document and locks it, **Confirm**, **Submit**, **Post** and every other button that changes the document wait for its answer too.
 
 ## When It Is Refused
 
@@ -88,7 +91,9 @@ What went on once counts as approved, too. So you can reopen a confirmed order t
 |---|---|
 | **… waits for the approval of …** | Wait for the answer, or press **Recall** if you asked. |
 | **… nobody is left who can give it** | Whoever is chosen wrote the document, asks for it, or is no longer an approver. Add another person under **Master Data › Approvals**. |
-| **The approval of … does not count** | They have changed the document since, or are no approver. Somebody else is asked now. |
+| **… needs your approval. Open it …** | You are an approver of this document. Open it, read it and press the button there. |
+| **Somebody has just changed …** | Load the page again, read the document and press once more. |
+| **The approval of … does not count** | They have changed the document since, or are no approver, or whoever handed the request on wrote the document or asked for the approval. Somebody else is asked now. |
 | **Nobody could be asked to approve …** | Press again. If that does not help, tell your administrator: the approval may be switched off in the installation. |
 | **… cannot approve yet** | Give them the position **Approver** before you choose them. |
 | **There is an active row … already** | Each kind of document has one row for an amount. Change that one. |

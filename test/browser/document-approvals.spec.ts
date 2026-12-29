@@ -11,6 +11,7 @@ test.beforeAll(async () => {
   test.setTimeout(180_000);
   room = await runApprovalRoom();
   await room.person('BOSS', []);
+  await room.person('CHIEF', ['erp_purchasing']);
   await room.person('ANNA', ['erp_purchasing'], false);
   expect(await room.rule('purchase_order', { above: 100, approvers: ['BOSS'] })).toMatchObject({ ok: true });
 });
@@ -58,6 +59,34 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect.poll(async () => (await order(id)).status).toBe('confirmed');
     });
 
+    test('EX-07-244: an approver approves what the page shows, and not what somebody has changed since', async ({ page }) => {
+      expect(await room.changeRow('purchase_order', { approvers: ['CHIEF'] })).toMatchObject({ ok: true });
+      try {
+        const { id, number, lines } = await buy();
+        await openAs(page, room.app, user('CHIEF'), `erp_purchase_order/record/${id}`);
+        await expect(page.getByRole('main').getByText('2,000.00').filter({ visible: true }).first()).toBeVisible();
+        expect(await room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { quantity: 90 })).toMatchObject({ ok: true });
+        await press(page, 'Confirm');
+        await expect(dialog(page).getByText('Total with Tax', { exact: true })).toBeVisible();
+        await expect(dialog(page).getByText('Last Changed', { exact: true })).toBeVisible();
+        if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-window-${screen.slice(2)}.png` });
+        await expect(dialog(page).getByText(/2,000\.00/)).toBeVisible();
+        await dialog(page).getByRole('button', { name: 'Confirm', exact: true }).click();
+        await expect(page.getByText(`Somebody has just changed ${number}.`, { exact: false }).first()).toBeVisible();
+        if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-refused-${screen.slice(2)}.png` });
+        expect(await order(id)).toMatchObject({ status: 'draft', approved_by: null });
+        await page.reload();
+        await press(page, 'Confirm');
+        await expect(dialog(page).getByText(/9,000\.00/)).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+        await dialog(page).getByRole('button', { name: 'Confirm', exact: true }).click();
+        await expect(page.getByText(/You have approved .* for 9000\.00 USD with tax/).first()).toBeVisible();
+        expect(await order(id)).toMatchObject({ status: 'confirmed', approved_by: room.personId('CHIEF') });
+      } finally {
+        await room.changeRow('purchase_order', { approvers: ['BOSS'] });
+      }
+    });
+
     test('the request says that Confirm Anyway was ticked, and which order has ordered already', async ({ page }) => {
       const { lines: [asked] } = await room.requested([['DESK', 10]]);
       const linked = (quantity: number, price: number) => room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, price, purchase_request_line: asked }] }, 'ANNA' as Role);
@@ -96,3 +125,15 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(waits(page)).toHaveCount(0);
     });
   });
+
+test('one row that is ticked in the list has the same window', async ({ page }) => {
+  const { id, number } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 1, price: 77 }] }, 'ANNA' as Role);
+  await openAs(page, room.app, user('ANNA'), 'erp_purchase_order');
+  await page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click();
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(dialog(page).getByText('Last Changed', { exact: true })).toBeVisible();
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-row.png` });
+  await expect(dialog(page).getByText('77.00', { exact: true })).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect.poll(async () => (await order(id)).status).toBe('confirmed');
+});

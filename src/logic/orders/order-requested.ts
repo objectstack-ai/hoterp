@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import { refuseHeld } from '../approvals/waiting.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { askedQuantity, fromWhole, leftBeside, whole } from '../quantities.js';
 import { byId, compare, inChunks } from '../records.js';
@@ -115,6 +116,10 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
         .map((why): Finding => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
       if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: lineNames(besides)!, drafts: allDrafts(besides) } });
       refuseAll('NOTHING_TO_ORDER', found, {}, null, 8); // all there are: each of them names lines or drafts that the reader has to know
+    }
+    if (placed.size) {
+      const written = new Set([...placed.values()].flat());
+      for (const request of new Set(picked.filter(({ id }) => written.has(id)).map(requestOf))) await refuseHeld(ctx, 'erp_purchase_request', request, 'request_number');
     }
     // ⛔ Only lines with the same units at once: the hook of the line writes its units into what is saved, and all lines of one write get those of one of them.
     for (const ids of placed.values())

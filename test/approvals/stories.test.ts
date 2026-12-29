@@ -105,7 +105,7 @@ describe('Random approvals agree with the second calculation', () => {
           },
         })));
       }
-      case 'confirm': return press(who, OBJECT[letter(step.id)], `erp_confirm_${kindOf(model, step.id)}`, step.id);
+      case 'confirm': case 'submit': case 'post': return room.pressOnPage(kindOf(model, step.id), ids.get(step.id)!, who);
       case 'reopen': case 'cancel order': case 'close order':
         return press(who, OBJECT[letter(step.id)], `erp_${step.do.split(' ')[0]}_${step.id[0] === 'P' ? 'purchase' : 'sales'}_order`, step.id);
       case 'delete order': return room.call(by, 'DELETE', `/data/${OBJECT[letter(step.id)]}/${ids.get(step.id)}`);
@@ -120,7 +120,6 @@ describe('Random approvals agree with the second calculation', () => {
           line, values: { item: item ? room.idOf(item) : null, description, quantity: Number(quantity), ...(unit ? { unit: UNIT[unit] } : {}), warehouse: warehouse ? room.idOf(warehouse) : null },
         })));
       }
-      case 'submit': return press(who, OBJECT.R, 'erp_submit_request', step.id);
       case 'withdraw': return press(who, OBJECT.R, 'erp_withdraw_request', step.id);
       case 'set item': {
         const row = (await room.rows('erp_purchase_request_line', { purchase_request: ids.get(step.request) })).find(({ line_number }) => line_number === step.line)!;
@@ -131,7 +130,6 @@ describe('Random approvals agree with the second calculation', () => {
         const head = { movement_type: type, ...(reason ? { reason: reason.replaceAll(' ', '_') } : {}), from_warehouse: room.idOf(from!), ...(to ? { to_warehouse: room.idOf(to) } : {}) };
         return made(who, id, OBJECT.M, 'stock_movement', head, head, lines.map(({ line, item, quantity, unit }) => ({ line, values: { item: room.idOf(item), quantity: Number(quantity), unit: UNIT[unit!] } })));
       }
-      case 'post': return press(who, OBJECT.M, 'erp_post_movement', step.id);
       case 'approve': case 'reject': case 'stop asking': case 'hand on': {
         const open = (await room.requests(kindOf(model, step.id), ids.get(step.id)!)).find(({ status }) => status === 'pending');
         if (!open) return { ok: false, status: 404, code: 'WAITS_FOR_APPROVAL', message: 'nobody is asked' } as Answer;

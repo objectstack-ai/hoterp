@@ -1,18 +1,21 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { companyCurrency, organizationOf, rateOn } from '../exchange-rates.js';
 import type { AnyOrder } from '../goods/orders.js';
-import { taxedByRate, taxOfOrder, type OnOrder } from '../money/tax-on-orders.js';
+import { keepTaxed, taxedByRate, taxOfOrder, type OnOrder } from '../money/tax-on-orders.js';
 import type { Confirmed } from '../orders/confirm-order.js';
 import { takeOwn, type OrderSide } from '../orders/order-buttons.js';
 import { amountOf, totalOf } from '../orders/pricing.js';
 import { whole } from '../quantities.js';
-import { approvalAtPress, refuseWaitingAtPress, type Press, type WentOn } from './approve.js';
+import { approvalAtPress, refuseWaitingAtPress, takeAsShown, type Press, type Shown, type WentOn } from './approve.js';
 import { confirmedLines, coversOrder, versionOfOrder, type Line, type OrderVersion, type Version } from './versions.js';
 
 type PricedLine = Parameters<typeof amountOf>[0];
 /** *Confirm* asks for an approval as its last check: rules 342, 346 and 347 of docs/stages/07/design.md. */
 export const takeToConfirm = (ctx: Ctx, press: Press, of: OrderSide, id: string) =>
-  takeOwn(ctx, of.object, id, [['draft', 'confirmed']], undefined, (order) => refuseWaitingAtPress(ctx, press, of, order));
+  takeOwn(ctx, of.object, id, [['draft', 'confirmed']], undefined, (order) => refuseWaitingAtPress(ctx, press, of, order),
+    () => takeAsShown(press, async (where) => (await rowsOf(ctx, of.object).update({ status: 'confirmed' }, { multi: true, where: { id, status: 'draft', ...where } })) === 1));
+/** What the window of Confirm has named: src/posting/approvals.ts. */
+export const shownOfOrder = (input: { total_with_tax?: unknown; updated_at?: unknown } = {}): Shown => ({ field: 'total_with_tax', value: input.total_with_tax, last_changed: input.updated_at });
 
 /** What of an order is asked about. Reservations and what was received or billed can change while somebody decides. */
 const LINE = ['line_number', 'item', 'quantity', 'unit', 'price', 'discount', 'tax_rate'] as const;
@@ -43,6 +46,7 @@ export const approvalOfOrder = async (
       const company = await companyCurrency(ctx, organizationOf(ctx));
       if (company && company !== order.currency && (await rateOn(ctx, order.currency, today, organizationOf(ctx))) == null) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: order.currency, date: today } };
     },
+    shows: { value: total, keep: (last_changed) => keepTaxed(ctx, of, { order, confirmed, onOrder, last_changed }) },
     ...(alsoOrdered && { tell: async () => ({ asked_although: await alsoOrdered() }) }),
     as_read: asText(party, order, confirmed.map(({ line }) => line)),
     read: async () => {

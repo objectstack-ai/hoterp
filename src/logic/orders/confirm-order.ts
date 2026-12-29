@@ -1,7 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
-import { withApproval, type Press } from '../approvals/approve.js';
-import { approvalOfOrder, takeToConfirm } from '../approvals/orders.js';
+import { withApproval, type Press, type Shown } from '../approvals/approve.js';
+import { approvalOfOrder, shownOfOrder, takeToConfirm } from '../approvals/orders.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
@@ -170,7 +170,7 @@ const makeRoom = async (ctx: Ctx, { id, status, reserve_stock }: { id: string; s
 /** The answer to an approver who approved the order by pressing: for how much. */
 const approvedFor = ({ order, onOrder }: { order: AnyOrder; onOrder: OnOrder }) => ({ total: `${inWords(onOrder.total_with_tax as number, order.currency)} ${order.currency ?? ''}`.trim() });
 
-const confirmSales = (ctx: Ctx, id: string) => withApproval(ctx, SALES_ORDER, id, (press: Press) => ctx.api.transaction(async () => {
+const confirmSales = (ctx: Ctx, id: string, shown: Shown) => withApproval(ctx, SALES_ORDER, id, shown, (press: Press) => ctx.api.transaction(async () => {
   await takeToConfirm(ctx, press, SALES_ORDER, id);
   const { order, today, confirmed } = await readSales(ctx, id);
   // What the functions of ../money/ write to the order as well.
@@ -237,7 +237,7 @@ const purchase = (requested: TakenRequests, outside: TakenOutside): Side => ({
     };
   },
 });
-const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => withApproval(ctx, PURCHASE_ORDER, id, (press: Press) => ctx.api.transaction(async () => {
+const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => withApproval(ctx, PURCHASE_ORDER, id, shown, (press: Press) => ctx.api.transaction(async () => {
   await takeToConfirm(ctx, press, PURCHASE_ORDER, id);
   const requested = await requestedBy(ctx, id);
   const outside = await takeOutside(ctx, [id]);
@@ -264,14 +264,15 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => withApproval(c
   }
 }, { require: true }));
 
+type OnPage = Parameters<typeof shownOfOrder>[0];
 /** On the order itself, and in its row of a list. */
-export const confirmSalesOrder = async (_input: unknown, ctx: ActionContext<'erp_sales_order', unknown>) => {
+export const confirmSalesOrder = async (input: OnPage, ctx: ActionContext<'erp_sales_order', unknown>) => {
   const id = pressedOn(ctx, 'erp_keep_sales_orders');
   await makeRoom(ctx, ctx.record);
-  return confirmSales(ctx, id);
+  return confirmSales(ctx, id, shownOfOrder(input));
 };
-export const confirmPurchaseOrder = async (input: { confirm_anyway?: boolean }, ctx: ActionContext<'erp_purchase_order', unknown>) =>
-  confirmPurchase(ctx, pressedOn(ctx, 'erp_keep_purchase_orders'), Boolean(input.confirm_anyway));
+export const confirmPurchaseOrder = async (input: OnPage & { confirm_anyway?: boolean }, ctx: ActionContext<'erp_purchase_order', unknown>) =>
+  confirmPurchase(ctx, pressedOn(ctx, 'erp_keep_purchase_orders'), shownOfOrder(input), Boolean(input.confirm_anyway));
 
 /**
  * For all ticked orders of a list, each by itself: an order that is refused holds up no other one. `orders` are in the order in which they are confirmed. The platform
@@ -296,7 +297,7 @@ const confirmEach = async (ctx: OrderButton, started: number, object: OrderSide[
     } catch (thrown) {
       const refusal = thrown as { code?: string; message?: string } | undefined;
       const now = await rowsOf(ctx, object).findOne({ where: { id }, fields: ['id', 'status', 'approval'] });
-      const why = now && now.status !== 'draft' ? 'not_a_draft' : now?.approval === 'pending' ? 'waiting' : refusal?.code ? 'refused' : 'unexpected';
+      const why = now && now.status !== 'draft' ? 'not_a_draft' : now?.approval === 'pending' || refusal?.code === 'WAITS_FOR_APPROVAL' ? 'waiting' : refusal?.code === 'OPEN_TO_APPROVE' ? 'to_approve' : refusal?.code ? 'refused' : 'unexpected';
       if (why === 'unexpected') ctx.log.error('Confirm of ' + order_number + ' failed: ' + (refusal?.message ?? refusal));
       failed.push({ id, message: await ctx.text(why) });
     }
@@ -319,7 +320,7 @@ export const confirmSalesOrders = async (input: Ticked, ctx: ActionContext<'erp_
   const orders = ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).map(({ order }) => order);
   return confirmEach(ctx, started, 'erp_sales_order', orders, async (id, at) => {
     await makeRoom(ctx, orders[at]);
-    return confirmSales(ctx, id);
+    return confirmSales(ctx, id, shownOfOrder());
   });
 };
 export const confirmPurchaseOrders = async (input: Ticked, ctx: ActionContext<'erp_purchase_order', unknown>) => {
@@ -327,5 +328,5 @@ export const confirmPurchaseOrders = async (input: Ticked, ctx: ActionContext<'e
   const started = Date.now();
   mayPressOn(ctx, ticked, 'erp_keep_purchase_orders');
   const orders = [...(await byId(ctx, 'erp_purchase_order', ticked)).values()].sort((a, b) => (a.order_number! < b.order_number! ? -1 : 1));
-  return confirmEach(ctx, started, 'erp_purchase_order', orders, (id) => confirmPurchase(ctx, id));
+  return confirmEach(ctx, started, 'erp_purchase_order', orders, (id) => confirmPurchase(ctx, id, shownOfOrder()));
 };

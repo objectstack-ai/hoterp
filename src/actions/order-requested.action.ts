@@ -58,7 +58,7 @@ export const OrderRequested = defineAction({
     ],
   },
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_ORDER'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_ORDER', 'WAITS_FOR_APPROVAL'),
   handler: orderRequested,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

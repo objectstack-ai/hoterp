@@ -21,6 +21,10 @@ const OBJECTS = {
   purchase_order: 'erp_purchase_order', sales_order: 'erp_sales_order', purchase_request: 'erp_purchase_request', issue: 'erp_stock_movement', transfer: 'erp_stock_movement',
 } as const;
 
+const BUTTONS = {
+  purchase_order: 'erp_confirm_purchase_order', sales_order: 'erp_confirm_sales_order', purchase_request: 'erp_submit_request', issue: 'erp_post_movement', transfer: 'erp_post_movement',
+} as const;
+
 /** Who signs in and holds what: the only thing the two rooms do each in their own way. */
 interface Office {
   signUp(name: string, sets: string[]): Promise<string>;
@@ -47,6 +51,11 @@ const approvalRoom = (room: Orderroom, office: Office) => {
     },
     rule: (kind: Kind, { approvers, above = 0, ...others }: RowOf, by: string = 'accountsManager') =>
       room.call(by as Role, 'POST', '/data/erp_approval_rule', { kind, above, approvers: approvers.map((name) => people[name] ?? name), ...others }),
+    /** Changes the one active row of a kind. */
+    async changeRow(kind: Kind, { approvers, ...values }: Partial<RowOf>) {
+      const [{ id }] = await room.rows('erp_approval_rule', { kind, active: true });
+      return room.call('accountsManager', 'PATCH', `/data/erp_approval_rule/${id}`, { ...values, ...(approvers ? { approvers: approvers.map((name) => people[name] ?? name) } : {}) });
+    },
     async requests(kind: Kind, id: string) {
       const found = await room.rows('sys_approval_request', { object_name: OBJECTS[kind], record_id: id });
       return found.sort((a, b) => Number(new Date(a.created_at)) - Number(new Date(b.created_at)));
@@ -64,11 +73,21 @@ const approvalRoom = (room: Orderroom, office: Office) => {
     },
     approve: (kind: Kind, id: string, by = 'BOSS') => again.answered(kind, id, by, 'approve'),
     head: async (kind: Kind, id: string) => (await room.rows(OBJECTS[kind], { id }))[0],
-    confirm: (kind: 'purchase_order' | 'sales_order', id: string, by: string) => room.press(OBJECTS[kind], `erp_confirm_${kind}`, id, by as Role),
+    /** What the page of a document gives the window of its asking button, for whoever reads it now. */
+    async page(kind: Kind, id: string, by: string): Promise<Record<string, unknown>> {
+      const { data } = await room.call(by as Role, 'GET', `/data/${OBJECTS[kind]}/${id}`);
+      const field = kind.endsWith('order') ? 'total_with_tax' : 'line_count';
+      const { updated_at, [field]: shown } = data?.record ?? {};
+      return { updated_at, ...(shown == null ? {} : { [field]: shown }) };
+    },
+    /** Presses the asking button in the window of a page, which was read just now unless the test has read it earlier. */
+    async pressOnPage(kind: Kind, id: string, by: string, shown?: Record<string, unknown>) {
+      return room.press(OBJECTS[kind], BUTTONS[kind], id, by as Role, shown ?? (await again.page(kind, id, by)));
+    },
+    confirm: (kind: 'purchase_order' | 'sales_order', id: string, by: string) => again.pressOnPage(kind, id, by),
     /** A press of the asking button, as an example tells what it did: `went on`, `asks BOSS` with whoever has a request then, or the code it was refused with. What else the answer says is behind that. */
-    async pressed(kind: Kind, id: string, by: string): Promise<string> {
-      const button = { purchase_order: 'erp_confirm_purchase_order', sales_order: 'erp_confirm_sales_order', purchase_request: 'erp_submit_request', issue: 'erp_post_movement', transfer: 'erp_post_movement' }[kind];
-      const answer = await room.press(OBJECTS[kind], button, id, by as Role);
+    async pressed(kind: Kind, id: string, by: string, shown?: Record<string, unknown>): Promise<string> {
+      const answer = await again.pressOnPage(kind, id, by, shown);
       if (!answer.ok) return answer.code!;
       const { outcome, person } = answer.data ?? {};
       if (!String(outcome ?? '').startsWith('asked')) return 'went on';

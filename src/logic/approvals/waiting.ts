@@ -14,9 +14,11 @@ export const namesOf = async (ctx: Ctx, people: readonly (string | null | undefi
 /** A field for several people as the database answers it. */
 export const peopleOf = (value: unknown): string[] => (Array.isArray(value) ? value : value ? JSON.parse(String(value)) : []).map(String);
 
+/** What the platform calls the requests of src/flows/document-approval.flow.ts. A company can have flows of its own that ask for an approval of the same documents. */
+export const ours = (object: string) => ({ process_name: `flow:${object}_approval` });
 /** The request of the platform that is open for this document. `pending_approvers` are the people who can answer it now: somebody can have handed it on, or have a substitute. */
-export const openRequest = (ctx: Ctx, object: string, id: string): Promise<Row | null> =>
-  rowsOf(ctx, 'sys_approval_request').findOne({ where: { object_name: object, record_id: id, status: 'pending' } }) as Promise<Row | null>;
+export const openRequest = (ctx: Ctx, object: string, id: string, of: object = ours(object)): Promise<Row | null> =>
+  rowsOf(ctx, 'sys_approval_request').findOne({ where: { object_name: object, record_id: id, status: 'pending', ...of } }) as Promise<Row | null>;
 export const askedNow = (request: Row): string[] => (Array.isArray(request.pending_approvers) ? request.pending_approvers.map(String) : String(request.pending_approvers ?? '').split(',')).map((one) => one.trim()).filter(Boolean);
 
 /** Refuses a document that waits, and names who is asked. */
@@ -24,6 +26,19 @@ export const refuseWaiting = async (ctx: Ctx, object: string, document: Row, num
   if (document.approval !== 'pending') return;
   const request = await openRequest(ctx, object, document.id);
   throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: await namesOf(ctx, request ? askedNow(request) : peopleOf(document.asked_of)) } };
+};
+/**
+ * The same for a button, which also refuses a document that a request of the company's own locks (rule 351). For what people save the platform does that itself, but a button writes as the system. ⛔ Not for
+ * what posting another document writes on this one.
+ */
+export const refuseHeld = async (ctx: Ctx, object: string, document: Row, number: string) => {
+  await refuseWaiting(ctx, object, document, number);
+  const request = await openRequest(ctx, object, document.id, {});
+  if (!request || request.process_name === ours(object).process_name) return;
+  const { node_config_json } = request;
+  if ((typeof node_config_json === 'string' ? JSON.parse(node_config_json) : node_config_json)?.lockRecord === false) return;
+  const asked = askedNow(request);
+  throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: (await namesOf(ctx, asked)) || asked.join(', ') } };
 };
 
 /** PostgreSQL answers a number as text. */

@@ -1,6 +1,6 @@
 import type { AppFieldName, AppObjectName, AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
-import { changedBy, refuseWaiting } from '../approvals/waiting.js';
+import { changedBy, refuseHeld } from '../approvals/waiting.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { pressedBy } from '../pressed.js';
@@ -171,7 +171,7 @@ export const fillInMovement = (_input: unknown, ctx: ActionContext<'erp_stock_mo
   capability: 'erp_enter_stock',
   refuse: async (movement, _lines, asker) => {
     if (movement.movement_type === 'receipt') throw { code: 'NOTHING_TO_FILL' };
-    await refuseWaiting(asker, 'erp_stock_movement', movement, 'movement_number');
+    await refuseHeld(asker, 'erp_stock_movement', movement, 'movement_number');
     // Whoever splits its lines changes it, and the hook of a line passes by what this writes.
     const values = changedBy(asker as Ctx & { user: { id: string } }, movement);
     if (values) await rowsOf(asker, 'erp_stock_movement').update({ id: movement.id, ...values });

@@ -1,4 +1,5 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
+import { showsLines } from './lines-shown.js';
 import { approvalAtPress, type Press } from './approve.js';
 import { coversMovement, versionOfMovement, type Line, type MovementVersion, type Version } from './versions.js';
 
@@ -21,6 +22,7 @@ export const approvalOfMovement = async (ctx: Ctx, press: Press, movement: Row, 
   const { went_on_version: _, ...writes } = await approvalAtPress(ctx, press, {
     kind: type, of: STOCK_MOVEMENT, document: movement, version,
     covers: (before: Version) => coversMovement(before as MovementVersion, version),
+    shows: showsLines(ctx, STOCK_MOVEMENT.object, movement.id, lines.length),
     as_read: asText(movement, lines.map(({ line }) => line)),
     read: async () => asText(
       (await rowsOf(ctx, 'erp_stock_movement').findOne({ where: { id: movement.id } }))!,

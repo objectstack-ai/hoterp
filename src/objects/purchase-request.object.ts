@@ -28,7 +28,7 @@ export const PurchaseRequest = ObjectSchema.create({
     '*',
   ],
   fieldGroups: [
-    { key: 'request', label: 'Request', fields: ['request_number', 'status', 'owner_id', 'note', 'rejection_reason'] },
+    { key: 'request', label: 'Request', fields: ['request_number', 'status', 'owner_id', 'line_count', 'note', 'rejection_reason'] },
     {
       key: 'lines',
       label: 'Lines',
@@ -74,6 +74,8 @@ export const PurchaseRequest = ObjectSchema.create({
     },
     // What the notice about it says above the reason, in the language of the company: src/hooks/purchase-request.hook.ts.
     rejection_title: { type: 'text', label: 'Notice', maxLength: 200, readonly: true, hidden: true },
+    // The window of the button names it: rule 345 of docs/stages/07/design.md.
+    line_count: { type: 'summary', label: 'Number of Lines', summaryOperations: { object: 'erp_purchase_request_line', function: 'count' } },
     // The highest number a line has had: src/posting/drafts.ts.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
     ...approvalFields(),

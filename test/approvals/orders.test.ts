@@ -220,7 +220,7 @@ describe('Approval of orders', () => {
     });
 
     it('an approver who approves by pressing reads for what total, as the order is then', async () => {
-      const press = (id: string) => room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'BOSS' as Role);
+      const press = (id: string) => room.confirm('purchase_order', id, 'BOSS');
       const { id, lines } = await buy([desks(20)]);
       await line(lines[0]!, { quantity: 50 });
       expect(await press(id)).toMatchObject({ ok: true, data: { outcome: 'approved', total: '5000.00 USD' } });
@@ -230,7 +230,7 @@ describe('Approval of orders', () => {
       // A line whose day is far ahead is named as well.
       await room.person('SAL', ['erp_sales']);
       await room.changeRule({ kind: 'sales_order' }, { approvers: ['SAL'] });
-      const sold = async (more: object) => room.press('erp_sales_order', 'erp_confirm_sales_order', (await sell([{ ...desks(60), ...more }])).id, 'SAL' as Role);
+      const sold = async (more: object) => room.confirm('sales_order', (await sell([{ ...desks(60), ...more }])).id, 'SAL');
       expect(await sold({})).toMatchObject({ ok: true, data: { outcome: 'approved', total: '6000.00 USD' } });
       await reserveAhead(room, 5);
       try {
@@ -241,13 +241,16 @@ describe('Approval of orders', () => {
     });
 
     it('the total that an approver reads is the one with tax at the rate of now, in the currency of the order, and lines without a price are named', async () => {
-      const press = (id: string) => room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'BOSS' as Role);
+      const press = (id: string) => room.confirm('purchase_order', id, 'BOSS');
       const nineteen = room.idOf(await room.rate(19));
       await room.exchange('JPY', 100, day(-1));
       await room.changeRule({ kind: 'purchase_order', above: 1000 }, { above: 0 });
       const { id } = await buy([{ ...desks(3, 1000), tax_rate: nineteen } as never], 'ANNA', { currency: 'JPY' });
       expect(await totalOf(id)).toBe(3570);
       await saved(room.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${nineteen}`, { percentage: 20 }));
+      // The page still had the total with 19 percent.
+      expect(await press(id)).toMatchObject({ ok: false, code: 'DRAFT_JUST_CHANGED' });
+      expect(await totalOf(id)).toBe(3600);
       expect(await press(id)).toMatchObject({ ok: true, data: { outcome: 'approved', total: '3600 JPY' } });
       const bare = await buy([desks(20), { item: 'SCREW', quantity: 1000, price: null }]);
       await room.changeRule({ kind: 'purchase_order', above: 10_000 }, { approvers: ['BOSS'] });

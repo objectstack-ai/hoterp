@@ -144,10 +144,13 @@ export const requestOfLine = async (ctx: LineHook, { line, before }: Pick<LineOf
 type Status = 'draft' | 'submitted' | 'rejected' | 'closed';
 /** Step 1 of a button of a request. Changes the status, or refuses with the one it has. With the same status twice it holds the request. */
 export const move = async (ctx: Ctx, id: string, from: Status, to: Status, values: AppRecordWrite<'erp_purchase_request'> = {}) => {
-  const moved = (await ctx.api.object('erp_purchase_request').update({ status: to, ...values }, { multi: true, where: { id, status: from } })) === 1;
+  return moved(ctx, id, (await ctx.api.object('erp_purchase_request').update({ status: to, ...values }, { multi: true, where: { id, status: from } })) === 1);
+};
+/** The request, when its state was changed. Otherwise it is refused with the state it is in. */
+export const moved = async (ctx: Ctx, id: string, was: boolean) => {
   const request = await ctx.api.object('erp_purchase_request').findOne({ where: { id } });
   if (!request) throw { code: 'DOCUMENT_NOT_FOUND' };
-  if (moved) return request;
+  if (was) return request;
   const code = { draft: 'REQUEST_IS_DRAFT', submitted: 'REQUEST_IS_SUBMITTED', rejected: 'REQUEST_IS_REJECTED', closed: 'REQUEST_IS_CLOSED' }[request.status!];
   throw { code, params: { document: request.request_number! } };
 };

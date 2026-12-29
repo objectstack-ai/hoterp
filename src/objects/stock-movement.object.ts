@@ -32,7 +32,7 @@ export const StockMovement = ObjectSchema.create({
     {
       key: 'movement',
       label: 'Movement',
-      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'reverses'],
+      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'line_count', 'reverses'],
     },
     {
       key: 'lines',
@@ -173,6 +173,8 @@ export const StockMovement = ObjectSchema.create({
     note: { type: 'textarea', label: 'Note', maxLength: 2000, inlineHelpText: 'With the reason Other, say what happened: such a movement is not posted without a note.' },
     // Written by Post as its last write, and by Reverse on the reversal: the hook of src/hooks/costs.hook.ts waits for it, and what is valued has its order from it.
     posted_at: { type: 'datetime', label: 'Posted At', readonly: true, hidden: true },
+    // The window of the button names it: rule 345 of docs/stages/07/design.md.
+    line_count: { type: 'summary', label: 'Number of Lines', summaryOperations: { object: 'erp_stock_movement_line', function: 'count' } },
     // The highest number a line has had. The line hook gives a new line the next one.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
     // For the bodies that post. A body is not told what day it is where the company is, but a formula knows.

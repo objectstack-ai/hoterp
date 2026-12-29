@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { confirmPurchaseOrder, confirmPurchaseOrders, confirmSalesOrder, confirmSalesOrders } from '../logic/orders/confirm-order.js';
-import { APPROVED_BY_PRESSING, ASKING_REFUSALS, asked, ASKS_FIRST } from '../posting/approvals.js';
+import { APPROVED_BY_PRESSING, ASKING_REFUSALS, asked, ASKS_FIRST, shownOnPage } from '../posting/approvals.js';
 import { ORDER_BUTTON_REFUSALS } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -26,6 +26,7 @@ const OF_TICKED = {
     unexpected: { message: 'Not confirmed, because of an unexpected error. Open the order and press Confirm there.' },
     waits: { message: 'Not confirmed yet: it waits for the approval of {{people}}.', params: ['people'] },
     waiting: { message: 'Not confirmed: it waits for an approval already. Open the order to see who is asked.' },
+    to_approve: { message: 'Not confirmed: it needs your approval. Open the order, read it and press Confirm there.' },
     not_reached: { message: 'Not confirmed yet, because there were too many at once. Tick it again.' },
   },
 };
@@ -41,7 +42,9 @@ export const ConfirmSalesOrder = defineAction({
   locations: ['record', 'record_row'], // with one row ticked, a list offers what is in the row's own menu
   requiredPermissions: ['erp_keep_sales_orders'],
   visible: P`record.status == 'draft'`,
-  confirmText: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
+  description: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
+  submitText: 'Confirm',
+  params: shownOnPage('total_with_tax'),
   successMessage: '{{ record.order_number }} is confirmed.',
   outcomeMessages: {
     ...asked('order_number', 'Confirm'),
@@ -76,6 +79,7 @@ export const ConfirmPurchaseOrder = defineAction({
   description: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
   submitText: 'Confirm',
   params: [
+    ...shownOnPage('total_with_tax'),
     {
       name: 'confirm_anyway',
       label: 'Confirm Anyway',

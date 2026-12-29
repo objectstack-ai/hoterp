@@ -25,8 +25,13 @@ export const asked = (number: string, button: string) => ({
   asked: `{{ record.${number} }} 正在等待 {{ result.people }} 审批。批准后，请再按一次“${button}”。`,
   asked_again_writer: `{{ result.person }} 的批准不算数，因为 {{ record.${number} }} 是他们编写或提交审批的。现在等待 {{ result.people }} 审批。`,
   asked_again_no_approver: `{{ result.person }} 的批准不算数，因为他们没有“审批人”岗位。现在 {{ record.${number} }} 等待 {{ result.people }} 审批。`,
+  asked_again_handed_on: `{{ result.person }} 的批准不算数，因为转交审批的 {{ result.by }} 编写了 {{ record.${number} }} 或提交了审批。现在等待 {{ result.people }} 审批。`,
   asked_who_cannot: `{{ record.${number} }} 正在等待 {{ result.people }} 审批。{{ result.person }} 没有“审批人”岗位，他们的答复不算数。请让他们把审批转交给有这个岗位的人。`,
 });
+
+/** What the window of an asking button names, as the page had it. The first of the two takes the name of its field. */
+export const shownOnPage = { updated_at: { label: '最后修改时间', helpText: '页面上显示的是当时的内容。' } };
+export const shownOfOrder = { total_with_tax: { helpText: '币种：{{ record.currency }}。' }, ...shownOnPage };
 
 /** What Confirm of an order says to an approver who approved it by pressing. */
 export const approvedByPressing = { approved: '你已批准 {{ record.order_number }}，含税合计 {{ result.total }}，订单已确认。' };

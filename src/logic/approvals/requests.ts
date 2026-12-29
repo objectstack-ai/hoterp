@@ -1,6 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import { counted, fromCounted } from '../amounts.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
+import { showsLines } from './lines-shown.js';
 import { approvalAtPress, type Press, type WentOn } from './approve.js';
 import { coversRequest, versionOfRequest, type Line, type RequestVersion, type Version } from './versions.js';
 
@@ -18,6 +19,7 @@ export const approvalOfRequest = (ctx: Ctx, press: Press, request: Row, lines: L
   return approvalAtPress(ctx, press, {
     kind: 'purchase_request', of: PURCHASE_REQUEST, document: request, version: versionOfRequest(now),
     covers: (before: Version) => coversRequest(before as RequestVersion, now),
+    shows: showsLines(ctx, PURCHASE_REQUEST.object, request.id, lines.length),
     as_read: asText(lines),
     read: async () => asText(await rowsOf(ctx, 'erp_purchase_request_line').find({ where: { purchase_request: request.id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 })),
   });

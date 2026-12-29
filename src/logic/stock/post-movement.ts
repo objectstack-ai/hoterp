@@ -1,7 +1,8 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../../objects/stock-reasons.js';
-import { refuseWaitingAtPress, withApproval } from '../approvals/approve.js';
+import { refuseWaitingAtPress, takeAsShown, withApproval } from '../approvals/approve.js';
+import { shownLines, type ShownLines } from '../approvals/lines-shown.js';
 import { approvalOfMovement, STOCK_MOVEMENT } from '../approvals/movements.js';
 import { callerMay } from '../context.js';
 import { dayText } from '../days.js';
@@ -26,7 +27,7 @@ const REASONS = { receipt: valuesOf(RECEIPT_REASONS), issue: valuesOf(ISSUE_REAS
  * The button *Post* of a movement. Posts one movement. Whatever it refuses, it refuses by what it reads after the status has changed: a header or a line changed
  * before that is seen here, and one changed later is refused by the hooks (rule 8). For an issue and a transfer somebody else may have to agree: rule 343 of docs/stages/07/design.md.
  */
-export const postMovement = async (_input: unknown, ctx: ActionContext<'erp_stock_movement', unknown>) => {
+export const postMovement = async (input: ShownLines, ctx: ActionContext<'erp_stock_movement', unknown>) => {
   refuseUnseen(ctx);
   const id = ctx.recordId!;
   /** Reads the movement and checks all that needs no ledger. Answers its lines, their base quantities, and the ledger rows. */
@@ -78,13 +79,13 @@ export const postMovement = async (_input: unknown, ctx: ActionContext<'erp_stoc
     const draft = await read().catch((refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; });
     if (draft) await createMissingBalances(ctx, draft.rows);
   }
-  return withApproval(ctx, STOCK_MOVEMENT, id, (press) => ctx.api.transaction(async () => {
-    const posted = await ctx.api.object('erp_stock_movement').update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } }).catch(async (error: { code?: string } | null) => {
+  return withApproval(ctx, STOCK_MOVEMENT, id, shownLines(input), (press) => ctx.api.transaction(async () => {
+    const posted = await takeAsShown(press, async (where) => (await ctx.api.object('erp_stock_movement').update({ status: 'posted' }, { multi: true, where: { id, status: 'draft', ...where } })) === 1).catch(async (error: { code?: string } | null) => {
       // The platform checks reason and warehouse too, in words for a developer.
       if (error && error.code === 'VALIDATION_FAILED') await read();
       throw error;
     });
-    if (posted !== 1) {
+    if (!posted) {
       const movement = await ctx.api.object('erp_stock_movement').findOne({ where: { id } });
       throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number! } } : { code: 'DOCUMENT_NOT_FOUND' };
     }

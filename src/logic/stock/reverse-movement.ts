@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import { refuseHeld } from '../approvals/waiting.js';
 import { callerMay } from '../context.js';
 import { dayText } from '../days.js';
 import { billedOnMovement } from '../money/sales-bills.js';
@@ -29,6 +30,7 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
     const document = original.movement_number!;
     if (reversed !== 1)
       throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
+    await refuseHeld(ctx, 'erp_stock_movement', original, 'movement_number');
     // Rule 214. Who may post corrections does not matter for these: the decision about the goods was the right to it.
     const again = await giveBack(ctx, 'erp_stock_movement_line', { stock_movement: id }, id);
     if (CORRECTIONS[reason] && !again.size && !callerMay(ctx, 'erp_post_correction'))

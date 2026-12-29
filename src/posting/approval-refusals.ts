@@ -36,5 +36,6 @@ export const APPROVAL_REFUSALS = {
     status: 409,
     params: ['document'],
   },
+  OPEN_TO_APPROVE: { message: '{{document}} needs your approval. Open it, read it, and press the button there.', status: 409, params: ['document'] },
   APPROVED_BY_AN_AGENT: { message: 'An assistant does not approve a document by confirming, submitting or posting it.', status: 403 },
 };

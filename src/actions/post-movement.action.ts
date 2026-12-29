@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { postMovement } from '../logic/stock/post-movement.js';
-import { ASKING_REFUSALS, asked, ASKS_FIRST } from '../posting/approvals.js';
+import { ASKING_REFUSALS, asked, ASKS_FIRST, shownOnPage } from '../posting/approvals.js';
 import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
@@ -18,7 +18,9 @@ export const PostMovement = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_post_movement'],
   visible: P`record.status == 'draft'`,
-  confirmText: 'Post {{ record.movement_number }}? A posted movement can no longer be changed, only reversed.',
+  description: 'Post {{ record.movement_number }}? A posted movement can no longer be changed, only reversed.',
+  submitText: 'Post',
+  params: shownOnPage('line_count'),
   successMessage: '{{ record.movement_number }} is posted.',
   outcomeMessages: {
     ...asked('movement_number', 'Post'),

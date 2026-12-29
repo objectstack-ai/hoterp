@@ -2,7 +2,7 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
-import { approvalFields, approvalSection, approvalViews, asked } from '../approval-words.js';
+import { approvalFields, approvalSection, approvalViews, asked, shownOnPage } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
 
@@ -30,6 +30,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。' },
     note: { label: '备注', help: '原因选“其他”时请说明情况，没有备注不能过账。' },
     posted_at: { label: '过账时间' },
+    line_count: { label: '行数' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
     reverses: { label: '冲销的单据' },
@@ -59,7 +60,9 @@ export const erp_stock_movement: ObjectTranslationData = {
     },
     erp_post_movement: {
       label: '过账',
-      confirmText: '确定过账 {{ record.movement_number }}？过账后不能再修改，只能冲销。',
+      submitText: '过账',
+      params: shownOnPage,
+      description: '确定过账 {{ record.movement_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.movement_number }} 已过账。',
       outcomeMessages: {
         ...asked('movement_number', '过账'),
