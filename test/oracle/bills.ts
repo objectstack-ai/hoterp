@@ -11,7 +11,7 @@ import { addDays, cent, type Exchange, type MoneyData } from './money-data';
 import type { Owed, Side } from './money';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
-import { compare, keyOf, Refusal, refuse, type Day, type Decimal, type Done, type Goods, type Stock } from './stock';
+import { compare, keyOf, Refusal, refuse, Tried, type Day, type Decimal, type Done, type Goods, type Stock } from './stock';
 import type { StoredOrder, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -661,6 +661,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       return;
     }
     if (bill.lines.length < 1 || bill.lines.length > MAX_LINES) refuse('document', `A bill is posted with 1 to ${MAX_LINES} lines, not ${bill.lines.length}`);
+    stock.checking.checkHeld(id, bill.lines.flatMap((line) => (line.item === null || line.unit === null ? [] : [{ ...line, item: line.item, unit: line.unit }])));
     const { lines, differs } = kind === 'credit' ? workOutCredit(bill) : workOutBill(bill);
     const { taxes, shares, total, beyond } = taxed(lines, currency, bill.typedTaxes);
     if (total < 0n) refuse(56, `The total is below zero: ${formatDecimal(total)}`);
@@ -1405,5 +1406,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
+  /** Rule 409: whether Reverse would go through on that day. Nothing of it stays. */
+  const tryReverse = (id: string, date: Day, by: PermissionSet[]) => act(() => {
+    reverse(id, `${id}, tried`, date, by);
+    throw new Tried();
+  });
+  return { calls, inside: { tryReverse, put, askedOf, priceFrom, dueBy, taxRateFrom, books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
 }
