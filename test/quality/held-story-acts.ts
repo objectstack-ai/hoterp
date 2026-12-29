@@ -116,12 +116,15 @@ const byOperation = (rows: Record<string, any>[]) => {
   }
   return [...found.values()].map((row) => [...row, percent(row[4] / row[3])]);
 };
-/** The three reports of rule 219 as their pages ask for them, a month as 2026-12 and the share as the percentage it is shown as. */
+/**
+ * The three reports of rule 219 as their pages show them: the server gives everything a row in every month between the first and the last, and `hideZeroRows` leaves out those in which there was
+ * nothing. ⛔ Without that a story fails in the last days of a month, when it goes on into the next. A month as 2026-12 and the share as the percentage it is shown as.
+ */
 const reported = async ({ call }: Stage['room']) => {
-  const rowsOf = async ({ dataset, rows, values, runtimeFilter }: any) => {
+  const rowsOf = async ({ dataset, rows, values, runtimeFilter, hideZeroRows }: any) => {
     const answer = await call('qualityManager', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, runtimeFilter } });
     expect(answer.ok, answer.message).toBe(true);
-    return answer.data.rows as Record<string, any>[];
+    return (answer.data.rows as Record<string, any>[]).filter((row) => !hideZeroRows || (values as string[]).some((value) => Number(row[value]) !== 0));
   };
   return {
     suppliers: sorted((await rowsOf(SupplierQuality)).map((row) => [row.supplier, row.item, row.month, exact(row.inspected), exact(row.not_ok), percent(row.not_ok_share)])),
