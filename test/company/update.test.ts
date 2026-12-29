@@ -110,7 +110,7 @@ describe('the update', () => {
       const runs = await month.company.database.query<{ job_name: string }>(`select job_name from sys_job_run where status = 'success' and started_at >= '${start}' group by job_name having count(*) >= 2`);
       expect(OFTEN.filter((job) => !runs.some(({ job_name }) => job_name === job))).toEqual([]);
     });
-    expect(whatTheUpdateChanged(kept, await keepRows(month.company.database)), 'what the update changed').toEqual([]);
+    expect(whatTheUpdateChanged(kept, await keepRows(month.company.database)), 'what the update changed. What this version adds or fills in on purpose goes on a list in test/company/kept.ts, with its reason').toEqual([]);
     await addsUp(month, { costsAreWorkedOut: true });
   });
   step('the accounts manager enters what there was no setting for', () => enterWhatWasMissing(month, tag));
