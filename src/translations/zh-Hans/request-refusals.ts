@@ -1,4 +1,5 @@
 import type { REQUEST_REFUSALS as ENGLISH } from '../../posting/request-refusals.js';
+import { MORE } from './order-refusals.js';
 
 /** The refusals of `src/posting/request-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with the others. */
 export const REQUEST_REFUSALS = {
@@ -38,6 +39,14 @@ export const REQUEST_REFUSALS = {
     },
   },
   ANOTHER_ITEM_REQUESTED: { message: '第 {{line}} 行订购的是 {{item}}，但它对应的 {{request}} 第 {{request_line}} 行申请的是 {{other_item}}。' },
+  ORDERED_TWICE: {
+    message: '没有确认。请减少数量，或从这一行去掉该采购申请。如果确实全部需要，请勾选“仍然确认”。',
+    reasons: {
+      ordered: { message: '{{request}} 第 {{request_line}} 行申请 {{requested}} {{item}}（{{unit | unit}}）。已经订购：{{orders}}。这张订单要订 {{quantity}}。' },
+      with_drafts: { message: '{{request}} 第 {{request_line}} 行申请 {{requested}} {{item}}（{{unit | unit}}）。已经订购：{{orders}}。这张订单要订 {{quantity}}。这些草稿也要为它订购：{{drafts}}。' },
+      more: MORE,
+    },
+  },
   NOTHING_TO_REQUEST: {
     message: '没有生成采购申请。',
     reasons: {

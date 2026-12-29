@@ -94,9 +94,7 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
      others.
 309. **What rule 307 rests on.** For every row of the stock ledger that is no transfer, the quantities of its value rows dated through a day
      add up to its quantity, from the day of the movement on, once the item is valued through it. A row that only adds an amount carries 0.
-     It holds for what is built. Value rows of the kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their
-     rows carries the quantity; one of them has to, and the others 0. That is written on
-     [#422](https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8139564771), to be settled before parts 4C and 5C are built.
+     Of the value rows of a production report the one of the kind *material* carries the quantity (rule 130).
 
 ### Who may do what
 
@@ -271,10 +269,10 @@ The end of the period changes no status and no number. *Left* then says what was
      line's item, and has as much left as the order would take more. The refusal says which it is and names the number of the blanket order:
      not enough left, with the item, what is agreed, what is left and how much more the order would take; the blanket order is being
      changed, closed or cancelled; the order date is outside its period; or another customer, supplier, currency or item. When not enough is
-     left there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed
-     the order by* does not count here. An order that takes no more than before is confirmed whatever has become of the blanket order. What
-     rule 35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for this; *taken*
-     can then be above *agreed*, and *left* is 0.
+     left there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. The
+     percentages of rule 35 do not count here. An order that takes no more than before is confirmed whatever has become of the blanket
+     order. What rule 35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for
+     this; *taken* can then be above *agreed*, and *left* is 0.
 327. **Price.** On a line that names a blanket order line which runs on the order date and fits by rule 326, its quantity aside, the app
      sets the agreed price and the agreed discount together, before any price of rule 28: when the line comes to name it, when its unit is
      changed, and when it is saved with an empty price. It sets neither when a price is entered in the same save: that price stays, with the

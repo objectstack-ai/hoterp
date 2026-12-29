@@ -2,7 +2,10 @@
 import { createApprovals } from './approvals';
 import { createBills } from './bills';
 import { createBlankets } from './blanket';
+import { createConverting } from './converting';
+import { createConvertingCosts } from './converting-cost';
 import { createCosts } from './cost';
+import { createDocumentApprovals } from './document-approvals';
 import { createExports } from './export';
 import { createMaking } from './making';
 import { createOutside } from './outside';
@@ -22,6 +25,8 @@ export * from './stock';
 export type { AddedCost, CostLine, Journal, Margin, MonthInFigures, SetCost, ValueRow } from './cost';
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
+export type { ApprovalKind, ApprovalRule, Colleague } from './document-approvals';
+export type { Conversion, ConversionLine } from './converting';
 export type { BlanketLine, BlanketOrder } from './blanket';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
 export type { Person, PurchaseRequest, RequestLine } from './requests';
@@ -37,16 +42,19 @@ export interface ModelOptions extends StockOptions {
   costs?: boolean;
   /** Whether part 4B is installed, from the beginning. `making.install()` does it later. */
   workOrderReservations?: boolean;
+  /** Whether part 7C is installed from the beginning, as it is when left out. `approval.install()` does it later. Without a row it asks nobody. */
+  documentApprovals?: boolean;
 }
 export type Model = ReturnType<typeof createModel>;
 
-export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, ...options }: ModelOptions = {}) {
+export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, documentApprovals = true, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
   /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const { undo } = stock.inside;
   const trade = createTrade(stock.inside, currency);
   const requests = createRequests(stock.inside, trade.inside);
   const making = createMaking(stock.inside, workOrderReservations);
+  const converting = createConverting(stock.inside, making.inside.isKnownBatch);
   const missing = createMissing(stock.inside, trade.inside, requests.inside, making.inside);
   const data = createMoneyData(stock.inside, trade.inside, currency);
   const approvals = createApprovals(stock.inside, data.inside, undo, currency);
@@ -54,8 +62,9 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, approvals.inside, undo, currency);
   const month = createMonth(stock.inside, trade.inside, data.inside, owed.inside, bills.inside, currency);
   stock.inside.billing.installed = billing;
+  const approval = createDocumentApprovals(stock.inside, trade.inside, data.inside, bills.inside.totalOf, documentApprovals);
   const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures, () => exports.journalDays(),
-    (document) => (making.inside.issues.get(document) ?? making.inside.reports.get(document))?.order);
+    (document) => (making.inside.issues.get(document) ?? making.inside.reports.get(document))?.order, converting.inside.linesOf);
   const exports: ReturnType<typeof createExports> = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
   if (withCosts) costs.install();
   const { inside: valuations, run, ...costCalls } = costs;
@@ -68,6 +77,10 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
     making: { ...making.calls, makeLow: missing.makeLow, makeMissing: missing.makeMissing },
     outside: createOutside(stock.inside, trade.inside, making.inside, undo),
     blanket: createBlankets(stock.inside, trade.inside, currency),
+    /** Approval of orders, requests and movements. That of payments and bills, rule 95, is under `money`. */
+    approval,
+    /** Conversions (part 7D). What they cost is `costs.conversions`. */
+    converting: converting.calls,
     planning: createPlanner(stock.inside, trade, making),
     /** Its machines are those of `createWorkshop`: here there is none to measure with. */
     quality: createQuality(stock.inside, trade.inside, making.inside, (device) => `There is no equipment ${device}`),
@@ -84,6 +97,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
         outsideCosts.run();
       },
       outside: outsideCosts.calls,
+      conversions: createConvertingCosts(stock.inside, converting.inside, valuations.through, valuations.isValued),
       /** Makes an export as `money.makeExport` does, and shows its journals. */
       export: (by?: PermissionSet[], last: Day = stock.inside.dayOf(stock.inside.now()), id = `export ${exports.calls.exports().length + 1}`) => {
         const made = exports.calls.makeExport(id, last, by);
