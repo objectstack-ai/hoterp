@@ -309,6 +309,7 @@ describe('What a product costs', () => {
     const by_hand = { lines: [{ item: 'DESK', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] };
     const order = await room.released('DESK', 2, by_hand);
     const report = await room.did(order.id, 10, 2);
+    await room.good(room.press('erp_work_order', 'erp_free_materials', order.id, 'production'));
     await room.moved({ type: 'issue', from: 'MAIN', reason: 'own_use', date: day(0), lines: [{ item: 'DESK', quantity: 3 }] });
     await room.run();
     expect(Number((await room.rows('erp_work_order_cost', { work_order: order.id }))[0].expected_material)).toBe(300);
