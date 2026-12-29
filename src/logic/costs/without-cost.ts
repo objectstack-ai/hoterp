@@ -75,6 +75,7 @@ const asWritten = (of_rings: Set<string>): Joining => ({
       else {
         Object.assign(row, { converted: { ...row.conv_there }, missing: none() });
         add(own.whole, row.converted);
+        own.whole.amount += row.added;
       }
     }
     return goesOut(day, on, own, taken);

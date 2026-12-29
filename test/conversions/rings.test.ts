@@ -231,6 +231,62 @@ describe('What converted items are worth when they are converted back', () => {
     expect(await notBilled()).toBe('70.00 USD');
   });
 
+  describe('goods without a price, of which one goes back to the supplier later', () => {
+    /** SMALL is received on that day for an order without a price; `on` is when one of the 11 goes back. */
+    const received = async (came: number, on: number) => {
+      const { room } = its;
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SMALL', quantity: 11, price: null }] });
+      const receipt = await room.received({ with: 'MILL', date: day(came), lines: [{ for: order.lines[0], quantity: 11 }] });
+      return () => room.cameBack('purchase', receipt, { ...room.some(receipt, 1, true), date: day(on) });
+    };
+    const inStock = async (on: number) => {
+      await its.room.bought('BOARD', 6, 20, at(on));
+      await its.room.bought('SMALL', 10, 2, at(on));
+    };
+
+    it.each([false, true])('beside a conversion whose goods cost more since the bill (the job ran before it: %s)', async (before) => {
+      const { room } = its;
+      await room.bought('SMALL', 10, 2, at(-5));
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'BOARD', quantity: 6, price: 20 }] });
+      await room.received({ with: 'MILL', date: day(-5), lines: [{ for: order.lines[0], quantity: 6 }] });
+      await convert('6 BOARD > 12 SMALL', -4);
+      await (await received(-3, -2))();
+      if (before) await room.valued();
+      await bills.billed(-1, [{ order_line: order.lines[0], quantity: 6, price: 31 }]);
+      await room.valued();
+      expect(await notBilled()).toBe('93.64 USD'); // 10 × (20 + 186) ÷ 22
+    });
+
+    it('after a ring to which a cost was added', async () => {
+      const { room } = its;
+      await inStock(-3);
+      const conversion = await convert('6 BOARD > 12 SMALL', -2);
+      await convert('4 SMALL > 3 BOARD', -2);
+      await (await received(-1, 0))();
+      const draft = await room.pressed('erp_add_cost_to_conversion', conversion.id, 'accounts');
+      expect(await room.call('accounts', 'PATCH', `/data/erp_cost_entry/${draft.data.id}`, { amount: 30, entry_date: day(-1) })).toMatchObject(ok);
+      expect(await room.postEntry(draft.data)).toMatchObject(ok);
+      await room.valued();
+      expect(await notBilled()).toBe('67.24 USD'); // a SMALL is worth 6.7241: 22 of them 20 + 30 + 6 BOARD, 9 BOARD 120 + 4 SMALL
+    });
+
+    it.each([
+      ['a conversion that is no ring', ['6 BOARD > 12 SMALL'], false, '63.64 USD'],
+      ['a ring over a third item', ['6 BOARD > 12 SMALL', '4 SMALL > 4 LARGE', '4 LARGE > 3 BOARD'], false, '20.00 USD'],
+      ['a ring that was reversed since', ['6 BOARD > 12 SMALL', '4 SMALL > 3 BOARD'], true, '63.64 USD'],
+    ])('on the day of %s', async (_, conversions, reversed, total) => {
+      const { room } = its;
+      await inStock(-3);
+      const back = await received(-2, 0);
+      const made = [];
+      for (const one of conversions) made.push(await convert(one, -2));
+      if (reversed) await room.undone(made.at(-1)!, day(-1));
+      await back();
+      await room.valued();
+      expect(await notBilled()).toBe(total);
+    });
+  });
+
   it('what comes into a ring from an item outside of it', async () => {
     const { room } = its;
     await room.bought('DESK', 10, 100);

@@ -203,7 +203,7 @@ export const valueTogether = (
       }
       if (!writtenOn.has(some.day)) writtenOn.set(some.day, []);
       writtenOn.get(some.day)!.push(some);
-      changes(some.day, item, some.kind === 'average' || some.kind === 'converted' ? some.day : row.day);
+      changes(some.day, item, (some.kind === 'average' || some.kind === 'converted') && !row.conv ? some.day : row.day);
     }
   const reversedOn = grouped([...rows.values()].filter((row) => row.conv && row.quantity > 0n && row.reversed && row.reversed >= from), (row) => later(row.reversed!));
   for (const row of rows.values()) {

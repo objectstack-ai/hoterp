@@ -64,6 +64,16 @@ describe('Conversion Costs', () => {
     expect(data.compared).toMatchObject([{ item: 'CHAIR', came_in_at: 100, worth_before: 40, times_before: 2.5 }]);
   });
 
+  it('worth before on each of two days', async () => {
+    const { room } = its;
+    await room.bought('CHAIR', 10, 40, { date: day(-4) });
+    await room.bought('DESK', 5, 100, { date: day(-4) });
+    for (const on of [-2, -1]) await room.converted(['1 DESK'], ['1 CHAIR'], { date: day(on) });
+    await room.valued();
+    const { data } = await room.costsReport({ from_date: day(-2), to_date: day(-1) });
+    expect(data.compared.map(({ worth_before }: Record<string, unknown>) => worth_before)).toEqual([40, 45.45455]);
+  });
+
   it('EX-07-227: who may open it', async () => {
     const { room } = its;
     expect((await room.costsReport({}, 'clerk')).ok).toBe(false);
