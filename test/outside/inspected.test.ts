@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { SupplierQuality, WorkshopQuality } from '../../src/reports/quality.report';
 import { chooseDollars } from '../money/accounts-office';
@@ -220,6 +220,14 @@ describe('Outside work that is inspected', () => {
     await room.good(room.confirmOrder(purchase));
     expect(await takeBack(hold)).toMatchObject(refused('MORE_THAN_ORDERED', expect.stringContaining('would have 10 COATING received, and it may have at most 9')));
     expect(await room.delivered(line!)).toEqual([8, 1]);
+    // What may be received above an order counts here, and not what may be delivered above one (rule 35).
+    const above = (values: Record<string, number>) => room.good(room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('COATING')}`, values));
+    onTestFinished(() => above({ may_exceed_percent: 0, may_be_delivered_above_percent: 0 }).then(() => undefined));
+    await above({ may_be_delivered_above_percent: 50 });
+    expect(await takeBack(hold)).toMatchObject(refused('MORE_THAN_ORDERED'));
+    await above({ may_exceed_percent: 12, may_be_delivered_above_percent: 0 });
+    await room.good(takeBack(hold));
+    expect(await room.delivered(line!)).toEqual([10, 0]);
   });
 
   it('a receipt does not go back when its order would have used less than held goods have out with it', async () => {

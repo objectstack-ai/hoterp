@@ -252,8 +252,9 @@ export const MONEY_REFUSALS = {
   NO_PAYMENT_MADE: {
     message: 'No payment was made.',
     status: 409,
-    params: ['documents', 'drafts', 'count'],
+    params: ['documents', 'drafts', 'supplier', 'why', 'count'],
     reasons: {
+      on_hold: { message: 'Payments to {{supplier}} are on hold: “{{why}}”. A payment that is entered by hand waits for the accounts manager.' },
       nothing_open: { message: 'Nothing is open any more on {{documents}}.' },
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       covered: { message: '{{documents}} come to nothing to pay. Press Match to set the credits off against the bills.' },
@@ -368,8 +369,10 @@ export const MONEY_REFUSALS = {
   APPROVAL_NEEDED: {
     message: '{{document}} was not posted. The accounts manager can press Approve on it.',
     status: 409,
-    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'count'],
+    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'supplier', 'why', 'count'],
     reasons: {
+      on_hold: { message: 'Payments to {{supplier}} are on hold: “{{why}}”. The accounts manager takes the hold off, or approves this payment.' },
+      older_than_hold: { message: 'The approval is older than the hold on payments to {{supplier}}: “{{why}}”. The accounts manager takes the hold off, or approves this payment again.' },
       payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
       every_payment: { message: 'Every payment that takes money out needs an approval, whatever its amount.' },
       bill_above: { message: 'The lines without goods come to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },

@@ -11,7 +11,7 @@ export const erp_payable: ObjectTranslationData = {
   label: '应付款',
   pluralLabel: '应付款',
   description: '我们欠每个供应商或供应商欠我们的款项，逐张账单列出。',
-  fields: openItemFields('purchase'),
+  fields: { ...openItemFields('purchase'), supplier_held_because: { label: '已暂停付款', help: '因为这个原因，给该供应商的付款已暂停。按“付款”时不包含它。' } },
   _actions: {
     erp_ageing_of_payables: { ...ageing('供应商'), refusals: refusalsOf(AgeingOfPayables) },
     erp_pay_payables: {
@@ -23,10 +23,11 @@ export const erp_payable: ObjectTranslationData = {
         title: '付款单草稿',
         description: '请核对每一张，款项付出后再过账。',
         acknowledge: '关闭',
-        fields: { not_here: '已开账单未收货', on_drafts: '未包含：已在草稿上', covered: '未包含：可用贷项单抵销，请按“核销”', nothing_open: '未包含：没有未结金额' },
+        fields: { on_hold: '未包含：已暂停付款', not_here: '已开账单未收货', on_drafts: '未包含：已在草稿上', covered: '未包含：可用贷项单抵销，请按“核销”', nothing_open: '未包含：没有未结金额' },
         columns: { drafts: { number: '付款单', party: '供应商', lines: '行数', amount: '金额', currency: '币种' } },
       },
       texts: {
+        on_hold: { message: '给该供应商的付款已暂停：{{ why }}' },
         nothing_open: { message: '已没有未结金额。' },
         drafts: { message: '已在这些草稿上：{{ drafts }}。' },
         covered: { message: '勾选的内容合起来没有要付的金额。请按“核销”，用贷项单抵销账单。' },

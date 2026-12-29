@@ -1,7 +1,7 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
-import { limitOf, type Approved } from './approval.js';
+import { nobodyAsks, type Approved } from './approval.js';
 
 /**
  * What a draft of a payment asks to be approved for, on its page before anybody presses *Approve*: rule 95 of docs/stages/03/design.md. It is worked out as the page is read, because another
@@ -14,10 +14,10 @@ const readByApp = ({ session }: Pick<HookContext, 'session'>) => Boolean(session
 /** Of one draft, and nothing when none is needed as things are now. */
 const askedOf = async (ctx: Ctx, of: Approved, id: string) => {
   const document = (await rowsOf(ctx, of.object).findOne({
-    where: { id }, fields: ['id', 'status', 'kind', 'currency', 'amount', 'payment_date', 'organization_id'],
+    where: { id }, fields: ['id', 'status', 'kind', 'currency', 'amount', 'payment_date', 'organization_id', ...(of.object === 'erp_supplier_payment' ? ['supplier'] : [])],
   } as never)) as Row | null;
   // Nobody asks: the lines, of which there may be hundreds, are not read.
-  if (document?.status !== 'draft' || (await limitOf(ctx, of.asks)) === null) return undefined;
+  if (document?.status !== 'draft' || (await nobodyAsks(ctx, of, document))) return undefined;
   const { asked } = await of.read(ctx, document);
   return asked.why?.length ? asked : undefined;
 };
@@ -29,7 +29,8 @@ const showLeftOver = async (hook: Ctx & Pick<HookContext, 'session'> & { result?
   const [read, ...others] = [hook.result ?? []].flat() as Row[];
   if (!read || others.length || read.status !== 'draft') return;
   const asked = await askedOf(hook, of, read.id);
-  if (asked) read.left_over_now = asked.left_over;
+  if (asked?.left_over !== undefined) read.left_over_now = asked.left_over;
+  if (asked?.held) read.payments_held_because = asked.held.why;
 };
 export const showLeftOverOfCustomerPayment = (hook: HookContext<'erp_customer_payment', 'afterFind'>) => showLeftOver(hook as unknown as Ctx & Pick<HookContext, 'session'>, APPROVED_CUSTOMER_PAYMENT);
 export const showLeftOverOfSupplierPayment = (hook: HookContext<'erp_supplier_payment', 'afterFind'>) => showLeftOver(hook as unknown as Ctx & Pick<HookContext, 'session'>, APPROVED_SUPPLIER_PAYMENT);

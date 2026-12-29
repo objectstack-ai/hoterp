@@ -4,9 +4,11 @@ import type { Ctx, Row } from '../context.js';
 import { dayText } from '../days.js';
 import { whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
+import type { Finding } from '../refusals.js';
 import { amountOnBill, inWords, sumOf, taxOf, type Taxed } from './amounts.js';
 import { above, limitOf, linesOf, type Approved, type Asked } from './approval.js';
 import { rowsNaming } from './goods-days.js';
+import { paymentsHeld } from './supplier-hold.js';
 import { lastConfirmed } from './to-bill.js';
 
 /** What a payment needs an approval for: rule 95 of docs/stages/03/design.md. */
@@ -56,12 +58,16 @@ const PAYMENTS = {
 export const askedOfPayment = async (ctx: Ctx, side: Side, payment: Row, lines: Row[]): Promise<Asked> => {
   const { item, open_item, takes_out } = PAYMENTS[side];
   const { currency } = payment;
-  const asked = { amount: Number(payment.amount ?? 0), left_over: 0, in_advance: [] as NonNullable<Asked['in_advance']> };
+  const asked = { amount: Number(payment.amount ?? 0), in_advance: [] as NonNullable<Asked['in_advance']> };
   const limit = await limitOf(ctx, 'payments');
-  if (limit === null) return asked;
-  if (payment.kind !== takes_out) return { ...asked, why: [] };
+  if (payment.kind !== takes_out) return limit === null ? asked : { ...asked, why: [] };
+  // Rule 95a: a hold asks whatever is in Settings. While the amount there is empty nobody asks about the rest, but the page and *Approve* show it all the same.
+  const held = side === 'purchase' ? (await paymentsHeld(ctx, [payment.supplier])).get(payment.supplier) : undefined;
+  const why: Finding[] = held ? [{ reason: 'on_hold', params: { supplier: held.name, why: held.why } }] : [];
+  const only_held = limit === null;
+  if (only_held && !held) return asked;
   const date = dayText(payment.payment_date);
-  const why = await above(ctx, limit, { amount: asked.amount, currency, date }, 'payment_above');
+  if (!only_held) why.push(...await above(ctx, limit, { amount: asked.amount, currency, date }, 'payment_above'));
 
   // What is open keeps its sign until it is settled, so the sign of its amount says whether a line pays it or uses it.
   const items = await rowsById(ctx, item, lines.map((line) => line[open_item]), ['amount']);
@@ -71,7 +77,7 @@ export const askedOfPayment = async (ctx: Ctx, side: Side, payment: Row, lines: 
     const uses = !line.order && Number(items.get(line[open_item])?.amount ?? 0) * way < 0;
     left_over += (uses ? 1n : -1n) * inCoins(line.amount ?? 0, currency);
   }
-  if (left_over > 0n) asked.left_over = fromCoins(left_over, currency);
+  const over = left_over > 0n ? fromCoins(left_over, currency) : 0;
 
   if (side === 'purchase') {
     const orders = await rowsById(ctx, 'erp_purchase_order', lines.map((line) => line.order), ['order_number', 'currency']);
@@ -81,11 +87,11 @@ export const askedOfPayment = async (ctx: Ctx, side: Side, payment: Row, lines: 
       const [order, rest, amount] = [orders.get(line.order)!.order_number, left.get(line.order)!, Number(line.amount ?? 0)];
       const more = Math.max(0, sumOf([amount, -rest], currency));
       asked.in_advance.push({ line, order, left: rest, above: more, approved: Number(line.approved_above_order ?? 0) });
-      if (more) why.push({ reason: 'in_advance', params: { line: String(line.line_number), order, left: inWords(rest, currency), amount: inWords(amount, currency), currency } });
+      if (more && !only_held) why.push({ reason: 'in_advance', params: { line: String(line.line_number), order, left: inWords(rest, currency), amount: inWords(amount, currency), currency } });
     }
   }
-  if (asked.left_over) why.push({ reason: 'left_over', params: { left_over: inWords(asked.left_over, currency), currency } });
-  return { ...asked, why };
+  if (over && !only_held) why.push({ reason: 'left_over', params: { left_over: inWords(over, currency), currency } });
+  return { ...asked, left_over: over, held, only_held, why };
 };
 
 const read = async (ctx: Ctx, side: Side, object: Approved['object'], document: Row) => {

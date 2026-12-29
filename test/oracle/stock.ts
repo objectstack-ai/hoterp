@@ -163,6 +163,8 @@ export type Answer =
       receiptsPassedOver?: string[];
       /** What *Pay* says of bills whose goods are not all here, in the base unit (rule 70). */
       notHere?: { bill: string; item: string; quantity: string }[];
+      /** The suppliers that *Pay* passed over because payments to them are on hold (rule 95a). */
+      passedSuppliers?: { supplier: string; reason: string }[];
       /** Rule 343: the button did not go on. These people were asked, and the document waits. */
       asked?: string[];
       /** Rule 345: whose approval would cover the document and does not count. */
@@ -171,8 +173,8 @@ export type Answer =
       needsNone?: true;
       /** Rule 366: the expiry of what went out, where an item without batches came in. */
       expiryLost?: Day;
-      /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. */
-      approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[] };
+      /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. `hold`: where payments to the supplier are on hold (rule 95a). */
+      approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[]; hold?: { supplier: string; reason: string } };
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }

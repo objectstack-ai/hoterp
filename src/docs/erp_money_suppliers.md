@@ -99,6 +99,7 @@ Goods that the supplier will replace are not credited.
 
 - **A credit** can be ticked together with bills. It is used in the payment, and you pay that much less.
 - **Billed, Not Here** in the answer names the goods on these bills that you have not received, or that went back. The drafts are made all the same. Post one only if you want to pay for them now.
+- **Left Out: Payments on Hold** names the suppliers that an accounts manager does not want to be paid for now, with the reason. Nothing is made for them: see [Hold Payments to a Supplier](./erp_money_payments.md#hold-payments-to-a-supplier).
 - **When the credits cover the bills**, there is nothing to pay and no draft is made. The message asks you to press **Match**, which sets the credits off against the bills.
 
 What was paid in advance for an order is taken off its bill when the bill is posted. If you do not want that, turn off **Use Deposits** on the draft. What was paid in advance then stays open. While [large payments wait for an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), only an

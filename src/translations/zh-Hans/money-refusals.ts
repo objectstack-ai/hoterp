@@ -186,6 +186,7 @@ export const MONEY_REFUSALS = {
   NO_PAYMENT_MADE: {
     message: '本次没有生成付款单。',
     reasons: {
+      on_hold: { message: '给 {{supplier}} 的付款已暂停：“{{why}}”。手工录入的付款单需要财务主管批准。' },
       nothing_open: { message: '{{documents}} 没有未结金额。' },
       drafts: { message: '已在这些草稿上：{{drafts}}。' },
       covered: { message: '{{documents}} 合起来没有要付的金额。请按“核销”，用贷项单抵销账单。' },
@@ -267,6 +268,8 @@ export const MONEY_REFUSALS = {
   APPROVAL_NEEDED: {
     message: '{{document}} 没有过账。财务主管可以在该单据上点击“批准”。',
     reasons: {
+      on_hold: { message: '给 {{supplier}} 的付款已暂停：“{{why}}”。需要财务主管解除暂停，或批准这笔付款。' },
+      older_than_hold: { message: '这笔付款批准之后，给 {{supplier}} 的付款又被暂停：“{{why}}”。需要财务主管解除暂停，或重新批准这笔付款。' },
       payment_above: { message: '金额为 {{amount}} {{currency}}。超过 {{limit}} {{currency}} 的付款需要批准。' },
       every_payment: { message: '所有付出去的款项都需要批准，不论金额大小。' },
       bill_above: { message: '不含货物的部分含税共 {{amount}} {{currency}}，超过 {{limit}} {{currency}} 时需要批准。' },
