@@ -43,6 +43,8 @@ export interface Press {
   ask?: ToAsk;
   /** The document is *pending*, and nobody is asked: the server stopped in between. */
   nobodyAsked?: boolean;
+  /** Whoever presses has approved it by that. */
+  approvedByPressing?: boolean;
   /** An AI agent presses. It asks, also when it works for an approver. */
   byAgent?: boolean;
 }
@@ -109,7 +111,10 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   const presser = ctx.user!.id!;
   const present = await approversAmong(ctx, row.approvers);
   const byPressing = present.includes(presser) && (row.own_documents_too || !writers.has(presser));
-  if (byPressing && !press.byAgent) return { ...goesOn, approved_version: version, approved_by: presser, approved_at: new Date().toISOString() };
+  if (byPressing && !press.byAgent) {
+    press.approvedByPressing = true;
+    return { ...goesOn, approved_version: version, approved_by: presser, approved_at: new Date().toISOString() };
+  }
 
   const people = present.filter((id) => id !== presser && (row.own_documents_too || !writers.has(id)));
   const names = { document: document[of.number] };
@@ -189,6 +194,7 @@ export const withApproval = async <T>(ctx: Ctx, of: Document, id: string, press:
   for (let tries = 1; ; tries++) {
     found.ask = undefined;
     found.nobodyAsked = false;
+    found.approvedByPressing = false;
     try {
       return await press(found);
     } catch (thrown) {

@@ -56,7 +56,7 @@ The lists have two views for this: **Waiting for Approval**, and **Approved, to 
 
 ⚠ Everybody who may open the document reads these words. Write no prices or amounts in them.
 
-An approver who presses **Confirm**, **Submit** or **Post** on a document that others wrote approves it by that, and it goes on at once. When you are away, name somebody in your place who is an **Approver** too: the answer of anybody
+An approver who presses **Confirm**, **Submit** or **Post** on a document that others wrote approves it by that, and it goes on at once. For an order, the answer says for what total. When you are away, name somebody in your place who is an **Approver** too: the answer of anybody
 else does not count.
 
 ## Your Own Documents

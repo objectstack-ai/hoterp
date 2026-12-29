@@ -11,3 +11,6 @@ export const asked = (number: string, button: string) => ({
   asked_again_no_approver: `The approval of {{ result.person }} does not count, because they do not hold the position Approver. Now {{ record.${number} }} waits for the approval of {{ result.people }}.`,
   asked_who_cannot: `{{ record.${number} }} waits for the approval of {{ result.people }}. The answer of {{ result.person }} will not count, because they do not hold the position Approver. Have the request handed on to somebody who does.`,
 });
+
+/** What Confirm of an order says to an approver who approved it by pressing. */
+export const APPROVED_BY_PRESSING = { approved: 'You have approved {{ record.order_number }} for {{ result.total }}, and it is confirmed.' };

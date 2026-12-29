@@ -3,6 +3,7 @@ import type { Role } from '../fixtures/stock-company';
 import { day } from '../fixtures/stock-company';
 import { billing } from '../money/bills/acts';
 import { approvalViews } from '../../src/views/approval-views';
+import { reserveAhead } from '../orders/reserving/settings';
 import { openApprovalRoom, type ApprovalRoom } from './approval-room';
 
 /** Rules 341 to 351 of docs/stages/07/design.md for orders, with the numbers of docs/stages/07/examples.md. */
@@ -216,6 +217,27 @@ describe('Approval of orders', () => {
       expect(await confirm(own.id, 'BOSS')).toBe('went on');
       expect(await order(own.id)).toMatchObject({ status: 'confirmed', approved_by: room.personId('BOSS') });
       expect([...(await room.requests('purchase_order', own.id)), ...(await room.requests('purchase_order', annas.id))]).toEqual([]);
+    });
+
+    it('an approver who approves by pressing reads for what total, as the order is then', async () => {
+      const press = (id: string) => room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'BOSS' as Role);
+      const { id, lines } = await buy([desks(20)]);
+      await line(lines[0]!, { quantity: 50 });
+      expect(await press(id)).toMatchObject({ ok: true, data: { outcome: 'approved', total: '5000.00 USD' } });
+      // Nobody had to approve this one, so nothing was approved.
+      const small = await press((await buy([desks(2)])).id);
+      expect([small.ok, small.data?.outcome]).toEqual([true, undefined]);
+      // A line whose day is far ahead is named as well.
+      await room.person('SAL', ['erp_sales']);
+      await room.changeRule({ kind: 'sales_order' }, { approvers: ['SAL'] });
+      const sold = async (more: object) => room.press('erp_sales_order', 'erp_confirm_sales_order', (await sell([{ ...desks(60), ...more }])).id, 'SAL' as Role);
+      expect(await sold({})).toMatchObject({ ok: true, data: { outcome: 'approved', total: '6000.00 USD' } });
+      await reserveAhead(room, 5);
+      try {
+        expect(await sold({ promised_on: day(20) })).toMatchObject({ ok: true, data: { outcome: 'approved_later', total: '6000.00 USD', lines: '1', days: '5' } });
+      } finally {
+        await reserveAhead(room, null);
+      }
     });
 
     it('EX-07-72: two approvers, one writes', async () => {

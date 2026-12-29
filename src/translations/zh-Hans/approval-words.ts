@@ -28,6 +28,9 @@ export const asked = (number: string, button: string) => ({
   asked_who_cannot: `{{ record.${number} }} 正在等待 {{ result.people }} 审批。{{ result.person }} 没有“审批人”岗位，他们的答复不算数。请让他们把审批转交给有这个岗位的人。`,
 });
 
+/** What Confirm of an order says to an approver who approved it by pressing. */
+export const approvedByPressing = { approved: '你已批准 {{ record.order_number }}，金额 {{ result.total }}，订单已确认。' };
+
 /** The flow of one kind of document. */
 export const approvalFlow = (document: string) => ({
   label: `${document}审批`,

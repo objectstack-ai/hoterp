@@ -5,7 +5,7 @@ import {
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { ENTER_BILLS, ENTER_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
-import { approvalFields, approvalSection, approvalViews, asked, askedAlthough, wentOnField } from '../approval-words.js';
+import { approvalFields, approvalSection, approvalViews, approvedByPressing, asked, askedAlthough, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const BILL = { erp_bill_purchase_orders: { label: '开账单' }, erp_credit_purchase_orders: { label: ENTER_CREDITS.label } };
@@ -36,7 +36,7 @@ export const erp_purchase_order: ObjectTranslationData = {
       submitText: CONFIRM.label,
       successMessage: CONFIRM.successMessage,
       params: { confirm_anyway: { label: '仍然确认', helpText: '即使别的订单已经为同一张采购申请订购，而这张订单要订的超过它们剩下的数量。' } },
-      outcomeMessages: asked('order_number', '确认'),
+      outcomeMessages: { ...asked('order_number', '确认'), ...approvedByPressing },
       refusals: refusalsOf(ConfirmPurchaseOrder),
     },
     erp_confirm_purchase_orders: {

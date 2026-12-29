@@ -8,6 +8,7 @@ import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { billedOf, openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
 import { forOutside, refuseOutsideLine, takeOutside, worksToDo, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
+import { inWords } from '../money/amounts.js';
 import { creditAtConfirm } from '../money/credit-limit.js';
 import { refuseBelowBilled } from '../money/supplier-bills.js';
 import { taxAtConfirm, type OnOrder } from '../money/tax-on-orders.js';
@@ -166,6 +167,9 @@ const makeRoom = async (ctx: Ctx, { id, status, reserve_stock }: { id: string; s
   const draft = await readSales(ctx, id).catch((refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; });
   if (draft) await createMissingBalances(ctx, [], placesOf(draft.confirmed.map(asConfirmed)));
 };
+/** The answer to an approver who approved the order by pressing: for how much. */
+const approvedFor = ({ order, onOrder }: { order: AnyOrder; onOrder: OnOrder }) => ({ total: `${inWords(onOrder.total_with_tax as number, order.currency)} ${order.currency ?? ''}`.trim() });
+
 const confirmSales = (ctx: Ctx, id: string) => withApproval(ctx, SALES_ORDER, id, (press: Press) => ctx.api.transaction(async () => {
   await takeToConfirm(ctx, press, SALES_ORDER, id);
   const { order, today, confirmed } = await readSales(ctx, id);
@@ -188,7 +192,9 @@ const confirmSales = (ctx: Ctx, id: string) => withApproval(ctx, SALES_ORDER, id
   }
   await writeLines(ctx, SALES, confirmed);
   await writeOrder(ctx, SALES, order, confirmed, { ...onOrder, reserve_days_ahead: ahead });
-  if (later.length) return { outcome: 'later', lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };
+  const approved = press.approvedByPressing ? approvedFor({ order, onOrder }) : undefined;
+  if (later.length) return { outcome: approved ? 'approved_later' : 'later', ...approved, lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };
+  if (approved) return { outcome: 'approved', ...approved };
 }, { require: true }));
 
 /** Rules 29 and 126: a line that is for a sales order line, or for a material of a work order, has its item. */
@@ -250,6 +256,7 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => withApproval(c
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;
   await writeOrder(ctx, side, order, confirmed, { ...onOrder, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
+  if (press.approvedByPressing) return { outcome: 'approved', ...approvedFor({ order, onOrder }) };
 }, { require: true }));
 
 /** On the order itself, and in its row of a list. */

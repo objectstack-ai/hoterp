@@ -6,7 +6,7 @@ import {
 import { requestOutcomes } from '../../../actions/make-request.action.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, MAKE_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
-import { approvalFields, approvalSection, approvalViews, asked, wentOnField } from '../approval-words.js';
+import { approvalFields, approvalSection, approvalViews, approvedByPressing, asked, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
 
@@ -49,6 +49,8 @@ export const erp_sales_order: ObjectTranslationData = {
       outcomeMessages: {
         ...asked('order_number', '确认'),
         later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+        ...approvedByPressing,
+        approved_later: '你已批准 {{ record.order_number }}，金额 {{ result.total }}，订单已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
       },
       refusals: refusalsOf(ConfirmSalesOrder),
     },
