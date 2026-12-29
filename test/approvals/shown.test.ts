@@ -267,13 +267,14 @@ describe('What a press approves', () => {
       for (const [kind, { id }] of [['sales_order', sale], ['purchase_request', request], ['issue', issue]] as const) expect([kind, await room.pressed(kind, id, 'BOSS')]).toEqual([kind, 'went on']);
 
       const engine = room.stack.kernel.getService<any>('objectql');
-      for (const [object, { id }] of [['erp_purchase_request', request], ['erp_stock_movement', issue]] as const)
+      for (const [object, { id }] of [['erp_sales_order', sale], ['erp_purchase_request', request], ['erp_stock_movement', issue]] as const)
         for (const note of ['', 'locks it']) await engine.update(object, { id, note }, { context: { isSystem: true } });
       for (const [object, button, id, params] of [
+        ['erp_sales_order', 'erp_deliver_without_deposit', sale.id, {}], ['erp_sales_order', 'erp_ask_for_deposit_again', sale.id, {}],
         ['erp_purchase_request', 'erp_withdraw_request', request.id, {}], ['erp_purchase_request', 'erp_reject_request', request.id, { reason: 'no' }], ['erp_purchase_request', 'erp_close_request', request.id, {}],
         ['erp_purchase_request_line', 'erp_set_requested_item', request.lines[0], { item: room.idOf('SCREW') }], ['erp_stock_movement', 'erp_reverse_movement', issue.id, {}],
       ] as const) expect([button, await press(object, button, id, 'BOSS', params)]).toMatchObject([button, waits]);
-      for (const { id } of [request, issue]) await answers(id);
+      for (const { id } of [sale, request, issue]) await answers(id);
 
       const open = await buy('BEN');
       await change('erp_purchase_order', open.id, { note: 'does not lock it' });

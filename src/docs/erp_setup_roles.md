@@ -20,7 +20,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, keeps what is open, and [exports it for the accounting software](./erp_money_export.md). Adds freight and duty to [what goods cost](./erp_money_costs.md). Sees costs, the prices of orders, and exchange rates |
-| Accounts Manager | also reverses bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, holds payments to suppliers, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
+| Accounts Manager | also reverses bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, holds payments to suppliers, lets orders be delivered without their deposit, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
 | Approver | [approves](./erp_setup_approvals.md) orders, purchase requests, issues and transfers, and reads all of them with their prices. Give it beside another position, or alone to an owner who only approves |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
@@ -38,8 +38,8 @@ In the same way these are the accounts manager's, and everything else beside the
 - **Hold Payments** of a supplier, and the reason. Every position that sees suppliers sees both.
 - The accounts in your accounting software: in **HotERP Settings**, and **Account for Sales** and **Account for Purchases** of an item group. A
   new group does not have to wait for them: it takes those of the group above.
-- From what amount [payments](./erp_money_payments.md#large-payments-wait-for-an-approval) and [bills without goods](./erp_money_suppliers.md#large-bills-for-something-else-than-goods) need an approval, in **HotERP Settings**.
-  Every position that sees the settings sees these amounts, and an administrator of the installation does not.
+- From what amount [payments](./erp_money_payments.md#large-payments-wait-for-an-approval) and [bills without goods](./erp_money_suppliers.md#large-bills-for-something-else-than-goods) need an approval, and whether goods wait [for the deposit](./erp_money_tax.md#deliver-only-after-the-deposit), in **HotERP Settings**.
+  Every position that sees the settings sees all this, and an administrator of the installation does not.
 
 ## Giving Someone an Account
 
@@ -93,7 +93,9 @@ has to name the fields, otherwise they stay hidden:
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
-**Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day** need the capability **See and enter costs** beside **Post bills and payments**. **See and enter costs** is needed too for **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
+**Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day** need the capability **See and enter costs** beside **Post bills and payments**. **See and enter costs** is needed too for **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, the report **Stock Value on a Day**, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
+
+The same holds for the amounts of cost entries, their **Post** and **Reverse**, the cost and the margin on **Margins**, that list and its reports in the menu, the hourly rate of a production report, **Make Export**, and the amounts and the download of the **Cost Journal** in an export. A set of your own that enters or posts cost entries, shows margins or makes exports needs **See and enter costs**.
 
 *Employee* does not hide the fields of the value ledger and of goods without a cost. If a set of your own opens these two, but not the stock ledger, let it name the fields in the row *Stock ledger* of the table as not readable.
 
@@ -101,9 +103,11 @@ A set of your own cannot hide one of these fields from somebody who also holds a
 
 Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it, and sees no amount that needs **See and enter costs**. The position *HotERP Administrator* is enough for that.
 
-A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens suppliers shows **Hold Payments** and the reason only with **See to which suppliers payments are on hold**. One that opens HotERP Settings shows from what amount an approval is needed only with
+A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it.
+
+A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens suppliers shows **Hold Payments** and the reason only with **See to which suppliers payments are on hold**. One that opens HotERP Settings shows from what amount an approval is needed, and **Deliver Only After the Deposit**, only with
 **See from what amount an approval is needed**. Payments and bills wait for the approval either way.
 
 ⚠️ A set that opens these for editing and names no field lets its holders write what is the accounts manager's: the accounts of item groups and
-**HotERP Settings**, **On Hold** if it has that capability, **Hold Payments** if it has the one for suppliers, the **Credit Limit** if it has **See the credit of customers**, and the amounts for approvals if it
+**HotERP Settings**, **On Hold** if it has that capability, **Hold Payments** if it has the one for suppliers, the **Credit Limit** if it has **See the credit of customers**, and the amounts for approvals and **Deliver Only After the Deposit** if it
 has **See from what amount an approval is needed**. An administrator of the installation can write the accounts too, but none of the others.

@@ -1,6 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
-import { takeDocument } from '../goods/orders.js';
 import { pressedBy } from '../pressed.js';
 import { inWords } from './amounts.js';
 import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
@@ -21,8 +20,11 @@ const seen = (document: Row, lines: Row[], { object }: Approved) => {
   return JSON.stringify([of(document, [...kept.head, 'approved_by', 'approved_at', 'approved_amount', 'approved_left_over', 'approved_hold_at']), ...lines.map((line) => of(line, kept.line))]);
 };
 
-/** The draft, held, as it was read before that. Nobody changes it from here on. */
-const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, asked: Asked, lines: Row[]) => Promise<void>) => {
+/** What *Approve* is given: the *last changed* of the draft on the page from which it is pressed. Every change of the draft or of one of its lines moves it. */
+interface Read { updated_at?: string | null }
+
+/** The draft, held, as it was read before that. Nobody changes it from here on. With `as` it is refused when the draft is no longer the one that was read. */
+const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, asked: Asked, lines: Row[]) => Promise<void>, as?: Read) => {
   pressedBy(ctx, 'erp_manage_money');
   const id = ctx.recordId!;
   const read = async (within: Ctx) => {
@@ -32,10 +34,16 @@ const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, ask
     return { document, ...(await of.read(within, document)) };
   };
   const first = await read(ctx);
+  const changed = (code: string, reason?: string) => ({ code, ...(reason ? { reason } : {}), params: { document: first.document[of.number] } });
+  const at = new Date(as?.updated_at ?? NaN).getTime();
+  if (as && Number.isNaN(at)) throw changed('CHANGED_SINCE_READ', 'not_named');
   await ctx.api.transaction(async () => {
-    await takeDocument(ctx, of.object, id, 'draft', 'draft');
+    // The hold itself moves *last changed*, so it is asked with the hold. A page has it in milliseconds, and the database may have it finer.
+    const held = as ? { updated_at: { $gte: new Date(at).toISOString(), $lt: new Date(at + 1).toISOString() } } : {};
+    const taken = await rowsOf(ctx, of.object).update({ status: 'draft' }, { multi: true, where: { id, status: 'draft', ...held } });
     const now = await read(ctx);
-    if (seen(now.document, now.lines, of) !== seen(first.document, first.lines, of)) throw { code: 'DRAFT_JUST_CHANGED', params: { document: now.document[of.number] } };
+    if (as && taken !== 1) throw changed('CHANGED_SINCE_READ');
+    if (seen(now.document, now.lines, of) !== seen(first.document, first.lines, of)) throw changed('DRAFT_JUST_CHANGED');
     await work(now.document, now.asked, now.lines);
   }, { require: true });
 };
@@ -52,7 +60,7 @@ const answered = (ctx: OnDraft, of: Approved, document: Row, { amount, left_over
 };
 
 /** It is for the amount, for what is left over and for what each line is above its order as they are now, also when somebody has approved it for others before. */
-const approve = async (ctx: OnDraft, of: Approved) => {
+const approve = async (input: Read, ctx: OnDraft, of: Approved) => {
   let answer: ReturnType<typeof answered>;
   await onHeldDraft(ctx, of, async (document, asked, lines) => {
     if (!asked.why?.length) throw { code: 'NO_APPROVAL_NEEDED', params: { document: document[of.number] } };
@@ -64,7 +72,7 @@ const approve = async (ctx: OnDraft, of: Approved) => {
     await keepAboveOrders(ctx, of, lines, new Map(in_advance.map(({ line, above }) => [line.id, above])));
     await rowsOf(ctx, of.object).update({ id: document.id, ...approved, approval: stateOf({ ...document, ...approved }, { ...asked, in_advance }) });
     answer = answered(ctx, of, document, asked);
-  });
+  }, input);
   return answer!;
 };
 const takeBack = (ctx: OnDraft, of: Approved) => onHeldDraft(ctx, of, async (document, _asked, lines) => {
@@ -74,9 +82,9 @@ const takeBack = (ctx: OnDraft, of: Approved) => onHeldDraft(ctx, of, async (doc
   await sayApproval(ctx, of, document.id);
 });
 
-export const approveCustomerPayment = (_input: object, ctx: ActionContext<'erp_customer_payment', unknown>) => approve(ctx as OnDraft, APPROVED_CUSTOMER_PAYMENT);
-export const approveSupplierPayment = (_input: object, ctx: ActionContext<'erp_supplier_payment', unknown>) => approve(ctx as OnDraft, APPROVED_SUPPLIER_PAYMENT);
-export const approvePurchaseBill = (_input: object, ctx: ActionContext<'erp_purchase_bill', unknown>) => approve(ctx as OnDraft, APPROVED_PURCHASE_BILL);
+export const approveCustomerPayment = (input: Read, ctx: ActionContext<'erp_customer_payment', unknown>) => approve(input, ctx as OnDraft, APPROVED_CUSTOMER_PAYMENT);
+export const approveSupplierPayment = (input: Read, ctx: ActionContext<'erp_supplier_payment', unknown>) => approve(input, ctx as OnDraft, APPROVED_SUPPLIER_PAYMENT);
+export const approvePurchaseBill = (input: Read, ctx: ActionContext<'erp_purchase_bill', unknown>) => approve(input, ctx as OnDraft, APPROVED_PURCHASE_BILL);
 export const takeCustomerPaymentBack = (_input: object, ctx: ActionContext<'erp_customer_payment', unknown>) => takeBack(ctx as OnDraft, APPROVED_CUSTOMER_PAYMENT);
 export const takeSupplierPaymentBack = (_input: object, ctx: ActionContext<'erp_supplier_payment', unknown>) => takeBack(ctx as OnDraft, APPROVED_SUPPLIER_PAYMENT);
 export const takePurchaseBillBack = (_input: object, ctx: ActionContext<'erp_purchase_bill', unknown>) => takeBack(ctx as OnDraft, APPROVED_PURCHASE_BILL);

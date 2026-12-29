@@ -796,7 +796,8 @@ const WEDNESDAY_24: Step[] = [
       await enterPayment(m, payment, 'MILL', 294.29, [{ payable: await itemOf(m, 'payable', 'bill of MILL'), amount: 294.29, written_off: 6.01, write_off_reason: 'early_payment_discount' }]);
       const post = () => m.tried('accounts', 'erp_supplier_payment', 'erp_post_supplier_payment', payment);
       await m.refused('APPROVAL_NEEDED', /accounts manager/, post());
-      const approve = (by: Person) => m.tried(by, 'erp_supplier_payment', 'erp_approve_supplier_payment', payment);
+      const approve = async (by: Person) =>
+        m.tried(by, 'erp_supplier_payment', 'erp_approve_supplier_payment', payment, { updated_at: (await m.one(by, 'erp_supplier_payment', payment)).updated_at });
       await m.mayNot('accounts', 'PERMISSION_DENIED', () => approve('accounts'));
       expect(await approve('accountsManager')).toMatchObject({ ok: true });
       expect(await post()).toMatchObject({ ok: true });
