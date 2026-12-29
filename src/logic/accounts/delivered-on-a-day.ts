@@ -18,7 +18,10 @@ const shown = async (ctx: Ctx, day: string, organization: Organization, customer
   const on = await onDay(ctx, day, organization);
   const goods = await openGoods(ctx, on);
   const names = await namesOf(ctx, goods);
-  const all = goods.map((some) => ({ ...some, ...names.get(some.goods)! })).filter((some) => !customer || some.customer === customer);
+  const named = goods.map((some) => ({ ...some, ...names.get(some.goods)! })).filter((some) => !customer || some.customer === customer);
+  // Rule 89: services have no cost, and stand in none of this.
+  const services = new Set((await rowsBy(ctx, 'erp_item', 'id', named.map(({ item }) => item), [], { kind: 'service' })).map(({ id }) => id));
+  const all = named.filter(({ item }) => !services.has(item));
   const [items, customers] = [await codesOf(ctx, 'erp_item', all.map(({ item }) => item)), await codesOf(ctx, 'erp_customer', all.map((some) => some.customer))];
   const lines = sortedBy(all.map((some) => ({ ...some, item: items.get(some.item)!, customer: customers.get(some.customer)! })), ({ date }) => date, ({ document }) => document, ({ line }) => line);
   const amounts = (some: OpenGoods[]) => {

@@ -103,7 +103,7 @@ still on a bill counts there with a minus, until you credit it or deliver it aga
 | For | What it is |
 |---|---|
 | **Reason Other, and Added Cost without a Bill** | goods that left or came with the reason *other*, and costs that you added without naming a bill |
-| **Goods Sent Back: Difference from What They Cost** | goods went back to a supplier, and the supplier credited another amount than they had cost |
+| **Goods Sent Back: Difference from What They Cost** | goods went back to a supplier without naming their receipt, and the supplier credited another amount than they had cost; or goods left at the average, because otherwise goods would be left without a value, or a value without goods |
 | **Exchange Rates of Suppliers' Credits** | a credit has another exchange rate than its bill |
 | **Credited Short** | everything on a line was sent back, and the supplier did not credit all of it |
 

@@ -447,6 +447,19 @@ describe('Closing the accounts', () => {
     expect((await room.months()).map(stock).at(-1)).toMatchObject({ sent_back: -200, end: 2820 });
   });
 
+  it('and neither when only a receipt was reversed', async () => {
+    await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 2 }], { date: day(-12) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 20 }], { date: day(-12) });
+    const wrong = await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 5 }], { date: day(-11) });
+    expect(await room.press('erp_stock_movement', 'erp_reverse_movement', wrong.id, 'manager', { movement_date: day(-9) })).toMatchObject({ ok: true });
+    await room.valued();
+    await room.closeThrough(day(-6));
+    for (const { id } of (await room.itemCosts()).values()) await room.write('erp_item_cost', { id, returns_counted: null });
+    expect(await room.closeAccounts(day(-6))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/being worked out: SCREW\. Try/) });
+    await room.valued();
+    expect(await room.closeAccounts(day(-6))).toMatchObject({ ok: true });
+  });
+
   it('delivered, not billed on a day: the lines behind the figure, and what came back and is still billed', async () => {
     const asked = async (on: number, more: object = {}) => {
       const answer = await room.call('accounts', 'POST', '/actions/erp_value_ledger/erp_delivered_not_billed_on', { params: { day: day(on), ...more } });
@@ -462,6 +475,9 @@ describe('Closing the accounts', () => {
     const bill = await room.draftSalesBill({ bill_date: day(-10), lines: [{ order_line: sale.line, quantity: 10, price: 30 }] });
     await room.posted(bill);
     await room.cameBack('sales', delivery, { ...room.some(delivery, 2, false), date: day(-8) });
+    // A service that is not billed has no cost, and no line.
+    const work = await room.sold(2, { lines: [{ item: 'ASSEMBLY', quantity: 2, unit: 'HUR', price: 50, warehouse: null }] });
+    await room.delivered({ with: 'NORTH', warehouse: null, date: day(-12), lines: [{ for: work.line, quantity: 2 }] });
     await room.valued();
     expect(await asked(-13)).toMatchObject({ total: '0.00 USD', came_back: '0.00 USD', customers: [], goods: [] });
     const both = await asked(-11);
@@ -511,6 +527,43 @@ describe('Closing the accounts', () => {
     const on = { day: day(-6), today: T, currency: 'USD', organization: organization_id };
     expect(await deliveredNotBilled({ api: beside } as unknown as Ctx, on)).toEqual({ at_cost: 14_000n, came_back: 0n, at_price: 42_000n });
     expect(left.size).toBe(0);
+    expect((await room.running()).delivered_not_billed.at_cost).toBe('0.00');
+  });
+
+  it('counts goods that are still to be replaced, though their order is closed while it reads', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 20, unit_cost: 10 }], { date: day(-20) });
+    const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 30 }] });
+    const delivery = await room.delivered({ with: 'NORTH', date: day(-12), lines: [{ for: sale.line, quantity: 10 }] });
+    await room.posted(await room.draftSalesBill({ bill_date: day(-10), lines: [{ order_line: sale.line, quantity: 10, price: 30 }] }));
+    await room.cameBack('sales', delivery, { ...room.some(delivery, 3, true), date: day(-8) });
+    await room.valued();
+    const [{ organization_id }] = await room.rows('erp_sales_order', { id: sale.id });
+    const api = room.stack.kernel.getService<any>('objectql').createContext({ isSystem: true, tenantId: organization_id });
+    // Closed as soon as what is to credit was looked for: from then on they are to credit, and no longer to be replaced.
+    let closed = false;
+    const beside = { object: (name: string) => {
+      const real = api.object(name);
+      return new Proxy(real, { get: (of, method) => (method !== 'find' ? (typeof of[method] === 'function' ? of[method].bind(of) : of[method]) : async (asked: any) => {
+        const found = await of.find(asked);
+        if (!closed && name === 'erp_sales_order_line' && JSON.stringify(asked.where).includes('to_credit_quantity')) {
+          closed = true;
+          expect(await room.press('erp_sales_order', 'erp_close_sales_order', sale.id, 'sales')).toMatchObject({ ok: true });
+        }
+        return found;
+      }) });
+    } };
+    expect(await deliveredNotBilled({ api: beside } as unknown as Ctx, { day: day(-6), today: T, currency: 'USD', organization: organization_id })).toEqual({ at_cost: 0n, came_back: 3_000n, at_price: 0n });
+    expect(closed).toBe(true);
+    expect((await room.running()).delivered_not_billed.came_back).toBe('30.00');
+  });
+
+  it('knows a delivery that was not billed at its end, though it was reversed since', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 10 }], { date: day(-20) });
+    const sale = await room.sold(10);
+    const delivery = await room.delivered({ with: 'NORTH', date: day(-9), lines: [{ for: sale.line, quantity: 4 }] });
+    expect(await room.reverseGoods('sales', delivery, { delivery_date: day(-3) })).toMatchObject({ ok: true });
+    await room.closedThrough(day(-6));
+    expect((await room.months())[0].delivered_not_billed.at_cost).toBe('40.00');
     expect((await room.running()).delivered_not_billed.at_cost).toBe('0.00');
   });
 
