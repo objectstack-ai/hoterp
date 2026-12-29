@@ -40,8 +40,19 @@ export const openOrderCosts = async () => {
     return (await costs.rows('erp_value_ledger')).filter((row) => ledger.includes(row.stock_ledger) && dayText(row.value_date) <= on);
   };
   const added = (rows: Row[], kind: string, expected?: boolean) => cents(rows.filter((row) => row.kind === kind && (expected === undefined || Boolean(row.expected) === expected)).reduce((sum, { amount }) => sum + Number(amount), 0));
+  /** The losses as they are now: what an order itself lost has a line for each day on which that changed. */
+  const losses = async () => {
+    const lines = new Map<string, Row>();
+    for (const row of await costs.rows('erp_production_loss')) {
+      const line = `${row.kind} ${row.source_record} ${row.stock_ledger}`;
+      lines.set(line, { ...row, amount: cents(Number(row.amount) + Number(lines.get(line)?.amount ?? 0)) });
+    }
+    return [...lines.values()].filter(({ amount, kind }) => amount || kind === 'at_no_cost');
+  };
   return {
     ...room, good, run, rates, receive, rowsOf,
+    /** What an order itself lost, by day. */
+    lostOn: async (work_order: string) => (await costs.rows('erp_production_loss', { source_record: work_order })).map((row) => [dayText(row.loss_date), row.kind, Number(row.amount)]).sort(),
     /** Everything of the bill of DESK, with its rates, and MAIN full of what is needed. */
     async full() {
       await rates({ BENCH: 36, CHECK: 24 });
@@ -75,7 +86,7 @@ export const openOrderCosts = async () => {
       return Object.fromEntries(['material', 'work', 'total', 'made_value', 'in_progress'].map((field) => [field, cost[field] === null || cost[field] === undefined ? null : cents(Number(cost[field]))]));
     },
     /** What is listed as lost: kind, amount, item, quantity. */
-    lost: async () => (await costs.rows('erp_production_loss')).map((row) => [row.kind, cents(Number(row.amount)), ...(row.item ? [costs.codeOf(row.item), row.quantity === null || row.quantity === undefined ? null : Number(row.quantity)] : [])]).sort(),
+    lost: async () => (await losses()).map((row) => [row.kind, cents(Number(row.amount)), ...(row.item ? [costs.codeOf(row.item), row.quantity === null || row.quantity === undefined ? null : Number(row.quantity)] : [])]).sort(),
     async inStock(item: string) {
       const cost = (await costs.itemCosts()).get(item)!;
       return [Number(cost.quantity), cents(Number(cost.value))];
@@ -87,7 +98,7 @@ export const openOrderCosts = async () => {
         const key = `${row.stock_ledger} ${dayText(row.value_date)} ${row.kind}`;
         sums.set(key, cents((sums.get(key) ?? 0) + Number(row.amount)));
       }
-      return { rows: Object.fromEntries([...sums].filter(([, amount]) => amount).sort()), lost: (await costs.rows('erp_production_loss')).map(({ kind, amount, source_record, item, quantity }) => [kind, Number(amount), source_record, item ?? null, quantity === null ? null : Number(quantity)].join(' ')).sort() };
+      return { rows: Object.fromEntries([...sums].filter(([, amount]) => amount).sort()), lost: (await losses()).map(({ kind, amount, source_record, item, quantity }) => [kind, Number(amount), source_record, item ?? null, quantity === null ? null : Number(quantity)].join(' ')).sort() };
     },
     /** As if the job had never been there, but for the expected cost, which depends on when it was. */
     async forget() {

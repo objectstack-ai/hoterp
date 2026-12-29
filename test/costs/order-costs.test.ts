@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { openOrderCosts } from './order-costs-room';
 
@@ -23,7 +23,9 @@ describe('What a product costs', () => {
     await room.forget();
     await room.run();
     expect(await room.everything()).toEqual(before); // and neither does one that works everything out at once
+    vi.useRealTimers();
   });
+  const tomorrow = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 86_400_000 });
 
   /** EX-04-60 up to both Assembles. */
   const desks = async () => {
@@ -365,5 +367,66 @@ describe('What a product costs', () => {
     for (let i = 0; i < 3; i++) await room.run();
     expect(await room.valued(report)).toEqual({ material: [200, 0], work: [0, 0] });
     expect([await room.costOf(order), await room.lost(), await room.inStock('DESK')]).toMatchObject([{ material: 400, made_value: 200 }, [['used_again', 200]], [0, 0]]);
+  });
+
+  /** Orders without a bill that make one of these items each of what is issued by hand. */
+  const makes = async (product: string, item: string, quantity = 1) =>
+    (await room.released(product, quantity, { lines: [{ item, base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] })).id;
+
+  it('EX-04-160: two orders that use each other\'s product', async () => {
+    // Expected at nothing: neither has a cost yet.
+    const [a, b] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK')];
+    await room.run();
+    const made = await room.did(a, 10, 1, null, { report_date: day(-3) });
+    const top = await room.did(b, 10, 1, null, { report_date: day(-2) });
+    await room.issued(a, [{ item: 'TOP', quantity: 1 }], { date: day(-2) });
+    await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: day(-1) });
+    await room.receive(day(-1), 'LEG', 1, 10);
+    await room.issued(b, [{ item: 'LEG', quantity: 1 }], { date: day(-1) });
+    for (const order of [a, b]) await room.finished(order);
+    for (let i = 0; i < 3; i++) await room.run();
+    expect([await room.valued(made), await room.valued(top)]).toEqual([{ material: [0, 0], work: [0, 0] }, { material: [0, 0], work: [0, 0] }]);
+    expect([await room.costOf(a), await room.costOf(b), await room.lost()]).toMatchObject([{ material: 0 }, { material: 10 }, [['used_again', 10]]]);
+  });
+
+  it('a document of another order that is posted later decides whether an order is settled, and its reversal does again (rule 131)', async () => {
+    await room.receive(day(-6), 'LEG', 10, 10);
+    await room.receive(day(-6), 'TOP', 1, 0);
+    await room.run();
+    const [a, b] = [await makes('DESK', 'LEG'), await makes('TOP', 'BOARD')];
+    await room.run();
+    const made = await room.did(a, 10, 1, null, { report_date: day(-5) });
+    await room.did(b, 10, 1, null, { report_date: day(-5) });
+    await room.issued(a, [{ item: 'LEG', quantity: 3 }], { date: day(-4) });
+    await room.issued(a, [{ item: 'TOP', quantity: 1 }], { date: day(-3) });
+    await room.finished(a);
+    expect(await room.valued(made)).toEqual({ material: [10, 20], work: [0, 0] });
+    expect(await room.lostOn(a)).toEqual([]);
+    // Now the TOP that it used can have been made of the DESK that it made.
+    const issue = await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: day(-4) });
+    await room.run();
+    expect(await room.valued(made)).toEqual({ material: [10, 0], work: [0, 0] });
+    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20]]);
+    tomorrow();
+    expect(await room.press('erp_material_issue', 'erp_reverse_material_issue', issue, 'manager')).toMatchObject({ ok: true });
+    await room.run();
+    expect(await room.valued(made)).toEqual({ material: [10, 20], work: [0, 0] });
+    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20], [day(0), 'used_again', -20]]);
+  });
+
+  it('what an order lost ends when it is reopened, and the days before keep it (rule 131)', async () => {
+    await room.receive(day(-3), 'DESK', 2, 100);
+    const order = await rework(4);
+    await room.run();
+    await room.issued(order, [{ item: 'DESK', quantity: 2 }], { date: day(-2) });
+    await room.did(order, 10, 2, null, { report_date: day(-2) });
+    await room.issued(order, [{ item: 'DESK', quantity: 2 }], { date: day(-1) });
+    await room.finished(order);
+    expect(await room.lostOn(order)).toEqual([[T, 'used_again', 200]]);
+    tomorrow();
+    expect(await room.press('erp_work_order', 'erp_reopen_work_order', order, 'production')).toMatchObject({ ok: true });
+    await room.run();
+    expect(await room.lostOn(order)).toEqual([[T, 'used_again', 200], [day(0), 'used_again', -200]]);
+    expect(await room.costOf(order)).toMatchObject({ in_progress: 200 });
   });
 });

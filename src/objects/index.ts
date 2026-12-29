@@ -33,6 +33,7 @@ export { PlanningRun } from './planning-run.object.js';
 export { ProductionReport } from './production-report.object.js';
 export { ProductionReportCost } from './production-report-cost.object.js';
 export { WorkOrderCost } from './work-order-cost.object.js';
+export { ItemMadeFrom } from './item-made-from.object.js';
 export { ProductionLoss } from './production-loss.object.js';
 export { PurchaseOrder } from './purchase-order.object.js';
 export { PurchaseOrderLine } from './purchase-order-line.object.js';

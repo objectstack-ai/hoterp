@@ -38,6 +38,8 @@ export const WorkOrderCost = ObjectSchema.create({
     revision: { type: 'number', label: 'Revision', scale: 0, hidden: true },
     // How many steps of making its product is from what is bought. The job values what is made after what it is made from.
     making_level: { type: 'number', label: 'Making Level', scale: 0, hidden: true },
+    // Rule 131: whether it used something on a later day than that of its first report. Only such an order can have used what it had made.
+    used_later: { type: 'boolean', label: 'Used Something After Its First Report', defaultValue: false, hidden: true },
     // Taken before the job reads anything for the order. Empty: not worked out yet.
     looked_at: { type: 'datetime', label: 'Looked At', hidden: true },
   },

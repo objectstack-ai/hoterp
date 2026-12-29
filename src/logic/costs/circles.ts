@@ -61,13 +61,15 @@ export const circlesOf = (orders: Making[], item: string): Circles => {
 };
 
 /**
- * Rule 131, *An order that used what it had made*: whether an order used, on a later day than one of its reports, an item into which what it had made can have gone by then. What it made would have to carry its own cost,
- * without end, so it keeps the expected one.
+ * Rule 131, *An order that used what it had made*: whether an order used, on a later day than that of its first report, an item that can carry it on the day of that use. What it made would have to carry its own cost,
+ * without end, so it keeps the expected one. `orders`: every order that can have a part in that.
  */
 export const usesItsOwn = (orders: Making[]) => {
   const known = new Map<string, boolean>();
   const inForce = new Map<string, { id: string; product: string; made: string[]; uses: { item: string; day: string }[] }[]>();
   const on_day = (on: string) => {
+    // Of a circle with many orders all days together would be too much.
+    if (inForce.size > 50 && !inForce.has(on)) inForce.clear();
     if (!inForce.has(on))
       inForce.set(on, orders.map(({ id, product, made, used }) => ({
         id, product, made: made.filter((some) => counts(some, on)).map(({ day }) => day),
@@ -85,13 +87,13 @@ export const usesItsOwn = (orders: Making[]) => {
     const first = own?.made.slice().sort()[0];
     let answer = false;
     if (own && first && own.uses.some(({ day }) => day > first)) {
-      /** By the item, the first day on which there can be something of it in it. */
+      /** By the item, the day from which it can carry the order. */
       const since = new Map([[own.product, first]]);
       for (let more = true; more;) {
         more = false;
         for (const { id: other, product, made, uses } of all) {
           if (other === id || !uses.some(({ item, day }) => since.has(item) && since.get(item)! <= day)) continue;
-          const [then] = made.filter((day) => day >= first).sort();
+          const [then] = made.slice().sort();
           if (!then || since.get(product)! <= then) continue;
           since.set(product, then);
           more = true;

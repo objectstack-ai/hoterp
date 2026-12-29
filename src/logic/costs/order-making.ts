@@ -83,23 +83,3 @@ export const madeAround = async (ctx: Ctx, item: string, days: Set<string>): Pro
 };
 /** The days on which an order both used and made something. */
 export const bothOn = ({ made, used }: Making) => new Set(made.map(({ day }) => day).filter((day) => used.some((some) => some.day === day && some.quantity < 0n)));
-
-/** Rule 131: the orders into which something of what this one made can have gone up to the last day on which it used anything. Only itself when it used nothing later than what it made first. */
-export const madeSince = async (ctx: Ctx, own: Making): Promise<Making[]> => {
-  const first = lowest(own.made.map(({ day }) => day));
-  const last = highest(own.used.filter(({ quantity }) => quantity < 0n).map(({ day }) => day));
-  if (!first || !last || last <= first) return [];
-  const found = new Map([[own.id, own]]);
-  const seen = new Set([own.product]);
-  for (let items = [own.product]; items.length;) {
-    const used = await rowsBy(ctx, 'erp_stock_ledger', 'item', items, ['source_object', 'source_record'], { source_object: { $in: [...FOR_ORDERS] }, quantity: { $lt: 0 }, reverses: null, ledger_date: { $gte: first, $lte: last } });
-    if (!used.length) break;
-    const others = [...new Set((await ordersBehind(ctx, used)).values())].filter((id) => !found.has(id));
-    items = [];
-    for (const { making } of (await makingsOf(ctx, others)).values()) {
-      found.set(making.id, making);
-      if (!seen.has(making.product)) items.push(...(seen.add(making.product), [making.product]));
-    }
-  }
-  return own.used.some((some) => seen.has(some.item)) ? [...found.values()] : [];
-};

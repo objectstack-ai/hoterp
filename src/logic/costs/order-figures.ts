@@ -2,14 +2,14 @@ import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import { counted, divided, fromCoins, fromCounted, inCoins, sum } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
-import { dayText } from '../days.js';
+import { dayOf, dayText } from '../days.js';
 import { plannedMinutesOf } from '../production/order-numbers.js';
 import { averageWithout } from './average.js';
 import type { Pool } from './average-days.js';
-import { usesItsOwn } from './circles.js';
-import { madeSince, makingsOf, type LedgerRow, type Made } from './order-making.js';
+import { goesRound, judgeOf, keepMadeFrom, usedLater, type Carrying } from './carrying.js';
+import { makingsOf, type LedgerRow, type Made } from './order-making.js';
 import { grouped, inParts, rowsBy } from './reading.js';
-import { costOn, KINDS, settle, type Kind, type MadeValue } from './settling.js';
+import { costOn, KINDS, lost, settle, type Kind, type Lost, type MadeValue } from './settling.js';
 import { inForce } from './value-rows.js';
 
 /**
@@ -26,6 +26,8 @@ export interface WorkedOut {
   made: Made[];
   /** The products of which the value has changed. */
   changed: Set<string>;
+  /** By an order that used an item which can have been made from its product, such items: an order of theirs may be settled or not because of it (rule 131). */
+  round: Map<string, Set<string>>;
 }
 
 /** Rule 130, for an order of a circle: the items of circles, and what was made by reports that have no cost yet, its own and those of the orders after it. */
@@ -34,9 +36,9 @@ export interface Round {
   not_met: { row: string; day: string }[];
 }
 
-export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, round?: Round): Promise<WorkedOut> => {
+export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round?: Round): Promise<WorkedOut> => {
   const Costs = ctx.api.object('erp_work_order_cost');
-  const answer: WorkedOut = { made: [], changed: new Set() };
+  const answer: WorkedOut = { made: [], changed: new Set(), round: new Map() };
   const taken = [...orders].sort((a, b) => (a.cost.id < b.cost.id ? -1 : 1));
   for (const { cost } of taken) await Costs.update({ work_order: cost.work_order }, { multi: true, where: { id: cost.id } });
   const force = await inForce(ctx, organization);
@@ -44,11 +46,14 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
   const { currency } = force;
   const coins = (amount: unknown) => inCoins(amount, currency);
   const ids = orders.map(({ cost }) => cost.work_order);
-  const made = await makingsOf(ctx, ids, ['order_number', 'revision', 'to_make_quantity', 'bill_makes', 'base_unit']);
+  const made = await makingsOf(ctx, ids, ['order_number', 'revision', 'reopened_at', 'to_make_quantity', 'bill_makes', 'base_unit']);
   const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', ids, ['work_order', 'revision', 'expected_material', 'expected_work', 'expected_quantity', 'cost_missing'])).map((cost) => [cost.work_order, cost]));
   const work = await workOf(ctx, ids, decimalsOf(currency));
   const values = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', [...made.values()].flatMap(({ ledger }) => [...ledger.keys()]), ['stock_ledger', 'value_date', 'kind', 'expected', 'quantity', 'amount']), (row) => row.stock_ledger);
   const newest = await expectedOf(ctx, [...made.values()].filter(({ order }) => costs.get(order.id)!.revision !== order.revision).map(({ order }) => order), force, round);
+
+  await keepMadeFrom(ctx, carrying, [...made.values()].map(({ making }) => making), organization);
+  const listed = grouped(await rowsBy(ctx, 'erp_production_loss', 'work_order', ids, ['work_order', 'kind', 'loss_date', 'amount'], { source_object: 'erp_work_order' }), (row) => row.work_order);
 
   const posted_at = new Date().toISOString();
   const added: AppRecordWrite<'erp_value_ledger'>[] = [];
@@ -65,11 +70,12 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const written = making.made.flatMap(({ row }) => (values.get(row) ?? []).filter(({ kind }) => KINDS.includes(kind as Kind)).map((value): MadeValue => ({
       row, day: dayText(value.value_date), kind: value.kind as Kind, expected: Boolean(value.expected), quantity: counted(value.quantity), amount: coins(value.amount),
     })));
-    const since = await madeSince(ctx, making);
-    const known = since.length ? usesItsOwn(since) : null;
+    const judge = await judgeOf(ctx, carrying, making);
+    const round = goesRound(carrying, order.product);
+    if (making.used.some(({ item }) => round.has(item))) answer.round.set(work_order, round);
     const all = {
       order: making, values: new Map(making.used.map(({ row }) => [row, worth(row)])), work: work.get(work_order) ?? [], written, expected, open: force.open,
-      usesItsOwn: (on: string) => Boolean(known?.(work_order, on)),
+      usesItsOwn: (on: string) => Boolean(judge?.keeps(work_order, on)), others: judge?.days ?? [],
     };
     const rows = settle(all);
     if (rows.length) answer.changed.add(order.product);
@@ -86,17 +92,14 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const made_value = sum([...written, ...rows].map(({ amount }) => amount));
     const left = material + minutes - made_value;
     const finished = making.finished_on;
-    if (finished && left) {
-      const nothing = !making.made.some(({ reversed }) => !reversed);
-      losses.push({
-        loss_date: finished, kind: nothing ? 'nothing_made' : 'used_again', work_order, amount: fromCoins(left, currency), source_object: 'erp_work_order', source_record: work_order, source_document_number: order.order_number!,
-      });
-    }
+    const lines = (listed.get(work_order) ?? []).map((row): Lost => ({ day: dayText(row.loss_date), kind: row.kind as Lost['kind'], amount: coins(row.amount) }));
+    for (const { day, kind, amount } of lost(all, [...written, ...rows], lines, dayOf(ctx, order.reopened_at ?? new Date())))
+      losses.push({ loss_date: day, kind, work_order, amount: fromCoins(amount, currency), source_object: 'erp_work_order', source_record: work_order, source_document_number: order.order_number! });
     losses.push(...leftByReversals(work_order, ledger, worth).map(({ amount, ...loss }) => ({ ...loss, amount: fromCoins(amount, currency) })));
     await Costs.update({
       item: order.product, material: fromCoins(material, currency), work: fromCoins(minutes, currency), total: fromCoins(material + minutes, currency), made_value: fromCoins(made_value, currency),
       in_progress: finished ? null : fromCoins(left, currency), revision: order.revision, expected_material: fromCoins(expected.material, currency), expected_work: fromCoins(expected.work, currency),
-      expected_quantity: fromCounted(expected.pieces), unit: order.base_unit, cost_missing: expected.missing, making_level,
+      expected_quantity: fromCounted(expected.pieces), unit: order.base_unit, cost_missing: expected.missing, making_level, used_later: usedLater(making).size > 0,
     }, { multi: true, where: { id } });
   }
   for (const some of inParts(added, 100)) await ctx.api.object('erp_value_ledger').insert(some);
@@ -160,14 +163,14 @@ const leftByReversals = (work_order: string, ledger: Map<string, LedgerRow>, wor
 /** Brings what the orders themselves lost to what it is now. What one of their items leaves, average.ts lists. */
 const listLosses = async (ctx: Ctx, orders: string[], losses: Loss[]) => {
   const Losses = ctx.api.object('erp_production_loss');
-  const key = ({ kind, source_record }: Pick<Loss, 'kind' | 'source_record'>) => `${kind} ${source_record}`;
+  const key = ({ kind, source_record, loss_date }: Pick<Loss, 'kind' | 'source_record' | 'loss_date'>) => `${kind} ${source_record} ${dayText(loss_date)}`;
   const there = new Map((await rowsBy(ctx, 'erp_production_loss', 'work_order', orders, ['kind', 'source_record', 'amount', 'loss_date'], { stock_ledger: null })).map((row) => [key(row), row]));
   const added: Loss[] = [];
   for (const loss of losses) {
     const row = there.get(key(loss));
     there.delete(key(loss));
     if (!row) added.push(loss);
-    else if (Number(row.amount) !== loss.amount || dayText(row.loss_date) !== loss.loss_date) await Losses.update({ amount: loss.amount, loss_date: loss.loss_date }, { multi: true, where: { id: row.id } });
+    else if (Number(row.amount) !== loss.amount) await Losses.update({ amount: loss.amount }, { multi: true, where: { id: row.id } });
   }
   for (const some of inParts([...there.values()], 200)) await Losses.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
   for (const some of inParts(added, 100)) await Losses.insert(some);

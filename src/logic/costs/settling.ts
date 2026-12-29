@@ -30,8 +30,9 @@ export interface Settling {
   expected: (Record<Kind, bigint> & { pieces: bigint }) | null;
   /** The first day that is not closed for accounts. */
   open: string;
-  /** Whether the order used what it had made itself, on a day. */
+  /** Whether the order used what it had made itself, by what is dated through a day (rule 131), and the days on which that can change by what other orders did. */
   usesItsOwn(on: string): boolean;
+  others: string[];
 }
 
 const ALWAYS = '9999-12-31';
@@ -41,9 +42,47 @@ export const costOn = ({ order, values, work }: Pick<Settling, 'order' | 'values
     ? sum(work.filter((some) => counts(some, on)).map(({ amount }) => amount))
     : -sum(order.used.filter((some) => counts(some, on)).flatMap(({ row }) => (values.get(row) ?? []).filter(({ day }) => day <= on).map(({ amount }) => amount)));
 
+/** Once the order is finished, the days on which something about it can change: the day of Finish and later ones. */
+const changesOf = ({ order, values, work, open, others }: Settling, rows: MadeValue[]) => {
+  const later = (day: string) => (day < open ? open : day);
+  const finished = order.finished_on && later(order.finished_on);
+  if (!finished) return [];
+  const changes = [
+    finished, ...order.made.flatMap(({ day, reversed }) => [day, reversed]), ...work.flatMap(({ day, reversed }) => [day, reversed]),
+    ...order.used.flatMap(({ row, day, reversed }) => [day, reversed, ...(values.get(row) ?? []).map((value) => value.day)]), ...rows.map(({ day }) => day), ...others,
+  ];
+  return [...new Set(changes.flatMap((day) => (day && later(day) >= finished ? [later(day)] : [])))].sort();
+};
+
+export const LOST = ['nothing_made', 'used_again'] as const;
+export interface Lost {
+  day: string;
+  kind: (typeof LOST)[number];
+  amount: bigint;
+}
+/**
+ * Rules 131 and 132: what the order cost less what its reports are valued at, once it is finished. On each day on which that changes there is a line with the difference, so that the lines through a day add up to what it was
+ * then. `rows`: all value rows of what it made. `listed`: the lines that are there. `reopened`: the day from which the order is open again, when it is. Answers all lines that there have to be.
+ */
+export const lost = (all: Settling, rows: MadeValue[], listed: Lost[], reopened: string): Lost[] => {
+  const { order, open } = all;
+  const days = order.finished_on ? changesOf(all, rows) : [reopened < open ? open : reopened];
+  // What the lines say of an earlier time, when it was finished before, stays.
+  const lines = listed.filter(({ day }) => day < days[0]);
+  for (const on of days) {
+    const left = order.finished_on ? sum(KINDS.map((kind) => costOn(all, kind, on))) - sum(rows.filter(({ day }) => day <= on).map(({ amount }) => amount)) : 0n;
+    const nothing = !order.made.some((some) => counts(some, on));
+    for (const kind of LOST) {
+      const amount = (nothing === (kind === 'nothing_made') ? left : 0n) - sum(lines.filter((line) => line.kind === kind).map((line) => line.amount));
+      if (amount) lines.push({ day: on, kind, amount });
+    }
+  }
+  return lines;
+};
+
 /** The rows that are missing. */
 export const settle = (all: Settling): MadeValue[] => {
-  const { order, values, work, written, expected, open, usesItsOwn } = all;
+  const { order, written, expected, open, usesItsOwn } = all;
   const later = (day: string) => (day < open ? open : day);
   const rows = [...written];
   const added: MadeValue[] = [];
@@ -63,14 +102,7 @@ export const settle = (all: Settling): MadeValue[] => {
   if (!made.length) return added;
 
   const finished = order.finished_on && later(order.finished_on);
-  const days = new Set(made.flatMap(({ reversed }) => (reversed ? [later(reversed)] : [])));
-  if (finished) {
-    const changes = [
-      finished, ...made.map(({ day }) => day), ...work.flatMap(({ day, reversed }) => [day, reversed]), ...order.used.flatMap(({ row, day, reversed }) => [day, reversed, ...(values.get(row) ?? []).map((value) => value.day)]),
-      ...rows.map(({ day }) => day),
-    ];
-    for (const day of changes) if (day && later(day) >= finished) days.add(later(day));
-  }
+  const days = new Set([...made.flatMap(({ reversed }) => (reversed ? [later(reversed)] : [])), ...changesOf(all, rows)]);
   for (const on of [...days].sort()) {
     const there = (row: string, kind: Kind, is_expected: boolean) => {
       const some = rows.filter((one) => one.row === row && one.kind === kind && one.expected === is_expected && one.day <= on);
