@@ -2,7 +2,7 @@ import type { AppFieldName, AppRecord, AppRecordWrite } from '@objectstack/spec/
 import { counted, fromCoins, fromCounted, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
-import { valueDays, type Moved, type Pool, type Written } from './average-days.js';
+import { valueDays, type Moved, type Pool, type Valued, type Written } from './average-days.js';
 import { circlesOf } from './circles.js';
 import { withoutThese } from './left-out.js';
 import { FOR_ORDERS, madeAround, ordersBehind } from './order-making.js';
@@ -70,11 +70,18 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
   };
 };
 
+interface WorkedOut {
+  ledger: Map<string, LedgerRow>;
+  rows: LedgerRow[];
+  first: string | null;
+  valued: Valued;
+  made_for: Map<string, string>;
+}
 /**
  * What an item costs, worked out from what is stored. `from` as in `ToValue`. With `through` from what is dated through that day: so a report says what a day looked like then, and what was posted later about it
- * is in it, but nothing that is dated later. `round` finds the circles of rule 133 of docs/stages/04/design.md: only for the job, because an export has no room for them.
+ * is in it, but nothing that is dated later. `reach`: from this day on, when that is earlier. `round` finds the circles of rule 133 of docs/stages/04/design.md: only for the job, because an export has no room for them.
  */
-const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: { currency: string; open: string }, through?: string, round?: typeof aroundItem, without?: Set<string>) => {
+const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: { currency: string; open: string }, through?: string, round?: typeof aroundItem, without?: Set<string>, reach?: string): Promise<WorkedOut> => {
   const none: Awaited<ReturnType<typeof aroundItem>> = { orders: [], circles: undefined };
   const coins = (amount: unknown) => inCoins(amount, force.currency);
   const ledger = new Map<string, LedgerRow>();
@@ -94,6 +101,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const fresh = read(await between(from, null));
   let first = from;
   const reaches = (day: unknown) => { if (first !== null && dayText(day) < first) first = dayText(day); };
+  if (reach) reaches(reach);
   await nameReturns(ctx, fresh, returns, ledger);
   let before: StockBefore | null = null;
   if (from !== null) {
@@ -140,6 +148,9 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const written = (await writtenOf(ctx, item, first, [...ledger.values()].filter((row) => !inside(row)).map(({ id }) => id), coins)).filter(({ row, day }) => ledger.has(row) && !(through && day > through));
   const rows = sortedBy([...ledger.values()], (row) => dayText(row.ledger_date), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number), (row) => row.id);
   const { opening, last_known } = first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, before!, coins, through);
+  // The last known cost is the average of the day before that has one, and only that day knows it: where work orders in a circle can take what there was, and where nothing else is there.
+  const start = rows.find(inside)?.ledger_date;
+  if (opening.quantity > 0n && (start ? around.circles?.changes.some(({ day }) => day === dayText(start)) : without)) return workOutItem(ctx, item, from, force, through, round, without, (await lastMoved(ctx, item, first!))!);
   const moved = rows.map((row): Moved => ({
     id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null, made_for: made_for.get(row.id), for_order: Number(row.quantity) < 0 && !row.reverses && isForOrder(row),
     listed: isMade(row) ? 'never' : TAKES_THE_AVERAGE.includes(row.reason) ? 'when_nothing_there' : 'always',
@@ -149,7 +160,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const valued = valueDays({
     rows: moves, written: written.filter(({ row }) => there.has(row)), first: first ?? '', opening, last_known, from: from ?? '', open: force.open, ...(around.circles && { circles: around.circles }),
   });
-  return { ledger, rows, first, valued, made_for, opening, last_known };
+  return { ledger, rows, first, valued, made_for };
 };
 
 /**
@@ -157,11 +168,10 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
  * writes nothing.
  */
 export const averageWithout = async (ctx: Ctx, item: string, rows: Set<string>, from: string, force: { currency: string; open: string }) => {
-  const { rows: others, first, valued, opening, last_known } = await workOutItem(ctx, item, from, force, undefined, aroundItem, rows);
-  const average: Pool | null = others.some((row) => dayText(row.ledger_date) >= first!) ? valued.last_known : opening.quantity > 0n ? opening : last_known;
+  const { first, valued } = await workOutItem(ctx, item, from, force, undefined, aroundItem, rows);
   const cost = await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['missing_since'] });
   // What is missing before the days that were worked out stays. *Cost Missing* of the item itself can still say what a run before it was valued.
-  return { average, missing: valued.missing.length > 0 || Boolean(cost?.missing_since && dayText(cost.missing_since) < first!) };
+  return { average: valued.last_known, missing: valued.missing.length > 0 || Boolean(cost?.missing_since && dayText(cost.missing_since) < first!) };
 };
 
 /** What of these receipts had no cost on a day, and at how much it came in: rule 89 has it under *received, not billed*. By the row of the stock ledger. */
@@ -330,14 +340,19 @@ interface StockBefore {
   /** Whether some of it was made on that day too: then work orders may have taken it round (rule 133 of docs/stages/04/design.md). */
   made?: boolean;
 }
+/** The last day before that one on which something moved. */
+const lastMoved = async (ctx: Ctx, item: string, before: string) => {
+  const [last] = await ctx.api.object('erp_stock_ledger').find({ where: { item, ledger_date: { $lt: before }, ...NOT_MOVED_WITHIN }, orderBy: [{ field: 'ledger_date', order: 'desc' }], fields: ['ledger_date'], limit: 1 });
+  return last && dayText(last.ledger_date);
+};
 const stockBefore = async (ctx: Ctx, item: string, first: string): Promise<StockBefore> => {
   // An item is always in its base unit. The platform adds quantities up only by unit.
   const [moved] = await ctx.api.object('erp_stock_ledger').aggregate({ where: { item, ledger_date: { $lt: first }, ...NOT_MOVED_WITHIN }, groupBy: ['unit'], aggregations: [{ function: 'sum', field: 'quantity', alias: 'total' }] });
   const quantity = counted(moved?.total ?? 0);
   if (quantity > 0n) return { quantity, went: [] };
-  const [last] = await ctx.api.object('erp_stock_ledger').find({ where: { item, ledger_date: { $lt: first }, ...NOT_MOVED_WITHIN }, orderBy: [{ field: 'ledger_date', order: 'desc' }], fields: ['ledger_date'], limit: 1 });
+  const last = await lastMoved(ctx, item, first);
   if (!last) return { quantity, went: [] };
-  const day = { $gte: dayText(last.ledger_date), $lt: first };
+  const day = { $gte: last, $lt: first };
   const that_day = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['ledger_date', 'quantity', 'reason', 'reverses', 'source_object'], { ledger_date: day, ...NOT_MOVED_WITHIN });
   return { quantity, went: that_day.filter((row) => Number(row.quantity) < 0), made: that_day.some(isMade) };
 };

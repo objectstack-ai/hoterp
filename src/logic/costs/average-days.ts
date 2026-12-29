@@ -68,13 +68,19 @@ export interface OfCircles {
   /** Brings the lines into what each row is worth and into what there was on the day. `back`: values what was undone on its own day. */
   close(circle: Used[], whole: Pool, worth: Map<Row, Pool>, back: () => void): void;
 }
+/** What a row undid of a line on the same day, and for what amount. */
+export interface Undone {
+  row: Row;
+  quantity: bigint;
+  amount: bigint;
+}
 /** A line with which such an order used the item: how much of it was not undone on that day, for what amount, how much of that goes out at nothing, and what undid the rest. */
 export interface Used {
   row: Row;
   used: bigint;
   amount: bigint;
   free: bigint;
-  undone_by: { row: Row; quantity: bigint }[];
+  undone_by: Undone[];
 }
 export interface Valued {
   /** The rows to be added. */
@@ -240,8 +246,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   const orders = circles?.of(day.day, on);
   const circle = orders?.size ? circles!.used(day, orders, holds) : null;
   const start = circle ? { quantity: day.opening.quantity - sum(circle.map(({ used }) => used)), amount: day.opening.amount - sum(circle.map(({ amount }) => amount)) } : day.opening;
-  // What a circle leaves of an item can be nothing or less: then its last known cost is that of the day before.
-  const known = circle && day.opening.quantity > 0n ? day.opening : day.known;
+  const { known } = day;
   const own = { ...start }; // rule 78, first step: without anything that comes in at the average, and without what was added to a line that keeps goods without a cost
   const whole = { ...start };
   const kept: { row: Row; quantity: bigint }[] = [];
@@ -320,10 +325,19 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   });
   const before_undone = { ...whole };
   const comeBack = (some: typeof undone, average: Pool, known: Pool | null) => {
-    const amounts = comeIn(some, average, known);
-    some.forEach(({ row, quantity }, i) => add(row.gone, { quantity, amount: amounts?.[i] ?? 0n }));
+    const amounts = comeIn(some, average, known) ?? [];
+    some.forEach(({ row, quantity }, i) => add(row.gone, { quantity, amount: amounts[i] ?? 0n }));
+    return amounts;
   };
   comeBack(undone, before_undone, known);
+  /** The same line by line: each part is rounded by itself, so that its line leaves at what comes back of it. */
+  const by_row = new Map<Row, Undone[]>();
+  for (const of of (circle ?? []).flatMap(({ undone_by }) => undone_by)) by_row.set(of.row, [...(by_row.get(of.row) ?? []), of]);
+  const parts: { row: Row; quantity: bigint; of?: Undone }[] = at_once.flatMap(({ row, quantity }) => {
+    const lines = (by_row.get(row) ?? []).map((of) => ({ row, quantity: of.quantity, of }));
+    const rest = quantity - sum(lines.map((line) => line.quantity));
+    return rest > 0n ? [...lines, { row, quantity: rest }] : lines;
+  });
   for (const row of day.rows) Object.assign(row, { off: 0n, free: 0n });
   const out = day.rows.filter((row) => row.quantity < 0n && !circle?.some((line) => line.row === row));
   /** Of a circle: what else there was, without what was undone on the day. */
@@ -332,7 +346,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     // At the average at which everything else leaves: what goes back that came in on an earlier day is taken off first.
     const { back, rest } = goBack(out.filter((row) => !at_once.some((undone) => undone.row.id === cameWith(row))), whole, all, holds);
     around = { ...rest };
-    comeBack(at_once, back.size ? rest : before_undone.quantity > 0n ? before_undone : { ...whole }, null);
+    comeBack(parts, back.size ? rest : before_undone.quantity > 0n ? before_undone : { ...whole }, null).forEach((amount, i) => { if (parts[i].of) parts[i].of.amount = amount; });
   });
   const { back, rest } = goBack(out, whole, all, holds);
   const others = out.filter((row) => !back.has(row));

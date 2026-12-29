@@ -11,7 +11,7 @@ export const used: OfCircles['used'] = (day, orders, holds) => {
   const lines = day.rows.filter((row) => row.quantity < 0n && row.made_for && orders.has(row.made_for.split(' ')[0])).map((row): Used => ({ row, used: -row.quantity, amount: 0n, free: 0n, undone_by: [] }));
   for (const line of lines)
     if (line.row.reversed === day.day) {
-      line.undone_by.push({ row: day.rows.find(({ reverses }) => reverses === line.row.id)!, quantity: line.used });
+      line.undone_by.push({ row: day.rows.find(({ reverses }) => reverses === line.row.id)!, quantity: line.used, amount: 0n });
       line.used = 0n;
     }
   for (const back of day.rows.filter((row) => cameBack(row) && holds(row))) {
@@ -19,7 +19,7 @@ export const used: OfCircles['used'] = (day, orders, holds) => {
     for (const line of lines.filter(({ row }) => row.made_for === back.made_for).reverse()) {
       const quantity = least(left, line.used);
       if (quantity === 0n) continue;
-      line.undone_by.push({ row: back, quantity });
+      line.undone_by.push({ row: back, quantity, amount: 0n });
       line.used -= quantity;
       left -= quantity;
     }
@@ -46,14 +46,8 @@ export const close: OfCircles['close'] = (circle, whole, worth, back) => {
   }
   back();
   // What of their lines was undone goes out at what it came back at, so that the order pays nothing for it.
-  const undone_at = new Map<Row, bigint>();
-  const undid = new Map<Row, { line: Row; quantity: bigint }[]>();
-  for (const { row: line, undone_by } of circle) for (const { row, quantity } of undone_by) undid.set(row, [...(undid.get(row) ?? []), { line, quantity }]);
-  for (const [{ gone }, some] of undid)
-    shared(gone.amount, [...some.map(({ quantity }) => quantity), gone.quantity - sum(some.map(({ quantity }) => quantity))])
-      .forEach((share, i) => { if (some[i]) undone_at.set(some[i].line, (undone_at.get(some[i].line) ?? 0n) + share); });
-  for (const { row, used, amount, free } of circle) {
-    const undone = undone_at.get(row) ?? 0n;
+  for (const { row, used, amount, free, undone_by } of circle) {
+    const undone = sum(undone_by.map((some) => some.amount));
     worth.set(row, { quantity: row.quantity, amount: -(amount + undone) });
     add(whole, { quantity: -row.quantity - used, amount: undone }, -1n);
     row.free = free;
