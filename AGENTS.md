@@ -93,7 +93,8 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
     documents of several lines that differ in item and unit. Every row is compared before and after, and the PR names the output: nothing
     but the fields that the job is for has changed. (A job of 0.3.0 gave lines of posted receipts the item and unit of other lines, and its
     test had one line on each order: #768.)
-    One exception: the job of #802, which gives back what 0.3.0 wrote over.
+    One exception, this once: the job of #802, which gives back what 0.3.0 wrote over (product owner's decision, 2026-12-29:
+    「只给 #802 一次例外」).
 
 ## Testing
 
