@@ -8,8 +8,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { exactly, formatDecimal, parseDecimal } from './decimal';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { NOTHING_ASKED, refuse, type Asked, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
-import type { OrderLine, Trade } from './trade';
+import { NOTHING_ASKED, refuse, type Asked, type OrderedTwice, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
+import { isSameRequest, type OrderLine, type Trade } from './trade';
 
 export interface RequestLine {
   /** Its number, which the system gives. When a request is saved again, it says which line this is; without one the line is new. */
@@ -81,17 +81,42 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
 
   // ---- The words of the design ----
 
-  /** Rule 46. */
-  const orderedOn = (ref: RequestRef) => naming(ref).reduce((sum, { order, line }) => {
-    if (isLive(order)) return sum + line.ordered;
-    if (order.status !== 'closed') return sum;
+  /** Rule 46: what a purchase order line counts for in *ordered*. */
+  const countsFor = ({ order, line }: ReturnType<typeof naming>[number]) => {
+    if (isLive(order)) return line.ordered;
+    if (order.status !== 'closed') return 0n;
     const { delivered, returned } = moved({ order: order.id, line: line.line });
-    return sum + delivered - returned;
-  }, 0n);
+    return delivered - returned;
+  };
+  const orderedOn = (ref: RequestRef) => naming(ref).reduce((sum, one) => sum + countsFor(one), 0n);
   const openOn = ({ request, line }: InRequest) =>
     request.status !== 'submitted' || line.base === null ? 0n : notBelowZero(line.base - orderedOn({ request: request.id, line: line.line }));
   /** What a line of a draft asks for: what Submit would make of it now, or the quantity that it would refuse (rule 47). */
   const drafted = ({ item, quantity, unit }: StoredRequestLine): Asked => (item === null ? NOTHING_ASKED : stock.asks({ item, quantity, unit: unit ?? undefined }));
+
+  /** Rule 46: what lines of a purchase order ask for a request line, against what the others have left of it. */
+  const checkOrdered: typeof trade.requests.checkOrdered = (order, asked) => {
+    const refs = asked.flatMap(({ line }) => line.request ?? []).filter((ref, index, every) => every.findIndex((one) => isSameRequest(one, ref)) === index);
+    const twice = refs.flatMap((ref): OrderedTwice[] => {
+      const add = (some: { order: string; quantity: bigint }[]) => [...new Set(some.map((one) => one.order))].map((id) => ({ order: id, quantity: total(some.filter((one) => one.order === id)) }))
+        .filter(({ quantity }) => quantity > 0n);
+      const shown = (some: ReturnType<typeof add>) => some.map((one) => ({ order: one.order, quantity: formatDecimal(one.quantity) }));
+      const total = (some: { quantity: bigint }[]) => some.reduce((sum, { quantity }) => sum + quantity, 0n);
+      const others = naming(ref).filter((one) => one.order.id !== order);
+      const ordered = add(others.map((one) => ({ order: one.order.id, quantity: countsFor(one) })));
+      const requested = lineOfRequest(ref).base ?? 0n;
+      const mine = asked.filter(({ line }) => isSameRequest(line.request, ref));
+      const asks = mine.reduce((sum, { base }) => sum + base, 0n);
+      const agreed = mine.reduce((sum, { line }) => (isSameRequest(line.confirmedFor, ref) ? sum + line.ordered : sum), 0n);
+      if (ordered.length === 0 || asks <= notBelowZero(requested - total(ordered)) || asks <= agreed) return [];
+      const drafts = add(others.filter(isNeverConfirmed).map(({ order: { id }, line }) => ({ order: id, quantity: stock.baseOf(line) ?? 0n })));
+      return [{ ...ref, requested: formatDecimal(requested), ordered: shown(ordered), drafts: shown(drafts) }];
+    });
+    if (twice.length === 0) return;
+    const say = (one: OrderedTwice) => `${one.requested} were requested on line ${one.line} of ${one.request}`
+      + one.ordered.map((other) => `, ${other.order} has ordered ${other.quantity}`).join('') + one.drafts.map((other) => `, the draft ${other.order} asks for ${other.quantity}`).join('');
+    refuse(46, twice.map(say).join('; '), { orderedTwice: twice });
+  };
 
   // ---- A request and its states ----
 
@@ -303,6 +328,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
 
   Object.assign(trade.requests, {
     checkNamed: (ref: RequestRef) => checkSubmitted(requestOf(ref.request)),
+    checkOrdered,
     itemOn: (ref: RequestRef) => lineOfRequest(ref).item,
     coming: (item: string, warehouse: string) => all().reduce((sum, one) => (one.line.item === item && one.line.warehouse === warehouse ? sum + openOn(one) : sum), 0n),
     asking: (item: string, warehouse: string) => all()

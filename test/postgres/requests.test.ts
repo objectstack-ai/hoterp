@@ -165,6 +165,22 @@ describe('Purchase requests with several people at once', () => {
     expect((await room.rows('erp_purchase_request_line', { item: room.idOf(item) })).map(({ quantity }) => Number(quantity))).toEqual([6]);
   });
 
+  it('EX-02-150 two orders for the same request are confirmed at the same moment: one is, and the other names it', async () => {
+    for (let round = 0; round < 8; round++) {
+      const item = await newItem();
+      const { lines: [line] } = await room.requested([[item, 10]]);
+      const orders = await Promise.all([0, 1].map((i) => room.draftOrder('purchase', { with: 'MILL', lines: [{ item, quantity: 10, purchase_request_line: line }] }, buyers[i])));
+      const answers = await allAtOnce(buyers.slice(0, 2), async (buyer, i) => {
+        await after(i * round * 5);
+        return room.act('purchase', 'confirm', orders[i], {}, buyer);
+      });
+      expect(outcomes(answers)).toEqual({ ok: 1, ORDERED_TWICE: 1 });
+      const refused = answers.findIndex(({ ok }) => !ok);
+      expect(answers[refused].message).toContain(`Ordered already: ${orders[1 - refused].number}: 10. This order asks for 10.`);
+      expect(await room.stillAsked(line)).toEqual([10, 0]);
+    }
+  });
+
   it('orders for one request are closed while a receipt of another is reversed', async () => {
     for (let round = 0; round < 4; round++) {
       const item = await newItem();
