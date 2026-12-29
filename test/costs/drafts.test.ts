@@ -56,7 +56,7 @@ describe('A draft of a cost entry', () => {
     await send({ movement_line: second, share: 7 });
     const changed = await line();
     // The item is that of the goods, which only the hook writes.
-    expect([changed.item, changed.share]).toEqual([room.idOf(changed.movement_line === second ? 'SCREW' : 'DESK'), null]);
+    expect([changed.movement_line, changed.item, changed.share]).toEqual([second, room.idOf('SCREW'), null]);
     expect(await room.postEntry(entry)).toMatchObject({ ok: true });
     const posted = await line();
     expect(Number(posted.share)).toBe(50);
