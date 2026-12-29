@@ -646,20 +646,19 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           }
           return solve(table, right);
         };
-        averages = averagesOf();
-        // And where the rest would be worth nothing or less, what goes back of that item does, until there is no such item.
         for (;;) {
-          const tooLow = ring.filter(({ earlier, isFirst }, at) => isFirst && earlier.length > 0 && averages![at].value <= 0n);
+          averages = averagesOf();
+          ring.forEach(({ into }, at) => {
+            const { value, by } = averages![at];
+            const amounts = share(divide(sum(into.map(quantityOf)) * value, by, step), into.map(quantityOf), step);
+            into.forEach((index, line) => worth.set(index, amounts[line]));
+          });
+          within.forEach(bring);
+          // And where the rest would be worth nothing or less, exactly or in whole cents, what goes back of that item does, until there is no such item.
+          const tooLow = ring.filter((one, at) => one.isFirst && one.earlier.length > 0 && (averages![at].value <= 0n || one.value + broughtTo(one.item) <= less(one).value));
           if (tooLow.length === 0) break;
           for (const one of tooLow) one.isFirst = false;
-          averages = averagesOf();
         }
-        ring.forEach(({ into }, at) => {
-          const { value, by } = averages![at];
-          const amounts = share(divide(sum(into.map(quantityOf)) * value, by, step), into.map(quantityOf), step);
-          into.forEach((index, line) => worth.set(index, amounts[line]));
-        });
-        within.forEach(bring);
       }
       ring.forEach(({ cancels, morning: { state } }, at) => {
         for (const part of cancels) {
