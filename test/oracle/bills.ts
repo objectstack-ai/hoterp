@@ -383,7 +383,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         taxRate,
       });
       // The order's price is per unit of the order: with what the unit of the bill holds, it is another too.
-      return byOrder && isKept && saved !== old && saved.held !== old!.held ? { ...saved, price: priceFrom(goods, unit, head) } : saved;
+      return byOrder && isKept && saved !== old && saved.held !== null && saved.held !== old!.held ? { ...saved, price: priceFrom(goods, unit, head) } : saved;
     });
     const draft: StoredBill = {
       id, side, kind, partner, date, currency, terms, due, lines, lastLine,
