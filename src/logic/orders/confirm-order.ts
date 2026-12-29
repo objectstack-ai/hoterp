@@ -13,6 +13,7 @@ import { toBillOn } from '../money/to-bill.js';
 import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
+import { refuseOrderedTwice } from '../requests/ordered-twice.js';
 import { refuseRequest, requestedBy, writeRequested, type TakenRequests } from '../requests/requests.js';
 import { createMissingBalances, lockStock, refuseFuture } from '../stock/posting.js';
 import { dayOfLine, daysAhead, placesOf, shareFree, waitsFor, waitsForDay } from '../stock/reserving.js';
@@ -223,16 +224,17 @@ const purchase = (requested: TakenRequests, outside: TakenOutside): Side => ({
         throw { code: 'ANOTHER_ITEM_REQUESTED', params: { ...params, request: request.request_number, request_line: String(asked.line_number), other_item: other ? other.code : '-' } };
       },
       checkOpen: (line, item, open_quantity) => refuseOutsideLine(ctx, { order, line, item, open: whole(open_quantity) }, outside),
-      next: (line) => ({ supplier_code: codes.get(line.item) ?? null, work_to_do: works.get(line.id) ?? null }),
+      next: (line) => ({ supplier_code: codes.get(line.item) ?? null, work_to_do: works.get(line.id) ?? null, asks_request_anew: false }),
     };
   },
 });
-const confirmPurchase = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
+const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transaction(async () => {
   await takeOwn(ctx, 'erp_purchase_order', id, [['draft', 'confirmed']]);
   const requested = await requestedBy(ctx, id);
   const outside = await takeOutside(ctx, [id]);
   const side = purchase(requested, outside);
   const { order, confirmed, warehouses } = await read(ctx, id, side);
+  if (!anyway) await refuseOrderedTwice(ctx, id, requested, confirmed);
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
   await writeLines(ctx, side, confirmed);
@@ -250,8 +252,8 @@ export const confirmSalesOrder = async (_input: unknown, ctx: ActionContext<'erp
   await makeRoom(ctx, ctx.record);
   return confirmSales(ctx, id);
 };
-export const confirmPurchaseOrder = async (_input: unknown, ctx: ActionContext<'erp_purchase_order', unknown>) =>
-  confirmPurchase(ctx, pressedOn(ctx, 'erp_keep_purchase_orders'));
+export const confirmPurchaseOrder = async (input: { confirm_anyway?: boolean }, ctx: ActionContext<'erp_purchase_order', unknown>) =>
+  confirmPurchase(ctx, pressedOn(ctx, 'erp_keep_purchase_orders'), Boolean(input.confirm_anyway));
 
 /**
  * For all ticked orders of a list, each by itself: an order that is refused holds up no other one. `orders` are in the order in which they are confirmed. The platform

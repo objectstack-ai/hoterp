@@ -65,22 +65,27 @@ interface OrderLineAsked {
   delivered_quantity?: number | null;
   returned_quantity?: number | null;
 }
-export const writeRequested = async (ctx: Ctx, { lines, requests }: TakenRequests, saved?: OrderLineAsked) => {
-  if (!lines.size) return;
+/** All lines of purchase orders that name one of these request lines, and their orders. */
+export const orderLinesNaming = async (ctx: Ctx, request_lines: string[]) => {
   const naming: AppRecord<'erp_purchase_order_line'>[] = [];
-  for (const some of inChunks([...lines.keys()], 100))
+  for (const some of inChunks(request_lines, 100))
     for (let page: AppRecord<'erp_purchase_order_line'>[] | undefined; !page || page.length === 1000; naming.push(...page))
       page = await ctx.api.object('erp_purchase_order_line').find({
         where: { purchase_request_line: { $in: some }, ...(page ? { id: { $gt: page[page.length - 1].id } } : {}) },
         orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
-        fields: ['id', 'purchase_order', 'purchase_request_line', 'ordered_quantity', 'delivered_quantity', 'returned_quantity'],
+        fields: ['id', 'purchase_order', 'purchase_request_line', 'ordered_quantity', 'delivered_quantity', 'returned_quantity', 'confirmed', 'item', 'quantity', 'unit'],
       });
-  const orders = await byId(ctx, 'erp_purchase_order', naming.map((line) => line.purchase_order));
+  return { naming, orders: await byId(ctx, 'erp_purchase_order', naming.map((line) => line.purchase_order)) };
+};
+/** What a line of an order in this state counts for in the *ordered* of the request line that it names, as a whole number. */
+export const countedOf = ({ ordered_quantity, delivered_quantity, returned_quantity }: OrderLineAsked, status: string | null) =>
+  status === 'cancelled' ? 0 : status === 'closed' ? whole(delivered_quantity) - whole(returned_quantity) : whole(ordered_quantity || 0);
+
+export const writeRequested = async (ctx: Ctx, { lines, requests }: TakenRequests, saved?: OrderLineAsked) => {
+  if (!lines.size) return;
+  const { naming, orders } = await orderLinesNaming(ctx, [...lines.keys()]);
   const sums = new Map<string, number>();
-  const count = ({ purchase_request_line: id, ordered_quantity, delivered_quantity, returned_quantity }: OrderLineAsked, status: string | null) => {
-    const ordered = status === 'cancelled' ? 0 : status === 'closed' ? whole(delivered_quantity) - whole(returned_quantity) : whole(ordered_quantity || 0);
-    sums.set(id!, (sums.get(id!) || 0) + ordered);
-  };
+  const count = (line: OrderLineAsked, status: string | null) => sums.set(line.purchase_request_line!, (sums.get(line.purchase_request_line!) || 0) + countedOf(line, status));
   for (const line of naming) if (!saved || line.id !== saved.id) count(line, orders.get(line.purchase_order)!.status);
   if (saved && saved.purchase_request_line) count(saved, 'draft');
   for (const id of [...lines.keys()].sort()) {
@@ -128,7 +133,10 @@ export const refuseRequest = (params: Record<string, string>, { request_number: 
 export const requestOfLine = async (ctx: LineHook, { line, before }: Pick<LineOfDraft, 'line' | 'before'>) => {
   const wasFor: string | null = before?.purchase_request_line || null;
   const isFor: string | null = (ctx.event !== 'beforeDelete' && line.purchase_request_line) || null;
+  // One that is deleted too: it can come back from the recycle bin, where no hook sees it, and it is kept there as this leaves it.
+  if (ctx.event === 'beforeDelete' && before.confirmed) await ctx.api.object('erp_purchase_order_line').update({ id: before.id, asks_request_anew: true });
   if (wasFor === isFor) return;
+  if (ctx.event === 'beforeUpdate') ctx.input.asks_request_anew = true;
   const taken = await takeRequestLines(ctx, [wasFor, isFor]);
   const asked = isFor && taken.lines.get(isFor);
   if (asked) refuseRequest({ line: String(line.line_number) }, taken.requests.get(asked.purchase_request)!);
