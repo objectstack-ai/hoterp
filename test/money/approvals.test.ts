@@ -939,6 +939,10 @@ describe('Approvals', () => {
       expect(await refused('accounts')).toEqual([`Line 1: 800.00 USD is more than the 730.00 that is left to pay in advance on ${number}.`]);
       expect((await approve(large, approver)).data).toEqual({ document: (await head(large)).payment_number, amount: '800.00 USD', left_over: '0.00 USD' });
       expect((await approve(large)).data).toMatchObject({ orders: [{ line: 1, left: '730.00 USD', above: '70.00 USD' }] });
+      // Expected Cost comes with Accounts; its amount comes with See Costs.
+      const expected = async (by: Role) => ((await ask(by, 'GET', 'erp_purchase_order_cost?limit=500')).data as { records: Record<string, unknown>[] }).records.map(({ amount }) => amount ?? null);
+      for (const by of [poster, approver]) expect(new Set(await expected(by))).toEqual(new Set([null]));
+      expect(await expected('accounts')).toContain(730);
       expect(await out.postPayment(small.id)).toMatchObject(POSTED);
       expect(await refused(poster)).toEqual([`Line 1 is further above what is left to pay in advance on ${number} than when it was approved.`]);
       expect((await refused('accounts'))[0]).toContain('680.00 USD is left to pay in advance');

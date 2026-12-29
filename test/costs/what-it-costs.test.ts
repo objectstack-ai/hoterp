@@ -1,12 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import config from '../fixtures/config';
 import { day, type Role } from '../fixtures/stock-company';
 import { openCosting, type Costingroom } from './costing-room';
 
 /** *Item page* of docs/stages/03/design.md: what the button on an item cost answers. */
 describe('Where goods are and at which cost they came in', () => {
+  /** A set of a company of its own: Accounts, but without *See Costs*. */
+  const accounts = config.permissions!.find(({ name }) => name === 'erp_accounts')!;
+  const own = { ...accounts, name: 'own_accounts', label: 'Own accounts', isDefault: false, systemPermissions: accounts.systemPermissions!.filter((one) => one !== 'erp_see_costs') };
   let room: Costingroom;
   beforeAll(async () => {
-    room = await openCosting();
+    room = await openCosting({ permissions: [...config.permissions!, own] } as object);
     await room.currency('USD');
   });
   afterAll(() => room?.close());
@@ -73,5 +77,25 @@ describe('Where goods are and at which cost they came in', () => {
     await run();
     for (const role of ['accounts', 'accountsManager', 'manager'] as const) expect(await pressed(role), role).toMatchObject({ ok: true });
     for (const role of ['clerk', 'purchasing', 'sales', 'masterData'] as const) expect((await pressed(role)).ok, role).toBe(false);
+  });
+
+  it('the amounts of an item cost and of the value ledger are for who holds See Costs, whoever reads the rows', async () => {
+    const email = 'own_accounts@example.com' as Role;
+    (room.tokens as Record<string, unknown>)[email] = await room.stack.signUp(email);
+    const [{ id: user_id }] = await room.rows('sys_user', { email });
+    await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set: own.name }]);
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 10 }]);
+    await run();
+    const read = async (by: Role, object: string, fields: string[]) => {
+      const answer = await room.call(by, 'GET', `/data/${object}?limit=500`);
+      expect(answer).toMatchObject({ ok: true });
+      return (answer.data.records as Record<string, unknown>[]).map((row) => ['quantity', ...fields].map((field) => (row[field] == null ? null : Number(row[field]))));
+    };
+    const OF_AN_ITEM = ['value', 'average', 'last_value', 'last_known'];
+    expect(await read('accounts', 'erp_item_cost', OF_AN_ITEM)).toEqual([[2, 20, 10, 20, 10]]);
+    expect(await read(email, 'erp_item_cost', OF_AN_ITEM)).toEqual([[2, null, null, null, null]]);
+    expect(await read('accounts', 'erp_value_ledger', ['amount'])).toEqual([[2, 20]]);
+    expect(await read(email, 'erp_value_ledger', ['amount'])).toEqual([[2, null]]);
+    expect(await pressed(email)).toMatchObject({ ok: false, status: 404 });
   });
 });
