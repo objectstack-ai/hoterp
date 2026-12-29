@@ -108,11 +108,11 @@ describe('Where goods are and at which cost they came in', () => {
     const pressedOn = (action: string, by: Role, on = '', params = {}) => room.call(by, 'POST', `/actions/erp_accounts_closing/${action}${on}`, { params });
     for (const [action, on] of [['erp_running_month', ''], ['erp_month_of_closing', `/${closing.id}`]]) {
       expect([403, 404], action).not.toContain((await pressedOn(action, 'accounts', on)).status);
-      for (const by of [email, manager]) expect([403, 404], action).toContain((await pressedOn(action, by, on)).status);
+      for (const by of [email, manager]) expect(await pressedOn(action, by, on), action).toMatchObject({ ok: false, status: 403 });
     }
     const close = (by: Role) => pressedOn('erp_close_accounts', by, '', { closed_through: day(-1) });
     expect(await close('accountsManager')).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED' });
-    expect([403, 404]).toContain((await close(manager)).status);
+    expect(await close(manager)).toMatchObject({ ok: false, status: 403 });
     // The menu offers what opens, and nothing that is refused.
     const menu = async (by: Role) => JSON.stringify((await room.call(by, 'GET', '/meta/app/erp_app')).data);
     const [theirs, less] = [await menu('accounts'), await menu(email)];

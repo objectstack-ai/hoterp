@@ -9,7 +9,7 @@ import type { Approval, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { compare, refuse, Refusal, type Broken, type Day, type Decimal, type Stock } from './stock';
+import { compare, refuse, Refusal, Tried, type Broken, type Day, type Decimal, type Stock } from './stock';
 import type { Order, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -589,5 +589,10 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     overdue: (customer: string, by: PermissionSet[] = ADMINISTRATOR) => (may(by, 'read receivables') ? overdueOf(customer) : []),
     statement: (side: Side, partner: string, { currency = homeCurrency, from, to }: { currency?: string; from: Day; to: Day }) => statement(side, partner, currency, from, to),
   };
-  return { calls, inside: { books, itemOf, open, today, advance, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
+  /** Rule 409: whether Reverse would go through on that day. Nothing of it stays. */
+  const tryReverse = (id: string, date: Day, by: PermissionSet[]) => act(() => {
+    reversePayment(id, `${id}, tried`, date, by);
+    throw new Tried();
+  });
+  return { calls, inside: { tryReverse, paymentOf, askedOf, books, itemOf, open, today, advance, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
 }
