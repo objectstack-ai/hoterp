@@ -10,6 +10,8 @@ What you notice:
 - **On a computer** the mark at the far top left, before that of HotERP, stands in every app and opens the start page, with your notices and what waits for your approval. It has a dot while something is unread. The bell is gone there; on a phone it is as before.
 - **The company's currency is not guessed any more** when HotERP is installed new. The page suggests one, and an administrator saves it. A company that has a currency keeps it.
 - **A button that was stopped after 30 seconds** says so in your language, and that nothing was saved.
+- **The audit log** also says who downloaded which file, and when.
+- **On a new line of a receipt or a delivery** you can type in *Item* as well. Nothing changes: the item of the order line is saved, whatever stands there.
 
 **If your company has permission sets of its own:** a set that hides a field no longer takes away a button only because its code uses the field. A field that the button's own window names still does. To keep a button from somebody, leave out its permission.
 
