@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import config from '../fixtures/config';
 import { day } from '../fixtures/stock-company';
 import { ProductionLossViews, WorkOrderCostViews } from '../../src/views/costs.view';
 import { openOrderCosts } from './order-costs-room';
@@ -9,10 +8,7 @@ describe('What a product costs', () => {
   let room: Awaited<ReturnType<typeof openOrderCosts>>;
   const T = day(0);
   beforeAll(async () => {
-    // Accounts of a company of its own, without *See and enter costs*.
-    const accounts = config.permissions!.find(({ name }) => name === 'erp_accounts')!;
-    const own = { ...accounts, name: 'own_accounts', label: 'own_accounts', isDefault: false, systemPermissions: accounts.systemPermissions!.filter((held) => held !== 'erp_see_costs') };
-    room = await openOrderCosts({ permissions: [...config.permissions!, own] });
+    room = await openOrderCosts();
     await room.currency('USD');
   });
   afterAll(() => room?.close());
@@ -112,32 +108,15 @@ describe('What a product costs', () => {
   });
 
   it('the amounts are for who holds See and enter costs, whoever reads the rows', async () => {
-    const email = 'own_accounts@example.com';
-    (room.tokens as Record<string, unknown>)[email] = await room.stack.signUp(email);
-    const [{ id: user_id }] = await room.rows('sys_user', { email });
-    await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set: 'own_accounts' }]);
     const order = await desks();
     await room.did(order, 20, 6, 20);
     await room.finished(order);
     const { id: lost } = await room.released('DESK', 1);
     await room.did(lost, 10, 0, 30, { scrapped_quantity: 1, scrap_reason: 'work' });
     await room.finished(lost);
-    const read = async (by: string, object: string, { list }: { list?: unknown }) => {
-      const { sort } = list as { sort: { field: string; order: string }[] };
-      // The page of a work order lists them in the order of the default view, and an order by a hidden field is refused.
-      const answer = await room.call(by as never, 'GET', `/data/${object}?sort=${sort.map(({ field, order }) => (order === 'desc' ? `-${field}` : field)).join(',')}`);
-      expect(answer).toMatchObject({ ok: true });
-      return answer.data.records as Record<string, unknown>[];
-    };
-    const AMOUNTS = ['material', 'work', 'total', 'made_value', 'in_progress', 'expected_material', 'expected_work', 'amount'];
-    for (const [object, views] of [['erp_work_order_cost', WorkOrderCostViews], ['erp_production_loss', ProductionLossViews]] as const) {
-      const [all, some] = [await read('accounts', object, views), await read(email, object, views)];
-      const shown = (rows: Record<string, unknown>[]) => rows.flatMap((row) => AMOUNTS.filter((field) => row[field] != null));
-      expect(some.map(({ id }) => id)).toEqual(all.map(({ id }) => id));
-      expect(shown(all).length, object).toBeGreaterThan(0);
-      expect(shown(some), object).toEqual([]);
-    }
+    await room.amountsAreHidden([['erp_work_order_cost', WorkOrderCostViews], ['erp_production_loss', ProductionLossViews]]);
   });
+
   it('EX-04-64, EX-04-109: a new rate, and a report reversed at another rate', async () => {
     await room.full();
     const { id } = await room.released('DESK', 10);

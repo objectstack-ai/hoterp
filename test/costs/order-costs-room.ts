@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import config from '../fixtures/config';
 import { day } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
 import { jobsIn } from '../making/work-orders/jobs';
@@ -19,8 +20,13 @@ export const DESK: BillOf = {
   ],
 };
 
-export const openOrderCosts = async (app: object = {}) => {
-  const costs = await openCosting(app);
+const accounts = config.permissions!.find(({ name }) => name === 'erp_accounts')!;
+/** Accounts of a company of its own, without *See and enter costs*. */
+const own = { ...accounts, name: 'own_accounts', label: 'own_accounts', isDefault: false, systemPermissions: accounts.systemPermissions!.filter((held) => held !== 'erp_see_costs') };
+const AMOUNTS = Object.values(config.objects!).flatMap(({ fields }) => Object.entries(fields)).filter(([, { type }]) => type === 'currency').map(([name]) => name);
+
+export const openOrderCosts = async () => {
+  const costs = await openCosting({ permissions: [...config.permissions!, own] } as object);
   const shop = { ...costs, ...workshop(costs) };
   const jobs = jobsIn(shop as never);
   const room = { ...shop, ...jobs, ...issueRoom(jobs) };
@@ -51,6 +57,26 @@ export const openOrderCosts = async (app: object = {}) => {
   };
   return {
     ...room, good, run, rates, receive, rowsOf,
+    /** Whoever holds no *See and enter costs* gets the rows of these objects as Accounts does, in the order of their default views, and no amount in them. */
+    async amountsAreHidden(objects: [name: string, views: { list?: unknown }][]) {
+      const email = 'own_accounts@example.com';
+      (costs.tokens as Row)[email] = await costs.stack.signUp(email);
+      const [{ id: user_id }] = await costs.rows('sys_user', { email });
+      await costs.stack.seed('sys_user_permission_set', [{ user_id, permission_set: own.name }]);
+      for (const [object, { list }] of objects) {
+        // The page of a work order lists them in that order, and an order by a hidden field is refused.
+        const sort = (list as { sort: { field: string; order: string }[] }).sort.map(({ field, order }) => (order === 'desc' ? `-${field}` : field)).join(',');
+        const [all, some] = await Promise.all(['accounts', email].map(async (by) => {
+          const answer = await costs.call(by as never, 'GET', `/data/${object}?sort=${sort}`);
+          expect(answer).toMatchObject({ ok: true });
+          return answer.data.records as Row[];
+        }));
+        const shown = (rows: Row[]) => rows.flatMap((row) => AMOUNTS.filter((field) => row[field] != null));
+        expect(some!.map(({ id }) => id)).toEqual(all!.map(({ id }) => id));
+        expect(shown(all!).length, object).toBeGreaterThan(0);
+        expect(shown(some!), object).toEqual([]);
+      }
+    },
     /** What orders took the last pieces of, by day. */
     takenOff: async (item: string) => (await costs.rows('erp_production_loss', { kind: 'taken_off' })).filter((row) => costs.codeOf(row.item) === item).map((row) => [dayText(row.loss_date), Number(row.amount)]).sort(),
     /** What an order itself lost, by day. */
