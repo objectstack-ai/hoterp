@@ -110,7 +110,7 @@ describe('Who may do what with orders', () => {
 
   it('knows every field of these that nobody may write', () => {
     // What the platform fills in, and what only links documents that an action made.
-    const others = ['order_number', 'delivery_number', 'receipt_number', 'organization_id', 'item_code', 'base_unit', 'unit_changed', 'reverses', 'name'];
+    const others = ['order_number', 'delivery_number', 'receipt_number', 'organization_id', 'item_code', 'base_unit', 'unit_changed', 'reverses', 'corrects', 'corrected_by', 'name'];
     for (const [object, written] of Object.entries(WRITTEN_BY_ACTIONS)) {
       const { fields } = config.objects!.find(({ name }) => name === object)!;
       const readonly = Object.entries(fields).filter(([name, field]) => field.readonly && field.type !== 'formula' && !others.includes(name)).map(([name]) => name);

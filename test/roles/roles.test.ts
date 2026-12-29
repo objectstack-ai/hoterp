@@ -116,6 +116,7 @@ describe('Who may do what', () => {
   const BUTTONS: Record<string, { may: Role[]; document: () => Promise<string> }> = {
     erp_post_movement: { may: ['clerk', 'manager'], document: async () => (await room.draft(transfer)).id },
     erp_reverse_movement: { may: ['manager'], document: async () => (await room.moved(transfer)).id },
+    erp_correct_stock_movement: { may: ['manager'], document: async () => (await room.moved(transfer)).id },
     erp_copy_movement: { may: ['clerk', 'manager'], document: async () => (await room.moved(transfer)).id },
     erp_fill_in_batches: { may: ['clerk', 'manager'], document: async () => (await room.draft({ ...transfer, lines: [{ item: 'GLUE', quantity: 1 }] })).id },
     erp_load_stock: { may: ['clerk', 'manager'], document: async () => (await room.startCount()).id },
@@ -339,6 +340,9 @@ describe('Who may do what', () => {
     };
     const everyone = ['expiring_batches', 'running_low'];
     const stock = ['count_again', 'draft_counts', 'draft_movements', ...everyone];
+    // Rule 410 of docs/stages/07/design.md: who reads a document sees how many corrections of it wait.
+    const [movements, traded, issues] = [['corrected_movements'], ['corrected_deliveries', 'corrected_receipts'], ['corrected_material_issues']];
+    const corrected = [...movements, ...traded, ...issues];
     // Work orders and reports. Whoever only fetches materials reads no reports.
     const orders = ['orders_due', 'orders_late', 'orders_owing', 'orders_ready_to_finish', 'orders_reopened', 'orders_resting', 'orders_to_start'];
     const ofPieces = ['pieces_held', 'pieces_to_inspect', 'scrap_decided'];
@@ -346,19 +350,19 @@ describe('Who may do what', () => {
     const making = [...orders, ...ofPieces, ...outside, 'scrap_by_reason'];
     // Who works with the plan, or sees it.
     const plan = ['plan_old', 'planning_failed', 'suggestions_to_make_late', 'suggestions_to_make_today'];
-    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making, ...plan].sort());
+    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...corrected, ...making, ...plan].sort());
     const TILES: Record<Role, string[]> = {
-      employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making, ...plan], masterData: everyone, seesCosts: everyone,
-      sales: [...everyone, ...making], purchasing: [...everyone, ...making, ...plan], production: [...everyone, ...making, ...plan], shopFloor: [...everyone, ...making],
-      fetchesMaterials: [...everyone, ...orders, ...ofPieces, ...outside],
+      employee: everyone, clerk: [...stock, ...corrected, ...making], manager: [...stock, ...corrected, ...making, ...plan], masterData: everyone, seesCosts: everyone,
+      sales: [...everyone, ...traded, ...making], purchasing: [...everyone, ...traded, ...making, ...plan], production: [...everyone, ...traded, ...issues, ...making, ...plan], shopFloor: [...everyone, ...issues, ...making],
+      fetchesMaterials: [...everyone, ...issues, ...orders, ...ofPieces, ...outside],
       // They see what was taken and brought back for a job.
-      technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
+      technician: ['draft_movements', ...movements, ...everyone], maintenanceManager: ['draft_movements', ...movements, ...everyone],
       // They read the movements that they bill.
-      accounts: ['draft_movements', ...everyone],
+      accounts: ['draft_movements', ...movements, ...traded, ...everyone],
       // And the counts, to set a cost for what one found.
-      accountsManager: stock,
+      accountsManager: [...stock, ...movements, ...traded],
       // They see movements and work orders, and what was lost in making.
-      inspector: ['draft_movements', ...everyone, ...making], qualityManager: ['draft_movements', ...everyone, ...making],
+      inspector: ['draft_movements', ...corrected, ...everyone, ...making], qualityManager: ['draft_movements', ...corrected, ...everyone, ...making],
     };
     for (const [role, theirs] of Object.entries(TILES)) expect([role, await seenBy(role as Role)]).toEqual([role, theirs.sort()]);
   });

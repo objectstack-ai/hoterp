@@ -102,7 +102,7 @@ describe('Who may do what in production', () => {
 
     it('knows every field of these', () => {
       // What the platform fills in, what is copied from the item or the order, and what links documents that an action made.
-      const others = ['order_number', 'issue_number', 'report_number', 'organization_id', 'item_code', 'base_unit', 'product', 'reverses', 'bill_operation', 'batch', 'today', 'name'];
+      const others = ['order_number', 'issue_number', 'report_number', 'organization_id', 'item_code', 'base_unit', 'product', 'reverses', 'corrects', 'corrected_by', 'bill_operation', 'batch', 'today', 'name'];
       for (const [object, written] of Object.entries(WRITTEN)) {
         const { fields } = config.objects!.find(({ name }) => name === object)!;
         const readonly = Object.entries(fields).filter(([name, field]) => field.readonly && field.type !== 'formula' && !others.includes(name)).map(([name]) => name);
