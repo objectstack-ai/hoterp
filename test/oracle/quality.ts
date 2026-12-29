@@ -9,7 +9,7 @@
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import type { Making } from './making';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
-import { compare, keyOf, refuse, type Day, type Decimal, type Keeper, type Kept, type Movement, type Posting, type QualityStep, type Stock } from './stock';
+import { compare, keyOf, onShelf, refuse, type Day, type Decimal, type Keeper, type Kept, type Movement, type Posting, type QualityStep, type Stock } from './stock';
 import type { Trade } from './trade';
 
 /** Who does something: the sets decide whether they may, the name whom a notice reaches. */
@@ -47,7 +47,7 @@ export const DECISIONS = ['Good after All', 'Use as Is', 'Inspect Again', 'Scrap
 export type Decision = (typeof DECISIONS)[number];
 export type InspectionKind = 'received' | 'returned by a customer' | 'made' | 'in stock';
 
-export interface GoodsHere { item: string; warehouse: string; batch?: string | null; quantity: Decimal }
+export interface GoodsHere { item: string; warehouse: string; batch?: string | null; shelf?: string | null; quantity: Decimal }
 export interface Deciding {
   /** What is left when left out; for the two that make a draft, less what earlier drafts for the hold have on them. */
   quantity?: Decimal;
@@ -117,6 +117,8 @@ interface Subject {
   /** Goods in stock, or pieces at an operation. */
   isGoods: boolean;
   source: Source | null; item: string; warehouse: string | null; batch: string | null; quantity: bigint;
+  /** Rule 389: where the goods are. Of a hold of which nothing is left: none. */
+  shelf?: string;
   /** The supplier or the customer. */
   partner: string | null;
   order: string | null;
@@ -198,7 +200,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
   /** What waits and what is held in stock. */
   const keepersInStock = (): Keeper[] => {
     const of = (one: Subject & { id: string }, quantity: bigint, waits: boolean, ask: string | null) => (
-      { document: one.id, item: one.item, warehouse: one.warehouse!, batch: one.batch, quantity, waits, ask }
+      { document: one.id, item: one.item, warehouse: one.warehouse!, batch: one.batch, ...onShelf(one.shelf), quantity, waits, ask }
     );
     return [
       ...[...inspections.values()].filter((one) => one.isGoods && isUnfinished(one)).map((one) => of(one, one.quantity, true, planOf(one.plan).responsible)),
@@ -293,9 +295,13 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     if (subject.responsible !== null && subject.responsible !== maker) notices.push({ to: subject.responsible, hold: id });
     return id;
   };
-  const subjectOf = ({ isGoods, source, item, warehouse, batch, partner, order, operation }: Subject, quantity: bigint): Subject => (
-    { isGoods, source, item, warehouse, batch, partner, order, operation, quantity }
+  const subjectOf = ({ isGoods, source, item, warehouse, batch, shelf, partner, order, operation }: Subject, quantity: bigint): Subject => (
+    { isGoods, source, item, warehouse, batch, ...onShelf(shelf), partner, order, operation, quantity }
   );
+  /** Rule 389: a hold of which nothing is left names no shelf. */
+  const leaveShelf = (hold: StoredHold) => {
+    if (hold.shelf && leftOf(hold) === 0n) set(hold, { shelf: undefined });
+  };
 
   // ---- What happens to accepted goods and pieces ----
 
@@ -323,7 +329,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     // Rule 276: work done outside comes in where it was received.
     const into = making.reportOf(source!.document).received?.warehouse ?? its.to;
     stock.checkWarehouse(into);
-    const made = { date: today(), item, warehouse: into, batch, quantity, reason: 'made', line: 0, reverses: null };
+    const made = { date: today(), item, warehouse: into, batch, ...onShelf(stock.shelves.usual(item, into)), quantity, reason: 'made', line: 0, reverses: null };
     stock.write(source!.document, [made]);
     making.reserveMade(its, [made]);
     return stock.ledger.length;
@@ -444,11 +450,12 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
   // ---- By hand ----
 
   /** Rules 209 and 212: goods in stock, at most what is *usable here*. */
-  const goodsHere = ({ item, warehouse, batch = null, quantity: asked }: GoodsHere, rule: number): Subject => {
+  const goodsHere = ({ item, warehouse, batch = null, shelf, quantity: asked }: GoodsHere, rule: number): Subject => {
+    if (shelf) stock.shelves.check(shelf, warehouse, false);
     const quantity = quantityFor(item, asked, rule);
-    const there = stock.usableHere(item, warehouse, batch);
-    if (quantity > there) refuse(rule, `${formatDecimal(there)} ${item} in ${warehouse} neither wait nor are held, not ${asked}`);
-    return { isGoods: true, source: null, item, warehouse, batch, quantity, partner: null, order: null, operation: null };
+    const there = stock.usableHere({ item, warehouse, batch, shelf });
+    if (quantity > there) refuse(rule, `${formatDecimal(there)} ${item} in ${warehouse}${shelf ? ` ${shelf}` : ''} neither wait nor are held, not ${asked}`);
+    return { isGoods: true, source: null, item, warehouse, batch, ...onShelf(shelf), quantity, partner: null, order: null, operation: null };
   };
   const isBeyond = ({ item, warehouse }: GoodsHere) =>
     (stock.usable(item, warehouse) < stock.orders.reserved(item, warehouse) ? { reservedBeyond: true as const } : {});
@@ -465,6 +472,25 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const responsible = plan === undefined ? keepers.get(goods.warehouse) ?? null : planOf(plan).responsible;
     const hold = newHold({ ...goodsHere(goods, 212), inspection: null, reason: reason!, what, responsible, pictures }, by.user);
     return { hold, ...isBeyond(goods) };
+  };
+
+  /** Rule 389: puts all that waits on an inspection, or is left on a hold, on another shelf, or with `null` on none. */
+  const move = (id: string, to: string | null, by: QualityPerson) => {
+    allow(by, 'move what waits or is held');
+    const one = inspections.get(id) ?? holdOf(id);
+    const isInspection = 'rows' in one;
+    if (!one.isGoods) refuse(389, `${id} is of pieces at an operation`);
+    if (isInspection ? !isUnfinished(one) : statusOf(one) !== 'open') refuse(389, `${id} is ${isInspection ? one.status : statusOf(one)}`);
+    if (to !== null) stock.shelves.check(to, one.warehouse!, true);
+    if ((one.shelf ?? null) === to) refuse(389, `${id} is there already`);
+    stock.checkDate(today());
+    stock.checkWarehouse(one.warehouse!);
+    const quantity = isInspection ? one.quantity : leftOf(one);
+    const both = [{ shelf: one.shelf, quantity: -quantity }, { shelf: to, quantity }].map(({ shelf, ...change }) => (
+      { ...change, item: one.item, warehouse: one.warehouse!, batch: one.batch, ...onShelf(shelf) }
+    ));
+    stock.write(id, both.map((change, line) => ({ ...change, date: today(), reason: 'moved within', line, reverses: null })), undefined, both.map((change) => ({ ...change, document: id })));
+    set(one, { shelf: to ?? undefined });
   };
 
   // ---- Decisions ----
@@ -507,6 +533,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
 
     const write = (document: string | null, ledgerRow: number | null = null) => {
       set(hold, { decisions: [...hold.decisions, { decision, quantity, note: note ?? null, date: today(), document, takenBack: false, ledgerRow, broughtBack: [] }] });
+      leaveShelf(hold);
     };
     const line = { line: 1, item, ...(batch === null ? {} : { batch }), quantity: formatDecimal(quantity), hold: id };
     const issue = (reason: string, partner?: string) => {
@@ -625,6 +652,9 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     }
     if (rest !== 0n) throw new Error(`${document} brings ${formatDecimal(rest)} more back to ${hold.id} than its decisions gave out`);
   };
+  const shelfOf = (hold: string) => holdOf(hold).shelf ?? null;
+  const lineOf = (document: string, isIt: (line: { line: number; hold?: string }) => boolean) =>
+    (trade.documents.get(document) ?? stock.movements.get(document) ?? making.issues.get(document))?.lines.find(isIt);
   const posting = ({ document, reason, warehouse, partner, lines }: Posting): QualityStep => {
     const kept: Kept[] = [];
     const taken: { hold: StoredHold; quantity: bigint }[] = [];
@@ -635,7 +665,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       const { line, item, batch, base, hold: id } = one;
       const plan = planFor(reason, item, partner);
       if (plan !== undefined) {
-        kept.push({ document, line, item, warehouse, batch, quantity: base });
+        kept.push({ document, line, item, warehouse, batch, ...onShelf(one.shelf), quantity: base });
         wanted.push({ ...one, plan });
       }
       if (id === undefined) continue;
@@ -646,7 +676,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
         if (hold.cancelled) refuse(214, `${id} is cancelled`);
         if (hold.item !== item || hold.batch !== batch || hold.warehouse !== warehouse) refuse(214, `Line ${line} does not bring back the goods of ${id}`);
         back.push({ hold, quantity: base, line });
-        kept.push({ document: id, line, item, warehouse, batch, quantity: base });
+        kept.push({ document: id, line, item, warehouse, batch, ...onShelf(shelfOf(id)), quantity: base });
         continue;
       }
       if (statusOf(hold) !== 'open') refuse(214, `${id} is ${statusOf(hold)}`);
@@ -654,7 +684,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       const left = leftOf(hold) - sum(taken.filter((other) => other.hold === hold).map(({ quantity }) => quantity));
       if (base > left) refuse(214, `${formatDecimal(left)} are left of ${id}, not ${formatDecimal(base)}`);
       taken.push({ hold, quantity: base });
-      kept.push({ document: id, line, item, warehouse, batch, quantity: -base });
+      kept.push({ document: id, line, item, warehouse, batch, ...onShelf(shelfOf(id)), quantity: -base });
     }
     const note = () => stock.movements.get(document)?.note ?? null;
     return {
@@ -664,10 +694,11 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
         for (const { hold, quantity } of taken) {
           const decision: StoredDecision = { decision: DECISION_OF[reason], quantity, note: note(), date: today(), document, takenBack: false, ledgerRow: null, broughtBack: [] };
           set(hold, { decisions: [...hold.decisions, decision] });
+          leaveShelf(hold);
         }
         for (const { hold, quantity, line } of back) bringBack(hold, quantity, document, line);
-        return wanted.map(({ line, item, batch, base, plan }) => newInspection({
-          isGoods: true, kind: reason === 'purchase' ? 'received' : 'returned by a customer', source: { document, line }, item, warehouse, batch, quantity: base,
+        return wanted.map(({ line, item, batch, shelf, base, plan }) => newInspection({
+          isGoods: true, kind: reason === 'purchase' ? 'received' : 'returned by a customer', source: { document, line }, item, warehouse, batch, ...onShelf(shelf), quantity: base,
           partner: partner ?? null, order: null, operation: null, plan,
         }));
       },
@@ -701,28 +732,30 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     }
     for (const [hold, quantity] of broughtBy) if (quantity > leftOf(hold)) refuse(214, `${formatDecimal(leftOf(hold))} are left of ${hold.id}, and ${document} brought ${formatDecimal(quantity)}`);
     const givenBack = [...holds.values()].flatMap((hold) => inForce(hold).filter((one) => one.document === document).map((decision) => ({ hold, decision })));
-    const lineFor = (hold: string) => {
-      const from = trade.documents.get(document) ?? stock.movements.get(document) ?? making.issues.get(document);
-      return from?.lines.find((line) => line.hold === hold)?.line;
-    };
+    const lineFor = (hold: string) => lineOf(document, (line) => line.hold === hold)?.line;
+    // Rule 389: what was moved is moved back first.
+    const open = [...itsInspections.filter(isUnfinished), ...itsHolds.filter((one) => leftOf(one) > 0n)].filter(({ isGoods }) => isGoods);
+    const moved = open.find(({ shelf, source }) => (shelf ?? null) !== (stock.ledger.find((row) => row.document === document && row.line === source!.line)?.shelf ?? null));
+    if (moved) refuse(389, `The goods of ${moved.id} are ${moved.shelf ? `on ${moved.shelf}` : 'not on a shelf'} now: move them back first`, { keptBy: [moved.id] });
     const no = (one: Subject & { id: string }, quantity: bigint) => (
-      { document: one.id, line: one.source!.line, item: one.item, warehouse: one.warehouse!, batch: one.batch, quantity: -quantity }
+      { document: one.id, line: one.source!.line, item: one.item, warehouse: one.warehouse!, batch: one.batch, ...onShelf(one.shelf), quantity: -quantity }
     );
     return {
       kept: [
         ...itsInspections.filter((one) => one.isGoods && isUnfinished(one)).map((one) => no(one, one.quantity)),
         ...itsHolds.filter((one) => one.isGoods && leftOf(one) > 0n).map((one) => no(one, leftOf(one))),
         ...givenBack.map(({ hold, decision: { quantity } }) => (
-          { document: hold.id, line: lineFor(hold.id), item: hold.item, warehouse: hold.warehouse!, batch: hold.batch, quantity }
+          { document: hold.id, line: lineFor(hold.id), item: hold.item, warehouse: hold.warehouse!, batch: hold.batch, ...onShelf(hold.shelf), quantity }
         )),
         ...[...broughtBy].map(([hold, quantity]) => (
-          { document: hold.id, line: lineFor(hold.id), item: hold.item, warehouse: hold.warehouse!, batch: hold.batch, quantity: -quantity }
+          { document: hold.id, line: lineFor(hold.id), item: hold.item, warehouse: hold.warehouse!, batch: hold.batch, ...onShelf(hold.shelf), quantity: -quantity }
         )),
       ],
       inspected: [],
       done: () => {
         for (const one of itsInspections) set(one, { sourceReversed: true, ...(isUnfinished(one) ? { status: 'cancelled' as const } : {}) });
         for (const one of itsHolds) set(one, { cancelled: true });
+        for (const one of [...itsHolds, ...broughtBy.keys()]) leaveShelf(one);
         for (const { decision } of givenBack) set(decision, { takenBack: true });
         for (const { decision } of decided) {
           const its = decision.broughtBack.filter((one) => one.document === document);
@@ -758,6 +791,8 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     waitingFrom: (document, line) => sum([...inspections.values()]
       .filter((one) => one.isGoods && isUnfinished(one) && one.source?.document === document && one.source.line === line && stock.isGood(one.item, one.batch)).map(({ quantity }) => quantity)),
     checkPlan: (plan) => void activePlan(plan),
+    shelfOf,
+    holdOn: (document, number) => lineOf(document, ({ line }) => line === number)?.hold,
   } satisfies typeof quality);
 
   // ---- Reports ----
@@ -834,6 +869,9 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     /** The documents that the decisions of a hold make are called `<hold>-1`, `<hold>-2` and so on. */
     decide: (hold: string, decision: Decision, how: Deciding = {}, by = ADMIN) => act(() => decide(hold, decision, how, by)),
     takeBack: (hold: string, decision: number, by = ADMIN) => act(() => takeBack(hold, decision, by)),
+
+    /** Rule 389, on an inspection or a hold. `null`: off its shelf. */
+    move: (id: string, shelf: string | null, by = ADMIN) => act(() => move(id, shelf, by)),
 
     // ---- Batches ----
 
