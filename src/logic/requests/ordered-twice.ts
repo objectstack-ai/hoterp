@@ -1,0 +1,65 @@
+import type { AppRecord } from '@objectstack/spec/data';
+import type { Ctx } from '../context.js';
+import { askedQuantity, inDecimals, upToDecimals, whole } from '../quantities.js';
+import { byId, compare } from '../records.js';
+import { refuseAll, type Finding } from '../refusals.js';
+import { listed } from '../stock/low-levels.js';
+import { countedOf, orderLinesNaming, unitsOf, type TakenRequests } from './requests.js';
+
+/** A line of the order as it is, and what Confirm writes on it. */
+interface LineAsking {
+  line: { purchase_request_line?: string | null; ordered_quantity?: number | null; confirmed?: boolean | null; asks_request_anew?: boolean | null };
+  next: { ordered_quantity: number | null };
+}
+/**
+ * Rule 46, for Confirm of the purchase order `id`: other orders count for something in the *ordered* of a request line already, and this one asks for more than they have left of it. Nothing
+ * is asked where its lines ask for no more than those of them that were last confirmed for this request line have ordered: a new price or date is no new order.
+ *
+ * ⛔ After `requestedBy`, which holds the requests: of two orders that are confirmed at the same moment the second one reads here what the first has ordered.
+ */
+export const refuseOrderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequests, asking: LineAsking[]) => {
+  const asks = new Map<string, { now: number; before: number }>();
+  for (const { line, next } of asking) {
+    if (!lines.has(line.purchase_request_line!)) continue;
+    const { now, before } = asks.get(line.purchase_request_line!) ?? { now: 0, before: 0 };
+    asks.set(line.purchase_request_line!, { now: now + whole(next.ordered_quantity), before: before + (line.confirmed && !line.asks_request_anew ? whole(line.ordered_quantity ?? 0) : 0) });
+  }
+  const more = [...asks].filter(([, { now, before }]) => now > before).map(([asked]) => asked);
+  if (!more.length) return;
+  const { naming, orders } = await orderLinesNaming(ctx, more);
+  const others = naming.filter((line) => line.purchase_order !== id);
+  const over = more.flatMap((asked) => {
+    const mine = others.filter((line) => line.purchase_request_line === asked);
+    const byOrder = new Map<string, number>();
+    for (const line of mine) {
+      const counted = countedOf(line, orders.get(line.purchase_order)!.status);
+      if (counted > 0) byOrder.set(line.purchase_order, (byOrder.get(line.purchase_order) ?? 0) + counted);
+    }
+    const ordered = [...byOrder.values()].reduce((sum, count) => sum + count, 0);
+    const left = Math.max(0, whole(lines.get(asked)!.base_quantity ?? 0) - ordered);
+    return ordered > 0 && asks.get(asked)!.now > left ? [{ line: lines.get(asked)!, byOrder, drafts: mine.filter((one) => !one.confirmed && orders.get(one.purchase_order)!.status === 'draft') }] : [];
+  });
+  if (!over.length) return;
+  // A draft can have another item than it was asked for, until its own Confirm refuses it.
+  const items = await byId(ctx, 'erp_item', [...over.map(({ line }) => line.item), ...over.flatMap(({ drafts }) => drafts.map((line) => line.item))]);
+  const units = await unitsOf(ctx, [...items.keys()]);
+  const inOrder = over.sort((a, b) => compare(requests.get(a.line.purchase_request)!.request_number!, requests.get(b.line.purchase_request)!.request_number!) || a.line.line_number! - b.line.line_number!);
+  const found = inOrder.map(({ line, byOrder, drafts }): Finding => {
+    const item = items.get(line.item!)!;
+    const inWords = (count: number) => inDecimals(count, Number(item.decimals));
+    const listOf = (counts: [order: string, count: number][]) =>
+      listed(counts.map(([order, count]) => ({ order: orders.get(order)!.order_number!, count })).sort((a, b) => compare(a.order, b.order)).map(({ order, count }) => order + ': ' + inWords(count)));
+    const byDraft = new Map<string, bigint>();
+    for (const one of drafts) {
+      const asked = askedQuantity(one, items.get(one.item)!, units.get(one.item + '|' + one.unit));
+      if (asked) byDraft.set(one.purchase_order, (byDraft.get(one.purchase_order) ?? 0n) + asked);
+    }
+    const params = {
+      request: requests.get(line.purchase_request)!.request_number!, request_line: String(line.line_number), item: item.code, unit: item.base_unit,
+      requested: inWords(whole(line.base_quantity)), quantity: inWords(asks.get(line.id)!.now), orders: listOf([...byOrder]),
+    };
+    if (!byDraft.size) return { reason: 'ordered', params };
+    return { reason: 'with_drafts', params: { ...params, drafts: listOf([...byDraft].map(([order, asked]) => [order, upToDecimals(Number(asked / 100000n), item)])) } };
+  });
+  refuseAll('ORDERED_TWICE', found, {}, null, 20);
+};

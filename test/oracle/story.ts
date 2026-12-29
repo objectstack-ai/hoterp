@@ -195,7 +195,8 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
     case 'change unit': return model.saveUnit(step.item, step.unit, step.holds);
     case 'switch item': {
       const { units: _, ...item } = items.find(({ code }) => code === step.item)!;
-      return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
+      const { mayExceed, mayBeDeliveredAbove } = model.item(step.item);
+      return model.saveItem({ ...item, mayExceed, mayBeDeliveredAbove, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
     default: return isConverting(step) ? playConverting(model, step) : isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
@@ -334,7 +335,8 @@ export function story(options: StoryOptions): AnyStep[] {
       moments.push(now());
       steps.push(step);
     }
-    return answer;
+    // Rule 46: most that are asked whether it was meant say yes.
+    return step.do === 'confirm' && 'order' in step && !answer.ok && answer.orderedTwice && chance(0.7) ? tell({ ...step, anyway: true }) : answer;
   };
 
   let documents = 0;
