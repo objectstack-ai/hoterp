@@ -1,3 +1,5 @@
+import { MORE } from './order-refusals.js';
+
 /**
  * Every refusal of stage 2, part 2B, by rule of docs/stages/02/design.md: the one place where their sentences are written. `refusals.ts` puts them
  * together with those of stage 1 and part 2A, which hold here too: units and decimals, inactive items and warehouses, services. Its head says what a body
@@ -74,6 +76,20 @@ export const REQUEST_REFUSALS = {
     message: 'Line {{line}} orders {{item}}, but line {{request_line}} of {{request}}, which it is for, asks for {{other_item}}.',
     status: 409,
     params: ['line', 'item', 'request', 'request_line', 'other_item'],
+  },
+
+  ORDERED_TWICE: {
+    // The same request line on two orders. orders: 'PO-000001: 10, PO-000004: 3', drafts: 'PO-000003: 4', all in the item's base unit
+    message: 'Nothing was confirmed. Lower the quantity or take the request off the line. If all of it is wanted all the same, tick Confirm Anyway.',
+    status: 409,
+    params: ['request', 'request_line', 'item', 'unit', 'requested', 'quantity', 'orders', 'drafts', 'count'],
+    reasons: {
+      ordered: { message: 'Line {{request_line}} of {{request}} asks for {{requested}} {{item}} ({{unit | unit}}). Ordered already: {{orders}}. This order asks for {{quantity}}.' },
+      with_drafts: {
+        message: 'Line {{request_line}} of {{request}} asks for {{requested}} {{item}} ({{unit | unit}}). Ordered already: {{orders}}. This order asks for {{quantity}}. These drafts ask for it too: {{drafts}}.',
+      },
+      more: MORE,
+    },
   },
 
   // Rule 49

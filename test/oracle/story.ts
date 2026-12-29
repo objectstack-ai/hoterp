@@ -8,13 +8,15 @@
  * With `trade` it also holds the orders, receipts, deliveries and returns of stage 2, which `trade-story.ts` tells, with `money` the
  * bills and payments of stage 3, which `money-story.ts` tells, and with `making` the bills of materials, work orders, issues and
  * reports of stage 4, which `making-story.ts` tells. With `costs` goods have a cost, and `cost-story.ts` tells what belongs to that.
+ * With `conversions` goods are converted, which `converting-story.ts` tells.
  * With `blankets` orders are taken from blanket orders, which `blanket-story.ts` tells.
  * With `quality` some goods and pieces are inspected, and `quality-story.ts` tells the inspections, holds, decisions and blocked batches.
  */
 import { onTestFailed } from 'vitest';
 import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from './cost-story';
-import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
+import { CORRECTIONS, createModel, type Again, type Answer, type ConversionLine, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
 import { BLANKET_STEPS, blanketTellers, playBlanket, type BlanketStep } from './blanket-story';
+import { CONVERTING_STEPS, convertingTellers, playConverting, type ConvertingStep } from './converting-story';
 import { halfTellers } from './half-story';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyExtra, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
@@ -146,7 +148,7 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 
 export type Who = 'clerk' | 'manager';
 /** Any step that a story may hold. */
-export type AnyStep = BlanketStep | CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
+export type AnyStep = BlanketStep | ConvertingStep | CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
 export type Step =
   /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
   | { do: 'next day'; day: Day }
@@ -196,9 +198,10 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
       return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
-    default: return isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
+    default: return isConverting(step) ? playConverting(model, step) : isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
   }
 }
+const isConverting = <T extends { do: string }>(step: T | ConvertingStep): step is ConvertingStep => CONVERTING_STEPS.has(step.do);
 const isBlanket = <T extends { do: string }>(step: T | BlanketStep): step is BlanketStep => BLANKET_STEPS.has(step.do);
 const isQuality = (step: TradeStep | MakingStep | MoneyStep | CostStep | QualityStep): step is QualityStep => QUALITY_STEPS.has(step.do);
 const isMoney = (step: TradeStep | MakingStep | MoneyStep | CostStep): step is MoneyStep => MONEY_STEPS.has(step.do);
@@ -244,6 +247,8 @@ export interface StoryOptions {
   warehouseForLines?: boolean;
   /** Part 7B of stage 7: blanket orders and orders from them, left out unless asked for. It needs `trade`. */
   blankets?: boolean;
+  /** Part 7D of stage 7: conversions, left out unless asked for. */
+  conversions?: boolean;
   /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
   money?: boolean | Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
@@ -285,12 +290,12 @@ export function nameOnFailure(options: { seed: number }, teller = 'story') {
  * Most documents of a story are posted. With `refusals`, it also holds steps that break a rule, by accident or on purpose.
  * Without, every step is accepted. The seed is printed when the test fails.
  */
-export function story(options: StoryOptions & { trade?: false; blankets?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): Step[];
-export function story(options: StoryOptions & { blankets?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): (Step | TradeStep)[];
+export function story(options: StoryOptions & { trade?: false; blankets?: false; conversions?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): Step[];
+export function story(options: StoryOptions & { blankets?: false; conversions?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): (Step | TradeStep)[];
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, blankets = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, blankets = false, conversions = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
   if (blankets && !trade) throw new Error('A story of blanket orders needs orders: trade');
@@ -329,7 +334,8 @@ export function story(options: StoryOptions): AnyStep[] {
       moments.push(now());
       steps.push(step);
     }
-    return answer;
+    // Rule 46: most that are asked whether it was meant say yes.
+    return step.do === 'confirm' && 'order' in step && !answer.ok && answer.orderedTwice && chance(0.7) ? tell({ ...step, anyway: true }) : answer;
   };
 
   let documents = 0;
@@ -753,6 +759,18 @@ export function story(options: StoryOptions): AnyStep[] {
     }));
     if (costs && switches['material returns'] !== false) tellers.push([8, tellLateReturn, 'dates in the past', 'receipt']);
   }
+  if (conversions) {
+    tellers.push(...convertingTellers({
+      model, tell, between, chance, pick, slip, on, hasCosts: costs !== false, newId, today: () => day, someDate, addDays, decimal, inSteps, room, partOf, takenLines, saveAndPost,
+      reverseMovement: (movement, date) => {
+        const as = newId('M');
+        if (!tell({ do: 'reverse', movement, as, date, by: 'manager' }).ok) return;
+        posted.splice(posted.indexOf(movement), 1);
+        reversed.push(movement, as);
+      },
+      items, batches: places.batches, warehouses: places.warehouses,
+    }));
+  }
   if (money) {
     const switches = money === true ? {} : money;
     // With costs a closing waits for the costing job, and `costTellers` tells both.
@@ -785,3 +803,70 @@ export function story(options: StoryOptions): AnyStep[] {
   for (let tries = 0; steps.length < length && tries < length * 20; tries++) pick(bag)();
   return steps;
 }
+
+/**
+ * A short story of rings and little else: a few pieces of four items for a few cents, converted into each other to and fro within three days,
+ * with sales, receipts and conversions that are undone, and issues dated back. It is for `world(today, true, false, true)` with costs, and `length`
+ * is the number of tries.
+ */
+export function ringStory({ seed, today, length = 30 }: { seed: number; today: Day; length?: number }): (Step | ConvertingStep | CostStep)[] {
+  nameOnFailure({ seed }, 'ringStory');
+  const { between, chance, pick } = dice(seed);
+  const items = ['BOLT', 'LAMP', 'PNT1', 'WIRE'].slice(0, between(2, 4));
+  /** In some stories nearly everything goes on, so that items end the day with nothing and a cent has nowhere to stay. */
+  const [goesRound, few] = pick([[0.6, false], [0.95, true]] as const);
+  const steps: (Step | ConvertingStep | CostStep)[] = [];
+  const moments: number[] = [];
+  const places = world(today, true, false, true);
+  const model = createModel({ now: () => Date.parse(today) + (steps.length + 1) * 1000, costs: true });
+  settle(model, places);
+  let documents = 0;
+  const newId = (letter: string) => `${letter}${String(++documents).padStart(4, '0')}`;
+  /** Only what is accepted is told. */
+  const tell = (step: Step | ConvertingStep | CostStep) => {
+    const { ok } = play(model, step, moments, places);
+    if (!ok) return false;
+    moments.push(Date.parse(today) + (steps.length + 1) * 1000);
+    steps.push(step);
+    return true;
+  };
+  const date = () => addDays(today, -pick([0, 1, 1, 1, 2]));
+  /** What can still leave on a day. */
+  const there = (item: string, on: Day) => {
+    const rows = model.ledger().filter((row) => row.item === item);
+    const endOf = (day: Day) => rows.reduce((sum, row) => (row.date <= day ? sum + Number(row.quantity) : sum), 0);
+    return Math.min(...[on, ...rows.map((row) => row.date).filter((day) => day > on)].map(endOf));
+  };
+  const part = (most: number) => String(chance(goesRound) ? most : between(1, most));
+  const move = (movement: Pick<Movement, 'type' | 'reason' | 'from' | 'to' | 'lines'>, on: Day) => {
+    const id = newId('M');
+    if (!tell({ do: 'save', movement: { id, date: on, ...movement }, by: 'manager' }) || !tell({ do: 'post', movement: id, by: 'manager' })) return;
+    if (chance(0.3)) tell({ do: 'reverse', movement: id, as: newId('M'), date: chance(0.7) ? on : today, by: 'manager' });
+  };
+  const receive = () => move({ type: 'receipt', reason: pick(['purchase', 'purchase', 'found']), to: 'WH1', lines: [{ item: pick(items), quantity: String(between(1, 9)), ...(chance(0.85) ? { unitCost: decimalOf(between(0, 40), 2) } : {}) }] }, date());
+  const issue = () => {
+    const [on, item] = [date(), pick(items)];
+    const most = there(item, on);
+    if (most > 0) move({ type: 'issue', reason: 'own use', from: 'WH1', lines: [{ item, quantity: part(most) }] }, on);
+  };
+  const convert = () => {
+    const on = chance(0.8) ? addDays(today, -1) : date();
+    const out = items.filter((item) => there(item, on) > 0 && chance(0.6)).slice(0, 2);
+    const comeIn = items.filter((item) => !out.includes(item) && chance(0.7));
+    if (out.length === 0 || comeIn.length === 0) return;
+    const conversion = newId('V');
+    const lines: ConversionLine[] = [
+      ...out.map((item): ConversionLine => ({ side: 'out', item, quantity: part(there(item, on)) })),
+      ...comeIn.map((item, at): ConversionLine => ({ side: 'in', item, quantity: String(between(1, 9)), share: at === 0 ? between(1, 3) : between(0, 3) })),
+    ];
+    if (!tell({ do: 'save conversion', conversion: { id: conversion, date: on, warehouse: 'WH1', shareBy: 'typed shares', lines }, by: 'manager' })) return;
+    if (tell({ do: 'post conversion', conversion, by: 'manager' }) && chance(0.2)) {
+      tell({ do: 'reverse conversion', conversion, as: newId('V'), date: chance(0.6) ? on : today, by: 'manager' });
+    }
+  };
+  receive();
+  for (let tries = 0; tries < length; tries++) pick([...(few && !chance(0.3) ? [] : [receive, issue]), convert, convert, convert, convert])();
+  tell({ do: 'value' });
+  return steps;
+}
+const decimalOf = (whole: number, decimals: number) => (whole / 10 ** decimals).toFixed(decimals);

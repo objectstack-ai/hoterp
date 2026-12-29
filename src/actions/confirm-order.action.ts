@@ -11,7 +11,7 @@ const refusing = [
   'EXCHANGE_RATE_MISSING',
 ] as const;
 const mayRefuseSales = refusals(...refusing, 'PRICE_MISSING', 'CREDIT_NOT_ENOUGH', 'COMPANY_CURRENCY_MISSING');
-const mayRefusePurchase = refusals(...refusing, 'ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN');
+const mayRefusePurchase = refusals(...refusing, 'ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN', 'ORDERED_TWICE');
 
 const OF_TICKED = {
   type: 'script' as const,
@@ -67,14 +67,24 @@ export const ConfirmPurchaseOrder = defineAction({
   locations: ['record', 'record_row'], // with one row ticked, a list offers what is in the row's own menu
   requiredPermissions: ['erp_keep_purchase_orders'],
   visible: P`record.status == 'draft'`,
-  confirmText: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
+  description: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
+  submitText: 'Confirm',
+  params: [
+    {
+      name: 'confirm_anyway',
+      label: 'Confirm Anyway',
+      type: 'boolean',
+      defaultValue: false,
+      helpText: 'Also when other orders have ordered for the same purchase request, and this one asks for more than they left.',
+    },
+  ],
   successMessage: '{{ record.order_number }} is confirmed.',
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Confirms a draft purchase order: from then on goods can be received for it. To change a confirmed order, reopen it and confirm it again.',
+      'Confirms a draft purchase order: from then on goods can be received for it. To change a confirmed order, reopen it and confirm it again. It is refused when other orders have ordered for the same line of a purchase request and this one asks for more than they left of it, unless confirm_anyway is set. Set that only when the user says that all of it is wanted.',
   },
   refusals: mayRefusePurchase,
   handler: confirmPurchaseOrder,
