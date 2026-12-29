@@ -1861,3 +1861,21 @@ Rules 113, 133; 79 of stage 3.
 
 *Worked:* through T the first return stands and took 1 of the 3. So the return of 4 takes the other 2, 0.67, and then the 1 of the first line
 together with the 1 beyond, 0.67. Without the first return it takes 3, 1.00, and 1, 0.33.
+
+### EX-04-173 What goes back beside a report without a value (4C)
+
+On T−3 10 DESK are bought at 10.00, and on T−2 10 are received for an order at 40.00. On T an order A for 10 DESK without a bill, DESK 1 by
+hand, is released and reports 10 before anything is issued. 15 DESK are sold. Then the 10 of the order go back to the supplier. Nothing has
+minutes. Only then the job runs, for the first time since the Release.
+
+In a second case 10 PEG at 8.00 and 4 LEG worth 20.00 are on hand. An order A for 10 LEG of 1 PEG each is released. It reports 10, the
+report is reversed, and 10 are reported again. 4 LEG → 4 PEG. In a third 4 DESK worth 40.00 are on hand, and nothing else. On T A of the
+first case reports 10. On T+1 that report is reversed, and 3 DESK are sold. On T+2 1 DESK is bought at 24.00.
+
+**Answer.** The expected cost of A is 100.00, and not 200.00. In the second case it is 71.43, and not 80.00. In the third it is 170.00, and
+not 240.00.
+
+Rule 130; 77 of stage 3.
+
+*Worked:* the 10 that go back are taken off first at 400.00, so 10 worth 100.00 are there that day. In the second case the reversal undoes a
+report that made nothing, so the 4 LEG are there for the conversion: 100.00 for 14 PEG. In the third 1 of the 4 is left: 34.00 for 2.

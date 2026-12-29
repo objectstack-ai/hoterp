@@ -420,7 +420,8 @@ amount below is rounded half away from zero to the decimals of the organization'
 130. Until its order is finished, a report of the last operation is valued at an *expected* cost. At the end of its first run after a
      Release the job works out two amounts for the whole order and keeps them, with the *to make* of that Release, as the order's newest:
      *material*, the sum over the materials of *required* at the average at which everything else leaves on the day on which the
-     run comes to the order (below; rule 77, so that of what is left where something goes back), also when nothing of the item
+     run comes to the order (below; rule 77, so that of what is left where something goes back; in a ring that of what the ring's own lines,
+     rounded, leave, rule 365 of stage 7), also when nothing of the item
      moved on that day, and *work*, the sum
      over the
      reported operations of planned minutes at the work center's rate of that moment. Each summand is rounded. When the job first meets a
@@ -449,7 +450,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      order's own, and, where orders go round in a circle, those of the orders that come later. Where on a day more of the item has left than
      there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day
      or on a later one. For this the lines of a day that took the item are taken in posting order (posting time, document number, line
-     number), each without what came back to it or was reversed on that same day, which does not count as taken (rule 133: a reversal undoes
+     number), after what goes back (below), each without what came back to it or was reversed on that same day, which does not count as
+     taken (rule 133: a reversal undoes
      its own line, and a return takes from the order's lines for that item and batch the one posted last first), and take first what there
      was without them. Where any part of what a conversion took out was of these reports, all that it
      brought in is left out as well, quantity and value. What took an item that such a conversion brought in is judged in the same way: of
@@ -458,9 +460,12 @@ amount below is rounded half away from zero to the decimals of the organization'
      lead back to an item, all this is worked out first with no conversion left out, and then again without those found, until no further
      one is found. What a return or a reversal brings back on a later day counts first as come back of the others among what it takes back
      from, as far as they have not come back before: the line that it names, or, for a return from a work order, everything that left for
-     the order on earlier days of that item and batch (rule 79). Beyond their quantity it is of what is left out, and is left out too. The
-     reversal of a conversion takes back what that conversion brought: where that is left out, what the reversal takes out is left out too,
-     and it takes nothing of the others. What a Finish settles in this way is
+     the order on earlier days of that item and batch (rule 79). Beyond their quantity it is of what is left out, and is left out too. What
+     goes back (rule 77 of stage 3) is taken before the other lines of its day, and only of what the line that it sends back or undoes had
+     brought: a return to a supplier that names its receipt, and the reversal of a receipt, of a conversion or of a report, take of the
+     others; but the reversal of a report that has no value yet, or of a conversion whose goods are left out, takes nothing of them; the
+     reversal of a return takes as many of them as that return had brought. What it takes beyond that is left out too. What a Finish settles
+     in this way is
      settled again by the documents alone as soon as the run has valued those reports, also where the order is then not settled
      (rule 131); whether the first of the two is written and taken back in the run or never written makes no difference, because
      what counts is the sum by day; the amounts of an order that comes later are worked out with it all the same, and for rule
@@ -582,7 +587,7 @@ amount below is rounded half away from zero to the decimals of the organization'
      goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing
      for it. Where a return takes from several lines, each part is rounded by itself, and the return is their sum; what comes
      back beyond what had left (rule 79 of stage 3) is rounded together with the part that the return takes last, that of the line of that
-     day posted first.
+     day posted first, each of the two at its own average.
 
 ## Who may do what
 
@@ -684,7 +689,7 @@ in by rule 78.
 
 | Where | Change | Part |
 |---|---|---|
-| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day and is brought back or reversed, at the average at which everything else leaves that day, each part rounded by itself, so that no cent of it remains (rules 129 and 133) | 4A with 3C |
+| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at that day's average (rules 129 and 133) | 4A with 3C |
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made, and *taken off* (rule 133) | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |

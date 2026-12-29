@@ -938,17 +938,17 @@ accepts a difference. *Bill* and *Credit* on purchase orders and receipts work f
 Whoever does not hold *Sees costs* reads no amount of what goods cost, and enters none, whatever set opens the list for them.
 This holds for the amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item
 cost, the amounts of the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report
-(stage 4), the month in figures and the cost journal in an export: the rows are read without them, also in a download; a cost
+and the expected costs of a work order (stage 4), the month in figures and the cost journal in an export: the rows are read
+without them, also in a download; a cost
 entry, or one of its lines, is not created or changed with an amount or a cost on it; and of the files of an export the *Cost
-Journal*
-is not offered for download, while its other files stay as the table has them. The buttons and reports that show such an amount
-or work it out ask for *Sees costs* beside the right that they ask for otherwise, however they are called: *Where and at Which
-Cost*, *Stock Value on a Day*, the three windows on a day, *Delivered, Not Billed* on a closing, *Running Month*, *Month in
-Figures*, the reports of margins, *Close Accounts*, Post and Reverse of a cost entry, and the button that makes an export. What
-the app does by itself, as when it goes on with an export that had stopped (rule 90), asks nothing. A page, button or report of
-a later stage that shows what goods cost asks for it in the same way, and its design names it. A set of the customer's own that
-is meant to use them has to give *Sees costs* too. Whoever administers the installation and holds no position reads none of
-these amounts. Each set of HotERP that opens one of these lists gives it.
+Journal* is not offered for download, while its other files stay as the table has them. The buttons and reports that show such
+an amount or work it out ask for *Sees costs* beside the right that they ask for otherwise, however they are called: *Where and
+at Which Cost*, *Stock Value on a Day*, the three windows on a day, *Delivered, Not Billed* on a closing, *Running Month*,
+*Month in Figures*, the reports of margins, *Close Accounts*, Post and Reverse of a cost entry, and the button that makes an
+export. What the app does by itself, as when it goes on with an export that had stopped (rule 90), asks nothing. A page, button
+or report of a later stage that shows what goods cost asks for it in the same way, and its design names it. A set of the
+customer's own that is meant to use them has to give *Sees costs* too. Whoever administers the installation and holds no
+position reads none of these amounts. Each set of HotERP that opens one of these lists gives it.
 
 | | Sales | Purchasing | Stock manager | Accounts | Accounts manager | Master data |
 |---|---|---|---|---|---|---|
@@ -999,10 +999,10 @@ these amounts. Each set of HotERP that opens one of these lists gives it.
   administers the installation writes neither. That nobody but the accounts manager writes *on hold* is said of the positions of
   HotERP too: a set of the customer's own that names it as editable works beside any position that reads customers.
 - Whoever administers the installation holds none of these sets. The platform lets that person read every record, though not
-what goods cost (above), so they read bills, payments and what is open, with the amounts: a bill has no reading without them,
-and every set that reads one sees the
-  prices of its side. They press no button of this stage and write nothing that posting writes, until they give themselves a
-  position. The manual says so where it explains the positions: this person can read everything and give out every position.
+  what goods cost (above), so they read bills, payments and what is open, with the amounts: a bill has no reading without them,
+  and every set that reads one sees the prices of its side. They press no button of this stage and write nothing that posting
+  writes, until they give themselves a position. The manual says so where it explains the positions: this person can read
+  everything and give out every position.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only*, and what
   an approval keeps (rules 95 and 95a), what *Deliver without Deposit* keeps (rule 61a), and the moment a supplier keeps of
   its hold (rule 95a), are written by the actions and the
@@ -1036,9 +1036,9 @@ and every set that reads one sees the
   85a).
 - **Customer and supplier page:** what is open, overdue, deposits, the last payments, Match, Statement.
 - A draft payment has **Propose**: it fills the lines with open items by due date until the amount is used.
-- **Item page:** average now, value on hand and *valued through*, for whoever sees costs. **Where and at Which Cost**, a
-  button on the item cost and not on the item, shows what came in at which cost and the value by warehouse. A warehouse's value
-  is its share of the item's value by quantity, by *Sharing an amount* in order of warehouse code.
+- **Item page:** average now, value on hand and *valued through*, for whoever reads item costs and holds *Sees costs*. **Where
+  and at Which Cost**, a button on the item cost and not on the item, shows what came in at which cost and the value by warehouse.
+  A warehouse's value is its share of the item's value by quantity, by *Sharing an amount* in order of warehouse code.
 - **Credit Limits**, a button, shows in a window what counts for each customer with a limit (rule 85) and *used*, a percentage
   that is rounded down, so that 100 % stands there only when the limit is reached. It is 0 % when what counts is below zero, as
   with money that is not used yet; the amount beside it says how much.
@@ -1119,7 +1119,8 @@ An item of which goods went back (rule 77) before this version was installed is 
 update, from the day on which the first of these goods had come in. A row that would be dated in a period closed for accounts
 takes the first open day (rule 73). Until then the item counts as not valued, and rule 88 refuses a closing. The notes of the
 version say that values and margins can change by it. Whether the last known cost of an item tells a cost (rule 78) is worked
-out by the first run after the update, for every item whose last known cost is 0.00.
+out by the first run after the update, for every item whose last known cost is 0.00. The notes also say that a set of the
+customer's own that shows what goods cost has to give *Sees costs* too, by which it shows purchase prices as well.
 
 A company that has already exported a cost journal by the rule from before *delivered, not billed* stood in it gets the whole
 balance of that line, against cost of goods, in the journal of its next closing. The accounts manager enters the new account

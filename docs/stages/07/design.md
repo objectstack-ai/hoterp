@@ -513,7 +513,8 @@ The states of the four documents stay. Beside them:
      on a purchase order it also names the lines without a price, the first ten of them, because the total leaves them out (rule
      342). A press that would approve the document and does not say what the page showed, as on several documents ticked in a
      list, or over the API without the values that the window carries, approves nothing: the document stays as it is, and the
-     answer names it and says to open it and press there. A press that would approve nothing is not held to what a page showed:
+     answer names it and says to open it and press there; pressed on its page, it asks to read the page again. A press that would approve
+     nothing is not held to what a page showed:
      from a list or over the
      API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an approval holds by rule 346 or 347,
      pressing approves nothing new:
@@ -532,7 +533,8 @@ The states of the four documents stay. Beside them:
      answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
      the organization, who can also decide any request, and hand on one that they were not asked about, so that it does not lie while
      somebody is away; whether the answer of whoever gets it counts is read as for everybody. Not so when they wrote the document or asked
-     for it, which the platform does not stop: when one of those two handed the request on, as administrator or because it had reached them,
+     for it, which the app looks at itself: when one of those two handed the request on, unless the row says *their own documents too* for
+     them, as administrator or because it had reached them,
      for example as a substitute, no answer counts, and the next press says so and asks anew, as when a request reached one of the two. An
      administrator's own answer
      counts without the position
@@ -653,8 +655,9 @@ document, it sets *approval* back to what it was, leaves *asked at* as it is so 
 `APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the document is as before, and to press again or tell the
 administrator. A press that finds the document *pending* and no open request for it sets *approval* back in the same way first, and then
 goes on as any press. So a server that stops between the write and the opening of the request leaves nothing that nobody can
-move. A press that would approve compares *last changed* with what the window carried when it first reads the document, before
-it writes anything.
+move. A press that would approve takes the document only on condition that its *last changed* is still the one that the window carried, in
+the same conditional write that takes it as a draft; where that write finds nothing and the document is still a draft, the press is refused
+as *just changed*.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -663,13 +666,16 @@ written all the same; rule 346 compares nothing of it.
 
 | Missing in the platform | Until then |
 |---|---|
-| A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | rule 344 |
-| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided and at who handed it on (rule 345) |
+| A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | closed in the version of 29 December; used from the next change of this part on. Until then rule 344 |
+| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | closed in the version of 29 December; used from the next change of this part on. Until then the button looks at who decided and at who handed it on (rule 345) |
 
 What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
 total or the number of lines, and *last changed*, which every change of a line moves on the document too.
 
-To try in the skeleton PR: how the page knows, before the press, that it would approve; an approval of an order on PostgreSQL with two people pressing at once; that a window opened after another
+To try in the skeleton PR: how the page knows, before the press, that it would approve (first to try: what the platform can fill in for each
+reader when a record is read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the
+total from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that a window
+opened after another
 person's change, from a page read before it, carries the older *last changed*; how the button knows who handed a request on; a flow that
 fails to start; a server that
 stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
@@ -846,8 +852,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
      **What goes back** from an item of a ring (rule 77), of goods that came on an earlier day, leaves it before the ring is solved, at what
      it came in at, and the averages are
-     those of what is left. It leaves at the average like everything else where without it the item would have nothing that day but what the
-     ring brought it, where the average of its item would not be above zero without it, or where in whole cents what the item had and got
+     those of what is left. It leaves at the average like everything else where without it the item would have nothing, or less than
+     nothing, that day but what the ring brought it, where the average of its item would not be above zero without it, or where in whole
+     cents what the item had and got
      that day,
      with what the ring brought it, is not above what goes back, and from every item of the ring where the equations would otherwise have
      not one answer, because all else goes round. The first of the four is looked at before the ring is solved, and what goes back from an
@@ -1420,7 +1427,7 @@ every night and lets a person put them right. It also makes a wrong document qui
 
 | Object | What it holds |
 |---|---|
-| `erp_check` | one run of the check: asked for by (empty for the nightly one), why (*night*, *closing*, *button*), version of HotERP, asked at, begun at, ended at, status (waiting, running, done, failed), whether it looked at all lines, how many numbers it looked at and how many differences it found |
+| `erp_check` | one run of the check: asked for by (empty for the nightly one), why (*night*, *closing*, *button*), version of HotERP, asked at, begun at, how often it was begun, last sign of life, ended at, status (waiting, running, done, failed), whether it looked at all lines, how many numbers it looked at and how many differences it found |
 | `erp_difference` | what kind of number, the record it is kept on, item and warehouse or customer or supplier, *kept*, *worked out* (for the last row of rule 401 both as text, with which of the four differs), unit or currency, found at and by which check, status (open, gone, rebuilt), who rebuilt it and when, and a note. For the value of an item in the costs, *kept* and *worked out* stand in two fields of their own, which are read with *Sees costs* only (stage 3, *Who may do what*); without it the difference is read with its item and its quantities. One open row for each record and kind, or, where the record is missing, for each kind and what it would be kept for |
 | `erp_stock_closing`, `erp_accounts_closing` | *closed anyway* (who), how many differences were open, how many corrections were not posted, and whether no check was done. Stock is closed by adding a row (rule 13), so there the tick is a field of that row |
 | Stock movement, receipt, delivery, bill, credit, payment, issue and return of a work order, conversion | *corrects* and *corrected by*, two links |
@@ -1456,15 +1463,16 @@ every night and lets a person put them right. It also makes a wrong document qui
      whoever asks while one is waiting or running gets that one; where *Check Now* was pressed and that one does not look at all
      lines, one check
      that does follows it, however often the button was pressed and however the first one ends. A check that a server stopped in
-     is begun again by the next run of the job; one that was begun three times and stopped each time has failed; the next run of
+     is begun again by the next run of the job. It shows a sign of life after every portion; one that has shown none for ten minutes counts
+     as stopped, and can write nothing any more (as a run of rule 262). One that was begun three times and stopped each time has failed; the
+     next run of
      the job or the next press of *Check Now* writes that, whichever comes first. Checks are kept
      for 400 days, differences for good.
 403. **A closing asks for a check.** Closing stock or accounts is refused when no check has ended with the status *done* in the last 24
      hours: it asks for one and says to try again in some minutes. Where that is so and the newest check has failed, or has not
-     ended two hours after it was first asked for, however often it was begun again, the answer says so and asks for no other,
-     and the closing
-     goes through with *Close anyway* ticked; it keeps that no check was done. When
-     differences are open that bear on what is closed, stock for the one, stock and money for
+     ended two hours after it was first asked for, however often it was begun again, the answer says so and asks for no other, and the
+     closing goes through with *Close anyway* ticked; it keeps that no check was done. When differences are open that bear on what is
+     closed, stock for the one, stock and money for
      the other, the answer names how many there are, and the closing goes through only with *Close anyway* ticked. Corrections
      (rule 408) that are not posted and whose reversal is dated on or before the day that is closed through count here like open
      differences, those of
@@ -1513,10 +1521,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      A wrong price of such a bill is put right on the order first. The answer names each line whose price, discount or tax rate
      differs from the first bill, and each posted cost entry that names a line of the document, to be reversed and entered again
      (rule 76). A line of a
-     *settled outside* document keeps its typed amount. A supplier's bill or credit keeps what was typed from the paper: prices,
-     tax
-     rates, amounts
-     and tax typed over, the total and the supplier's number, with the tick *Another paper* where it was set (rule 69); what was
+     *settled outside* document keeps its typed amount. A supplier's bill or credit keeps what was typed from the paper: prices, tax rates,
+     amounts and tax typed over, the total and the supplier's number, with the tick *Another paper* where it was set (rule 69); what was
      accepted is asked anew (rule 71). A line whose
      item, unit or batch may no longer be entered comes along and is refused at Post, as on a copy. Where a unit holds something
      else by now than when the document was posted, Post refuses the draft line and names both numbers, until it is saved anew.

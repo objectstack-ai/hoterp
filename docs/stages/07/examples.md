@@ -1039,10 +1039,10 @@ Rule 345.
 
 ### EX-07-246 Whoever wrote it hands it on
 
-ANNA's order for 2,000.00 waits for BOSS, who is away and has named ANNA as substitute, so the request reaches ANNA. ANNA hands it on to
-CHIEF, who approves. ANNA presses Confirm.
+BEN presses Confirm on an order for 2,000.00 that ANNA wrote. BOSS is away and has named ANNA as substitute, so the request reaches ANNA. ANNA
+hands it on to CHIEF, who approves. BEN presses Confirm.
 
-**Answer.** CHIEF's answer does not count, because whoever wrote the order chose who decides. The press says so, and BOSS is asked again.
+**Answer.** CHIEF's answer does not count, because whoever wrote the order chose who decides. The press says so and asks anew.
 
 Rule 345.
 
