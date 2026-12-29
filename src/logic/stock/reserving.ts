@@ -63,13 +63,14 @@ export const placesOf = (lines: Reservable[]): Lock[] =>
  * below. The places are locked. Answers the lines that get more, with their new reservation as a whole number. It writes nothing.
  *
  * `given` is what the body gives back of reservations and has not written yet, as whole numbers. `reservedIn` still counts it, so
- * it is added to what is free. Confirm needs it: it cuts and reserves in one write of each line (rule 31).
+ * it is added to what is free. Confirm needs it: it cuts and reserves in one write of each line (rule 31). With `atMost` no more than that is shared of a place, though more is free.
  */
-export const shareFree = async <Line extends Reservable>(ctx: Ctx, lines: Line[], today: string, given: (Place & { quantity: number })[] = []) => {
+export const shareFree = async <Line extends Reservable>(ctx: Ctx, lines: Line[], today: string, given: (Place & { quantity: number })[] = [], atMost?: Map<string, number>) => {
   const places = placesOf(lines);
   const [usable, reserved] = [await usableIn(ctx, places, today), await reservedIn(ctx, places)];
   const free = new Map(places.map((place) => [placeOf(place), (usable.get(placeOf(place)) || 0) - (reserved.get(placeOf(place)) || 0)]));
   for (const back of given) if (free.has(placeOf(back))) free.set(placeOf(back), free.get(placeOf(back))! + back.quantity);
+  if (atMost) for (const [place, quantity] of free) free.set(place, Math.min(quantity, atMost.get(place) ?? 0));
   const shared: { line: Line; reserved: number }[] = [];
   for (const line of lines) {
     const place = placeOf({ item: line.item, warehouse: line.warehouse ?? '' });

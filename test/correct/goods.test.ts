@@ -243,6 +243,21 @@ describe('Correct, on documents of goods', () => {
       expect(await reservedFor(line)).toBe(0);
     });
 
+    it('is nothing for a batch that has expired since, though another one is free', async () => {
+      await room.batch('GLUE', 'OLD', day(5));
+      await room.batch('GLUE', 'NEW', day(300));
+      const order = await room.confirmed('sales', { with: 'NORTH', reserve_stock: 'by_hand', lines: [{ item: 'GLUE', quantity: 3 }] });
+      await room.receive('MAIN', [{ item: 'GLUE', batch: 'OLD', quantity: 3 }, { item: 'GLUE', batch: 'NEW', quantity: 9 }]);
+      const send = (batch: string) => room.delivered({ with: 'NORTH', lines: [{ for: order.lines[0], quantity: 3, batch }] });
+      const first = await send('OLD');
+      await room.write('erp_batch', { id: room.idOf('OLD'), expires_on: day(-1) });
+      const { draft } = await room.corrected(DELIVERY, first);
+      expect(await reservedFor(order.lines[0])).toBe(0);
+      expect(await room.call('manager', 'DELETE', `/data/${DELIVERY}/${draft.id}`)).toMatchObject({ ok: true });
+      await room.corrected(DELIVERY, await send('NEW'));
+      expect(await reservedFor(order.lines[0])).toBe(3);
+    });
+
     it('is nothing for a return', async () => {
       const { line } = await room.sold(10, { reserve_stock: 'by_hand' });
       await room.desks(10);
