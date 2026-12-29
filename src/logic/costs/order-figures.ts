@@ -35,7 +35,7 @@ export interface Round {
   not_met: Unsettled[];
 }
 
-export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round?: Round): Promise<WorkedOut> => {
+export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round: Round): Promise<WorkedOut> => {
   const Costs = ctx.api.object('erp_work_order_cost');
   const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
   // ⛔ In the order of the database, as a write of several rows takes them (order-levels.ts). A database that sorts by a language has another one than a sort here, and two runs would wait for each other.
@@ -71,7 +71,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const written = making.made.flatMap(({ row }) => (values.get(row) ?? []).filter(({ kind }) => KINDS.includes(kind as Kind)).map((value): MadeValue => ({
       row, day: dayText(value.value_date), kind: value.kind as Kind, expected: Boolean(value.expected), quantity: counted(value.quantity), amount: coins(value.amount),
     })));
-    const { turnings, others } = await judgeOf(ctx, carrying, making, round?.not_met ?? []);
+    const { turnings, others } = await judgeOf(ctx, carrying, making, round.not_met);
     answer.others.set(work_order, others);
     const all = {
       order: making, values: new Map(making.used.map(({ row }) => [row, worth(row)])), work: work.get(work_order) ?? [], written, expected, open: force.open,
@@ -127,7 +127,7 @@ export const leftOut = (not_met: Unsettled[]) => {
 
 type Expected = Record<Kind, bigint> & { pieces: bigint; missing: boolean };
 /** Rule 130: what these orders are expected to cost, at what the items cost now and at the rates of now. In a circle without what the reports made that the job has not met yet. */
-const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: string; open: string }, round?: Round) => {
+const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: string; open: string }, round: Round) => {
   const { currency } = force;
   const ids = orders.map(({ id }) => id);
   const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', ids, ['work_order', 'item', 'required_quantity']);
@@ -142,7 +142,7 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
     const cost = items.get(item);
     return [item, { average: averageToday({ closing: pool(cost?.value, cost?.quantity), last_known: pool(cost?.last_value, cost?.last_quantity), moved_today: moved_today.has(item) }), missing: Boolean(cost?.cost_missing) }];
   }));
-  if (round?.not_met.length) {
+  if (round.not_met.length) {
     for (const item of needed) if (round.items.has(item)) averages.set(item, await averageWithout(ctx, item, leftOut(round.not_met), round.not_met.map(({ day }) => day).sort()[0], today, force));
   }
   const operations = await rowsBy(ctx, 'erp_work_order_operation', 'work_order', ids, ['work_order', 'setup_minutes', 'minutes', 'work_center'], { reported: true, service: null });

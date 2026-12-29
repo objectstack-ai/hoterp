@@ -68,11 +68,12 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   for (const [item, products] of carrying.into) for (const one of products) from.set(one, (from.get(one) ?? new Set()).add(item));
   const uses = new Map<string, Set<string>>();
   for (const some of inParts([...of.keys()], 1000))
-    for (const { work_order, item, required_quantity } of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item', 'required_quantity'])) {
-      const { id, product } = of.get(work_order)!;
+    for (const material of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item', 'required_quantity', 'used_quantity'])) {
+      const { item } = material;
+      const { id, product } = of.get(material.work_order)!;
       from.get(product)!.add(item);
       // Only of what is made: what is bought is in no circle.
-      if (Number(required_quantity) && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
+      if (needs(of.get(id)!, material) && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
     }
   await levelsOf(ctx, [...new Set([...from].flatMap(([product, items]) => [product, ...items]))], levels);
   const circles = inCircles(from);
@@ -90,6 +91,10 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   return { not_met, first: new Set(taking_turns.flat()), circles: taking_turns };
 };
 
+/** Whether an order cannot be worked out before those that made this material: it needs some, or it is finished and used some. A Finish of an order that made nothing settles no report. */
+const needs = ({ finished_on, made_quantity }: DueOrder, { required_quantity, used_quantity }: { required_quantity?: unknown; used_quantity?: unknown }) =>
+  Number(required_quantity) || (finished_on && Number(made_quantity) && Number(used_quantity));
+
 /** The turns that orders take in these circles (rule 130): in what order the job works them out when what one of them made is a material of another, directly or over others. */
 export const newTurns = (circles: string[][]) => {
   const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
@@ -99,12 +104,11 @@ export const newTurns = (circles: string[][]) => {
   let next = 0;
   return {
     has: (id: string) => known.has(id),
-    /** Lets those of these orders in that need something of their circle, or are finished and used it. A Finish of an order that made nothing settles no report, so it takes no turn. */
+    /** Lets those of these orders in that need something of their circle, or are finished and used it. A Finish of an order that made nothing takes no turn. */
     async take(ctx: Ctx, orders: DueOrder[]) {
-      const settles = ({ finished_on, made_quantity }: DueOrder) => finished_on && Number(made_quantity);
       const of = new Map(orders.filter(({ id, product }) => circle.has(product) && !known.has(id)).map((one) => [one.id, one]));
       const items = grouped((await rowsBy(ctx, 'erp_work_order_material', 'work_order', of.keys(), ['work_order', 'item', 'required_quantity', 'used_quantity']))
-        .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && (Number(required_quantity) || (settles(of.get(work_order)!) && Number(used_quantity)))), ({ work_order }) => work_order);
+        .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && needs(of.get(work_order)!, { required_quantity, used_quantity })), ({ work_order }) => work_order);
       for (const [id, some] of items) {
         const { product, order_number, first_released_at } = of.get(id)!;
         known.add(id);

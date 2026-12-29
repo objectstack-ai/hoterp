@@ -12,18 +12,16 @@ export interface Carrying {
   into: Map<string, Set<string>>;
   /** By the items of a circle, the orders in it. */
   judges: Map<string, Judge>;
+  /** The orders that were judged while there were reports that the job had not met yet: to be judged once more when it has met them all. */
+  early: Set<string>;
 }
 interface Judge {
-  /** The documents of these orders. Null until somebody asks. */
-  documents: Making[] | null;
-  /** The reports that are left out below, because the job has not met them yet. */
-  without: string;
-  /** Whether each of them used what it had made. */
+  /** Whether each of them used what it had made. Null until somebody asks. */
   orders: ReturnType<typeof usesItsOwn> | null;
   /** Those that the job has worked out and for which it can hold. */
   others: string[] | null;
 }
-export const newCarrying = (): Carrying => ({ into: new Map(), judges: new Map() });
+export const newCarrying = (): Carrying => ({ into: new Map(), judges: new Map(), early: new Set() });
 
 const taken = ({ used }: Making) => used.filter(({ quantity }) => quantity < 0n);
 const firstMade = ({ made }: Making) => made.map(({ day }) => day).sort()[0];
@@ -74,7 +72,7 @@ const goesRound = (carrying: Carrying, product: string) => {
 };
 /**
  * Who decides whether this order used what it had made: nobody when, by the pairs, it cannot have. And the other orders for which this one can decide it, and that the job has worked out already. Every document that is posted
- * is asked by then, so the same list means the same answer.
+ * is asked by then, so the same list means the same answer and is worked out once in a run.
  *
  * `not_met`: the reports that have made nothing yet for what is worked out now (rule 130). The order's own count: they get their cost before its Finish is settled.
  */
@@ -85,22 +83,21 @@ export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making, not_m
   if (round.size <= 1) return { turnings: later.size ? usesItsOwn([order]).turnings(order.id) : [], others: [] };
   if (!later.size && !order.used.some(({ item }) => round.has(item))) return { turnings: [], others: [] };
   const key = [...round].sort().join(' ');
-  const found = carrying.judges.get(key) ?? carrying.judges.set(key, { documents: null, without: '', orders: null, others: null }).get(key)!;
+  const found = carrying.judges.get(key) ?? carrying.judges.set(key, { orders: null, others: null }).get(key)!;
   const left_out = new Set(not_met.filter((some) => !some.reversed && some.order !== order.id).map(({ row }) => row));
-  const without = [...left_out].sort().join(' ');
-  if (found.without !== without) Object.assign(found, { without, orders: null, others: null });
   const judge = async () => {
-    if (!found.documents) {
+    if (!found.orders) {
       const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', round, ['source_object', 'source_record'], { source_object: { $in: [...FOR_ORDERS] }, quantity: { $lt: 0 }, reverses: null });
       const orders = await rowsBy(ctx, 'erp_work_order', 'id', new Set((await ordersBehind(ctx, rows)).values()), ['product']);
-      found.documents = [...(await makingsOf(ctx, orders.filter(({ product }) => round.has(product)).map(({ id }) => id))).values()].map(({ making }) => making);
+      found.orders = usesItsOwn([...(await makingsOf(ctx, orders.filter(({ product }) => round.has(product)).map(({ id }) => id))).values()].map(({ making }) => making));
     }
-    return (found.orders ??= usesItsOwn(found.documents.map((one) => ({ ...one, made: one.made.filter(({ row }) => !left_out.has(row)) }))));
+    return found.orders;
   };
   if (!found.others) {
     const seen = await rowsBy(ctx, 'erp_work_order_cost', 'item', round, ['work_order'], { used_later: true });
     const orders = seen.length ? await judge() : null;
     found.others = seen.map(({ work_order }) => work_order).filter((id) => orders!.could(id));
   }
-  return { turnings: later.size ? (await judge()).turnings(order.id) : [], others: found.others };
+  if (later.size && left_out.size) carrying.early.add(order.id);
+  return { turnings: later.size ? (await judge()).turnings(order.id, left_out) : [], others: found.others };
 };

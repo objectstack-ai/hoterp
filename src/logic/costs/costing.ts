@@ -243,12 +243,16 @@ const valueAll = async (run: Run) => {
       const some = (Number.isInteger(level) ? [...these].slice(0, 50) : [turns.first(these)]).map((id) => orders.get(id)!);
       for (const { id } of some) these.delete(id);
       const looked_at = new Date().toISOString();
-      const answer = await workSome(run, some, levels, Number.isInteger(level) ? undefined : { items: first, not_met: unmet_now() });
+      const answer = await workSome(run, some, levels, { items: first, not_met: unmet_now() });
       // What its Finish settles comes after its reports have a cost, and before the next order's turn.
       const met = new Set(unmet_now().map(({ order }) => order));
       for (const { id, finished_on } of some) if (finished_on && met.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
       for (const { id } of some) had.add(id);
-      if (!unmet_now().length) for (const item of for_now) at(levels.get(item)!).items.add(item);
+      if (!unmet_now().length) {
+        for (const item of for_now) at(levels.get(item)!).items.add(item);
+        for (const id of run.carrying.early) toWork(id);
+        run.carrying.early.clear();
+      }
       for (const product of answer.changed) at(levels.get(product)!).items.add(product);
       done ||= answer.made.length > 0;
       const plain: string[] = [];
@@ -295,7 +299,7 @@ const changedSince = async (ctx: Ctx, { item, orders_from }: Pick<ItemCost, 'ite
 };
 
 /** Works these orders out, in one transaction, or each by itself when one of them fails. */
-const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round?: Round): Promise<WorkedOut> => {
+const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round: Round): Promise<WorkedOut> => {
   const { ctx } = run;
   const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
   const Costs = ctx.api.object('erp_work_order_cost');
