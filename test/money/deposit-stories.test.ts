@@ -70,6 +70,6 @@ tellStories('Random deposits, orders let through without them and deliveries agr
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...depositActs },
   trade: { ...trade, prepare, same },
-  seeds: [1, 2, 3],
+  seeds: [2, 5], // in 2 deliveries are refused, orders are let through and one is asked again; in 5 the deposit of an order that is let through is in
   length: 140,
 });
