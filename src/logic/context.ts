@@ -39,6 +39,10 @@ export const isByPerson = (ctx: { user?: unknown; session?: { isSystem?: boolean
  * list, `ctx.user.systemPermissions`. A hook does not get one.
  */
 export const callerMay = (ctx: Pick<Ctx, 'user'>, capability: string) => (ctx.user?.systemPermissions ?? []).includes(capability);
+/** Beside its own check, in every button that shows or writes what goods cost: the fields ask for the same. */
+export const mustSeeCosts = (ctx: Pick<Ctx, 'user'>) => {
+  if (!callerMay(ctx, 'erp_see_costs')) throw { code: 'NOT_ALLOWED' };
+};
 
 /**
  * Rule 25a of docs/stages/01/design.md, for a hook before a record comes back from the recycle bin: the `ctx` that the hook of a new record would get, so that it refuses what it would refuse to whoever enters the record now.

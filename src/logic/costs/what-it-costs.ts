@@ -1,6 +1,6 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { counted, fromCoins, fromCounted, inCoins, shared, sum } from '../amounts.js';
-import type { Ctx } from '../context.js';
+import { mustSeeCosts, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { inPages } from '../pages.js';
@@ -31,6 +31,7 @@ export const scheduledWorkOff = async (ctx: Ctx) => {
 
 export const whatItCosts = async (_input: unknown, ctx: ActionContext<'erp_item_cost', unknown>) => {
   refuseUnseen(ctx);
+  mustSeeCosts(ctx);
   const cost = await ctx.api.object('erp_item_cost').findOne({ where: { id: ctx.recordId! } });
   if (!cost) throw { code: 'DOCUMENT_NOT_FOUND' };
   const { item, organization_id } = cost;

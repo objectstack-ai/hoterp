@@ -1,5 +1,6 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { JobContext } from '@objectstack/spec/system';
+import { mustSeeCosts } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
@@ -39,6 +40,7 @@ const makes: WorkOn = async (ctx, id, until) => {
 
 export const makeExport = async (input: { through: string; note?: string }, ctx: ActionContext<undefined, { through: string; note?: string }>) => {
   mayPress(ctx, ['erp_enter_money'], 'list');
+  mustSeeCosts(ctx);
   const until = Date.now() + ACTION_TIME;
   const through = dayText(input.through);
   refuseFuture(through, dayOf(ctx, Date.now()));
