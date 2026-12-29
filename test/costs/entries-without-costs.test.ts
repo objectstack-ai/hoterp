@@ -99,8 +99,8 @@ describe('Cost entries and margins without See and enter costs', () => {
       erp_what_it_costs: whatItCosts, erp_received_not_billed_on: receivedNotBilledOn, erp_billed_not_here_on: billedNotHereOn, erp_delivered_not_billed_on: deliveredNotBilledOn, erp_delivered_not_billed_at_closing: deliveredNotBilledAtClosing,
       erp_running_month: showRunningMonth, erp_month_of_closing: showClosedMonth, erp_close_accounts: closeAccounts, erp_post_cost_entry: postCostEntry, erp_reverse_cost_entry: reverseCostEntry, erp_make_accounting_export: makeExport,
     } as Record<string, (input: any, ctx: any) => unknown>;
-    // A button above the costs or the closings that is new belongs here too.
-    const about = config.actions!.filter(({ name, objectName }) => name === 'erp_make_accounting_export' || ['erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost', 'erp_cost_entry', 'erp_accounts_closing', 'erp_sales_margin'].includes(objectName!));
+    // A button above the costs or the closings that is new belongs here too, unless it only opens a page.
+    const about = config.actions!.filter(({ name, objectName, type }) => name === 'erp_make_accounting_export' || type !== 'url' && ['erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost', 'erp_cost_entry', 'erp_accounts_closing', 'erp_sales_margin'].includes(objectName!));
     expect(about.map(({ name }) => name).sort()).toEqual(Object.keys(BUTTONS).sort());
     const user = { id: 'one', systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_set_costs'] };
     for (const { name, requiredPermissions } of about) {
