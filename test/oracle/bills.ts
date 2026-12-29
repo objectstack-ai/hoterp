@@ -4,6 +4,7 @@
  *
  * *Billed* is added up from the posted documents when it is asked for, as *delivered* is in `trade.ts`.
  */
+import { isDeepStrictEqual } from 'node:util';
 import type { Approval, ApprovalAmounts, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { addDays, cent, type Exchange, type MoneyData } from './money-data';
@@ -33,6 +34,8 @@ export interface BillLine {
   taxRate?: string | null;
   /** Of a *price only* credit; on a supplier's document typed over; on *settled outside* what was billed there. */
   amount?: Decimal;
+  /** Rule 51: saved although nothing is changed in it. Without this such a line goes on from what its unit held. */
+  savedAnew?: true;
 }
 export interface Bill {
   id: string;
@@ -71,6 +74,8 @@ interface StoredBillLine {
   item: string | null;
   quantity: string | null;
   unit: string | null;
+  /** How much its unit held when the line was saved; `null` without goods, without a quantity, and in a unit that the item has lost. */
+  held: bigint | null;
   price: bigint | null;
   discount: bigint;
   taxRate: string | null;
@@ -327,6 +332,8 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const old = before?.lines.find((one) => one.line === line.line);
       const common = { line: line.line, forGoodsSentBack: line.forGoodsSentBack ?? false, typed: line.amount === undefined ? null : String(line.amount) };
       const quantity = line.quantity === undefined ? null : formatDecimal(stock.limitDecimals(line.quantity, 1, 'The quantity'));
+      /** Rule 51: a line in which nothing is changed is not saved with its bill, and goes on from what its unit held. */
+      const asItStood = (saved: StoredBillLine): StoredBillLine => (old && !line.savedAnew && isDeepStrictEqual({ ...saved, held: old.held }, old) ? old : saved);
       if (line.credits) {
         if (kind !== 'credit' || line.goods || line.category) throw new Error('Only a line of a credit names the line of a bill, and that line alone');
         const wanted = line.credits;
@@ -336,7 +343,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         const unit = quantity === null || credited.item === null ? null : line.unit ?? credited.unit!;
         if (unit !== null) stock.checkUnits([{ line: line.line, item: credited.item!, unit }], old?.unit ? [{ line: old.line, item: old.item!, unit: old.unit }] : []);
         if (unit !== null) checkComesOut(credited.item!, unit, quantity!);
-        return { ...common, goods: credited.goods, category: credited.category, credits: { ...wanted }, item: credited.item, quantity, unit, price: null, discount: 0n, taxRate: credited.taxRate };
+        return asItStood({ ...common, goods: credited.goods, category: credited.category, credits: { ...wanted }, item: credited.item, quantity, unit, held: unit === null ? null : perUnitOf(credited.item!, unit), price: null, discount: 0n, taxRate: credited.taxRate });
       }
       if ((line.goods === undefined) === (line.category === undefined)) throw new Error('A line names goods or a category');
       const price = line.price === undefined ? undefined : stock.limitDecimals(line.price, 27, 'The price');
@@ -350,7 +357,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         data.categoryOf(line.category);
         const taxRate = rateOf(line, old?.category && before!.partner === partner ? old : undefined, () => trade.findTaxRate(side, partner, null));
         if (taxRate !== null) data.taxRateOf(taxRate);
-        return { ...common, goods: null, category: line.category, credits: null, item: null, quantity: quantity ?? '1', unit: null, price: price ?? old?.price ?? null, discount: discount ?? old?.discount ?? 0n, taxRate };
+        return { ...common, goods: null, category: line.category, credits: null, item: null, quantity: quantity ?? '1', unit: null, held: null, price: price ?? old?.price ?? null, discount: discount ?? old?.discount ?? 0n, taxRate };
       }
       const goods = line.goods!;
       if (kind === 'credit') refuse(57, 'A credit names the line of a bill, not goods');
@@ -369,12 +376,14 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (byOrder && (price !== undefined || discount !== undefined || (line.taxRate !== undefined && !isBeforeTax(goods)))) refuse(51, 'Price, discount and tax rate are those of the order');
       const taxRate = rateOf(line, isKept ? old : undefined, () => taxRateFrom(goods, side, partner));
       if (taxRate !== null) data.taxRateOf(taxRate);
-      return {
-        ...common, goods: { ...goods }, category: null, credits: null, item, quantity, unit,
+      const saved = asItStood({
+        ...common, goods: { ...goods }, category: null, credits: null, item, quantity, unit, held: perUnitOf(item, unit),
         price: price ?? (isKept && old!.unit === unit ? old!.price : priceFrom(goods, unit, head)),
         discount: discount ?? (isKept ? old!.discount : discountFrom(goods)),
         taxRate,
-      };
+      });
+      // The order's price is per unit of the order: with what the unit of the bill holds, it is another too.
+      return byOrder && isKept && saved !== old && saved.held !== old!.held ? { ...saved, price: priceFrom(goods, unit, head) } : saved;
     });
     const draft: StoredBill = {
       id, side, kind, partner, date, currency, terms, due, lines, lastLine,
@@ -490,6 +499,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       }
       const { goods, unit } = line;
       checkBehind(goods, bill);
+      checkHolds(line, 'order' in goods ? agreedOn(goods).unit : postedOf(goods).unit!);
       const { base, perUnit } = convert({ item: line.item!, quantity: line.quantity!, unit: unit! });
       const all = asked.get(nameOf(goods)) ?? { goods, base: 0n, line: line.line };
       all.base += base;
@@ -531,6 +541,12 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }
     return { lines, differs };
   };
+  /** Rule 51: the paper says so many of a unit that by now holds something else. That of the line it names may, and the base unit always is one. */
+  const checkHolds = ({ line, item, unit, held }: StoredBillLine, ofNamed: string) => {
+    const holds = perUnitOf(item!, unit!);
+    if (unit === ofNamed || unit === itemOf(item!).unit || held === null || holds === null || held === holds) return;
+    refuse(51, `Line ${line} is in ${unit}, which held ${formatDecimal(held)} ${itemOf(item!).unit} when it was saved and holds ${formatDecimal(holds)} now: save it with its quantity anew`, { billLine: line });
+  };
   /** Rule 57: what a credit takes of the tax that is left on a bill line, over what is left of its amount. */
   const taxPart = (left: { amount: bigint; tax: bigint }, amount: bigint, currency: string) =>
     (left.amount === 0n ? 0n : divide(left.tax * amount, left.amount, cent(currency)));
@@ -571,6 +587,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         if (billLine.goods === null) refuse(57, `Line ${billLine.line} of ${bill.id} has no goods to give back`);
         const goods = billLine.goods!;
         if (side === 'sales' && (isService(line.item!) || !('order' in goods))) refuse(58, 'A service, and goods sold without an order, are credited price only');
+        checkHolds(line, billLine.unit!);
         base = convert({ item: line.item!, quantity: line.quantity, unit: line.unit! }).base;
         if (base > left.base) refuse(57, `${formatDecimal(base)} asked of line ${billLine.line} of ${bill.id}, ${formatDecimal(left.base)} left`);
         amount = line.typed === null ? divide(left.amount * base, left.base, cent(currency)) : amountIn(currency, line.typed, 69);
@@ -736,10 +753,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const taken = bill.posted.find(({ credits: of }) => of && stock.costs.names(of.bill, of.line, date));
     if (taken) refuse(76, `A cost entry names line ${taken.credits!.line} of ${taken.credits!.bill}`);
     if (bill.side === 'sales' && bill.kind === 'credit') checkBilledAgain(bill, date);
-    // The company amounts are the opposite of the original's. Until the platform can take over a rate, some day has to have it.
-    if (!data.isKept(bill.currency, bill.exchange!)) {
-      refuse(59, `${id} has the rate ${bill.exchange!.buys} of ${bill.date}, which no day has any more: enter it again from ${bill.date} on, reverse, and correct it after that`);
-    }
+    // It takes the rate of the original with it, whatever the list of rates says by now.
     set(books, { turn: books.turn + 1 });
     put({ ...bill, id: as, date, due: null, approval: null, status: 'reversal', reverses: id, turn: books.turn });
     set(bill, { status: 'reversed' });
@@ -1090,7 +1104,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- What is read ----
 
-  const showLine = ({ price, discount, base, perUnit: _perUnit, amount, tax, taken: _, company, ...line }: StoredBillLine & Partial<PostedBillLine>, sign = 1n) => ({
+  const showLine = ({ price, discount, base, perUnit: _perUnit, held: _held, amount, tax, taken: _, company, ...line }: StoredBillLine & Partial<PostedBillLine>, sign = 1n) => ({
     ...line, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
     ...Object.fromEntries(Object.entries({ base, amount, tax, company }).flatMap(([name, value]) => (value === undefined ? [] : [[name, formatDecimal(sign * value)]]))) as
       { base?: string; amount?: string; tax?: string; company?: string },

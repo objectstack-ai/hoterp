@@ -460,6 +460,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
       const namedOne = (old ?? copyOf?.[index])?.blanket ?? null;
       const isEntered = !isCopy && line.price !== undefined && line.price !== null;
+      const hasDiscount = line.discount !== undefined && !isCopy && discount !== old?.discount;
       const concernsBlanket = saved.blanket !== null || namedOne !== null;
       if (concernsBlanket && line.discount === undefined && old) saved.discount = old.discount;
       if (isEntered || (isCopy && !concernsBlanket && line.price !== undefined && line.price !== null)) {
@@ -470,8 +471,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         if (line.price === null) saved.price = null;
         if (untouched) saved.price = old.price;
         else if (!concernsBlanket) saved.price ??= findPrice(head, saved);
-        else priceFromBlanket(finding, saved, { old, namedOne, hasDiscount: line.discount !== undefined && !isCopy && saved.discount !== old?.discount });
+        else priceFromBlanket(finding, saved, { old, namedOne, hasDiscount });
       }
+      // Rule 327: a line that names none any more has the discount that is entered in the same save, or none, whatever becomes of its price.
+      if (saved.blanket === null && namedOne !== null) saved.discount = hasDiscount ? discount! : 0n;
       standing.set(saved.line, saved);
       return saved;
     });
@@ -493,7 +496,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Rule 327, for a line without an entered price that names a blanket order line or named one. `hasDiscount`: one is entered in the same save. */
   const priceFromBlanket = ({ order }: Finding, line: StoredLine, { old, namedOne, hasDiscount }: { old: StoredLine | undefined; namedOne: LineRef | null; hasDiscount: boolean }) => {
     if (line.blanket === null) {
-      if (namedOne !== null) Object.assign(line, { price: findPrice(order, line), discount: 0n });
+      if (namedOne !== null) Object.assign(line, { price: findPrice(order, line) });
       return;
     }
     const unitChanged = old !== undefined && old.unit !== line.unit;

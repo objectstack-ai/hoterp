@@ -197,6 +197,13 @@ describe('the worked examples', () => {
     expect(model.orderLow([bolt], 'Q', { supplier: 'BOARD MILL' })).toEqual({ ok: true, made: ['Q-1'], partly: ['P'] });
     expect([model.order('Q-1').partner, quantitiesOf('Q-1')]).toEqual(['BOARD MILL', [['BOLT', '6', 'piece']]]);
   });
+  it('EX-02-153 inactive, and asked for already', () => {
+    requested('R', [['SCREW', 10, { warehouse: undefined }]]);
+    buy('P', [['SCREW', 10, named('R')]]);
+    expect(model.saveItem({ ...ITEMS.SCREW, active: false })).toEqual(OK);
+    expect(model.orderRequested(lines('R', 1), 'Q')).toEqual({ ok: true, made: [], drafts: ['P'], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
+  });
+
   it('EX-02-149 made inactive after it was requested', () => {
     const bolt = { code: 'BOLT', unit: 'piece', decimals: 0, supplier: 'MILL' };
     for (const item of [bolt, { ...ITEMS.SCREW, supplier: 'MILL' }]) expect(model.saveItem(item)).toEqual(OK);
@@ -621,7 +628,7 @@ describe('rule 47: Order on request lines', () => {
     });
   });
 
-  it('names the draft that asks for a part of a line whose item is inactive by now, and says first that nothing is left', () => {
+  it('names the draft that asks for a part of a line or for all of a line whose item is inactive by now, and says only that it is inactive', () => {
     requested('R', [['DESK', 10, { warehouse: undefined }], ['DESK', 4], ['DESK', 5]]);
     buy('P', [['DESK', 4, named('R', 2)], ['DESK', 2, named('R', 3)]]);
     expect(model.saveItem({ ...ITEMS.DESK, active: false })).toEqual(OK);
@@ -629,7 +636,7 @@ describe('rule 47: Order on request lines', () => {
     expect(model.orderRequested(lines('R', 1), 'Q')).toEqual({ ok: true, made: [], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
     expect(press(1)).toEqual({ ok: true, made: [], leftLines: [{ request: 'R', line: 1, why: 'inactive' }] });
     expect(asked('R').warehouse).toBeNull();
-    expect(press(2)).toEqual({ ok: true, made: [], drafts: ['P'], leftLines: [{ request: 'R', line: 2, why: 'nothing left to order' }] });
+    expect(press(2)).toEqual({ ok: true, made: [], drafts: ['P'], leftLines: [{ request: 'R', line: 2, why: 'inactive' }] });
     expect(press(3)).toEqual({ ok: true, made: [], partly: ['P'], leftLines: [{ request: 'R', line: 3, why: 'inactive' }] });
   });
 

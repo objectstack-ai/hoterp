@@ -64,7 +64,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-eleventh-batch.test.ts` has EX-03-270 to 276. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -169,7 +169,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 ## Checking blanket orders
 
 `model.blanket` has `save`, `confirm`, `reopen`, `close`, `cancel`, `delete`, `callOff`, `addContract`, `removeContract`, `order` (what a reader sees of one),
-`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60 and 181 to 183, and to points of rules 321 to 329 that no example reaches.
+`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60 and 181 to 185, and to points of rules 321 to 329 that no example reaches.
 `story({ …, trade: true, blankets: true })` adds blanket orders on both sides, orders that are typed for them, links that are chosen and emptied, *Call Off*, and goods that
 come back after an order was closed. `BlanketStep` lists the steps. Without `blankets` a story is as before.
 
@@ -195,7 +195,7 @@ It leaves out the search, the prints, exports, the notes that a page shows, the 
 ## Checking approvals of documents
 
 The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`, and nothing else has changed. `examples-07-approval.test.ts`
-holds the model to EX-07-61 to 100, and to points of rules 341 to 351 beside them.
+holds the model to EX-07-61 to 100 and 241 to 243, and to points of rules 341 to 351 beside them.
 
 ```ts
 model.approval.saveColleague({ who: 'BOSS', approver: true });
@@ -215,7 +215,7 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - **Where the design does not say:** an approver who presses while an approval holds approves nothing new. *Release*, *Change Dates* on a
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
   Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
-  *Their own documents too* is asked of the row that counts now, also when a rate has moved. A request line whose item Purchasing set is, against what went on, a line of that item
+  *Their own documents too* is asked of the row by which the document was approved, as that row stands at the press, and an administrator who is not in it does not have it. A request line whose item Purchasing set is, against what went on, a line of that item
   like any other.
 
 It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
@@ -267,9 +267,12 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   answers for each row of a file; a row needs its date, and two rows with the same number are both refused. `items`, `statement` and the matches of an export carry it too.
 - A row of `statement` has its `place`, in the order in which rows stand on one day (rule 84): *bill*, *credit*, *payment*, *write-off*, and the two kinds of
   reversal. An Undo that a reversal makes has that of the reversal, any other that of the write-offs. The numbers in the app are others, so compare the places.
-- **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
-  while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
-  old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
+- **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. A reversal takes the rate of the document
+  it reverses, also when that is in force on no day any more (rule 59); `rate` of `showBill` is that rate. The story corrects rates and reverses such bills.
+- **A unit that holds something else by now** (rule 51): Post refuses a goods line, also of a credit with quantity, in a unit that is neither the base unit nor that of the line it names, when the unit held
+  another quantity as the line was saved. In `saveBill` a line in which nothing is changed counts as not saved; `savedAnew: true` on a line says that it was. No story changes a unit while a bill is a draft.
+- `overdue(customer, by)` is what the page of a draft or reopened sales order and the answer of its Confirm say (rule 85a): a line for each currency with overdue items, with the days of the one that is
+  overdue longest and what is *not used yet*. The answer of `confirm` itself does not have it. It is empty for who may not see what customers owe.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
 - **`anotherPaper`** is the tick *Another paper* (rule 69). It stays when it is left out, and a save that changes the number or the supplier takes it away, also
@@ -355,9 +358,12 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
+- `leftWithout(document)` is what the answer of *Reverse* says of a receipt that was reversed (rule 77): the items that have left since although nothing else of them was there on its day, with that day.
+  The answer of `reverse` and `reverseDocument` does not have it. What left and was reversed since has not left.
+- A cost entry is entered and posted at once. `item` on a line of a *set cost* says what the goods were when the line was saved, for goods that were a draft then (rule 75).
 
 What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no
-value yet: the kinds *material* and *work* are left out, and no cost entry of a story names it. A story with `trade: true, costs: true,
+value yet: the kinds *material* and *work* are left out, and so is what work orders that go round in a circle use (rule 133, EX-04-151), and no cost entry of a story names it. A story with `trade: true, costs: true,
 making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
 the job came.
 
@@ -600,6 +606,7 @@ meters* and *copied plans* can be switched off in `kinds`; readings are always e
 
 - **Fill in `MeterBooks`** in the place of `WorkshopBooks`. It has the readings, and more of each machine, plan and job. As soon as the books
   have `readings`, `amiss`, `amissAfterCheck` and `rewritten` look at the meters too.
+- `restoreReading(id)` brings a deleted reading back from the recycle bin (rule 154). Nothing else of rule 25a of stage 1 is in this model.
 - Take the two looks for `rewritten` around each single step. It says whether a new or corrected reading keeps to 24 hours a day, whether a
   reading that no job wrote has moved a plan (rule 154), and whether an unfinished job moved by as much as the corrected reading.
 - **Readings are called R000001, R000002** and so on, in the order of entry. The answer names those that were written, `readings`: Replace

@@ -234,3 +234,46 @@ it('EX-06-44 the role table, the attempts about a reading or a meter', () => {
   expect(workshop.correctReading(readingOf(job), 11, manager)).toEqual(OK);
   expect(workshop.replaceMeter('SAW', { last: 12, first: 0 }, manager)).toEqual(REPLACED);
 });
+
+describe('a reading comes back from the recycle bin', () => {
+  const shows = () => shown('VAN')[0];
+  it('EX-06-98 a reading comes back', () => {
+    read('VAN', 500, T(-5));
+    const wrong = read('VAN', 900);
+    expect(workshop.deleteReading(wrong)).toEqual(OK);
+    const right = read('VAN', 705);
+    expect(workshop.restoreReading(wrong)).toEqual(refusedBy(152));
+    expect(runs('VAN')).toEqual(['500', '705']);
+    expect(workshop.deleteReading(right)).toEqual(OK);
+    expect(workshop.restoreReading(wrong)).toEqual(OK);
+    expect([runs('VAN'), shows()]).toEqual([['500', '900'], '900']);
+    // The other one had its place after it.
+    expect(workshop.restoreReading(right)).toEqual(refusedBy(152));
+  });
+
+  it('comes back to the place it had within its day', () => {
+    const [first] = [read('VAN', 500), read('VAN', 600)];
+    expect(workshop.deleteReading(first)).toEqual(OK);
+    expect(workshop.restoreReading(first)).toEqual(OK);
+    expect([runs('VAN'), shows()]).toEqual([['500', '600'], '600']);
+    expect(workshop.restoreReading(first)).toEqual(refusedBy(154));
+  });
+
+  it('never comes back when a job or a replacement wrote it, or in another unit', () => {
+    read('SAW', 10);
+    planByRun('P', 500);
+    const job = makeNow('P');
+    done(job, T(), { reading: 12 });
+    const ofJob = readingOf(job);
+    expect(workshop.reopenJob(job)).toMatchObject(OK);
+    expect(workshop.restoreReading(ofJob)).toEqual(refusedBy(154));
+    const replaced = workshop.replaceMeter('SAW', { last: 20, first: 0 });
+    const [old] = replaced.ok ? replaced.readings! : [];
+    expect(workshop.deleteReading(old)).toEqual(OK);
+    expect(workshop.restoreReading(old)).toEqual(refusedBy(154));
+    const reading = read('VAN', 5);
+    expect(workshop.deleteReading(reading)).toEqual(OK);
+    expect(workshop.saveEquipment({ ...workshop.equipment('VAN'), meter: 'miles' })).toEqual(OK);
+    expect(workshop.restoreReading(reading)).toEqual(refusedBy(154));
+  });
+});

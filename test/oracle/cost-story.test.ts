@@ -203,9 +203,8 @@ describe('random stories with costs', () => {
       expect(sum(books.values.filter(({ row, kind }) => rows.has(row) && kind !== 'added').map(({ amount }) => amount)), `seed ${seed}`).toBe(changes.production ?? '0');
       for (const reason of rows.values()) met[reason as keyof typeof met]++;
       met.closings += model.costs.closings().length;
-      // Rules 129 and 132: what left for work orders is in the cost of one of them, but for the difference of reversed returns.
-      const isTakenBack = (document: string) => model.making.reports().includes(document) && model.making.reportOf(document).status !== 'posted';
-      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made' && !isTakenBack(document)).map(({ row }) => row);
+      // Rules 129 and 132: what left for work orders is in the cost of one of them, but for the difference of reversed returns and reports.
+      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made').map(({ row }) => row);
       expect(sum([...model.making.orders().map((id) => model.costs.outside.cost(id).material), minus(model.costs.outside.onNoOrder())]), `seed ${seed}`)
         .toBe(minus(sum(books.values.filter(({ row, kind }) => used.includes(row!) && kind !== 'added').map(({ amount }) => amount))));
       // The same goods were bought at another price after some of them had left for the order.

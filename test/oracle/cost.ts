@@ -28,7 +28,13 @@ export interface AddedCost {
   /** A cost of its own is for *Set cost*, and is refused here. */
   lines: (CostLine & { cost?: Decimal })[];
 }
-export interface SetCost { id: string; kind: 'set cost'; date?: Day; lines: (CostLine & { cost: Decimal })[] }
+export interface SetCost {
+  id: string;
+  kind: 'set cost';
+  date?: Day;
+  /** `item`: what the goods were when the line was saved, if they were a draft then. Left out, it is what they are. */
+  lines: (CostLine & { cost: Decimal; item?: string })[];
+}
 
 /** What the value rows of a stock ledger row dated one day add up to, for each kind. The app may have more rows than one. */
 export interface ValueRow {
@@ -207,8 +213,10 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     return share(whole, byValue ? worth : rows.map((index) => keeps(index, LAST_DAY)), step);
   };
   /** Rule 75. */
-  const costToSet = (line: CostLine & { cost: Decimal }, date: Day) => {
+  const costToSet = (line: SetCost['lines'][number], date: Day) => {
     const index = receiptRow(line, 75);
+    const { item } = ledger[index];
+    if (line.item !== undefined && line.item !== item) refuse(75, `The cost of line ${line.line} of ${line.document} was typed for ${line.item}, and it is ${item} now`);
     const document = documents.get(line.document);
     if (document) {
       const { order, line: orderLine } = orderLineOf(ledger[index])!;
@@ -269,6 +277,26 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   };
   /** Rule 88: the items with a posting dated through a day that no run has seen. A later one changes nothing through that day. */
   const notValued = (day: Day = LAST_DAY) => movedItems().filter((item) => [...postingsOf(item)].some(([posting, date]) => date <= day && !valued.get(item)?.has(posting)));
+
+  // ---- What *Reverse* says ----
+
+  /**
+   * Rule 77, for a receipt of either kind that is reversed: the items that have left since its day although nothing else of them was there
+   * then, neither on hand nor coming in. What left has no cost then unless the right receipt has the same day.
+   */
+  const leftWithout = (document: string) => {
+    if (workOrderOf(document) !== undefined || documents.get(document)?.kind === 'return') return [];
+    const own = ledger.filter((row) => row.document === document && row.quantity > 0n && row.reverses === null && row.reason !== 'transfer');
+    return [...new Set(own.map(({ item }) => item))].flatMap((item) => {
+      const { date } = own[0];
+      const others = ledger.map((row, index) => ({ ...row, inForce: row.reverses === null && !isReversed(index, LAST_DAY) }))
+        .filter((row) => row.item === item && row.document !== document && row.reason !== 'transfer');
+      const wasThere = others.filter((row) => row.date < date).reduce((sum, { quantity }) => sum + quantity, 0n) > 0n;
+      const cameIn = others.some((row) => row.date === date && row.quantity > 0n && (row.inForce || (row.reverses !== null && ledger[row.reverses - 1].date < date)));
+      const hasLeft = others.some((row) => row.date >= date && row.quantity < 0n && row.inForce);
+      return !wasThere && !cameIn && hasLeft ? [{ item, date }] : [];
+    });
+  };
 
   // ---- Costs missing ----
 
@@ -554,6 +582,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       const parts = share(through(day).items.get(item)?.value ?? 0n, there.map(([, quantity]) => quantity), step);
       return there.map(([warehouse, quantity], at) => ({ warehouse, quantity: formatDecimal(quantity), value: formatDecimal(parts[at]) }));
     },
+    /** What the answer of *Reverse* says of a receipt that was reversed: the right one belongs on that day. */
+    leftWithout,
     /** *Costs missing*, by line. */
     missing: () => costsMissing(through(LAST_DAY)).map(({ item, document, line }) => ({ item, document, line })),
     /** *Added to goods that are gone*: the cost entries that name a line which keeps nothing any more. */

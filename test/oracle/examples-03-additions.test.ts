@@ -86,10 +86,7 @@ describe('bills to customers', () => {
     buys('EUR', { [T(-10)]: '0.09' });
     expect(delivery('B1')).toEqual(OK);
     buys('EUR', { [T(-10)]: '0.90' });
-    expect(reverse('B1', 'R1')).toEqual(refusedBy(59));
-    buys('EUR', { [T(-10)]: '0.09' });
     expect(reverse('B1', 'R1')).toEqual(OK);
-    buys('EUR', { [T(-10)]: '0.90' });
     expect(delivery('B2')).toEqual(OK);
     expect(['B1', 'R1', 'B2'].map((id) => figuresOf(id).company)).toEqual(['1111.11', '-1111.11', '111.11']);
     expect(model.money.monthOfMoney(T(-5), T()).sales.billed).toBe('111.11');
@@ -202,15 +199,12 @@ describe('bills to customers', () => {
     expect(weOwe('PAINTCO')).toBe('500');
   });
 
+  /** As rule 59 says since the eleventh batch: Reverse needs no rate any more. */
   it('EX-03-174 the rate was overwritten', () => {
     buys('EUR', { [T(-10)]: '0.80' });
     expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: 80 }] })).toEqual(OK);
     buys('EUR', { [T(-10)]: '0.90' });
-    expect(reverse('B', 'R')).toMatchObject({ ok: false, rule: 59, says: expect.stringMatching(`0.80 of ${T(-5)}`) });
-    expect(stands('B')).toBe('posted');
-    buys('EUR', { [T(-10)]: '0.80' });
     expect(reverse('B', 'R')).toEqual(OK);
-    buys('EUR', { [T(-10)]: '0.90' });
     expect(['B', 'R'].map((id) => figuresOf(id).company)).toEqual(['100', '-100']);
     expect(model.money.monthOfMoney(T(-5), T()).sales.billed).toBe('0');
   });

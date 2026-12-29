@@ -123,9 +123,11 @@ describe('random stories with bills and payments', () => {
         if (step.do === 'reverse' && now.movement(step.movement).lines.some(({ line }) => now.money.billed({ movement: step.movement, line }) !== '0')) times['billed, and taken back']++;
         if (step.do === 'save exchange rate') accepted.add('a rate overwritten');
         if (step.do === 'reverse money bill') {
-          const { currency, date, rate } = now.money.showBill(step.bill);
-          const { buys } = now.money.exchangeRates().filter((one) => one.currency === currency && one.from <= date).at(-1) ?? { buys: rate };
-          if (steps.at(-1)?.do === 'save exchange rate' && buys === rate) accepted.add('reversed when the old rate was entered again');
+          // Rule 59: every figure is the opposite of the original's, and the rate is the same.
+          const [bill, back] = [step.bill, step.as].map((id) => now.money.showBill(id));
+          expect([back.rate, Number(back.company) + Number(bill.company)]).toEqual([bill.rate, 0]);
+          const { currency, rate } = bill;
+          if (currency !== 'USD' && now.money.exchangeRates().every((one) => one.currency !== currency || Number(one.buys) !== Number(rate))) accepted.add('reversed though no day has its rate any more');
         }
         steps.push(step);
       });
@@ -149,7 +151,7 @@ describe('random stories with bills and payments', () => {
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
       'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
       'opening without a due date', 'opening with a due date', 'a part written off', 'a payment for a deposit and a bill comes back', 'a rate overwritten',
-      'reversed when the old rate was entered again',
+      'reversed though no day has its rate any more',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
