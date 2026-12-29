@@ -62,7 +62,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248, and `examples-03-deposit-first.test.ts` EX-03-266 and 267. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -270,6 +270,12 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
 - `story({ …, money: { approvals: true } })` fills in, empties and sets to zero the two amounts, and approves, changes and posts payments and bills, some in dinars on a day without a
   rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` after every step.
+- `setDepositFirst(isOn, by)` is the switch *deliver only after the deposit* (rule 61a). While it is on, Post of a delivery is refused, under rule 61, for each order whose deposit is not in and
+  that nobody let through. `deliverWithoutDeposit(order, by)` lets it through, or answers `depositIsIn` and writes nothing; `askForDepositAgain(order, by)` takes that back.
+  `depositState(order, by)` is what the page of the order says, with the switch off too: what its last Confirm asks for, how much is missing, and who let it through for which deposit. It is `null`
+  for an order that asks for none and for whoever has no right to see it. `deposit: null` in `saveOrder` empties the percentage. The answer says which order, and no amount.
+- `story({ …, money: { 'deposits first': true } })` turns the switch on and off, changes the deposits of orders, pays them, lets orders through and delivers. `DEPOSIT_STEPS` are its steps. Without
+  it a story is as before, and no order asks for a deposit.
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
