@@ -82,6 +82,19 @@ describe('Confirming and reserving with several people at once', () => {
     }
   });
 
+  it.each([['close', 'closed'], ['cancel', 'cancelled'], ['release', 'confirmed']] as const)('%s while somebody confirms the same draft: both are done', async (button, status) => {
+    const [order] = await drafts(1, () => [{ item: 'DESK', quantity: 1 }]);
+    const [confirms, ends] = await whileHeld('erp_sales_order', order.id, async (waiting) => {
+      const first = room.act('sales', 'confirm', order, {}, sellers[0]);
+      await waiting(1);
+      const second = room.act('sales', button, order, {}, sellers[1]);
+      await waiting(2);
+      return [first, second];
+    });
+    for (const answer of [await confirms, await ends]) expect(answer, answer.message).toMatchObject({ ok: true });
+    expect((await room.head('sales', order)).status).toBe(status);
+  });
+
   it('a line changed while its order is confirmed is part of it or refused', async () => {
     const desk = await newDesk(1000);
     for (let round = 0; round < 10; round++) {

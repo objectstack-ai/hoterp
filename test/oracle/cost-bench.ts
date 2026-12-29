@@ -2,11 +2,11 @@
 import { expect } from 'vitest';
 import { beginOn, model, move, OK, T } from './bench';
 import type { Bill, BillLine } from './bills';
-import type { AddedCost, Decimal, Goods, Movement, SetCost } from './model';
+import type { AddedCost, Decimal, Goods, Movement, SetCost, ModelOptions } from './model';
 import { startMoney } from './money-bench';
 
-export const begin = (costs = true) => {
-  beginOn(startMoney({ billing: true, costs }));
+export const begin = (costs = true, rest: ModelOptions = {}) => {
+  beginOn(startMoney({ billing: true, costs, ...rest }));
 };
 
 type Stocked = [item: string, quantity: number, unitCost?: Decimal];
