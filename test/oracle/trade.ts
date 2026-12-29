@@ -312,17 +312,19 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     .reduce((sum, { line }) => (line.item === item && line.warehouse === warehouse ? sum + line.reserved : sum), stock.making.reserved(item, warehouse));
   const free = (item: string, warehouse: string) => usable(item, warehouse) - reservedIn(item, warehouse);
 
-  /** Rule 35, for a line that asks for `ordered`. */
-  const fits = (ref: LineRef, ordered = lineOf(ref).ordered) => {
+  /** Rule 35: the most of a line that asks for `ordered`. Each side has a percentage of its own. */
+  const mostOf = (ref: LineRef, ordered = lineOf(ref).ordered) => {
     const item = itemOf(lineOf(ref).item);
-    const percent = parseDecimal(item.mayExceed ?? 0)!;
+    const percent = parseDecimal((orderOf(ref.order).kind === 'sales' ? item.mayBeDeliveredAbove : item.mayExceed) ?? 0)!;
     const step = stepOf(item);
-    const most = (ordered * (HUNDRED + percent)) / HUNDRED / step * step;
+    return (ordered * (HUNDRED + percent)) / HUNDRED / step * step;
+  };
+  const fits = (ref: LineRef, ordered?: bigint) => {
     const { delivered, toBeReplaced } = moved(ref);
-    return delivered - toBeReplaced <= most;
+    return delivered - toBeReplaced <= mostOf(ref, ordered);
   };
   const checkFits = (lines: StoredDocumentLine[], rule: Broken) => {
-    for (const line of lines) if (!fits(refOf(line))) refuse(rule, `More ${line.item} than ${line.order} allows`);
+    for (const line of lines) if (!fits(refOf(line))) refuse(rule, `More ${line.item} than ${line.order} allows, which is ${formatDecimal(mostOf(refOf(line)))} at most`);
   };
 
   // ---- Prices ----

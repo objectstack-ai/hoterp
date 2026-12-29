@@ -1,6 +1,6 @@
 import { fromCoins, inCoins, sum } from '../amounts.js';
 import type { Ctx } from '../context.js';
-import { billedLines, leftOf, type BilledGoods } from '../costs/billed.js';
+import { billedLines, FOR_GOODS_SENT_BACK, leftOf, type BilledGoods } from '../costs/billed.js';
 import { NAMES, type Goods } from '../costs/cost-entries.js';
 import { keeps, type CameIn } from '../costs/receipt-costs.js';
 import { rowsBy } from '../costs/reading.js';
@@ -107,7 +107,7 @@ const atTheirRate = async (ctx: Ctx, on: OnDay, lines: { purchase_bill: string; 
 
 /** What suppliers credited for goods that went back without naming their receipt (rule 72), with the tax that counts as cost. */
 const creditedForSentBack = async (ctx: Ctx, on: OnDay) => {
-  const where = { ...(on.organization ? { organization_id: on.organization } : {}), for_goods_sent_back: true, purchase_bill: { kind: 'credit', status: { $ne: 'draft' }, bill_date: { $lte: on.day } } };
+  const where = { ...(on.organization ? { organization_id: on.organization } : {}), ...FOR_GOODS_SENT_BACK, purchase_bill: { kind: 'credit', status: { $ne: 'draft' }, bill_date: { $lte: on.day } } };
   const Lines = ctx.api.object('erp_purchase_bill_line');
   const [row] = await Lines.aggregate({ where: where as never, aggregations: [{ function: 'sum', field: 'company_amount', alias: 'total' }] });
   let credited = inCoins(row?.total ?? 0, on.currency);

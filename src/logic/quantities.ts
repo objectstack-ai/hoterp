@@ -94,9 +94,9 @@ export const upToDecimals = (count: number, item: { decimals: unknown }) => {
  */
 export const leftBeside = (wanted: number, asked: bigint, item: { decimals: unknown }) => upToDecimals(wanted - Number(asked / 100000n), item);
 
-/** Rule 35: the most that may be delivered of this ordered quantity, both as whole numbers: with the percentage of the item, cut to its decimals. */
-export const mostFor = (ordered: number, item: { may_exceed_percent: unknown; decimals: unknown }) => {
-  const hundredths = 10000 + Math.round(Number(item.may_exceed_percent || 0) * 100);
-  const step = BigInt(10 ** (5 - Number(item.decimals)));
+/** Rule 35: the most that may be received or delivered of this ordered quantity, both as whole numbers: with the percentage that the item has for it, cut to its decimals. */
+export const mostFor = (ordered: number, percent: unknown, { decimals }: { decimals: unknown }) => {
+  const hundredths = 10000 + Math.round(Number(percent || 0) * 100);
+  const step = BigInt(10 ** (5 - Number(decimals)));
   return Number((BigInt(ordered) * BigInt(hundredths)) / 10000n / step * step);
 };
