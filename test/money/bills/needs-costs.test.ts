@@ -134,6 +134,9 @@ describe("Who enters suppliers' bills sees costs", () => {
     expect(JSON.stringify(unseen)).not.toContain('730');
     // What was accepted holds for whoever posts.
     expect(await bills.accept(draft)).toMatchObject({ ok: true });
+    const read = async (by: Role) => (await ask(by, 'GET', `${BILL}/${draft.id}`)).data.record;
+    expect(await read(both)).toHaveProperty('accepted_differences', { 'price 1': '70000000000' });
+    expect(await read(without)).not.toHaveProperty('accepted_differences');
     expect(await bills.postBill(draft, without)).toMatchObject({ ok: true });
   });
 
