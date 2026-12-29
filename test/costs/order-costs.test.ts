@@ -486,16 +486,41 @@ describe('What a product costs', () => {
     await room.finished(a);
     expect(await room.valued(made)).toEqual({ material: [10, 20], work: [0, 0] });
     expect(await room.lostOn(a)).toEqual([]);
-    // Now the TOP that it used can have been made of the DESK that it made.
-    const issue = await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: day(-4) });
+    // Now the TOP that it used can have been made of the DESK that it made. A day later nothing is new for the order, and what it used costs the same: only the other order leads the job to it.
+    const on = day(-4);
+    tomorrow();
+    await room.run();
+    const issue = await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: on });
     await room.run();
     expect(await room.valued(made)).toEqual({ material: [10, 0], work: [0, 0] });
-    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20]]);
+    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20]]); // on the day of its Finish
     tomorrow();
     expect(await room.press('erp_material_issue', 'erp_reverse_material_issue', issue, 'manager')).toMatchObject({ ok: true });
     await room.run();
     expect(await room.valued(made)).toEqual({ material: [10, 20], work: [0, 0] });
     expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20], [day(0), 'used_again', -20]]);
+  });
+
+  it('two others made TOP of DESK, and the job comes to the earlier of them last: the order used what it had made all the same (rule 131)', async () => {
+    await room.receive(day(-6), 'TOP', 5, 10);
+    await room.receive(day(-6), 'DESK', 5, 100);
+    const [c, a, b] = [await makes('TOP', 'DESK'), await makes('DESK', 'TOP'), await makes('TOP', 'DESK')];
+    const post = async (work_order: string, report_date: string) => {
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      return id as string;
+    };
+    const made = await post(a, day(-5));
+    await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: day(-4) });
+    await post(b, day(-4));
+    await room.issued(a, [{ item: 'TOP', quantity: 2 }], { date: day(-3) });
+    await room.good(room.press('erp_work_order', 'erp_finish_work_order', a, 'production', { finish_anyway: true }));
+    tomorrow();
+    await room.issued(c, [{ item: 'DESK', quantity: 1 }], { date: day(0) });
+    await post(c, day(0));
+    await room.run();
+    expect(await room.valued(made)).toEqual({ material: [32.5, 0], work: [0, 0] });
+    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 13.75]]);
   });
 
   const expectedFor = async (work_order: string) => Number((await room.rows('erp_work_order_cost', { work_order }))[0].expected_material);

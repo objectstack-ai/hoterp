@@ -29,13 +29,13 @@ const through = (turnings: ReturnType<ReturnType<typeof usesItsOwn>['turnings']>
 describe('An order that used what it had made', () => {
   it('counts from the day on which another order used its product, also when that one had reported before', () => {
     const orders = [order('A', 'DESK', [[1]], [['TOP', 2]]), order('B', 'TOP', [[0]], [['DESK', 4]])];
-    expect(usesItsOwn(orders).turnings('A', '')).toEqual([{ day: DAYS[4], keeps: true }]);
-    expect(usesItsOwn(orders).turnings('B', '')).toEqual([{ day: DAYS[4], keeps: true }]);
+    expect(usesItsOwn(orders).turnings('A')).toEqual([{ day: DAYS[4], keeps: true }]);
+    expect(usesItsOwn(orders).turnings('B')).toEqual([{ day: DAYS[4], keeps: true }]);
   });
 
   it('counts no more from the day on which that use is reversed', () => {
     const orders = [order('A', 'DESK', [[1]], [['TOP', 2]]), order('B', 'TOP', [[0]], [['DESK', 3, -1, 5]])];
-    expect(usesItsOwn(orders).turnings('A', '')).toEqual([{ day: DAYS[3], keeps: true }, { day: DAYS[5], keeps: false }]);
+    expect(usesItsOwn(orders).turnings('A')).toEqual([{ day: DAYS[3], keeps: true }, { day: DAYS[5], keeps: false }]);
   });
 
   it('does not count when the other began to make only after the use', () => {
@@ -59,7 +59,7 @@ describe('An order that used what it had made', () => {
         for (const on of DAYS) {
           const expected = holds(orders, id, on);
           kept += Number(expected);
-          expect(through(judge.turnings(id, ''), on), `${i} ${id} ${on}`).toBe(expected);
+          expect(through(judge.turnings(id), on), `${i} ${id} ${on}`).toBe(expected);
           if (expected) expect(judge.could(id)).toBe(true);
         }
     }

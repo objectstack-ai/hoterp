@@ -94,11 +94,13 @@ export const usesItsOwn = (orders: Making[]) => {
   return {
     /** Whether it can hold on any day, whatever is reversed. */
     could: (id: string) => couldEver(id) !== null,
-    /** The days from which it holds and from which it holds no more. None when it never does, and none before `from`: by then nothing leads from what the order made to what it used. */
-    turnings(id: string, from: string): Turning[] {
+    /** The days from which it holds and from which it holds no more. None when it never does. */
+    turnings(id: string): Turning[] {
       if (!known.has(id)) {
         const since = couldEver(id);
-        known.set(id, since ? turningsOf(id, from, [...between(ever.get(id)!, since, ever)].map((one) => all.get(one)!)) : []);
+        // It cannot hold before the first of its later uses of something that can ever carry it.
+        const from = since && all.get(id)!.used.filter(({ item, day, quantity }) => quantity < 0n && day > ever.get(id)!.first! && since.get(item)! <= day).map(({ day }) => day).sort()[0];
+        known.set(id, since ? turningsOf(id, from!, [...between(ever.get(id)!, since, ever)].map((one) => all.get(one)!)) : []);
       }
       return known.get(id)!;
     },
