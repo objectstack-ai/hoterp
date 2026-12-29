@@ -133,6 +133,40 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(page.getByText(/21,000\.00/)).toHaveCount(2);
     });
 
+    test('EX-03-277 the page that is still open does not approve what somebody has changed since', async ({ page }) => {
+      await above({ approve_payments_above: 1000 });
+      const { id } = await desk.draftPayment({ amount: 1500 });
+      await openAs(page, office.app, office.users.accountsManager, `${PAYMENT}/record/${id}`);
+      await expect(page.getByText('Needed', { exact: true }).first()).toBeVisible();
+      expect(await office.call('accounts', 'PATCH', `/data/${PAYMENT}/${id}`, { amount: 1900 })).toMatchObject({ ok: true });
+      await press(page, 'Approve');
+      await expect(page.getByRole('dialog').getByText('Last Changed')).toBeVisible();
+      await shoot(page, 'asks');
+      await confirm(page);
+      await expect(page.getByText(/has changed since this page was opened/).first()).toBeVisible();
+      await shoot(page, 'changed-since');
+      expect(await head(id)).toMatchObject({ approval: 'needed', approved_by: null });
+      await page.reload();
+      await press(page, 'Approve');
+      await confirm(page);
+      await expect.poll(async () => Number((await head(id)).approved_amount)).toBe(1900);
+    });
+
+    test('Approve on the page on which Post was just refused', async ({ page }) => {
+      await above({ approve_payments_above: null });
+      const { id } = await desk.draftPayment({ amount: 12000 });
+      await above({ approve_payments_above: 10000 });
+      await openAs(page, office.app, office.users.accountsManager, `${PAYMENT}/record/${id}`);
+      await press(page, 'Post');
+      await confirm(page);
+      await expect(page.getByText(/accounts manager can press Approve/).first()).toBeVisible();
+      await expect.poll(async () => (await head(id)).approval).toBe('needed');
+      await page.keyboard.press('Escape');
+      await press(page, 'Approve');
+      await confirm(page);
+      await expect.poll(async () => (await head(id)).approval).toBe('given');
+    });
+
     test('a bill for rent', async ({ page }) => {
       await above({ approve_payments_above: null, approve_bills_above: 1000 });
       const bill = await bills.withPaper(await office.draftPurchaseBill({ lines: [{ price: 2000 }] }));

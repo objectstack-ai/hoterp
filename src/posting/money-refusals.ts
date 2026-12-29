@@ -389,6 +389,13 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} needs no approval.', status: 409, params: ['document'] },
   NOT_APPROVED: { message: 'Nobody has approved {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
+  BILL_NEEDS_COSTS: { message: "Whoever enters a supplier's bill or credit needs the permission *See and enter costs*. Ask an administrator for it.", status: 403 },
+  CHANGED_SINCE_READ: {
+    message: '{{document}} has changed since this page was opened, so nothing is approved. Reload the page, read it again, and then press Approve once more.',
+    status: 409,
+    params: ['document'],
+    reasons: { not_named: { message: 'Nothing is approved: it is not known which state of {{document}} was read. Open its page, read it, and press Approve there.' } },
+  },
   DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Look at it again, and then press the button once more.', status: 409, params: ['document'] },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {
