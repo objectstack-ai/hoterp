@@ -49,7 +49,7 @@ describe('random approvals', () => {
     const count = (what: string) => seen.set(what, (seen.get(what) ?? 0) + 1);
     const earlier = { requests: 0, approval: null as string | null };
     for (const seed of SEEDS) retell(seed, (model, step, answer) => {
-      if (!answer.ok) return count(`refused by ${answer.rule}`);
+      if (!answer.ok) return count(answer.toRead ?? `refused by ${answer.rule}`);
       if (answer.asked) count(`${step.do} asks`);
       if (answer.notCounted) count(answer.notCounted.why);
       if (!isButton(step) || !('id' in step) || answer.asked) return;
@@ -60,14 +60,15 @@ describe('random approvals', () => {
     }, (model, step) => {
       earlier.approval = 'id' in step && model.approval.documents().includes(step.id) ? model.approval.of(step.id).approval : null;
     });
-    for (const what of ['refused by 341', 'refused by 344', 'refused by 345', 'confirm asks', 'submit asks', 'post asks', 'wrote it', 'no approver', 'inactive', 'approved by pressing', 'goes on after a rejection', 'confirm after an approval', 'submit after an approval', 'post after an approval']) {
+    for (const what of ['refused by 341', 'refused by 344', 'refused by 345', 'confirm asks', 'submit asks', 'post asks', 'wrote it', 'no approver', 'inactive', 'handed on', 'just changed', 'not opened', 'approved by pressing', 'goes on after a rejection', 'confirm after an approval', 'submit after an approval', 'post after an approval']) {
       expect(seen.get(what) ?? 0, `${what}: ${JSON.stringify([...seen])}`).toBeGreaterThan(0);
     }
   });
 });
 
 describe('the checks notice', () => {
-  const books = approvalBooksOf(retell(3));
+  // The first story that ends with a document that waits.
+  const books = SEEDS.map((seed) => () => approvalBooksOf(retell(seed))).reduce<ApprovalBooks | null>((found, told) => (found?.documents.some(({ approval }) => approval === 'pending') ? found : told()), null)!;
   const spoilt = (find: (one: ApprovalBooks['documents'][number]) => boolean, edit: (one: ApprovalBooks['documents'][number]) => void) => {
     const wrong = structuredClone(books);
     const one = wrong.documents.find(find)!;

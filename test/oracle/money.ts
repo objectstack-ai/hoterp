@@ -4,6 +4,7 @@
  *
  * Only the entries are kept. What is open is added up from them when it is asked for.
  */
+import { isDeepStrictEqual } from 'node:util';
 import type { Approval, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
@@ -273,7 +274,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     };
     if (before && keepsApproval(before, payment)) payment.approval = before.approval;
     payment.approvalState = approvals.stateOf(payment.approval, askedOf(payment));
-    set(books, { payments: new Map(books.payments).set(given.id, payment) });
+    // A save that changes nothing leaves *last changed* as it is.
+    if (!isDeepStrictEqual(before, payment)) set(books, { payments: new Map(books.payments).set(given.id, payment) });
   };
 
   const postPayment = (id: string, by: PermissionSet[]) => {
@@ -528,7 +530,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     };
   };
 
-  const { approve, takeBack: takeApprovalBack } = approvals.buttons(paymentOf, askedOf);
+  const { approve, page: paymentPage, takeBack: takeApprovalBack } = approvals.buttons(paymentOf, askedOf);
 
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
@@ -543,6 +545,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     }),
     /** Rule 95: *Approve* on a draft, which says `needsNone` where nobody has to, and *Take Approval Back*. */
     approvePayment: approve,
+    paymentPage,
     takePaymentApprovalBack: takeApprovalBack,
     /** Rule 65, on ticked open items. */
     match: (items: string[], by = ADMINISTRATOR) => act(() => matchTicked(items, by)),
