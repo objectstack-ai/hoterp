@@ -177,7 +177,7 @@ describe('random stories with work orders', () => {
 
   it('with what is missing do everything that rule 128 adds', () => {
     const met = new Set<string>();
-    for (const seed of SEEDS) {
+    for (const seed of [...SEEDS, 109]) {
       retell({ seed, trade: true, requests: true, workOrderReservations: true, makeMissing: true, length: 300 }, (model, step, answer) => {
         if (!answer.ok) return void met.add(`${step.do}, rule ${answer.rule}`);
         met.add(step.do);

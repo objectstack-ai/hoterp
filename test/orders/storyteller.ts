@@ -118,9 +118,9 @@ const pressLines = (stage: Stage, order: string, lines: number[], action: (side:
 };
 /** The last is the platform's, for a button whose body names a price they may not see. */
 export const NOT_THEIRS = ['PERMISSION_DENIED', 'NOT_ALLOWED', 'DOCUMENT_NOT_FOUND', 'RESOURCE_NOT_FOUND'];
-const button = (word: string, codes: readonly string[]) => async ({ order, by }: { order: string; by: string }, stage: Stage) => {
+const button = (word: string, codes: readonly string[]) => async ({ order, by, anyway }: { order: string; by: string; anyway?: boolean }, stage: Stage) => {
   const { side } = orders.get(order)!;
-  return refusedWith(await press(stage, ORDERS[side].object, `erp_${word}_${side}_order`, order, by), [...codes, ...NOT_THEIRS]);
+  return refusedWith(await press(stage, ORDERS[side].object, `erp_${word}_${side}_order`, order, by, anyway ? { confirm_anyway: true } : {}), [...codes, ...NOT_THEIRS]);
 };
 
 /**
