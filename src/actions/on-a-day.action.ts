@@ -1,4 +1,5 @@
 import { defineAction } from '@objectstack/spec/ui';
+import { deliveredNotBilledAtClosing, deliveredNotBilledOn } from '../logic/accounts/delivered-on-a-day.js';
 import { billedNotHereOn, receivedNotBilledOn } from '../logic/costs/on-a-day.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -57,4 +58,58 @@ export const BilledNotHereOnADay = defineAction({
   handler: billedNotHereOn,
   capabilities: ['api.read'],
   timeoutMs: 30_000,
+});
+
+const customer = { name: 'customer', label: 'Customer', type: 'lookup' as const, reference: 'erp_customer', helpText: 'Shows every line of this customer. Empty shows all customers, and the 200 oldest lines.' };
+const OF_CUSTOMER = Object.entries({ date: 'Date', document: 'Document', item: 'Item', amount: 'Amount', quantity: 'Quantity', customer: 'Customer', line: 'Line' }).map(([path, label]) => ({ path, label }));
+const delivered = {
+  icon: 'calendar-search',
+  type: 'script' as const,
+  requiredPermissions: ['erp_enter_money'],
+  submitText: 'Show',
+  resultDialog: {
+    title: 'Delivered, Not Billed',
+    description:
+      "At cost, in the company's own currency, worked out from what is dated through that day. The document is the sales order, or the stock movement of goods without an order. Came back, still billed: goods that customers sent back and that were neither credited nor replaced. Every customer is listed, and the 200 oldest lines of each list. Choose a customer to see all of its lines.",
+    acknowledge: 'Close',
+    fields: [
+      { path: 'day', label: 'Day', format: 'text' as const },
+      { path: 'total', label: 'Total', format: 'text' as const },
+      { path: 'came_back', label: 'Came Back, Still Billed', format: 'text' as const },
+      {
+        path: 'customers', label: 'By Customer', format: 'table' as const,
+        columns: [{ path: 'customer', label: 'Customer' }, { path: 'amount', label: 'Amount' }, { path: 'came_back', label: 'Came Back, Still Billed' }, { path: 'lines', label: 'Lines' }],
+      },
+      { path: 'goods', label: 'Goods', format: 'table' as const, columns: OF_CUSTOMER },
+      { path: 'goods_back', label: 'Goods That Came Back and Are Still Billed', format: 'table' as const, columns: OF_CUSTOMER },
+      { path: 'not_shown', label: 'Newer Lines That Are Not Listed', format: 'text' as const },
+    ],
+  },
+  capabilities: ['api.read' as const],
+  timeoutMs: 30_000,
+};
+
+export const DeliveredNotBilledOnADay = defineAction({
+  ...delivered,
+  objectName: 'erp_value_ledger',
+  locations: ['list'],
+  name: 'erp_delivered_not_billed_on',
+  label: 'Delivered, Not Billed on a Day',
+  description: 'Shows which goods customers had at the end of a day without a bill, and what those cost.',
+  params: [{ name: 'day', label: 'Day', type: 'date', required: true }, customer],
+  refusals: refusals('NOT_ALLOWED', 'DATE_IN_FUTURE', 'COMPANY_CURRENCY_MISSING'),
+  handler: deliveredNotBilledOn,
+});
+
+/** From the page of a closing to the lines behind one of its figures: a dialog has no links. */
+export const DeliveredNotBilledAtClosing = defineAction({
+  ...delivered,
+  objectName: 'erp_accounts_closing',
+  locations: ['record'],
+  name: 'erp_delivered_not_billed_at_closing',
+  label: 'Delivered, Not Billed',
+  description: 'Shows which goods customers had without a bill at the end of the day through which accounts were closed, and what those cost, as it is worked out now.',
+  params: [customer],
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DATE_IN_FUTURE', 'COMPANY_CURRENCY_MISSING'),
+  handler: deliveredNotBilledAtClosing,
 });

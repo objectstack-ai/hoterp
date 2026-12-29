@@ -152,16 +152,18 @@ export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'recei
 export const PURCHASE_REQUEST = { object: 'erp_purchase_request', number: 'request_number', refusal: 'REQUEST_JUST_CHANGED', field: 'purchase_request', called: 'request' } as const;
 // Making (docs/stages/04/design.md). A bill and a work order have two kinds of lines each.
 export const BILL = { object: 'erp_bill_of_materials', number: 'version', refusal: 'BILL_JUST_ACTIVATED', field: 'bill', called: 'bill' } as const;
-export const BILL_OPERATIONS = { ...BILL, lines: 'erp_bill_of_materials_operation' } as const;
+/** A document with lines of another name. ⛔ With the mark of a call that does nothing else: what a button does not use is then left out of it. */
+const linesIn = <Document extends object, Lines extends string>(document: Document, lines: Lines) => ({ ...document, lines });
+export const BILL_OPERATIONS = /* @__PURE__ */ linesIn(BILL, 'erp_bill_of_materials_operation');
 export const WORK_ORDER = { object: 'erp_work_order', number: 'order_number', refusal: 'WORK_ORDER_JUST_CHANGED', field: 'work_order', called: 'work_order' } as const;
-export const WORK_ORDER_MATERIALS = { ...WORK_ORDER, lines: 'erp_work_order_material' } as const;
-export const WORK_ORDER_OPERATIONS = { ...WORK_ORDER, lines: 'erp_work_order_operation' } as const;
+export const WORK_ORDER_MATERIALS = /* @__PURE__ */ linesIn(WORK_ORDER, 'erp_work_order_material');
+export const WORK_ORDER_OPERATIONS = /* @__PURE__ */ linesIn(WORK_ORDER, 'erp_work_order_operation');
 export const MATERIAL_ISSUE = { object: 'erp_material_issue', number: 'issue_number', refusal: 'JUST_POSTED', field: 'material_issue', called: 'issue' } as const;
 export const PRODUCTION_REPORT = { object: 'erp_production_report', number: 'report_number', refusal: 'JUST_POSTED' } as const;
 // Bills and payments (docs/stages/03/design.md).
 export const SALES_BILL = { object: 'erp_sales_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'sales_bill', called: 'sales_bill' } as const;
 export const PURCHASE_BILL = { object: 'erp_purchase_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'purchase_bill', called: 'sales_bill' } as const;
-export const PURCHASE_BILL_TAXES = { ...PURCHASE_BILL, lines: 'erp_purchase_bill_tax' } as const;
+export const PURCHASE_BILL_TAXES = /* @__PURE__ */ linesIn(PURCHASE_BILL, 'erp_purchase_bill_tax');
 export const CUSTOMER_PAYMENT = { object: 'erp_customer_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'customer_payment', called: 'payment' } as const;
 export const SUPPLIER_PAYMENT = { object: 'erp_supplier_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'supplier_payment', called: 'payment' } as const;
 // Costs (docs/stages/03/design.md)

@@ -7,7 +7,7 @@ import { allowedOutcomes } from './orders';
 import type { BlanketLine, BlanketOrder, OrderLine } from './model';
 import type { PermissionSet } from './roles';
 
-// The model against EX-07-21 to 60 and 181 to 183 of docs/stages/07/examples.md, part 7B. Each number below is the example's.
+// The model against EX-07-21 to 60 and 181 to 185 of docs/stages/07/examples.md, part 7B. Each number below is the example's.
 
 /** A blanket order with NORTH, or with a supplier when `kind` says so, that is confirmed. */
 type Agreed = [item: string, quantity: number, price: number | string, more?: Partial<BlanketLine>];
@@ -572,6 +572,31 @@ describe('part 7B', () => {
     expect(model.saveOrder({ id: 'A', kind: 'sales', partner: 'NORTH', lines })).toEqual(OK);
     confirm('A');
     expect([priced('A'), ...stands()]).toEqual([['90', '0', 'BA'], '10', '90']);
+  });
+
+  it('EX-07-184 a discount that a person enters stays', () => {
+    model.saveCustomer({ code: 'SOUTH' });
+    agree('BA', [['DESK', 100, 90, { discount: 10 }]]);
+    const again = (id: string, partner: string, patch: Partial<OrderLine>) => {
+      const { item, quantity, unit } = line(id);
+      expect(model.saveOrder({ id, kind: 'sales', partner, lines: [{ line: 1, item, quantity, unit, warehouse: 'MAIN', ...patch }] })).toEqual(OK);
+    };
+    for (const id of ['A', 'B', 'C']) drafts(id, [['DESK', 10]]);
+    expect(priced('A')).toEqual(['90', '10', 'BA']);
+    again('A', 'SOUTH', { discount: 5 });
+    again('B', 'NORTH', { blanket: null, price: 77 });
+    // Neither depends on the other: both are entered.
+    again('C', 'NORTH', { blanket: null, price: 77, discount: 5 });
+    expect(['A', 'B', 'C'].map((id) => priced(id))).toEqual([['120', '5', null], ['77', '0', null], ['77', '5', null]]);
+  });
+
+  it('EX-07-185 one import changes a line and brings another', () => {
+    ba();
+    drafts('A', [['DESK', 100]]);
+    expect(model.importOrder({ id: 'A', kind: 'sales', partner: 'NORTH', lines: [
+      { line: 1, item: 'SCREW', quantity: 100, price: 1, warehouse: 'MAIN' }, { item: 'DESK', quantity: 5, warehouse: 'MAIN' },
+    ] })).toEqual(OK);
+    expect(priced('A', 2)).toEqual(['120', '0', null]);
   });
 });
 

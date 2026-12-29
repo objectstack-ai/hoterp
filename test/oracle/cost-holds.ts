@@ -5,7 +5,7 @@
  */
 import { formatDecimal, parseDecimal } from './decimal';
 import type { Journal, Model, MonthInFigures, ValueRow } from './model';
-import { compare } from './stock';
+import { compare, isTransfer } from './stock';
 
 export interface CostBooks {
   /** The whole stock ledger. `row` names a row as `values` does. */
@@ -48,7 +48,7 @@ export function brokenCosts({ ledger, values }: CostBooks, cent = '0.01'): strin
       continue;
     }
     valuesOf.set(value.row, [...(valuesOf.get(value.row) ?? []), value]);
-    if (row.reason === 'transfer') found.push(`${where} values a transfer`);
+    if (isTransfer(row)) found.push(`${where} values a transfer`);
     if (value.date < row.date) found.push(`${where} is before the goods moved on ${row.date}`);
     if (value.expected && value.kind !== 'price') found.push(`${where} is expected`);
     if (value.kind === 'converted' && row.reason !== 'converted') found.push(`${where} values goods that were not converted`);
