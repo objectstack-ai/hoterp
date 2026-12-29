@@ -100,7 +100,7 @@ a draft, and the message says what to correct. What it may say:
 | **The reason … is Other, so it needs a note** | Press **Edit**, write in **Note** what happened, and post again. |
 | **The reason … does not fit its type**, **… has no warehouse** | Two people changed the draft at the same moment. Correct it and post again. |
 | **… has just been posted** | Someone posted the movement while you were changing it, and your change was not saved. |
-| **Action … timed out: … and was stopped** | It took longer than 30 seconds, which can happen with hundreds of lines while the server is busy. The message is in English. Reload the page and look at the status. If it is still a draft, nothing was posted: press **Post** again. If it happens often, tell whoever looks after the server. |
+| **… took too long and was stopped. Nothing was saved.** | It took longer than 30 seconds, which can happen with hundreds of lines while the server is busy. It is still a draft: press **Post** again. If it happens often, tell whoever looks after the server. |
 
 When the movement is posted and the message asks you to **count goods again**, a count may already have seen what you entered: see
 [To Be Counted Again](./erp_stock_counting.md#to-be-counted-again).

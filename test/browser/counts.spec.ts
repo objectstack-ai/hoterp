@@ -213,7 +213,8 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
   }
   await count(0);
   await openModule(page, 'Home');
-  await page.getByRole('link', { name: 'Home' }).first().click();
+  // ⛔ Not the first link of that name: at the far top left is the platform's own *Home*, which leaves HotERP.
+  await page.getByRole('navigation', { name: 'App navigation' }).getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByText('To Be Counted Again', { exact: true })).toBeVisible();
   await expect(page.getByText('Nothing has to be counted again')).toBeVisible();
   await expect(page.getByText(number)).toBeHidden();

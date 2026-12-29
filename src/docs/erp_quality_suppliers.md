@@ -51,7 +51,7 @@ A quality manager can save a report as a spreadsheet with **Export**. To see sin
 
 ## Who Is Told
 
-When goods are held, one person gets a notice, under the bell. It says what is held and what is wrong, and opens the held goods.
+When goods are held, one person gets a notice. It says what is held and what is wrong, and opens the held goods.
 
 | How the goods were held | Who is told |
 |---|---|

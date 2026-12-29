@@ -18,11 +18,12 @@ export const erp_purchase_bill: ObjectTranslationData = {
     spreadsheet_date: { label: '电子表格中的账单日期' },
     difference_accepted_by: { label: '接受差异的人' },
     difference_accepted_at: { label: '接受差异的时间' },
+    for_who_sees_costs: { label: '供可查看成本的人' },
     accepted_differences: { label: '接受的差异' },
   },
   _actions: {
     erp_approve_purchase_bill: {
-      ...approve('bill_number', '账单'), confirmText: '确定批准 {{ record.bill_number }} 中不含货物的部分？批准只对现在的金额有效，改成更高的金额后需要重新批准。',
+      ...approve('bill_number', '账单'), description: '批准 {{ record.bill_number }} 中不含货物的部分。批准只对现在的金额有效，改成更高的金额后需要重新批准。',
       successMessage: '{{ record.bill_number }} 中不含货物的部分已批准，含税共 {{ result.amount }}。', refusals: refusalsOf(ApprovePurchaseBill),
     },
     erp_take_purchase_bill_approval_back: { ...takeApprovalBack('bill_number'), refusals: refusalsOf(TakePurchaseBillBack) },
