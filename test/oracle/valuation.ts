@@ -1,13 +1,14 @@
 /**
- * What every movement of goods was worth, from the documents dated through a day: rules 73 to 79 of docs/stages/03/design.md, written
- * from the design alone. ⛔ A card that writes posting code does not edit it.
+ * What every movement of goods was worth, from the documents dated through a day: rules 73 to 79 of docs/stages/03/design.md, and for
+ * conversions rules 363 to 370 of docs/stages/07/design.md, written from the design alone. ⛔ A card that writes posting code does not edit it.
  *
  * It works everything out from the beginning each time and keeps nothing. The value ledger is the difference between one day and the
  * next, so what is worked out here for each day is also what the rows of the app must add up to (rule 73).
  */
 import { parseDecimal, PLACES } from './decimal';
 import type { BillFigures } from './bills';
-import { cent, type Exchange, type MoneyData } from './money-data';
+import { fraction, knots, plus, solve, times, type Fraction } from './fractions';
+import { addDays, cent, type Exchange, type MoneyData } from './money-data';
 import { divide, share } from './sharing';
 import { compare, keyOf, type Day, type Goods, type Stock } from './stock';
 import type { Trade } from './trade';
@@ -37,6 +38,8 @@ export interface RowValue {
   costless: bigint;
   /** Everything else at the average, and what comes back at what it had left at. */
   average: bigint;
+  /** What a conversion brought in, in force or reversed since. */
+  converted: bigint;
   /** How much of the row has no cost of its own, and whether only an exchange rate is missing. */
   costlessQuantity: bigint;
   wantsRate: boolean;
@@ -46,7 +49,7 @@ export interface RowValue {
   cameInAt?: bigint;
 }
 export const worthOf = (value: RowValue | undefined) =>
-  value ? value.final + value.expected + value.added + value.gone + value.costless + value.average : 0n;
+  value ? value.final + value.expected + value.added + value.gone + value.costless + value.average + value.converted : 0n;
 interface Average { value: bigint; quantity: bigint }
 export interface ItemState extends Average {
   /** The average of the last day on which there was any. */
@@ -59,7 +62,11 @@ export interface Valuation {
   billedNotHere: bigint;
   /** Rule 74: what lines still cost although all their quantity is credited. It is on no value row and not *billed, not here*. */
   creditedShort: { bill: string; line: number; amount: bigint }[];
+  /** Rule 365: the conversions of empty rings. */
+  costNotKnown: Set<string>;
 }
+/** A posted conversion, or the reversal of one, as the valuation looks at it. */
+export interface ConvertedLines { how: 'quantity' | 'typed shares'; lines: { line: number; side: 'out' | 'in'; share: bigint | null }[] }
 
 export interface Sources {
   stock: Stock['inside'];
@@ -73,15 +80,17 @@ export interface Sources {
   homeCurrency: string;
   /** Stage 4: the work order that an issue, a return, a report or the reversal of one is for. */
   workOrderOf: (document: string) => string | undefined;
+  /** Part 7D. */
+  conversionOf: (document: string) => ConvertedLines | undefined;
 }
 
 const ONE = 10n ** BigInt(PLACES);
 const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const sum = (values: bigint[]) => values.reduce((all, one) => all + one, 0n);
 export const goodsKey = (goods: Goods) => ('order' in goods ? keyOf('order', goods.order, String(goods.line)) : keyOf('movement', goods.movement, String(goods.line)));
-const NOTHING: RowValue = { final: 0n, expected: 0n, added: 0n, gone: 0n, costless: 0n, average: 0n, costlessQuantity: 0n, wantsRate: false, hadNoAverage: false };
+const NOTHING: RowValue = { final: 0n, expected: 0n, added: 0n, gone: 0n, costless: 0n, average: 0n, converted: 0n, costlessQuantity: 0n, wantsRate: false, hadNoAverage: false };
 
-export function createValuation({ stock, trade, data: { toCompany }, bills, entries, orderCosts, homeCurrency, workOrderOf }: Sources) {
+export function createValuation({ stock, trade, data: { toCompany }, bills, entries, orderCosts, homeCurrency, workOrderOf, conversionOf }: Sources) {
   const step = cent(homeCurrency);
   const { ledger, movements } = stock;
   const { documents } = trade;
@@ -242,6 +251,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const row = ledger[index];
       const document = documents.get(row.document);
       if (document?.kind === 'return' || isMaterialBack(row)) continue;
+      if (conversionOf(row.document)) {
+        values.set(index, { ...NOTHING });
+        continue;
+      }
       if (document) {
         const goods = orderLineOf(row)!;
         const found = receiptsOf.get(goodsKey(goods)) ?? { goods, rows: [] };
@@ -342,7 +355,9 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
    */
   const cameInWith = (index: number, day: Day): number | undefined => {
     if (ledger[index].quantity >= 0n || (ledger[index].reverses === null && isReversed(index, day))) return undefined;
-    return leftWith(index);
+    const original = leftWith(index);
+    // Rule 370: what a conversion brought is taken out at the average.
+    return original === undefined || conversionOf(ledger[original].document) ? undefined : original;
   };
   /**
    * What each row through the day that takes something back of this one leaves at: by date and within a day in the order of posting they
@@ -358,18 +373,79 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     return new Map(rows.map((index, at) => [index, amounts[at]]));
   };
 
-  /** Rules 77 and 78 for one item, day by day. */
-  const averageOf = (indices: number[], values: Map<number, RowValue>, day: Day): ItemState => {
-    const state: ItemState = { quantity: 0n, value: 0n, known: null };
-    const shares = new Map<number, Map<number, bigint>>();
+  // ---- Conversions ----
+
+  /** A conversion in force, by the positions of its rows in the ledger. `weights`: how its in lines share. */
+  interface Conversion { document: string; date: Day; out: number[]; in: number[]; weights: bigint[] }
+  /** Those that no reversal dated through `day` has taken back. */
+  const conversionsThrough = (day: Day): Conversion[] => {
+    const rows = new Map<string, number[]>();
+    ledger.forEach((row, index) => {
+      if (row.date <= day && row.reverses === null && conversionOf(row.document) && !isReversed(index, day)) rows.set(row.document, [...(rows.get(row.document) ?? []), index]);
+    });
+    return [...rows].map(([document, indices]) => {
+      const { how, lines } = conversionOf(document)!;
+      const comeIn = indices.filter((index) => ledger[index].quantity > 0n);
+      return {
+        document, date: ledger[indices[0]].date, out: indices.filter((index) => ledger[index].quantity < 0n), in: comeIn,
+        // Rule 363.
+        weights: comeIn.map((index) => (how === 'quantity' ? ledger[index].quantity : lines.find(({ line }) => line === ledger[index].line)!.share!)),
+      };
+    });
+  };
+  /** Where its cost goes to: the items of in lines with a share above zero. */
+  const givesTo = ({ in: comeIn, weights }: Conversion) => comeIn.filter((_, at) => weights[at] > 0n).map((index) => ledger[index].item);
+  const takesFrom = ({ out }: Conversion) => out.map((index) => ledger[index].item);
+
+  // ---- An item on a day ----
+
+  interface Course extends ItemState {
+    shares: Map<number, Map<number, bigint>>;
     /** Rule 79: what is still out with work orders of what left for them on earlier days, and what that had left at. Below zero when more came back. */
-    const outWith = new Map<string, Average>();
-    for (const date of [...new Set(indices.map((index) => ledger[index].date))].sort()) {
-      const today = indices.filter((index) => ledger[index].date === date);
-      interface Part { value: RowValue; as: 'gone' | 'costless' | 'average'; quantity: bigint; amount?: bigint }
+    outWith: Map<string, Average>;
+  }
+  /** `cancels`: how much of it has left again, or had left, on the same day. A ring keeps that out of its equations (rule 365). */
+  interface Part { value: RowValue; as: 'gone' | 'costless' | 'average' | 'converted'; quantity: bigint; cancels: bigint; amount?: bigint }
+  /** What an item is worth on a day but for what undoes a movement and for what the conversions of its ring bring. */
+  interface Morning { state: Course; undone: Part[]; out: number[]; usedToday: number[]; backToday: { key: string; part: Part }[] }
+
+  /** Everything from the documents dated through this day, and from no later one. */
+  const through = (day: Day, seen = new Map<Day, Valuation>()): Valuation => {
+    const before = seen.get(day);
+    if (before) return before;
+    const { values, billedNotHere, creditedShort } = priced(day);
+    const conversions = conversionsThrough(day);
+    const costNotKnown = new Set<string>();
+    const courses = new Map<string, Course>();
+    /** What the conversions of rings bring to each of their in lines. */
+    const fromRing = new Map<number, bigint>();
+
+    /** What the in lines of a conversion get of what its out lines left at. */
+    const bringIn = (conversion: Conversion, worth = -sum(conversion.out.map((index) => worthOf(values.get(index))))) => share(worth, conversion.weights, step);
+
+    const comeIn = (state: Course, parts: Part[]) => {
+      const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity } : state.known;
+      for (const part of parts) {
+        const { value, as, quantity } = part;
+        part.amount = at ? divide(quantity * at.value, at.quantity, step) : 0n;
+        value[as] += part.amount;
+        value.hadNoAverage ||= at === null;
+        state.value += part.amount;
+        state.quantity += quantity;
+      }
+    };
+
+    /** The day of an item up to the first step of rule 78. `ofRing`: rows that its ring brings, which are not looked at. */
+    const begin = (item: string, today: number[], ofRing: Set<number>): Morning => {
+      const state: Course = courses.get(item) ?? { quantity: 0n, value: 0n, known: null, shares: new Map(), outWith: new Map() };
+      courses.set(item, state);
+      const { shares, outWith } = state;
+      const date = ledger[today[0]].date;
       /** Rule 78, its two steps: what stays without a cost of its own, then what undoes a movement. */
       const costless: Part[] = [];
       const undone: Part[] = [];
+      /** Rule 370: in lines of conversions that were reversed on a later day. */
+      const reversedLater: number[] = [];
       /** Added to goods without a cost: what those come in at is worked out without it. */
       let later = 0n;
       /** Rule 129: what left for a work order today and is not reversed, and what comes back today at the average of today. */
@@ -378,16 +454,17 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         return quantity < 0n && reverses === null && workOrderOf(document) !== undefined && !isReversed(index, day);
       });
       const backToday: { key: string; part: Part }[] = [];
+      const reversedToday = (index: number) => isReversed(index, date);
       for (const index of today) {
         const { quantity } = ledger[index];
-        if (quantity < 0n) continue;
+        if (quantity < 0n || ofRing.has(index)) continue;
         const original = leftWith(index);
         if (original !== undefined) {
           const value = { ...NOTHING };
           values.set(index, value);
           // What was brought back and then reversed is like a receipt that was reversed.
           if (ledger[original].date === date || isReversed(index, day)) {
-            undone.push({ value, as: 'average', quantity });
+            undone.push({ value, as: 'average', quantity, cancels: ledger[original].date === date || reversedToday(index) ? quantity : 0n });
             continue;
           }
           if (!shares.has(original)) shares.set(original, broughtBack(original, values, day));
@@ -400,7 +477,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           const value = { ...NOTHING };
           values.set(index, value);
           if (isReversed(index, day)) {
-            undone.push({ value, as: 'average', quantity });
+            undone.push({ value, as: 'average', quantity, cancels: reversedToday(index) ? quantity : 0n });
             continue;
           }
           const key = usedBy(ledger[index]);
@@ -417,78 +494,265 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           }
           // Beside what left today, also what comes back beyond all that had left by then: what it is for has a later date, or was reversed since.
           if (quantity > ofEarlier) {
-            const part: Part = { value, as: 'average', quantity: quantity - ofEarlier };
+            const part: Part = { value, as: 'average', quantity: quantity - ofEarlier, cancels: ofToday };
             backToday.push({ key, part });
             undone.push(part);
           }
           continue;
         }
         const value = values.get(index)!;
+        const ofConversion = conversionOf(ledger[index].document) !== undefined;
         const gone = quantity - keeps(index, day);
-        if (gone > 0n) undone.push({ value, as: 'gone', quantity: gone });
+        if (ofConversion && gone > 0n && !reversedToday(index)) {
+          reversedLater.push(index);
+          continue;
+        }
+        if (gone > 0n) undone.push({ value, as: ofConversion ? 'converted' : 'gone', quantity: gone, cancels: smaller(gone, quantity - keeps(index, date)) });
+        if (ofConversion && gone === 0n) {
+          const from = conversions.find(({ document }) => document === ledger[index].document)!;
+          const at = from.in.indexOf(index);
+          // What came in for nothing waits for nothing (rule 365).
+          value.converted = from.weights[at] === 0n ? 0n : fromRing.get(index) ?? bringIn(from)[at];
+        }
         if (value.costlessQuantity > 0n) {
-          costless.push({ value, as: 'costless', quantity: value.costlessQuantity });
+          costless.push({ value, as: 'costless', quantity: value.costlessQuantity, cancels: 0n });
           later += value.added;
         } else state.value += value.added;
-        state.value += value.final + value.expected;
+        state.value += value.final + value.expected + value.converted;
         state.quantity += quantity - gone - value.costlessQuantity;
       }
-      const comeIn = (parts: Part[]) => {
-        const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity } : state.known;
-        for (const part of parts) {
-          const { value, as, quantity } = part;
-          part.amount = at ? divide(quantity * at.value, at.quantity, step) : 0n;
-          value[as] += part.amount;
-          value.hadNoAverage ||= at === null;
-          state.value += part.amount;
-          state.quantity += quantity;
-        }
-      };
-      comeIn(costless);
+      comeIn(state, costless);
       state.value += later;
-      comeIn(undone);
-      if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
+      // Rule 370: as if they had not been there or, when nothing else was, at what they were worth before their reversal.
+      if (state.quantity > 0n) undone.push(...reversedLater.map((index): Part => ({ value: values.get(index)!, as: 'converted', quantity: ledger[index].quantity, cancels: 0n })));
+      else {
+        for (const index of reversedLater) {
+          const { converted } = through(addDays(ledger[links().reversedBy.get(index)!].date, -1), seen).rows.get(index)!;
+          values.get(index)!.converted = converted;
+          state.value += converted;
+          state.quantity += ledger[index].quantity;
+        }
+      }
+      return { state, undone, out: today.filter((index) => ledger[index].quantity < 0n), usedToday, backToday };
+    };
 
-      const leave = (index: number, amount: bigint) => {
-        values.set(index, { ...NOTHING, average: -amount });
-        state.value -= amount;
-        state.quantity += ledger[index].quantity;
-      };
-      // Rule 77: what goes back leaves first, at what it came in at. In two cases it leaves with everything else.
-      const goesBack = today.flatMap((index) => {
-        const original = cameInWith(index, day);
-        return original === undefined ? [] : [{ index, amount: wentBack(original, values, day).get(index)! }];
-      });
-      const [back, cameInAt] = [-sum(goesBack.map(({ index }) => ledger[index].quantity)), sum(goesBack.map(({ amount }) => amount))];
-      if (back === state.quantity ? state.value === cameInAt : state.value > cameInAt) for (const { index, amount } of goesBack) leave(index, amount);
-      if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
+    const leave = (state: Course, index: number, amount: bigint) => {
+      values.set(index, { ...NOTHING, average: -amount });
+      state.value -= amount;
+      state.quantity += ledger[index].quantity;
+    };
+    /** Rule 77: which of these rows go back, and what they came in at. */
+    const goingBack = (rows: number[]) => rows.flatMap((index) => {
+      const original = cameInWith(index, day);
+      return original === undefined ? [] : [{ index, original, quantity: -ledger[index].quantity, amount: wentBack(original, values, day).get(index)! }];
+    });
 
-      const out = today.filter((index) => ledger[index].quantity < 0n && !values.has(index));
+    /** The rest of the day: `out` shares the value of the day with what stays. */
+    const end = ({ state, usedToday, backToday }: Morning, out: number[]) => {
       const taken = out.map((index) => -ledger[index].quantity);
       const rest = state.quantity - sum(taken);
-      if (rest < 0n) throw new Error(`${ledger[out[0]].item} is below zero on ${date}`);
-      share(state.value, [...taken, rest], step).slice(0, out.length).forEach((amount, at) => leave(out[at], amount));
-      for (const { index, amount } of goesBack) values.get(index)!.cameInAt = amount;
+      if (rest < 0n) throw new Error(`${ledger[out[0]].item} is below zero on ${ledger[out[0]].date}`);
+      share(state.value, [...taken, rest], step).slice(0, out.length).forEach((amount, at) => leave(state, out[at], amount));
 
       const stays = (key: string, value: bigint, quantity: bigint) => {
-        const before = outWith.get(key) ?? { value: 0n, quantity: 0n };
-        outWith.set(key, { value: before.value + value, quantity: before.quantity + quantity });
+        const before = state.outWith.get(key) ?? { value: 0n, quantity: 0n };
+        state.outWith.set(key, { value: before.value + value, quantity: before.quantity + quantity });
       };
       for (const index of usedToday) stays(usedBy(ledger[index]), -worthOf(values.get(index)), -ledger[index].quantity);
       for (const { key, part } of backToday) stays(key, -part.amount!, -part.quantity);
-    }
-    return state;
-  };
+    };
 
-  /** Everything from the documents dated through this day, and from no later one. */
-  const through = (day: Day): Valuation => {
-    const { values, billedNotHere, creditedShort } = priced(day);
-    const byItem = new Map<string, number[]>();
+    /** Rules 77 and 78 for an item that is in no ring. */
+    const alone = (item: string, today: number[]) => {
+      const morning = begin(item, today, new Set());
+      const { state, undone, out } = morning;
+      comeIn(state, undone);
+      if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
+      // What goes back leaves first, at what it came in at. In two cases it leaves with everything else.
+      const back = goingBack(out);
+      const [quantity, cameInAt] = [sum(back.map((one) => one.quantity)), sum(back.map(({ amount }) => amount))];
+      const isFirst = quantity === state.quantity ? state.value === cameInAt : state.value > cameInAt;
+      if (isFirst) for (const { index, amount } of back) leave(state, index, amount);
+      if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
+      end(morning, isFirst ? out.filter((index) => !back.some((one) => one.index === index)) : out);
+      for (const { index, amount } of back) values.get(index)!.cameInAt = amount;
+    };
+
+    /** Rule 365 for the items of a ring, and `within` the conversions of the ring. */
+    const together = (items: string[], rowsOf: (item: string) => number[], within: Conversion[]) => {
+      const isOurs = (index: number) => items.includes(ledger[index].item);
+      const brought = new Set(within.flatMap((one) => one.in.filter(isOurs)));
+      const goesIn = new Set(within.flatMap((one) => one.out.filter(isOurs)));
+      for (const index of brought) values.set(index, values.get(index) ?? { ...NOTHING });
+      const quantityOf = (index: number) => (ledger[index].quantity < 0n ? -ledger[index].quantity : ledger[index].quantity);
+      const fromOutside = (one: Conversion) => -sum(one.out.filter((index) => !isOurs(index)).map((index) => worthOf(values.get(index))));
+
+      const ring = items.map((item) => {
+        const morning = begin(item, rowsOf(item), brought);
+        const { state, undone, out } = morning;
+        const stay = undone.filter(({ quantity, cancels }) => quantity > cancels).map((part) => ({ part, stays: { ...part, quantity: part.quantity - part.cancels } }));
+        comeIn(state, stay.map(({ stays }) => stays));
+        for (const { part, stays } of stay) part.amount = stays.amount;
+        // Rule 76: an added cost is part of what came in.
+        for (const index of brought) if (ledger[index].item === item) state.value += values.get(index)!.added;
+        const others = out.filter((index) => !goesIn.has(index));
+        return {
+          item, morning, value: state.value, cancels: undone.filter(({ cancels }) => cancels > 0n),
+          into: out.filter((index) => goesIn.has(index)), others,
+          /** With what the ring brings, and without what cancels. */
+          quantity: state.quantity + sum([...brought].filter((index) => ledger[index].item === item).map(quantityOf)),
+          /** Rule 77: what goes back of an earlier day is taken off before the equations. What came in today stays out of them with it. */
+          earlier: goingBack(others.filter((index) => ledger[cameInWith(index, day) ?? index].date < ledger[index].date)), isFirst: true,
+        };
+      });
+      const isRound = (quantityLeft: (one: (typeof ring)[number]) => bigint) => ring.every((one) => quantityLeft(one) === sum(one.into.map(quantityOf)))
+        && within.every((one) => givesTo(one).every((item) => items.includes(item)));
+      const isEmpty = isRound(({ quantity }) => quantity);
+      const less = ({ earlier, isFirst }: (typeof ring)[number]) => (isFirst ? { quantity: sum(earlier.map(({ quantity }) => quantity)), value: sum(earlier.map(({ amount }) => amount)) } : { quantity: 0n, value: 0n });
+
+      /** What each line into the ring is worth, and what each line that the ring brings gets for it. */
+      const worth = new Map<number, bigint>();
+      const bring = (one: Conversion) => {
+        const amounts = bringIn(one, fromOutside(one) + sum(one.out.filter(isOurs).map((index) => worth.get(index)!)));
+        one.in.forEach((index, at) => fromRing.set(index, amounts[at]));
+      };
+      const conversionWith = (index: number) => within.find(({ out }) => out.includes(index))!;
+      const broughtTo = (item: string) => sum([...brought].filter((index) => ledger[index].item === item).map((index) => fromRing.get(index)!));
+      const cameInAt = new Map<number, bigint>();
+      let averages: Fraction[] | null = null;
+      if (isEmpty) {
+        for (const index of goesIn) worth.set(index, 0n);
+        within.forEach(bring);
+        for (const one of within) costNotKnown.add(one.document);
+        for (const { item, value, into } of ring) worth.set(into.at(-1)!, value + broughtTo(item));
+      } else {
+        // Where nothing would be left but what goes round, all that goes back leaves with everything else.
+        if (isRound((one) => one.quantity - less(one).quantity)) for (const one of ring) one.isFirst = false;
+        const averagesOf = () => {
+          const table = ring.map((one, at) => ring.map((_, other) => fraction(at === other ? one.quantity - less(one).quantity : 0n)));
+          const right = ring.map((one) => fraction(one.value - less(one).value));
+          for (const one of within) {
+            const whole = sum(one.weights);
+            one.in.forEach((index, line) => {
+              const at = items.indexOf(ledger[index].item);
+              if (at < 0 || one.weights[line] === 0n) return;
+              const part = fraction(one.weights[line], whole);
+              right[at] = plus(right[at], times(part, fraction(fromOutside(one))));
+              for (const from of one.out.filter(isOurs)) {
+                const other = items.indexOf(ledger[from].item);
+                table[at][other] = plus(table[at][other], times(part, fraction(-quantityOf(from))));
+              }
+            });
+          }
+          return solve(table, right);
+        };
+        averages = averagesOf();
+        // And where the rest would be worth nothing or less, what goes back of that item does, until there is no such item.
+        for (;;) {
+          const tooLow = ring.filter(({ earlier, isFirst }, at) => isFirst && earlier.length > 0 && averages![at].value <= 0n);
+          if (tooLow.length === 0) break;
+          for (const one of tooLow) one.isFirst = false;
+          averages = averagesOf();
+        }
+        ring.forEach(({ into }, at) => {
+          const { value, by } = averages![at];
+          const amounts = share(divide(sum(into.map(quantityOf)) * value, by, step), into.map(quantityOf), step);
+          into.forEach((index, line) => worth.set(index, amounts[line]));
+        });
+        within.forEach(bring);
+      }
+      ring.forEach(({ cancels, morning: { state } }, at) => {
+        for (const part of cancels) {
+          const amount = averages ? divide(part.cancels * averages[at].value, averages[at].by, step) : 0n;
+          part.value[part.as] += amount;
+          part.amount = (part.amount ?? 0n) + amount;
+          state.value += amount;
+          state.quantity += part.cancels;
+        }
+      });
+      // What goes back leaves now, with that of today, at what it came in at.
+      for (const one of ring) {
+        const { item, morning: { state }, others, earlier } = one;
+        const back = goingBack(others);
+        for (const { index, amount } of back) cameInAt.set(index, amount);
+        if (earlier.length === 0) one.isFirst = averages !== null && state.value + broughtTo(item) > sum(back.map(({ amount }) => amount));
+        if (!one.isFirst) continue;
+        for (const { index, amount } of back) leave(state, index, amount);
+        one.others = others.filter((index) => !back.some((other) => other.index === index));
+      }
+
+      if (averages) {
+        /** A cent or so that an item without stock keeps, or that an item is short of. */
+        const wrong = ({ item, morning: { state }, into, others }: (typeof ring)[number]) => {
+          const left = state.value + broughtTo(item) - sum(into.map((index) => worth.get(index)!));
+          const stock = state.quantity + sum([...brought].filter((index) => ledger[index].item === item).map(quantityOf)) - sum([...into, ...others].map(quantityOf));
+          return left < 0n || (stock === 0n && others.length === 0) ? left : 0n;
+        };
+        /** Its last line into the ring takes it; a cent too many comes off the last one that is worth one. */
+        const settle = (into: number[], amount: bigint) => {
+          let left = amount;
+          for (const index of [...into].reverse()) {
+            const was = worth.get(index)!;
+            const change = left > 0n ? left : -smaller(-left, was);
+            if (change === 0n) continue;
+            worth.set(index, was + change);
+            left -= change;
+            if (left === 0n) return;
+          }
+          throw new Error('More is wrong than a ring is worth');
+        };
+        const lines = within.flatMap((one) => [...one.out, ...one.in]).sort((a, b) => a - b).map((index) => ledger[index].item);
+        const inOrder = [...ring].sort((a, b) => lines.indexOf(a.item) - lines.indexOf(b.item));
+        for (let round = 0; round < ring.length; round++) {
+          for (const one of inOrder) {
+            const amount = wrong(one);
+            if (amount === 0n) continue;
+            settle(one.into, amount);
+            for (const conversion of new Set(one.into.map(conversionWith))) bring(conversion);
+          }
+        }
+        // What is left even now changes what goes in and not what comes for it.
+        for (const one of inOrder) if (wrong(one) !== 0n) settle(one.into, wrong(one));
+      }
+
+      ring.forEach(({ item, morning, into, others }, at) => {
+        const { state } = morning;
+        for (const index of brought) {
+          if (ledger[index].item !== item) continue;
+          values.get(index)!.converted = fromRing.get(index)!;
+          state.value += fromRing.get(index)!;
+          state.quantity += quantityOf(index);
+        }
+        for (const index of into) {
+          values.set(index, { ...NOTHING, average: -worth.get(index)! });
+          state.value -= worth.get(index)!;
+          state.quantity -= quantityOf(index);
+        }
+        if (averages) state.known = { value: averages[at].value, quantity: averages[at].by };
+        end(morning, others);
+      });
+      for (const [index, amount] of cameInAt) values.get(index)!.cameInAt = amount;
+    };
+
+    const byDate = new Map<Day, Map<string, number[]>>();
     ledger.forEach((row, index) => {
-      if (row.date <= day && row.reason !== 'transfer') byItem.set(row.item, [...(byItem.get(row.item) ?? []), index]);
+      if (row.date > day || row.reason === 'transfer') return;
+      const items = byDate.get(row.date) ?? new Map<string, number[]>();
+      items.set(row.item, [...(items.get(row.item) ?? []), index]);
+      byDate.set(row.date, items);
     });
-    const items = new Map([...byItem].map(([item, indices]) => [item, averageOf(indices, values, day)]));
-    return { rows: values, items, billedNotHere, creditedShort };
+    for (const [date, items] of [...byDate].sort(([a], [b]) => compare(a, b))) {
+      const today = conversions.filter((one) => one.date === date);
+      const edges = today.flatMap((one) => takesFrom(one).flatMap((from) => givesTo(one).map((to): [string, string] => [from, to])));
+      for (const knot of edges.length === 0 ? [...items.keys()].map((item) => [item]) : knots([...items.keys()], edges)) {
+        if (knot.length === 1) alone(knot[0], items.get(knot[0])!);
+        else together(knot, (item) => items.get(item)!, today.filter((one) => takesFrom(one).some((item) => knot.includes(item)) && givesTo(one).some((item) => knot.includes(item))));
+      }
+    }
+    const items = new Map([...courses].map(([item, { quantity, value, known: last }]) => [item, { quantity, value, known: last }]));
+    const found = { rows: values, items, billedNotHere, creditedShort, costNotKnown };
+    seen.set(day, found);
+    return found;
   };
 
   /** The days on which something counts from. */
@@ -497,5 +761,5 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     ...entries.flatMap(({ date, reversedOn }) => (reversedOn === undefined ? [date] : [date, reversedOn])),
   ])].sort();
 
-  return { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, billsInForce, toCompany, orderCost, costOnOrder };
+  return { through: (day: Day) => through(day), days, conversionsThrough, givesTo, takesFrom, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, billsInForce, toCompany, orderCost, costOnOrder };
 }

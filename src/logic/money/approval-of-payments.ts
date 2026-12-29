@@ -11,14 +11,14 @@ import { lastConfirmed } from './to-bill.js';
 
 /** What a payment needs an approval for: rule 95 of docs/stages/03/design.md. */
 const ORDERED = [
-  'purchase_order', 'line_number', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'unit_changed', 'reopened', 'price', 'discount', 'tax_rate', 'confirmed_quantity', 'confirmed_price', 'confirmed_discount',
+  'purchase_order', 'line_number', 'quantity', 'unit_changed', 'reopened', 'price', 'discount', 'tax_rate', 'confirmed_quantity', 'confirmed_price', 'confirmed_discount',
   'confirmed_tax_rate', 'ordered_quantity', 'delivered_quantity', 'returned_quantity', 'billed_quantity', 'open_quantity',
 ];
 /**
  * What is left to pay in advance on these purchase orders, by their ids: of each line what is to bill and what is open, less what is billed and not here, of that no more than is open. It counts with its share of
  * the amount of the line as last confirmed, and not at a price for each: *ordered* is rounded in the base unit, so the shares alone make up the total of the order. With its tax, and less the deposits of the
  * order of which something is left. A line without a price, or that was never confirmed, leaves nothing.
- * *Ordered* is of the last Confirm. So on a line with nothing kept of that, reopened since, the amount is of the quantity it says now, and is shared by the base units of the same.
+ * A line that was confirmed before HotERP kept what was confirmed, and was reopened since, leaves nothing either until the next Confirm: it may say anything by now, and nobody knows what was confirmed.
  */
 export const leftInAdvance = async (ctx: Ctx, orders: Row[]): Promise<Map<string, number>> => {
   const left = new Map<string, number>();
@@ -32,13 +32,12 @@ export const leftInAdvance = async (ctx: Ctx, orders: Row[]): Promise<Map<string
     for (const { id, currency } of some) {
       const amounts: Taxed[] = [];
       for (const line of lines) {
-        if (line.purchase_order !== id || !whole(line.ordered_quantity ?? 0) || line.unit_changed) continue;
+        if (line.purchase_order !== id || !whole(line.ordered_quantity ?? 0) || line.unit_changed || (line.reopened && line.confirmed_quantity == null)) continue;
         const of = (field: string) => whole(line[field] ?? 0);
         const [billed, net, open] = [of('billed_quantity'), of('delivered_quantity') - of('returned_quantity'), of('open_quantity')];
         const count = Math.max(0, net - billed) + open - Math.min(Math.max(0, billed - net), open);
-        const units = line.reopened && line.confirmed_quantity == null ? BigInt(whole(line.quantity ?? 0)) * BigInt(whole(line.holds ?? 0)) : BigInt(whole(line.ordered_quantity)) * 100000n; // in ten decimals
         const amount = amountOnBill({ quantity: line.quantity, price: line.price, discount: line.discount }, currency);
-        if (amount !== null && units) amounts.push({ amount: fromCoins(divided(inCoins(amount, currency) * BigInt(count) * 100000n, units), currency), tax_rate: line.tax_rate });
+        if (amount !== null) amounts.push({ amount: fromCoins(divided(inCoins(amount, currency) * BigInt(count), BigInt(whole(line.ordered_quantity))), currency), tax_rate: line.tax_rate });
       }
       const taxes = taxOf(amounts, percentages, currency).rows.map(({ tax }) => tax);
       const used = deposits.filter(({ order }) => order === id).map(({ open_amount }) => Number(open_amount)); // below zero

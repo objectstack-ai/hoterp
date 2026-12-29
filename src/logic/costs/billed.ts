@@ -81,8 +81,8 @@ export const billedLines = async (ctx: Ctx, by: Names, ids: Iterable<string>, co
 
   const allCrediting = await rowsBy(ctx, 'erp_purchase_bill_line', 'credited_line', lines.map(({ id }) => id), [...LINE]);
   // As `FOR_GOODS_SENT_BACK`: on a service the mark counts for nothing.
-  const marked = await byId(ctx, 'erp_item', allCrediting.flatMap((line) => (line.for_goods_sent_back && line.item) || []), ['kind']);
-  const crediting = allCrediting.filter((line) => !(line.for_goods_sent_back && marked.has(line.item!) && marked.get(line.item!)!.kind !== 'service'));
+  const marked = await byId(ctx, 'erp_item', allCrediting.flatMap((line) => (line.for_goods_sent_back && line.price_only && line.item) || []), ['kind']);
+  const crediting = allCrediting.filter((line) => !(line.for_goods_sent_back && line.price_only && marked.has(line.item!) && marked.get(line.item!)!.kind !== 'service'));
   const credits = new Map((await rowsBy(ctx, 'erp_purchase_bill', 'id', crediting.map((line) => line.purchase_bill), ['bill_number', 'bill_date', 'posted_at'], { kind: 'credit', status: { $in: ['posted', 'reversed'] } })).map((bill) => [bill.id, bill]));
   const reversals = await rowsBy(ctx, 'erp_purchase_bill', 'reverses', [...bills.keys(), ...credits.keys()], ['reverses', 'bill_date']);
   const reversedOn = new Map(reversals.map((bill) => [bill.reverses!, dayText(bill.bill_date)]));
