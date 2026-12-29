@@ -169,6 +169,8 @@ export type Answer =
       asked?: string[];
       /** Rule 345: whose approval would cover the document and does not count. */
       notCounted?: NotCounted;
+      /** Rule 345: what an approver has approved by pressing: the total of an order, with the first ten lines of a purchase order that have no price, or the number of lines. */
+      byPressing?: { who: string } & ({ total: string; currency: string; withoutPrice?: number[] } | { lines: number });
       /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
       needsNone?: true;
       /** Rule 366: the expiry of what went out, where an item without batches came in. */
@@ -206,13 +208,17 @@ export type Answer =
       askedOf?: string[];
       /** Rule 345: whose approval would cover the document and does not count, where nobody else is left to ask. */
       notCounted?: NotCounted;
+      /** Rules 95 and 345: an approver has to read the document first, because it was changed since or because the press does not say what the page showed. */
+      toRead?: 'just changed' | 'not opened';
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
       /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
       notUndone?: { match: number; rule: Broken; says: string }[];
     };
 /** Rule 345: whose approval does not count, and why. */
-export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' }
+export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' | 'handed on' }
+/** Rule 345: what the page of a document showed when it was read, as the window of an asking button carries it. `changes` stands for *last changed*; an order has a total with tax. */
+export interface Page { changes: number; total: bigint | null }
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */
 export type Work = () => Again[] | Done | void;
@@ -235,10 +241,10 @@ export const refuse = (...why: ConstructorParameters<typeof Refusal>): never => 
   throw new Refusal(...why);
 };
 
-/** Rule 343: an asking button that asks. All that it wrote is taken back first, and `then` writes whom it asks and gives what it answers. */
+/** An asking button that does not let the document go on and writes something all the same (rules 343 and 345). All that it wrote is taken back first; `then` writes what stays and gives the answer, or what refuses it. */
 export class Waits extends Error {
-  constructor(readonly then: () => Done) {
-    super('Somebody is asked');
+  constructor(readonly then: () => Done | Refusal) {
+    super('The document waits');
   }
 }
 
@@ -504,8 +510,8 @@ export interface ShelfSide {
 type RequestVersionLines = Extract<Version, { kind: 'purchase request' }>['lines'];
 /** Part 7C: what the approval of documents says to orders, requests and movements. `document-approvals.ts` puts its own here. */
 export interface ApprovalSide {
-  /** Who works now, and whether an agent presses for them. */
-  actor: { who: string; agent: boolean };
+  /** Who works now, and whether an agent presses for them. `page`: what they had read when they press; left out, they have just opened it, and `null` from a list. */
+  actor: { who: string; agent: boolean; page?: Page | null };
   /** Rule 344: refuses a change of a document that waits, or an asking button on it. */
   checkFree: (id: string) => void;
   /** A draft was saved: who creates it, or has changed it. */
@@ -514,9 +520,9 @@ export interface ApprovalSide {
   /** Rule 347: an order as its lines keep it from their last Confirm. */
   lastConfirmed: (order: StoredOrder) => Version | null;
   /** The last check of Confirm, Submit and Post (rule 343). */
-  confirming: (order: string, before: Version | null) => void;
-  submitting: (request: string, lines: RequestVersionLines, who: string) => void;
-  posting: (movement: Pick<Movement, 'id' | 'type' | 'partner' | 'reason' | 'from' | 'to'>, lines: { item: string; base: bigint }[]) => void;
+  confirming: (order: string, before: Version | null) => Done;
+  submitting: (request: string, lines: RequestVersionLines, who: string) => Done;
+  posting: (movement: Pick<Movement, 'id' | 'type' | 'partner' | 'reason' | 'from' | 'to'>, lines: { item: string; base: bigint }[]) => Done;
   /** Purchasing has set the item of a line of a submitted request. */
   itemSet: (request: string, line: number, patch: Pick<RequestVersionLines[number], 'item' | 'unit' | 'base'>) => void;
 }
@@ -584,7 +590,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `document-approvals.ts` here. */
   const approval: ApprovalSide = {
-    actor: { who: 'somebody', agent: false }, checkFree: () => {}, saved: () => {}, deleted: () => {}, lastConfirmed: () => null, confirming: () => {}, submitting: () => {}, posting: () => {}, itemSet: () => {},
+    actor: { who: 'somebody', agent: false }, checkFree: () => {}, saved: () => {}, deleted: () => {}, lastConfirmed: () => null, confirming: () => ({}), submitting: () => ({}), posting: () => ({}), itemSet: () => {},
   };
   /** And `converting.ts` here. */
   const converting: ConvertingSide = { stops: () => [] };
@@ -604,15 +610,19 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
   // ---- Shared checks ----
 
+  const refused = ({ rule, message, details }: Refusal): Answer => ({ ok: false, rule, says: message, ...details });
   const answer = (work: Work): Answer => {
     try {
       const done = work() ?? {};
       if (!Array.isArray(done)) return { ok: true, ...done };
       return done.length > 0 ? { ok: true, again: done } : { ok: true };
     } catch (error) {
-      if (error instanceof Waits) return { ok: true, ...error.then() };
+      if (error instanceof Waits) {
+        const said = error.then();
+        return said instanceof Refusal ? refused(said) : { ok: true, ...said };
+      }
       if (!(error instanceof Refusal)) throw error;
-      return { ok: false, rule: error.rule, says: error.message, ...error.details };
+      return refused(error);
     }
   };
   const undo = createUndo(answer);
@@ -986,10 +996,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     // Rule 42: scrap reports what is already so.
     const goods = converted.map(({ line: { line, item, batch = null, hold }, shelf, toShelf, base }) => ({ line, item, batch, shelf: shelf ?? toShelf, base, hold }));
     const step = quality.posting({ document: id, reason: reason ?? type, warehouse: (from ?? to)!, partner: movement.partner, lines: goods });
+    let approved: Done = {};
     const postedAt = write(id, changes, (moved) => {
       if (reason !== 'scrap') orders.protect(moved);
       // Rule 341, as part 7E has it: one that stays in its warehouse needs nobody.
-      if (asks && !isWithin) approval.posting(movement, converted.map(({ line: { item }, base }) => ({ item, base })));
+      if (asks && !isWithin) approved = approval.posting(movement, converted.map(({ line: { item }, base }) => ({ item, base })));
     }, step.kept);
     movement.status = 'posted';
     movement.postedLines = converted.map(({ line, shelf, toShelf, perUnit, base }) => ({
@@ -999,7 +1010,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       baseUnitsPerUnit: formatDecimal(perUnit),
       baseQuantity: formatDecimal(base),
     }));
-    return told(markLate(changes, postedAt, date), step.done());
+    return { ...told(markLate(changes, postedAt, date), step.done()), ...approved };
   };
 
   /** Rule 18. */

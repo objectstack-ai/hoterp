@@ -1,5 +1,5 @@
 import type { HookContext } from '@objectstack/spec/data';
-import { isByPerson, rowsOf, type Ctx, type Row } from '../context.js';
+import { isByPerson, isFirstBack, rowsOf, type Ctx, type Row } from '../context.js';
 import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
 import { keepAboveOrders, nobodyAsks, stateOf, type Approved } from './approval.js';
@@ -25,8 +25,8 @@ export const sayApproval = async (ctx: Ctx, of: Approved, id: string) => {
   if (!isApproved({ ...document, ...goes })) await keepAboveOrders(ctx, of, lines);
 };
 
-type After = 'afterInsert' | 'afterUpdate' | 'afterDelete';
-type Hook = Pick<HookContext, 'event' | 'result' | 'previous' | 'user' | 'session'> & { referentialCascadeDelete?: unknown; referentialFieldClear?: unknown };
+type After = 'afterInsert' | 'afterUpdate' | 'afterDelete' | 'afterRestore';
+type Hook = Pick<HookContext, 'event' | 'result' | 'previous' | 'user' | 'session'> & { referentialCascadeDelete?: unknown; referentialFieldClear?: unknown; dispatch?: { mode: string; index: number } };
 const recordOf = ({ result, previous }: Hook) => ({ ...(previous as object), ...(result as object) }) as Row;
 /** After the document itself is saved. What an action writes into one that is there says it by itself. */
 const saved = async (ctx: Ctx & Hook, of: Approved) => {
@@ -35,7 +35,7 @@ const saved = async (ctx: Ctx & Hook, of: Approved) => {
 };
 /** After a person saves or deletes a line or a tax. Of several new lines that come at once, the last says it. */
 const lineSaved = async (ctx: Ctx & Hook, of: Approved) => {
-  if (!isByPerson(ctx) || ctx.referentialCascadeDelete || ctx.referentialFieldClear) return;
+  if (!isByPerson(ctx) || ctx.referentialCascadeDelete || ctx.referentialFieldClear || (ctx.event === 'afterRestore' && !isFirstBack(ctx))) return;
   const line = ctx.event === 'afterDelete' ? (ctx.previous as Row) : recordOf(ctx);
   const id = line[of.field] as string;
   if (ctx.event === 'afterInsert') {
