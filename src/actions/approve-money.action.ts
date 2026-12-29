@@ -10,7 +10,13 @@ const presses = {
   timeoutMs: 30_000,
 };
 /** Not while nobody asks for an approval: then the draft says nothing of one. It is there on one that needs none too, because the amounts in Settings may have changed since it was saved, and on one that is approved, because another approval is for what the draft says now. */
-const approve = { ...presses, label: 'Approve', icon: 'badge-check', order: 3, refusals: refusals(...APPROVE_REFUSALS) };
+const approve = {
+  ...presses, label: 'Approve', icon: 'badge-check', order: 3,
+  // What the page shows as last changed goes along, and *Approve* is refused when the draft has changed since. ⛔ Not `required`: the button says itself what to do when it is missing.
+  params: [{ name: 'updated_at', label: 'Last Changed', type: 'datetime' as const, defaultFromRow: true, carryOver: true }],
+  submitText: 'Approve',
+  refusals: refusals(...APPROVE_REFUSALS),
+};
 const takeBack = {
   ...presses, label: 'Take Approval Back', icon: 'badge-x', order: 4, visible: P`record.status == 'draft' && has(record.approved_amount) && record.approved_amount != null`,
   refusals: refusals(...TAKE_APPROVAL_BACK_REFUSALS),
@@ -34,7 +40,7 @@ const ofPayment = {
         },
       ],
     },
-    confirmText: 'Approve {{ record.payment_number }}? The approval holds for its amount as it is now, and goes when somebody makes it higher.',
+    description: 'Approves {{ record.payment_number }}. The approval holds for its amount as it is now, and goes when somebody makes it higher.',
   },
   takeBack: {
     ...takeBack, confirmText: 'Take back the approval of {{ record.payment_number }}? It is posted only when it is approved again.', successMessage: 'The approval of {{ record.payment_number }} is taken back.',
@@ -53,7 +59,7 @@ export const ApproveSupplierPayment = defineAction({
 export const ApprovePurchaseBill = defineAction({
   ...approve, name: 'erp_approve_purchase_bill', objectName: 'erp_purchase_bill', handler: approvePurchaseBill,
   visible: P`record.status == 'draft' && record.kind == 'bill' && has(record.approval) && record.approval != null`,
-  confirmText: 'Approve the lines without goods of {{ record.bill_number }}? The approval holds for what they come to now with tax, and goes when somebody makes it higher.',
+  description: 'Approves the lines without goods of {{ record.bill_number }}. The approval holds for what they come to now with tax, and goes when somebody makes it higher.',
   successMessage: 'The lines without goods of {{ record.bill_number }} are approved: {{ result.amount }} with tax.',
 });
 export const TakeCustomerPaymentBack = defineAction({ ...ofPayment.takeBack, name: 'erp_take_customer_payment_approval_back', objectName: 'erp_customer_payment', handler: takeCustomerPaymentBack });

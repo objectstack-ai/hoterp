@@ -135,7 +135,7 @@ describe('Money at Maple Lane Furniture', () => {
       const id = await draft(object);
       expect([object, (await office.rows(object, { id }))[0].approval]).toEqual([object, 'needed']);
       expect(await post(object, id), object).toMatchObject({ ok: false, status: 409, code: 'APPROVAL_NEEDED' });
-      expect(await office.press(object, `erp_approve_${object.slice(4)}`, id, 'accountsManager'), object).toMatchObject({ ok: true });
+      expect(await office.press(object, `erp_approve_${object.slice(4)}`, id, 'accountsManager', { updated_at: (await office.rows(object, { id }))[0].updated_at }), object).toMatchObject({ ok: true });
       expect(await post(object, id), object).toMatchObject({ ok: true });
     }
   });
