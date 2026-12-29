@@ -657,7 +657,9 @@ administrator. A press that finds the document *pending* and no open request for
 goes on as any press. So a server that stops between the write and the opening of the request leaves nothing that nobody can
 move. A press that would approve takes the document only on condition that its *last changed* is still the one that the window carried, in
 the same conditional write that takes it as a draft; where that write finds nothing and the document is still a draft, the press is refused
-as *just changed*.
+as *just changed*. A press that carries what the window showed and would approve nothing as the document is now is not held to this: it
+takes the document as any press does. Where it would approve after all at the end of its checks, it approves nothing and is refused as *just
+changed*.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -1457,14 +1459,16 @@ every night and lets a person put them right. It also makes a wrong document qui
 
 402. **When.** A job checks every night at three o'clock in the organization's time zone (the night plan of rule 262 begins at two, and the check does not wait for it), once in each
      night of that zone: where three o'clock comes twice or not at all, it runs once, at the first moment at or after three. It also checks
-     when somebody presses **Check Now** on the list of checks. An update asks for no check of its own. Of the kept numbers of rule 401 an
+     when somebody presses **Check Now** on the list of checks. The press notes the wish, and a job that looks every minute takes it, as in
+     rule 262. An update asks for no check of its own. Of the kept numbers of rule 401 an
      update leaves only the costs of an item to a job (stage 3, *Upgrading*), and the row of the costs passes such an item over. A later
      design that leaves another kept number to a job says there how the check passes it over. Only one check runs at a time, and
      whoever asks while one is waiting or running gets that one; where *Check Now* was pressed and that one does not look at all
      lines, one check
      that does follows it, however often the button was pressed and however the first one ends. A check that a server stopped in
      is begun again by the next run of the job. It shows a sign of life after every portion; one that has shown none for ten minutes counts
-     as stopped, and can write nothing any more (as a run of rule 262). One that was begun three times and stopped each time has failed; the
+     as stopped: the job begins it again, and the one that was running can write nothing any more (as a run of rule 262). One that was begun
+     three times and stopped each time has failed; the
      next run of
      the job or the next press of *Check Now* writes that, whichever comes first. Checks are kept
      for 400 days, differences for good.

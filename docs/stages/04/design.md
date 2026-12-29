@@ -420,8 +420,9 @@ amount below is rounded half away from zero to the decimals of the organization'
 130. Until its order is finished, a report of the last operation is valued at an *expected* cost. At the end of its first run after a
      Release the job works out two amounts for the whole order and keeps them, with the *to make* of that Release, as the order's newest:
      *material*, the sum over the materials of *required* at the average at which everything else leaves on the day on which the
-     run comes to the order (below; rule 77, so that of what is left where something goes back; in a ring that of what the ring's own lines,
-     rounded, leave, rule 365 of stage 7), also when nothing of the item
+     run comes to the order (below; rule 77, so that of what is left where something goes back; in a ring that of the rest that is left when
+     its lines into the ring's conversions have gone at their rounded amounts, as everything else leaves that day by rule 365 of stage 7),
+     also when nothing of the item
      moved on that day, and *work*, the sum
      over the
      reported operations of planned minutes at the work center's rate of that moment. Each summand is rounded. When the job first meets a

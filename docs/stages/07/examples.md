@@ -1039,10 +1039,12 @@ Rule 345.
 
 ### EX-07-246 Whoever wrote it hands it on
 
-BEN presses Confirm on an order for 2,000.00 that ANNA wrote. BOSS is away and has named ANNA as substitute, so the request reaches ANNA. ANNA
-hands it on to CHIEF, who approves. BEN presses Confirm.
+BEN presses Confirm on an order for 2,000.00 that ANNA wrote. BOSS is away and has named ANNA as substitute, so the request reaches ANNA.
+ANNA hands it on to CHIEF, who approves. BEN presses Confirm. In a second case the row names BOSS and ANNA and says *their own documents
+too*.
 
-**Answer.** CHIEF's answer does not count, because whoever wrote the order chose who decides. The press says so and asks anew.
+**Answer.** CHIEF's answer does not count, because whoever wrote the order chose who decides. The press says so and asks anew. In the second
+case CHIEF's answer counts, and the order is confirmed with the name of CHIEF as approver.
 
 Rule 345.
 
@@ -1554,16 +1556,20 @@ Rules 365; 77 of stage 3.
 
 ### EX-07-236 Two items of a ring go back to their suppliers
 
-On T−3 10 DESK are bought at 100.00 and 10 NEW at 50.00, and on T−2 10 more of each are received for two orders at the same prices. On T−1 10
-of each are sold. On T 5 DESK → 5 NEW, then 10 NEW → 5 DESK. The 10 DESK of their order go back to the supplier, and 5 of the NEW of theirs.
+On T−3 10 DESK are bought at 100.00 and 10 NEW at 50.00, and on T−2 10 more of each are received for two orders at the same prices. On T−1
+10 of each are sold. On T 5 DESK → 5 NEW, then 10 NEW → 5 DESK. The 10 DESK of their order go back to the supplier, and 5 of the NEW of
+theirs. In a second case 17 DESK and no NEW are sold on T−1. On T 2 DESK → 2 NEW, then 20 NEW → 9 DESK, and the 10 DESK of their order go
+back to the supplier.
 
 **Answer.** The DESK go back at 1,250.00 and the NEW at 250.00. The conversions are worth 625.00 and 875.00, each the same on both sides.
-Nothing is left of either item, in quantity or value.
+Nothing is left of either item, in quantity or value. In the second case the DESK go back at 1,187.50, and not at 1,000.00. The conversions
+are worth 237.50 and 1,125.00; no DESK is left, and 2 NEW worth 112.50 are.
 
 Rules 365; 77 of stage 3.
 
 *Worked:* without what goes back DESK has only what the ring brings, so its return stays in; that of NEW is taken off. 15a = 1,000 + 10b and
-10b = 250 + 5a, so a = 125.00 and b = 87.50.
+10b = 250 + 5a, so a = 125.00 and b = 87.50. In the second case DESK has 3 and 10 go back: without them it has less than nothing but what
+the ring brings, so the return stays in. 12a = 300 + 20b and 22b = 1,000 + 2a, so a = 118.75 and b = 56.25.
 
 ### EX-07-237 What came and went on the day of a ring
 
@@ -2129,11 +2135,12 @@ Rule 403.
 
 ### EX-07-282 A check that never gets to its end
 
-*Check Now*. The server stops while the check runs, and so it does each time the check is begun again. After the third time *Check Now* is
-pressed once more.
+*Check Now*. The server stops while the check runs, and so it does each time the check is begun again. After the third time ten minutes pass
+without a sign of life, and *Check Now* is pressed once more. In a second case it is pressed two minutes after the last sign of life.
 
-**Answer.** After the third time the check has failed and is not begun again, and those who are told of a check that fails are told once. The
-last press gets a new check.
+**Answer.** After the third time the check has failed and is not begun again, and those who are told of a check that fails are told once.
+The last press gets a new check. In the second case the check does not count as stopped yet: the press gets that check, it has not failed,
+and nobody is told.
 
 Rules 402, 405.
 

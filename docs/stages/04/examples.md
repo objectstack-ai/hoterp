@@ -1817,15 +1817,18 @@ Rule 130; 364 of stage 7.
 
 14 PEG at 8.00 and 10 BOARD at 5.00 are on hand, and no LEG. Order A makes 10 LEG of 1 PEG and 1 BOARD each, by hand. It is released, 10 PEG
 are issued, and it reports 10 LEG. 10 LEG → 10 PEG, then 10 PEG → 10 BOARD. Nothing has minutes. Only then the job runs, for the first time
-since the Release. In a second case it is as in the first case of EX-04-168, and after the conversion 10 PEG → 25 LEG is posted.
+since the Release. In a second case it is as in the first case of EX-04-168, and after the conversion 10 PEG → 25 LEG is posted. In a third
+case it is as the second, with 10 PEG → 20 LEG.
 
-**Answer.** The expected cost of A is 130.00, and not 138.57. In the second case it is 50.00, and not 80.00.
+**Answer.** The expected cost of A is 130.00, and not 138.57. In the second case it is 50.00, and not 80.00. In the third it is 53.34, and
+not 53.33.
 
 Rule 130; 364, 365 of stage 7.
 
 *Worked:* without the 10 PEG of the first conversion 4 were there, so the second took 6 of what is left out, and its 10 BOARD are left out:
-10 × 8.00 + 10 × 5.00. In the second case the 25 LEG are there without the report, so nothing is left out: 20a = 80.00 + 10b and
-25b = 10a, so a = 5.00.
+10 × 8.00 + 10 × 5.00. In the second case the 25 LEG are there without the report, so nothing is left out: 20a = 80.00 + 10b and 25b = 10a,
+so a = 5.00. In the third case a = 5.33… and b = 2.66…; no PEG is left when the amounts are worked out, so it counts at its last known cost
+from the books: (80.00 + 26.67) ÷ 20, and 10 of that are 53.335.
 
 ### EX-04-170 What comes back was of a report without a value (4C)
 
@@ -1870,12 +1873,25 @@ minutes. Only then the job runs, for the first time since the Release.
 
 In a second case 10 PEG at 8.00 and 4 LEG worth 20.00 are on hand. An order A for 10 LEG of 1 PEG each is released. It reports 10, the
 report is reversed, and 10 are reported again. 4 LEG → 4 PEG. In a third 4 DESK worth 40.00 are on hand, and nothing else. On T A of the
-first case reports 10. On T+1 that report is reversed, and 3 DESK are sold. On T+2 1 DESK is bought at 24.00.
+first case reports 10. On T+1 that report is reversed, and 3 DESK are sold. On T+2 1 DESK is bought at 24.00. In each case nothing has
+minutes, and the job runs only at the end, for the first time since the Release.
 
 **Answer.** The expected cost of A is 100.00, and not 200.00. In the second case it is 71.43, and not 80.00. In the third it is 170.00, and
 not 240.00.
 
 Rule 130; 77 of stage 3.
 
-*Worked:* the 10 that go back are taken off first at 400.00, so 10 worth 100.00 are there that day. In the second case the reversal undoes a
-report that made nothing, so the 4 LEG are there for the conversion: 100.00 for 14 PEG. In the third 1 of the 4 is left: 34.00 for 2.
+*Worked:* the 10 that go back are taken off first: they came in at 100.00, the average of T−2 without them, and their receipt keeps nothing
+of its 400.00, so 10 worth 100.00 are there that day. In the second case the reversal undoes a report that made nothing, so the 4 LEG are
+there for the conversion: 100.00 for 14 PEG. In the third 1 of the 4 is left: 34.00 for 2.
+
+### EX-04-174 A material in a ring on the day of the Release (4C)
+
+3 DESK worth 100.00 are on hand. On T 2 DESK → 2 NEW, then 1 NEW → 1 DESK. An order that requires 300 DESK, by hand, and has no minutes is
+released, and the job runs.
+
+**Answer.** *Material* is 9,999.00, and not 10,000.00.
+
+Rule 130; 365 of stage 7.
+
+*Worked:* a = b = 33.33…; the 2 DESK go into the ring at 66.67 and 1 comes back at 33.33, so 2 worth 66.66 are left.

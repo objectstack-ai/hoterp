@@ -939,8 +939,8 @@ Whoever does not hold *Sees costs* reads no amount of what goods cost, and enter
 This holds for the amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item
 cost, the amounts of the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report
 and the expected costs of a work order (stage 4), the month in figures and the cost journal in an export: the rows are read
-without them, also in a download; a cost
-entry, or one of its lines, is not created or changed with an amount or a cost on it; and of the files of an export the *Cost
+without them, also in a download; a cost entry, or one of its lines, is not created or changed where it has an amount or a cost
+before the save or after it; and of the files of an export the *Cost
 Journal* is not offered for download, while its other files stay as the table has them. The buttons and reports that show such
 an amount or work it out ask for *Sees costs* beside the right that they ask for otherwise, however they are called: *Where and
 at Which Cost*, *Stock Value on a Day*, the three windows on a day, *Delivered, Not Billed* on a closing, *Running Month*,
