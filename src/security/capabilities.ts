@@ -182,7 +182,7 @@ export const AcceptDifferences = defineCapability({
 export const SeeCredit = defineCapability({
   name: 'erp_see_credit',
   label: 'See the credit of customers',
-  description: 'See the credit limit of a customer, and who approved the credit of an order.',
+  description: 'See the credit limit of a customer, who approved the credit of an order, and what is missing of its deposit.',
   scope: 'org',
 });
 export const SeeHoldOfCustomer = defineCapability({
@@ -200,7 +200,7 @@ export const SeeHoldOfSupplier = defineCapability({
 export const SeeApprovalLimits = defineCapability({
   name: 'erp_see_approval_limits',
   label: 'See from what amount an approval is needed',
-  description: "See above what amount the accounts manager approves payments and suppliers' bills. Whoever may also change every setting of HotERP can then set it.",
+  description: "See above what amount the accounts manager approves payments and suppliers' bills, and whether goods wait for the deposit. Whoever may also change every setting of HotERP can then set it.",
   scope: 'org',
 });
 export const SeeMargins = defineCapability({

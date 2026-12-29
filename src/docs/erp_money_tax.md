@@ -80,6 +80,23 @@ and no bill.
 
 A stock clerk sees no deposit and no tax, just as they see no price.
 
+### Deliver Only After the Deposit
+
+A company can keep goods back until the deposit is in. An accounts manager opens **HotERP Settings** and switches on **Deliver Only After the Deposit**. It is off at first. From then on a
+delivery is posted only when the whole deposit of each order on it is in, the first delivery too, and also for orders that were confirmed before. Orders without a deposit are delivered as
+always. So are returns and reversals, and you can reserve, buy and make for the order meanwhile.
+
+**Missing of the Deposit** on the order says how much is still to come. Zero means that the deposit is in. Sales and Accounts see it, a stock clerk does not.
+
+- Only money counts that was paid for this order: on the line of the [payment](./erp_money_payments.md), choose the order. A payment that names no order does not count.
+- What a bill of this order has used still counts. What was paid back, written off, reversed or used for a bill of another order does not.
+- A deposit that you brought over from your old system names no order, so it does not count. Bring such an order over without a deposit, or let it through.
+
+**To let one order through**, an accounts manager opens it and presses **Deliver without Deposit**. The order keeps who did it, when and for what deposit. It holds until the order is confirmed
+with a higher deposit. **Ask for the Deposit Again** takes it back. What is delivered stays delivered.
+
+[Approve Credit](./erp_money_credit_limit.md#let-one-order-through) is something else: an order may need both.
+
 ## Orders from Before
 
 Orders that were entered before HotERP had tax show no **Tax** and no **Total with Tax**, and nothing about them changes by itself. To give one

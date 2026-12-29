@@ -66,6 +66,7 @@ export { MatchPayables, MatchReceivables, UndoPayableEntry, UndoReceivableEntry,
 export {
   PostCustomerPayment, PostSupplierPayment, ProposePayables, ProposeReceivables, ReverseCustomerPayment, ReverseSupplierPayment,
 } from './payments.action.js';
+export { AskForDepositAgain, DeliverWithoutDeposit } from './deposit-first.action.js';
 export { PrintDepositRequest } from './print-deposit-request.action.js';
 export { PrintPaymentReceipt, PrintSalesBill } from './print-money.action.js';
 export { CustomerMoney, CustomerToMatch, SupplierMoney, SupplierToMatch } from './party-money.action.js';

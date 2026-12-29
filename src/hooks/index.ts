@@ -14,7 +14,7 @@ export { KeepItemGroupTree } from './item-group.hook.js';
 export { KeepMovementLineWithDraft } from './stock-movement-line.hook.js';
 export { KeepMovementWithDraft } from './stock-movement.hook.js';
 export { DeleteUnusedWarehouse, KeepWarehouseWithStock } from './warehouse.hook.js';
-export { KeepApprovalWithCustomer } from './credit-approval.hook.js';
+export { KeepApprovalWithCustomer, ShowDepositMissing } from './credit-approval.hook.js';
 export { KeepMomentOfHold } from './supplier-hold.hook.js';
 export { KeepSalesOrderWithDraft } from './sales-order.hook.js';
 export { KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';

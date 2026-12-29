@@ -21,6 +21,7 @@ export const erp_settings: ObjectTranslationData = {
       label: '不含货物的账单超过多少需要批准',
       help: '按公司本币填写。供应商账单中不含货物的明细行（例如租金、运费）的含税金额超过它时，要先由财务主管批准才能过账。留空则账单不需要批准。',
     },
+    deliver_after_deposit: { label: '收齐定金才能发货', help: '订单要求的定金收齐以后，或者财务主管放行以后，发货单才能过账。' },
     stock_account: { label: '库存科目', help: '会计软件中的科目，下面各项相同。' },
     received_not_billed_account: { label: '已收货未开账单科目', help: '供应商已到货、还没有账单的部分。' },
     billed_not_here_account: { label: '已开账单未到货科目', help: '供应商已开账单、货还没有到的部分。' },

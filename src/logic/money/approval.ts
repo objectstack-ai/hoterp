@@ -1,9 +1,9 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
-import { organizationOf } from '../exchange-rates.js';
 import type { Finding } from '../refusals.js';
 import { inWords } from './amounts.js';
 import { isApproved } from './approved.js';
 import { companyCurrency, inCompanyCurrency, ratesOn } from './currency.js';
+import { decidedOnce } from './decided-once.js';
 import { isUnder, paymentsHeld, type Held } from './supplier-hold.js';
 
 /**
@@ -26,10 +26,7 @@ export interface Asked {
 const LIMITS = { payments: 'approve_payments_above', bills: 'approve_bills_above' } as const;
 /** The amount in Settings, in the currency of the company, or null while it is empty. */
 export const limitOf = async (ctx: Ctx, kind: keyof typeof LIMITS): Promise<number | null> => {
-  const own = organizationOf(ctx) ?? null;
-  const all = (await rowsOf(ctx, 'erp_settings').find({ where: { key: 'settings' }, limit: 1000 })) as Row[];
-  const of = (organization: string | null) => all.find(({ organization_id }) => (organization_id ?? null) === organization);
-  const limit = (of(own) ?? of(null))?.[LIMITS[kind]];
+  const limit = await decidedOnce(ctx, LIMITS[kind]);
   return limit == null ? null : Number(limit);
 };
 

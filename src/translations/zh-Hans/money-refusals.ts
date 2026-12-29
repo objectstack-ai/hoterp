@@ -299,6 +299,16 @@ export const MONEY_REFUSALS = {
       no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
+  DEPOSIT_NOT_IN: { message: '{{document}} 没有过账，因为 {{orders}} 的定金还没有收齐。财务主管可以在订单上点击“不等定金发货”放行。' },
+  NO_DEPOSIT_TO_WAIVE: {
+    message: '{{document}} 没有任何改动。',
+    reasons: {
+      not_confirmed: { message: '{{document}} 还没有确认，请先确认。' },
+      none: { message: '{{document}} 不需要定金，可以直接发货。' },
+      off: { message: '公司没有规定收齐定金才能发货，{{document}} 可以直接发货。这一项在 HotERP 设置中决定。' },
+    },
+  },
+  DEPOSIT_NOT_WAIVED: { message: '{{document}} 没有被放行过，没有可以撤回的放行。' },
   ACCOUNTS_CLOSED: {
     message: '财务已关账至 {{closed_through}}，日期为 {{date}} 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。',
   },

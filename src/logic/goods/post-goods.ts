@@ -2,6 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { holdAtDelivery } from '../money/credit-limit.js';
+import { depositAtDelivery } from '../money/deposit-first.js';
 import { returnByDay } from '../money/sales-credits.js';
 import { lookAtReports, meantAfter, outsideReports, stampReports, takeWithReports, withReports, writeReports } from '../outside/receipt-reports.js';
 import { countsAsDelivered, mayBeZero, onlyTakesOwed, refusePiecesReturned } from '../outside/receiving.js';
@@ -190,7 +191,11 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     }
     const now = await read(true);
     const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;
-    if (kind === 'delivery' && !isReturn) await holdAtDelivery(ctx, { document: document[DOC.number], checked, orders, named });
+    if (kind === 'delivery' && !isReturn) {
+      const leaving = { document: document[DOC.number], checked, orders, named };
+      await holdAtDelivery(ctx, leaving);
+      await depositAtDelivery(ctx, leaving);
+    }
     // Only a return is posted on a closed order.
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
     // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
