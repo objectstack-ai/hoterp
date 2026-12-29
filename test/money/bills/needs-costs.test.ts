@@ -91,15 +91,22 @@ describe("Who enters suppliers' bills sees costs", () => {
       'an order': (by) => bills.bill(order, by), 'orders': (by) => bills.bill([order], by), 'lines of orders': (by) => bills.bill([order.lines[0]], by), 'a receipt': (by) => bills.billReceipts([receipt], by),
     };
     for (const [on, press] of Object.entries(presses)) {
-      // The platform does not offer a button on an order to whoever may not read its prices.
+      // The platform does not offer a button on an order to whoever may not read a field that it names. *Bill* on a line of one names none.
       const refused = await press(without);
-      expect(refused, on).toMatchObject(on === 'a receipt' ? REFUSED : { ok: false, status: 404 });
+      expect(refused, on).toMatchObject(['an order', 'orders'].includes(on) ? { ok: false, status: 404 } : REFUSED);
       expect(await office.rows(BILL), on).toEqual([]);
       const [draft] = await bills.made(press(both));
       expect(Number((await office.rows(BILL, { id: draft.id }))[0].total), on).toBe(2920);
       expect(await ask(both, 'DELETE', `${BILL}/${draft.id}`)).toMatchObject({ ok: true });
     }
-    expect(await bills.settle(order.lines, undefined, manager)).toMatchObject({ ok: false });
+    expect(await bills.settle(order.lines, undefined, manager)).toMatchObject({ ok: false, status: 404 });
+    expect(await office.rows(BILL)).toEqual([]);
+
+    // Goods that came without an order, on the movement and on its line.
+    const movement = await office.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 90 }], { reason: 'purchase', supplier: office.idOf('MILL') });
+    const [line] = await office.rows('erp_stock_movement_line', { stock_movement: movement.id });
+    expect(await bills.billGoods(movement, without)).toMatchObject(REFUSED);
+    expect(await office.pressTicked('erp_stock_movement_line', 'erp_credit_bought_lines', [line.id as string], without)).toMatchObject(REFUSED);
     expect(await office.rows(BILL)).toEqual([]);
 
     const bill = await bills.billed(order);
