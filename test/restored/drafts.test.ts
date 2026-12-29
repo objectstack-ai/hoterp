@@ -150,6 +150,52 @@ describe('The lines of any draft come back from the recycle bin', () => {
     expect(await owner.one('erp_material_issue', draft)).toBeUndefined();
   });
 
+  it.each(['erp_stock_movement', 'erp_material_issue'])('a whole %s has the base quantity of what its unit holds by now', async (object) => {
+    const [id, line] = await DRAFTS[object]();
+    const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
+    const holds = Number(box.base_units_per_unit);
+    const base = async () => {
+      const { base_units_per_unit, base_quantity } = await owner.one(`${object}_line`, line);
+      return [base_units_per_unit, base_quantity].map(Number);
+    };
+    expect(await base()).toEqual([holds, holds]);
+    await owner.remove(object, id);
+    await room.write('erp_item_unit', { id: box.id, base_units_per_unit: holds + 50 });
+    try {
+      expect(await owner.restore(object, id)).toMatchObject(back);
+      expect(await base()).toEqual([holds + 50, holds + 50]);
+    } finally {
+      await room.write('erp_item_unit', { id: box.id, base_units_per_unit: holds });
+    }
+  });
+
+  it.each([
+    ['one that rounds to the same quantity', 1, 1.01, 1.04, { base_units_per_unit: 1.04, base_quantity: 1 }],
+    ['one that gives no whole number', 0, 10, 2.5, { base_units_per_unit: null, base_quantity: null }],
+  ])('a whole movement whose box holds something else by now: %s', async (_, decimals, before, by_now, says) => {
+    const item = await owner.enter('erp_item', { code: `BOXED${++made}`, name: 'Boxed', base_unit: UNITS.piece, decimals });
+    const box = await owner.enter('erp_item_unit', { item, unit: UNITS.box, base_units_per_unit: before });
+    const [id, line] = await movement({ item });
+    await owner.remove('erp_stock_movement', id);
+    await owner.change('erp_item_unit', box, { base_units_per_unit: by_now });
+    expect(await owner.restore('erp_stock_movement', id)).toMatchObject(back);
+    const { base_units_per_unit, base_quantity } = await owner.one('erp_stock_movement_line', line);
+    const number = (value: unknown) => (value == null ? null : Number(value));
+    expect({ base_units_per_unit: number(base_units_per_unit), base_quantity: number(base_quantity) }).toEqual(says);
+  });
+
+  it('a whole issue has the unit in which its item is counted by now', async () => {
+    const item = await make('HANDLE');
+    const [id] = await issue();
+    expect(await room.issues.addIssueLine(id, { item: 'HANDLE', quantity: 1 } as never)).toMatchObject(back);
+    const [line] = await room.rows('erp_material_issue_line', { material_issue: id, item });
+    await owner.remove('erp_material_issue', id);
+    await owner.change('erp_item', item, { base_unit: UNITS.box });
+    await owner.enter('erp_item_unit', { item, unit: UNITS.piece, base_units_per_unit: 5 });
+    expect(await owner.restore('erp_material_issue', id)).toMatchObject(back);
+    expect(await owner.one('erp_material_issue_line', line.id)).toMatchObject({ base_unit: UNITS.box, base_units_per_unit: 5, base_quantity: 5 });
+  });
+
   it('a purchase order line for a request that is closed by now stays away, and so does the whole order', async () => {
     const request = await owner.enter('erp_purchase_request', {});
     const asked = await owner.enter('erp_purchase_request_line', { purchase_request: request, item: room.idOf('DESK'), quantity: 10 });
