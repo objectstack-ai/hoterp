@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, beginOn, bought, confirm, countOf, deliver, draftDocument, free, holds, line, model, move, moveTo, next, OK, onDay, onHand, receive, refusedBy, reopen, sendBack, setLine, sold, start, T, takeBack } from './bench';
 import { addCost, begin as beginCosts, credited, plain, received, setCost } from './cost-bench';
 import { beginConverting, converted } from './converting-bench';
-import { beginMaking, bringBack, full, issueFor, material, toMake } from './making-bench';
+import { beginMaking, bringBack, full, issueFor, material, toMake, without } from './making-bench';
 import { createModel } from './model';
 import { asSaved, beginMoney, billed, edit, goodwill, open, owes, paid, pay, pressBill, startMoney, taxRate, write } from './money-bench';
 import { beginOutside, orderOutside, receiveWork, send } from './outside-bench';
@@ -564,6 +564,107 @@ describe('*Correct*, goods (rule 408)', () => {
     expect(onHand('NEW')).toBe('4');
     model.costs.run();
     expect(model.costs.onDay('NEW')).toEqual({ quantity: '4', value: '400' });
+  });
+  describe('408: an issue of a work order reserves again', () => {
+    /** So many DESK, each from a TOP that is issued by hand. */
+    const tops = (id: string, quantity: number, reserve: 'when released' | 'by hand' = 'by hand') => without(id, 'DESK', quantity, [{ item: 'TOP', quantity: 1, how: 'by hand' }], { reserve });
+    const reserved = (order = 'A') => material('TOP', order).reserved;
+    beforeEach(() => {
+      beginMaking();
+      model.making.install();
+    });
+    it('what its draft asks for, also where the order reserves by hand', () => {
+      full({ TOP: 10 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 6]], { id: 'I' })).toEqual(OK);
+      expect(reserved()).toBe('0');
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('6');
+      // Posting the draft uses it up.
+      expect(model.making.postIssue('NEW')).toEqual(OK);
+      expect([reserved(), material('TOP').issued]).toEqual(['0', '6']);
+    });
+    it('beside what the order has reserved already, so another order does not get it', () => {
+      full({ TOP: 10 });
+      tops('A', 10, 'when released');
+      expect(issueFor('A', [['TOP', 6]], { id: 'I' })).toEqual(OK);
+      expect(reserved()).toBe('4');
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('10');
+      tops('B', 5, 'when released');
+      expect(reserved('B')).toBe('0');
+    });
+    it('no more than is still needed', () => {
+      full({ TOP: 30 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 8]], { id: 'I' })).toEqual(OK);
+      expect(issueFor('A', [['TOP', 7]])).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('3');
+    });
+    it('a material that reports take is needed all the same after an extra issue, so that is reserved too', () => {
+      full({ TOP: 30 });
+      toMake('A', 10, 'DESK', { reserve: 'by hand' });
+      expect(issueFor('A', [['TOP', 8]], { id: 'I' })).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('8');
+    });
+    it('no more than the reversal made free: what comes back and has expired gives nothing, also where another batch is free', () => {
+      batch('OLD', T());
+      batch('GOOD', T(90));
+      holds([['GLUE', 5, 'OLD'], ['GLUE', 5, 'GOOD']]);
+      without('A', 'DESK', 5, [{ item: 'GLUE', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      expect(issueFor('A', [['GLUE', 5, 'OLD']], { id: 'I' })).toEqual(OK);
+      moveTo(T(1));
+      expect(correct('I')).toMatchObject(OK);
+      expect([material('GLUE').reserved, free('GLUE')]).toEqual(['0', '5']);
+    });
+    it('no more than is free now, where more was reserved than is usable', () => {
+      batch('OLD', T());
+      batch('GOOD', T(90));
+      holds([['GLUE', 5, 'OLD'], ['GLUE', 6, 'GOOD']]);
+      without('A', 'DESK', 6, [{ item: 'GLUE', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      expect(issueFor('A', [['GLUE', 6, 'GOOD']], { id: 'I' })).toEqual(OK);
+      without('B', 'DESK', 4, [{ item: 'GLUE', quantity: 1, how: 'by hand' }]);
+      moveTo(T(1));
+      expect(correct('I')).toMatchObject(OK);
+      expect([material('GLUE').reserved, material('GLUE', 'B').reserved]).toEqual(['2', '4']);
+    });
+    it('two materials of one item share what came free in the order of their lines', () => {
+      full({ TOP: 10 });
+      without('A', 'DESK', 5, [{ item: 'TOP', quantity: 1, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      const [first, second] = model.making.order('A').materials;
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [first, second].map((one, at) => ({ material: one.line, item: 'TOP', quantity: at + 3 })) })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['3', '4']);
+    });
+    it('two lines for one material together, also one that names none', () => {
+      full({ TOP: 10 });
+      tops('A', 10);
+      const lines = [{ material: material('TOP').line, item: 'TOP', quantity: 2 }, { item: 'TOP', quantity: 3 }];
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('5');
+    });
+    it('nothing for a return, and for a material of another warehouse; for a reopened order it is refused', () => {
+      full({ TOP: 20 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 6]], { id: 'I' })).toEqual(OK);
+      expect(bringBack('A', [['TOP', 2]], { id: 'B' })).toEqual(OK);
+      expect(correct('B')).toMatchObject(OK);
+      expect(reserved()).toBe('0');
+      expect(model.correcting.deleteDraft('NEW')).toEqual(OK);
+      expect(model.making.reopen('A')).toEqual(OK);
+      expect(correct('I')).toEqual(refusedBy(107));
+
+      expect(move('receipt', [['TOP', 5]], { reason: 'opening stock', to: 'SHOP' })).toEqual(OK);
+      tops('C', 5);
+      expect(issueFor('C', [['TOP', 5]], { id: 'J', warehouse: 'SHOP' })).toEqual(OK);
+      expect(correct('J', {}, 'NEW J')).toMatchObject(OK);
+      expect(reserved('C')).toBe('0');
+    });
   });
   it('a unit that holds something else: of an issue and of a conversion', () => {
     beginMaking();

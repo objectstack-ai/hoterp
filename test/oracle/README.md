@@ -340,6 +340,9 @@ model.keeping.rebuild([1], 'A script went wrong');
   Where the first document was posted with another number for that unit, the answer of *Correct* names the line, as it does for another price. *Settled outside* is treated in the same way.
   This holds for each line of such a draft, also one that was changed or added. A unit that the item has lost since is refused at Post, as on a copy. In any other unit but the base unit rule 51 refuses it, with both numbers; `savedAnew` on the line saves it anew. A draft that
   *Correct* did not make goes by what its units hold now, as before. The words of the rule come with the fifteenth batch of the design.
+- **An issue of a work order that is corrected** reserves its material again for that order, whichever way the order reserves, while it is released: for each material no more than the draft asks for, than is
+  still needed and not reserved, and than the reversal made free in the material's warehouse. An issue from another warehouse frees nothing there. A line that names no material counts for the one it was posted on.
+  A return reserves nothing. The words of the rule come with the fifteenth batch of the design.
 - `story({ …, corrections: true })` corrects what the story has posted, `CORRECTING_STEPS` are its steps. A seed without the switch tells what it told before.
 
 **Where the design does not say:**

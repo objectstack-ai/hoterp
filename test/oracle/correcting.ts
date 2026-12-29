@@ -295,7 +295,7 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     for (const right of kind.rights) allow(by, right);
     if (kind.status === 'posted') kind.check();
     const date = given ?? proposed(id, kind, by);
-    const reserve = documents.has(id) ? reserveAgain(id) : () => {};
+    const reserve = documents.has(id) ? reserveAgain(id) : issues.has(id) ? making.inside.reserveAgain(id) : () => {};
     const matches = kind.isMoney ? owed.inside.books.matches.filter(({ undone, items }) => undone === null && items.some((item) => owed.inside.itemOf(item).document === id)).map(({ number }) => number) : [];
     const costEntries = kind.isMoney ? [] : costs.entriesOn(id);
     const reversal = `${id}, reversed for ${as}`;
@@ -305,7 +305,7 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
       return isGone ? { ...done, says: `${done.says}. Enter the difference as a receipt or an issue of its own` } : done;
     }
     const lines = kind.draft(as, date) ?? [];
-    reserve();
+    reserve(as);
     if (kind.held.length > 0) {
       const wrote = new Map(find(as)!.lines().map((line) => [line.line, written(line)]));
       held.set(as, new Map(kind.held.map(({ line, perUnit }) => [line, { wrote: wrote.get(line)!, perUnit }])));
