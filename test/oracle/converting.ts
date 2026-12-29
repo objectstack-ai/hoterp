@@ -14,6 +14,8 @@ export interface ConversionLine {
   side: 'out' | 'in';
   item: string;
   batch?: string;
+  /** Rule 383. */
+  shelf?: string | null;
   quantity: Decimal;
   unit?: string;
   /** On an in line: the number of a batch to make. Blanks count as none. */
@@ -153,7 +155,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
       if (itemOf(line.item).kind === 'service') refuse(361, `${line.item} is a service`);
       if (line.side === 'out') stock.checkBatchOn(line, { type: 'issue', reason: 'converted', date }, by);
       else if (itemOf(line.item).active === false) refuse(11, `${line.item} is inactive`);
-      return { ...line, ...stock.convert(line) };
+      return { ...line, shelf: stock.shelfOf(line, 'shelf', warehouse, line.side === 'in'), ...stock.convert(line) };
     });
     const how = sharing(conversion);
     const { numbers, dated, lost, replacedExpiry } = batchesFor(id, date, lines, how);
@@ -165,8 +167,8 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
       ...line, ...(numbers.has(line.line) ? { batch: numbers.get(line.line)! } : {}),
       percent: divide((how === 'quantity' ? line.base : parseDecimal(line.share!)!) * 100n * ONE, whole, 1000n),
     }));
-    const changes = posted.map(({ line, side, item, batch = null, base }): Change => (
-      { date, item, warehouse, batch, quantity: side === 'out' ? -base : base, reason: 'converted', line, reverses: null }
+    const changes = posted.map(({ line, side, item, batch = null, shelf, base }): Change => (
+      { date, item, warehouse, batch, shelf: shelf ?? undefined, quantity: side === 'out' ? -base : base, reason: 'converted', line, reverses: null }
     ));
     const postedAt = stock.write(id, changes, stock.orders.protect);
     undo.set(conversion, { status: 'posted', posted, figures: compareLines(compareIn, posted) });
@@ -188,14 +190,18 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
     return stock.told(stock.markTakenBack(changes, postedAt), []);
   };
 
-  const save = (given: Conversion, by: PermissionSet[]) => {
+  const save = (given: Conversion, by: PermissionSet[], asGiven = false) => {
     allow(by, 'write a conversion');
     if (stock.movements.has(given.id)) throw new Error(`${given.id} is taken`);
     const before = conversions.has(given.id) ? draftOf(given.id) : undefined;
     for (const { item } of given.lines) if (itemOf(item).kind === 'service') refuse(361, `${item} is a service`);
     stock.warehouseOf(given.warehouse);
     stock.checkUnits(given.lines, before?.lines);
-    conversions.set(given.id, { ...given, ...stock.numbered(given.lines, before), date: given.date ?? dayOf(now()), status: 'draft' });
+    const { lines, lastLine } = stock.numbered(given.lines, before);
+    const placed = (['out', 'in'] as const).flatMap((side) => stock.placeLines(onSide(lines, side), before?.lines, {
+      field: 'shelf', warehouse: given.warehouse, was: before?.warehouse, comesIn: side === 'in', asGiven,
+    }));
+    conversions.set(given.id, { ...given, lastLine, lines: placed.sort((a, b) => a.line - b.line), date: given.date ?? dayOf(now()), status: 'draft' });
   };
 
   /** Rule 369. */
@@ -208,6 +214,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
     conversion.lastLine = out.lastLine;
   };
 
+  stock.shelves.names.push((shelf) => [...conversions.values()].some(({ lines }) => lines.some((line) => line.shelf === shelf)));
   const inForce = () => [...conversions.values()].filter(({ status }) => status === 'posted');
   stock.converting.stops = () => inForce().map(({ id, date, posted }) => {
     const [used, made] = (['out', 'in'] as const).map((side) => onSide(posted!, side).map(({ item, batch = null, base }) => ({ item, batch, quantity: base })));
@@ -223,7 +230,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
     /** A draft with the same items, quantities and shares, dated today, without batches. */
     copy: (id: string, as: string, by = ADMINISTRATOR) => answer(() => {
       const { warehouse, shareBy, compareIn, note, lines } = conversionOf(id);
-      save({ id: as, warehouse, shareBy, compareIn, note, lines: lines.map(({ side, item, quantity, unit, share }) => ({ side, item, quantity, unit, share })) }, by);
+      save({ id: as, warehouse, shareBy, compareIn, note, lines: lines.map(({ side, item, quantity, unit, share }) => ({ side, item, quantity, unit, share })) }, by, true);
     }),
     all: () => [...conversions.keys()],
     /** As its page shows it, or `null` to who may not read it. */
