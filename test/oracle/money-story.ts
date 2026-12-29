@@ -32,6 +32,9 @@ export type MoneyStep =
   | { do: 'set approval amounts'; payments: string | null; bills: string | null; by: MoneyWho }
   | { do: 'approve payment' | 'take payment approval back'; payment: string; by: MoneyWho }
   | { do: 'approve money bill' | 'take bill approval back'; bill: string; by: MoneyWho }
+  /** Rule 61a, told only where `deposits first` is asked for: the switch in Settings, and the two buttons on an order. */
+  | { do: 'set deposit first'; on: boolean; by: MoneyWho }
+  | { do: 'deliver without deposit' | 'ask for deposit again'; order: string; by: MoneyWho }
   /** Rule 95a, told only where `payment holds` is asked for. No reason takes the hold off. */
   | { do: 'hold payments'; supplier: string; reason: string | null; by: MoneyWho }
   | { do: 'close accounts'; through: Day; by: MoneyWho }
@@ -108,6 +111,9 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
     case 'take payment approval back': return money.takePaymentApprovalBack(step.payment, by);
     case 'approve money bill': return money.approveBill(step.bill, by);
     case 'take bill approval back': return money.takeBillApprovalBack(step.bill, by);
+    case 'set deposit first': return money.setDepositFirst(step.on, by);
+    case 'deliver without deposit': return money.deliverWithoutDeposit(step.order, by);
+    case 'ask for deposit again': return money.askForDepositAgain(step.order, by);
     case 'hold payments': return money.holdPayments(step.supplier, step.reason, by);
     case 'close accounts': return model.closeAccounts(step.through, by);
     case 'make export': return money.makeExport(step.as, step.through, by);
@@ -118,10 +124,12 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
 export const APPROVAL_STEPS = [
   'set approval amounts', 'approve payment', 'take payment approval back', 'approve money bill', 'take bill approval back',
 ] as const satisfies MoneyStep['do'][];
+/** The steps that only a story with `deposits first` has. */
+export const DEPOSIT_STEPS = ['set deposit first', 'deliver without deposit', 'ask for deposit again'] as const satisfies MoneyStep['do'][];
 /** The step that only a story with `payment holds` has. */
 export const HOLD_STEP = 'hold payments' satisfies MoneyStep['do'];
 export const MONEY_STEPS = new Set<string>([
-  ...APPROVAL_STEPS, HOLD_STEP,
+  ...APPROVAL_STEPS, ...DEPOSIT_STEPS, HOLD_STEP,
   'bill', 'credit', 'save money bill', 'post money bill', 'delete money bill', 'accept difference', 'reverse money bill', 'change due', 'save payment', 'post payment',
   'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'take approval back', 'close accounts', 'make export', 'take back money export',
 ] satisfies MoneyStep['do'][]);
@@ -132,7 +140,7 @@ export const MONEY_KINDS = [
 ] as const;
 export type MoneyKind = (typeof MONEY_KINDS)[number];
 /** What a story tells only where it is asked for: without, a seed tells what it told before. */
-export const MONEY_EXTRAS = ['alike numbers', 'approvals', 'payment holds'] as const;
+export const MONEY_EXTRAS = ['alike numbers', 'approvals', 'payment holds', 'deposits first'] as const;
 export type MoneyExtra = (typeof MONEY_EXTRAS)[number];
 
 /** What `story()` lends to the tellers below. */
@@ -511,6 +519,61 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     // The bank takes it back.
     if (isPosted && ordered.length > 0 && on('reversal') && chance(0.5)) tell({ do: 'reverse payment', payment: id, as: newId('Y'), date: today(), by: chief() });
   };
+  /** An order asks for a deposit, some of it is paid, somebody lets the order through, and the goods go out before or after. */
+  const tellDepositFirst = () => {
+    if (chance(0.15)) tell({ do: 'set deposit first', on: chance(0.8), by: chief() });
+    const isEasy = (item: string) => !model.item(item).batches;
+    const some = orders('sales').filter(({ status, revision, lines }) => revision > 0 && (status === 'confirmed' || status === 'draft') && lines.some(({ item, open }) => isEasy(item) && Number(open) >= 1));
+    if (some.length === 0) return;
+    const asking = some.filter(({ id }) => money.depositState(id) !== null);
+    const { id, partner, currency, status, date, lines, deposit } = pick(asking.length > 0 && chance(0.7) ? asking : some);
+    if (status === 'draft' || !money.depositState(id) || chance(0.3)) {
+      // Another percentage, or more or fewer goods for the same one.
+      const isOther = !money.depositState(id) || chance(0.4);
+      const wanted = pick(lines);
+      const again = lines.map(({ line, item, quantity, unit, warehouse, discount, price, taxRate, due, for: link }) => ({
+        line, item, unit, discount, price, taxRate, warehouse: warehouse ?? undefined, due: due ?? undefined, for: link ?? undefined,
+        quantity: line === wanted.line && !isOther && Number(quantity) >= 1 ? String(Math.max(1, Math.floor(Number(quantity) * pick([0.6, 0.9, 1.5, 2])))) : quantity,
+      }));
+      if (status !== 'draft' && !tell({ do: 'reopen', order: id, by: 'sales' }).ok) return;
+      tell({ do: 'save order', order: { id, kind: 'sales', partner, date, lines: again, deposit: isOther ? pick(['10', '30', '33.3', '100', '0', null]) : deposit }, by: 'sales' });
+      if (!tell({ do: 'confirm', order: id, by: 'sales' }).ok) return;
+    }
+    const press = (share: number) => {
+      if (chance(share)) tell({ do: money.depositState(id)?.letThrough && chance(0.6) ? 'ask for deposit again' : 'deliver without deposit', order: id, by: chief() });
+    };
+    const deliver = () => {
+      const open = model.order(id).lines.filter(({ item, open: left }) => isEasy(item) && Number(left) >= 1);
+      if (open.length === 0) return;
+      const { warehouse } = pick(open);
+      const document = newId('D');
+      const goods = open.filter((line) => line.warehouse === warehouse).map(({ line, item, open: left }) => ({ order: id, orderLine: line, unit: model.item(item).unit, quantity: String(Math.max(1, Math.floor(Number(left) * pick([0.2, 0.5])))) }));
+      const saved = tell({ do: 'save document', document: { id: document, kind: 'delivery', partner, ...(warehouse === null ? {} : { warehouse }), date: today(), lines: goods }, by: 'clerk' });
+      if (!saved.ok) return;
+      const answer = tell({ do: 'post document', document, by: 'clerk' });
+      if (!answer.ok && answer.rule === 61 && chance(0.4)) {
+        press(1);
+        tell({ do: 'post document', document, by: 'clerk' });
+      }
+      if (model.document(document).status === 'draft' && chance(0.7)) tell({ do: 'delete document', document, by: 'manager' });
+      if (answer.ok && does('bills to customers') && chance(0.6)) {
+        const billed = tell({ do: 'bill', side: 'sales', what: [id], as: newId('N'), by: accountant() });
+        for (const made of (billed.ok && billed.made) || []) postIt(made);
+      }
+    };
+    if (chance(0.4)) deliver();
+    press(0.2);
+    const missing = money.depositState(id)?.missing ?? '0';
+    if (missing !== '0' && does('payments')) {
+      const part = amount(Math.max(1, Math.round(inCents(missing, currency) * pick([0.5, 1, 1, 1.2]))), currency);
+      const payment = newId('Y');
+      const isPosted = pays({ id: payment, kind: 'received', partner, currency, date: today(), amount: part, lines: chance(0.85) ? [{ order: id, amount: part }] : [] });
+      if (isPosted && on('reversal') && chance(0.2)) tell({ do: 'reverse payment', payment, as: newId('Y'), date: today(), by: chief() });
+    }
+    press(0.1);
+    deliver();
+    if (chance(0.5)) deliver();
+  };
   /** Money for an order, or money that says nothing. */
   const tellDeposit = () => {
     const side = pick(SIDES);
@@ -809,6 +872,7 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     ...(does('closed accounts') ? [[1, tellClosing]] satisfies [number, () => void][] : []),
     ...(does('exports') ? [[3, tellExport]] satisfies [number, () => void][] : []),
     ...(isAskedFor('approvals') ? [[3, () => tellAmounts()], [12, tellApprovedPayment], [6, tellApprovedBill], [6, tellMoneyOut]] satisfies [number, () => void][] : []),
+    ...(isAskedFor('deposits first') ? [[32, tellDepositFirst]] satisfies [number, () => void][] : []),
     ...(isAskedFor('payment holds') ? [[2, () => tellHold()], [isAskedFor('approvals') ? 4 : 10, tellApprovedPayment]] satisfies [number, () => void][] : []),
   ];
 }

@@ -6,7 +6,7 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
 [`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders,
-approvals, converting an item and shelves, parts 7A to 7E of
+approvals, converting an item, shelves, and checking and correcting, parts 7A to 7F of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -27,6 +27,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `converting-holds.ts`, `converting-story.ts` | for conversions what `holds.ts` and `trade-story.ts` are for orders |
 | `shelves.ts` | shelves in a warehouse: everything under `model.shelves` (rules 381, 382, 386 and 392). Stock by shelf, *Fill In* and counting are in `stock.ts` (383 to 385 and 388), *Move* in `quality.ts` (389), what a report takes in `making.ts` (387) |
 | `shelves-holds.ts`, `shelves-story.ts` | for shelves what `holds.ts` and `story.ts` are for the rest |
+| `balances.ts` | what is kept beside the ledgers, its checks, *Rebuild from the Ledger* and the reminder to close: everything under `model.keeping` (rules 401 to 407 and 411) |
+| `correcting.ts` | *Correct* on a posted document: everything under `model.correcting` (rules 408 to 410) |
+| `correcting-story.ts` | the corrections of a story |
 | `shelved.ts` | plays a story of another stage in a company whose goods all lie on shelves |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
@@ -77,7 +80,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-tenth-batch.test.ts` has EX-03-253 to 265 and EX-04-150: what goes back leaves at what it came in at, and goods cost something when they are billed. `examples-03-eleventh-batch.test.ts` has EX-03-271 to 276. `examples-03-payment-hold.test.ts` has EX-03-268 and 269. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-tenth-batch.test.ts` has EX-03-253 to 265 and EX-04-150: what goes back leaves at what it came in at, and goods cost something when they are billed. `examples-03-eleventh-batch.test.ts` has EX-03-271 to 276. `examples-03-payment-hold.test.ts` has EX-03-268 and 269. `examples-03-deposit-first.test.ts` has EX-03-266 and 267. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -310,6 +313,42 @@ expect(brokenShelves(shelfBooksOf(model, warehouses))).toEqual([]);   // after e
 
 It leaves out the place text on printed pages, labels and screens. The races of EX-07-166 and 171 are tried one after the other.
 
+## Checking what is kept, and *Correct*
+
+`examples-07-balances.test.ts` holds the model to EX-07-261 to 281, `rules-07-balances.test.ts` to points of rules 401 to 411 beside them.
+
+The model keeps none of the numbers of rule 401: it works each out when it is asked. So what is *kept* is that, and what a test has changed past every action:
+
+```ts
+const model = createModel({ checksBalances: true });        // or model.keeping.install() later
+model.keeping.underneath('on hand', { item: 'BOLT', warehouse: 'WH1' }, '12');   // null: the record is not there
+model.keeping.checkNow();
+model.keeping.run();                                        // the job, until nothing is left to do
+model.keeping.differences();                                // kept 12, worked out 10, open
+model.keeping.rebuild([1], 'A script went wrong');
+```
+
+- **To compare with an app:** `keeping.workedOut()` is every number of rule 401 as its source gives it, `keeping.lines()` what each line of a posted document says. An app that keeps
+  another number is wrong. How many numbers a check looked at depends on how an app divides its work, and is not here.
+- `ledgerRow`, `entry` and `documentLine` write a row, an entry or a line underneath. `lookAround`, `finish`, `fail` and `stop` are the job step by step; `notices()` says who is told what, `closings()` what
+  a closing keeps. `openSince(what, by)` is the reminder of rule 411.
+- `close` and `closeAccounts` take `{ anyway: true }`. `closing` in a refusal by rule 403 says why. Without the part, or `checksBalances`, a closing asks for nothing.
+- **`correcting.correct(id, as, { date, by })`** reverses a document and makes the draft `as`. The reversal is called `<id>, reversed for <as>`. `corrected` in the answer has the date, the lines of a bill that
+  differ, the cost entries that stay with the first document, and what is open again. `window(id)` is what the window shows, `links(id)` what the pages name.
+- `story({ …, corrections: true })` corrects what the story has posted, `CORRECTING_STEPS` are its steps. A seed without the switch tells what it told before.
+
+**Where the design does not say:**
+
+- A changed number of *on hand*, *waiting* or *held* counts in the rules about posting; the others are only shown and checked.
+- *Rebuild* on the costs of an item leaves the difference open until the costing job has run. Then it is *rebuilt*, unless what is wrong is dated in a closed time.
+- A record that is missing and has no source is no difference.
+- A closing without a check in the last 24 hours asks for one also where *Close anyway* is ticked. It keeps who ticked it also where nothing needed it.
+- Which three differences a notice names first is no rule.
+- That a unit holds something else by now (rule 408) is looked at for a line of a bill too, also in the unit of its order line. `savedAnew` on the line saves it anew.
+- A draft of *Correct* keeps the numbers of its lines, and the tick *another paper*.
+
+It leaves out which version of HotERP found a difference, and the pages of *Checks* and *Differences*.
+
 ## Checking bills and payments
 
 `createModel({ billing: true })` has parts 3A and 3B of stage 3 from the beginning, `model.money.install()` installs them later (EX-03-109).
@@ -397,6 +436,12 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
 - `story({ …, money: { approvals: true } })` fills in, empties and sets to zero the two amounts, and approves, changes and posts payments and bills, some in dinars on a day without a
   rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` after every step.
+- `setDepositFirst(isOn, by)` is the switch *deliver only after the deposit* (rule 61a). While it is on, Post of a delivery is refused, under rule 61, for each order whose deposit is not in and
+  that nobody let through. `deliverWithoutDeposit(order, by)` lets it through, or answers `depositIsIn` and writes nothing; `askForDepositAgain(order, by)` takes that back.
+  `depositState(order, by)` is what the page of the order says, with the switch off too: what its last Confirm asks for (on a reopened order the deposit that the page shows, with a percentage that is not confirmed yet), how much is missing, and who let it through for which deposit. It is `null`
+  for an order that asks for none and for whoever has no right to see it. `deposit: null` in `saveOrder` empties the percentage. The answer says which order, and no amount.
+- `story({ …, money: { 'deposits first': true } })` turns the switch on and off, changes the deposits of orders, pays them, lets orders through and delivers. `DEPOSIT_STEPS` are its steps. Without
+  it a story is as before, and no order asks for a deposit. Left out: that both buttons write only while the order is as it was read, and what happens when a payment and a delivery are posted at once.
 - `holdPayments(supplier, reason, by)` puts payments to a supplier on hold (rule 95a), with another reason where they are on hold already, and with `null` takes the hold off. An empty
   reason is refused, under rule 95 as all of this. `paymentHold(supplier)` gives the reason and the number of the hold: holds are counted as they are set, and `approval.hold` is the number of
   the one that an approval was given in spite of, or `null`. Where the app compares moments, compare whether an approval lets the payment through. *Approve* and `toApprove` have the supplier
