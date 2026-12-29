@@ -171,6 +171,13 @@ describe('rule 385, who takes what', () => {
     expect(filled(draft([named, ['GLUE', 3]]))).toEqual([[2, 'B1', 'G2'], [2, 'B1', 'G2'], [1, 'A1', 'G1']]);
   });
 
+  it('two shelves together give no more than the warehouse had on the day', () => {
+    onDay(-3, () => lie([['DESK', 5, 'A1']]));
+    lie([['DESK', 5, 'B1']]);
+    expect(takeOut([['DESK', 5, 'A1'], ['DESK', 5, 'B1']], { date: T(-2) })).toMatchObject({ ok: false, rule: 14 });
+    expect(takeOut([['DESK', 2, 'A1'], ['DESK', 3, 'B1']], { date: T(-2) })).toEqual(OK);
+  });
+
   it('a line that names a shelf and no batch goes before those that name neither', () => {
     lie([['GLUE', 3, 'A1', { batch: 'G1' }], ['GLUE', 3, 'B1', { batch: 'G1' }]]);
     expect(filled(draft([['GLUE', 3], ['GLUE', 2, 'A1']]))).toEqual([[1, 'A1', 'G1'], [2, 'A1', 'G1'], [2, 'B1', 'G1']]);
@@ -273,6 +280,18 @@ describe('rule 388, counting', () => {
     expect(late('C3', evening, () => ok(takeOut([['DESK', 1, 'B1']], { date: T(-2) })))).toMatchObject({ ok: false, rule: 22 });
     expect(takeOut([['DESK', 1, 'B1']], { id: 'I' })).toEqual(OK);
     expect(late('C1', undefined, () => ok(undoMovement('I')))).toMatchObject({ ok: false, rule: 22, again: [{ shelf: 'A1' }] });
+  });
+
+  it('two shelves that were counted on one day are both posted on a later one', () => {
+    onDay(-3, () => lie([['DESK', 11, 'A1'], ['DESK', 7, 'B1']]));
+    onDay(-1, () => {
+      for (const [id, on, quantity] of [['C1', 'A', 9], ['C2', 'B', 7]] as const) {
+        startCount(id, on);
+        enter(id, quantity, `${on}1`);
+      }
+    });
+    expect([model.postCount('C1'), model.postCount('C2')]).toEqual([OK, OK]);
+    expect(where()).toEqual({ A1: 9, B1: 7 });
   });
 
   it('a shelf that was divided after its line was entered is refused', () => {
@@ -417,6 +436,14 @@ describe('the other documents', () => {
     expect(model.converting.fillBatches('C')).toEqual(OK);
     expect([model.converting.post('C'), where(), where('BOARD')]).toEqual([OK, {}, { B1: 5 }]);
     expect([model.converting.reverse('C', 'C reversed'), where(), where('BOARD')]).toEqual([OK, { A1: 5 }, {}]);
+  });
+
+  it('a report leaves what is held on a shelf and takes the rest from the next one', () => {
+    lie([['BOARD', 5, 'A1'], ['BOARD', 5, 'B1']]);
+    hold(4, 'A1', 'BOARD');
+    without('W', 'DESK', 3, [{ item: 'BOARD', quantity: 1, how: 'when reported' }]);
+    ok(did('W', 10, 3));
+    expect(where('BOARD')).toEqual({ A1: 4, B1: 3 });
   });
 
   it('two materials that are one item share what lies on a shelf', () => {

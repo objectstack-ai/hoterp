@@ -1119,7 +1119,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     for (const line of movement.lines) if (line.shelf) pieces.set(line, split(line));
     for (const line of movement.lines) if (!line.shelf) pieces.set(line, split(line));
     const count = [...pieces.values()].reduce((sum, { length }) => sum + length, 0);
-    if (hasShelves && count > MAX_LINES && count > movement.lines.length) refuse(10, `The draft would get ${count} lines: split it first`);
+    if (count > MAX_LINES && count > movement.lines.length) refuse(10, `The draft would get ${count} lines: split it first`);
     movement.lines = movement.lines.flatMap((line) => pieces.get(line)!.map((piece, index) => ({ ...piece, line: index === 0 ? line.line : ++movement.lastLine })))
       .sort((a, b) => a.line - b.line);
   };
@@ -1217,9 +1217,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     // A line without a difference writes no row, so its day may be closed.
     const closed = counted.filter(({ change }) => change.quantity !== 0n && isClosed(change.date));
     const countedLater = ({ moment, change }: (typeof counted)[number]) => (countings.get(placeKey(change))?.countedAt ?? moment) > moment;
-    // Rule 388: a paper that came late and a reversal are looked at on every shelf.
+    // Rule 388: a paper that came late and a reversal are looked at on every shelf, another count only on its own.
     const touched = counted.filter((one) => countedLater(one) || one.since.some((row) => counts.has(row.document) || CORRECTIONS.includes(row.reason))
-      || rowsOf(one.change).some((row) => row.postedAt > one.moment && (row.reverses !== null || (dayOf(row.postedAt) > row.date && row.date <= one.change.date))));
+      || rowsOf(one.change).some((row) => row.postedAt > one.moment && (row.reverses !== null || (!counts.has(row.document) && dayOf(row.postedAt) > row.date && row.date <= one.change.date))));
     // With rule 14: below zero now on its shelf, or at the end of any day since the line's date in the warehouse. Every line of the goods is named.
     const isMissing = ({ change }: (typeof counted)[number]) => {
       const all = counted.filter((one) => sameGoods(one.change, change)).map((one) => one.change);

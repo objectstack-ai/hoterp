@@ -296,6 +296,7 @@ expect(brokenShelves(shelfBooksOf(model, warehouses))).toEqual([]);   // after e
   - A transfer within one warehouse does not take from the shelf to which it goes, once that is named.
   - Such a transfer from a place to the same place is saved as a draft and refused by Post, with rule 9. *Put Away* makes such lines for items without a usual shelf.
   - *Copy* of a conversion has no shelves.
+  - Where rule 23 refuses a line and names every line of the goods on the count (rule 388), it names those that were counted, as rule 21 has it, and not those left empty.
   - Goods can come onto an inactive shelf by a count or a reversal.
 
 It leaves out EX-07-164, which waits for part 7A, the place text on printed pages, labels and screens. The races of EX-07-166 and 171 are tried one after the other.

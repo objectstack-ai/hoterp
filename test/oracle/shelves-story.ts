@@ -142,6 +142,22 @@ export function shelfStory({ seed, today: firstDay, length = 200 }: { seed: numb
     if (chance(0.5)) pick([issue, carry, reverse, moveKept, finish])();
     if (!slip(0.15)) postCount(id);
   };
+  /** Two shelves are counted by two people on one day, and both counts are posted on a later one. */
+  const countTwo = () => {
+    const two = onShelves().map(({ id }) => id);
+    if (two.length < 2) return;
+    const countedAt = new Date(moment - 86_400_000).toISOString();
+    const ids = [two.splice(between(0, two.length - 1), 1)[0], pick(two)].map((shelf) => {
+      const id = newId('C');
+      return tell({ do: 'start count', count: id, warehouse: WAREHOUSE, shelf, countedAt, by: by() }).ok ? id : undefined;
+    });
+    for (const id of ids) {
+      if (id === undefined) continue;
+      tell({ do: 'load stock', count: id, by: by() });
+      enter(id);
+    }
+    for (const id of ids) if (id !== undefined) postCount(id);
+  };
   const enter = (id: string) => {
     const { lines, shelf: of } = model.count(id);
     for (const { item, batch, shelf } of lines.filter(() => chance(0.6)).slice(0, 5)) {
@@ -258,7 +274,12 @@ export function shelfStory({ seed, today: firstDay, length = 200 }: { seed: numb
     ])();
     tell({ do: 'save shelf', shelf, by: slip(0.1) ? 'clerk' : 'manager' });
   };
-  const remove = () => void tell({ do: 'delete shelf', shelf: pick(onShelves()).id, by: slip(0.1) ? 'manager' : 'master data' });
+  const remove = () => {
+    let shelf = pick(onShelves()).id;
+    // One that was made by mistake goes at once; most others have been used, and stay.
+    if (chance(0.4)) tell({ do: 'save shelf', shelf: { id: (shelf = newId('S')), warehouse: WAREHOUSE }, by: 'manager' });
+    tell({ do: 'delete shelf', shelf, by: slip(0.1) ? 'manager' : 'master data' });
+  };
   const setUsual = () => void tell({ do: 'set usual shelf', item: pick([...ITEMS, 'FRAM']), warehouse: WAREHOUSE, shelf: chance(0.1) ? null : some() ?? pick(onShelves()).id, by: 'manager' });
   const goOn = () => {
     if (today >= addDays(firstDay, 3)) return;
@@ -272,7 +293,7 @@ export function shelfStory({ seed, today: firstDay, length = 200 }: { seed: numb
   receive();
   receive();
   const bag = ([
-    [9, receive], [12, issue], [12, carry], [5, reverse], [4, putAway], [8, count], [3, countAgain], [6, hold], [3, inspect], [8, moveKept], [7, decide], [2, takeBack], [6, finish], [6, make], [4, convert],
+    [9, receive], [12, issue], [12, carry], [5, reverse], [4, putAway], [8, count], [3, countTwo], [3, countAgain], [6, hold], [3, inspect], [8, moveKept], [7, decide], [2, takeBack], [6, finish], [6, make], [4, convert],
     [6, change], [2, remove], [3, setUsual], [1, goOn],
   ] satisfies [number, () => void][]).flatMap(([weight, teller]) => Array<() => void>(weight).fill(teller));
   for (let tries = 0; steps.length < length && tries < length * 10; tries++) pick(bag)();
