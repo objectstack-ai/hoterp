@@ -21,6 +21,7 @@ const SIGNS: Record<string, number> = { bought: 1, made: 1, other_in: 1, sold: -
 export const summaries = (room: Pick<Stockroom, 'call' | 'codeOf'>) => {
   const ask = (page: PageName, [from, through]: Period, by: Role | User, narrowed?: Row) => {
     const { dataset: datasetName, type, rows, values: measures, order, runtimeFilter, dateRange, hideZeroRows } = PAGES[page];
+    const { hideSubtotals = false } = PAGES[page] as { hideSubtotals?: boolean };
     const filters = [runtimeFilter, narrowed].filter(Boolean);
     return room.call(by, 'POST', '/analytics/dataset/query', {
       datasetName,
@@ -29,8 +30,8 @@ export const summaries = (room: Pick<Stockroom, 'call' | 'codeOf'>) => {
         // With one end the screen filters by that end alone.
         ...(from ? { timeDimensions: [{ dimension: dateRange!.dimension, dateRange: [from, through] }] } : {}),
         ...(filters.length || !from ? { runtimeFilter: { $and: [...filters, ...(from ? [] : [{ [dateRange!.dimension!]: { $lte: through } }])] } } : {}),
-        // The screen draws a subtotal for each level of the lines beside the total.
-        ...(type === 'summary' ? { totals: { groupings: [...rows!.slice(1).map((_, level) => rows!.slice(0, level + 1)), []] } } : {}),
+        // Beside the total the screen asks for a subtotal of each level of the lines, unless the report leaves them out.
+        ...(type === 'summary' ? { totals: { groupings: [...(hideSubtotals ? [] : rows!.slice(1)).map((_, level) => rows!.slice(0, level + 1)), []] } } : {}),
       },
     });
   };

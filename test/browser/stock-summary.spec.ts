@@ -54,7 +54,7 @@ test('a clerk reads November by item, opens a number, and narrows the lines to a
 
   await lineOf(page, 'DESK').getByText('5', { exact: true }).click();
   const listed = page.getByRole('dialog');
-  // PLATFORM-GAP objectstack-ai/objectstack#46781: the list does not show the quantity yet.
+  await expect(listed.getByRole('row').filter({ hasText: 'Nov 10' })).toContainText('-5');
   await expect(listed.getByRole('row').filter({ hasText: 'Nov 10' })).toHaveCount(1);
   await expect(listed).toContainText('1 record');
   await page.keyboard.press('Escape');
@@ -70,8 +70,8 @@ test('a clerk reads November by item, opens a number, and narrows the lines to a
 test('who also sees costs reads quantity and value, and a total of the values only', async ({ page }) => {
   await openAs(page, room.app, clerkWithCosts, report('_at_cost'));
   await november(page);
-  // EX-07-02. Its line is under those of the name and of the code: PLATFORM-GAP objectstack-ai/objectstack#46774.
-  await expect(page.getByRole('row', { name: 'piece 16 $1,600.00 10 $1,300.00 6 $669.23 20 $2,230.77', exact: true })).toHaveCount(1);
+  // EX-07-02.
+  await expect(page.getByRole('row', { name: 'Desk DESK piece 16 $1,600.00 10 $1,300.00 6 $669.23 20 $2,230.77', exact: true })).toHaveCount(1);
   // Rule 305, with 7 boards at 5.00 and 8.5 litres of oil at 2.00 beside it.
   const none = 'Not added up: different units';
   await expect(page.getByRole('row', { name: `Total ${none} $1,600.00 ${none} $1,352.00 ${none} $669.23 ${none} $2,282.77`, exact: true })).toHaveCount(1);

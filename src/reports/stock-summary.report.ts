@@ -49,9 +49,11 @@ export const StockSummaryByBatch = defineReport({
   userFilters: { dimensions: ['item', 'item_group'] },
 });
 
-/** Rule 305: the values have a total, the quantities have none. PLATFORM-GAP objectstack-ai/objectstack#46774: the name and the code of an item each get a heading and a subtotal of their own. */
+/** Rule 305: the values have a total, the quantities have none. */
 export const StockSummaryAtCost = defineReport({
   type: 'summary',
+  // The code and the unit only say more about the item: one line for each, and the total.
+  hideSubtotals: true,
   name: 'erp_stock_summary_at_cost',
   label: 'Stock Summary at Cost',
   description: 'What was posted a short while ago may still be missing: costs are worked out every ten minutes. Until then the quantities can differ from Stock Summary.',
