@@ -20,6 +20,9 @@ Accounts can press **Bill**, **Credit**, **Post** and **Pay**. What goes beyond 
 3. Compare the lines with the paper and change what is different.
 4. Press **Post**. From then on you owe the total.
 
+**When the month of the paper is closed already**, enter a **Bill Date** in a month that is still open, and after it the **Due Date** from the paper. HotERP counts the due date from the **Bill Date**, so without
+this it would be too late. The due date cannot be before the bill date: for a paper that was due earlier, enter the bill date itself.
+
 From a receipt, the draft has what that receipt brought and what is still here. From an order, it has everything that came for it. What another draft holds already is left out.
 
 Goods that still wait for inspection, or are held because their inspection found them not OK, are on the draft too, because the supplier bills what they sent. The answer of **Bill** names those lines, with the inspection or the

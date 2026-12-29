@@ -32,7 +32,7 @@ export function summed(values: ValueRow[]): ValueRow[] {
   }
   return inOrder([...sums.values()].filter((one) => !isZero(one)));
 }
-const KINDS: ValueRow['kind'][] = ['price', 'added', 'average'];
+const KINDS: ValueRow['kind'][] = ['price', 'added', 'average', 'converted'];
 const inOrder = (values: ValueRow[]) => values.sort((a, b) =>
   compare(a.date, b.date) || a.row - b.row || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || Number(b.expected) - Number(a.expected));
 
@@ -51,6 +51,7 @@ export function brokenCosts({ ledger, values }: CostBooks, cent = '0.01'): strin
     if (row.reason === 'transfer') found.push(`${where} values a transfer`);
     if (value.date < row.date) found.push(`${where} is before the goods moved on ${row.date}`);
     if (value.expected && value.kind !== 'price') found.push(`${where} is expected`);
+    if (value.kind === 'converted' && row.reason !== 'converted') found.push(`${where} values goods that were not converted`);
     if (value.kind !== 'average' && number(row.quantity) < 0n) found.push(`${where} values goods that left`);
     if (number(value.amount) % number(cent) !== 0n) found.push(`${where} is ${value.amount}`);
   }

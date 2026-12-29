@@ -186,7 +186,7 @@ describe('random stories with costs', () => {
     for (const seed of [...SEEDS, 43, 70]) {
       const { model } = retell({ seed, making: true, length: 300, money: seed % 2 === 0 }, ({ making }, step, answer) => {
         // Rules 75 and 76: a cost entry names receipts only.
-        if (step.do !== 'cost entry' || !step.entry.lines.some(({ document }) => making.issues().includes(document) || making.reports().includes(document))) return;
+        if (step.do !== 'cost entry' || !step.entry.lines!.some(({ document }) => making.issues().includes(document) || making.reports().includes(document))) return;
         expect(answer.ok, `seed ${seed}: ${JSON.stringify(step)}`).toBe(false);
         refusedForMaking++;
       });
