@@ -8,7 +8,7 @@ const LOST = '转出的货物在 {{ result.expires_on }} 到期，而以下物�
 const EXPIRY = '批次 {{ result.batch }} 里原来没有货物，所以按新批次记录日期：到期日从 {{ result.was }} 改为 {{ result.now_expires_on }}。';
 
 const SIDE = { line: '行号', item: '物料', batch: '批次', quantity: '数量' };
-const LINE = { conversion: '转换单', date: '日期', item: '物料', quantity: '数量', unit: '单位', line: '行号' };
+const LINE = { conversion: '转换单', date: '日期', item: '物料', quantity: '数量', line: '行号' };
 
 export const erp_conversion: ObjectTranslationData = {
   label: '转换单',

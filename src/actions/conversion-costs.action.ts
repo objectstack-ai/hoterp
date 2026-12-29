@@ -58,7 +58,7 @@ export const WhatAConversionIsWorth = defineAction({
   timeoutMs: 30_000,
 });
 
-const LINE = { conversion: 'Conversion', date: 'Date', item: 'Item', quantity: 'Quantity', unit: 'Unit' };
+const LINE = { conversion: 'Conversion', date: 'Date', item: 'Item', quantity: 'Quantity' };
 export const ConversionCosts = defineAction({
   objectName: 'erp_conversion',
   name: 'erp_conversion_costs',

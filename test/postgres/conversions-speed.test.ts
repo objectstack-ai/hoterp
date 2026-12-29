@@ -19,9 +19,10 @@ describe('How fast conversions are', () => {
   const many = async (as: 'masterData' | 'clerk', object: string, records: object[]) => {
     const ids: string[] = [];
     for (let i = 0; i < records.length; i += 100) {
-      const saved = await room.call(as, 'POST', `/data/${object}/createMany`, records.slice(i, i + 100));
-      expect(saved.ok, saved.message).toBe(true);
-      ids.push(...saved.data.records.map(({ id }: { id: string }) => id));
+      const operations = records.slice(i, i + 100).map((data) => ({ object, action: 'create', data }));
+      const answer = await room.call(as, 'POST', '/batch', { operations, atomic: true });
+      expect(answer.ok, answer.message).toBe(true);
+      ids.push(...answer.data.results.map((one: { id?: string; data?: { id: string } }) => one.id ?? one.data!.id));
     }
     return ids;
   };

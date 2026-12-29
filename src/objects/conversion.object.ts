@@ -104,7 +104,8 @@ export const Conversion = ObjectSchema.create({
     out_quantity: { ...compared, label: 'Went Out' },
     in_quantity: { ...compared, label: 'Came In' },
     loss_quantity: { ...compared, label: 'Loss', inlineHelpText: 'What went out less what came in. Below zero when more came in. It refuses nothing.' },
-    loss_percentage: { type: 'percent', label: 'Loss in Percent', precision: 15, scale: 2, readonly: true, percentDisplay: 'plain', visibleWhen: P`has(record.loss_percentage) && record.loss_percentage != null` },
+    // Never above 100, because nothing comes in below zero. The platform needs that `max` to read 4 as 4 percent.
+    loss_percentage: { type: 'percent', label: 'Loss in Percent', precision: 15, scale: 2, max: 100, readonly: true, percentDisplay: 'plain', visibleWhen: P`has(record.loss_percentage) && record.loss_percentage != null` },
     // Kept apart from what somebody chose, because without a choice it is the base unit of all items, and a copy has the choice only.
     compared_in: { type: 'text', label: 'Compared In', readonly: true, visibleWhen: compared.visibleWhen },
     comparison: {

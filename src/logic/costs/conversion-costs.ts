@@ -32,7 +32,7 @@ export const conversionCosts = async ({ from_date, to_date, item }: Asked, ctx: 
 
   const conversions = new Map((await allOf(ctx, CONVERSION, { ...own, status: 'posted', conversion_date: { $gte: from, $lte: to } }, ['conversion_number', 'share_by'])).map((one) => [one.id, one]));
   const rows = (await allOf(ctx, 'erp_stock_ledger', { ...own, source_object: CONVERSION, reverses: null, quantity: { $gt: 0 }, ledger_date: { $gte: from, $lte: to }, ...(item && { item }) },
-    ['item', 'ledger_date', 'quantity', 'unit', 'source_record', 'source_line', 'source_line_number'])).filter((row) => conversions.has(row.source_record));
+    ['item', 'ledger_date', 'quantity', 'source_record', 'source_line', 'source_line_number'])).filter((row) => conversions.has(row.source_record));
   const worth = await worthOf(ctx, rows.map(({ id }) => id), currency);
   const valued = rows.filter(({ id }) => worth.has(id));
   const typed = [...conversions.values()].filter(({ share_by }) => share_by === 'shares').map(({ id }) => id);
@@ -47,7 +47,7 @@ export const conversionCosts = async ({ from_date, to_date, item }: Asked, ctx: 
   const [shown, shown_others] = item ? [known, others] : [known.slice(0, SHOWN), others.slice(0, SHOWN)];
   const items = await byId(ctx, 'erp_item', [...shown, ...shown_others].map(({ row }) => row.item), ['code']);
   const about = ({ row, number, line, at }: (typeof lines)[number]) => ({
-    conversion: number, line, date: dayText(row.ledger_date), item: items.get(row.item)!.code, quantity: fromCounted(at.quantity), unit: row.unit, came_in_at: eachOf(at, currency),
+    conversion: number, line, date: dayText(row.ledger_date), item: items.get(row.item)!.code, quantity: fromCounted(at.quantity), came_in_at: eachOf(at, currency),
   });
   return {
     period: `${from} – ${to}`,

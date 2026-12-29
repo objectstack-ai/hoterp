@@ -33,14 +33,15 @@ test('a clerk enters both sides in one table, posts, and the page has two', asyn
       await page.getByRole('option', { name: 'In', exact: true }).click();
     }
     await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).first().getByRole('button').first().click();
-    await page.getByRole('option', { name: item }).first().click();
+    // The other desks have a comma in their name.
+    await page.getByRole('option', { name: item }).filter(item === 'Desk' ? { hasNotText: ',' } : {}).first().click();
     await line.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
   }
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page).toHaveURL(/erp_conversion$/);
   const { id, conversion_number } = await newest();
   expect((await room.conversionLines({ id })).map(({ side, item, quantity }) => [side, room.codeOf(item), Number(quantity)])).toEqual([['in', 'SECOND', 2], ['out', 'DESK', 2]]);
-  await page.getByText(conversion_number).first().click();
+  await page.getByText(conversion_number, { exact: true }).first().click(); // not in the message that it was created
   await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
   await press(page, 'Post');
   await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
@@ -54,6 +55,7 @@ test('the page of a drum shows its loss, and the list says that something was le
   expect(await room.postConversion(draft)).toMatchObject({ ok: true });
   await open(page, room.users.clerk, `erp_conversion/record/${draft.id}`);
   await expect(page.getByText('Loss in Percent')).toBeVisible();
+  await expect(page.getByText('4.00%', { exact: true })).toBeVisible();
   await expect(page.getByText('Not Compared').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'What It Is Worth' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Reverse', exact: true })).toBeHidden();
@@ -84,6 +86,13 @@ test('the sheet has both tables with a place to tick, and no shares', async ({ p
   await expect(sheet.getByRole('cell', { name: '☐' })).toHaveCount(3);
   for (const text of ['Out', 'In', 'GLUE', 'EMPTY', 'GLUEB', 'G1']) await expect(sheet).toContainText(text);
   await expect(sheet).not.toContainText('Share');
+  // Nothing runs over the edge of the paper: the width is that of A4 without its margins.
+  await page.emulateMedia({ media: 'print' });
+  const over = await page.locator('[data-print-page]').evaluate((paper: HTMLElement, width) => {
+    paper.style.width = `${width}px`;
+    return [...paper.querySelectorAll('table:not([data-print-running])')].map((table) => table.scrollWidth - table.parentElement!.clientWidth);
+  }, Math.floor((186 / 25.4) * 96));
+  expect(over).toEqual([0, 0]);
   await page.screenshot({ path: test.info().outputPath('sheet.png'), fullPage: true });
 });
 
@@ -97,7 +106,7 @@ test('a stock manager opens what it is worth and Conversion Costs', async ({ pag
   await expect(window.getByText('NEW').first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('worth.png') });
   await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_conversion`);
-  await press(page, 'Conversion Costs');
+  await page.getByRole('button', { name: 'Conversion Costs' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Show' }).click();
   await expect(page.getByRole('dialog').getByText('Period')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('report.png') });
