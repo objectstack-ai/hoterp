@@ -182,6 +182,39 @@ describe('Order lines find their blanket order', () => {
     expect(await room.state('sales', ba)).toMatchObject({ taken: 10, left: 90 });
   });
 
+  it('EX-07-184 a discount that a person enters stays', async () => {
+    const ba = await room.ba({ lines: [{ item: 'DESK', quantity: 100, price: 90, discount: 10 }] });
+    const named = async () => {
+      const order = await room.typed('sales', DESK(10));
+      expect(await room.costs('sales', order.lines[0])).toEqual({ price: 90, discount: 10, amount: 810, from: ba.lines[0] });
+      return { ...order, line: order.lines[0] };
+    };
+    // One save of the form: the order, and then its lines.
+    const toSouth = async ({ id, line }: { id: string; line: string }, values: Record<string, unknown>) => {
+      const operations = [
+        { object: 'erp_sales_order', action: 'update', id, data: { customer: room.idOf('SOUTH') } }, { object: 'erp_sales_order_line', action: 'update', id: line, data: values },
+      ];
+      expect(await room.call('sales', 'POST', '/batch', { operations, atomic: true })).toMatchObject({ ok: true });
+      return room.costs('sales', line);
+    };
+    expect(await toSouth(await named(), { discount: 5 })).toEqual({ price: 120, discount: 5, amount: 1140, from: null });
+    expect(await toSouth(await named(), { price: 77 })).toEqual({ price: 77, discount: 0, amount: 770, from: null });
+
+    const emptied = async (values: Record<string, unknown>) => {
+      const { line } = await named();
+      await room.change('sales', line, { blanket_order_line: null, ...values });
+      return room.costs('sales', line);
+    };
+    expect(await emptied({ price: 77 })).toEqual({ price: 77, discount: 0, amount: 770, from: null });
+    expect(await emptied({ discount: 5 })).toEqual({ price: 120, discount: 5, amount: 1140, from: null });
+    expect(await emptied({ price: 77, discount: 5 })).toEqual({ price: 77, discount: 5, amount: 731.5, from: null });
+    expect(await emptied({})).toEqual({ price: 120, discount: 0, amount: 1200, from: null });
+    // An item that no blanket order has.
+    const { line } = await named();
+    await room.change('sales', line, { item: room.idOf('SCREW'), price: 0.3 });
+    expect(await room.costs('sales', line)).toEqual({ price: 0.3, discount: 0, amount: 3, from: null });
+  });
+
   it('EX-07-51 another unit and another item on the line', async () => {
     const blanket = await screws(10);
     await room.create('purchasing', 'erp_supplier_item', { item: room.idOf('DESK'), supplier: room.idOf('MILL'), unit: UNITS.piece, price: 70, currency: 'USD' });

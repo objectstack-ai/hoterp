@@ -75,8 +75,10 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
 
   // Rule 327. A price that comes along unchanged is not a new one: a form may send every field.
   const priceEntered = !isEmpty(line.price) && (!before || isEmpty(before.price) || Number(line.price) !== Number(before.price));
-  if (priceEntered) return;
   const discountEntered = before && Number(line.discount ?? 0) !== Number(before.discount ?? 0);
+  // It names none any more: the agreed discount goes, and below the price too. What a person enters of the two stays, and the one does not depend on the other.
+  if (had && !has && !discountEntered) Object.assign(ctx.input, { discount: 0 });
+  if (priceEntered) return;
   const day = dayText(order.order_date);
   const runs = from && blanket && !wrong && blanket.status === 'confirmed' && dayText(blanket.valid_from) <= day && day <= dayText(blanket.valid_through);
   const comes = has !== had;
@@ -87,8 +89,8 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
     if (comes || otherUnit || isEmpty(line.price)) Object.assign(ctx.input, { price: agreed, discount: Number(from!.discount ?? 0) });
     return;
   }
-  // It names none any more: the price of rule 28, without a discount.
-  if (had && !has) Object.assign(ctx.input, { price: null, discount: 0 });
+  // The price of rule 28.
+  if (had && !has) Object.assign(ctx.input, { price: null });
   // One that does not run on that day has no price for it: that of rule 28 again, also for another item.
   else if (has && ((before && newItem) || otherUnit || isEmpty(line.price))) Object.assign(ctx.input, { price: null, ...(before && !discountEntered ? { discount: 0 } : {}) });
 };

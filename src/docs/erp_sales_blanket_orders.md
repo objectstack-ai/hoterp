@@ -43,7 +43,7 @@ something left. If there are several, it takes the one that ends first. The line
 
 - **A price that you enter stays.** The line counts against the blanket order all the same.
 - **To take from another one**, choose it under **From Blanket Order**. Only those that fit are offered.
-- **To take from none**, save the line, and then empty the field.
+- **To take from none**, save the line, and then empty the field. The line gets the normal price without the agreed discount. A price or a discount that you enter in the same save stays.
 - **When you change the customer or supplier of a draft**, its lines look again. A line that finds a blanket order of the new one gets the agreed price, also where you had entered a price.
 - **A line that was confirmed** goes on naming its blanket order. One that named none can be given one: reopen the order, choose it, and confirm.
 

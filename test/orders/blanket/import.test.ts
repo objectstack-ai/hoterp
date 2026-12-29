@@ -38,3 +38,11 @@ it('of two lines of one file for the same item, Confirm counts both', async () =
   expect((await linesOf(order.id)).map(({ from }) => from)).toEqual([ba.lines[0], ba.lines[0]]);
   expect(await room.act('sales', 'confirm', order)).toMatchObject({ ok: false, message: expect.stringContaining(`Line 1, 2: ${ba.number} has 100 DESK left of the 100 agreed, and the order would take 115 more.`) });
 });
+it('a line that was there counts for the lines of a file', async () => {
+  const ba = await room.ba();
+  const order = await room.typed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 100, warehouse: 'MAIN' }] });
+  await load(`Order,Item,Quantity,Warehouse\n${order.number},DESK,5,MAIN\n`);
+  expect(await linesOf(order.id)).toEqual([{ price: 90, discount: 0, amount: 9000, from: ba.lines[0] }, { price: 120, discount: 0, amount: 600, from: null }]);
+});
+// The platform saves the lines that a file changes before it runs the hook of its new ones, whatever their order in the file, so the new line finds the 100 free.
+it.todo('EX-07-185 one import changes a line and brings another: waits for the design, see #762');

@@ -133,23 +133,13 @@ const sameBlankets = async (stage: Stage, model: Model) => {
   expect({ blankets: inApp, links: links[0] }).toEqual({ blankets: inModel, links: links[1] });
 };
 
-const discountWithAnotherParty = (step: Parameters<NonNullable<Trade['skip']>>[0], model: Model) => {
-  if ((step.do !== 'save order' && step.do !== 'save order from blanket') || !model.orders().includes(step.order.id)) return false;
-  const { partner, lines } = model.order(step.order.id);
-  return partner !== step.order.partner && step.order.lines.some(({ line, discount }) => {
-    const now = lines.find((one) => one.line === line);
-    return now?.blanket && discount !== undefined && Number(discount) !== Number(now.discount);
-  });
-};
-
 /** For `tellStories`: a story with blanket orders on both sides. */
 export const tradeWithBlankets = (switches: Parameters<typeof trade>[0] = {}): Trade => {
   const orders = trade(switches);
   return {
     ...orders, blankets: true,
-    // The design does not say what becomes of a discount that is entered while the order gets another customer or supplier (rule 327): see #762.
-    // The app refuses to save a blanket order without a period, the second calculation only to confirm it, and the design leaves it open. Neither knows of such a one here.
-    skip: (step, _stage, model) => discountWithAnotherParty(step, model) || (step.do === 'save blanket' && !told.has(step.blanket.id) && !(step.blanket.from && step.blanket.through))
+    // The app refuses to save a blanket order without a period, the second calculation only to confirm it, and the design leaves it open.
+    skip: (step) => (step.do === 'save blanket' && !told.has(step.blanket.id) && !(step.blanket.from && step.blanket.through))
       || ('blanket' in step && typeof step.blanket === 'string' && !told.has(step.blanket)),
     async prepare(...given) {
       told.clear();
