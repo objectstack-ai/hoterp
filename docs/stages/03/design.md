@@ -929,11 +929,13 @@ accepts a difference. *Bill* and *Credit* on purchase orders and receipts work f
 
 Whoever does not hold *Sees costs* reads no amount of what goods cost, whatever set opens the list for them. This holds for the
 amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item cost, the amounts of
-the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report (stage 4) and the
-month in figures: the rows are read without them. The buttons and reports that show such an amount or work it out ask for *Sees
+the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report (stage 4), the month
+in figures and the cost journal in an export: the rows are read without them, and the files of an export, in which the journal
+stands, are not opened. The buttons and reports that show such an amount or work it out ask for *Sees
 costs* beside the right that they ask for otherwise: *Where and at Which Cost*, *Stock Value on a Day*, the three windows on a
-day, *Running Month*, *Month in Figures*, the reports of margins, *Close Accounts*, and Post and Reverse of a cost entry. A set
-of the customer's own that is meant to use them has to give *Sees costs* too. Whoever administers the installation and holds no
+day, *Running Month*, *Month in Figures*, the reports of margins, *Close Accounts*, Post and Reverse of a cost entry, and the
+button that makes an export. A set of the customer's own that is meant to use them has to give *Sees costs* too. Whoever
+administers the installation and holds no
 position reads none of these amounts. Each set of HotERP that opens one of these lists gives it.
 
 | | Sales | Purchasing | Stock manager | Accounts | Accounts manager | Master data |
