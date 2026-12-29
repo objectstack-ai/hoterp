@@ -5,10 +5,11 @@
  *
  * What a request line has *ordered* is added up from the purchase order lines that name it when it is asked for.
  */
+import { isDeepStrictEqual } from 'node:util';
 import { exactly, formatDecimal, parseDecimal } from './decimal';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { NOTHING_ASKED, refuse, type Asked, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
-import type { OrderLine, Trade } from './trade';
+import { NOTHING_ASKED, refuse, type Asked, type OrderedTwice, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
+import { isSameRequest, type OrderLine, type Trade } from './trade';
 
 export interface RequestLine {
   /** Its number, which the system gives. When a request is saved again, it says which line this is; without one the line is new. */
@@ -38,6 +39,8 @@ interface StoredRequestLine {
   /** From Submit on, or since Purchasing set the item. */
   perUnit: bigint | null;
   base: bigint | null;
+  /** Rule 346: Purchasing set its item, and nobody has changed it since. */
+  isItemSet: boolean;
 }
 interface StoredRequest {
   id: string;
@@ -78,17 +81,42 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
 
   // ---- The words of the design ----
 
-  /** Rule 46. */
-  const orderedOn = (ref: RequestRef) => naming(ref).reduce((sum, { order, line }) => {
-    if (isLive(order)) return sum + line.ordered;
-    if (order.status !== 'closed') return sum;
+  /** Rule 46: what a purchase order line counts for in *ordered*. */
+  const countsFor = ({ order, line }: ReturnType<typeof naming>[number]) => {
+    if (isLive(order)) return line.ordered;
+    if (order.status !== 'closed') return 0n;
     const { delivered, returned } = moved({ order: order.id, line: line.line });
-    return sum + delivered - returned;
-  }, 0n);
+    return delivered - returned;
+  };
+  const orderedOn = (ref: RequestRef) => naming(ref).reduce((sum, one) => sum + countsFor(one), 0n);
   const openOn = ({ request, line }: InRequest) =>
     request.status !== 'submitted' || line.base === null ? 0n : notBelowZero(line.base - orderedOn({ request: request.id, line: line.line }));
   /** What a line of a draft asks for: what Submit would make of it now, or the quantity that it would refuse (rule 47). */
   const drafted = ({ item, quantity, unit }: StoredRequestLine): Asked => (item === null ? NOTHING_ASKED : stock.asks({ item, quantity, unit: unit ?? undefined }));
+
+  /** Rule 46: what lines of a purchase order ask for a request line, against what the others have left of it. */
+  const checkOrdered: typeof trade.requests.checkOrdered = (order, asked) => {
+    const refs = asked.flatMap(({ line }) => line.request ?? []).filter((ref, index, every) => every.findIndex((one) => isSameRequest(one, ref)) === index);
+    const twice = refs.flatMap((ref): OrderedTwice[] => {
+      const add = (some: { order: string; quantity: bigint }[]) => [...new Set(some.map((one) => one.order))].map((id) => ({ order: id, quantity: total(some.filter((one) => one.order === id)) }))
+        .filter(({ quantity }) => quantity > 0n);
+      const shown = (some: ReturnType<typeof add>) => some.map((one) => ({ order: one.order, quantity: formatDecimal(one.quantity) }));
+      const total = (some: { quantity: bigint }[]) => some.reduce((sum, { quantity }) => sum + quantity, 0n);
+      const others = naming(ref).filter((one) => one.order.id !== order);
+      const ordered = add(others.map((one) => ({ order: one.order.id, quantity: countsFor(one) })));
+      const requested = lineOfRequest(ref).base ?? 0n;
+      const mine = asked.filter(({ line }) => isSameRequest(line.request, ref));
+      const asks = mine.reduce((sum, { base }) => sum + base, 0n);
+      const agreed = mine.reduce((sum, { line }) => (isSameRequest(line.confirmedFor, ref) ? sum + line.ordered : sum), 0n);
+      if (ordered.length === 0 || asks <= notBelowZero(requested - total(ordered)) || asks <= agreed) return [];
+      const drafts = add(others.filter(isNeverConfirmed).map(({ order: { id }, line }) => ({ order: id, quantity: stock.baseOf(line) ?? 0n })));
+      return [{ ...ref, requested: formatDecimal(requested), ordered: shown(ordered), drafts: shown(drafts) }];
+    });
+    if (twice.length === 0) return;
+    const say = (one: OrderedTwice) => `${one.requested} were requested on line ${one.line} of ${one.request}`
+      + one.ordered.map((other) => `, ${other.order} has ordered ${other.quantity}`).join('') + one.drafts.map((other) => `, the draft ${other.order} asks for ${other.quantity}`).join('');
+    refuse(46, twice.map(say).join('; '), { orderedTwice: twice });
+  };
 
   // ---- A request and its states ----
 
@@ -119,6 +147,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     if (before) {
       checkWriter(before, who);
       checkDraft(before);
+      stock.approval.checkFree(id);
     } else trade.notTaken(id);
     const { lines: withNumbers, lastLine } = numbered(given, before);
     const lines = withNumbers.map(({ line, item = null, description = null, quantity, unit, warehouse = null, neededBy = null, for: link = null }): StoredRequestLine => {
@@ -128,7 +157,8 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       if (warehouse !== null) warehouseOf(warehouse);
       if (link) reserverOf(link);
       const kept = unit ?? (item === null ? null : itemOf(item).unit);
-      return { line, item, description, quantity: formatDecimal(exact), unit: kept, warehouse, neededBy, for: link, perUnit: null, base: null };
+      const old = before?.lines.find((one) => one.line === line);
+      return { line, item, description, quantity: formatDecimal(exact), unit: kept, warehouse, neededBy, for: link, perUnit: null, base: null, isItemSet: old?.isItemSet === true && old.item === item };
     });
     const withItem = <T extends { item?: string | null; unit?: string | null; line?: number }>(some: T[]) =>
       some.flatMap(({ line, item, unit }) => (item ? [{ line, item, unit: unit ?? undefined }] : []));
@@ -138,7 +168,9 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       checkNotNamed(before, gone);
       unlink(before, gone);
     }
-    requests.set(id, { id, number: before?.number ?? ++lastNumber, writer: who, note, status: 'draft', reason: null, lines, lastLine });
+    const request: StoredRequest = { id, number: before?.number ?? ++lastNumber, writer: who, note, status: 'draft', reason: null, lines, lastLine };
+    requests.set(id, request);
+    stock.approval.saved(id, before === undefined, !isDeepStrictEqual(before, request), who);
   };
 
   const remove = (id: string, by: PermissionSet[], who: string) => {
@@ -149,6 +181,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     checkNotNamed(request, request.lines);
     unlink(request, request.lines);
     requests.delete(id);
+    stock.approval.deleted(id);
   };
 
   /** What Submit, and Purchasing's setting of an item, ask of a line. */
@@ -164,6 +197,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     allow(by, 'write a request');
     checkWriter(request, who);
     checkDraft(request);
+    stock.approval.checkFree(id);
     if (request.lines.length < 1 || request.lines.length > MAX_LINES) refuse(46, `A request has 1 to ${MAX_LINES} lines, not ${request.lines.length}`);
     const worked = request.lines.map((line) => {
       checkGoods(line);
@@ -172,6 +206,9 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     });
     for (const { line, perUnit, base } of worked) set(line, { perUnit, base });
     set(request, { status: 'submitted' });
+    stock.approval.submitting(id, request.lines.map(({ line, item, description, unit, quantity, base, isItemSet: isSet }) => (
+      { line, item, description, unit, quantity: parseDecimal(quantity)!, base: base ?? 0n, isSet }
+    )), who);
   };
   const withdraw = (id: string, by: PermissionSet[], who: string) => {
     const request = requestOf(id);
@@ -208,7 +245,8 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     checkGoods(next);
     const isSet = patch.item !== undefined && patch.item !== line.item;
     const unit = next.unit ?? (next.item === null ? null : itemOf(next.item).unit);
-    set(line, { ...patch, unit, ...(isSet ? convert({ item: patch.item!, quantity: line.quantity, unit: unit ?? undefined }) : {}) });
+    set(line, { ...patch, unit, ...(isSet ? convert({ item: patch.item!, quantity: line.quantity, unit: unit ?? undefined }) : {}), ...(isSet ? { isItemSet: true } : {}) });
+    if (isSet) stock.approval.itemSet(id, number, { item: patch.item!, unit, base: line.base! });
   };
 
   // ---- Order and Request ----
@@ -290,6 +328,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
 
   Object.assign(trade.requests, {
     checkNamed: (ref: RequestRef) => checkSubmitted(requestOf(ref.request)),
+    checkOrdered,
     itemOn: (ref: RequestRef) => lineOfRequest(ref).item,
     coming: (item: string, warehouse: string) => all().reduce((sum, one) => (one.line.item === item && one.line.warehouse === warehouse ? sum + openOn(one) : sum), 0n),
     asking: (item: string, warehouse: string) => all()
@@ -302,7 +341,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     },
   } satisfies Trade['inside']['requests']);
 
-  const somebody = ({ by = ADMINISTRATOR, who = 'somebody' }: Person = {}) => [by, who] as const;
+  const somebody = ({ by = ADMINISTRATOR, who = stock.approval.actor.who }: Person = {}) => [by, who] as const;
   const calls = {
     /** Creates a request as a draft, or replaces it with all its lines: one that is no longer given is deleted. */
     saveRequest: (request: PurchaseRequest, person?: Person) => act(() => save(request, ...somebody(person))),
@@ -324,7 +363,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       const { lines, lastLine: _last, number: _number, ...head } = requestOf(id);
       return {
         ...head,
-        lines: lines.map(({ base, perUnit: _perUnit, ...line }) => ({
+        lines: lines.map(({ base, perUnit: _perUnit, isItemSet: _isSet, ...line }) => ({
           ...line,
           baseQuantity: base === null ? null : formatDecimal(base),
           ordered: formatDecimal(orderedOn({ request: id, line: line.line })),

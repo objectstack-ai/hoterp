@@ -138,6 +138,47 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await shot(page, 'ordered-with-warehouse');
     });
 
+    test('EX-02-150 Purchasing is told that a request is ordered already, on the order and in the list, and confirms all the same', async ({ page }) => {
+      const { number, lines: [line] } = await room.requested([['DESK', 10]]);
+      const lineFor = { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, purchase_request_line: line }] };
+      const first = await room.confirmed('purchase', lineFor);
+      const [second, third] = [await room.draftOrder('purchase', lineFor), await room.draftOrder('purchase', lineFor)];
+      const statusOf = async ({ id }: { id: string }) => (await room.rows('erp_purchase_order', { id }))[0].status;
+      const dialogOf = ({ number }: { number: string }) => page.getByRole('dialog').filter({ hasText: `Confirm ${number}?` });
+      const told = page.getByText(`Line 1 of ${number} asks for 10 DESK (piece). Ordered already: ${first.number}: 10`).first();
+      /** Without the tick it is refused, and with it confirmed. */
+      const confirms = async (order: { id: string; number: string }, open: () => Promise<void>) => {
+        await open();
+        await expect(dialogOf(order)).toBeVisible();
+        await shot(page, `confirm-${order === second ? 'record' : 'row'}`);
+        await dialogOf(order).getByRole('button', { name: 'Confirm', exact: true }).click();
+        await expect(told).toBeVisible();
+        await shot(page, `twice-${order === second ? 'record' : 'row'}`);
+        expect(await statusOf(order)).toBe('draft');
+        if (!(await dialogOf(order).isVisible())) await open();
+        await dialogOf(order).getByRole('checkbox', { name: 'Confirm Anyway' }).or(dialogOf(order).getByRole('switch', { name: 'Confirm Anyway' })).click();
+        await dialogOf(order).getByRole('button', { name: 'Confirm', exact: true }).click();
+        await expect.poll(() => statusOf(order)).toBe('confirmed');
+      };
+      await openAs(page, room.app, room.users.purchasing, `erp_purchase_order/record/${second.id}`);
+      await confirms(second, () => press(page, 'Confirm'));
+      await expect(page.getByText(`${second.number} is confirmed.`)).toBeVisible();
+
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_purchase_order`);
+      await confirms(third, async () => {
+        // With one row ticked, the bar offers what is in the menu of the row. On a phone the order is a card with that menu.
+        if (screen === 'desktop') {
+          const box = page.getByRole('row').filter({ hasText: third.number }).getByRole('checkbox');
+          if (!(await box.isChecked())) await box.click();
+          await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Confirm', exact: true }).click();
+        } else {
+          await page.getByText(third.number).first().locator('xpath=ancestor::*[.//*[@data-testid="row-action-trigger"]][1]').getByTestId('row-action-trigger').click();
+          await page.getByRole('menuitem', { name: 'Confirm', exact: true }).click();
+        }
+      });
+      expect(await room.stillAsked(line)).toEqual([30, 0]);
+    });
+
     test('Sales requests what an order is missing, and is on the draft then', async ({ page }) => {
       const { id } = await room.sold(3, { lines: [{ item: 'SCREW', quantity: 300, promised_on: '2031-03-01' }] });
       await openAs(page, room.app, room.users.sales, `erp_sales_order/record/${id}`);

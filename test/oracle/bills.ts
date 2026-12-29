@@ -1222,6 +1222,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }),
     approveCredit: (id: string, by = ADMINISTRATOR) => act(() => {
       allow(by, 'approve credit');
+      stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
       // *Upgrading*: Confirm gives an order from before the tax the rates of a new one.
@@ -1231,6 +1232,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     /** Rule 85: from then on nobody has approved the order. */
     takeApprovalBack: (id: string, by = ADMINISTRATOR) => act(() => {
       allow(by, 'take an approval back');
+      stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
       if (order.approved === null) refuse(85, `${id} has no approval to take back`);
@@ -1297,5 +1299,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
+  return { calls, inside: { books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
 }

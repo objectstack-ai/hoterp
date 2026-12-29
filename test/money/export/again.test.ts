@@ -210,6 +210,32 @@ describe('An export after another one', () => {
       expect(await closingsOf(await room.exported(january(31)))).toEqual([]);
     }, 120_000);
 
+    it('leaves a closing that is made during its last look to the next one', async () => {
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'opening_stock', date: january(5) });
+      await room.closedThrough(january(10));
+      await room.closeThrough(january(20));
+      const find = engine().find;
+      let closing: Awaited<ReturnType<typeof room.closeAccounts>> | undefined;
+      engine().find = async (object: string, ...given: unknown[]) => {
+        // Only a look after the first one asks when something was posted. This one finds nothing, so it is the last.
+        if (object === 'erp_purchase_bill' && !closing && JSON.stringify(given[0]).includes('posted_at')) {
+          engine().find = find;
+          closing = await room.closeAccounts(january(20));
+        }
+        return find.call(engine(), object, ...given);
+      };
+      let first: string;
+      try {
+        first = await room.exported(january(31));
+      } finally {
+        engine().find = find;
+      }
+      expect(closing).toMatchObject({ ok: true, data: { closed: january(20) } });
+      const [earlier, later] = (await room.rows('erp_accounts_closing')).sort((a, b) => String(a.closed_through).localeCompare(String(b.closed_through)));
+      expect(await closingsOf(first)).toEqual([earlier.id]);
+      expect(await closingsOf(await room.exported(january(31)))).toEqual([later.id]);
+    }, 120_000);
+
     it('has none of a closing that counts no more, because accounts were opened again', async () => {
       const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
       await room.received({ with: 'MILL', date: january(5), lines: [{ for: order.lines[0], quantity: 10 }] });
