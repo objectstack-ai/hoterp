@@ -148,6 +148,26 @@ describe('A customer who is late in paying', () => {
     await says(await draft(), null);
   });
 
+  it('money that was paid back has no due date: it is overdue from its own day on', async () => {
+    await desk.paid({ amount: 50, kind: 'paid_back', date: day(-7) });
+    await says(await draft(), '50.00 USD overdue, the longest for 7 days.');
+  });
+
+  it('goes by the day of the company, not of the server', async () => {
+    const ahead = new Date().getUTCHours() >= 10;
+    const zone = (timezone: string) => office.stack.raw('/api/settings/localization', {
+      method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ timezone }),
+    });
+    await desk.owes({ amount: 10, date: day(-9), due: day(ahead ? 0 : -1) });
+    const adminToken = await office.stack.signIn();
+    expect((await zone(ahead ? 'Pacific/Kiritimati' : 'Etc/GMT+12')).status).toBe(200);
+    try {
+      expect(await shown(await draft())).toBe(ahead ? '10.00 USD overdue, the longest for 1 days.' : null);
+    } finally {
+      await zone('UTC');
+    }
+  });
+
   it('lines that wait for their day are named beside it', async () => {
     await reserveAhead(office, 30);
     await desk.owes({ amount: 10, date: day(-9), due: day(-3) });
