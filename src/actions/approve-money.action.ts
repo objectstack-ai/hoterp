@@ -26,6 +26,7 @@ const ofPayment = {
       fields: [
         { path: 'document', label: 'Payment', format: 'text' as const },
         { path: 'amount', label: 'Amount', format: 'text' as const },
+        { path: 'on_hold', label: 'Although Payments Are on Hold', format: 'text' as const },
         { path: 'left_over', label: 'Left Over, for No Bill and No Order', format: 'text' as const },
         {
           path: 'orders', label: 'Paid in Advance', format: 'table' as const,
@@ -46,7 +47,8 @@ export const ApproveCustomerPayment = defineAction({
 });
 export const ApproveSupplierPayment = defineAction({
   ...ofPayment.approve, name: 'erp_approve_supplier_payment', objectName: 'erp_supplier_payment', handler: approveSupplierPayment,
-  visible: P`record.status == 'draft' && record.kind == 'paid' && has(record.approval) && record.approval != null`,
+  // Also when the hold was set after the draft was saved, and it does not say yet that it needs one.
+  visible: P`record.status == 'draft' && record.kind == 'paid' && ((has(record.approval) && record.approval != null) || (has(record.payments_held_because) && record.payments_held_because != null))`,
 });
 export const ApprovePurchaseBill = defineAction({
   ...approve, name: 'erp_approve_purchase_bill', objectName: 'erp_purchase_bill', handler: approvePurchaseBill,

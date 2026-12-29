@@ -21,5 +21,11 @@ export const SupplierViews = defineView({
   },
   listViews: {
     all: { label: 'All Suppliers', type: 'grid', data, columns: [...columns, { field: 'active' }], sort: [{ field: 'code', order: 'asc' }] },
+    // Rule 95a of docs/stages/03/design.md.
+    payments_on_hold: {
+      label: 'Payments on Hold', type: 'grid', data,
+      columns: [{ field: 'code', link: true }, { field: 'name' }, { field: 'payments_held_because' }, { field: 'payments_held_at' }, { field: 'contact_person' }, { field: 'phone' }],
+      filter: [{ field: 'payments_on_hold', operator: 'equals', value: true }], sort: [{ field: 'code', order: 'asc' }],
+    },
   },
 });
