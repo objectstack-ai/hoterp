@@ -1,5 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson, type Ctx } from '../context.js';
+import { asEntered, isByPerson, type Ctx } from '../context.js';
 import { isEmpty } from '../pressed.js';
 import { JOB_STEPS, lineOf } from './guards.js';
 import type { Job, Machine } from './machines.js';
@@ -20,6 +20,9 @@ export const jobStepSaved = async (ctx: HookContext<'erp_maintenance_job_step', 
     throw { code: 'STEP_STAYS', ...reason, params: { step: before.what, repair: repair ? repair.job_number : null } };
   }
 };
+
+/** Rule 25a of docs/stages/01/design.md for a step that comes back from the recycle bin: refused as if it were entered now, and its job is held meanwhile. */
+export const jobStepRestored = (ctx: HookContext<'erp_maintenance_job_step', 'beforeRestore'>) => jobStepSaved(asEntered(ctx));
 
 /** All steps of a job, in the order of the list. */
 export const stepsOf = async (ctx: Ctx, maintenance_job: string) => {

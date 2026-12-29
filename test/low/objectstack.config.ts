@@ -6,7 +6,7 @@ import hoterp from '../kit/hoterp';
  * only take the processor from the checks. Their tests have a config of their own in test/planning. The jobs that fill in what an upgrade left empty and the two of costs keep theirs too: no test here waits for them.
  * `defineStack` has already put each action on its object, and refuses to find it in both places.
  */
-const KEEP_THEIR_TIME = ['erp_ask_for_nightly_plan', 'erp_work_planning_run', 'erp_fill_in_to_bill', 'erp_fill_in_orders', 'erp_work_out_costs', 'erp_work_out_costs_again'];
+const KEEP_THEIR_TIME = ['erp_ask_for_nightly_plan', 'erp_work_planning_run', 'erp_fill_in_to_bill', 'erp_fill_in_orders', 'erp_repair_lines', 'erp_work_out_costs', 'erp_work_out_costs_again'];
 
 export default defineStack({
   ...hoterp,

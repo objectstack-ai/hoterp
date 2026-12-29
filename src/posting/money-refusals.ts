@@ -83,6 +83,7 @@ export const MONEY_REFUSALS = {
       not_delivered_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later bill date.' },
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       other_unit: { message: 'Line {{line}}: the unit of {{goods}} holds {{held}} on this line and {{holds}} on {{order}}. Delete the line and enter it again.' },
+      unit_changed: { message: 'Line {{line}}: the unit of {{goods}} held {{held}} when the line was saved and holds {{holds}} now. Enter the quantity again and save the line.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
       credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
@@ -398,6 +399,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       on_hold: { message: '{{customer}} is on hold until the accounts manager takes the hold off.' },
       over_limit: { message: 'With this order {{customer}} would owe {{owed}} {{currency}}, and the credit limit is {{limit}}.' },
+      over_limit_unseen: { message: 'With this order {{customer}} would owe more than the credit limit.' },
       more: MORE,
     },
   },

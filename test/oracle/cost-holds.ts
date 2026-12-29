@@ -32,7 +32,7 @@ export function summed(values: ValueRow[]): ValueRow[] {
   }
   return inOrder([...sums.values()].filter((one) => !isZero(one)));
 }
-const KINDS: ValueRow['kind'][] = ['price', 'added', 'average', 'converted'];
+const KINDS: ValueRow['kind'][] = ['price', 'added', 'average', 'converted', 'material', 'work', 'outside', 'taken off'];
 const inOrder = (values: ValueRow[]) => values.sort((a, b) =>
   compare(a.date, b.date) || a.row - b.row || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || Number(b.expected) - Number(a.expected));
 
@@ -50,9 +50,11 @@ export function brokenCosts({ ledger, values }: CostBooks, cent = '0.01'): strin
     valuesOf.set(value.row, [...(valuesOf.get(value.row) ?? []), value]);
     if (isTransfer(row)) found.push(`${where} values a transfer`);
     if (value.date < row.date) found.push(`${where} is before the goods moved on ${row.date}`);
-    if (value.expected && value.kind !== 'price') found.push(`${where} is expected`);
+    if (value.expected && !['price', 'material', 'work', 'outside'].includes(value.kind)) found.push(`${where} is expected`);
     if (value.kind === 'converted' && row.reason !== 'converted') found.push(`${where} values goods that were not converted`);
-    if (value.kind !== 'average' && number(row.quantity) < 0n) found.push(`${where} values goods that left`);
+    if (['material', 'work', 'outside'].includes(value.kind) && row.reason !== 'made') found.push(`${where} values goods that were not made`);
+    if (value.kind === 'taken off' && row.reason !== 'used in making') found.push(`${where} values goods that no work order used`);
+    if (!['average', 'taken off'].includes(value.kind) && number(row.quantity) < 0n) found.push(`${where} values goods that left`);
     if (number(value.amount) % number(cent) !== 0n) found.push(`${where} is ${value.amount}`);
   }
   for (const item of new Set(ledger.map((row) => row.item))) {

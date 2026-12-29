@@ -60,6 +60,7 @@ export const MONEY_REFUSALS = {
       not_delivered_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的账单日期。' },
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
       other_unit: { message: '第 {{line}} 行：{{goods}} 的单位在这一行上含 {{held}} 个基本单位，在 {{order}} 上含 {{holds}} 个。请删除这一行，再重新填写。' },
+      unit_changed: { message: '第 {{line}} 行：保存这一行时，{{goods}} 的单位含 {{held}} 个基本单位，现在含 {{holds}} 个。请重新填写数量，再保存这一行。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
       credited_below_zero: { message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。' },
@@ -291,6 +292,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       on_hold: { message: '{{customer}} 已被冻结，需要财务主管解除冻结。' },
       over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
+      over_limit_unseen: { message: '加上这张订单，{{customer}} 的欠款将超过信用额度。' },
       more: MORE,
     },
   },

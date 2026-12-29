@@ -13,7 +13,7 @@ import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
 import { compare, keyOf, isTransfer, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
 import type { LineRef, Trade } from './trade';
-import { createValuation, goodsKey, worthOf, type ConvertedLines, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
+import { createValuation, goodsKey, MADE_KINDS, worthOf, type ConvertedLines, type MadeKind, type Made, type MadeOn, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
 
 /** A line of a posted receipt or count, named by its document. */
 export interface CostLine { document: string; line: number }
@@ -44,7 +44,7 @@ export interface ValueRow {
   date: Day;
   /** Position in the stock ledger, from 1. */
   row: number;
-  kind: 'price' | 'added' | 'average' | 'converted';
+  kind: 'price' | 'added' | 'average' | 'converted' | MadeKind | 'taken off';
   expected: boolean;
   amount: string;
 }
@@ -83,6 +83,9 @@ export interface MonthInFigures {
   cameBackStillBilledAtCost: string;
   /** What suppliers' bills *settled outside* cost, in this time, before credits that name them. */
   settledOutside: string;
+  /** Rule 293: *outside work received, not billed* and *outside work billed, not received*. With part 5C only. */
+  outsideWorkNotBilled?: string;
+  outsideWorkNotReceived?: string;
 }
 /** Rule 91: the accounts with what is debited (above zero) or credited. */
 /** `date`: of a second entry, when that is another day than that of the closing. */
@@ -121,8 +124,28 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   let ownAccountForBroughtBack = true;
   let isBeforeDeliveredNotBilled = false;
 
-  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf, conversionOf });
-  const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
+  /** Part 4C puts itself here. */
+  const making = {
+    on: (_: Day): MadeOn | null => null,
+    /** What of the rows is expected (rule 130), by their place in the stock ledger. */
+    expectedOn: (_: Day): Map<number, Made> => new Map(),
+    /** The days on which something of it counts from. */
+    days: (): Day[] => [],
+    /** Rule 88: the work orders finished through a day that no run has settled since. */
+    waiting: (_: Day): string[] => [],
+    isInstalled: () => false,
+  };
+  /** Part 5C puts itself here. */
+  const outside = {
+    /** Rule 293. */
+    figures: (_: Day): { notBilled: bigint; billedAhead: bigint; settledOutside: bigint } | null => null,
+    /** The services that suppliers have done for work orders, and what touches one of them beside bills and Confirms. */
+    services: (): string[] => [],
+    postingsOf: (_: string): [posting: string, date: Day][] => [],
+  };
+  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf, conversionOf, madeOn: (day) => making.on(day) });
+  const { through, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
+  const days = () => [...new Set([...valuations.days(), ...making.days()])].sort();
   const today = () => dayOf(now());
 
   // ---- What an order line is expected to cost ----
@@ -282,11 +305,13 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** The postings that touch an item, each with its date. A reversal is one of its own. */
   const postingsOf = (item: string) => {
     const isOf = (goods: Goods | undefined) => goods !== undefined && itemOn(goods) === item;
-    const found = new Map<string, Day>();
+    const found = new Map<string, Day>(outside.postingsOf(item));
     ledger.forEach((row, index) => {
       if (row.item === item) found.set(keyOf('stock', String(index)), row.date);
     });
-    for (const { id, date, lines } of bills()) if (lines.some((line) => isOf(line.goods))) found.set(keyOf('bill', id), date);
+    // A service costs something here only on the order lines for outside work (rule 291).
+    const counts = (goods: Goods) => isStock(goods) || ('order' in goods && trade.lineOf(goods).operation !== null);
+    for (const { id, date, lines } of bills()) if (lines.some(({ goods }) => isOf(goods) && counts(goods!))) found.set(keyOf('bill', id), date);
     for (const { id, date, reversedOn, lines } of entries) {
       if (!lines.some(({ document, line }) => ledger[rowOf(document, line)!].item === item)) continue;
       found.set(keyOf('cost entry', id), date);
@@ -298,14 +323,52 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     }
     return found;
   };
-  const movedItems = () => [...new Set(ledger.map((row) => row.item))].sort(compare);
+  const movedItems = () => [...new Set([...ledger.map((row) => row.item), ...outside.services()])].sort(compare);
+  /** How long the stock ledger was at the last run. */
+  let seenThrough = 0;
   const run = () => {
     for (const costs of orderCosts.values()) for (const cost of costs) cost.rate ??= rateFor(cost.currency, cost.confirmedOn);
     const wanting = new Set([...through(today()).rows].flatMap(([index, value]) => (value.wantsRate ? [ledger[index].item] : [])));
     for (const item of movedItems()) if (!wanting.has(item)) valued.set(item, new Set(postingsOf(item).keys()));
+    seenThrough = ledger.length;
+  };
+  /**
+   * Rule 133: the items of the circles that one posting has brought about, changed or ended, as they were and as they are, on its date or, by what
+   * was posted before and is dated later, on a later day; and those of the circle whose order made what it reverses. By the day on which it counts.
+   * A posting changes nothing of an earlier one, so what is found of one stays.
+   */
+  const touchedBy = new Map<number, { on: Day; items: string[] }[]>();
+  const touchesOf = (from: number, to: number) => {
+    const known = touchedBy.get(from);
+    if (known) return known;
+    const { date } = ledger[from];
+    const found = [...new Set(ledger.slice(0, to).map((row) => row.date))].filter((one) => one >= date).sort(compare).map((on) => {
+      const [before, after] = [from, to].map((length) => new Map(valuations.circlesOn(on, length).map((one) => [JSON.stringify(one), one])));
+      const reversed = ledger.slice(from, to).flatMap(({ reverses }) => (reverses !== null && valuations.isMade(ledger[reverses - 1]) ? [ledger[reverses - 1]] : []));
+      const wasIn = [...before.values()].filter((one) => reversed.some((row) => row.date === one.date && one.orders.includes(workOrderOf(row.document)!)));
+      const changed = [...before, ...after].filter(([key]) => !before.has(key) || !after.has(key)).map(([, one]) => one);
+      return { on, items: [...wasIn, ...changed].flatMap(({ items }) => items) };
+    });
+    touchedBy.set(from, found);
+    return found;
+  };
+  /** By all postings since the last run. The rows of one follow each other. */
+  const touched = (day: Day) => {
+    const items = new Set<string>();
+    if (!making.isInstalled()) return items;
+    for (let from = seenThrough; from < ledger.length;) {
+      let to = from + 1;
+      while (to < ledger.length && ledger[to].document === ledger[from].document) to++;
+      for (const { on, items: some } of touchesOf(from, to)) if (on <= day) for (const item of some) items.add(item);
+      from = to;
+    }
+    return items;
   };
   /** Rule 88: the items with a posting dated through a day that no run has seen. A later one changes nothing through that day. */
-  const notValued = (day: Day = LAST_DAY) => movedItems().filter((item) => [...postingsOf(item)].some(([posting, date]) => date <= day && !valued.get(item)?.has(posting)));
+  const notValued = (day: Day = LAST_DAY) => {
+    const inCircles = touched(day);
+    return movedItems().filter((item) => inCircles.has(item) || [...postingsOf(item)].some(([posting, date]) => date <= day && !valued.get(item)?.has(posting)));
+  };
 
   // ---- What *Reverse* says ----
 
@@ -414,7 +477,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     }
 
     const purchases = billCosts(day).filter(({ line }) => line.goods && isStock(line.goods));
-    const settledOutside = purchases.reduce((sum, { bill, before }) => (bill.kind === 'settled outside' ? sum + before : sum), 0n);
+    const outsideWork = outside.figures(day);
+    const settledOutside = purchases.reduce((sum, { bill, before }) => (bill.kind === 'settled outside' ? sum + before : sum), outsideWork?.settledOutside ?? 0n);
     const creditedForGoodsSentBack = purchases.reduce((sum, one) => sum + one.creditedForGoodsSentBack, 0n);
     const creditedShort = valuation.creditedShort.reduce((sum, { amount }) => sum + amount, 0n);
     const rateDifference = purchases.reduce((sum, one) => sum + one.rateDifference, 0n);
@@ -455,7 +519,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
 
     const stockValue = [...valuation.items.values()].reduce((sum, { value }) => sum + value, 0n);
     return {
-      stock: stockValue, causes, receivedNotBilled, billedNotHere: valuation.billedNotHere, deliveredNotBilled, cameBackStillBilled: -cameBackStillBilled, notBilled, settledOutside, added,
+      stock: stockValue, causes, receivedNotBilled, billedNotHere: valuation.billedNotHere, deliveredNotBilled, cameBackStillBilled: -cameBackStillBilled, notBilled, settledOutside, outsideWork, added,
       sentBackAndReversed: sentBackAndReversed + creditedForGoodsSentBack, creditedShort, rateDifference,
     };
   };
@@ -486,18 +550,19 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       receivedNotBilled: formatDecimal(end.receivedNotBilled), billedNotHere: formatDecimal(end.billedNotHere),
       deliveredNotBilledAtCost: formatDecimal(end.deliveredNotBilled), cameBackStillBilledAtCost: formatDecimal(end.cameBackStillBilled),
       settledOutside: formatDecimal(end.settledOutside - (start?.settledOutside ?? 0n)),
+      ...(end.outsideWork ? { outsideWorkNotBilled: formatDecimal(end.outsideWork.notBilled), outsideWorkNotReceived: formatDecimal(end.outsideWork.billedAhead) } : {}),
     };
   };
 
   /** Rule 91: what has been debited since the beginning, by figure. */
   const bookedFor = (all: Figures) => {
-    const { stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, added, sentBackAndReversed, creditedShort, rateDifference } = all;
+    const { stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, outsideWork, added, sentBackAndReversed, creditedShort, rateDifference } = all;
     const deliveredNotBilled = isBeforeDeliveredNotBilled ? 0n : all.deliveredNotBilled - all.cameBackStillBilled;
     const of = (cause: Cause) => causes.get(cause) ?? 0n;
     const lines = new Map<string, bigint>([
-      ['stock', value], ['received, not billed', -receivedNotBilled], ['billed, not here', billedNotHere],
+      ['stock', value], ['received, not billed', -receivedNotBilled - (outsideWork?.notBilled ?? 0n)], ['billed, not here', billedNotHere],
       ['delivered, not billed', deliveredNotBilled], ['own use', -of('own use')], ['samples', -of('samples')],
-      ['scrap', -of('scrap')], ['count differences', -of('counts')], ['production', -of('production')], ['brought back', -of('brought back')], ['opening stock', -of('opening stock') - settledOutside],
+      ['scrap', -of('scrap')], ['count differences', -of('counts')], ['production', -of('production') + (outsideWork ? outsideWork.notBilled + outsideWork.settledOutside : 0n)], ['brought back', -of('brought back')], ['opening stock', -of('opening stock') - settledOutside],
     ]);
     for (const [figure, amount] of added) if (figure !== '') lines.set(figure, -amount);
     const apart = [
@@ -523,6 +588,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (open !== undefined) refuse(87, `A cost journal was made for ${open}: close the accounts through that day first`);
     const waiting = isReopened ? [] : notValued(day);
     if (waiting.length > 0) refuse(88, `Not valued yet: ${waiting.join(', ')}`);
+    const toSettle = isReopened ? [] : making.waiting(day);
+    if (toSettle.length > 0) refuse(88, `Not settled yet: ${toSettle.join(', ')}`);
     const next = isReopened ? undefined : closingOf(day);
     closed = closed.filter((one) => one.through <= day);
     if (!next) return;
@@ -590,8 +657,10 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     valueRows: (): ValueRow[] => {
       const found: ValueRow[] = [];
       let before: Valuation['rows'] = new Map();
+      let expectedBefore = new Map<number, Made>();
       for (const day of days()) {
         const { rows } = through(day);
+        const expected = making.expectedOn(day);
         for (const index of [...rows.keys()].sort((a, b) => a - b)) {
           const [value, was] = [rows.get(index)!, before.get(index)];
           const add = (kind: ValueRow['kind'], expected: boolean, amount: bigint) => {
@@ -603,8 +672,15 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
           add('added', false, value.added - (was?.added ?? 0n));
           add('average', false, average(value) - average(was));
           add('converted', false, value.converted - (was?.converted ?? 0n));
+          for (const kind of MADE_KINDS) {
+            const more = (expected.get(index)?.[kind] ?? 0n) - (expectedBefore.get(index)?.[kind] ?? 0n);
+            add(kind, true, more);
+            add(kind, false, value[kind] - (was?.[kind] ?? 0n) - more);
+          }
+          add('taken off', false, value.takenOff - (was?.takenOff ?? 0n));
         }
         before = rows;
+        expectedBefore = expected;
       }
       return found;
     },
@@ -646,7 +722,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     margins: (by = ADMINISTRATOR) => seen(by, 'read margins', margins),
     /** For what work done outside costs, and for the exports. */
     inside: {
-      ...valuations, orderCosts, journals,
+      ...valuations, days, orderCosts, journals, making, outside, costsMissing,
       /** Whether a run has seen the posting of a stock ledger row. */
       isValued: (index: number) => valued.get(ledger[index].item)?.has(keyOf('stock', String(index))) ?? false,
     },

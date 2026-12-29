@@ -286,6 +286,26 @@ Work orders have no cost yet. What they used in the value ledger: FRAME 111.60, 
 
 With the bills for goods: 384.00 − 374.00 = 10.00, the cost of what was billed.
 
+## 6a. With 4C and without 5C
+
+Added on 29 December 2026, before the code of 4C was on `main`. By another session, which had read the two other sets, and neither the code of 4C nor
+what it answers. It worked the numbers out by hand from rules 77 to 82, 89 and 91 of stage 3 and 129 to 133 of stage 4. Then the second
+calculation of the rules played the month: [`company-month.test.ts`](../../test/oracle/company-month.test.ts). Every number agreed.
+
+- **FRAME.** 117.18 − 5.58 = 111.60 of tube and 105 minutes at 60.00 an hour = 105.00: 216.60 for 14, finished on 15 March. Outside work is in no
+  cost, so COATCO's bill of 22 March changes nothing.
+- **DESK.** 216.60 + 288.40 + 5.90 = 510.90, and 240.00 + 86.25 = 326.25 of work: 837.15 for 14, all on 17 March.
+- **19 March.** The 4 desks that nobody loaded leave and come back at 837.15 × 4 ÷ 14 = 239.19. The 6 leave at 358.78, and 478.37 stays for 8.
+- **22 March.** 239.19 and 239.18. **24 March.** 239.18 ÷ 4 = 59.795, so 59.80 comes back, and is scrapped.
+- **Sold.** 10.00 + 358.78 + 239.19 + 239.18 − 59.80 + 10.74 = 798.09.
+- **Production.** Made 216.60 + 837.15 = 1,053.75, used 111.60 + 510.90 = 622.50: 431.25, which is the work.
+- **The month.** 86.00 + 449.08 − 41.08 + 13.00 − 798.09 − 59.80 − 0.11 + 431.25 = **80.25**.
+- **Margins.** 597.97 ÷ 10 for each desk of SO-1: 358.78 and 239.19. 179.38 ÷ 3 for each of SO-2: 239.17, and −59.79 for the credit. With the screws 787.35.
+- **Cost journal.** Debit 80.25 + 59.80 + 0.11 + 10.74 + 403.35 and credit 431.25 + 86.00 + 24.00 + 13.00, 554.25 each. 384.00 + 403.35 = 787.35, the cost
+  of what was billed.
+
+*Costs missing* is empty.
+
 ## 7. What is unclear, contradicts a rule or is not set
 
 **Contradicts a rule**

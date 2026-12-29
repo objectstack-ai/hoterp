@@ -97,7 +97,8 @@ order asks for more than that, it is not confirmed, and the message says what wa
 > Example: 10 desks are requested and PO-000001 has ordered them. PO-000002 is written by hand for the same line, also with 10. **Confirm** on PO-000002 is refused.
 
 - **It was a mistake.** Lower the quantity on the line or delete it. If the goods are for something else, empty **For Request Line**.
-- **All of it is wanted.** Press **Confirm** again and tick **Confirm Anyway**.
+- **All of it is wanted.** Press **Confirm** again and tick **Confirm Anyway**. PO-000002 then shows under **Confirmed Anyway** who did so and when, what the other orders had
+  ordered and which drafts asked for it too. The next **Confirm** writes this anew, or takes it away when nothing had to be asked.
 
 An order that is reopened only for a new price or date is confirmed again without this question, and so is one that asks for less than before. One that was closed is looked at again: what
 it gave up can have been ordered elsewhere since. A closed order counts with what it has received and not sent back, and a cancelled one with nothing.
