@@ -285,7 +285,7 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} 不需要批准。' },
   NOT_APPROVED: { message: '{{document}} 没有被批准过，没有可以撤回的批准。' },
-  BILL_NEEDS_COSTS: { message: '录入供应商账单或贷项单，需要“See and enter costs”（查看并录入成本）权限，请找管理员开通。' },
+  BILL_NEEDS_COSTS: { message: '录入供应商账单或贷项单，需要“查看并录入成本”权限，请找管理员开通。' },
   CHANGED_SINCE_READ: {
     message: '打开本页以后，{{document}} 又有修改，所以没有批准。请刷新页面，重新看过后再点击“批准”。',
     reasons: { not_named: { message: '没有批准：不知道看过的是 {{document}} 的哪个版本。请打开它的页面，看过后在那里点击“批准”。' } },
