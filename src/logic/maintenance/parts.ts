@@ -1,5 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson, type Ctx, type LineHook, type Saves } from '../context.js';
+import { asEntered, isByPerson, type Ctx, type LineHook, type Saves } from '../context.js';
 import { itemOfPart, JOB_PARTS, lineOf, PLAN_PARTS } from './guards.js';
 
 /** Rules 172 and 173 of docs/stages/06-equipment/design.md for the parts of a job and of a plan. */
@@ -77,3 +77,6 @@ export const machineOfMovement = async (ctx: HookContext<'erp_stock_movement', S
 export const partsOfDeletedLine = async (ctx: Ctx, movement_line: string): Promise<void> => {
   await ctx.api.object('erp_maintenance_job_part').update({ movement_line: null, asked_document: null }, { multi: true, where: { movement_line } });
 };
+
+/** Rule 25a for a plan's part that comes back from the recycle bin. */
+export const planPartRestored = (ctx: HookContext<'erp_maintenance_plan_part', 'beforeRestore'>) => planPartSaved(asEntered(ctx));

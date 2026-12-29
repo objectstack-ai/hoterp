@@ -241,7 +241,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     const isPaying = ({ item }: PaymentLine) => item === undefined || itemOf(item).amount > 0n === isUsual(kind);
     const leftOver = amount - partsOf(payment, isPaying) + partsOf(payment, (line) => !isPaying(line));
     const advances = kind === 'paid' ? lines.flatMap(({ line, order, amount: part }) => (order === undefined ? [] : [{ line, order, amount: parseDecimal(part) ?? 0n, left: advance.leftOn(order) }])) : [];
-    return { id, against: 'payments', currency, date, amount, leftOver: leftOver > 0n ? leftOver : 0n, advances };
+    return { id, against: 'payments', currency, date, amount, leftOver: leftOver > 0n ? leftOver : 0n, advances, hold: kind === 'paid' ? approvals.holdOn(payment.partner) : null };
   };
   /** Rule 95: whether a save leaves the approval on the draft. */
   const keepsApproval = (before: StoredPayment, after: StoredPayment) =>
@@ -429,7 +429,12 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   // ---- Who owes what ----
 
   const readable = (side: Side) => (side === 'sales' ? 'read receivables' : 'read payables');
-  const showItem = (item: OpenItem) => ({ ...item, amount: formatDecimal(item.amount), open: formatDecimal(open(item.id)) });
+  /** Rule 95a: what is owed to a supplier whose payments are on hold has the reason of it in `onHold`, and no other item has that. */
+  const showItem = (item: OpenItem) => {
+    const there = open(item.id);
+    const hold = item.side === 'purchase' && there > 0n ? approvals.holdOn(item.partner) : null;
+    return { ...item, amount: formatDecimal(item.amount), open: formatDecimal(there), ...(hold ? { onHold: hold.reason } : {}) };
+  };
   /** What somebody owes on a day. Matches change nothing in it. */
   const balance = (side: Side, partner: string, currency: string, through?: Day) => [...books.items.values()]
     .filter((item) => item.side === side && item.partner === partner && item.currency === currency)
@@ -452,6 +457,24 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     return [...table].sort(([a], [b]) => compare(a, b)).map(([, { partner, currency, ...columns }]) => ({
       partner, currency, ...Object.fromEntries(Object.entries(columns).map(([name, value]) => [name, formatDecimal(value)])) as Record<keyof typeof columns, string>,
     }));
+  };
+
+  /**
+   * Rule 85a: what the page of a draft or reopened sales order and the answer of its Confirm say of a customer who has overdue items: a line
+   * for each currency with any. `days`: of the item that is overdue longest.
+   */
+  const overdueOf = (customer: string) => {
+    const day = today();
+    const days = (due: Day) => (Date.parse(day) - Date.parse(due)) / 86_400_000;
+    const late = [...books.items.values()].filter((item) => item.side === 'sales' && item.partner === customer && (item.due ?? item.date) < day && open(item.id) > 0n);
+    return ageing('sales', day).filter((row) => row.partner === customer).flatMap(({ currency, notUsed }) => {
+      const mine = late.filter((item) => item.currency === currency);
+      if (mine.length === 0) return [];
+      return [{
+        currency, overdue: formatDecimal(mine.reduce((sum, { id }) => sum + open(id), 0n)), days: Math.max(...mine.map(({ due, date }) => days(due ?? date))),
+        ...(notUsed === '0' ? {} : { notUsed: formatDecimal(-parseDecimal(notUsed)!) }),
+      }];
+    });
   };
 
   /** What a row of a statement is, in the order in which these stand on one day (rule 84). An Undo stands with what it belongs to. */
@@ -559,6 +582,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     /** What a customer owes us, or we owe a supplier; below zero the other way round. In the organization's currency when none is given. */
     balance: (side: Side, partner: string, { currency = homeCurrency, through }: { currency?: string; through?: Day } = {}) => formatDecimal(balance(side, partner, currency, through)),
     ageing,
+    /** Rule 85a. Empty for a customer with nothing overdue, and for who may not see what customers owe. */
+    overdue: (customer: string, by: PermissionSet[] = ADMINISTRATOR) => (may(by, 'read receivables') ? overdueOf(customer) : []),
     statement: (side: Side, partner: string, { currency = homeCurrency, from, to }: { currency?: string; from: Day; to: Day }) => statement(side, partner, currency, from, to),
   };
   return { calls, inside: { books, itemOf, open, today, advance, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };

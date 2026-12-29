@@ -32,6 +32,8 @@ export const MeterReading = ObjectSchema.create({
     new_meter: { type: 'boolean', label: 'New Meter', readonly: true, defaultValue: false, inlineHelpText: 'The first reading of a new meter.' },
     maintenance_job: { type: 'lookup', label: 'Job', reference: 'erp_maintenance_job', readonly: true, deleteBehavior: 'restrict', relatedList: false, inlineHelpText: 'The job that was finished with this reading.' },
     entry: { type: 'number', label: 'Place Among the Readings', scale: 0, readonly: true, hidden: true },
+    // Written when it is deleted, so that it does not come back alone from the recycle bin. The new meter's says so by `new_meter`.
+    of_replacement: { type: 'boolean', label: 'From Replace Meter', readonly: true, hidden: true },
     meter_unit: meterUnit,
   },
   validations: [atMostTwoDecimals('value', '{{ record.value }}')],

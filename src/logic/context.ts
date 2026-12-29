@@ -37,3 +37,9 @@ export const isByPerson = (ctx: { user?: unknown; session?: { isSystem?: boolean
  * list, `ctx.user.systemPermissions`. A hook does not get one.
  */
 export const callerMay = (ctx: Pick<Ctx, 'user'>, capability: string) => (ctx.user?.systemPermissions ?? []).includes(capability);
+
+/**
+ * Rule 25a of docs/stages/01/design.md, for a hook before a record comes back from the recycle bin: the `ctx` that the hook of a new record would get, so that it refuses what it would refuse to whoever enters the record now.
+ * What it writes on `input` goes to a copy and is lost, because a restore may change nothing on the record. What the app keeps because of the record is written after the restore.
+ */
+export const asEntered = <C extends LineHook>(ctx: C): any => ({ ...ctx, event: 'beforeInsert', previous: undefined, input: { ...ctx.input } });
