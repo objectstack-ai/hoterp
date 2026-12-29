@@ -1,5 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { countedQuantity, finishedOn, howTaken, madeQuantity, storedBaseUnit, wastePercent } from './making.js';
 import { atMostFiveDecimals } from './quantity.js';
 
@@ -11,6 +12,7 @@ export const WorkOrderMaterial = ObjectSchema.create({
   icon: 'list',
   color: 'amber',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'still_needed_quantity', 'reserved_quantity', 'required_quantity', 'used_quantity', 'owed_quantity', 'warehouse'],
