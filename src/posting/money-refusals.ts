@@ -125,6 +125,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} are here or still to come.' },
       higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
+      higher_price_unseen: { message: 'Line {{line}}: {{price}} for {{goods}} is more than it was ordered at.' },
       no_price: { message: 'Line {{line}}: {{goods}} has no price to compare with: none was confirmed on its order, or it came without an order and has neither a cost in the currency of this bill nor a price from this supplier.' },
       amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },
       tax_typed: { message: 'The tax {{amount}} is too far from {{expected}}, which the lines come to.' },
