@@ -17,6 +17,8 @@ export interface CameIn {
   ledger: string;
   /** The line of the receipt or of the movement. */
   line: string;
+  /** What came in, by that row. The line can name another item (#768). */
+  item: string;
   day: string;
   quantity: bigint;
   /** The day from which its reversal counts. */
