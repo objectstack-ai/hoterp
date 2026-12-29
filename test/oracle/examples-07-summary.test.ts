@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, countOf, deliver, draftDocument, model, move, moveTo, OK, sendBack, sold } from './bench';
 import { addCost, begin, billed, plain, received } from './cost-bench';
 import { bringBack, issueFor, without } from './making-bench';
-import type { Movement, Period } from './model';
+import { createModel, type Movement, type Period } from './model';
 import type { PermissionSet } from './roles';
 
 // The model against EX-07-01 to 19 of docs/stages/07/examples.md: the stock summary by period (part 7A). Each number of an example is the example's.
@@ -264,4 +264,13 @@ it('an item group has the groups below it, and the value is there where no quant
   billed('B', [{ goods: plain('R'), quantity: 2, amount: 24 }], { date: day('12-02') });
   says({ ...DECEMBER, group: 'ALL' });
   costs(DECEMBER, 'PLANK', four(0, 0, 0, 0), four(0, 4, 4, 0));
+});
+
+it('without a last day a period ends on the day of the company, not of UTC', () => {
+  const far = createModel({ now: () => Date.parse('2026-12-23T12:00:00Z'), timeZone: 'Pacific/Auckland' });
+  done(far.saveItem({ code: 'BOARD', unit: 'piece', decimals: 0 }));
+  far.saveWarehouse('MAIN');
+  done(far.save({ id: 'R', type: 'receipt', reason: 'found', to: 'MAIN', date: day('12-24'), note: 'As told', lines: [{ item: 'BOARD', quantity: 3 }] }));
+  done(far.post('R'));
+  expect(far.summary.byItem({})!.map(named)).toEqual([text({ item: 'BOARD', otherIn: 3, atEnd: 3 })]);
 });

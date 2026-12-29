@@ -5,7 +5,7 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
-[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of blanket orders and approvals, parts 7B and 7C of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders and approvals, parts 7A to 7C of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -22,7 +22,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `approval-holds.ts`, `approval-story.ts` | for these approvals what `holds.ts` and `story.ts` are for stock, with a small company of their own |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
-| `summary.ts` | the stock summary by period (part 7A, rules 301 to 309): its four pages, who reads and who exports them. The calls are in `model.summary` |
+| `summary.ts` | the stock summary by period (part 7A, rules 301 to 308): its four pages, who reads and who exports them. The calls are in `model.summary` |
 | `summary-holds.ts` | what the four pages promise of each other, of the ledger and of the month in figures: `brokenSummary` |
 | `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92; what a cost journal books is in `cost.ts`), and bills and money of the *month in figures* (rule 89) |
@@ -377,8 +377,10 @@ expect(brokenSummary(pages, period, ledger, (item) => hasBatches(item), monthInF
 - *At Cost* is that of the app after its costing job has run. Before, leave `atCost` out of `brokenSummary`: rule 307 says what differs until then.
 - `brokenSummary` compares with the ledger rows, one page with the other, and with the month in figures where it is given: start, end and the sum of the changes, and no other figure
   (rule 308). `summary-story.test.ts` does this for the stories of buying, making and inspecting, for six periods each.
+- It does not see a wrong kind (rule 302) that stays on its side, goods under another warehouse or batch, or a value under another item or raised in *in* and *out* alike (rule 303). So a test of the app also compares each page with that of `model.summary`, line by line.
 
-It leaves out the current month as the first period, what a number opens, and the screens.
+It leaves out the current month as the first period, the unit beside a quantity (rule 305), what *at Cost* says before the costing job has run (rule 307), what a number opens, and the
+screens. Rule 309 is about the rows of the app's value ledger: the model takes the quantities at cost from the stock ledger.
 
 ## Checking work orders, issues and reports
 

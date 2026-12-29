@@ -1,5 +1,5 @@
 /**
- * The stock summary by period: rules 301 to 309 of docs/stages/07/design.md, written from the design alone. ⛔ A card that writes posting or
+ * The stock summary by period: rules 301 to 308 of docs/stages/07/design.md, written from the design alone. ⛔ A card that writes posting or
  * reporting code does not edit it. Nothing is kept: the pages are read from the stock ledger and from what `valuation.ts` says each row was
  * worth at the end of a day. So *at Cost* is that of the app once its costing job has run.
  */

@@ -54,6 +54,11 @@ describe('the stock summary after random stories', () => {
       expect(brokenSummary(pages, period, ledger, (item) => model.item(item).batches === true, month), JSON.stringify(period)).toEqual([]);
       look(pages);
     }
+    // Rule 308: what the closings stored is what the page says of the same time now.
+    for (const { from, through, start, end } of model.costs.closings()) {
+      expect(model.summary.atCost({ from: from ?? undefined, through })!.total, `closed through ${through}`).toMatchObject({ atStart: start, atEnd: end });
+      meet('closed');
+    }
     // Two periods that follow each other are one: every column adds up.
     const [first, second, whole] = [{ through: middle }, { from: addDays(middle, 1), through: today }, { through: today }].map((period) => model.summary.atCost(period)!.total);
     expect(second.atStart).toBe(first.atEnd);
@@ -61,7 +66,7 @@ describe('the stock summary after random stories', () => {
     for (const name of ['in', 'out'] as const) expect((Number(first[name]) + Number(second[name])).toFixed(2)).toBe(Number(whole[name]).toFixed(2));
   });
   it('they have reached what the pages can show', () => {
-    const all = ['bought', 'made', 'otherIn', 'sold', 'usedInMaking', 'otherOut', 'bought below zero', 'sold below zero', 'usedInMaking below zero', 'stock that did not move', 'moved', 'several batches', 'value without a quantity'];
+    const all = ['bought', 'made', 'otherIn', 'sold', 'usedInMaking', 'otherOut', 'bought below zero', 'sold below zero', 'usedInMaking below zero', 'stock that did not move', 'moved', 'several batches', 'value without a quantity', 'closed'];
     expect(all.filter((what) => (met[what] ?? 0) < 3), JSON.stringify(met)).toEqual([]);
   });
 

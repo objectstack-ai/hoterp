@@ -1,6 +1,7 @@
 /**
  * What the pages of the stock summary promise of each other, whatever happened: rules 301 to 308 of docs/stages/07/design.md. Give it the
- * pages of the app for one period, all of them not narrowed, to find which promise is broken. ⛔ A card that writes reporting code does not edit it.
+ * pages of the app for one period, all of them not narrowed, to find which promise is broken. It does not see a wrong kind,
+ * warehouse, batch or value of one item: for these compare with `model.summary`. ⛔ A card that writes reporting code does not edit it.
  */
 import { formatDecimal, parseDecimal } from './decimal';
 import type { LedgerRow, Model, MonthInFigures, Period } from './model';
