@@ -9,8 +9,10 @@ import { ExportMatch } from '../../objects/export-match.object.js';
 import { ExportRow } from '../../objects/export-row.object.js';
 import { GoodsWithoutCost } from '../../objects/goods-without-cost.object.js';
 import { ItemCost } from '../../objects/item-cost.object.js';
+import { ItemMadeFrom } from '../../objects/item-made-from.object.js';
 import { PayableEntry } from '../../objects/payable-entry.object.js';
 import { Payable } from '../../objects/payable.object.js';
+import { ProductionLoss } from '../../objects/production-loss.object.js';
 import { PurchaseBillLine } from '../../objects/purchase-bill-line.object.js';
 import { PurchaseBill } from '../../objects/purchase-bill.object.js';
 import { PurchaseOrderCost } from '../../objects/purchase-order-cost.object.js';
@@ -49,6 +51,8 @@ export const closedMonth: Seed[] = [
   defineSeed(ValueLedger, { env, externalId: 'id', dependsOn: ['erp_purchase_order', 'erp_purchase_receipt', 'erp_stock_movement', 'erp_cost_entry', 'erp_material_issue', 'erp_production_report'], records: counted(saved.erp_value_ledger) }),
   defineSeed(ItemCost, { env, externalId: 'id', records: counted(saved.erp_item_cost) }),
   defineSeed(WorkOrderCost, { env, externalId: 'id', records: counted(saved.erp_work_order_cost) }),
+  defineSeed(ItemMadeFrom, { env, externalId: 'id', records: counted(saved.erp_item_made_from) }),
+  defineSeed(ProductionLoss, { env, externalId: 'id', records: counted(saved.erp_production_loss) }),
   defineSeed(GoodsWithoutCost, { env, externalId: 'id', records: counted(saved.erp_goods_without_cost) }),
   defineSeed(SalesMargin, { env, externalId: 'id', records: counted(saved.erp_sales_margin) }),
   defineSeed(StockClosing, { env, externalId: 'id', records: counted(saved.erp_stock_closing) }),
