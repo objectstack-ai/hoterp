@@ -8,6 +8,7 @@ import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
+import { BATCHES, FILLING_REFUSALS, SHELVES } from './fill-in.js';
 
 /** What a button here may refuse with: these codes, and those of the functions that all of them use. */
 const mayRefuse = (...codes: RefusalCode[]) => refusals(...new Set<RefusalCode>([...WORK_ORDER_REFUSALS, 'NOT_ALLOWED', 'DOCUMENT_BUSY', ...POSTING_REFUSALS, ...codes]));
@@ -70,26 +71,25 @@ export const ReturnMaterials = defineAction({
 
 /** Rule 17 on a draft issue. */
 export const FillInIssueBatches = defineAction({
+  ...BATCHES,
   name: 'erp_fill_in_issue_batches',
-  label: 'Fill in Batches',
   objectName: 'erp_material_issue',
-  icon: 'layers',
-  type: 'script',
   order: 2,
-  locations: ['record'],
   requiredPermissions: ['erp_enter_issues'],
-  visible: P`record.status == 'draft' && record.kind == 'issue'`,
-  description: 'Splits each line without a batch over the batches on hand, the one that expires first coming first.',
-  successMessage: 'Batches are filled in.',
-  outcomeMessages: {
-    partly: 'Not every line has a batch. Lines still without one: {{ result.left }}.',
-    nothing: 'No line needs a batch.',
-  },
-  refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES'),
+  visible: P`record.status == 'draft' && record.kind == 'issue' && record.on_shelves != true`,
+  refusals: FILLING_REFUSALS,
   handler: fillInIssue,
-  capabilities: ['api.read', 'api.write', 'api.transaction'],
-  timeoutMs: 30_000,
+});
+
+export const FillInIssue = defineAction({
+  ...SHELVES,
+  name: 'erp_fill_in_issue',
+  objectName: 'erp_material_issue',
+  order: 2,
+  requiredPermissions: ['erp_enter_issues'],
+  visible: P`record.status == 'draft' && record.kind == 'issue' && record.on_shelves == true`,
+  refusals: FILLING_REFUSALS,
+  handler: fillInIssue,
 });
 
 export const PostMaterialIssue = defineAction({

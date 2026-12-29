@@ -1,9 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, FillInMovement, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
+import { FILL_IN, onShelves } from '../shelf-words.js';
 
 export const erp_stock_movement: ObjectTranslationData = {
   label: '出入库单',
@@ -30,6 +31,9 @@ export const erp_stock_movement: ObjectTranslationData = {
     posted_at: { label: '过账时间' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
+    ...onShelves,
+    slip_with_shelves: { label: '单据含货架' },
+    goods_at: { label: '货物所在仓库' },
     reverses: { label: '冲销的单据' },
   },
   _actions: {
@@ -42,6 +46,7 @@ export const erp_stock_movement: ObjectTranslationData = {
       outcomeMessages: { partly: '还有 {{ result.left }} 行没有批次。', nothing: '没有需要分配批次的行。' },
       refusals: refusalsOf(FillInBatches),
     },
+    erp_fill_in_movement: { ...FILL_IN, refusals: refusalsOf(FillInMovement) },
     erp_print_movement: { label: '打印单据', description: '随货同行的单据。' },
     erp_reverse_movement: {
       label: '冲销',

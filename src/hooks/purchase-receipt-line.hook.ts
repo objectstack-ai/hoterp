@@ -15,7 +15,7 @@ export const KeepPurchaseReceiptLineWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: goodsLineWrittenByHand('purchase_order'),
   refusals: refusals(
-    'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT', 'HELD_LINE_STAYS',
+    'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT', 'SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE', 'HELD_LINE_STAYS',
     ...RECEIVED_LINE_REFUSALS,
   ),
   runAs: 'system', // the status of the receipt is read-only for a person

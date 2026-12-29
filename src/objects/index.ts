@@ -100,3 +100,5 @@ export { ExportFile } from './export-file.object.js';
 export { ExportMatch } from './export-match.object.js';
 export { ExportInvoiceRow } from './export-invoice-row.object.js';
 export { ExportRow } from './export-row.object.js';
+export { Shelf } from './shelf.object.js';
+export { UsualShelf } from './usual-shelf.object.js';

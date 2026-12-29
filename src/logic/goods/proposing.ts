@@ -8,6 +8,7 @@ import { numbersOfAside, setAsideIn, upToTen, type Aside } from '../quality/set-
 import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
 import { allOf, byId, compare, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
+import { usualOnLines } from '../shelves/shelf-on-line.js';
 import { inTurn } from '../stock/in-turn.js';
 import { holdingIn, placeOf, reservedIn, usableIn, type Holding, type Place } from '../stock/reserved.js';
 import type { AnyOrder, OrderLine } from './orders.js';
@@ -246,7 +247,9 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
           const lines = some.map((one, i) => ({
             [SIDE.field]: draft.id, line_number: i + 1, order_line: one.line.id, [SIDE.of]: one.line[SIDE.of], item: one.line.item, base_unit: items.get(one.line.item)!.base_unit, ...inUnitOfLine(one),
           }));
-          for (const page of inChunks(lines, 100)) await rowsOf(ctx, SIDE.document + '_line').insert(page);
+          // Rule 386 of docs/stages/07/design.md: what comes in is put on its usual shelf. What goes out names none: Fill In does that.
+          const placed = SIDE.fromStock ? [] : await usualOnLines(ctx, lines, warehouse);
+          for (const page of inChunks(lines.map((line, i) => ({ ...line, ...placed[i] })), 100)) await rowsOf(ctx, SIDE.document + '_line').insert(page);
           drafts.push({ id: draft.id, number: draft[SIDE.number], party: parties.get(party)!.code, warehouse: codeOf(warehouse), lines: some.length });
           for (const { line } of some) held.push({ order_line: line.id, item: line.item, warehouse, number: draft[SIDE.number] });
         }

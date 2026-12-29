@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ALL_ON_SHELVES } from '../shelves/all-on-shelves';
 import { UNITS } from '../fixtures/stock-company';
 import { chooseDollars, MONEY_RECORDS } from '../money/accounts-office';
 import { openReworkRoom } from './rework-room';
@@ -576,7 +577,8 @@ describe('Goods of a rework that come back', () => {
     });
   });
 
-  it('a return that was posted before it could name a hold stays as it is', async () => {
+  // Version 0.2.0 had no shelves, so what it posted does not lie on one.
+  it.skipIf(ALL_ON_SHELVES)('a return that was posted before it could name a hold stays as it is', async () => {
     const hold = await aside('LEG', 10, 4);
     const order = await room.work(1, [['LEG', 6]], { reserve_stock: 'by_hand' });
     const issue = await reworked(hold.id, order.id);

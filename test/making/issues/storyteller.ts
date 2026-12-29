@@ -6,7 +6,7 @@ import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type openStockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
+import { ACTS, expectSameStock, NO_COUNTS, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
@@ -14,6 +14,7 @@ import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { planIdOf } from '../../quality/story-acts';
 import { finishingBetween, type Finishing } from '../../quality/workshop/finishing';
 import { reverse } from '../../reverse/reversing';
+import { ALL_ON_SHELVES } from '../../shelves/all-on-shelves';
 import { reserveAhead } from '../../orders/reserving/settings';
 import { shareOut } from '../../orders/reserving/share-out';
 import { linksTo, workOrders } from '../../orders/storyteller';
@@ -516,7 +517,7 @@ export const tellMakingStories = (
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
     const steps = story({
-      seed, today, length, kinds, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
+      seed, today, length, kinds: { ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
       quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false,
     }) as AnyStep[];
     const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
@@ -610,8 +611,8 @@ export const tellMakingStories = (
       await costs.valued(stage, model);
     }
     if (process.env.STORIES) console.log(seed, posted);
-    // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.
+    // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things, and so may one without its counts.
     const work = ['post material issue', 'post report', 'report work', ...Object.keys(makeMissing?.acts ?? {})].reduce((sum, what) => sum + (posted[what] ?? 0), 0);
-    if (seeds.includes(seed)) expect(work, JSON.stringify(posted)).toBeGreaterThan(5);
+    if (seeds.includes(seed) && !ALL_ON_SHELVES) expect(work, JSON.stringify(posted)).toBeGreaterThan(5);
   }, 600_000);
 });

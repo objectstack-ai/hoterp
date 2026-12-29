@@ -3,6 +3,7 @@ import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, storedBaseUnit } from './making.js';
 import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+import { onShelf, shelfPlace } from './shelf-fields.js';
 
 export const MaterialIssueLine = ObjectSchema.create({
   name: 'erp_material_issue_line',
@@ -19,7 +20,7 @@ export const MaterialIssueLine = ObjectSchema.create({
     {
       key: 'line',
       label: 'Line',
-      fields: ['material_issue', 'line_number', 'scanned_barcode', 'material', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'hold'],
+      fields: ['material_issue', 'line_number', 'scanned_barcode', 'material', 'item', 'item_code', 'batch', 'shelf', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'hold'],
     },
   ],
   fields: {
@@ -69,6 +70,8 @@ export const MaterialIssueLine = ObjectSchema.create({
       dependsOn: ['item'],
       relatedList: false,
     },
+    shelf: { ...onShelf('material_issue.warehouse'), inlineHelpText: 'Where it is taken from, or put back. Fill In fills it in.' },
+    shelf_place: shelfPlace,
     quantity: {
       ...QUANTITY,
       label: 'Quantity',

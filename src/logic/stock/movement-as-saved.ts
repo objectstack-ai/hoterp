@@ -2,6 +2,7 @@ import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson, type Saves } from '../context.js';
 import { machineOfMovement } from '../maintenance/parts.js';
 import { heldDocumentStays } from '../quality/held-line.js';
+import { emptyShelves } from '../shelves/shelf-on-line.js';
 
 /** What each type of movement has no use for. */
 const UNUSED_FIELDS = {
@@ -34,6 +35,14 @@ export const unusedOn = ({ movement_type: type, reason }: MovementAsIs): Unused[
  * It also empties what the type of the movement has no use for, and what the form therefore no longer shows: a transfer that began as
  * a sale would keep the reason and the customer. And a receipt whose lines have a cost stays a receipt.
  */
+/** *Screens* of docs/stages/07/design.md: when the goods go from or to another warehouse, the shelves of the lines are emptied. */
+const shelvesOfOthers = async (ctx: HookContext<'erp_stock_movement', Saves>) => {
+  if (ctx.event !== 'beforeUpdate' || !['movement_type', 'from_warehouse', 'to_warehouse'].some((field) => field in ctx.input)) return;
+  const at = ({ movement_type, from_warehouse, to_warehouse }: Partial<Movement>) => ({ shelf: (movement_type === 'receipt' ? to_warehouse : from_warehouse) || null, to_shelf: (movement_type === 'transfer' && to_warehouse) || null });
+  const [was, will] = [at(ctx.previous!), at({ ...ctx.previous!, ...ctx.input } as Movement)];
+  await emptyShelves(ctx, 'erp_stock_movement_line', 'stock_movement', ctx.previous!.id, (['shelf', 'to_shelf'] as const).filter((field) => was[field] !== will[field]));
+};
+
 export const movementSaved = async (ctx: HookContext<'erp_stock_movement', Saves>) => {
   const id = ctx.previous?.id;
   if (id && isByPerson(ctx)) {
@@ -41,6 +50,7 @@ export const movementSaved = async (ctx: HookContext<'erp_stock_movement', Saves
     if (drafts !== 1) throw { code: 'JUST_POSTED', params: { document: ctx.previous!.movement_number } };
   }
   await heldDocumentStays(ctx, { object: 'erp_stock_movement_line', field: 'stock_movement', stays: ['movement_type', 'reason', 'from_warehouse'] });
+  await shelvesOfOthers(ctx);
   // An action that writes the status alone changes nothing that a field could be unused for.
   if (ctx.event === 'beforeDelete' || !['movement_type', 'reason', 'equipment', 'maintenance_job'].some((field) => field in ctx.input)) return;
   const movement = { ...ctx.previous, ...ctx.input } as Movement;

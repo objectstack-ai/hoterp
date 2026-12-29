@@ -12,7 +12,7 @@ A **stock movement** records goods that moved. There are three types:
 |---|---|---|
 | Receipt | come in: bought, made, returned by a customer, found | To Warehouse |
 | Issue | go out: sold, used in making, scrapped, sent back to the supplier | From Warehouse |
-| Transfer | go from one of your warehouses to another | both |
+| Transfer | go from one of your warehouses to another, or from one [shelf](./erp_stock_shelves.md) to another | both |
 
 A movement starts as a **draft**. A draft changes nothing: you can correct it, leave it for tomorrow or delete it. When it is right, a
 stock clerk or stock manager **posts** it. Only then does what is on hand change, and the movement is closed: nobody can edit it any
@@ -37,6 +37,7 @@ more. A posted mistake is put right by reversing the movement.
   saved, and the message names both. Choosing an item fills in its base unit, so a box that is scanned after choosing the item is refused
   too: enter the unit of the box under **Unit**, or delete the line and scan on a new one without choosing the item.
 - **Batch.** An item kept in batches needs its batch on every line. Create the batch first if the goods are new.
+- **Shelf.** Only where the warehouse has [shelves](./erp_stock_shelves.md): where the goods are taken from, or on a receipt where they are put. A transfer also has **To Shelf**. Left empty, the goods are not on a shelf.
 - **Unit cost.** Stock managers, and whoever holds *Sees Costs*, may note on a receipt what one unit cost.
 - **Supplier, customer and their document number** are optional. They let you find a movement by the number on a delivery note.
 

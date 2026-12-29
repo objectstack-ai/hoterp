@@ -90,7 +90,7 @@ On a draft, scan the goods into **Barcode** instead of choosing the order line. 
 ## Batches
 
 Items that are kept in batches need the batch on every line. Press **Fill in Batches**. It chooses the batches that expire first, and splits a line when one batch is not enough. You can
-change them afterwards. Services need no batch, and no warehouse when nothing else is on the delivery.
+change them afterwards. Where the warehouse has [shelves](./erp_stock_shelves.md#picking) the button is called **Fill In**, and says from which shelf to take the goods. Services need no batch, and no warehouse when nothing else is on the delivery.
 
 ## Posting
 

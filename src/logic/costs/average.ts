@@ -20,7 +20,7 @@ export type ValueItem = (ctx: Ctx, item: ToValue) => Promise<Figures>;
 type LedgerRow = AppRecord<'erp_stock_ledger'>;
 const LEDGER = ['ledger_date', 'quantity', 'unit', 'reason', 'reverses', 'source_object', 'source_record', 'source_line', 'source_line_number', 'source_document_number', 'posted_at'] as const;
 /** Goods that only change their place have no value. */
-const NOT_MOVED_WITHIN = { reason: { $ne: 'transfer' as const } };
+const NOT_MOVED_WITHIN = { reason: { $nin: ['transfer' as const, 'moved_within' as const] } };
 /** What a line of these names: the line with which the goods had come or gone. */
 const RETURNS = { erp_purchase_receipt: 'erp_purchase_receipt_line', erp_delivery: 'erp_delivery_line' } as const;
 /** Rule 78: goods with these reasons, and those that a count found, are listed only when they came in at zero because there was nothing to take a cost from. What nobody knows a cost of is listed always. */

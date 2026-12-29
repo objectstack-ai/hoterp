@@ -183,7 +183,7 @@ const valueOldDocuments = async (ctx: Ctx, item: string, valued: boolean, organi
 /** What came in of the item and has no price, or none yet. */
 const cameWithoutPrice = async (ctx: Ctx, item: string) => {
   const priced = new Set((await rowsBy(ctx, 'erp_value_ledger', 'item', [item], ['stock_ledger'], { kind: 'price' })).map((row) => row.stock_ledger));
-  return (await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['source_object', 'source_record', 'source_line'], { reverses: null, quantity: { $gt: 0 }, reason: { $ne: 'transfer' } })).filter(({ id }) => !priced.has(id));
+  return (await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['source_object', 'source_record', 'source_line'], { reverses: null, quantity: { $gt: 0 }, reason: { $nin: ['transfer', 'moved_within'] } })).filter(({ id }) => !priced.has(id));
 };
 type Came = Awaited<ReturnType<typeof cameWithoutPrice>>;
 const orderLinesOf = async (ctx: Ctx, came: Came) => {

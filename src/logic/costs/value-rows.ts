@@ -99,7 +99,7 @@ export const receivedFor = async (ctx: Ctx, orderLines: string[], currency: stri
 };
 /** What these lines of movements or counts brought in. A transfer brings nothing in (rule 73), and what the reversal of an issue brings back is worth what it left with (rule 79). */
 const broughtBy = async (ctx: Ctx, goods: Exclude<Goods, 'erp_purchase_receipt_line'>, lines: string[], currency: string, reversed = new Map<string, string>()) => {
-  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && !row.reverses);
+  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && row.reason !== 'moved_within' && !row.reverses);
   const entries = await entriesAbout(ctx, goods, rows.map((row) => row.source_line), currency);
   return { came: rows.map((row) => ({ ...cameIn(row, reversed.get(row.source_line), entries.get(row.source_line)), goods: row.source_line })), ledger: new Map(rows.map((row) => [row.id, row])) };
 };

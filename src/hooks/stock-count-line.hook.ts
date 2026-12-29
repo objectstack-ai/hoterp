@@ -13,6 +13,7 @@ import { refusals } from '../posting/refusals.js';
  *   batch; an emptied quantity loses it, and the next one takes a new moment.
  * - What the system held, once Work Out Differences has written it, belongs to that moment and that item and batch, and goes with them.
  *   It may have been written while this change waited for the count, after the platform read `previous`, so the line is read again.
+ * - The shelf is one of those that are counted, and a counted line stays on its own.
  * - A barcode is looked up without the spaces around it, among the items and then their other units, sets the item, and is emptied. The
  *   line stays in the base unit. As on a movement line, a barcode of another item than the one that is entered with it is refused.
  * - A service is refused, because it is never in stock (rule 50).
@@ -29,7 +30,7 @@ export const KeepCountingMoment = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? (record.line_number == null || (record.counted_quantity != null && record.counted_on == null)) : record.system_quantity == previous.system_quantity`,
   runAs: 'system', // the status of the count is read-only for a person
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED', 'SERVICE_NOT_IN_STOCK'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED', 'SERVICE_NOT_IN_STOCK', 'SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'),
   handler: countLineSaved,
   capabilities: ['api.read', 'api.write'],
   timeoutMs: 30_000,

@@ -19,6 +19,8 @@ batch is saved the same way.
 A warehouse is a place whose stock you want to know and count by itself: the main store, the shop, a van. Give it a short **Code**, a
 **Name** and a **Keeper**. The keeper is told when an item runs low there.
 
+A warehouse can have [shelves](./erp_stock_shelves.md), so that HotERP says where in it the goods lie. Stock managers and master data keepers enter them.
+
 ## Items
 
 An item is something you keep in stock, or a service you buy or sell. Open **Items**, press **New Item** and enter:

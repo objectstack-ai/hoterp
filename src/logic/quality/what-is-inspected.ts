@@ -38,12 +38,12 @@ export const plansFor = async (ctx: Ctx, reason: string | null, supplier: string
 export const waitsBy = (plans: Map<string, string>, item: string, quantity: number): { waiting?: number } => (plans.has(item) ? { waiting: quantity } : {});
 
 /** One inspection for each row whose goods wait. `document` names the supplier or the customer. */
-export const inspectionsOf = (rows: PostingRow[], plans: Map<string, string>, document: { supplier?: string | null; customer?: string | null }): NewInspection[] => rows.filter(({ waiting }) => waiting! > 0).map(({ item, warehouse, batch, unit, quantity, reason, source }) => {
+export const inspectionsOf = (rows: PostingRow[], plans: Map<string, string>, document: { supplier?: string | null; customer?: string | null }): NewInspection[] => rows.filter(({ waiting }) => waiting! > 0).map(({ item, warehouse, batch, shelf, unit, quantity, reason, source }) => {
   const { kind, party } = INSPECTED_BY[reason];
   return {
     kind, quantity, plan: plans.get(item)!,
     goods: {
-      item, warehouse, batch, unit, [party]: document[party], source_object: source.object, source_record: source.record, source_line: source.line,
+      item, warehouse, batch, shelf, unit, [party]: document[party], source_object: source.object, source_record: source.record, source_line: source.line,
       source_line_number: source.line_number, source_document_number: source.document_number,
     },
   };

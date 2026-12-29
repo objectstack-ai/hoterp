@@ -26,6 +26,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_item_unit: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_warehouse: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_shelf: { employee: 'r', clerk: 'r', manager: 'rce', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_usual_shelf: { employee: 'r', clerk: 'rced', manager: 'rced', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_batch: { employee: 'r', clerk: 'rc', manager: 'rce', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'rc', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_reorder_level: { employee: 'r', clerk: 'r', manager: 'rced', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_customer: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
@@ -186,6 +188,10 @@ describe('Who may do what, before posting is built', () => {
         return [{ name: `Group ${n}` }, named[1]];
       case 'erp_warehouse':
         return [{ ...named[0], keeper }, named[1]];
+      case 'erp_shelf':
+        return [{ warehouse: warehouses.MAIN, code: `S${n}` }, { name: `Renamed ${n}` }];
+      case 'erp_usual_shelf':
+        return [{ item: await newItem(), warehouse: warehouses.MAIN, shelf: await parent('erp_shelf') }, { shelf: await parent('erp_shelf') }];
       case 'erp_item_unit':
         return [{ item: await newItem(), unit: 'XBX', base_units_per_unit: 10 }, { base_units_per_unit: 12 }];
       case 'erp_batch':

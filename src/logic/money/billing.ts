@@ -22,9 +22,10 @@ import { lastConfirmed, plainToBill, toBillOn } from './to-bill.js';
  *
  * Nothing is held meanwhile. Two people who press at the same moment get two drafts of the same goods, and Post stops the second (rule 52).
  */
+// ⛔ Written out: with a field of another object in it, the build cannot leave it out of a script that does not use it.
 export const BILLS = {
-  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', by_terms: true },
-  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
+  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', order: 'erp_sales_order', order_field: 'sales_order', reason: 'sale', by_terms: true },
+  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: 'erp_purchase_order', order_field: 'purchase_order', reason: 'purchase', by_terms: false },
 } as const satisfies Record<Side, unknown>;
 export const MOST_LINES = 500; // of one document: rule 10
 

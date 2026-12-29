@@ -17,7 +17,7 @@ export const MovementPage = definePage({
       linesToRead({
         objectName: 'erp_stock_movement_line',
         relationshipField: 'stock_movement',
-        columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'],
+        columns: ['line_number', 'item', 'batch', 'shelf', 'to_shelf', 'quantity', 'base_quantity', 'unit_cost'],
       }),
       { type: 'record:details', properties: { sections: [{ group: 'party' }] } },
       ownFieldsOf(StockMovement),

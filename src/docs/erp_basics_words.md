@@ -29,7 +29,9 @@ The tables follow the chapters of this manual. The first one holds what every pa
 | Receipt | Goods come into the company's stock: bought, made, brought back. |
 | Reorder level | How much of an item a warehouse should never fall below. See [Reorder Levels](./erp_stock_low.md). |
 | Reversal | The movement that takes back a posted one completely. See [Correcting a Posted Movement](./erp_stock_reversing.md). |
-| Transfer | Goods go from one of your warehouses to another. |
+| Shelf | A place inside a warehouse: a room, a row, a rack. See [Shelves](./erp_stock_shelves.md). |
+| Transfer | Goods go from one of your warehouses to another, or from shelf to shelf. |
+| Usual shelf | Where an item is put in a warehouse as a rule. |
 
 ## Purchasing and Sales
 

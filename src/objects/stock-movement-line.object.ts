@@ -4,6 +4,7 @@ import { billedBy } from './money.js';
 import { notHere, toBill } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
+import { onShelf, shelfPlace } from './shelf-fields.js';
 
 export const StockMovementLine = ObjectSchema.create({
   name: 'erp_stock_movement_line',
@@ -56,6 +57,9 @@ export const StockMovementLine = ObjectSchema.create({
       descriptionField: 'expires_on',
       dependsOn: ['item'],
     },
+    shelf: { ...onShelf('stock_movement.goods_at'), inlineHelpText: 'Where it is taken from, on a receipt where it is put. Leave empty what is not on a shelf.' },
+    to_shelf: { ...onShelf('stock_movement.to_warehouse', { active: true, label: 'To Shelf' }), inlineHelpText: 'Only on a transfer: where it is put.' },
+    shelf_place: shelfPlace,
     quantity: {
       ...QUANTITY,
       label: 'Quantity',

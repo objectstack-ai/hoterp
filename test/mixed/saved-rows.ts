@@ -1,7 +1,9 @@
 import { expect } from 'vitest';
 import config from '../../objectstack.config';
 import { demoCompany } from '../../src/data';
+import { withoutShelves } from '../../src/data/shelves/shelves';
 import { closedMonth } from '../../src/data/money/closed-month';
+import type { Seed } from '@objectstack/spec/data';
 import type { Shop } from '../outside/shop';
 import { STAFF } from './maple-lane-outside';
 
@@ -18,10 +20,11 @@ const PARENTS = ['bill', 'purchase_bill', 'cost_entry', 'work_order', 'stock_mov
 const LEFT_OUT = new Set(['words', 'slot', 'attempt', 'notice_title', 'notice_message']);
 
 const LAST = new Set(closedMonth.map((seed) => JSON.stringify(seed)));
-/** The demo company before the last step of its story, which closes and exports the first month. What comes before it is played on this. The config holds copies of the lists, so they are compared by what they say. */
+/** The demo company before the last step of its story, which closes and exports the first month, and before its goods were put on shelves. What comes before it is played on this. The config holds copies of the lists, so they are compared by what they say. */
 export const beforeTheClosing = (seeds: typeof demoCompany) => {
-  const without = seeds.filter((seed) => !LAST.has(JSON.stringify(seed)));
-  expect(seeds.length - without.length).toBe(LAST.size);
+  const loose = withoutShelves(seeds as Seed[]);
+  const without = loose.filter((seed) => !LAST.has(JSON.stringify(seed)));
+  expect(loose.length - without.length).toBe(LAST.size);
   return without.map((seed) => ({ ...seed, records: seed.records.map(({ accounting_export: _, ...row }) => row) }));
 };
 

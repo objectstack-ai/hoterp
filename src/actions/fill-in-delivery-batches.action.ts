@@ -1,28 +1,39 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { fillInDelivery } from '../logic/stock/fill-in-batches.js';
-import { refusals } from '../posting/refusals.js';
+import { fillInDelivery, fillInReturn } from '../logic/stock/fill-in-batches.js';
+import { BATCHES, FILLING_TRADE_REFUSALS, SHELVES } from './fill-in.js';
 
 /** Rule 37 of docs/stages/02/design.md: rule 17 on a draft delivery. */
 export const FillInDeliveryBatches = defineAction({
+  ...BATCHES,
   name: 'erp_fill_in_delivery_batches',
-  label: 'Fill in Batches',
   objectName: 'erp_delivery',
-  icon: 'layers',
-  type: 'script',
   order: 3,
-  locations: ['record'],
   requiredPermissions: ['erp_enter_deliveries'],
-  visible: P`record.status == 'draft' && record.kind == 'delivery'`,
-  description: 'Splits each line without a batch over the batches on hand, the one that expires first coming first.',
-  successMessage: 'Batches are filled in.',
-  outcomeMessages: {
-    partly: 'Not every line has a batch. Lines still without one: {{ result.left }}.',
-    nothing: 'No line needs a batch.',
-  },
-  refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES', 'WAREHOUSE_MISSING', 'ORDER_LINE_MISSING'),
+  visible: P`record.status == 'draft' && record.kind == 'delivery' && record.on_shelves != true`,
+  refusals: FILLING_TRADE_REFUSALS,
   handler: fillInDelivery,
-  capabilities: ['api.read', 'api.write', 'api.transaction'],
-  timeoutMs: 30_000,
+});
+
+export const FillInDelivery = defineAction({
+  ...SHELVES,
+  name: 'erp_fill_in_delivery',
+  objectName: 'erp_delivery',
+  order: 3,
+  requiredPermissions: ['erp_enter_deliveries'],
+  visible: P`record.status == 'draft' && record.kind == 'delivery' && record.on_shelves == true`,
+  refusals: FILLING_TRADE_REFUSALS,
+  handler: fillInDelivery,
+});
+
+/** Its lines have their batch from the receipt. What is left to fill in is the shelf. */
+export const FillInReturnToSupplier = defineAction({
+  ...SHELVES,
+  name: 'erp_fill_in_return_to_supplier',
+  objectName: 'erp_purchase_receipt',
+  order: 3,
+  requiredPermissions: ['erp_enter_receipts'],
+  visible: P`record.status == 'draft' && record.kind == 'return' && record.on_shelves == true`,
+  refusals: FILLING_TRADE_REFUSALS,
+  handler: fillInReturn,
 });

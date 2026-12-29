@@ -54,7 +54,7 @@ export const PurchaseOrderPage = documentPage({
   last: ['more'],
 });
 
-const movedColumns = ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'];
+const movedColumns = ['line_number', 'item', 'batch', 'shelf', 'quantity', 'base_quantity', 'order_line'];
 
 export const DeliveryPage = documentPage({
   name: 'erp_delivery',

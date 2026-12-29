@@ -26,9 +26,9 @@ export const orderLineWrittenByHand = (...quantities: string[]) =>
   `previous == null ? record.line_number == null : (${quantities.map((field) => `record.${field} == previous.${field}`).join(' && ')})`;
 /** What Confirm keeps of a line for its bills (`lastConfirmed` in src/logic/money/to-bill.ts). After a change of the price alone it writes nothing else. */
 export const KEPT_AT_CONFIRM = ['confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate'];
-/** The same for the line of an issue, of which an action writes the base quantity. */
+/** The same for the line of an issue, of which an action writes the base quantity, or empties the shelf. */
 export const MOVED_LINE_WRITTEN_BY_HAND =
-  'previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';
+  'previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.shelf_place == previous.shelf_place)';
 /**
  * And for the line of a receipt or a delivery, on which Post and Reverse write the status of the document too, and the job of src/logic/orders/fill-in-orders.ts the order of its order line.
  *
@@ -36,4 +36,4 @@ export const MOVED_LINE_WRITTEN_BY_HAND =
  * action or a job writes to several of these lines stands in this condition.
  */
 export const goodsLineWrittenByHand = (order: 'purchase_order' | 'sales_order') =>
-  `previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.document_status == previous.document_status && record.${order} == previous.${order})`;
+  `previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.document_status == previous.document_status && record.shelf_place == previous.shelf_place && record.${order} == previous.${order})`;

@@ -438,7 +438,7 @@ export const movedLineGroups = (document: string, more: string[] = []) => [
     key: 'line',
     label: 'Line',
     fields: [
-      document, 'line_number', 'scanned_barcode', 'order_line', document === 'purchase_receipt' ? 'purchase_order' : 'sales_order', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
+      document, 'line_number', 'scanned_barcode', 'order_line', document === 'purchase_receipt' ? 'purchase_order' : 'sales_order', 'item', 'item_code', 'batch', 'shelf', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
       'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []), ...more,
     ],
   },

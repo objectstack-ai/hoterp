@@ -21,7 +21,7 @@ import { refusals } from '../posting/refusals.js';
  *
  * Two people may change one line at once. What the platform read of it before the wait is then out of date, so the line is read again.
  *
- * An action that inserts lines with a base quantity, or changes one or the date for a machine, skips this hook by its `condition`, which saves
+ * An action that inserts lines with a base quantity, or changes one, the date for a machine or the place of the shelf, skips this hook by its `condition`, which saves
  * a sandbox of 30 ms for each line. What it then writes itself: src/posting/posting.ts. A person cannot skip it: these fields are read-only,
  * and the platform takes them out of what a person writes before it evaluates the condition.
  */
@@ -30,9 +30,9 @@ export const KeepMovementLineWithDraft = defineHook({
   label: 'A line changes only while its movement is a draft',
   object: 'erp_stock_movement_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.machine_date == previous.machine_date && record.billed_quantity == previous.billed_quantity && record.to_bill_quantity == previous.to_bill_quantity)`,
+  condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.machine_date == previous.machine_date && record.billed_quantity == previous.billed_quantity && record.to_bill_quantity == previous.to_bill_quantity && record.shelf_place == previous.shelf_place)`,
   runAs: 'system', // the status of the movement is read-only for a person
-  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'HELD_LINE_STAYS'),
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'HELD_LINE_STAYS', 'SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'),
   handler: movementLineSaved,
   capabilities: ['api.read', 'api.write'],
   timeoutMs: 5_000,

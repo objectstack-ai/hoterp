@@ -140,6 +140,7 @@ export const zhHans: TranslationData = {
         master_data: { label: '基础资料' },
         nav_items: { label: '物料' },
         nav_item_groups: { label: '物料组' },
+        nav_shelves: { label: '货架' },
         nav_warehouses: { label: '仓库' },
         nav_batches: { label: '批次' },
         nav_reorder_levels: { label: '补货设置' },
@@ -327,6 +328,7 @@ export const zhHans: TranslationData = {
     },
   },
   mappings: {
+    erp_shelf_spreadsheet: { label: '从表格导入货架' },
     erp_inspection_plan_spreadsheet: { label: '从表格导入检验方案' },
     erp_inspection_plan_check_spreadsheet: { label: '从表格导入检验方案的检验项目' },
     erp_item_inspection_spreadsheet: { label: '从表格导入物料的检验方案' },
@@ -375,7 +377,8 @@ export const zhHans: TranslationData = {
     erp_delivery: { label: '发货单' },
     erp_delivery_note: { label: '送货单', components: { erp_lines: LINES, erp_open_lines: { title: '尚未发货' } } },
     erp_deposit_request: { label: '定金请求' },
-    erp_picking_slip: { label: '拣货单', components: { erp_lines: LINES } },
+    erp_picking_slip: { label: '拣货单', components: { erp_lines: LINES, erp_lines_on_shelves: LINES } },
+    erp_shelf_label: { label: '货架标签' },
     erp_purchase_order: { label: '采购订单' },
     erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES, erp_work_to_do: { title: '外协加工' } } },
     erp_purchase_receipt: { label: '收货单' },
@@ -395,7 +398,7 @@ export const zhHans: TranslationData = {
     erp_work_order: { label: '生产工单' },
     erp_job_sheet: { label: '派工单', components: { erp_operations: { title: '工序' }, erp_materials: { title: '用料' } } },
     erp_shipping_note: { label: '外协发料单', components: { erp_operations: { title: '要做的工序' }, erp_materials: { title: '用料' } } },
-    erp_material_list: { label: '领料清单', components: { erp_materials: { title: '用料' } } },
+    erp_material_list: { label: '领料清单', components: { erp_materials: { title: '用料' }, erp_from_shelves: { title: '尚未过账的领料单' } } },
   },
   flows: {
     erp_rejected_request_notice: {

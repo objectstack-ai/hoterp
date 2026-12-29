@@ -25,14 +25,15 @@ import { lastConfirmed } from './to-bill.js';
  * Post, Reverse and *Change Due Date* of what is billed and credited: rules 52 to 60 of docs/stages/03/design.md, in the order of *How it is posted*. One function for both sides. What a credit needs
  * is in crediting.ts.
  */
+// ⛔ Written out, as BILLS in billing.ts.
 export const POSTED = {
   sales: {
-    object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', item: 'erp_receivable', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale',
+    object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', item: 'erp_receivable', order: 'erp_sales_order', order_field: 'sales_order', reason: 'sale',
     kept: ['billing_address', 'reference'] as string[], number: 'reference', number_missing: 'reference_missing',
     amounts: ['opening_amount', 'net', 'tax', 'total'], kept_on_line: [] as string[], kept_on_tax: [] as string[],
   },
   purchase: {
-    object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', item: 'erp_payable', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase',
+    object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', item: 'erp_payable', order: 'erp_purchase_order', order_field: 'purchase_order', reason: 'purchase',
     kept: ['supplier_bill_number'] as string[], number: 'supplier_bill_number', number_missing: 'number_missing',
     amounts: ['opening_amount', 'net', 'tax', 'total', 'total_on_paper'], kept_on_line: ['for_goods_sent_back', 'amount_typed'] as string[], kept_on_tax: ['tax_typed'] as string[],
   },

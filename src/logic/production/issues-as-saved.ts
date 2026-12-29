@@ -4,6 +4,7 @@ import { draftOnly, lineOfDraft, MATERIAL_ISSUE } from '../drafts.js';
 import { outsideOnIssue } from '../outside/sending.js';
 import { heldDocumentStays, heldLineStays } from '../quality/held-line.js';
 import { baseQuantity } from '../quantities.js';
+import { shelfSavedOnLine, warehouseOfLinesSaved } from '../shelves/shelf-on-line.js';
 import { refuseUnitEntered } from '../units-entered.js';
 
 /**
@@ -14,6 +15,7 @@ export const issueSaved = async (ctx: HookContext<'erp_material_issue', 'beforeI
   const { before } = await draftOnly(ctx, MATERIAL_ISSUE);
   if (ctx.event === 'beforeDelete' || !isByPerson(ctx)) return;
   await heldDocumentStays(ctx, { object: 'erp_material_issue_line', field: 'material_issue', stays: ['kind', 'work_order', 'warehouse'], reason: 'issue' });
+  await warehouseOfLinesSaved(ctx, before, 'erp_material_issue_line', 'material_issue');
   const { work_order } = { ...before, ...ctx.input };
   const order = work_order && (await ctx.api.object('erp_work_order').findOne({ where: { id: work_order } }));
   if (!order) return;
@@ -94,6 +96,10 @@ export const issueLineSaved = async (ctx: HookContext<'erp_material_issue_line',
   const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: line.item, unit: line.unit } });
   if (!unit) await refuseUnitEntered(ctx, line, item);
   if (isByPerson(ctx)) await heldLineStays(ctx, before, line, item);
+  if (!ctx.previous || 'shelf' in ctx.input) {
+    const issue = await ctx.api.object('erp_material_issue').findOne({ where: { id }, fields: ['id', 'kind', 'warehouse'] });
+    if (issue) await shelfSavedOnLine(ctx, line, { warehouse: issue.warehouse, comesIn: issue.kind === 'return' });
+  }
   const { refusal, ...base } = baseQuantity(line, item, unit);
   Object.assign(ctx.input, { base_unit: item.base_unit, ...(refusal ? { base_units_per_unit: null, base_quantity: null } : base) });
 };

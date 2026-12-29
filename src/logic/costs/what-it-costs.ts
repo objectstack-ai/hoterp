@@ -51,7 +51,7 @@ export const whatItCosts = async (_input: unknown, ctx: ActionContext<'erp_item_
 /** The newest receipts that were not reversed, with all value rows of each added up. What came by a transfer was here before. */
 const cameInLast = async (ctx: Ctx, item: string, currency: string | null) => {
   const received = await ctx.api.object('erp_stock_ledger').find({
-    where: { item, quantity: { $gt: 0 }, reverses: null, reason: { $ne: 'transfer' } }, orderBy: [{ field: 'ledger_date', order: 'desc' }, { field: 'posted_at', order: 'desc' }],
+    where: { item, quantity: { $gt: 0 }, reverses: null, reason: { $nin: ['transfer', 'moved_within'] } }, orderBy: [{ field: 'ledger_date', order: 'desc' }, { field: 'posted_at', order: 'desc' }],
     fields: ['id', 'ledger_date', 'quantity', 'source_document_number', 'source_line_number'], limit: SHOWN,
   });
   const ids = received.map(({ id }) => id);

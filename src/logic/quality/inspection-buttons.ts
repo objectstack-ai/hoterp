@@ -128,7 +128,7 @@ type ToInspect = { quantity: number; plan: string };
 /** Rule 209, on a row of what is on hand. */
 export const inspectGoods = async (input: ToInspect, ctx: ActionContext<'erp_stock_balance', ToInspect>) => {
   pressedBy(ctx, 'erp_inspect_goods');
-  const { item, warehouse, batch, unit } = ctx.record;
+  const { item, warehouse, batch, shelf, unit } = ctx.record;
   return ctx.api.transaction(async () => {
     const { code, decimals } = (await byId(ctx, 'erp_item', [item], ['code', 'decimals'])).get(item)!;
     const quantity = fromWhole(quantityAsked(input.quantity, { code, decimals }));
@@ -137,8 +137,8 @@ export const inspectGoods = async (input: ToInspect, ctx: ActionContext<'erp_sto
     let made = '';
     // More than is usable here is refused by the balance. What is reserved refuses nothing (rule 212), and no closed day does: nothing comes in or goes out.
     await postRows(ctx, {
-      today, date: null, rows: [{ item, warehouse, batch, unit, date: today, quantity: 0, waiting: quantity, ...NOT_IN_LEDGER }],
-      check: async () => { [made] = await makeInspections(ctx, [{ goods: { item, warehouse, batch, unit }, quantity, kind: 'in_stock', plan: plan.id }]); },
+      today, date: null, rows: [{ item, warehouse, batch, shelf, unit, date: today, quantity: 0, waiting: quantity, ...NOT_IN_LEDGER }],
+      check: async () => { [made] = await makeInspections(ctx, [{ goods: { item, warehouse, batch, shelf, unit }, quantity, kind: 'in_stock', plan: plan.id }]); },
     });
     const { inspection_number } = (await ctx.api.object('erp_inspection').findOne({ where: { id: made }, fields: ['id', 'inspection_number'] }))!;
     const beyond = await reservedBeyond(ctx, { item, warehouse }, Number(decimals), today);

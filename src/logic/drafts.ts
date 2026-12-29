@@ -144,7 +144,7 @@ export const baseQuantityGone = (ctx: LineHook, { before, byPerson }: LineOfDraf
   if (before && byPerson && ctx.event === 'beforeUpdate' && before.base_quantity != null) Object.assign(ctx.input, { base_units_per_unit: null, base_quantity: null });
 };
 
-/** One document type each. The hooks of a document and of its lines take the same. */
+/** One document type each. The hooks of a document and of its lines take the same. ⛔ Written out: one that spreads another stays in every script that imports anything of this file. */
 export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'sales_order', called: 'order' } as const;
 export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order', called: 'order' } as const;
 export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery', called: 'delivery' } as const;
@@ -152,16 +152,16 @@ export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'recei
 export const PURCHASE_REQUEST = { object: 'erp_purchase_request', number: 'request_number', refusal: 'REQUEST_JUST_CHANGED', field: 'purchase_request', called: 'request' } as const;
 // Making (docs/stages/04/design.md). A bill and a work order have two kinds of lines each.
 export const BILL = { object: 'erp_bill_of_materials', number: 'version', refusal: 'BILL_JUST_ACTIVATED', field: 'bill', called: 'bill' } as const;
-export const BILL_OPERATIONS = { ...BILL, lines: 'erp_bill_of_materials_operation' } as const;
+export const BILL_OPERATIONS = { object: 'erp_bill_of_materials', number: 'version', refusal: 'BILL_JUST_ACTIVATED', field: 'bill', called: 'bill', lines: 'erp_bill_of_materials_operation' } as const;
 export const WORK_ORDER = { object: 'erp_work_order', number: 'order_number', refusal: 'WORK_ORDER_JUST_CHANGED', field: 'work_order', called: 'work_order' } as const;
-export const WORK_ORDER_MATERIALS = { ...WORK_ORDER, lines: 'erp_work_order_material' } as const;
-export const WORK_ORDER_OPERATIONS = { ...WORK_ORDER, lines: 'erp_work_order_operation' } as const;
+export const WORK_ORDER_MATERIALS = { object: 'erp_work_order', number: 'order_number', refusal: 'WORK_ORDER_JUST_CHANGED', field: 'work_order', called: 'work_order', lines: 'erp_work_order_material' } as const;
+export const WORK_ORDER_OPERATIONS = { object: 'erp_work_order', number: 'order_number', refusal: 'WORK_ORDER_JUST_CHANGED', field: 'work_order', called: 'work_order', lines: 'erp_work_order_operation' } as const;
 export const MATERIAL_ISSUE = { object: 'erp_material_issue', number: 'issue_number', refusal: 'JUST_POSTED', field: 'material_issue', called: 'issue' } as const;
 export const PRODUCTION_REPORT = { object: 'erp_production_report', number: 'report_number', refusal: 'JUST_POSTED' } as const;
 // Bills and payments (docs/stages/03/design.md).
 export const SALES_BILL = { object: 'erp_sales_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'sales_bill', called: 'sales_bill' } as const;
 export const PURCHASE_BILL = { object: 'erp_purchase_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'purchase_bill', called: 'sales_bill' } as const;
-export const PURCHASE_BILL_TAXES = { ...PURCHASE_BILL, lines: 'erp_purchase_bill_tax' } as const;
+export const PURCHASE_BILL_TAXES = { object: 'erp_purchase_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'purchase_bill', called: 'sales_bill', lines: 'erp_purchase_bill_tax' } as const;
 export const CUSTOMER_PAYMENT = { object: 'erp_customer_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'customer_payment', called: 'payment' } as const;
 export const SUPPLIER_PAYMENT = { object: 'erp_supplier_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'supplier_payment', called: 'payment' } as const;
 // Costs (docs/stages/03/design.md)

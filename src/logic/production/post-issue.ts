@@ -5,11 +5,13 @@ import { takeDocument } from '../goods/orders.js';
 import { outChanges, piecesToMove, refusePiecesBack, textsOfIssue } from '../outside/sending.js';
 import { pressedBy } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
-import { decideLines, giveBack, takeHeldLines } from '../quality/held.js';
+import { decideLines, fromHolds, giveBack, takeHeldLines } from '../quality/held.js';
 import { refuseOtherKind } from '../quality/held-line.js';
 import { holdsOf, lowerDecisions, outWith, raiseDecisions, refuseLessThanOut, refuseLowered, sumOut, takeBackToHolds, takeOffAgain } from '../quality/out-with-orders.js';
 import { byId, inChunks } from '../records.js';
 import { checkLines, linesToPost, type CheckedLine } from '../stock/lines.js';
+import { checkShelvesOfLines } from '../shelves/shelf-on-line.js';
+import { NO_PLACE } from '../shelves/shelves.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 import { refuseBackTooEarly } from './back-in-time.js';
 import { bookOf, itemsOf, updateAll, usedOfBatches } from './issuing.js';
@@ -53,6 +55,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
     const lines = await checkLines(ctx, saved as IssueLine[], { date, today, reason: 'used_in_making', issue: kind === 'issue' });
 
     await refuseOtherKind(ctx, lines, kind);
+    await checkShelvesOfLines(ctx, lines.map(({ line }) => line), { warehouse, comesIn: kind === 'return' });
 
     const items = await itemsOf(ctx, now.materials);
     for (const { item } of lines) items.set(item.id, item);
@@ -104,7 +107,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
       book.move(own, line.batch, kind === 'issue' ? { issued: quantity, from } : { returned: quantity, hold: line.hold });
       moved.push({ ...checked, material: own });
       rows.push({
-        item: line.item, warehouse, batch: line.batch, quantity: kind === 'issue' ? -base_quantity : base_quantity, unit: item.base_unit, date,
+        item: line.item, warehouse, batch: line.batch, shelf: line.shelf, quantity: kind === 'issue' ? -base_quantity : base_quantity, unit: item.base_unit, date,
         held: line.hold ? (kind === 'issue' ? -base_quantity : base_quantity) : 0,
         reason: kind === 'issue' ? 'used_in_making' : 'brought_back',
         source: { object: 'erp_material_issue', record: id, line: line.id, line_number: line.line_number!, document_number: document! },
@@ -115,7 +118,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
   };
   // What comes back may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such rows. A
   // document that is refused gets none, or its item could not be deleted any more.
-  const needsBalances = async () => ctx.record.kind === 'return' || Boolean(await IssueLine.findOne({ where: { material_issue: id, batch: { $ne: null } }, fields: ['id'] }));
+  const needsBalances = async () => ctx.record.kind === 'return' || Boolean(await IssueLine.findOne({ where: { material_issue: id, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }] }, fields: ['id'] }));
   if (ctx.record.status === 'draft' && (await needsBalances())) {
     const order = await ctx.api.object('erp_work_order').findOne({ where: { id: ctx.record.work_order } }) as WorkOrder | null;
     const look = async () => {
@@ -135,6 +138,9 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
     // Rule 214 of stage 6: what *Rework* made leaves its hold, and what comes back of it is on it again.
     const taken = kind === 'issue' ? await takeHeldLines(ctx, lines, { stays: true, warehouse, reason: 'issue' }) : [];
     const again = kind === 'return' ? await takeBackToHolds(ctx, lines, out, warehouse) : [];
+    fromHolds(rows, lines, taken);
+    // Rule 389 of docs/stages/07/design.md: what comes back to a hold comes to the shelf that it names now.
+    for (const { line, shelf } of again) for (const row of rows) if (row.source.line === line) row.shelf = shelf;
     const texts = await textsOfIssue(ctx, issue, now);
     const overtaken = await postRows(ctx, {
       today, date, rows, releases: book.releases(),
@@ -175,7 +181,7 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
   const IssueLine = ctx.api.object('erp_material_issue_line');
   const taken = { source_object: 'erp_material_issue', source_record: id };
   // Only the lock row of an item with batches may be missing, when the original brought it in.
-  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...taken, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 500 });
+  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...taken, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }], quantity: { $gt: 0 } }, limit: 500 });
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
   return ctx.api.transaction(async () => {
     const reversed = await takeDocument(ctx, 'erp_material_issue', id, 'posted', 'reversed');
@@ -223,10 +229,13 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
       ? await giveBack(ctx, 'erp_material_issue_line', { material_issue: id }, id)
       : await takeOffAgain(ctx, lines, ({ item }) => items.get(item)!, document!);
     const rows = posted.map((row) => ({
-      item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity!, unit: row.unit, date, reason: row.reason,
+      item: row.item, warehouse: row.warehouse, batch: row.batch, shelf: again.has(row.source_line!) ? again.get(row.source_line!) : row.shelf, quantity: -row.quantity!, unit: row.unit, date, reason: row.reason,
       reverses: { id: row.id, posted_at: row.posted_at }, held: again.has(row.source_line!) ? -row.quantity! : 0,
     })) as PostingRow[]; // their `source` is written with the reversal
     // The reversal is written after the balances and the order: from its number on, nobody else can save a new document until this transaction ends.
+    const shelfOf = new Map(rows.map((row, i) => [posted[i].source_line_number, row.shelf || null]));
+    const shelves = await byId(ctx, 'erp_shelf', [...shelfOf.values()], ['place']);
+    const placed = (shelf: string | null) => ({ shelf, shelf_place: shelf ? shelves.get(shelf)!.place : NO_PLACE });
     let reversal!: AppRecord<'erp_material_issue'>;
     const write = async () => {
       if (kind === 'return') await raiseDecisions(ctx, lines);
@@ -241,7 +250,7 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {
         const saved = await IssueLine.insert(some.map(({ line_number, material, item, batch, base_quantity, base_unit }) => (
-          { material_issue: reversal.id, line_number, material, item, batch, base_unit, unit: base_unit, quantity: base_quantity!, base_units_per_unit: 1, base_quantity })));
+          { material_issue: reversal.id, line_number, material, item, batch, base_unit, unit: base_unit, quantity: base_quantity!, base_units_per_unit: 1, base_quantity, ...placed(shelfOf.get(line_number) ?? null) })));
         for (const line of saved) lineIds.set(line.line_number!, line.id);
       }
       rows.forEach((row, i) => {

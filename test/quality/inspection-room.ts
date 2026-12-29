@@ -69,7 +69,7 @@ export const openInspectionRoom = async (...app: Parameters<typeof openStockroom
     (values.id ? engine.update(object, values, system) : engine.insert(object, values, system)) as Promise<Record<string, any>>;
   const goods = async ({ item, warehouse = 'MAIN', batch, quantity, ...others }: GoodsOf) => {
     const [{ base_unit }] = await room.rows('erp_item', { id: room.idOf(item) });
-    return { item: room.idOf(item), warehouse: room.idOf(warehouse), batch: batch ? room.idOf(batch) : null, unit: base_unit, quantity, ...others };
+    return { item: room.idOf(item), warehouse: room.idOf(warehouse), batch: batch ? room.idOf(batch) : null, shelf: room.shelfIn(room.idOf(warehouse)), unit: base_unit, quantity, ...others };
   };
   return {
     ...room,

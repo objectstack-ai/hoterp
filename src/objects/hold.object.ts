@@ -30,7 +30,7 @@ export const Hold = ObjectSchema.create({
     {
       key: 'goods',
       label: 'Held Goods',
-      fields: ['hold_number', 'status', 'kind', 'item', 'quantity', 'left_quantity', 'not_ok_quantity', 'warehouse', 'batch', 'reason', 'what_is_wrong', 'pictures', 'where_they_stand', 'responsible'],
+      fields: ['hold_number', 'status', 'kind', 'item', 'quantity', 'left_quantity', 'not_ok_quantity', 'warehouse', 'batch', 'shelf', 'reason', 'what_is_wrong', 'pictures', 'where_they_stand', 'responsible'],
     },
     { key: 'cause', label: 'Cause', fields: ['cause', 'what_we_change'] },
     { key: 'origin', label: 'Origin', fields: ['inspection', 'source_document_number', 'source_line_number', 'source_line', 'supplier', 'work_order', 'operation'] },

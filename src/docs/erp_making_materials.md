@@ -22,7 +22,7 @@ Production, stock clerks, stock managers and whoever holds *Fetches Materials* c
 
 1. Open the released work order and press **Issue**. HotERP makes a draft with what is still needed of each material that is issued by hand, as far as it is there. When the
    materials lie in several warehouses, there is one draft for each. Materials for an operation that a supplier does are left out: see [Sending Pieces and Materials](./erp_making_outside_sending.md).
-2. Press **Fill in Batches**. It chooses the batches, the one that expires first coming first, as in [Batches](./erp_stock_batches.md#filling-in-batches).
+2. Press **Fill in Batches**. It chooses the batches, the one that expires first coming first, as in [Batches](./erp_stock_batches.md#filling-in-batches). Where the warehouse has [shelves](./erp_stock_shelves.md#picking) the button is called **Fill In**, and says from which shelf to take them.
 3. Fetch the goods. If you took more, less or another batch, press **Edit** and correct the draft.
 4. Press **Post**. Now the goods are out of stock, and the order shows them as **Issued**. Production makes drafts, and somebody who holds one of the other three positions posts them.
 

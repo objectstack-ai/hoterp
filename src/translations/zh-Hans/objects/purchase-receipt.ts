@@ -1,10 +1,11 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { BillReceipts, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
+import { BillReceipts, FillInReturnToSupplier, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
 import { ENTER_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
 import { RECEIVED_OUTCOMES } from '../outside/receiving.js';
 import { refusalsOf } from '../refusals.js';
+import { FILL_IN, onShelves } from '../shelf-words.js';
 
 export const erp_purchase_receipt: ObjectTranslationData = {
   label: '收货单',
@@ -12,6 +13,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
   description: '供应商按采购订单送来的货物，或退回供应商的货物。',
   fields: {
     ...goodsFields,
+    ...onShelves,
     receipt_number: { label: '单号' },
     kind: { label: '类型', options: { receipt: '收货', return: '退货' } },
     supplier: { label: '供应商' },
@@ -20,6 +22,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     warehouse: { label: '仓库', help: '货物收入或退出的仓库。只有服务时不需要填写。' },
   },
   _actions: {
+    erp_fill_in_return_to_supplier: { ...FILL_IN, refusals: refusalsOf(FillInReturnToSupplier) },
     erp_bill_receipts: { ...ENTER_BILLS, label: '开账单', refusals: refusalsOf(BillReceipts) },
     erp_post_receipt: {
       label: '过账',

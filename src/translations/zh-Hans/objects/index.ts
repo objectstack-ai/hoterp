@@ -97,3 +97,5 @@ export { erp_work_order_material } from './work-order-material.js';
 export { erp_work_order_operation } from './work-order-operation.js';
 export { erp_statement } from './statement.js';
 export { erp_statement_line } from './statement-line.js';
+export { erp_shelf } from './shelf.js';
+export { erp_usual_shelf } from './usual-shelf.js';
