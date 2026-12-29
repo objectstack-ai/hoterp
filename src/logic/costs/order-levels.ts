@@ -10,12 +10,12 @@ import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 
 /** How many orders one round takes. The job keeps them all in its memory. */
 export const MOST_ORDERS = 20_000;
-export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id' | 'first_released_at'> & {
+export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id' | 'first_released_at' | 'finished_on'> & {
   due: boolean;
   /** Whether it was released since its expected cost was worked out. */
   released: boolean;
 };
-const NAMED = ['product', 'order_number', 'organization_id'] as const;
+const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on'] as const;
 
 /** Whether an order changed after the job looked at it: every posting for it, Release, Finish and Reopen write it. */
 export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: unknown } | undefined, before: number) => !(cost?.looked_at && moment(cost.looked_at) - before >= moment(order.updated_at));
@@ -23,13 +23,14 @@ export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: 
 /** Every order that was released once and is due. Answers whether there are more. */
 export const dueOrders = async (ctx: Ctx, before: number, each: (order: DueOrder) => unknown) => {
   let found = 0;
-  await inPages(ctx, 'erp_work_order', { revision: { $gt: 0 } }, [...NAMED, 'revision', 'first_released_at', 'updated_at'], async (orders) => {
+  await inPages(ctx, 'erp_work_order', { revision: { $gt: 0 } }, [...NAMED, 'revision', 'updated_at'], async (orders) => {
     if (found >= MOST_ORDERS) return;
     const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'revision'])).map((cost) => [cost.work_order, cost]));
     for (const order of orders) {
       if (!isOrderDue(order, costs.get(order.id), before)) continue;
       found++;
-      each({ id: order.id, product: order.product, order_number: order.order_number, organization_id: order.organization_id, first_released_at: order.first_released_at, due: true, released: costs.get(order.id)?.revision !== order.revision });
+      const { updated_at: _, revision, ...named } = order;
+      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision });
     }
   });
   return found >= MOST_ORDERS;
@@ -50,8 +51,8 @@ export const levelsOf = async (ctx: Ctx, items: string[], levels: Map<string, nu
  * The levels of what these orders make: one above the highest of their materials, and the same for all items that these orders make from each other, as in rework. An order whose materials got a higher level since is not asked
  * again: its product follows with its next order, and until then the job only does some of it twice.
  *
- * Answers, for the orders in such a circle that need their expected cost or have a report without one, in what order they take their turns (rule 130). And the items of those circles, which are valued once before, so that
- * there is a cost to expect and what was valued already is up to date; and `not_met`, what their reports made that has no cost yet.
+ * Answers the circles in which an order needs its expected cost or has a report without one: there the orders take turns. And the items of those circles, which are valued once before, so that there is a cost to expect; and
+ * `not_met`, what their reports made that has no cost yet.
  */
 export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>, carrying: Carrying) => {
   const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
@@ -79,10 +80,37 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   const not_met = await notMet(ctx, all.map(({ order }) => order.id));
   const reported = new Set(not_met.map(({ order }) => order));
   const round = all.filter(({ order }) => order.released || reported.has(order.id));
+  const taking_turns = [...new Set(round.map(({ order }) => circles[circle.get(order.product)!]))];
+  return { not_met, first: new Set(taking_turns.flat()), circles: taking_turns };
+};
+
+/** The turns that orders take in these circles (rule 130): in what order the job works them out when what one of them made is a material of another, directly or over others. */
+export const newTurns = (circles: string[][]) => {
+  const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
+  const taken: (InCircle & { released: number; number: string })[] = [];
+  const known = new Set<string>();
+  let order: string[] | null = null;
+  let next = 0;
   return {
-    not_met,
-    first: new Set(round.flatMap(({ order }) => circles[circle.get(order.product)!])),
-    round: turnsOf(sortedBy(round, ({ order }) => (order.first_released_at ? moment(order.first_released_at) : 0), ({ order }) => order.order_number ?? '').map(({ order: { id, product }, items }) => ({ id, product, items }))),
+    has: (id: string) => known.has(id),
+    /** Lets those of these orders in that need something of their circle, or are finished and used it. */
+    async take(ctx: Ctx, orders: DueOrder[]) {
+      const of = new Map(orders.filter(({ id, product }) => circle.has(product) && !known.has(id)).map((one) => [one.id, one]));
+      const items = grouped((await rowsBy(ctx, 'erp_work_order_material', 'work_order', of.keys(), ['work_order', 'item', 'required_quantity', 'used_quantity']))
+        .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && (Number(required_quantity) || (of.get(work_order)!.finished_on && Number(used_quantity)))), ({ work_order }) => work_order);
+      for (const [id, some] of items) {
+        const { product, order_number, first_released_at } = of.get(id)!;
+        known.add(id);
+        taken.push({ id, product, items: [...new Set(some.map(({ item }) => item))], released: first_released_at ? moment(first_released_at) : 0, number: order_number ?? '' });
+        order = null;
+      }
+    },
+    /** The first of these orders. Every one of them has been let in. */
+    first(these: Set<string>): string {
+      if (!order) [order, next] = [turnsOf(sortedBy(taken, ({ released }) => released, ({ number }) => number)), 0];
+      while (!these.has(order[next])) next = (next + 1) % order.length;
+      return order[next];
+    },
   };
 };
 

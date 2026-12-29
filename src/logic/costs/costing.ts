@@ -13,7 +13,7 @@ import { valueMovementLines, valueOrderLines } from './value-rows.js';
 import { FOR_ORDERS, ordersBehind } from './order-making.js';
 import { newCarrying, type Carrying } from './carrying.js';
 import { workOutOrders, type Round, type WorkedOut } from './order-figures.js';
-import { circleOf, dueOrders, levelsOf, lookedAt, MOST_ORDERS, ordersById, readLevels, type DueOrder } from './order-levels.js';
+import { circleOf, dueOrders, levelsOf, lookedAt, MOST_ORDERS, newTurns, ordersById, readLevels, type DueOrder } from './order-levels.js';
 import { firstBack, firstGone, isDue, lastPosted, lastRate, NOT_BY_THE_AVERAGE, STILL_NEW } from './waiting.js';
 
 /**
@@ -177,11 +177,13 @@ const valueAll = async (run: Run) => {
   let done = false;
 
   const more = await dueOrders(ctx, before, (found) => orders.set(found.id, found));
-  const { first, round: circling, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
+  const { first, circles, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
   for (const item of first) at(0).items.add(item);
-  // Those of a circle wait until everything else of their level is done, and take turns.
-  const turns = new Map(circling.map((id, i) => [id, i]));
-  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (turns.has(id) ? 0.5 : 0)).orders.add(id);
+  // Those of a circle wait until everything else of their level is done, and take turns. One that has had its turn, and of which a material changes once more, waits for all the others.
+  const turns = newTurns(circles);
+  const had = new Set<string>();
+  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : had.has(id) ? 0.6 : 0.5)).orders.add(id);
+  await turns.take(ctx, [...orders.values()]);
   for (const id of orders.keys()) toWork(id);
 
   /** The orders of which a material has another value now. */
@@ -191,7 +193,9 @@ const valueAll = async (run: Run) => {
     const others = [...new Set((await ordersBehind(ctx, named)).values())].filter((id) => !orders.has(id));
     // The next run finds the rest.
     if (orders.size + others.length > MOST_ORDERS) return void (all = false);
-    for (const order of await ordersById(ctx, others)) orders.set(order.id, order);
+    const woken = await ordersById(ctx, others);
+    for (const order of woken) orders.set(order.id, order);
+    await turns.take(ctx, woken);
     await levelsOf(ctx, others.flatMap((id) => orders.get(id)?.product ?? []), levels);
     for (const id of new Set((await ordersBehind(ctx, named)).values())) if (orders.has(id)) toWork(id);
     kept.set(cost.id, cost.looked_at);
@@ -213,11 +217,11 @@ const valueAll = async (run: Run) => {
     if (Date.now() > until) return;
     const { orders: these, items } = work.get(level)!;
     if (these.size) {
-      const some = (Number.isInteger(level) ? [...these].slice(0, 50) : circling.filter((id) => these.has(id)).slice(0, 1)).map((id) => orders.get(id)!);
+      const some = (Number.isInteger(level) ? [...these].slice(0, 50) : [turns.first(these)]).map((id) => orders.get(id)!);
       for (const { id } of some) these.delete(id);
       const looked_at = new Date().toISOString();
-      const turn = turns.get(some[0].id) ?? 0;
-      const answer = await workSome(run, some, levels, Number.isInteger(level) ? undefined : { items: first, not_met: not_met.filter(({ order }) => turns.get(order)! >= turn) });
+      const answer = await workSome(run, some, levels, Number.isInteger(level) ? undefined : { items: first, not_met: not_met.filter(({ order }) => !had.has(order)) });
+      for (const { id } of some) had.add(id);
       for (const product of answer.changed) at(levels.get(product)!).items.add(product);
       done ||= answer.made.length > 0;
       const plain: string[] = [];
@@ -234,7 +238,9 @@ const valueAll = async (run: Run) => {
         }
         // Whether another order used what it had made can be decided by what this one did (rule 131).
         const others = await rowsBy(ctx, 'erp_work_order_cost', 'item', answer.round.get(making.id) ?? [], ['work_order'], { used_later: true, work_order: { $ne: making.id } });
-        for (const other of await ordersById(ctx, others.map(({ work_order }) => work_order).filter((id) => !orders.has(id)))) orders.set(other.id, other);
+        const woken = await ordersById(ctx, others.map(({ work_order }) => work_order).filter((id) => !orders.has(id)));
+        for (const other of woken) orders.set(other.id, other);
+        await turns.take(ctx, woken);
         await levelsOf(ctx, others.flatMap(({ work_order }) => orders.get(work_order)?.product ?? []), levels);
         for (const { work_order } of others) if (orders.has(work_order)) toWork(work_order);
         if (round.items.length || others.length) looked.set(making.id, looked_at);
