@@ -123,9 +123,10 @@ describe('A customer who is late in paying', () => {
     it('whoever may not see what customers owe is told nothing, neither on the page nor by the button', async () => {
       const order = await draft('SOUTH', { currency: 'USD' });
       expect(await shown(order, seller)).toBeNull();
-      // ⛔ The 404 is a gap of the platform (objectstack#46075): it takes Confirm away from whoever may not read the approval of credit, which the button reads. Once that is repaired, they confirm here.
-      expect((await office.act('sales', 'confirm', order, {}, seller)).status).toBe(404);
-      // So what the button does for them is asked of its code: it does not even look.
+      const said = await confirm(order, seller);
+      expect(said?.outcome).toBeUndefined();
+      expect(JSON.stringify(said)).not.toContain('overdue');
+      // The code does not even look.
       const looks = { api: { object: () => { throw new Error('It looked.'); } }, timezone: 'UTC', text: async () => '' };
       const asks = (...systemPermissions: string[]) => lateAtConfirm({ ...looks, user: { id: 'somebody', systemPermissions } } as unknown as Parameters<typeof lateAtConfirm>[0], office.idOf('SOUTH'));
       expect(await asks('erp_keep_sales_orders')).toBeNull();
