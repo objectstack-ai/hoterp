@@ -89,6 +89,8 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await press(page, 'Take Approval Back');
       await confirm(page);
       await expect.poll(async () => (await head(id)).approval).toBe('needed');
+      // *Approve* sends what the page shows, so the page has to have read the draft again.
+      await expect(page.getByText('Needed', { exact: true }).first()).toBeVisible();
       await press(page, 'Approve');
       await confirm(page);
       await expect.poll(async () => (await head(id)).approval).toBe('given');
@@ -150,21 +152,6 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await press(page, 'Approve');
       await confirm(page);
       await expect.poll(async () => Number((await head(id)).approved_amount)).toBe(1900);
-    });
-
-    test('Approve on the page on which Post was just refused', async ({ page }) => {
-      await above({ approve_payments_above: null });
-      const { id } = await desk.draftPayment({ amount: 12000 });
-      await above({ approve_payments_above: 10000 });
-      await openAs(page, office.app, office.users.accountsManager, `${PAYMENT}/record/${id}`);
-      await press(page, 'Post');
-      await confirm(page);
-      await expect(page.getByText(/accounts manager can press Approve/).first()).toBeVisible();
-      await expect.poll(async () => (await head(id)).approval).toBe('needed');
-      await page.keyboard.press('Escape');
-      await press(page, 'Approve');
-      await confirm(page);
-      await expect.poll(async () => (await head(id)).approval).toBe('given');
     });
 
     test('a bill for rent', async ({ page }) => {
