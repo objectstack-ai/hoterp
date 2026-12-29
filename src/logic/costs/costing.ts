@@ -185,7 +185,7 @@ const valueAll = async (run: Run) => {
   const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : had.has(id) ? 0.6 : 0.5)).orders.add(id);
   // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
   const unmet = new Set(not_met.map(({ order }) => order));
-  await turns.take(ctx, [...orders.values()].filter(({ id, finished_on, again, released }) => !finished_on || !again || released || unmet.has(id)));
+  await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
   for (const id of orders.keys()) toWork(id);
 
   /** The orders of which a material has another value now. */

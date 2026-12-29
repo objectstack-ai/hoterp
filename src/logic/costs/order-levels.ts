@@ -14,30 +14,34 @@ export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'ord
   due: boolean;
   /** Whether it was released since its expected cost was worked out. */
   released: boolean;
-  /** Whether nothing is known to be new: it is due only because what was posted shortly before the job looked at it can have been missed. */
-  again: boolean;
+  /** Whether the job has settled its Finish already, and it was not released since. */
+  settled: boolean;
 };
 const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on', 'made_quantity'] as const;
 
 /** Whether an order changed after the job looked at it: every posting for it, Release, Finish and Reopen write it. */
 export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: unknown } | undefined, before: number) => !(cost?.looked_at && moment(cost.looked_at) - before >= moment(order.updated_at));
 
+/** By what is stored and not by the clock, which another server can have a little differently. Nothing is in progress of an order once its Finish is settled. */
+const isSettled = ({ finished_on, revision }: { finished_on?: unknown; revision?: unknown }, cost: { looked_at?: unknown; revision?: unknown; in_progress?: unknown } | undefined) =>
+  Boolean(finished_on && cost?.looked_at && cost.revision === revision && (cost.in_progress ?? null) === null);
+
 /** Every order that was released once and is due. Answers whether there are more. */
 export const dueOrders = async (ctx: Ctx, before: number, each: (order: DueOrder) => unknown) => {
   let found = 0;
   await inPages(ctx, 'erp_work_order', { revision: { $gt: 0 } }, [...NAMED, 'revision', 'updated_at'], async (orders) => {
     if (found >= MOST_ORDERS) return;
-    const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'revision'])).map((cost) => [cost.work_order, cost]));
+    const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'revision', 'in_progress'])).map((cost) => [cost.work_order, cost]));
     for (const order of orders) {
       if (!isOrderDue(order, costs.get(order.id), before)) continue;
       found++;
       const { updated_at: _, revision, ...named } = order;
-      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision, again: !isOrderDue(order, costs.get(order.id), 0) });
+      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision, settled: isSettled(order, costs.get(order.id)) });
     }
   });
   return found >= MOST_ORDERS;
 };
-export const ordersById = async (ctx: Ctx, ids: string[]): Promise<DueOrder[]> => (await rowsBy(ctx, 'erp_work_order', 'id', ids, [...NAMED])).map((order) => ({ ...order, due: false, released: false, again: false }));
+export const ordersById = async (ctx: Ctx, ids: string[]): Promise<DueOrder[]> => (await rowsBy(ctx, 'erp_work_order', 'id', ids, [...NAMED])).map((order) => ({ ...order, due: false, released: false, settled: false }));
 export const lookedAt = async (ctx: Ctx, orders: string[], looked_at: string) => {
   for (const some of inParts(orders, 200)) await ctx.api.object('erp_work_order_cost').update({ looked_at }, { multi: true, where: { work_order: { $in: some } } });
 };

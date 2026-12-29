@@ -102,7 +102,9 @@ export const settle = (all: Settling): MadeValue[] => {
   if (!made.length) return added;
 
   const finished = order.finished_on && later(order.finished_on);
-  const days = new Set([...made.flatMap(({ reversed }) => (reversed ? [later(reversed)] : [])), ...changesOf(all, rows)]);
+  // A reversal can be dated before what a Finish had added.
+  const undone = made.flatMap(({ row, reversed }) => (reversed ? [later(reversed), ...rows.filter((some) => some.row === row && some.day > later(reversed)).map(({ day }) => day)] : []));
+  const days = new Set([...undone, ...changesOf(all, rows)]);
   for (const on of [...days].sort()) {
     const there = (row: string, kind: Kind, is_expected: boolean) => {
       const some = rows.filter((one) => one.row === row && one.kind === kind && one.expected === is_expected && one.day <= on);

@@ -500,6 +500,21 @@ describe('What a product costs', () => {
     expect(await expectedFor(id)).toBe(50); // 4 pieces are worth 100.00
   });
 
+  it('a report that a Finish settled is reversed with an earlier date: nothing of what the Finish had added stays', async () => {
+    await room.receive(day(-3), 'LEG', 10, 10);
+    const order = await makes('DESK', 'LEG');
+    await room.run();
+    const report = await room.did(order, 10, 1, null, { report_date: day(-2) });
+    await room.issued(order, [{ item: 'LEG', quantity: 3 }], { date: day(-2) });
+    await room.finished(order);
+    expect((await room.valued(report)).material).toEqual([10, 20]);
+    await room.good(room.press('erp_work_order', 'erp_reopen_work_order', order, 'production'));
+    await room.good(room.press('erp_work_order', 'erp_release_work_order', order, 'production'));
+    await room.undo(report, day(-2));
+    expect((await room.valued(report)).material).toEqual([0, 0]);
+    expect([await room.inStock('DESK'), await room.costOf(order), await room.lost()]).toMatchObject([[0, 0], { material: 30, made_value: 0, in_progress: 30 }, []]);
+  });
+
   it('an order that was settled before takes no turn in a circle when nothing in it changes, also when the job looks at it once more (rule 130)', async () => {
     await room.receive(day(-6), 'DESK', 5, 10);
     const first = await makes('DESK', 'LEG');
