@@ -29,8 +29,11 @@ const open = async () => {
       return row;
     },
     /** A released order for 10 without a bill, whose materials are handed out. The quantities are for one. */
-    async work(...materials: [item: string, base_quantity: number][]) {
-      const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10, bill: null });
+    work(...materials: [item: string, base_quantity: number][]) {
+      return this.workOf(10, ...materials);
+    },
+    async workOf(quantity: number, ...materials: [item: string, base_quantity: number][]) {
+      const order = await room.draftWorkOrder({ product: 'DESK', quantity, bill: null });
       await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Make', reported: true });
       for (const [item, base_quantity] of materials) await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf(item), base_quantity, how_taken: 'by_hand' });
       const { ok, message } = await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production');
@@ -249,6 +252,19 @@ describe('Deliver', () => {
     expect(await room.nothing('sales', order)).toContain(draft.number);
   });
 
+  it('pressed again, what the draft holds for one line of an order is taken off for its other lines too', async () => {
+    await room.has('DESK', 10);
+    const order = await room.sold(9, { lines: [{ item: 'DESK', quantity: 4 }, { item: 'DESK', quantity: 5 }] });
+    const other = await room.sold(1);
+    const hold = await room.held({ item: 'DESK', quantity: 5 });
+    // The draft of another order is not taken off: who posts first is served.
+    expect((await room.makes('sales', other)).drafts[0].lines[0][1]).toBe(1);
+    const { answer, drafts: [draft] } = await room.makes('sales', order);
+    expect(draft.lines.map(([line, quantity]) => [line, quantity])).toEqual([[`${order.number}/1`, 4], [`${order.number}/2`, 1]]);
+    expect(answer.data.aside).toBe(`DESK @ MAIN (${hold.number})`);
+    expect(await room.nothing('sales', order)).toContain(`5 DESK in MAIN are held: ${hold.number}.`);
+  });
+
   it('EX-06-179 reserved, but held', async () => {
     await room.has('DESK', 10);
     const order = await room.sold(5);
@@ -322,6 +338,24 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(again).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: expect.stringContaining(inspection.number) });
     expect(again.message).toContain(draft.issue_number);
     expect(await reserved()).toBe(40);
+  });
+
+  it('EX-06-217 two lines of one work order for the same item', async () => {
+    await room.has('LEG', 10);
+    const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 5]);
+    const reserved = async () => (await room.rows('erp_work_order_material', { work_order: id })).map(({ reserved_quantity }) => Number(reserved_quantity)).sort();
+    expect(await reserved()).toEqual([4, 5]);
+    const hold = await room.held({ item: 'LEG', quantity: 5 });
+    expect(await room.issueMaterials(id)).toMatchObject({ outcome: 'partly_and_aside', aside: `LEG @ MAIN (${hold.number})` });
+    const [draft, ...others] = await room.drafts(id);
+    expect(others).toEqual([]);
+    const quantities = (await room.linesOf(draft.id)).map(([, item, , quantity]) => [item, quantity] as [string, number]);
+    expect(quantities.every(([item]) => item === 'LEG')).toBe(true);
+    expect(quantities.reduce((sum, [, quantity]) => sum + quantity, 0)).toBe(5);
+
+    const again = await room.issueMaterials(id);
+    expect(again).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: expect.stringContaining(`LEG (${hold.number})`) });
+    expect(await room.drafts(id)).toHaveLength(1);
   });
 
   it('nothing is there but what waits, is held or is blocked: it says which of them', async () => {
