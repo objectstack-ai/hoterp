@@ -1,4 +1,4 @@
-import { rowsOf, type Ctx, type LineHook, type Row } from '../context.js';
+import { isBackAlone, rowsOf, type Ctx, type LineHook, type Row } from '../context.js';
 import { rowsById } from '../records.js';
 
 /**
@@ -21,6 +21,13 @@ export const openRequest = (ctx: Ctx, object: string, id: string, of: object = o
   rowsOf(ctx, 'sys_approval_request').findOne({ where: { object_name: object, record_id: id, status: 'pending', ...of } }) as Promise<Row | null>;
 export const askedNow = (request: Row): string[] => (Array.isArray(request.pending_approvers) ? request.pending_approvers.map(String) : String(request.pending_approvers ?? '').split(',')).map((one) => one.trim()).filter(Boolean);
 
+/** The same as names. A request of the company's own can name somebody by their e-mail address, or ask no person at all, such as a position. */
+export const askedNames = async (ctx: Ctx, request: Row) => {
+  const asked = askedNow(request);
+  const users = await rowsOf(ctx, 'sys_user').find({ where: { $or: [{ id: { $in: asked } }, { email: { $in: asked } }] }, fields: ['id', 'name', 'email'], limit: asked.length });
+  return asked.map((one) => { const user = users.find(({ id, email }) => id === one || email === one); return user?.name || user?.email || one; }).join(', ');
+};
+
 /** Refuses a document that waits, and names who is asked. */
 export const refuseWaiting = async (ctx: Ctx, object: string, document: Row, number: string) => {
   if (document.approval !== 'pending') return;
@@ -37,15 +44,14 @@ export const refuseHeld = async (ctx: Ctx, object: string, document: Row, number
   if (!request || request.process_name === ours(object).process_name) return;
   const { node_config_json } = request;
   if ((typeof node_config_json === 'string' ? JSON.parse(node_config_json) : node_config_json)?.lockRecord === false) return;
-  const asked = askedNow(request);
-  throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: (await namesOf(ctx, asked)) || asked.join(', ') } };
+  throw { code: 'WAITS_FOR_APPROVAL', params: { document: document[number], people: await askedNames(ctx, request) } };
 };
 
 /** PostgreSQL answers a number as text. */
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '') || ((typeof a === 'number' || typeof b === 'number') && a != null && b != null && Number(a) === Number(b));
-/** Whether a save writes another value than there is: a form that is saved as it was opened changes nothing. */
-const changes = ({ event, input }: Partial<LineHook>, before?: Record<string, any>) =>
-  event !== 'beforeUpdate' || !before || Object.keys(input).some((field) => !/^(id|updated_..)$/.test(field) && !same(input[field], before[field]));
+/** Whether a save writes another value than there is: a form that is saved as it was opened changes nothing. A line that comes back by itself from the recycle bin changes its document. */
+const changes = ({ event, input, restored, ...ctx }: Partial<LineHook>, before?: Record<string, any>) =>
+  event !== 'beforeUpdate' || (restored && isBackAlone(ctx as { dispatch?: { mode: string } })) || !before || Object.keys(input).some((field) => !/^(id|updated_..)$/.test(field) && !same(input[field], before[field]));
 
 /**
  * Rule 345: who has changed a document since it last went on. Answers what to write for whoever makes this change, or undefined when they are among them already or created it. ⛔ Only once the document is

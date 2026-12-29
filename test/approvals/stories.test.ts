@@ -14,6 +14,8 @@ const UNIT: Record<string, string> = { piece: 'H87', box: 'XBX' };
 const KIND: Record<string, Kind> = { 'purchase order': 'purchase_order', 'sales order': 'sales_order', 'purchase request': 'purchase_request', issue: 'issue', transfer: 'transfer' };
 const OBJECT = { P: 'erp_purchase_order', S: 'erp_sales_order', R: 'erp_purchase_request', M: 'erp_stock_movement' } as const;
 /** What the app answers where the second calculation names a rule. */
+const TO_READ: Record<string, string> = { DRAFT_JUST_CHANGED: 'just changed', OPEN_TO_APPROVE: 'not opened' };
+const WHY: Record<string, string> = { 'wrote it': 'writer', 'handed on': 'handed_on' };
 const RULES: Record<string, string[]> = { 344: ['WAITS_FOR_APPROVAL', 'RECORD_LOCKED'], 345: ['NO_OTHER_APPROVER'] };
 /** Asked by the platform, whose codes say less. */
 const IN_THE_INBOX = ['approve', 'reject', 'stop asking', 'hand on'];
@@ -23,6 +25,8 @@ describe('Random approvals agree with the second calculation', () => {
   let room: ApprovalRoom;
   let assistant = false;
   const ids = new Map<string, string>();
+  /** What each person had read at their last *open* of a document. */
+  const pages = new Map<string, Record<string, unknown>>();
   beforeAll(async () => {
     room = await openApprovalRoom();
     const engine = room.stack.kernel.getService<any>('objectql');
@@ -41,6 +45,7 @@ describe('Random approvals agree with the second calculation', () => {
     vi.useRealTimers();
     assistant = false;
     ids.clear();
+    pages.clear();
     inactive.clear();
     await room.empty();
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(`${DAY}T12:00:00Z`) });
@@ -105,7 +110,9 @@ describe('Random approvals agree with the second calculation', () => {
           },
         })));
       }
-      case 'confirm': case 'submit': case 'post': return room.pressOnPage(kindOf(model, step.id), ids.get(step.id)!, who);
+      case 'open': pages.set(`${who} ${step.id}`, await room.page(kindOf(model, step.id), ids.get(step.id)!, who)); return { ok: true, status: 200 } as Answer;
+      case 'confirm': case 'submit': case 'post':
+        return room.pressOnPage(kindOf(model, step.id), ids.get(step.id)!, who, step.page === 'none' ? {} : step.page ? pages.get(`${who} ${step.id}`) : undefined);
       case 'reopen': case 'cancel order': case 'close order':
         return press(who, OBJECT[letter(step.id)], `erp_${step.do.split(' ')[0]}_${step.id[0] === 'P' ? 'purchase' : 'sales'}_order`, step.id);
       case 'delete order': return room.call(by, 'DELETE', `/data/${OBJECT[letter(step.id)]}/${ids.get(step.id)}`);
@@ -133,7 +140,7 @@ describe('Random approvals agree with the second calculation', () => {
       case 'approve': case 'reject': case 'stop asking': case 'hand on': {
         const open = (await room.requests(kindOf(model, step.id), ids.get(step.id)!)).find(({ status }) => status === 'pending');
         if (!open) return { ok: false, status: 404, code: 'WAITS_FOR_APPROVAL', message: 'nobody is asked' } as Answer;
-        const [door, body] = step.do === 'hand on' ? ['reassign', { to: room.personId(step.to) }] : step.do === 'reject' ? ['reject', { comment: step.words }] : [step.do === 'approve' ? 'approve' : 'recall', {}];
+        const [door, body] = step.do === 'hand on' ? ['reassign', { to: room.personId(step.to), ...(step.of && !open.pending_approvers.includes(room.personId(who)) ? { from: room.personId(step.of) } : {}) }] : step.do === 'reject' ? ['reject', { comment: step.words }] : [step.do === 'approve' ? 'approve' : 'recall', {}];
         return room.call(by, 'POST', `/approvals/requests/${open.id}/${door}`, body);
       }
     }
@@ -144,14 +151,20 @@ describe('Random approvals agree with the second calculation', () => {
   const isNotTaken = ({ approvers }: { approvers: string[] }, _: Model) => approvers.length === 0 || approvers.some((who) => inactive.has(who));
 
   /** What a step did, in the same words for both. */
-  const wordsOfModel = (answer: ReturnType<typeof playApproval>) => {
-    if (!answer.ok) return RULES[answer.rule] ? `refused by ${answer.rule}` : 'refused';
-    return answer.asked ? `asks ${[...answer.asked].sort().join(', ')}${answer.notCounted ? `; ${answer.notCounted.who} ${answer.notCounted.why === 'wrote it' ? 'writer' : 'no_approver'}` : ''}` : 'done';
+  const wordsOfModel = (answer: ReturnType<typeof playApproval>, writers: string[] = []) => {
+    // Of two reasons not to count somebody's approval either is right.
+    const isWriter = answer.ok && answer.notCounted && writers.includes(answer.notCounted.who);
+    if (!answer.ok) return answer.toRead ? `refused, ${answer.toRead}` : RULES[answer.rule] ? `refused by ${answer.rule}` : 'refused';
+    if (answer.asked) return `asks ${[...answer.asked].sort().join(', ')}${answer.notCounted ? `; ${answer.notCounted.who} ${isWriter && answer.notCounted.why === 'inactive' ? 'writer' : (WHY[answer.notCounted.why] ?? 'no_approver')}` : ''}`;
+    const { byPressing } = answer;
+    if (!byPressing) return 'done';
+    if (!('total' in byPressing)) return `done, approved ${byPressing.lines}`;
+    return `done, approved ${Number(byPressing.total).toFixed(2)} ${byPressing.currency}${byPressing.withoutPrice ? ` without ${byPressing.withoutPrice.join(', ')}` : ''}`;
   };
   const wordsOfApp = async (step: ApprovalStep, { ok, code, data }: Answer, model: Model) => {
-    if (!ok) return `refused${Object.entries(RULES).flatMap(([rule, codes]) => (codes.includes(code!) ? [` by ${rule}`] : [])).join('')}`;
+    if (!ok) return TO_READ[code!] ? `refused, ${TO_READ[code!]}` : `refused${Object.entries(RULES).flatMap(([rule, codes]) => (codes.includes(code!) ? [` by ${rule}`] : [])).join('')}`;
     const { outcome, person } = data ?? {};
-    if (!('id' in step) || !String(outcome ?? '').startsWith('asked')) return 'done';
+    if (!('id' in step) || !String(outcome ?? '').startsWith('asked')) return String(outcome ?? '').startsWith('approved') ? `done, approved ${data.total ?? data.lines}${outcome === 'approved_without_price' ? ` without ${data.lines}` : ''}` : 'done';
     const asked = await room.askedFor(kindOf(model, step.id), ids.get(step.id)!);
     return `asks ${asked.join(', ')}${outcome === 'asked' ? '' : `; ${PEOPLE.find((name) => name.toLowerCase() === person)} ${outcome.replace(/^asked_(again_)?/, '')}`}`;
   };
@@ -192,8 +205,8 @@ describe('Random approvals agree with the second calculation', () => {
       if (step.do === 'save row' && isNotTaken(step.rule, model)) continue;
       // The platform hands nothing on to somebody who is asked already, or to whoever asked.
       if (step.do === 'hand on' && [...model.approval.of(step.id).askedOf, model.approval.of(step.id).askedBy].includes(step.to)) continue;
-      // The platform lets an administrator of the organization hand on a request that they were not asked about.
-      if (step.do === 'hand on' && step.who === 'ADA' && !model.approval.of(step.id).askedOf.includes('ADA')) continue;
+      // For somebody who is not asked, the platform lets an administrator put the new one in the place of all.
+      if (step.do === 'hand on' && step.of && ![step.who, step.of].some((who) => model.approval.of(step.id).askedOf.includes(who))) continue;
       assistant = step.agent === true;
       // Whoever is switched off cannot sign in, and the platform lets an administrator decide what they asked themselves: the next press says that it does not count.
       if (IN_THE_INBOX.includes(step.do) && 'id' in step && step.who === 'ADA' && (inactive.has('ADA') || (step.do !== 'stop asking' && model.approval.of(step.id).askedBy === 'ADA'))) continue;
@@ -208,8 +221,8 @@ describe('Random approvals agree with the second calculation', () => {
       const word = await wordsOfApp(step, answer, model);
       if (IN_THE_INBOX.includes(step.do) || answer.code === 'RECORD_LOCKED') expect(answer.ok, about).toBe(expected.ok);
       // Of several reasons to refuse either is right, except for the buttons that ask.
-      else if (['confirm', 'submit', 'post'].includes(step.do)) expect(word, about).toBe(wordsOfModel(expected));
-      else expect(word.split(' ')[0], about).toBe(wordsOfModel(expected).split(' ')[0]);
+      else if (['confirm', 'submit', 'post'].includes(step.do)) expect(word, about).toBe(wordsOfModel(expected, 'id' in step ? model.approval.of(step.id).writers : []));
+      else expect(word.split(/[ ,]/)[0], about).toBe(wordsOfModel(expected).split(/[ ,]/)[0]);
       seen.set(`${step.do} ${word.replace(/ [A-Z].*/, '')}`, (seen.get(`${step.do} ${word.replace(/ [A-Z].*/, '')}`) ?? 0) + 1);
       try {
         await compare(model);

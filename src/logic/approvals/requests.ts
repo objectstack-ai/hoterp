@@ -27,14 +27,13 @@ export const approvalOfRequest = (ctx: Ctx, press: Press, request: Row, lines: L
 
 /**
  * Rule 347: *Set Item* on a request that went on keeps the new item with *what went on last*, so that the request can be withdrawn and submitted again without a question. `line` is as it was before. A line in
- * words stays one, with its item beside it.
+ * words counts from then on in the sum of its item.
  */
 export const wentOnWithItem = (request: Row, line: Pick<AppRecord<'erp_purchase_request_line'>, 'line_number' | 'item' | 'base_quantity'>, item: string, base_quantity: unknown): RequestVersion | undefined => {
   const kept = request.went_on_version as RequestVersion | null;
   if (!kept) return undefined;
-  if (kept.words.some((one) => one.line === Number(line.line_number))) return { ...kept, words: kept.words.map((one) => (one.line === Number(line.line_number) ? { ...one, item } : one)) };
   const items = { ...kept.items };
   if (line.item) items[line.item] = fromCounted(counted(items[line.item] ?? 0) - counted(line.base_quantity));
   items[item] = fromCounted(counted(items[item] ?? 0) + counted(base_quantity));
-  return { ...kept, items };
+  return { items, words: kept.words.filter((one) => one.line !== Number(line.line_number)) };
 };

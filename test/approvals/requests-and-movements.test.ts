@@ -194,6 +194,22 @@ describe('Approval of requests and movements', () => {
     expect(await submit(id)).toBe(answer);
   });
 
+  it('EX-07-243: a request goes round once more', async () => {
+    await requests();
+    const [lamp] = await room.stack.seed('erp_item', [{ code: 'LAMP-243', name: 'Lamp', base_unit: 'H87', decimals: 0 }]);
+    room.know('LAMP-243', lamp.id);
+    const { id, lines } = await approvedRequest([[null, 2, { description: 'desk lamp', unit: 'H87' }], ['LAMP-243', 5]]);
+    expect(await submit(id)).toBe('went on');
+    await saved(room.ask('set item', lines[0], { item: lamp.id }, 'ANNA' as Role));
+    await saved(room.ask('withdraw', id, {}, 'EVE' as Role));
+    await inRequest(lines[0], { quantity: 4 });
+    await inRequest(lines[1], { quantity: 3 });
+    expect(await submit(id)).toBe('went on');
+    await saved(room.ask('withdraw', id, {}, 'EVE' as Role));
+    await inRequest(lines[1], { quantity: 4 });
+    expect(await submit(id)).toBe('asks BOSS');
+  });
+
   it('rule 345: who set the item has written the request, and is not asked about it', async () => {
     await requests();
     const { id, lines: [line] } = await approvedRequest([[null, 2, { description: 'desk lamp', unit: 'H87' }]]);

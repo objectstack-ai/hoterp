@@ -2,6 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { defineFlow } from '@objectstack/spec/automation';
 import config from '../fixtures/config';
 import type { Role } from '../fixtures/stock-company';
+import { showsLines } from '../../src/logic/approvals/lines-shown';
+import { keepTaxed } from '../../src/logic/money/tax-on-orders';
+import { SALES_ORDER } from '../../src/logic/drafts';
+import { ownerOf } from '../restored/bin';
 import { openApprovalRoom, type ApprovalRoom } from './approval-room';
 
 /** An approval that a company has built itself with the flows of the platform: whoever writes `note` on the document asks CHIEF. */
@@ -90,6 +94,51 @@ describe('What a press approves', () => {
     expect(await room.pressOnPage('sales_order', id, 'BOSS')).toMatchObject({ ok: true, data: { total: '2400.00 USD' } });
   });
 
+  it('a line that comes back from the recycle bin changes the document, also one that adds nothing to the total', async () => {
+    const owner = await ownerOf(room);
+    const [{ id: owner_id }] = await room.rows('sys_user', { email: (await room.stack.apiAs(await room.stack.signIn(), 'GET', '/auth/get-session').then((answer) => answer.json())).user.email });
+    await stocked();
+    const lines = [{ item: 'DESK', quantity: 20, price: 100 }, { item: 'SCREW', quantity: 400, price: 0 }];
+    const sale = await room.draftOrder('sales', { with: 'NORTH', lines }, 'BEN' as Role);
+    const bought = await room.draftOrder('purchase', { with: 'MILL', lines: [lines[0], { ...lines[1], price: null }] }, 'BEN' as Role);
+    await room.rules({ transfer: [{ approvers: ['BOSS'] }] });
+    const moved = await room.draft({ type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }, { item: 'DESK', quantity: 2 }] }, 'BEA' as Role);
+    const secondOf = async (object: string, id: string) => (await room.rows(`${object}_line`, { [object.slice(4)]: id })).find(({ line_number }) => line_number === 2)!.id as string;
+    for (const [kind, object, id] of [['sales_order', 'erp_sales_order', sale.id], ['purchase_order', 'erp_purchase_order', bought.id], ['transfer', 'erp_stock_movement', moved.id]] as const) {
+      const line = await secondOf(object, id);
+      await owner.remove(`${object}_line`, line);
+      await room.write(object, { id, changed_by: null });
+      const page = await room.page(kind, id, 'BOSS');
+      expect(await owner.restore(`${object}_line`, line)).toMatchObject({ ok: true });
+      expect([kind, await room.pressed(kind, id, 'BOSS', page)]).toEqual([kind, 'DRAFT_JUST_CHANGED']);
+      const { status, approved_by, changed_by } = await room.head(kind, id);
+      expect([status, approved_by, String(changed_by).includes(owner_id)]).toEqual(['draft', null, true]);
+      expect([kind, await room.pressed(kind, id, 'BOSS')]).toEqual([kind, 'went on']);
+    }
+  });
+
+  it('a draft that somebody has changed since the press keeps nothing of it', async () => {
+    const [organization] = await room.rows('sys_organization');
+    const ctx = { api: room.stack.kernel.getService<any>('objectql').createContext({ isSystem: true, tenantId: organization?.id }) } as never;
+    const { id, lines } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'BEN' as Role);
+    const order = await room.head('sales_order', id);
+    const [line] = await room.rows('erp_sales_order_line', { id: lines[0] });
+    const earlier = new Date(Date.parse(order.updated_at) - 1000).toISOString();
+    const keep = (last_changed: unknown) => keepTaxed(ctx, SALES_ORDER, { order, confirmed: [{ line: { ...line, amount: 77 }, next: {} }], onOrder: { taxed_by_rate: {} }, last_changed } as never);
+    await keep(earlier);
+    expect(Number((await room.head('sales_order', id)).total)).toBe(2000);
+    await keep(order.updated_at);
+    expect(Number((await room.head('sales_order', id)).total)).toBe(77);
+
+    const request = await room.wanted([['DESK', 1]], 'BOSS' as Role);
+    const { updated_at } = await room.head('purchase_request', request.id);
+    const shows = showsLines(ctx, 'erp_purchase_request', request.id, 9);
+    await shows.keep(earlier);
+    expect((await room.head('purchase_request', request.id)).line_count).toBe(1);
+    await shows.keep(updated_at);
+    expect((await room.head('purchase_request', request.id)).line_count).toBe(9);
+  });
+
   it('a request and an issue go by the number of their lines, one from before this version too', async () => {
     const emptied = (object: string, id: string) => room.stack.kernel.getService<any>('objectql').update(object, { id, line_count: null }, { context: { isSystem: true } });
     await room.rules({ transfer: [{ approvers: ['BOSS'], own_documents_too: true }] });
@@ -117,6 +166,57 @@ describe('What a press approves', () => {
       expect(await room.pressOnPage(kind, id, 'BOSS')).toMatchObject({ ok: true, data: { outcome: 'approved', lines: '2' } });
       expect(await room.head(kind, id)).toMatchObject({ approved_by: room.personId('BOSS') });
     }
+  });
+
+  it('EX-07-241: an approver presses while an approval holds', async () => {
+    await room.makeApprover('ANNA');
+    await room.changeRule({ kind: 'purchase_order' }, { approvers: ['BOSS', 'ANNA'] });
+    const { id, lines } = await buy('BEN');
+    await room.pressed('purchase_order', id, 'BEN');
+    await room.approve('purchase_order', id);
+    await change('erp_purchase_order_line', lines[0], { quantity: 12 });
+    const approved = async () => { const { status, approved_by, approved_version } = await room.head('purchase_order', id); return [status, approved_by, approved_version.total]; };
+    expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('went on');
+    expect(await approved()).toEqual(['confirmed', room.personId('BOSS'), 2000]);
+    expect(await room.press('erp_purchase_order', 'erp_reopen_purchase_order', id, 'BEN' as Role)).toMatchObject({ ok: true });
+    await change('erp_purchase_order_line', lines[0], { quantity: 20 });
+    expect(await room.pressed('purchase_order', id, 'BEN')).toBe('went on');
+    expect(await approved()).toEqual(['confirmed', room.personId('BOSS'), 2000]);
+    await room.stopApprover('ANNA');
+  });
+
+  describe('whose own documents a row lets through is said by the row of the approval', () => {
+    const rateIs = async (rate: number) => {
+      const [old] = await room.rows('sys_exchange_rate', { currency: 'EUR' });
+      expect(await room.call('accountsManager', old ? 'PATCH' : 'POST', `/data/sys_exchange_rate${old ? `/${old.id}` : ''}`, { currency: 'EUR', effective_date: '2020-01-01', rate })).toMatchObject({ ok: true });
+    };
+    const inEuros = (by: string) => room.draftOrder('purchase', { with: 'MILL', currency: 'EUR', lines: [{ item: 'DESK', quantity: 90, price: 100 }] }, by as Role);
+    const rows = async (small: string[]) => {
+      await room.changeRule({ kind: 'purchase_order' }, { approvers: small, own_documents_too: true });
+      await room.rules({ purchase_order: [{ above: 10_000, approvers: ['CHIEF'] }] });
+    };
+
+    it('EX-07-242: the rate moves after the approval', async () => {
+      await rows(['BOSS']);
+      await rateIs(0.91);
+      const { id } = await inEuros('BOSS');
+      expect(await room.pressed('purchase_order', id, 'BEN')).toBe('asks BOSS');
+      await room.approve('purchase_order', id);
+      await rateIs(0.85);
+      expect(await room.pressed('purchase_order', id, 'BEN')).toBe('went on');
+    });
+
+    it('an approval by a row without it does not count once the approver has changed the document', async () => {
+      await room.stack.seed('sys_user_permission_set', [{ user_id: room.personId('CHIEF'), permission_set: 'erp_purchasing' }]);
+      await rows(['BOSS', 'CHIEF']);
+      await rateIs(0.85);
+      const { id } = await inEuros('BEN');
+      expect(await room.pressed('purchase_order', id, 'BEN')).toBe('asks CHIEF');
+      await room.approve('purchase_order', id, 'CHIEF');
+      expect(await change('erp_purchase_order', id, { note: 'by CHIEF' }, 'CHIEF')).toMatchObject({ ok: true });
+      await rateIs(0.91);
+      expect(await room.pressed('purchase_order', id, 'BEN')).toBe('asks BOSS, CHIEF (again_writer: CHIEF)');
+    });
   });
 
   describe('Rule 351: an approval that the company built itself', () => {
@@ -179,6 +279,36 @@ describe('What a press approves', () => {
       await change('erp_purchase_order', open.id, { note: 'does not lock it' });
       expect(await room.pressed('purchase_order', open.id, 'BOSS')).toBe('went on');
       await answers(open.id);
+
+      // One of the company's own is answered before HotERP can ask, and the message names who is asked there.
+      await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'] }] });
+      const both = await buy('BEN');
+      await change('erp_purchase_order', both.id, { note: 'does not lock it' });
+      expect(await room.confirm('purchase_order', both.id, 'BEN')).toMatchObject({ ok: false, code: 'APPROVAL_NOT_STARTED', message: `${both.number} needs an approval, but chief is asked about it already, by an approval that your company has set up. Press again once that is answered.` });
+      expect(await room.head('purchase_order', both.id)).toMatchObject({ status: 'draft', approval: null });
+      await answers(both.id);
+      expect(await room.pressed('purchase_order', both.id, 'BEN')).toBe('asks BOSS');
+      await room.answered('purchase_order', both.id, 'BEN', 'recall');
+    });
+
+    it('ends with a draft that is deleted', async () => {
+      const { id } = await buy('BEN');
+      await change('erp_purchase_order', id, { note: 'locks it' });
+      const own = async () => (await room.rows('sys_approval_request', { record_id: id })).map(({ status }) => status);
+      expect(await own()).toEqual(['pending']);
+      expect(await room.call('BEN' as Role, 'DELETE', `/data/erp_purchase_order/${id}`)).toMatchObject({ ok: true });
+      expect(await own()).toEqual(['cancelled']);
+    });
+
+    it('holds a request when Order writes the warehouse on its lines', async () => {
+      const request = await room.wanted([['DESK', 1, { warehouse: null }]] as never, 'BOSS' as Role);
+      expect(await room.pressed('purchase_request', request.id, 'BOSS')).toBe('went on');
+      await room.stack.kernel.getService<any>('objectql').update('erp_purchase_request', { id: request.id, note: 'locks it' }, { context: { isSystem: true } });
+      const order = () => room.order([request.lines[0]], 'MILL', 'BOSS' as Role, 'MAIN');
+      expect(await order()).toMatchObject(waits);
+      expect(await room.rows('erp_purchase_order')).toEqual([]);
+      await answers(request.id);
+      expect(await order()).toMatchObject({ ok: true });
     });
   });
 

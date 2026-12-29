@@ -25,7 +25,6 @@ export interface WordsLine {
   description: string;
   unit: string | null;
   quantity: Quantity;
-  item?: string;
 }
 export interface RequestVersion {
   /** The base quantity of each item. */
@@ -42,8 +41,8 @@ export interface MovementVersion {
   items: Record<string, Quantity>;
 }
 export type Version = OrderVersion | RequestVersion | MovementVersion;
-/** A request also keeps who asked, because whoever asks does not decide. */
-export type Asked<V = Version> = V & { asked_by?: string };
+/** A request also keeps who asked, because whoever asks does not decide, and `own`: whose own documents the row let through then. */
+export type Asked<V = Version> = V & { asked_by?: string; own?: string[] };
 
 const sums = (lines: { item: string; base_quantity: unknown }[]) => {
   const items = new Map<string, bigint>();

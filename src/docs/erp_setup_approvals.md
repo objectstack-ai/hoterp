@@ -83,7 +83,7 @@ What went on once counts as approved, too. So you can reopen a confirmed order t
 ## Before You Switch It On
 
 - Orders that you bring over from another program: [import and confirm them](./erp_setup_orders.md) first. Otherwise each of them asks for an approval.
-- If your company has built an approval of its own on one of these documents, switch that one off first. As long as it is asked about a document and locks it, **Confirm**, **Submit**, **Post** and every other button that changes the document wait for its answer too.
+- If your company has built an approval of its own on one of these documents, switch that one off first. As long as it is asked about a document and locks it, **Confirm**, **Submit**, **Post** and every other button that changes the document wait for its answer too. A draft can still be deleted, which ends the request.
 
 ## When It Is Refused
 
@@ -95,5 +95,6 @@ What went on once counts as approved, too. So you can reopen a confirmed order t
 | **Somebody has just changed …** | Load the page again, read the document and press once more. |
 | **The approval of … does not count** | They have changed the document since, or are no approver, or whoever handed the request on wrote the document or asked for the approval. Somebody else is asked now. |
 | **Nobody could be asked to approve …** | Press again. If that does not help, tell your administrator: the approval may be switched off in the installation. |
+| **… is asked about it already** | An approval that your company has set up itself is open for this document. Wait for that answer, then press again. |
 | **… cannot approve yet** | Give them the position **Approver** before you choose them. |
 | **There is an active row … already** | Each kind of document has one row for an amount. Change that one. |

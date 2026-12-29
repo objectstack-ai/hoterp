@@ -36,7 +36,9 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
     if (!joins && !byPerson) continue;
     for (let tries = 1; ; tries++) {
       const movement = await Movement.findOne({ where: { id } });
-      if (!movement) break; // the platform refuses a line of a movement that does not exist
+      // The platform refuses a new line of a movement that does not exist, and not one that comes back while somebody deletes it.
+      if (!movement && (ctx as { restored?: boolean }).restored) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'deleted' };
+      if (!movement) break;
       const { status, last_line_number } = movement;
       // The lines of a draft go with it, whether it waits or not.
       const canWait = byPerson && !ctx.referentialCascadeDelete;

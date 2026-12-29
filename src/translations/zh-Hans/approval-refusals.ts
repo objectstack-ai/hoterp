@@ -18,7 +18,10 @@ export const APPROVAL_REFUSALS = {
     message: '{{document}} 需要审批，但没有可以审批的人：制单人和提交审批的人不能审批自己的单据。请在“审批规则”中增加一位审批人。',
     reasons: { agent: { message: '{{document}} 需要你本人审批，助手不能代替你。请自己按下这个按钮。' } },
   },
-  APPROVAL_NOT_STARTED: { message: '没能发起 {{document}} 的审批，单据保持原样。请再按一次；如果仍然不行，请告诉管理员。' },
+  APPROVAL_NOT_STARTED: {
+    message: '没能发起 {{document}} 的审批，单据保持原样。请再按一次；如果仍然不行，请告诉管理员。',
+    reasons: { other: { message: '{{document}} 需要审批，但贵公司自己设置的审批已经在等 {{people}} 答复。等那边答复后，请再按一次。' } },
+  },
   OPEN_TO_APPROVE: { message: '{{document}} 需要你审批。请打开它，看过内容后在那里按下这个按钮。' },
   APPROVED_BY_AN_AGENT: { message: '助手不能通过确认、提交或过账来批准单据。' },
 } satisfies { [C in keyof typeof ENGLISH]: { message: string; reasons?: Record<string, { message: string }> } };

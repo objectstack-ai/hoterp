@@ -3,7 +3,7 @@ import { companyCurrency, organizationOf, rateOn } from '../exchange-rates.js';
 import { inCompanyCurrency } from '../money/currency.js';
 import { approversAmong, mayDecide } from './people.js';
 import type { Asked, Version } from './versions.js';
-import { askedNow, namesOf, openRequest, ours, peopleOf, refuseHeld, refuseWaiting } from './waiting.js';
+import { askedNames, askedNow, namesOf, openRequest, ours, peopleOf, refuseHeld, refuseWaiting } from './waiting.js';
 
 /**
  * Rules 341 to 350 of docs/stages/07/design.md for the asking buttons: *Confirm*, *Submit* and *Post*.
@@ -105,8 +105,8 @@ const lastRequest = async (ctx: Ctx, object: string, id: string, where: object =
   ((await rowsOf(ctx, 'sys_approval_request').find({ where: { object_name: object, record_id: id, ...ours(object), ...where }, orderBy: [{ field: 'created_at', order: 'desc' }], limit: 1 })) as Row[])[0];
 
 /** Whether what was approved counts as things are now (rule 345), or why not. */
-const whyNotCounted = async (ctx: Ctx, { object, id, approver, asked_by }: { object: string; id: string; approver: string; asked_by?: string }, writers: Set<string>, row: Rule): Promise<NotCounted | undefined> => {
-  const mayNot = (person: string) => !(row.own_documents_too && row.approvers.includes(person)) && (writers.has(person) || person === asked_by);
+const whyNotCounted = async (ctx: Ctx, { object, id, approver, asked_by, own }: { object: string; id: string; approver: string } & Pick<Asked, 'asked_by' | 'own'>, writers: Set<string>): Promise<NotCounted | undefined> => {
+  const mayNot = (person: string) => !own?.includes(person) && (writers.has(person) || person === asked_by);
   if (mayNot(approver)) return { why: 'by_writer' };
   if (!(await mayDecide(ctx, approver))) return { why: 'by_no_approver' };
   // Without one, it was approved by pressing.
@@ -147,9 +147,11 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   const before: Version | undefined = document.went_on_version ?? (await wentOnBefore?.());
   if (before && covers(before)) return goesOn;
 
+  // Rule 345: the row by which it is approved goes on counting for whose own documents it lets through.
+  const kept = row.own_documents_too ? { ...version, own: row.approvers } : version;
   const writers = new Set([document.created_by, ...peopleOf(document.changed_by)].filter(Boolean).map(String));
   const approved = document.approved_version as Asked | null;
-  const not_counted = approved && document.approved_by ? await whyNotCounted(ctx, { object: of.object, id: document.id, approver: document.approved_by, asked_by: approved.asked_by }, writers, row) : undefined;
+  const not_counted = approved && document.approved_by ? await whyNotCounted(ctx, { object: of.object, id: document.id, approver: document.approved_by, asked_by: approved.asked_by, own: approved.own }, writers) : undefined;
   const covered = approved && document.approved_by && covers(approved);
   if (covered && !not_counted) return goesOn;
 
@@ -159,14 +161,14 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   if (byPressing && !press.byAgent) {
     await refuseUnshown(ctx, press, document, of, shows);
     press.approvedByPressing = true;
-    return { ...goesOn, approved_version: version, approved_by: presser, approved_at: new Date().toISOString() };
+    return { ...goesOn, approved_version: kept, approved_by: presser, approved_at: new Date().toISOString() };
   }
 
   const people = present.filter((id) => id !== presser && (row.own_documents_too || !writers.has(id)));
   const names = { document: document[of.number] };
   await lastCheck?.();
   if (!people.length) throw { code: 'NO_OTHER_APPROVER', ...(byPressing ? { reason: 'agent' } : {}), params: names };
-  press.ask = { people, version, as_read, read, also: (await tell?.()) ?? {}, ...(covered && not_counted ? { not_counted: { person: document.approved_by, ...not_counted } } : {}) };
+  press.ask = { people, version: kept, as_read, read, also: (await tell?.()) ?? {}, ...(covered && not_counted ? { not_counted: { person: document.approved_by, ...not_counted } } : {}) };
   throw { code: 'WAITS_FOR_APPROVAL', params: { ...names, people: '' } }; // nobody reads it: it ends the transaction
 };
 
@@ -220,7 +222,8 @@ const ask = async (ctx: Ctx, { object, number }: Document, id: string, { people,
   if (!request) {
     await setBack(ctx, object, id, asked_at);
     const document = (await rowsOf(ctx, object).findOne({ where: { id } })) as Row;
-    throw { code: 'APPROVAL_NOT_STARTED', params: { document: document[number] } };
+    const other = await openRequest(ctx, object, id, {});
+    throw { code: 'APPROVAL_NOT_STARTED', ...(other && { reason: 'other' }), params: { document: document[number], people: other ? await askedNames(ctx, other) : '' } };
   }
   const now = askedNow(request);
   const names = await namesOf(ctx, now);

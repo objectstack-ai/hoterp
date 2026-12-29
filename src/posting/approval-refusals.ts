@@ -34,7 +34,11 @@ export const APPROVAL_REFUSALS = {
   APPROVAL_NOT_STARTED: {
     message: 'Nobody could be asked to approve {{document}}, and it is as it was before. Press again. If that does not help, tell your administrator.',
     status: 409,
-    params: ['document'],
+    params: ['document', 'people'],
+    reasons: {
+      // One of the company's own, which locks nothing: rule 351. The platform opens one request for a document at a time.
+      other: { message: '{{document}} needs an approval, but {{people}} is asked about it already, by an approval that your company has set up. Press again once that is answered.' },
+    },
   },
   OPEN_TO_APPROVE: { message: '{{document}} needs your approval. Open it, read it, and press the button there.', status: 409, params: ['document'] },
   APPROVED_BY_AN_AGENT: { message: 'An assistant does not approve a document by confirming, submitting or posting it.', status: 403 },

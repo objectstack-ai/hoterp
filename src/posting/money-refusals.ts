@@ -390,7 +390,7 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} needs no approval.', status: 409, params: ['document'] },
   NOT_APPROVED: { message: 'Nobody has approved {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
-  DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Look at it again, and then press the button once more.', status: 409, params: ['document'] },
+  DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Load the page again, read it, and then press the button once more.', status: 409, params: ['document'] },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} is not confirmed. The accounts manager can press Approve Credit on it.',

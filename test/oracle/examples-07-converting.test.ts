@@ -227,6 +227,12 @@ describe('part 7D', () => {
     expect(missing()).toEqual([]);
   });
 
+  it.each([[undefined, 40, { keptExpiry: T(40) }], [20, 20, { replacedExpiry: T(40) }]])('EX-07-234 a batch that has a day already, typed T+%s', (typed, expires, told) => {
+    received('R', [['DESK', 1, 10]]);
+    expect(model.saveBatch({ item: 'GLUE', number: 'L9', expires: T(40) })).toEqual(OK);
+    expect(convert('C', [['DESK', 1]], [['GLUE', 1, { batch: 'L9', ...(typed === undefined ? {} : { expires: T(typed) }) }]])).toEqual({ ...OK, ...told });
+    expect(expiry('GLUE', 'L9')).toBe(T(expires));
+  });
   it.each([[undefined, 50], [30, 30], [60, null]])('EX-07-116 the earliest expiry, typed T+%s', (typed, expires) => {
     glue('G1', 100, 5);
     glue('G2', 50, 5);

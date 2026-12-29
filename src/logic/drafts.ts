@@ -74,7 +74,9 @@ const takeLine = async (
   let note: ((before: any) => Promise<void>) | undefined;
   for (let tries = 1; joins || byPerson; tries++) {
     const found = await rowsOf(ctx, object).findOne({ where: { id } });
-    if (!found) break; // the platform refuses a line of a document that does not exist
+    // The platform refuses a new line of a document that does not exist. One that comes back by itself had its document when the platform looked, and somebody has deleted it since.
+    if (!found && ctx.restored) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'deleted' };
+    if (!found) break;
     const { status, last_line_number, [number]: document } = found;
     // The lines of a draft go with it, whether it waits or not.
     const canWait = byPerson && !ctx.referentialCascadeDelete ? waits : undefined;

@@ -2,8 +2,8 @@
 
 Tests of single steps are many and exact. This one asks what they cannot: does a whole company come through a month, from the order to the closed
 books, with every step done by the person whose work it is, and does everything still add up at the end? Card:
-[#771](https://github.com/objectstack-ai/hoterp/issues/771). It adds tests only; nothing of the app changes. What work and outside work cost is not built yet
-(parts 4C and 5C), so the story has a second set of the figures that depend on it, and the test checks that one until they are.
+[#771](https://github.com/objectstack-ai/hoterp/issues/771). It adds tests only; nothing of the app changes. What work and outside work cost comes in
+two parts (4C and 5C), so the story has three sets of the figures that depend on it, and the test checks the one for the parts that are built.
 
 ## What is missing today
 
@@ -45,11 +45,11 @@ people in again.
 - **What the database dates.** The platform lets PostgreSQL write `updated_at` when a row is changed, and the app compares it with its own clock in two
   places. So the test gives each table of its own database that has this column a trigger, which puts the moment of the story in the place of the moment that
   PostgreSQL has just written there, and changes nothing else.
-- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets eight jobs look every few seconds:
-  `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run`,
-  `erp_work_on_exports` and `erp_clear_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of
-  each start, because it is past two: the test waits for it before the first step of the day, on 1 March after the company is loaded, because the job
-  asks only once an item is planned by need. What runs only at a fixed hour of the night, or every hour, does not run in this test.
+- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets nine jobs look every few seconds:
+  `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_repair_lines`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`,
+  `erp_work_planning_run`, `erp_work_on_exports` and `erp_clear_exports`. Nothing else differs from what is published. So the plan of the night is asked for
+  within seconds of each start, because it is past two: the test waits for it before the first step of the day, on 1 March after the company is loaded,
+  because the job asks only once an item is planned by need. What runs only at a fixed hour of the night, or every hour, does not run in this test.
 - **After every step** the numbers of its row and the reconciliation below; **after every day** also the table *What the goods are worth*, for
   that day and all days before it.
 
@@ -85,10 +85,13 @@ people in again.
 ### 4. In the browser
 
 - The same steps, but each by the menu, list, form and button that this person has, and each number read from the page. Reading is by what a person
-  sees, so the test finds a field that is missing or in the wrong language too. The browser has the server's day.
+  sees, and by the names that the built app has in that language. So the test finds a field that is missing from the page, and
+  one that has no Chinese name. It does not find a name that is wrong, or one whose Chinese is still English: the test has it from the same place as
+  the page. The browser has the server's day.
 - In English at 1440 × 900, in Chinese at the size of a phone. The steps that nobody does on a phone (plan, closing, export) are done on
-  the computer in both runs; the test names them.
+  the computer in both runs; the test names them. The phone is the browser at the size of a phone, with a keyboard.
 - The papers of the story are printed and their totals read: order, deposit request, delivery, bill, credit, purchase order, shipping note to COATCO.
+- By hand: `pnpm test:company:browser`, one of them with `--project chinese`.
 
 ### The nightly run
 
@@ -136,7 +139,10 @@ The session that wrote the story does not write the test code, as [`AGENTS.md`](
 alone, by a session that did not see the answers: [`second-calculation.md`](second-calculation.md).
 
 When a test and the story differ, the code is not made to fit and neither is the story. The rule decides. A fault of the app becomes a card, and the pull
-request of that layer is merged only after its repair. ⛔ No step is skipped, and none expects the wrong number. A fault of the story is corrected in a pull request of its own that names the rule.
+request of that layer is merged only after its repair. A fault of the platform becomes a card there and one here that waits for it, as `AGENTS.md` asks, and
+nothing in `src/` goes around it. Where it stops the month on the screens, the test does what a person does who meets it, such as pressing *Refresh*: in one
+place for each fault, which names both cards, and still with the number of the story. The pull request that brings the repaired platform takes that place out.
+⛔ No step is skipped, and none expects the wrong number. A fault of the story is corrected in a pull request of its own that names the rule.
 The test has each number beside its CT number, and a review of either file compares the two.
 
 ## How long it may take

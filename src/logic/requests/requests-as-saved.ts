@@ -1,6 +1,6 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { CAN_WAIT } from '../approvals/waiting.js';
-import type { Saves } from '../context.js';
+import { asSavedAgain, type Saves } from '../context.js';
 import { draftOnly, lineOfDraft, PURCHASE_REQUEST } from '../drafts.js';
 import { isUnitCode, refuseUnitEntered } from '../units-entered.js';
 
@@ -39,3 +39,6 @@ export const requestLineSaved = async (ctx: HookContext<'erp_purchase_request_li
     input.base_unit = null;
   }
 };
+
+/** Rule 25a for a line that comes back from the recycle bin: it is kept in the base unit that its item has by now. */
+export const requestLineRestored = (ctx: HookContext<'erp_purchase_request_line', 'afterRestore'>) => asSavedAgain(ctx, requestLineSaved);
