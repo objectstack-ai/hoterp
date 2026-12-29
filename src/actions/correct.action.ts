@@ -29,7 +29,7 @@ const said = {
 type Says = keyof typeof said;
 
 /** What is the same on all of them. `reverse` is the button beside it, whose refusals it has too. */
-const correct = <O extends AppObjectName>(objectName: O, number: string, enter: string, reverse: { order?: number; requiredPermissions?: string[]; refusals?: object }, says: Says[]) => ({
+const correct = <O extends AppObjectName>(objectName: O, number: string, enter: string, reverse: { order?: number; requiredPermissions?: string[]; refusals?: object }, says: Says[], ...more: RefusalCode[]) => ({
   name: `erp_correct_${objectName.slice('erp_'.length)}`,
   label: 'Correct',
   objectName,
@@ -59,7 +59,7 @@ const correct = <O extends AppObjectName>(objectName: O, number: string, enter: 
     ],
   },
   refreshAfter: true,
-  refusals: refusals(...new Set([...(Object.keys(reverse.refusals!) as RefusalCode[]), 'NOT_ALLOWED', 'DOCUMENT_NOT_FOUND', 'NOT_CORRECTED'] as RefusalCode[])),
+  refusals: refusals(...new Set([...(Object.keys(reverse.refusals!) as RefusalCode[]), 'NOT_ALLOWED', 'DOCUMENT_NOT_FOUND', 'NOT_CORRECTED', ...more] as RefusalCode[])),
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
   timeoutMs: 30_000,
 });
@@ -69,6 +69,6 @@ export const CorrectReceipt = defineAction({ ...correct('erp_purchase_receipt', 
 export const CorrectDelivery = defineAction({ ...correct('erp_delivery', 'delivery_number', 'erp_enter_deliveries', ReverseDelivery, ['count_again']), handler: correctDelivery });
 export const CorrectMaterialIssue = defineAction({ ...correct('erp_material_issue', 'issue_number', 'erp_enter_issues', ReverseMaterialIssue, ['count_again']), handler: correctIssue });
 export const CorrectSalesBill = defineAction({ ...correct('erp_sales_bill', 'bill_number', 'erp_enter_money', ReverseSalesBill, ['other_prices', 'to_match', 'written_off']), handler: correctSalesBill });
-export const CorrectPurchaseBill = defineAction({ ...correct('erp_purchase_bill', 'bill_number', 'erp_enter_money', ReversePurchaseBill, ['to_match', 'written_off']), handler: correctPurchaseBill });
+export const CorrectPurchaseBill = defineAction({ ...correct('erp_purchase_bill', 'bill_number', 'erp_enter_money', ReversePurchaseBill, ['to_match', 'written_off'], 'BILL_NEEDS_COSTS'), handler: correctPurchaseBill });
 export const CorrectCustomerPayment = defineAction({ ...correct('erp_customer_payment', 'payment_number', 'erp_enter_money', ReverseCustomerPayment, ['to_match', 'written_off']), handler: correctCustomerPayment });
 export const CorrectSupplierPayment = defineAction({ ...correct('erp_supplier_payment', 'payment_number', 'erp_enter_money', ReverseSupplierPayment, ['to_match', 'written_off']), handler: correctSupplierPayment });

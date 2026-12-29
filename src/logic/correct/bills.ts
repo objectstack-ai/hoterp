@@ -10,7 +10,9 @@ import { COPIED, COPIED_ON_LINE, POSTED, reverseBill, type CreditSteps, type Rev
 import { SALES_CREDITS } from '../money/sales-credits.js';
 import { SUPPLIER_CREDITS } from '../money/supplier-credits.js';
 import { creditTaxesOf, taxesOn, typedTaxes, writeTaxRows } from '../money/tax-rows.js';
+import { mayEnterFor } from '../money/sees-costs.js';
 import { lastConfirmed } from '../money/to-bill.js';
+import { refuseUnseen } from '../pressed.js';
 import { answerDraft, correct, insertDraft, taken } from './correcting.js';
 
 /** What a person enters on a bill or credit, beside what its reversal takes over too. */
@@ -106,4 +108,9 @@ const correctBill = (ctx: ActionContext<'erp_sales_bill' | 'erp_purchase_bill', 
 
 /** The buttons **Correct** of what customers and suppliers are billed and credited. */
 export const correctSalesBill = (input: { date?: string }, ctx: ActionContext<'erp_sales_bill', unknown>) => correctBill(ctx, 'sales', input.date, creditSteps('sales', SALES_CREDITS));
-export const correctPurchaseBill = (input: { date?: string }, ctx: ActionContext<'erp_purchase_bill', unknown>) => correctBill(ctx, 'purchase', input.date, creditSteps('purchase', SUPPLIER_CREDITS));
+/** Its draft is entered by whoever presses, who sees what goods cost: *Who may do what* of docs/stages/03/design.md. */
+export const correctPurchaseBill = async (input: { date?: string }, ctx: ActionContext<'erp_purchase_bill', unknown>) => {
+  refuseUnseen(ctx);
+  mayEnterFor(ctx, [ctx.recordId!], 'erp_enter_money');
+  return correctBill(ctx, 'purchase', input.date, creditSteps('purchase', SUPPLIER_CREDITS));
+};
