@@ -93,3 +93,4 @@ export { CloseAccounts } from './close-accounts.action.js';
 export { ShowClosedMonth, ShowRunningMonth } from './month-in-figures.action.js';
 export { DownloadCsv, DownloadExcel, DownloadInvoices, MakeAccountingExport, TakeExportBack } from './accounting-export.action.js';
 export { BilledNotHereOnADay, DeliveredNotBilledAtClosing, DeliveredNotBilledOnADay, ReceivedNotBilledOnADay } from './on-a-day.action.js';
+export { ShowLineOfBill } from './line-of-margin.action.js';

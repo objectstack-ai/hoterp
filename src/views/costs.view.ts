@@ -79,8 +79,9 @@ export const SalesMarginViews = defineView({
   list: {
     label: 'All Margins', type: 'grid', data: { provider: 'object', object: 'erp_sales_margin' }, sort: [{ field: 'margin_date', order: 'desc' }],
     columns: [
-      { field: 'margin_date' }, { field: 'customer', link: true }, { field: 'margin' }, { field: 'item' }, { field: 'amount' }, { field: 'cost' }, { field: 'quantity' }, { field: 'cost_missing' },
-      { field: 'item_code' }, { field: 'item_group' }, { field: 'sales_bill_line' },
+      // A card on a phone shows the line of the bill, the margin, and the next three.
+      { field: 'sales_bill_line' }, { field: 'customer', link: true }, { field: 'item' }, { field: 'cost_missing' }, { field: 'margin_date' }, { field: 'margin' }, { field: 'amount' }, { field: 'cost' }, { field: 'quantity' },
+      { field: 'item_code' }, { field: 'item_group' },
     ],
     userFilters: { element: 'dropdown', fields: [{ field: 'customer' }, { field: 'item' }, { field: 'item_group' }, { field: 'margin_date', type: 'date-range' }] },
     emptyState: { title: 'No margins yet', message: 'What was earned is worked out for every bill to a customer that is posted.' },
