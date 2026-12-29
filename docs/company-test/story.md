@@ -295,7 +295,8 @@ Ageing on 30 April, asked for on 1 April before CT-53, has SOUTH's 3.20 and COAT
 | Together | 645.25 | 645.25 | 497.00 on each side | 554.25 on each side |
 
 With the suppliers' bills for TUBE and TOP, 384.00, cost of goods stands at 871.85, the cost of what was billed to customers; until 4C and 5C at 10.00, with
-4C alone at 787.35. SO-3's 10.74 stand on *delivered, not billed* until April (rule 91).
+4C alone at 787.35. COATCO's 91.00 are booked on the account of production in all three sets, because the group of COATING names it. SO-3's 10.74 stand
+on *delivered, not billed* until April (rule 91).
 
 **The export** holds 3 bills and 1 credit to customers, 3 bills from suppliers, 5 payments, 7 matches (the deposit, NORTH's two, SOUTH's
 payment and credit, METALCO, MILL), 1 write-off and 1 cost journal. The payment of CT-42 and its reversal are both left out (rule 90).
