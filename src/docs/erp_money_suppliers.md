@@ -11,6 +11,8 @@ of your orders. You set it against the paper. HotERP posts it only when both com
 
 Accounts can press **Bill**, **Credit**, **Post** and **Pay**. What goes beyond the order is accepted by Purchasing or an accounts manager. Only an accounts manager can press **Reverse**.
 
+Whoever enters suppliers' bills and credits sees what goods cost. Both positions of Accounts do. A [permission set of your own](./erp_setup_roles.md#permission-sets-of-your-own) needs the capability for it.
+
 ## From the Paper to a Posted Bill
 
 1. Find what the paper is for: open the purchase order or the receipt and press **Bill**. For several orders or receipts on one paper, tick them in their list and press **Bill** there. All that came and is
@@ -161,6 +163,7 @@ The message names the line and what to do. The most frequent ones:
 | **… Only spaces, hyphens or other signs differ** | A bill with almost the same number is posted. If it is this paper, delete the draft. If not, tick **Another Paper** and post it. |
 | **… on a draft that is not an opening bill** | Comes from an import. Somebody has entered this paper by hand, as a bill or a credit. Keep one of the two: delete that draft, or leave the row out. |
 | **… can press Accept Difference** | The bill asks for a higher price than the order, or for more than came and is still to come. Purchasing or an accounts manager looks at it and accepts it. |
+| **… needs the permission See and enter costs** | You may enter bills, but not see what goods cost. Ask an administrator for the position **Sees Costs**. |
 | **… The accounts manager can press Approve on it** | The lines without goods come to more than your company lets through without an approval. Ask an accounts manager. |
 | **… is being changed** | Somebody has reopened the order. Ask Purchasing to confirm it. |
 | **the unit of … held … when the line was saved and holds … now** | Somebody corrected how much the unit holds. Look at the quantity and the price on the line, and save it again. |

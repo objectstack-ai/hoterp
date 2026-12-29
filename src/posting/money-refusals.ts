@@ -390,6 +390,13 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} needs no approval.', status: 409, params: ['document'] },
   NOT_APPROVED: { message: 'Nobody has approved {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
+  BILL_NEEDS_COSTS: { message: "Whoever enters a supplier's bill or credit needs the permission *See and enter costs*. Ask an administrator for it.", status: 403 },
+  CHANGED_SINCE_READ: {
+    message: '{{document}} has changed since this page was opened, so nothing is approved. Reload the page, read it again, and then press Approve once more.',
+    status: 409,
+    params: ['document'],
+    reasons: { not_named: { message: 'Nothing is approved: it is not known which state of {{document}} was read. Open its page, read it, and press Approve there.' } },
+  },
   DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Look at it again, and then press the button once more.', status: 409, params: ['document'] },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {
@@ -413,6 +420,23 @@ export const MONEY_REFUSALS = {
       no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
     },
   },
+  // 61a: goods wait for the deposit. Without an amount: whoever posts deliveries may not see prices
+  DEPOSIT_NOT_IN: {
+    message: '{{document}} was not posted, because the deposit is not in yet for {{orders}}. The accounts manager can let an order through with Deliver without Deposit.',
+    status: 409,
+    params: ['document', 'orders'],
+  },
+  NO_DEPOSIT_TO_WAIVE: {
+    message: 'Nothing was changed on {{document}}.',
+    status: 409,
+    params: ['document'],
+    reasons: {
+      not_confirmed: { message: '{{document}} is not confirmed. Confirm it first.' },
+      none: { message: '{{document}} asks for no deposit, so it is delivered as it is.' },
+      off: { message: 'Goods do not wait for deposits in this company, so {{document}} is delivered as it is. That is decided in HotERP Settings.' },
+    },
+  },
+  DEPOSIT_NOT_WAIVED: { message: 'Nobody has let {{document}} through without its deposit, so there is nothing to take back.', status: 409, params: ['document'] },
   // 86: closed for accounts
   ACCOUNTS_CLOSED: {
     message: 'Accounts are closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask the accounts manager to reopen the period.',

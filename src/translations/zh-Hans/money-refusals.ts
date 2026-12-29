@@ -286,6 +286,11 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} 不需要批准。' },
   NOT_APPROVED: { message: '{{document}} 没有被批准过，没有可以撤回的批准。' },
+  BILL_NEEDS_COSTS: { message: '录入供应商账单或贷项单，需要“查看并录入成本”权限，请找管理员开通。' },
+  CHANGED_SINCE_READ: {
+    message: '打开本页以后，{{document}} 又有修改，所以没有批准。请刷新页面，重新看过后再点击“批准”。',
+    reasons: { not_named: { message: '没有批准：不知道看过的是 {{document}} 的哪个版本。请打开它的页面，看过后在那里点击“批准”。' } },
+  },
   DRAFT_JUST_CHANGED: { message: '刚刚有人修改了 {{document}}。请重新查看，然后再点击一次。' },
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
@@ -303,6 +308,16 @@ export const MONEY_REFUSALS = {
       no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
+  DEPOSIT_NOT_IN: { message: '{{document}} 没有过账，因为 {{orders}} 的定金还没有收齐。财务主管可以在订单上点击“不等定金发货”放行。' },
+  NO_DEPOSIT_TO_WAIVE: {
+    message: '{{document}} 没有任何改动。',
+    reasons: {
+      not_confirmed: { message: '{{document}} 还没有确认，请先确认。' },
+      none: { message: '{{document}} 不需要定金，可以直接发货。' },
+      off: { message: '公司没有规定收齐定金才能发货，{{document}} 可以直接发货。这一项在 HotERP 设置中决定。' },
+    },
+  },
+  DEPOSIT_NOT_WAIVED: { message: '{{document}} 没有被放行过，没有可以撤回的放行。' },
   ACCOUNTS_CLOSED: {
     message: '财务已关账至 {{closed_through}}，日期为 {{date}} 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。',
   },

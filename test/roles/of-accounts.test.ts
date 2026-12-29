@@ -39,7 +39,7 @@ const WRITTEN_BY = {
   erp_settings: {
     masterData: ['key', 'main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'],
     accountsManager: [
-      'approve_payments_above', 'approve_bills_above', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'delivered_not_billed_account', 'production_account', 'opening_stock_account', 'count_differences_account',
+      'approve_payments_above', 'approve_bills_above', 'deliver_after_deposit', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'delivered_not_billed_account', 'production_account', 'opening_stock_account', 'count_differences_account',
       'scrap_account', 'own_use_account', 'samples_account', 'brought_back_account',
     ],
   },
@@ -196,8 +196,11 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
     const may = async (person: Person) => [person, await reads(person, mill, 'payments_on_hold'), await reads(person, mill, 'payments_held_because'), await writes(person, mill, 'payments_held_because', 'Another reason')];
     for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts', 'inspector'] as const) expect(await may(person)).toEqual([person, true, true, false]);
     expect(await may('accountsManager')).toEqual(['accountsManager', true, true, true]);
-    for (const set of ['erp_technician', 'erp_maintenance_manager', 'erp_quality_manager', 'erp_master_data', 'erp_purchasing', 'erp_accounts']) {
-      const person = await newcomer(set, 'test_edits_suppliers_and_holds');
+    // Every set of ours that reads suppliers, beside a set of the customer's own that edits them and names no field, with the capability and without it.
+    const readers = config.permissions!.filter((set) => (set.objects as Record<string, { allowRead?: boolean }>).erp_supplier?.allowRead && set.name !== 'erp_accounts_manager').map((set) => set.name);
+    expect(readers.length).toBeGreaterThan(10);
+    for (const set of readers) for (const own of ['test_edits_suppliers_and_holds', 'test_edits_suppliers']) {
+      const person = await newcomer(set, own);
       expect(await may(person)).toEqual([person, true, true, false]);
     }
     for (const person of ['installer', await newcomer('test_edits_suppliers')] as const) {

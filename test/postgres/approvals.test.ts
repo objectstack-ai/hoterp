@@ -27,7 +27,7 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
   afterAll(() => office?.close());
 
   const asks = (amount: number | null) => office.call(managers[0], 'PATCH', `/data/erp_settings/${settings}`, { approve_payments_above: amount });
-  const approve = (id: string, by = managers[0]) => office.press(PAYMENT, 'erp_approve_supplier_payment', id, by);
+  const approve = async (id: string, by = managers[0]) => office.press(PAYMENT, 'erp_approve_supplier_payment', id, by, await office.asRead(PAYMENT, id));
   const takeBack = (id: string, by = managers[1]) => office.press(PAYMENT, 'erp_take_supplier_payment_approval_back', id, by);
   const change = (id: string, values: Record<string, unknown>) => office.call(accounts[0], 'PATCH', `/data/${PAYMENT}/${id}`, values);
   const head = async (id: string) => (await office.rows(PAYMENT, { id }))[0];
@@ -39,7 +39,7 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
       const answers = codes(await beside(round, () => approve(id), () => change(id, { amount: 900 })));
       const { amount, approval, approved_amount } = await head(id);
       // The approval is of 900.00 when Approve came last, and it is gone or was never written when it came first.
-      expect(['ok ok', 'DRAFT_JUST_CHANGED ok'], `round ${round}: ${answers}`).toContain(answers);
+      expect(['ok ok', 'DRAFT_JUST_CHANGED ok', 'CHANGED_SINCE_READ ok'], `round ${round}: ${answers}`).toContain(answers);
       expect([Number(amount), approval, approved_amount == null || Number(approved_amount) === 900], `round ${round}: ${answers}`).toEqual([900, approved_amount == null ? 'needed' : 'given', true]);
     }
   }, TIMEOUT);
@@ -167,7 +167,7 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
       const { id, lines } = await advance(await order(), false);
       const other = await order();
       const answers = codes(await beside(round, () => approve(id), () => office.call(accounts[0], 'PATCH', `/data/${PAYMENT}_line/${lines[0]}`, { order: other })));
-      expect(['ok ok', 'DRAFT_JUST_CHANGED ok', 'ok DOCUMENT_BUSY'], `round ${round}: ${answers}`).toContain(answers);
+      expect(['ok ok', 'DRAFT_JUST_CHANGED ok', 'CHANGED_SINCE_READ ok', 'ok DOCUMENT_BUSY'], `round ${round}: ${answers}`).toContain(answers);
       const { approval, approved_amount } = await head(id);
       expect([approval, approved_amount != null, (await keeps(lines[0])) != null], `round ${round}: ${answers}`).toEqual(approved_amount == null ? ['needed', false, false] : ['given', true, true]);
     }
