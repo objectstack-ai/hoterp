@@ -346,7 +346,7 @@ const WEDNESDAY_3: Step[] = [
     id: 'CT-08', what: 'both purchase orders are confirmed', async does(m) {
       const confirm = (by: Person, order: string) => m.tried(by, 'erp_purchase_order', 'erp_confirm_purchase_order', order);
       for (const order of ['order to MILL', 'order to METALCO']) {
-        await m.mayNot('production', 'RESOURCE_NOT_FOUND', () => confirm('production', order));
+        await m.mayNot('production', 'PERMISSION_DENIED', () => confirm('production', order));
         expect(await confirm('purchasing', order)).toMatchObject({ ok: true });
         expectOf(await m.one('purchasing', 'erp_purchase_order', order), { status: 'confirmed' });
       }
@@ -665,7 +665,7 @@ const FRIDAY_19: Step[] = [
       draftOf(m, bill, await m.press('accounts', 'erp_sales_order', 'erp_bill_sales_orders', 'SO-1'));
       expectOf(await m.one('accounts', 'erp_sales_bill', bill), { status: 'draft', use_deposits: true });
       const post = (by: Person) => m.tried(by, 'erp_sales_bill', 'erp_post_sales_bill', bill);
-      await m.mayNot('purchasing', 'RESOURCE_NOT_FOUND', () => post('purchasing'));
+      await m.mayNot('purchasing', 'PERMISSION_DENIED', () => post('purchasing'));
       expect(await post('accounts')).toMatchObject({ ok: true });
       expect((await m.lines('accounts', 'erp_sales_bill', bill)).map(({ item, quantity, unit, amount }) => [item, number(quantity), unit, number(amount)])).toEqual([
         [m.of('DESK'), 6, PIECE, 1800], [m.of('SCREW'), 1, BOX, 15], [m.of('DELIVERY'), 1, PIECE, 50],

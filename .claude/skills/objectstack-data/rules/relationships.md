@@ -1,19 +1,20 @@
 # Relationship Patterns
 
 - [Relationship Types](#relationship-types)
-- [Patterns](#patterns) — [master_detail](#one-to-many-master_detail) · [Junction Object](#many-to-many-junction-object) · [tree](#hierarchical-tree-self-reference) · [source documents](#source-documents)
+- [Patterns](#patterns) — [master_detail](#one-to-many-master_detail) · [Junction Object](#many-to-many-junction-object) · [tree](#hierarchical-tree-self-reference)
 - [Delete Behaviors](#delete-behaviors) · [Roll-up Summaries](#roll-up-summaries)
 - [Inline Editing (Master-Detail Entry)](#inline-editing-master-detail-entry) · [Detail-page related lists](#detail-page-related-lists-the-read-side-mirror)
+- [Incorrect vs Correct](#incorrect-vs-correct)
 
 `check:skill-examples` skips the unmarked blocks, all key fragments.
 
 ## Relationship Types
 
-| Type | Lifecycle | Required | Sharing | Roll-ups |
-|:-|:-|:-|:-|:-|
-| `lookup` | Independent | Optional by default | Independent | Via `summary` |
-| `master_detail` | Coupled | Forced only under `controlled_by_parent`, unless the optional master (below); else lint-warned | Inherits parent; read-on-master opt-ins (below) | Via `summary` |
-| `tree` | Self-reference | Optional — and so is `reference`: naming any object but this one is refused at parse, not lint-warned | N/A | Not available |
+| Type | Lifecycle | Required | Sharing | Roll-ups | Use Case |
+|:-|:-|:-|:-|:-|:-|
+| `lookup` | Independent | Optional by default | Independent | Via `summary` | "Related to" |
+| `master_detail` | Coupled | Forced only under `controlled_by_parent`, unless the optional master (below); else lint-warned | Inherits parent; read-on-master opt-ins (below) | Via `summary` | "Owned by" |
+| `tree` | Self-reference | Optional — and so is `reference`, which when written must name this object itself; any other object is refused at parse, not lint-warned | N/A | Not available | Hierarchical |
 
 ## Patterns
 
@@ -24,7 +25,8 @@
 import { ObjectSchema } from '@objectstack/spec/data';
 
 export const InvoiceLineItem = ObjectSchema.create({
-  name: 'invoice_line_item', sharingModel: 'controlled_by_parent',
+  name: 'invoice_line_item',
+  sharingModel: 'controlled_by_parent',
   fields: {
     invoice_id: { type: 'master_detail', reference: 'invoice', deleteBehavior: 'cascade', required: true },
   }
@@ -54,7 +56,7 @@ other `sharingModel` and one level up (`sharing.KEY`).
 #### Optional master
 
 "A rep sees the contacts of the accounts they own; a contact need not have an
-account": the detail's `master_detail` declared `required: false`, never
+account": the detail's **only** `master_detail` declared `required: false`, never
 an owner field copied by hooks:
 `account: { type: 'master_detail', reference: 'account', required: false }`.
 
@@ -76,20 +78,22 @@ has, or a scoping field the caller cannot read or the engine cannot filter by
 
 ### Many-to-Many: Junction Object
 
-No `many_to_many` field type exists.
-
 <!-- os:check -->
 ```ts
 import { ObjectSchema } from '@objectstack/spec/data';
 
 export const ProjectAssignment = ObjectSchema.create({
-  name: 'project_assignment', sharingModel: 'public_read_write',
+  name: 'project_assignment',
+  sharingModel: 'public_read_write',
   fields: {
     project_id: { type: 'lookup', reference: 'project', required: true },
     employee_id: { type: 'lookup', reference: 'employee', required: true },
-    assigned_by: { type: 'user' }, capacity: { type: 'number' },
+    assigned_by: { type: 'user' },
+    capacity: { type: 'number' },
   },
-  indexes: [{ fields: ['project_id', 'employee_id'], unique: 'organization' }],
+  indexes: [
+    { fields: ['project_id', 'employee_id'], unique: 'organization' },
+  ],
 });
 ```
 
@@ -100,24 +104,23 @@ export const ProjectAssignment = ObjectSchema.create({
 import { ObjectSchema } from '@objectstack/spec/data';
 
 export const Category = ObjectSchema.create({
-  name: 'category', sharingModel: 'public_read',
-  fields: { parent_category: { type: 'tree', reference: 'category' } },
+  name: 'category',
+  sharingModel: 'public_read',
+  fields: {
+    parent_category: { type: 'tree', reference: 'category' },
+  }
 });
 ```
 
-### Source documents
-
-A document made from another (quote, contract, order, invoice, payment) lists
-its lookups to it, so an invoice takes its order's company, not that of
-whoever types it: `owningCompany: { inheritFrom: ['sales_order', 'contract'] }`
-([rules](../references/examples-objects.md#a-records-company-owningcompany)).
-A record with no source document declares none.
-
 ## Delete Behaviors
 
-Configure `deleteBehavior` on `master_detail` — `cascade` (delete all child
-records) or `restrict` **only**;
+Configure `deleteBehavior` on `master_detail` — `cascade` or `restrict` **only**;
 an authored `set_null` is refused at publish.
+
+| Behavior | Effect | Use Case |
+|:-|:-|:-|
+| `cascade` | Delete all child records | Invoice → Line Items |
+| `restrict` | Prevent parent deletion if children exist | Department → Employees |
 
 The walk also reads `lookup` and `tree` (`set_null` by default — the field is
 cleared; a `multiple` field loses only that member — or an authored `cascade` /
@@ -182,7 +185,8 @@ completion rate = a child count ÷ a capacity) is a `formula` over a working
 A `summary` declared **after its parent rows exist** reads `NULL` on every
 existing parent until a child write that can move it. The backfill is `os migrate summary-nulls --apply`
 (`--recompute-undefined-on-empty OBJECT.FIELD` for a `min` / `max` / `avg`
-declared late) — never an edit to a child.
+declared late) — never an edit to a child. Declare the summary with the object
+where you can; declared late, run the migration before you call the number ready.
 
 **Never finish with `security-rollup-source-unreadable` standing.** The total
 covers every child row and answers only to the parent field's own access, so
@@ -194,8 +198,9 @@ the set's entry for it (the warning becomes a note quoting the reason; refused
 blank or beside `readable: false`); neither → mask the summary on that set.
 Never add the reason to silence a total the request withholds: mask it.
 
-A set with no `task` read: `task_count` masked, `hours_total` acknowledged
-(TypeScript: the argument of `definePermissionSet(...)`):
+A permission set (in TypeScript, the argument of `definePermissionSet(...)`)
+with no `task` read — warned; `task_count` masked — resolved; `hours_total`,
+which clients are meant to see, acknowledged — a note:
 
 ```json
 {
@@ -226,7 +231,7 @@ fieldTabs: [{ key: 'lines', groups: ['lines'] }],  // when asked
 - `initialRows` (a whole number, when asked; grid only): the New form alone opens
   with that many blank lines on child defaults; untouched ones are not saved.
 - The table keeps its tab unless `relatedLists` omits it or a field tab names
-  the group.
+  the group and draws it there, so the record page keeps details | tabs.
 
 Name only true line items (invoice lines, order items), and only when asked;
 leave associations (comments, attachments) as tabs.
@@ -238,22 +243,10 @@ The rendering side: objectstack-ui → Master-Detail Forms, Record Page.
 ```ts
 // on the `lines` group; each optional
 inlineEdit: 'form',  // rows open the child's FULL form; omitted: 'grid'
-formColumns: [{ name: 'product' }, { name: 'quantity' },  // entry columns
-  { name: 'shelf', visibleWhen: 'parent.has_shelves == true' }],
+formColumns: [{ name: 'product' }, { name: 'quantity' }],  // entry columns
 tableColumns: ['product', 'amount'],  // read columns, by name
 amountField: 'amount',  // the column the form totals, never derived
 ```
-
-A `formColumns` entry's `visibleWhen` reads only the parent record, as `parent`,
-once for the whole table. Refused: `record` (a per-line rule is the column's
-`readonlyWhen` / `requiredWhen`) and `parent.<lookup>.<field>` (the parent holds
-only the id: read a parent field the lookup's `lookupAutofill` fills with
-`overwrite: true`). A line holding a value in the column keeps it in view.
-Presentation only: the API still serves the field. A `required` child field
-still refuses a new line with no value while its column is hidden: on a
-`master_detail` child, replace that field's `required` with `requiredWhen`, same
-predicate. `defaultHidden` only starts a column hidden, in the column chooser;
-the grid ignores the child field's own `visibleWhen`.
 
 The child field refuses `inlineEdit`, `inlineColumns`, `inlineAmountField`,
 `inlineTitle`, `relatedListTitle` and `relatedListColumns` (now the parent's
@@ -277,9 +270,9 @@ unit_price: Field.currency(),
 amount: Field.currency({ expression: 'record.quantity * record.unit_price' }),
 ```
 
-- **Computed column** — a `currency`/`number` field with an `expression`
+- **Computed column** — a *stored* `currency`/`number` field with an `expression`
   renders read-only and recomputes live in the grid. Keep it
-  stored (NOT a `formula`) so the parent `summary` can roll it up; the
+  stored (NOT a `formula` field) so the parent `summary` can roll it up; the
   engine computes it from the row the write stores, so a client-sent value
   never stands. It reads only that row: a related record's value
   (`record.product.unit_price`) keeps what it held at this row's last write
@@ -296,10 +289,8 @@ amount: Field.currency({ expression: 'record.quantity * record.unit_price' }),
   untouched default or an earlier pick's fill. Typed values stay, as do a
   saved line's. Clearing the lookup empties no cell; the next pick still replaces
   fills. Currency, `overwrite: true`: field-types.md → `lookupAutofill`.
-- **Sort field** — the grid hides the child's first `number` field named `position`,
-  `sort_order`, `sequence`, `line_no`, `line_number` or `sort` unless `formColumns` lists
-  it, and renumbers it 0, 1, 2 … on add, remove and drag, listed or not. A number kept
-  by hand needs another name.
+- **Sort field** — a numeric `position` / `sort_order` / `sequence` field is
+  auto-detected, hidden from the grid, and stamped on drag-reorder.
 
 ### Detail-page related lists (the read-side mirror)
 
@@ -317,13 +308,14 @@ audit_ref: { type: 'master_detail', reference: 'project', relatedList: false },
 ```
 
 - A tab's **Add** (pick existing records, where offered) and bulk delete are
-  `/api/v1/batch` writes too: a child declaring `enable.apiMethods` without
-  `'bulk'` gets neither (row delete stays).
-- The parent's `relatedLists` is the tab list: declared,
+  `/api/v1/batch` writes, as the inline save above: a child declaring
+  `enable.apiMethods` without `'bulk'` gets neither on the tab (row delete
+  stays).
+- The parent's `relatedLists` is the tab list (objectstack-ui Record Page): declared,
   only the named lists show, in order, built-ins by name
   (`sys_attachment`, `sys_approval_request`, `sys_activity`); a bare `'*'`, once,
   is every list no entry names, as if undeclared. An entry is the child,
-  `object.field` or `{ list, label, columns, recordLink }`; its `label` (none: the child's plural
+  `object.field` or `{ list, label, columns }`; its `label` (none: the child's plural
   label, and no key) translates at `objects.{parent}._relatedLists.{list}.label`. A `.custom`
   arrangement re-stating the entry with no `label`, or hiding it, leaves none (a
   bare child's name, labelled or not, covers each of its `child.field` lists too) and
@@ -338,19 +330,18 @@ audit_ref: { type: 'master_detail', reference: 'project', relatedList: false },
   `relatedLists` names the child (`'sys_task'`) or its `child.field`, never by default: its
   rows pointing at this record, in its own columns and default sort; New prefills the
   pointer. A child with an FK to the parent too: the bare name is its FK lists, the
-  pointer `child.field`. No field group places one
-  (`related-list-group-not-body`): remove the group's `relatedList`, name it in `relatedLists`.
+  pointer `child.field`. No field group places one (never a body table;
+  `related-list-group-not-body`): remove the group's `relatedList`, name it in `relatedLists`.
 
 An entry's `columns` (child field names) replace the derived ones (the
-child's `highlightFields`; none: a field walk). Its
-`recordLink: { recordId: 'purchase_bill' }` names a child field holding one
-record (`lookup`, `master_detail`, `user`, `tree`; never a path or the field the
-list hangs on), and a row opens that record, not itself; `object` is refused
-(the field names it). The row menu's Open, Edit and Delete stay the row's own; a
-row whose field is empty or holds a record the reader may not open opens itself.
-Audit FKs (`created_by`/`updated_by`/`owner_id`) are never related lists. A child
+child's `highlightFields`; none: a field walk). Audit FKs
+(`created_by`/`updated_by`/`owner_id`) are never related lists. A child
 referencing the parent via several FKs yields **one related list per FK**; a self-referential FK
 surfaces a "children" list.
+
+## Incorrect vs Correct
+
+No `many_to_many` field type exists: use a junction object.
 
 ## Record owner, and other people on a record
 

@@ -17,7 +17,7 @@ test('an ordinary user signs in and opens HotERP', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Password' }).fill(user.password);
   await page.getByRole('button', { name: 'Sign In' }).click();
 
-  await page.getByRole('navigation', { name: 'Apps' }).getByRole('link', { name: 'HotERP' }).click();
+  await page.getByRole('navigation', { name: 'App navigation' }).getByRole('list', { name: 'Apps' }).getByRole('link', { name: 'HotERP' }).click();
 
   await expect(page.getByRole('button', { name: 'HotERP' })).toBeVisible();
   await page.getByRole('navigation', { name: 'App navigation' }).getByRole('link', { name: 'Task' }).click();

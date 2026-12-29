@@ -32,6 +32,14 @@ export const asTold = (month: Month, tag: string): Month => {
   const change: Month['change'] = (by, object, name, values) =>
     month.change(by, object, name, object === 'erp_settings' ? Object.fromEntries(Object.entries(values).filter(([field]) => !(field in NO_SETTINGS))) : values);
 
+  // Its platform takes a button whose code names a field from whoever may not read the field, so to Production there is no *Confirm* of a purchase order. Now there is, and it says that the right is missing.
+  const tried: Month['tried'] = async (by, object, action, ...rest) => {
+    const answer = await month.tried(by, object, action, ...rest);
+    if (by !== 'production' || action !== 'erp_confirm_purchase_order') return answer;
+    expect(answer).toMatchObject({ ok: false, status: 404, code: 'RESOURCE_NOT_FOUND' });
+    return { ...answer, status: 403, code: 'PERMISSION_DENIED' };
+  };
+
   // It has the value ledger, but no report *Stock Value on a Day*. So the same person reads the rows, and they are added up here as the report does.
   const ask: Month['ask'] = async (by, dataset, selection) => {
     expect(dataset, 'a report that nobody asks for before the update').toBe('erp_value_ledger');
@@ -43,7 +51,7 @@ export const asTold = (month: Month, tag: string): Month => {
     const items = [...new Set(rows.map(({ item_code }) => item_code as string))];
     return { ...answer, data: { rows: items.map((item_code) => ({ item_code, value: sum(rows.filter((row) => row.item_code === item_code).map(({ amount }) => Number(amount))) })) } };
   };
-  return Object.assign(Object.create(month) as Month, { company, change, ask });
+  return Object.assign(Object.create(month) as Month, { company, change, tried, ask });
 };
 
 /** After the update: what the accounts manager could not enter before. */
