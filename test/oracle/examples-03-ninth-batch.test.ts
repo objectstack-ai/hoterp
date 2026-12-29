@@ -85,6 +85,11 @@ describe('EX-03-252 the total of the order, in advance', () => {
     expect(pays('P', '10.02', 'O')).toEqual(waits('10.01', 'O', '0.01'));
     expect(model.closeOrder('O')).toEqual(OK);
     expect(pays('Q', '5.02', 'O')).toEqual(waits('5.01', 'O', '0.01'));
+    // A third of 10.00 is rounded down.
+    bought('O3', [['DESK', 3, { price: '3.33333' }]]);
+    expect(receive([['O3', 1, 1]])).toEqual(OK);
+    expect(model.closeOrder('O3')).toEqual(OK);
+    expect(pays('R', '3.34', 'O3')).toEqual(waits('3.33', 'O3', '0.01'));
   });
   it('a line set to 0 and one without a price add nothing', () => {
     bought('O', [['DESK', 2, { price: 50 }], ['SCREW', 10, { price: 1 }], ['OIL', 1, { price: null }]]);

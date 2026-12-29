@@ -847,6 +847,14 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
       expect(did('A', 10, 1, 0, { anyway: true })).toEqual(OK);
       expect([material('PANEL').taken, onHand('PANEL')]).toEqual(['1', '5']);
     });
+    it('is not what waits since it was reserved', () => {
+      has([['PANEL', 6]]);
+      without('A', 'DESK', 10, [{ item: 'PANEL', quantity: 4 }]);
+      expect(material('PANEL').reserved).toBe('6');
+      ok(lookAt({ item: 'PANEL', quantity: 5 }));
+      expect(did('A', 10, 1, 0, { anyway: true })).toEqual(OK);
+      expect([material('PANEL').taken, onHand('PANEL')]).toEqual(['1', '5']);
+    });
     it('is counted in the warehouse of the line, whatever is held elsewhere', () => {
       has([['LEG', 6]]);
       has([['LEG', 6]], { to: 'SHOP' });
