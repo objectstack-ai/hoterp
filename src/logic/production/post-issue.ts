@@ -13,7 +13,7 @@ import { byId, inChunks } from '../records.js';
 import { checkLines, linesToPost, type CheckedLine } from '../stock/lines.js';
 import { checkShelvesOfLines } from '../shelves/shelf-on-line.js';
 import { NO_PLACE } from '../shelves/shelves.js';
-import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
+import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostingRow } from '../stock/posting.js';
 import { refuseBackTooEarly } from './back-in-time.js';
 import { bookOf, itemsOf, updateAll, usedOfBatches } from './issuing.js';
 import { writeNumbers } from './order-numbers.js';
@@ -261,7 +261,9 @@ export const takeBackIssue = async (input: { issue_date?: string }, ctx: IssueBu
         row.source = { object: 'erp_material_issue', record: reversal.id, line: lineIds.get(line_number)!, line_number, document_number: reversal.issue_number! };
       });
     };
-    const overtaken = await postRows(ctx, { today, date, rows, releases: book.releases(), check: write, atPosting: async (posted_at) => { await Issue.update({ id: reversal.id, posted_at }); } });
+    // What *Correct* reserves again for the order: these places have to be held for that, as for goods that come in for somebody.
+    const locks = after && kind === 'issue' ? lines.flatMap(({ material, item, base_unit }) => (material ? [{ item, warehouse, unit: base_unit }] : [])) as Lock[] : [];
+    const overtaken = await postRows(ctx, { today, date, rows, locks, releases: book.releases(), check: write, atPosting: async (posted_at) => { await Issue.update({ id: reversal.id, posted_at }); } });
     const again_counted = await countAgainAnswer(ctx, overtaken);
     if (after) return after({ original, lines, date, today, reversal: reversal.issue_number!, count_again: again_counted.count_again });
     return { id: reversal.id, issue_number: reversal.issue_number, ...again_counted };

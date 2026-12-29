@@ -78,6 +78,80 @@ describe('Correct, on issues of materials', () => {
     expect([after ?? null, now]).toEqual([null, before]);
   });
 
+  describe('the material stays with its work order', () => {
+    const reserved = async (id: string) => (await shop.numbersAt(id, GLUE, 'reserved'))[0];
+    const glue = (quantity: number) => [{ item: 'GLUE', batch: 'L1', quantity }];
+
+    it('as it was before the issue', async () => {
+      const { id } = await shop.released('DESK', 10);
+      const before = await reserved(id);
+      expect(before).toBeGreaterThan(0.3);
+      const issue = await shop.issued(id, glue(0.3));
+      expect(await reserved(id)).toBe(Math.round((before - 0.3) * 1e5) / 1e5);
+      const { draft } = await shop.corrected(ISSUE, { id: issue });
+      expect(await reserved(id)).toBe(before);
+      expect((await shop.post(draft.id)).code).toBeUndefined();
+      expect(await reserved(id)).toBe(Math.round((before - 0.3) * 1e5) / 1e5);
+    });
+
+    it('no more than the draft asks for, also where the order reserves by hand', async () => {
+      const { id } = await shop.released('DESK', 10);
+      expect(await shop.press('erp_work_order', 'erp_free_materials', id, 'production')).toMatchObject({ ok: true });
+      const issue = await shop.issued(id, glue(0.3));
+      expect(await reserved(id)).toBe(0);
+      await shop.corrected(ISSUE, { id: issue });
+      expect(await reserved(id)).toBe(0.3);
+    });
+
+    it('nothing for a batch that has expired since, though another one is free', async () => {
+      const { id } = await shop.released('DESK', 10);
+      if (!(await shop.rows('erp_batch', { batch_number: 'L2' })).length) shop.know('L2', (await shop.create('masterData', 'erp_batch', { item: shop.idOf('GLUE'), batch_number: 'L2' })).id);
+      await shop.receive('MAIN', [{ item: 'GLUE', batch: 'L2', quantity: 5 }]);
+      expect(await shop.press('erp_work_order', 'erp_free_materials', id, 'production')).toMatchObject({ ok: true });
+      const issue = await shop.issued(id, glue(0.3));
+      const [batch] = await shop.rows('erp_batch', { batch_number: 'L1' });
+      const expires = (expires_on: unknown) => shop.stack.kernel.getService<any>('objectql').update('erp_batch', { id: batch.id, expires_on }, { context: { isSystem: true } });
+      await expires(day(-1));
+      try {
+        await shop.corrected(ISSUE, { id: issue });
+        expect(await reserved(id)).toBe(0);
+      } finally {
+        await expires(batch.expires_on);
+      }
+    });
+
+    it('on the line that the first document was posted for, where two lines have the same item', async () => {
+      const { id } = await shop.draft('DESK', 10);
+      expect(await shop.addMaterial(id, { item: 'GLUE', base_quantity: 0.05 })).toMatchObject({ id: expect.anything() });
+      await shop.release(id);
+      expect(await shop.press('erp_work_order', 'erp_free_materials', id, 'production')).toMatchObject({ ok: true });
+      const held = async () => (await shop.rows('erp_work_order_material', { work_order: id, item: shop.idOf('GLUE') })).sort((a, b) => a.line_number - b.line_number).map((line) => Number(line.reserved_quantity ?? 0));
+      await shop.issued(id, glue(0.5));
+      const second = await shop.issued(id, glue(0.5));
+      await shop.returned(id, glue(0.5));
+      expect(await held()).toEqual([0, 0]);
+      const { draft } = await shop.corrected(ISSUE, { id: second });
+      expect(await held()).toEqual([0, 0.5]);
+      expect((await shop.linesOf(draft.id)).map(([line]) => line)).toEqual([5]);
+      expect((await shop.post(draft.id)).code).toBeUndefined();
+      expect(await held()).toEqual([0, 0]);
+    });
+
+    it('and nothing from another warehouse than that of the material, or for a return', async () => {
+      const { id } = await shop.released('DESK', 10);
+      await shop.receive('SHOP', [{ item: 'GLUE', batch: 'L1', quantity: 1 }]);
+      expect(await shop.press('erp_work_order', 'erp_free_materials', id, 'production')).toMatchObject({ ok: true });
+      const issue = await shop.issued(id, glue(0.3), { warehouse: 'SHOP' });
+      await shop.corrected(ISSUE, { id: issue });
+      expect(await reserved(id)).toBe(0);
+      await shop.issued(id, glue(0.3));
+      const back = await shop.returned(id, glue(0.1));
+      const before = await reserved(id);
+      await shop.corrected(ISSUE, { id: back });
+      expect(await reserved(id)).toBe(before);
+    });
+  });
+
   it('EX-07-275: a stock clerk may not correct an issue, and sees neither button nor proposal; a stock manager may', async () => {
     const { id } = await shop.released('DESK', 10);
     const issue = await shop.issued(id, [{ item: 'GLUE', batch: 'L1', quantity: 0.5 }]);

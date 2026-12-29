@@ -51,7 +51,7 @@ The draft has the same date. A bill to a customer that gets another date is due 
 - **Suppliers' bills** keep what you typed from the paper.
 - **Units.** If the order was confirmed again and the unit of a line holds another number there now, the bill takes that number. The window names these lines too: check their quantity.
 - **A payment** pays the same bills again when its draft is posted. Everything else that was matched with the document is open again. The window names it: match it with the new document.
-- **A delivery** keeps its goods for the order until the draft is posted.
+- **A delivery** keeps its goods for the order until the draft is posted, and **an issue** its materials for the work order.
 - **Counted since then.** If the goods were counted after the document, the window says so beforehand. The count may have found the mistake already. Then do not correct it a second time.
 - **Left since then.** Some of the goods of a receipt were used or delivered before it was corrected, and nothing else of them was there. If the draft has today's date, what left gets another cost. Before you post it, set its
   date to the **Right Date** that the window names. If that day is closed, ask an accounts manager to put the cost right with a [cost entry](./erp_money_costs.md).

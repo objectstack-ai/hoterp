@@ -340,7 +340,7 @@ const QUANTITIES = {
 } as const;
 const PIECES = { good: 'good_quantity', scrapped: 'scrapped_quantity', toInspect: 'to_inspect_quantity', held: 'held_quantity', ready: 'ready_quantity', leftToDo: 'left_to_do_quantity' } as const;
 /** Every order with its operations and materials, and every issue and return, is the same here and in the second calculation. */
-export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, stage: Stage, { making, correcting }: Model) => {
+export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, stage: Stage, { making }: Model) => {
   const [inApp, inModel]: [Row, Row] = [{}, {}];
   const byParent = async (object: string, field: string) => {
     const own = new Map<string, Row[]>();
@@ -385,14 +385,12 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
       })),
     };
   }
-  /** On the draft of a correction the app names the material that the first document was posted for, and the second calculation only one that a person had chosen. The design leaves it open. */
-  const namedAt = (id: string, line: number) => (making.issue(id).status === 'draft' && correcting.links(id).corrects ? ((inApp[id] as Row | undefined)?.lines as Row[] | undefined)?.find((one) => one.line === line)?.material : null) ?? null;
   for (const id of making.issues()) {
     const { kind, order, warehouse, date, status, lines } = making.issue(id);
     inModel[id] = {
       kind, order, warehouse, date, status,
       lines: lines.map((line) => ({
-        line: line.line, material: line.material ?? namedAt(id, line.line), item: line.item, batch: line.batch ?? null, quantity: Number(line.quantity), unit: unitOf(line.unit!), base: number(line.baseQuantity),
+        line: line.line, material: line.material ?? null, item: line.item, batch: line.batch ?? null, quantity: Number(line.quantity), unit: unitOf(line.unit!), base: number(line.baseQuantity),
       })),
     };
   }
