@@ -1688,3 +1688,13 @@ is ticked and *Order* pressed.
 **Answer.** Nothing is made. The answer says that SCREW is inactive and names the draft. It says nothing of the warehouse.
 
 Rule 47.
+
+### EX-02-154 A deleted order line comes back, and its request is ordered twice
+
+A submitted request has a line of 10 DESK. Order A has two lines for it, 10 and 1, and is confirmed. A is reopened and its line of 10 is
+deleted. Order B, 9 for the same request line, is confirmed. The owner restores the deleted line from the recycle bin, and A is confirmed.
+
+**Answer.** After the deletion *ordered* on the request line is 1, open 9, and B is confirmed. After the restore *ordered* is 20, open 0. A
+is refused: B has ordered 9, and A asks for 11.
+
+Rules 46; 25a of stage 1.
