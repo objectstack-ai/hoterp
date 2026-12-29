@@ -2,4 +2,4 @@
 "hoterp": patch
 ---
 
-The Chinese manual on the website no longer shows stars around words that should be bold, on the pages *The First Machines*, *Sending Pieces and Materials*, *Margins, and What a Day Looked Like*, *To Your Accounting Software* and *Sales Orders*.
+The Chinese manual on the website shows bold text as it is meant. *Sales Orders* showed stars around it, and on *Sending Pieces and Materials* a whole paragraph was bold.

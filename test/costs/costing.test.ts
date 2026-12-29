@@ -298,6 +298,7 @@ describe('The costing job', () => {
     // A rate for another currency brings it back. Its orders have been gone through when the job asks once more, for it alone, what was posted last.
     await room.exchange('KWD', 0.3, day(-300));
     await rateDuring('aggregate', (object, query) => object === 'erp_value_ledger' && JSON.stringify(query?.where ?? '').includes(room.idOf('DESK')) && !JSON.stringify(query.where).includes(room.idOf('SCREW')));
+    await touched('sys_exchange_rate', ago(70), { currency: 'KWD' }); // so that only the rate for EUR brings it back
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 800, cost_missing: true });
     await run();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 813.61, cost_missing: false, valued_through: expect.anything() });
