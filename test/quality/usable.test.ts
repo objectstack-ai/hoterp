@@ -439,6 +439,39 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(message).toContain('not in the stock');
   });
 
+  it('what its own draft holds is not there a second time', async () => {
+    await room.has('LEG', 5);
+    const { id } = await room.workOf(1, ['LEG', 12]);
+    const hold = await room.held({ item: 'LEG', quantity: 1 });
+    expect(await room.issueMaterials(id)).toHaveProperty('issues');
+    const [draft] = await room.drafts(id);
+    const [line] = await issueLines(draft.id);
+    expect(Number(line.quantity)).toBe(4);
+    // 4 are still needed, and of the 5 that are there nothing is left but the 1 on hold.
+    expect(await room.call('clerk', 'PATCH', `/data/erp_material_issue_line/${line.id}`, { quantity: 8 })).toMatchObject({ ok: true });
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(draft.issue_number);
+    expect(message).toContain(hold.number);
+    expect(message).toContain('not in the stock');
+  });
+
+  it('what is reserved for another order is not there', async () => {
+    await room.has('LEG', 10);
+    await room.workOf(1, ['LEG', 8]);
+    const hold = await room.held({ item: 'LEG', quantity: 1 });
+    const { id } = await room.workOf(1, ['LEG', 1], ['LEG', 9]);
+    expect(await room.issueMaterials(id)).toHaveProperty('issues');
+    const [draft] = await room.drafts(id);
+    const [first] = await issueLines(draft.id);
+    expect(await room.call('clerk', 'PATCH', `/data/erp_material_issue_line/${first.id}`, { quantity: 100 })).toMatchObject({ ok: true });
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(draft.issue_number);
+    expect(message).toContain(hold.number);
+    expect(message).toContain('reserved for other orders');
+  });
+
   it('goods on a draft for another material of the order are not called missing', async () => {
     await room.has('LEG', 9);
     const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 5]);

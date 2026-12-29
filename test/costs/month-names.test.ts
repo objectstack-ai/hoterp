@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest';
 import { MONTH_FIELDS, MONTH_TEXTS } from '../../src/money/closing';
-import { WRITE_OFF_REASONS } from '../../src/objects/write-off-reasons';
 import { zhHans } from '../../src/translations/zh-Hans.translation';
 
 // hoterp#857: a figure can be right and stand beside the wrong name. Every name of *Month in Figures* stands here once more, read against what rule 89 of
@@ -31,6 +30,12 @@ const SAYS: Record<string, [english: string, chinese: string]> = {
   credited_for_goods: ['Credited for goods', '其中货物的退账'],
   opening: ['Open at the change to HotERP', '期初账单'],
   settled_outside: ['Cost of goods settled outside', '外部已结的货物成本'],
+  // Why something was written off, rule 64.
+  early_payment_discount: ['Early Payment Discount', '提前付款折扣'],
+  bank_charge: ['Bank Charge', '银行手续费'],
+  withheld_tax: ['Withheld Tax', '代扣税款'],
+  small_difference: ['Small Difference', '小额差异'],
+  will_not_be_paid: ['Will Not Be Paid', '不再收付'],
 };
 
 const WHAT: [string, string] = ['What', '项目'];
@@ -58,8 +63,7 @@ const SENTENCES = ['period', 'from_the_beginning', 'start_differs', 'counts_no_m
 const windows = zhHans.objects!.erp_accounts_closing!._actions! as unknown as Record<string, { texts: Record<string, { message: string }>; resultDialog: { fields: Record<string, string>; columns: Record<string, Record<string, string>> } }>;
 
 it('every figure of the month has its own name, in English and in Chinese', () => {
-  const reasons = WRITE_OFF_REASONS.map(({ value }) => value as string);
-  const figures = Object.keys(MONTH_TEXTS).filter((key) => !SENTENCES.includes(key) && !reasons.includes(key));
+  const figures = Object.keys(MONTH_TEXTS).filter((key) => !SENTENCES.includes(key));
   expect(figures.sort()).toEqual(Object.keys(SAYS).sort());
   for (const window of ['erp_running_month', 'erp_month_of_closing'])
     for (const [key, says] of Object.entries(SAYS)) expect([MONTH_TEXTS[key as keyof typeof MONTH_TEXTS].message, windows[window].texts[key].message], `${window} ${key}`).toEqual(says);
