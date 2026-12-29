@@ -257,7 +257,7 @@ export interface StoryOptions {
   money?: boolean | Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
   costs?: boolean | Partial<Record<CostKind, boolean>>;
-  /** Part 4C is installed: for a story with `costs` and `making`. Then *Not settled yet* can keep the accounts from being closed. */
+  /** Part 4C is installed: for a story with `costs` and `making`. */
   productCosts?: boolean;
   /** Stage 4, part 4A, in the same way. */
   making?: boolean | Partial<Record<MakingKind, boolean>>;

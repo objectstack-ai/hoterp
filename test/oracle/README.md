@@ -481,7 +481,7 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
 - **Two kinds of stories.** `productCostStory({ seed, today })` with `workshopWorld(today)` is short and dense: a few pieces of two to four items made of each
   other within some days, by orders that use their own product, wait, are finished, reopened and reversed, some of it dated back or sent back to its supplier,
   conversions in every third one and closings of the accounts in every fourth or so. It tells only what is accepted. `story({ …, trade: true, costs: true, making: true, productCosts: true })` with `world(today, true, true, true)` is the long one, with
-  everything else, and there a closing can be refused because an order is not settled yet (rule 88). Both have the step `value`, and `play` plays them.
+  everything else. That a closing is refused because an order is not settled yet (rule 88) comes in the short ones. Both have the step `value`, and `play` plays them.
 - `making.cost(order, day)` is what it has cost, `output(order, day)` what its reports are valued at, `report(id, day)` the same of one report, `expected(order)` the newest amounts of
   rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero until part 5C is here.
 - `rows(order)` gives the rows of these kinds on what was made, as the runs wrote them, with the pieces that each is for: all of them on *material*, none on *work* and none on what a Finish adds.
@@ -507,7 +507,7 @@ Where the design does not say, the model takes it so:
   - A Finish never closes a circle that reports do not: such an order is not settled (rule 131).
   - An order that waits for its turn in a run is worth what the last run has left, whatever has changed since.
   - Rule 88 waits for every order finished in the period until a run has seen its Finish, also one that made nothing.
-  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run only when it has made something, and its Finish is new, or what it cost has changed, or it used what an order with a turn makes.
+  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run only when it has made something, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
 
 It leaves out the date of a correction in a closed period, who sees what an order cost, printing, and the kind *outside*: what outside work costs is
 still beside the value ledger, see *Checking work done outside*.

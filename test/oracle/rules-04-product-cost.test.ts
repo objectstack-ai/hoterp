@@ -856,6 +856,156 @@ describe('what a second look at rules 129 to 133 found', () => {
   });
 });
 
+describe('rule 130: which orders have a turn in a run', () => {
+  const material = (order: string) => costs().expected(order)!.material;
+  const things = () => { for (const code of ['BOARD', 'ROD']) done(model.saveItem({ code, unit: 'piece', decimals: 0 })); };
+  it('an order that used the product before anything of it was made, or of which only new amounts are worked out, has no turn', () => {
+    received('R', [['DESK', 5, 10]], day(-5));
+    without('C', 'DESK', 1, byHand('LEG'));
+    without('F', 'TOP', 1, byHand('DESK'));
+    issue('IF', 'DESK', 1, -4, 'F');
+    make('PF', 1, -4, 'F');
+    finish('F');
+    run();
+    reopen('C');
+    release('C');
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    make('PB', 1, -1, 'B');
+    run();
+    expect([material('C'), material('B')]).toEqual(['25', '25']);
+  });
+  it('one whose cost has changed has a turn', () => {
+    things();
+    received('R', [['ROD', 5, 10]], day(-5));
+    without('C', 'DESK', 1, byHand('LEG'));
+    without('F', 'TOP', 1, byHand('DESK'));
+    issue('IF', 'ROD', 1, -4, 'F');
+    make('PF', 1, -4, 'F');
+    finish('F');
+    run();
+    reopen('C');
+    release('C');
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    done(setCost('SC', 'R', '30', day(-5)));
+    make('PB', 1, -1, 'B');
+    run();
+    expect([material('C'), report('PF'), material('B')]).toEqual(['0', '30', '35']);
+  });
+  it('and one with a new Finish, also when that changes no amount', () => {
+    received('R', [['DESK', 5, 10]], day(-5));
+    without('C', 'DESK', 1, byHand('LEG'));
+    without('F', 'TOP', 1, byHand('DESK'));
+    issue('IF', 'DESK', 1, -4, 'F');
+    make('PF', 1, -4, 'F');
+    run();
+    finish('F');
+    reopen('C');
+    release('C');
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    make('PB', 1, -1, 'B');
+    run();
+    expect([material('C'), report('PF'), material('B')]).toEqual(['0', '10', '25']);
+  });
+  it('one that is settled anew because of this run comes before what needs its product', () => {
+    things();
+    received('R', [['DESK', 1, 10], ['ROD', 1, 30]], day(-5));
+    without('F', 'TOP', 1, byHand('DESK'));
+    issue('IF', 'DESK', 1, -1, 'F');
+    make('PF', 1, -1, 'F');
+    finish('F');
+    run();
+    without('B', 'LEG', 1, byHand('TOP'));
+    without('C', 'DESK', 1, byHand('ROD'));
+    make('PC', 1, -2, 'C');
+    run();
+    expect([material('C'), report('PF'), material('B')]).toEqual(['30', '20', '20']);
+  });
+  it('a new Finish of one that made nothing gives no turn', () => {
+    things();
+    received('R', [['DESK', 5, 10], ['ROD', 9, 1]], day(-5));
+    without('C', 'DESK', 1, byHand('LEG'));
+    without('F', 'TOP', 1, byHand('DESK'));
+    issue('IF', 'ROD', 1, -4, 'F');
+    run();
+    finish('F');
+    reopen('C');
+    release('C');
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    make('PB', 1, -1, 'B');
+    run();
+    expect([material('C'), material('B')]).toEqual(['40', '40']);
+  });
+  it('rule 132: two Reopens keep both losses', () => {
+    received('L', [['LEG', 4, 25]], day(-9));
+    without('A', 'DESK', 9, byHand('LEG'));
+    issue('I', 'LEG', 1);
+    finish();
+    run();
+    moveTo(T(2));
+    reopen('A');
+    release('A');
+    issue('I2', 'LEG', 1, 1);
+    run();
+    moveTo(T(3));
+    finish();
+    run();
+    moveTo(T(5));
+    reopen('A');
+    run();
+    expect([0, 1, 2, 3, 4, 5].map((n) => costs().losses(T(n)).A?.together)).toEqual(['25', '50', undefined, '50', '50', undefined]);
+  });
+  it('the average of a day on which something leaves is that before it', () => {
+    received('L', [['LEG', 3, 0]], day(-5));
+    done(setCost('SC', 'L', '0.33333', day(-5)));
+    issued('U', [['LEG', 1]], day(0));
+    without('A', 'DESK', 300, byHand('LEG'));
+    run();
+    expect(material('A')).toBe('100');
+  });
+  it('nor does an order that is only released again give one to who used what it made before', () => {
+    received('R', [['LEG', 1, 10]], day(-9));
+    without('C', 'DESK', 2, byHand('LEG'));
+    run();
+    issued('LL', [['LEG', 1]], day(-7));
+    make('PC', 1, -5, 'C');
+    without('F', 'TOP', 1, byHand('DESK'));
+    issue('IF', 'DESK', 1, -4, 'F');
+    make('PF', 1, -4, 'F');
+    finish('F');
+    run();
+    reopen('C');
+    release('C');
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    make('PB', 1, -1, 'B');
+    run();
+    expect([report('PC'), report('PF'), material('B'), material('C')]).toEqual(['10', '10', '25', '50']);
+  });
+  it('an order that is not finished gives one only to who used its product from the day of a report that is new', () => {
+    received('R', [['DESK', 5, 10], ['LEG', 5, 10]], day(-9));
+    without('C', 'DESK', 2, byHand('LEG'));
+    make('PC', 1, -5, 'C');
+    without('F', 'TOP', 1, byHand('DESK'));
+    issue('IF', 'DESK', 1, -4, 'F');
+    make('PF', 1, -4, 'F');
+    finish('F');
+    run();
+    make('PC2', 1, 0, 'C');
+    reopen('C');
+    release('C');
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    make('PB', 1, -1, 'B');
+    run();
+    // F is in no circle, so B comes first: (10 + 40) ÷ 2, and C needs 2 LEG at (50 + 25) ÷ 6.
+    expect([material('B'), material('C')]).toEqual(['25', '25']);
+  });
+});
+
 describe('what goes with it', () => {
   it('what was made is no receipt without a cost, and its sales show a margin', () => {
     received('R', [['LEG', 10, 2]], day(-5));

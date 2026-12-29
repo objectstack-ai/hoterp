@@ -26,7 +26,8 @@ const RATES = { SAW1: 36, OVEN: 24.5 };
 
 describe('random stories of what products cost', () => {
   const steps = new Map<string, number>();
-  const told = { runs: 0, closedOverProducts: 0, settled: 0, notSettled: 0, losses: 0, atZero: 0, takenOff: 0 };
+  const count = (what: string) => void steps.set(what, (steps.get(what) ?? 0) + 1);
+  const told = { runs: 0, withWork: 0, closedOverProducts: 0, settled: 0, notSettled: 0, losses: 0, atZero: 0, takenOff: 0 };
   it('are the same for the same seed', () => expect(productCostStory({ seed: 7, today: TODAY })).toEqual(productCostStory({ seed: 7, today: TODAY })));
 
   // Many hundreds of thousands of steps were played while this was written. The seeds after 400 are those that found something then.
@@ -35,7 +36,10 @@ describe('random stories of what products cost', () => {
     /** The orders that were finished since the last run. */
     const finished = new Set<string>();
     productCostStory({ seed, today: TODAY }, (model, step) => {
-      steps.set(step.do, (steps.get(step.do) ?? 0) + 1);
+      count(step.do);
+      if (step.do === 'save material issue') count(step.issue.kind);
+      if (step.do === 'save' && step.movement.reason) count(step.movement.reason);
+      if (step.do === 'save work order' && step.order.operations?.some(({ workCenter }) => workCenter)) count('with a work center');
       if (step.do === 'finish') finished.add(step.order);
       if (step.do === 'value') finished.clear();
       if (step.do !== 'value' && step.do !== 'close accounts') return;
@@ -58,6 +62,7 @@ describe('random stories of what products cost', () => {
       expect(state()).toEqual(was);
 
       told.runs++;
+      if (making.work() !== '0') told.withWork++;
       const notSettled = making.notSettled();
       told.settled += orders.filter((id) => model.making.order(id).status === 'finished' && making.output(id).together !== '0' && !(id in notSettled)).length;
       told.notSettled += Object.keys(notSettled).length;
@@ -69,10 +74,10 @@ describe('random stories of what products cost', () => {
   it('come to all that they are for', () => {
     expect(told.runs).toBeGreaterThan(1500);
     const { closedOverProducts, ...others } = told;
-    for (const [what, count] of Object.entries(others)) expect(count, what).toBeGreaterThan(80);
+    for (const [what, times] of Object.entries(others)) expect(times, what).toBeGreaterThan(80);
     expect(closedOverProducts).toBeGreaterThan(15);
     // Without a kind of step the rest would stay green.
-    for (const step of KINDS_OF_STEPS) expect(steps.get(step) ?? 0, step).toBeGreaterThan(20);
+    for (const step of [...KINDS_OF_STEPS, 'issue', 'return', 'own use', 'found', 'with a work center']) expect(steps.get(step) ?? 0, step).toBeGreaterThan(20);
   });
 });
 

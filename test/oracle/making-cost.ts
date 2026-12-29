@@ -200,10 +200,6 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
       carried.push({ date, order: order.id, row: index, amounts: { material: part(amounts.material), work: part(amounts.work), outside: part(amounts.outside) }, finish: null });
     }
   };
-  /**
-   * Rule 130: in which order the run takes them. Those whose product others need, or used and are finished, as it is or converted, come first.
-   * In a circle the one released first does, then the rest of the circle as if that were not in it, and only then what needs something of it.
-   */
   /** Its product, and what that was converted into. */
   const goesInto = ({ product }: WorkOrder, conversions = conversionsThrough(LAST_DAY)) => {
     const items = new Set([product]);
@@ -213,6 +209,10 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     }
     return items;
   };
+  /**
+   * Rule 130: in which order the run takes them. Those whose product others need, or used and are finished, as it is or converted, come first.
+   * In a circle the one released first does, then the rest of the circle as if that were not in it, and only then what needs something of it.
+   */
   const inTurn = (orders: WorkOrder[]) => {
     const conversions = conversionsThrough(LAST_DAY);
     const uses = new Map(orders.map((order) => [order.id, order.status === 'finished' ? usesOf(order.id, LAST_DAY).map(({ item }) => item) : []]));
@@ -237,18 +237,34 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
       const left = carried.filter((one) => one.row === row).reduce((all, { amounts }) => add(all, amounts), NONE);
       return MADE_KINDS.every((kind) => left[kind] === rows.get(row)![kind]);
     };
-    const needs = (order: WorkOrder) => {
+    const isChanged = (order: WorkOrder) => {
       const made = madeBy(order.id, LAST_DAY);
-      if (!isKnown(order) || made.some((index) => !met.has(index))) return true;
-      return order.status === 'finished' && made.length > 0 && (settledAt.get(order.id) !== order.finishes || !made.every(isAsLeft));
+      return made.some((index) => !met.has(index)) || (order.status === 'finished' && made.length > 0 && (settledAt.get(order.id) !== order.finishes || !made.every(isAsLeft)));
     };
-    const found = new Set(orders.filter(needs));
-    // One that used something of these is settled anew. One that made nothing has nothing to settle.
-    const others = orders.filter((order) => !found.has(order) && order.status === 'finished' && madeBy(order.id, LAST_DAY).length > 0)
-      .map((order) => ({ order, uses: usesOf(order.id, LAST_DAY).map(({ item }) => item) }));
-    for (const from of found) {
-      const items = goesInto(from, conversions);
-      for (const { order, uses } of others) if (uses.some((item) => items.has(item))) found.add(order);
+    // What these made is valued anew, and with it a finished order that used something of it on that day or later. New amounts alone change no value,
+    // and an order that is not finished changes only what no run has met.
+    const valuedFrom = ({ id, status }: WorkOrder) => madeBy(id, LAST_DAY).filter((index) => status === 'finished' || !met.has(index)).map((index) => ledger[index].date).sort()[0];
+    const changed = new Set(orders.filter(isChanged));
+    const found = new Set(orders.filter((order) => !isKnown(order) || changed.has(order)));
+    const { orders: flows } = flowsOn(LAST_DAY);
+    for (const from of changed) {
+      const since = new Map([[from.product, valuedFrom(from)]]);
+      for (let size = 0; size < since.size;) {
+        size = since.size;
+        for (const one of conversions) {
+          if (!takesFrom(one).some((item) => since.has(item) && since.get(item)! <= one.date)) continue;
+          for (const item of givesTo(one)) {
+            if (since.has(item) && since.get(item)! <= one.date) continue;
+            since.set(item, one.date);
+            size = 0;
+          }
+        }
+      }
+      for (const order of orders) {
+        if (order.status !== 'finished' || !flows.has(order.id) || !flows.get(order.id)!.uses.some(({ item, date }) => since.has(item) && since.get(item)! <= date)) continue;
+        changed.add(order);
+        found.add(order);
+      }
     }
     return orders.filter((order) => found.has(order));
   };
