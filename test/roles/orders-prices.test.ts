@@ -16,7 +16,7 @@ const VALUES = {
 type Priced = keyof typeof VALUES;
 /** Bills, payments and what is owed. Whoever may read one of these sees its amounts, and nobody else reads any of it. */
 const MONEY = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|receivable|payable)/;
-/** What goods cost, and what goes to the accounting software: the sets that may read each. As with bills, whoever may read one sees its amounts. */
+/** What goods cost, and what goes to the accounting software: the sets that may read each. The amounts of the first two ask for `erp_see_costs` besides, which each of their sets has: test/costs/what-it-costs.test.ts. */
 const COSTS: Record<string, string[]> = {
   erp_value_ledger: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_purchase_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
