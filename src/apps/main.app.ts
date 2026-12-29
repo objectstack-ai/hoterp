@@ -220,14 +220,14 @@ const MONEY: Entry[] = [
   { id: 'nav_purchase_bills', type: 'object', objectName: 'erp_purchase_bill', label: 'Bills from Suppliers', icon: 'file-input' },
   { id: 'nav_supplier_payments', type: 'object', objectName: 'erp_supplier_payment', label: 'Payments Made', icon: 'banknote' },
   { id: 'nav_payables', type: 'object', objectName: 'erp_payable', viewName: 'open', label: 'Payables', icon: 'credit-card' },
-  // Sold, bought, and billed and not here. Of these, somebody who buys and reads movements too has only the last. Everybody has one of the two entries at most.
+  // Sold, bought, and billed and not here. Of these, somebody who buys and reads movements too, and whoever installed HotERP, have only the last. Everybody has one of the two entries at most.
   {
     id: 'nav_goods_without_order', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'sold_to_bill', label: 'Goods Without an Order', icon: 'list-checks',
     requiredPermissions: keepsMoney,
   },
   {
     id: 'nav_goods_without_order_not_here', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_not_here', label: 'Goods Without an Order', icon: 'list-checks',
-    visible: `${READS_SUPPLIERS_BILLS} && !current_user.can('erp_purchase_bill', 'create')`,
+    visible: `${READS_SUPPLIERS_BILLS} && !current_user.hasCapability('erp_enter_money')`,
   },
   { id: 'nav_accounts_closings', type: 'object', objectName: 'erp_accounts_closing', label: 'Closings', icon: 'lock' },
   { id: 'nav_accounting_exports', type: 'object', objectName: 'erp_accounting_export', label: 'Exports', icon: 'file-output' },

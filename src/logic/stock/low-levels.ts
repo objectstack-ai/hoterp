@@ -43,11 +43,14 @@ const DRAFTS = [
 
 const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRecord<'erp_item'>>) => {
   const asked = new Map<string, { quantity: bigint; drafts: Set<string> }>();
+  const seen: string[] = [];
+  const see = ({ id, updated_at }: Row) => seen.push(id + ' ' + new Date(updated_at).getTime());
   const oneOf = (values: string[]) => ({ $in: [...new Set(values)] });
-  const add = (place: string, quantity: bigint, draft: string) => {
+  const add = (place: string, quantity: bigint, draft: string, row: Row) => {
     if (!asked.has(place)) asked.set(place, { quantity: 0n, drafts: new Set() });
     asked.get(place)!.quantity += quantity;
     asked.get(place)!.drafts.add(draft);
+    see(row);
   };
   /** The rows of these places, whatever the two fields are called there. */
   const rowsAt = async (object: string, where: Record<string, unknown>, fields: string[], [item, warehouse] = ['item', 'warehouse']) => {
@@ -58,7 +61,7 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
       const at = { [item]: oneOf(some.map((place) => place.item)), [warehouse]: oneOf(some.map((place) => place.warehouse)) };
       for (let last = ''; ; ) {
         const page = await rowsOf(ctx, object).find({
-          where: { ...where, ...at, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000, fields: ['id', 'quantity', item, warehouse, ...fields],
+          where: { ...where, ...at, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000, fields: ['id', 'quantity', 'updated_at', item, warehouse, ...fields],
         });
         rows.push(...page.filter((row) => wanted.has(there(row))));
         if (page.length < 1000) break;
@@ -67,43 +70,50 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
     }
     return rows;
   };
+  // Not asked by a draft: what is requested, for `sameDrafts`.
+  for (const line of await rowsAt('erp_purchase_request_line', { open_quantity: { $gt: 0 } }, [])) see(line);
   for (const { object, of, number, where } of DRAFTS) {
     const lines = await rowsAt(object, where, ['line_number', 'unit', of]);
     const units = await unitsOf(ctx, lines.filter((line) => line.unit !== items.get(line.item)!.base_unit).map((line) => line.item));
     const documents = await rowsById(ctx, 'erp_' + of, lines.map((line) => line[of]));
     for (const line of lines) {
       const asks = askedQuantity(line as Row & { line_number: number; quantity: number }, items.get(line.item)!, units.get(line.item + '|' + line.unit));
-      if (asks) add(placeOf(line as Row & Place), asks, documents.get(line[of])![number]);
+      if (asks) add(placeOf(line as Row & Place), asks, documents.get(line[of])![number], line);
     }
   }
-  for (const { product: item, product_warehouse: warehouse, quantity, order_number } of await rowsAt('erp_work_order', { status: 'draft', first_released_at: null }, ['order_number'], ['product', 'product_warehouse']))
-    if (whole(quantity) > 0) add(placeOf({ item, warehouse }), BigInt(whole(quantity)) * 100000n, order_number);
-  return asked;
+  for (const order of await rowsAt('erp_work_order', { status: 'draft', first_released_at: null }, ['order_number'], ['product', 'product_warehouse']))
+    if (whole(order.quantity) > 0) add(placeOf({ item: order.product, warehouse: order.product_warehouse }), BigInt(whole(order.quantity)) * 100000n, order.order_number, order);
+  return { asked, seen: seen.sort(compare).join() };
 };
 
 /**
- * What drafts ask for and what is there and on its way. In this order: a draft that is confirmed, submitted or released between the two counts twice,
- * and one that is withdrawn between the two counts nowhere. So when the drafts have changed, both are read once more, at most five times.
+ * Two things that are read one after the other, as if at once: when the first is no longer the same afterwards, both are read again. After five times it
+ * is left at that.
  */
-const readTogether = async (ctx: Ctx, levels: Place[], items: Map<string, AppRecord<'erp_item'>>, today: string) => {
-  const draftsOf = (some: Awaited<ReturnType<typeof askedByDrafts>>) => new Set([...some].flatMap(([place, { drafts }]) => [...drafts].map((draft) => place + '|' + draft)));
-  let asked = await askedByDrafts(ctx, levels, items);
+export const readTogether = async <First, Second>(readFirst: () => Promise<First>, readSecond: () => Promise<Second>, same: (one: First, other: First) => boolean): Promise<[First, Second]> => {
+  let first = await readFirst();
   for (let tries = 1; ; tries++) {
-    const stock = await projectedIn(ctx, levels, today);
-    if (tries === 5) return { asked, stock };
-    const after = await askedByDrafts(ctx, levels, items);
-    const [before, now] = [draftsOf(asked), draftsOf(after)];
-    if (before.size === now.size && [...before].every((draft) => now.has(draft))) return { asked, stock };
-    asked = after;
+    const second = await readSecond();
+    if (tries === 5) return [first, second];
+    const after = await readFirst();
+    if (same(first, after)) return [first, second];
+    first = after;
   }
 };
+
+/**
+ * Whether the same drafts were read twice. A draft that is confirmed, submitted or released between the drafts and what is on its way would count twice, and one
+ * that is withdrawn would count nowhere. The time of the last change tells of a request that was submitted and withdrawn again, or withdrawn and submitted again:
+ * each writes its lines.
+ */
+const sameDrafts = (one: { seen: string }, other: { seen: string }) => one.seen === other.seen;
 
 export const lowLevels = async (ctx: Ctx, ticked: string[], today: string) => {
   const levels = await takeLevels(ctx, ticked);
   const items = await byId(ctx, 'erp_item', levels.map((level) => level.item));
   const warehouses = await byId(ctx, 'erp_warehouse', levels.map((level) => level.warehouse));
   levels.sort((a, b) => compare(items.get(a.item)!.code, items.get(b.item)!.code) || compare(warehouses.get(a.warehouse)!.code, warehouses.get(b.warehouse)!.code));
-  const { asked, stock } = await readTogether(ctx, levels, items, today);
+  const [{ asked }, stock] = await readTogether(() => askedByDrafts(ctx, levels, items), () => projectedIn(ctx, levels, today), sameDrafts);
   return levels.map((level) => {
     const item = items.get(level.item)!;
     const warehouse = warehouses.get(level.warehouse)!;

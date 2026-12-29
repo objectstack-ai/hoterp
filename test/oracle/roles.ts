@@ -1,4 +1,4 @@
-/** The role tables of docs/stages/01 to 04/design.md and docs/stages/06-quality/design.md, as far as the model and the worked examples ask about them. */
+/** The role tables of docs/stages/01 to 04/design.md, docs/stages/06-quality/design.md and docs/stages/07/design.md, as far as the model and the worked examples ask about them. */
 export type PermissionSet =
   | 'employee' | 'clerk' | 'manager' | 'master data' | 'sees costs' | 'sales' | 'purchasing'
   | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials' | 'inspector' | 'quality manager';
@@ -111,6 +111,11 @@ const TABLE = {
   'hold goods': ['inspector', 'quality manager', 'clerk', 'manager', 'fetches materials'],
   'decide on held goods': ['quality manager'],
   'block a batch': ['quality manager'],
+  // Stage 7, part 7B. The prices and the files of a contract are for those who see the prices of that side.
+  'read a blanket sales order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
+  'write a blanket sales order': ['sales'],
+  'read a blanket purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
+  'write a blanket purchase order': ['purchasing'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],
