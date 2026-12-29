@@ -73,7 +73,7 @@ const addedFromBills = async (ctx: Ctx, on: OnDay, made: Export, accounts: Accou
 const ofCredits = async (ctx: Ctx, on: OnDay) => {
   const own = on.organization ? { organization_id: on.organization } : {};
   const credited = new Set<string>();
-  const credits = { purchase_bill: { kind: 'credit' as const, status: { $in: ['posted' as const, 'reversed' as const] }, bill_date: { $lte: on.day } }, for_goods_sent_back: { $ne: true } };
+  const credits = { purchase_bill: { kind: 'credit' as const, status: { $in: ['posted' as const, 'reversed' as const] }, bill_date: { $lte: on.day } }, $or: [{ for_goods_sent_back: { $ne: true } }, { price_only: { $ne: true } }] };
   for await (const page of pagesOf(ctx, 'erp_purchase_bill_line', { ...own, ...credits, credited_line: { $ne: null }, item: { kind: { $ne: 'service' } } }, ['credited_line'])) for (const line of page) credited.add(line.credited_line!);
 
   const answer = { exchange_rates: 0n, credited_short: 0n };
