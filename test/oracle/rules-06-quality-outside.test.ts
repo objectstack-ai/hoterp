@@ -11,6 +11,8 @@ import { ANA, decide, has, left, ok, pass, person, reject, statusOf } from './qu
 /** An order for 40 frames, all welded and 20 of them to be coated for 2.00 each. What comes back is inspected. */
 beforeEach(() => {
   beginOutside(beginWithCosts);
+  model.costs.making.install();
+  model.costs.outside.install();
   ok(model.quality.savePlan({ id: 'LOOK', responsible: 'Ana' }));
   recipe('FRAME 2', 'FRAME', [{ item: 'TUBE', quantity: 3, operation: WELD }], {
     operations: [{ number: WELD, name: 'Weld', reported: true }, { number: COAT, name: 'Coat', service: 'COATING', workCenter: 'COATER', plan: 'LOOK' }, { number: PACK, name: 'Pack', reported: true }],
@@ -125,7 +127,7 @@ describe('scrap of pieces that were done outside, rule 213', () => {
     onDay(7, () => ok(decide(hold, 'Scrap', 5)));
     const days = [0, 1, 2, 4, 5, 6, 7];
     expect(days.map((day) => keeps(T(day)))).toEqual([[20], [20], [16], [16], [20], [20], [15]]);
-    expect(days.map((day) => model.costs.outside.cost('W', T(day)).outside)).toEqual(['40', '40', '32', '32', '40', '40', '30']);
+    expect(days.map((day) => model.costs.making.cost('W', T(day)).outside)).toEqual(['40', '40', '32', '32', '40', '40', '30']);
     // Rule 293: it is billed, and the pieces are to come again.
     expect(days.map((day) => model.costs.outside.billedAhead(T(day)))).toEqual(['0', '0', '8', '8', '0', '0', '10']);
   });
@@ -141,7 +143,19 @@ describe('scrap of pieces that were done outside, rule 213', () => {
       ok(model.making.finish('W'));
       model.costs.run();
     });
-    expect(model.costs.outside.worth('packed').outside).toBe('32');
+    expect(model.costs.making.report('packed').outside).toBe('32');
+  });
+
+  it('closing accounts waits for it, rule 88', () => {
+    order();
+    const hold = rejected();
+    model.costs.run();
+    expect(model.costs.notValued()).toEqual([]);
+    onDay(3, () => ok(decide(hold, 'Scrap', 4)));
+    expect([model.costs.notValued(), model.costs.notValued(T(2))]).toEqual([['COATING'], []]);
+    onDay(4, () => model.costs.run());
+    onDay(5, () => ok(model.quality.takeBack(hold, 1, ANA)));
+    expect(model.costs.notValued()).toEqual(['COATING']);
   });
 
   it('needs the purchase order confirmed or closed, the scrap and *Take Back*, and the others do not', () => {
