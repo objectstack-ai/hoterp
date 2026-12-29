@@ -848,10 +848,7 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and counts for
      rule 78 as goods with a cost of their own (where several such conversions brought the item that day, each stays so); and, when it is
      reversed on its own day, at its last known cost, else at zero, as rule 78 has it. In an item of a ring, what a conversion reversed on
-     its own day brought is worth what rule 365 says, whatever else was there that day. One that is reversed on a later day stays at what it
-     was worth also when its ring alone brought the item that day; then the values of the ring change without it, and a difference can leave
-     the stock, which *conversions* shows (rule 371). That is accepted, because it takes a ring on one day and a reversal on another. The
-     reversal takes it out at the average of its own
+     its own day brought is worth what rule 365 says, whatever else was there that day. The reversal takes it out at the average of its own
      day. From the date of its reversal on, a reversed conversion and its reversal belong to no ring. An added cost is taken off and listed
      (rule 76).
 371. **In the figures.** The month in figures (rule 89) gets the cause *conversions*: what came in less what went out, reversals included.
@@ -995,6 +992,9 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial 
    names the items of both sides, and a report compares what came in with what the item cost before (rule 372; asked for by Yibo Wang, and
    as a report and not as a mark by Elon, 2026-12-28). It finds slips; it is no control. **The other answer:** only a manager posts a
    conversion that compares nothing, or that loses or gains more than a percentage in Settings.
+8. What comes in at a share of 0 loses no expiry when something with batches comes in beside it (rule 366). The disadvantage: whoever types
+   the shares decides that. A stock clerk can turn 25 GLUE with an expiry into 1 GLUEB and 24 pieces without batches at a share of 0, and
+   nobody is asked.
 
 ## Part 7E: shelves in a warehouse
 

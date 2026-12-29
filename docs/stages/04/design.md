@@ -426,7 +426,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      and every row that a Finish adds, have the quantity zero. When the report is reversed, its rows are taken back, *material* with the
      good pieces below zero, and its stock ledger row gets a row of the kind *average* with the good pieces, as that of a reversed receipt
      does (rule 78). A report that is reversed before the job has met it gets only that row of the kind *average*, and none of the other
-     kinds. Where a report was valued by an *average* row before part 4C was installed, that row's quantity and amount are taken
+     kinds, also for the days before its reversal: this too depends on when the job ran. Where a report was valued by an *average* row
+     before part 4C was installed, that row's quantity and amount are taken
      back when *material* is written. So the value rows of a row of the stock ledger always add up to its quantity once. A report whose
      order has no amounts yet is valued in the same run, after they are worked out. These rows stay until a Finish, also while the order is
      reopened. They alone depend on when the job ran; Finish settles them. A material without a value counts as zero, and the order says
@@ -441,26 +442,32 @@ amount below is rounded half away from zero to the decimals of the organization'
      added.
 132. If nothing was made when the order is finished, its cost is a loss in production and is listed as such. Until an order is finished,
      the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and
-     is listed too. On an order that was finished before, it can be below zero until the next Finish. What a reversed return of a work order
+     is listed too. On an order that was finished before, or that has cost less so far than its reports are expected to cost, it can be
+     below zero until the next Finish. What a reversed return of a work order
      came in at, less what its reversal left at, is on no order; it is nothing but in the two cases of rule 77 of stage 3. Nor is what a
      reversed report took more or less than its reversal brought back: a cent or so, because each line is rounded by itself, or, on a day on
      which something else goes back, the difference between the two averages of rule 77. Both are listed
      beside the losses in production, and so are what rule 133 takes off and what it lets go out at zero, each on a line of its own.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on the
      day or are settled on it, not from the bills. An order takes an item round on a day only when it used the item on that day and, on the
-     same day, made something or is settled. On a day on which it only used the item, that leaves at the day's average like any other issue.
+     same day, made something or is settled with pieces that it has made. A report that has been reversed counts here as if it had never
+     been there, from the date of its reversal on. On a day on which it only used the item, that leaves at the day's average like any other
+     issue.
      Where items go round in a circle on one day, as in rework, what the circle's work orders used of its items is valued first. What came
      back or was reversed on that same day is not counted as used: a reversal undoes its own line, and a return takes from the order's lines
-     the one posted last first. What was used is valued at the average those items had at the end of the day before and for no more of an
-     item than it had then, its lines taken in posting order and the amount shared over them by *Sharing an amount*. What they used beyond that, and
+     for that item and batch the one posted last first. What was used is valued at the average those items had at the end of the day before
+     and for no more of an item than it had then, its lines taken in posting order and the amount shared over them by *Sharing an amount*. What they used beyond that, and
      an item that had no stock then, goes out at zero and is listed beside the losses of rule 132. A line of which a part lies within that
      quantity has one value row, with the amount of that part. Otherwise value would be made from nothing. The item is then valued by rule
      77 of stage 3 with what is left of it: the quantity it had at the end of the day before less all that these orders used of it on the
-     day, also where that is below zero, and its value then less the amounts above. The orders took the last of an item when that quantity
+     day, also where that is below zero, and its value then less the amounts above. Where rule 78 of stage 3 asks for an average without
+     some goods, and without them there is nothing or less than nothing, it has found nothing else there that day. The orders took the last
+     of an item when that quantity
      and all that came in on the day, without what was undone on its own day, add up to nothing. Then what is left of its value is taken off
      by a value row of its own, of the kind *taken off*, on the last of their lines for it. It is no part of what the order cost (rule 129),
      and rule 79 of stage 3 leaves it out: what comes back from that line on a later day comes in at its share of what the order was
-     charged, also when that is nothing, and the loss stays listed. It counts under *production* in rules 89 and 91 and is
+     charged, also when that is nothing, and the reversal alone changes nothing of the loss. It counts under *production* in rules 89 and 91
+     and is
      listed beside the losses of rule 132. What is undone on its own day is worth its quantity × the average that then comes out for its item,
      and nothing where the orders took the last of it.
 
