@@ -226,7 +226,7 @@ export const purchaseBillLineSaved = async (ctx: HookContext<'erp_purchase_bill_
   if (!taken) return;
   await goodsOnPurchaseLine(ctx, taken);
   await creditedOnLine(ctx, 'purchase', taken);
-  sentBackOnLine(ctx, taken);
+  await sentBackOnLine(ctx, taken);
   amountOnPurchaseLine(ctx, taken);
   await totalsOfBill(ctx, taken, PURCHASE_BILL);
 };

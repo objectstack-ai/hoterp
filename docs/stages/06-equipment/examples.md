@@ -1089,3 +1089,12 @@ VAN has no reading. *Replace Meter* with the last value 300 and the first value 
 of 40 has the run 340.
 
 Rule 153.
+
+### EX-06-98 A reading comes back
+
+VAN has 500 on T−5. On T 900 is read, which was wrong and is deleted, and 705 is read. The owner restores the 900. In
+a second case the 705 is deleted before that.
+
+**Answer.** Refused: the run of 705 would be below 900. In the second case the 900 is back, and VAN shows 900.
+
+Rules 152, 154; 25a of stage 1.

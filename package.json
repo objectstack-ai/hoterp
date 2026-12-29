@@ -21,6 +21,7 @@
     "verify:rls": "OS_LOCALIZATION_CURRENCY=USD objectstack verify --rls",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:company": "vitest run --config vitest.company.config.ts",
+    "test:company:update": "vitest run --config vitest.company-update.config.ts",
     "test:browser": "playwright test",
     "test:trials": "vitest run --config vitest.trials.config.ts",
     "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm verify:rls && pnpm test",

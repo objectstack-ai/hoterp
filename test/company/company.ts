@@ -16,11 +16,14 @@ export interface Day<Name extends string> {
   now(): Date;
 }
 
+/** An app that is built: its artifact, and the command line that starts it when it is that of another version. */
+export type Built = string | { artifact: string; cli: string };
+
 /** One company through its story: one database and one group of people, on one server after another. */
 export interface Company<Name extends string> {
   database: TestDatabase;
-  /** Starts the server of a built artifact at a moment, from which its clock goes on. The first time everybody is registered, and then signed in again. */
-  start(artifact: string, moment: string): Promise<Day<Name>>;
+  /** Starts the server of a built app at a moment, from which its clock goes on. The first time everybody is registered, and then signed in again. */
+  start(built: Built, moment: string): Promise<Day<Name>>;
   /** Ends the server as an administrator does, and waits until it has finished. */
   stop(): Promise<void>;
   /** What the servers have printed so far. */
@@ -72,14 +75,15 @@ export const openCompany = async <Name extends string>(permissionSets: Record<Na
 
   return {
     database,
-    async start(artifact, moment) {
+    async start(built, moment) {
       if (server) throw new Error('One day at a time: stop the server first.');
       const origin = `http://localhost:${await freePort()}`;
       const movedBy = Date.parse(moment) - Date.now();
       await moveClock(database, movedBy);
+      const { artifact, cli } = typeof built === 'string' ? { artifact: built, cli: undefined } : built;
       server = spawnServer(home, artifact, origin, {
         ...secrets, OS_DATABASE_URL: database.url, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} ${LOAD_CLOCK}`, COMPANY_CLOCK_MOVED_BY: String(movedBy),
-      });
+      }, cli);
       if (server.pid) cleanup.add('processGroup', server.pid);
       for (const stream of [server.stdout!, server.stderr!]) stream.on('data', (chunk) => (log += chunk));
       await healthy(origin, server, () => log);

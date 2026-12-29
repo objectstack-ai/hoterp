@@ -89,6 +89,21 @@ line, the button says which units it has: reject or close the request, and ask f
 **Reject** needs a reason, and sends it to the writer. When something is ordered already, use **Close** instead: what is open is then not ordered
 any more.
 
+## Requested Once, Ordered Twice
+
+You can order more than was requested, for example a whole box. But when other orders have ordered for the same line of a request already, **Confirm** looks at what they have left of it. If your
+order asks for more than that, it is not confirmed, and the message says what was requested, which orders have ordered how much, and which drafts ask for it too.
+
+> Example: 10 desks are requested and PO-000001 has ordered them. PO-000002 is written by hand for the same line, also with 10. **Confirm** on PO-000002 is refused.
+
+- **It was a mistake.** Lower the quantity on the line or delete it. If the goods are for something else, empty **For Request Line**.
+- **All of it is wanted.** Press **Confirm** again and tick **Confirm Anyway**.
+
+An order that is reopened only for a new price or date is confirmed again without this question, and so is one that asks for less than before. One that was closed is looked at again: what
+it gave up can have been ordered elsewhere since. A closed order counts with what it has received and not sent back, and a cancelled one with nothing.
+
+When you confirm several orders from the list, one that would be refused stays a draft and is named. Open it and press **Confirm** there.
+
 ## Messages
 
 | Message | What to do |

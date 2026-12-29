@@ -106,12 +106,12 @@ export const freePort = () =>
   });
 
 /** Settings of the shell or of vitest (NODE_ENV=test) must not reach the server under test. */
-const ownSettings = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(OS_|NODE_ENV$|VITEST)/.test(name)));
+export const ownSettings = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(OS_|NODE_ENV$|VITEST)/.test(name)));
 
-/** Builds the app a config file describes into one file, the artifact. */
-export const build = async (file: string, output: string) => {
+/** Builds the app a config file describes into one file, the artifact. Another version of the app has a command line of its own. */
+export const build = async (file: string, output: string, cli = CLI) => {
   const config = resolve(file);
-  await promisify(execFile)(CLI, ['build', basename(config), '--output', output], { cwd: dirname(config), env: ownSettings() }).catch((error) => {
+  await promisify(execFile)(cli, ['build', basename(config), '--output', output], { cwd: dirname(config), env: ownSettings() }).catch((error) => {
     throw new Error(`The build of ${file} failed:\n${error.stdout}${error.stderr}`);
   });
 };
@@ -119,9 +119,9 @@ export const build = async (file: string, output: string) => {
 /** One pair for each database: with another one nobody stays signed in, and the server cannot read what it encrypted. */
 export const newSecrets = () => ({ OS_AUTH_SECRET: randomBytes(32).toString('hex'), OS_SECRET_KEY: randomBytes(32).toString('hex') });
 
-/** Starts a built artifact as a customer does (docker-compose.yml). `healthy` says when it answers. */
-export const spawnServer = (directory: string, artifact: string, origin: string, settings: Record<string, string>) =>
-  spawn(CLI, ['start', '--artifact', artifact, '--port', new URL(origin).port], {
+/** Starts a built artifact as a customer does (docker-compose.yml). `healthy` says when it answers. Another version of the app has a command line of its own. */
+export const spawnServer = (directory: string, artifact: string, origin: string, settings: Record<string, string>, cli = CLI) =>
+  spawn(cli, ['start', '--artifact', artifact, '--port', new URL(origin).port], {
     cwd: directory,
     detached: true, // a process group of its own, so that stopping it leaves no child behind
     stdio: ['ignore', 'pipe', 'pipe'],
