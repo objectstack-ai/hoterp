@@ -106,6 +106,19 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
     }
   }, TIMEOUT);
 
+  it('Post beside the hold that is set on its supplier: posted before it, or refused by it', async () => {
+    const hold = (payments_on_hold: boolean) => office.call(managers[0], 'PATCH', `/data/erp_supplier/${office.idOf('MILL')}`, { payments_on_hold, ...(payments_on_hold ? { payments_held_because: 'Broken desks' } : {}) });
+    expect(await asks(null)).toMatchObject({ ok: true });
+    for (let round = 0; round < ROUNDS; round++) {
+      const id = await draft();
+      const answers = codes(await beside(round, () => desk.postPayment(id, accounts[0]), () => hold(true)));
+      expect(['ok ok', 'APPROVAL_NEEDED ok'], `round ${round}: ${answers}`).toContain(answers);
+      expect(await head(id)).toMatchObject(answers === 'ok ok' ? { status: 'posted' } : { status: 'draft', approval: 'needed' });
+      expect(await hold(false)).toMatchObject({ ok: true });
+    }
+    expect(await asks(100)).toMatchObject({ ok: true });
+  }, TIMEOUT);
+
   it('two payments in advance for one order: one is posted, and the other needs an approval', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const order = await suppliers.bought({ lines: [{ item: 'DESK', quantity: 1, price: 60 }] });

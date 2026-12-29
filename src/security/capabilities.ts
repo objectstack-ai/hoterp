@@ -191,6 +191,12 @@ export const SeeHoldOfCustomer = defineCapability({
   description: 'See On Hold on a customer. Whoever may also change every field of a customer can then set it.',
   scope: 'org',
 });
+export const SeeHoldOfSupplier = defineCapability({
+  name: 'erp_see_supplier_hold',
+  label: 'See to which suppliers payments are on hold',
+  description: 'See Hold Payments on a supplier, with the reason. Whoever may also change every field of a supplier can then set it.',
+  scope: 'org',
+});
 export const SeeApprovalLimits = defineCapability({
   name: 'erp_see_approval_limits',
   label: 'See from what amount an approval is needed',

@@ -428,7 +428,9 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   const tellMore = () => {
     const [item, hundredths] = [pick(['WIRE', 'BOLT']), chance(0.2) ? 0 : between(1, 1000)];
     const percent = decimal(hundredths, 2);
-    tell(hundredths % 2 === 0 ? { do: 'may exceed', item, mayExceed: percent } : { do: 'may be delivered above', item, mayBeDeliveredAbove: percent });
+    // 0 takes back what is there, by nothing that would take a die more.
+    const isReceived = hundredths === 0 ? Number(model.item(item).mayBeDeliveredAbove ?? 0) === 0 : hundredths % 2 === 0;
+    tell(isReceived ? { do: 'may exceed', item, mayExceed: percent } : { do: 'may be delivered above', item, mayBeDeliveredAbove: percent });
   };
 
   const tellMasterData = () => {

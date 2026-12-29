@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { openItems } from './money.js';
 
@@ -20,7 +21,7 @@ export const Supplier = ObjectSchema.create({
   }, 'erp_purchase_order', 'erp_purchase_receipt', openItems('purchase'), 'erp_purchase_bill', 'erp_supplier_payment', { list: 'erp_statement', columns: ['from_date', 'to_date', 'balance_after', 'overdue', 'currency', 'created_at'], label: 'My Statements' }],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },
-    { key: 'money', label: 'Bills and Payments', fields: ['payment_terms', 'tax_rate'] },
+    { key: 'money', label: 'Bills and Payments', fields: ['payment_terms', 'tax_rate', 'payments_on_hold', 'payments_held_because', 'payments_held_at'] },
     { key: 'contact', label: 'Contact', fields: ['contact_person', 'phone', 'email'] },
     { key: 'addresses', label: 'Addresses', fields: ['billing_address', 'delivery_address'] },
   ],
@@ -43,6 +44,18 @@ export const Supplier = ObjectSchema.create({
     tax_rate: {
       type: 'lookup', label: 'Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict', relatedList: false, descriptionField: 'percentage', lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       inlineHelpText: 'For every line of theirs. Leave it empty to take the rate of the item.',
+    },
+    // Rule 95a. Only the accounts manager writes them, and whoever reads suppliers reads them. They ask for a capability for the reason of *On Hold* on a customer (customer.object.ts).
+    payments_on_hold: {
+      type: 'boolean', label: 'Hold Payments', defaultValue: false, requiredPermissions: ['erp_see_supplier_hold'],
+      inlineHelpText: 'No payment to them is posted, whatever its amount, unless the accounts manager approves it.',
+    },
+    payments_held_because: {
+      type: 'text', label: 'Why Payments Are on Hold', maxLength: 200, requiredPermissions: ['erp_see_supplier_hold'], visibleWhen: P`record.payments_on_hold == true`, requiredWhen: P`record.payments_on_hold == true`,
+      inlineHelpText: 'Everybody who reads suppliers sees it, Sales and stock clerks too.',
+    },
+    payments_held_at: {
+      type: 'datetime', label: 'Payments on Hold Since', readonly: true, requiredPermissions: ['erp_see_supplier_hold'], visibleWhen: P`record.payments_on_hold == true`,
     },
     active: { type: 'boolean', label: 'Active', defaultValue: true },
   },
