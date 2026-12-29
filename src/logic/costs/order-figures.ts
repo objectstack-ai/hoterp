@@ -71,7 +71,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const written = making.made.flatMap(({ row }) => (values.get(row) ?? []).filter(({ kind }) => KINDS.includes(kind as Kind)).map((value): MadeValue => ({
       row, day: dayText(value.value_date), kind: value.kind as Kind, expected: Boolean(value.expected), quantity: counted(value.quantity), amount: coins(value.amount),
     })));
-    const { turnings, others } = await judgeOf(ctx, carrying, making);
+    const { turnings, others } = await judgeOf(ctx, carrying, making, round?.not_met ?? []);
     answer.others.set(work_order, others);
     const all = {
       order: making, values: new Map(making.used.map(({ row }) => [row, worth(row)])), work: work.get(work_order) ?? [], written, expected, open: force.open,

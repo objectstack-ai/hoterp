@@ -1,6 +1,6 @@
 import type { Ctx } from '../context.js';
 import { usesItsOwn, type Making, type Turning } from './circles.js';
-import { FOR_ORDERS, makingsOf, ordersBehind } from './order-making.js';
+import { FOR_ORDERS, makingsOf, ordersBehind, type Unsettled } from './order-making.js';
 import { rowsBy } from './reading.js';
 
 /**
@@ -14,7 +14,11 @@ export interface Carrying {
   judges: Map<string, Judge>;
 }
 interface Judge {
-  /** Whether each of them used what it had made. Null until somebody asks. */
+  /** The documents of these orders. Null until somebody asks. */
+  documents: Making[] | null;
+  /** The reports that are left out below, because the job has not met them yet. */
+  without: string;
+  /** Whether each of them used what it had made. */
   orders: ReturnType<typeof usesItsOwn> | null;
   /** Those that the job has worked out and for which it can hold. */
   others: string[] | null;
@@ -70,23 +74,28 @@ const goesRound = (carrying: Carrying, product: string) => {
 };
 /**
  * Who decides whether this order used what it had made: nobody when, by the pairs, it cannot have. And the other orders for which this one can decide it, and that the job has worked out already. Every document that is posted
- * is asked by then, so the same list means the same answer and is worked out once in a run.
+ * is asked by then, so the same list means the same answer.
+ *
+ * `not_met`: the reports that have made nothing yet for what is worked out now (rule 130). The order's own count: they get their cost before its Finish is settled.
  */
-export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making): Promise<{ turnings: Turning[]; others: string[] }> => {
+export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making, not_met: Unsettled[]): Promise<{ turnings: Turning[]; others: string[] }> => {
   const round = goesRound(carrying, order.product);
   const later = new Set([...usedLater(order)].filter((item) => round.has(item)));
   // An item that only becomes itself goes through no other order.
   if (round.size <= 1) return { turnings: later.size ? usesItsOwn([order]).turnings(order.id) : [], others: [] };
   if (!later.size && !order.used.some(({ item }) => round.has(item))) return { turnings: [], others: [] };
   const key = [...round].sort().join(' ');
-  const found = carrying.judges.get(key) ?? carrying.judges.set(key, { orders: null, others: null }).get(key)!;
+  const found = carrying.judges.get(key) ?? carrying.judges.set(key, { documents: null, without: '', orders: null, others: null }).get(key)!;
+  const left_out = new Set(not_met.filter((some) => !some.reversed && some.order !== order.id).map(({ row }) => row));
+  const without = [...left_out].sort().join(' ');
+  if (found.without !== without) Object.assign(found, { without, orders: null, others: null });
   const judge = async () => {
-    if (!found.orders) {
+    if (!found.documents) {
       const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', round, ['source_object', 'source_record'], { source_object: { $in: [...FOR_ORDERS] }, quantity: { $lt: 0 }, reverses: null });
       const orders = await rowsBy(ctx, 'erp_work_order', 'id', new Set((await ordersBehind(ctx, rows)).values()), ['product']);
-      found.orders = usesItsOwn([...(await makingsOf(ctx, orders.filter(({ product }) => round.has(product)).map(({ id }) => id))).values()].map(({ making }) => making));
+      found.documents = [...(await makingsOf(ctx, orders.filter(({ product }) => round.has(product)).map(({ id }) => id))).values()].map(({ making }) => making);
     }
-    return found.orders;
+    return (found.orders ??= usesItsOwn(found.documents.map((one) => ({ ...one, made: one.made.filter(({ row }) => !left_out.has(row)) }))));
   };
   if (!found.others) {
     const seen = await rowsBy(ctx, 'erp_work_order_cost', 'item', round, ['work_order'], { used_later: true });

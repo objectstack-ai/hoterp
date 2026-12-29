@@ -520,10 +520,43 @@ describe('What a product costs', () => {
     await post(c, day(0));
     await room.run();
     expect(await room.valued(made)).toEqual({ material: [32.5, 0], work: [0, 0] });
-    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 13.75]]);
+    // In its turn, before the report of `b`, it was settled at 2 × 10.00: a DESK then costs (500.00 + 20.00) ÷ 6, which `b` is expected to cost. So 2 TOP cost 2 × (50.00 + 86.67) ÷ 6 = 45.56.
+    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 13.06]]);
   });
 
   const expectedFor = async (work_order: string) => Number((await room.rows('erp_work_order_cost', { work_order }))[0].expected_material);
+
+  it('what a Finish settles knows nothing of a report that has not had its turn, also when such orders were seen before (rule 130)', async () => {
+    await room.receive(day(-6), 'TOP', 5, 10);
+    await room.receive(day(-6), 'DESK', 1, 100);
+    const post = async (work_order: string, report_date: string) => {
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      return id as string;
+    };
+    // TOP was made of DESK once, and both are undone on their own day: the job remembers it, and nothing of it is left.
+    const c = await makes('TOP', 'DESK');
+    const [issue, report] = [await room.issued(c, [{ item: 'DESK', quantity: 1 }], { date: T }), await post(c, T)];
+    await room.run();
+    await room.undo(report);
+    expect(await room.press('erp_material_issue', 'erp_reverse_material_issue', issue, 'manager')).toMatchObject({ ok: true });
+    await room.run();
+
+    const [a, b] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK')];
+    const made = await post(a, day(-5));
+    await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: day(-4) });
+    await post(b, day(-4));
+    await room.issued(a, [{ item: 'TOP', quantity: 2 }], { date: day(-3) });
+    await room.good(room.press('erp_work_order', 'erp_finish_work_order', a, 'production', { finish_anyway: true }));
+    await room.run();
+    // The turn of the first: it used 2 TOP at 10.00, and no TOP was made of its DESK yet. So its DESK is worth 20.00, and a DESK costs (100.00 + 20.00) ÷ 2. That is what the second is expected to cost.
+    expect(await expectedFor(b)).toBe(60);
+    // Then it is: 2 TOP of (50.00 + 60.00) ÷ 6 each cost 36.67, and its DESK is worth the 10.00 that were expected.
+    expect(await room.valued(made)).toEqual({ material: [10, 0], work: [0, 0] });
+    expect(await room.lostOn(a)).toEqual([[T, 'used_again', 26.67]]);
+    expect(await room.inStock('DESK')).toEqual([1, 55]);
+    expect(await room.inStock('TOP')).toEqual([4, 73.33]);
+  });
 
   it('what a material costs on a day on which nothing moves is what is there at what it is worth (rule 130)', async () => {
     await room.receive(day(-2), 'LEG', 3, 0.3333);
