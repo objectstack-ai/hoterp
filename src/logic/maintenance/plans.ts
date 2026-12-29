@@ -1,10 +1,10 @@
 import type { AppRecordWrite, HookContext } from '@objectstack/spec/data';
-import { isByPerson, rowsOf, type Ctx } from '../context.js';
+import { asEntered, isByPerson, rowsOf, type Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { takeMachine, takePlan } from '../locks.js';
 import { isDue, isDueByRun, whenNext } from './due.js';
 import { isClosed, isUnfinished, machineOf, UNFINISHED, type Machine, type Plan } from './machines.js';
-import { plus } from './meters.js';
+import { machineNeedsMeter, plus } from './meters.js';
 import { tellAssigned } from './notices.js';
 import { endStandstill } from './standstills.js';
 
@@ -52,12 +52,24 @@ export const planSaved = async (ctx: HookContext<'erp_maintenance_plan', 'before
 };
 
 /**
+ * Rule 25a for a plan that comes back from the recycle bin: refused as if it were entered now, and then it is due as a new one. A plan with jobs is not deleted, so none was made of it.
+ */
+export const planRefused = (ctx: HookContext<'erp_maintenance_plan', 'beforeRestore'>) => planSaved(asEntered(ctx));
+export const planRestored = async (ctx: HookContext<'erp_maintenance_plan', 'afterRestore'>) => {
+  const entered = asEntered({ ...ctx, input: ctx.result });
+  await planSaved(entered);
+  const { meter_unit, next_due_on, next_due_run, last_done_on } = entered.input;
+  await ctx.api.object('erp_maintenance_plan').update({ id: ctx.result.id, meter_unit, next_due_on, next_due_run, last_done_on });
+  await machineNeedsMeter(ctx);
+};
+
+/**
  * For the hooks of a plan's steps and parts, **after** insert, with the new line in `ctx.result`: at most 100 steps and 50 parts (PLAN_TOO_LONG). It counts the lines
  * that are there, so a deleted line leaves room; ⛔ never the places given. Before the insert the rows of one import do not see each other, afterwards they do.
  * What is thrown here takes the row back. The hook before the insert has taken the plan.
  */
-export const roomForStep = (ctx: HookContext<'erp_maintenance_plan_step', 'afterInsert'>) => roomOnPlan(ctx, 'erp_maintenance_plan_step', 100, {});
-export const roomForPart = (ctx: HookContext<'erp_maintenance_plan_part', 'afterInsert'>) => roomOnPlan(ctx, 'erp_maintenance_plan_part', 50, { reason: 'parts' });
+export const roomForStep = (ctx: HookContext<'erp_maintenance_plan_step', 'afterInsert' | 'afterRestore'>) => roomOnPlan(ctx, 'erp_maintenance_plan_step', 100, {});
+export const roomForPart = (ctx: HookContext<'erp_maintenance_plan_part', 'afterInsert' | 'afterRestore'>) => roomOnPlan(ctx, 'erp_maintenance_plan_part', 50, { reason: 'parts' });
 const roomOnPlan = async (
   ctx: Ctx & { result: { maintenance_plan: string } }, lines: 'erp_maintenance_plan_step' | 'erp_maintenance_plan_part', most: number, reason: { reason?: string },
 ) => {

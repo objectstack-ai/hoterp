@@ -1,5 +1,5 @@
 import type { HookContext } from '@objectstack/spec/data';
-import { isByPerson, type Ctx } from '../context.js';
+import { asEntered, isByPerson, type Ctx } from '../context.js';
 import { clock } from '../days.js';
 import { takeMachine } from '../locks.js';
 import { machineOf, UNFINISHED, type Machine } from './machines.js';
@@ -78,7 +78,7 @@ export const standstillEntered = async (ctx: HookContext<'erp_equipment_standsti
  *
  * ⛔ The overlap is looked for here and not before the write: of several rows that are created in one request, all go through the hook before before the first is saved.
  */
-export const machineShowsStandstill = async (ctx: HookContext<'erp_equipment_standstill', 'afterInsert' | 'afterUpdate' | 'afterDelete'>) => {
+export const machineShowsStandstill = async (ctx: HookContext<'erp_equipment_standstill', 'afterInsert' | 'afterUpdate' | 'afterDelete' | 'afterRestore'>) => {
   if (ctx.event === 'afterUpdate' && !('started_at' in ctx.input || 'ended_at' in ctx.input)) return;
   const equipment = (ctx.previous || ctx.input).equipment!;
   const Standstills = ctx.api.object('erp_equipment_standstill');
@@ -105,3 +105,6 @@ export const machineShowsStandstill = async (ctx: HookContext<'erp_equipment_sta
     multi: true, where: { equipment, status: { $in: UNFINISHED }, machine_stands_still: !current },
   });
 };
+
+/** Rule 25a for one that comes back from the recycle bin: refused as if it were entered now. After the restore `machineShowsStandstill` looks for an overlap. */
+export const standstillRestored = (ctx: HookContext<'erp_equipment_standstill', 'beforeRestore'>) => standstillEntered(asEntered(ctx));

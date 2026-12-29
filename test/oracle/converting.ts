@@ -99,12 +99,13 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
   };
 
   /** Rule 366: the batch of each in line, and the batches to make or to date anew. */
-  const batchesFor = (id: string, date: Day, lines: StoredLine[]) => {
+  const batchesFor = (id: string, date: Day, lines: StoredLine[], how: ConvertedLines['how']) => {
     const expiries = onSide(lines, 'out').flatMap(({ item, batch }) => (batch === undefined ? [] : batches.get(keyOf(item, batch))?.expires ?? []));
     const earliest = expiries.sort()[0] as Day | undefined;
     const numbers = new Map<number, string>();
     const asked = new Map<string, { item: string; number: string; expires: Set<Day> }>();
-    const isLost = earliest !== undefined && onSide(lines, 'in').some(({ item }) => !itemOf(item).batches);
+    // A line with a share of 0 loses nothing where one for an item with batches has a share. Where none has, a line without batches has one, and loses it.
+    const isLost = earliest !== undefined && onSide(lines, 'in').some(({ item, share }) => !itemOf(item).batches && (how === 'quantity' || parseDecimal(share!)! > 0n));
     for (const { line, item, batch, newBatch: typed, expires } of onSide(lines, 'in')) {
       const newBatch = typed?.trim() ? typed : undefined;
       if (!itemOf(item).batches) {
@@ -157,7 +158,7 @@ export function createConverting(stock: Stock['inside'], isKnownBatch: (item: st
       return { ...line, shelf: stock.shelfOf(line, 'shelf', warehouse, line.side === 'in'), ...stock.convert(line) };
     });
     const how = sharing(conversion);
-    const { numbers, dated, lost, replacedExpiry } = batchesFor(id, date, lines);
+    const { numbers, dated, lost, replacedExpiry } = batchesFor(id, date, lines, how);
     if (lost !== undefined) allow(by, 'post a correction');
     for (const batch of dated) undo.put(batches, keyOf(batch.item, batch.number), batch);
 
