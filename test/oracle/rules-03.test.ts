@@ -1203,12 +1203,13 @@ describe('what else the design says since 25 December', () => {
     expect(model.money.postBill('B')).toEqual(OK);
     expect(figuresOf('B').company).toBe('111.11');
   });
-  it('rule 59: any day that has the rate of the original is enough to reverse it', () => {
+  it('rule 59: a credit too is reversed at its own rate, also when that is in force on no day', () => {
     buys('EUR', { [T(-10)]: '0.8' });
     expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: 80 }] })).toEqual(OK);
-    buys('EUR', { [T(-10)]: '0.9', [T(-30)]: '0.80' });
-    expect(model.money.reverseBill('B', 'R')).toEqual(OK);
-    expect(figuresOf('R').company).toBe('-100');
+    goodwill('C', 8, { currency: 'EUR', date: T(-5) });
+    buys('EUR', { [T(-10)]: '0.9' });
+    expect(['B', 'C'].map((id) => model.money.reverseBill(id, `${id} back`))).toEqual([OK, OK]);
+    expect(['B back', 'C back'].map((id) => [figuresOf(id).company, model.money.showBill(id).rate])).toEqual([['-100', '0.8'], ['-10', '0.8']]);
   });
   it('rule 64: an amount is typed for one item, several are written off in full', () => {
     for (const id of ['B1', 'B2']) owes(id, 10);
