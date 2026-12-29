@@ -23,8 +23,8 @@ export const erp_purchase_order: ObjectTranslationData = {
     payment_terms: { label: '付款条件', help: '留空时，账单使用供应商的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物收到这里。已有的行保持原来的仓库。' },
     deliver_to: { label: '送货至', help: '各明细行的仓库及其地址，以订单确认时为准。' },
-    confirmed_anyway_by: { label: '仍然确认的人', help: '别的订单已经为同一张采购申请订购，此人仍然确认了这张订单。下次确认时重新记录。' },
-    confirmed_anyway_at: { label: '仍然确认的时间' },
+    confirmed_anyway_by: { label: '确认人', help: '别的订单已经为同一张采购申请订购，此人仍然确认了这张订单。下次确认时重新记录。' },
+    confirmed_anyway_at: { label: '确认时间' },
     ordered_already: { label: '当时已订购', help: '按采购申请的每一行，列出当时别的订单已为它订购的数量，以物料的基本单位计。' },
     drafts_asking_too: { label: '当时也要订购的草稿', help: '按采购申请的每一行，列出当时别的草稿要为它订购的数量，以物料的基本单位计。' },
     has_outside_work: { label: '有外协加工', help: '确认订单时，其中有为工单订购的外协加工。' },
@@ -81,6 +81,6 @@ export const erp_purchase_order: ObjectTranslationData = {
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
   _views: { default: { label: '全部采购订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
-  _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
+  _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' }, anyway: { label: '仍然确认' } },
   _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase') },
 };

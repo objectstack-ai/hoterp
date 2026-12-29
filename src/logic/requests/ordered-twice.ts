@@ -69,7 +69,7 @@ export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: Ta
 export const MOST_NAMED = 20;
 
 /**
- * What an order that was confirmed anyway keeps of that message: a line of text for each request line, such as `PR-000001 / 1, DESK: PO-000001: 10`. Without words, because everybody reads it in
+ * What an order that was confirmed anyway keeps of that message: a line of text for each request line, such as `RQ-000001 / 1, DESK: PO-000001: 10`. Without words, because everybody reads it in
  * their own language.
  */
 export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string | null =>
