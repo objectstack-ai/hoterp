@@ -85,10 +85,13 @@ people in again.
 ### 4. In the browser
 
 - The same steps, but each by the menu, list, form and button that this person has, and each number read from the page. Reading is by what a person
-  sees, so the test finds a field that is missing or in the wrong language too. The browser has the server's day.
+  sees, and by the names that the built app has in that language. So the test finds a field that is missing from the page, and
+  one that has no Chinese name. It does not find a name that is wrong, or one whose Chinese is still English: the test has it from the same place as
+  the page. The browser has the server's day.
 - In English at 1440 × 900, in Chinese at the size of a phone. The steps that nobody does on a phone (plan, closing, export) are done on
-  the computer in both runs; the test names them.
+  the computer in both runs; the test names them. The phone is the browser at the size of a phone, with a keyboard.
 - The papers of the story are printed and their totals read: order, deposit request, delivery, bill, credit, purchase order, shipping note to COATCO.
+- By hand: `pnpm test:company:browser`, one of them with `--project chinese`.
 
 ### The nightly run
 
