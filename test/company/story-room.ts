@@ -22,7 +22,7 @@ const quoted = (name: string) => `"${name.replaceAll('"', '')}"`;
 
 /**
  * An empty company in the built app on PostgreSQL, with the hands of the rooms in which the other random stories are told, so that their steps and their comparisons are used as they are. Everything is asked of the
- * server over HTTP, by whoever's work it is, and read by the administrator. What those stories write beneath the app because nobody can enter it there (`Stage['room']['stack']`) is written into the database here.
+ * server over HTTP, by whoever's work it is, and read by the administrator. What those stories write beneath the app (`Stage['room']['stack']`) is written into the database here.
  */
 export const openStoryRoom = async (artifact: string) => {
   const company = await openCompany<Person>(PEOPLE);
