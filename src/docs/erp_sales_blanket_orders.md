@@ -17,7 +17,7 @@ of that.
 
 | Status | What it means | What you can do |
 |---|---|---|
-| Draft | It is being written or changed. No order is taken from it. | Change it, **Confirm**, **Cancel Blanket Order**, delete it if it was never confirmed |
+| Draft | It is being written or changed. No order is taken from it. | Change it, **Confirm**, **Cancel Blanket Order**; **Close** it if it was confirmed before; delete it if it was never confirmed |
 | Confirmed | Orders dated in its period are taken from it. | **Call Off**, **Reopen**, **Close**, **Cancel Blanket Order** |
 | Closed | No order takes more of it. | **Reopen** |
 | Cancelled | For good. Only one that nothing was taken of can be cancelled. | |

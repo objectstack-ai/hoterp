@@ -26,7 +26,14 @@ export const erp_purchase_order: ObjectTranslationData = {
     has_outside_work: { label: '有外协加工', help: '确认订单时，其中有为工单订购的外协加工。' },
   },
   _actions: {
-    erp_confirm_purchase_order: { ...CONFIRM, refusals: refusalsOf(ConfirmPurchaseOrder) },
+    erp_confirm_purchase_order: {
+      label: CONFIRM.label,
+      description: CONFIRM.confirmText,
+      submitText: CONFIRM.label,
+      successMessage: CONFIRM.successMessage,
+      params: { confirm_anyway: { label: '仍然确认', helpText: '即使别的订单已经为同一张采购申请订购，而这张订单要订的超过它们剩下的数量。' } },
+      refusals: refusalsOf(ConfirmPurchaseOrder),
+    },
     erp_confirm_purchase_orders: {
       ...CONFIRM_TICKED,
       description: '确认勾选的草稿。',

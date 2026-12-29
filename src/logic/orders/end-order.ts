@@ -58,7 +58,7 @@ export const cancelPurchaseOrder = (_input: unknown, ctx: PurchaseButton) => can
 /**
  * Rule 30: the order keeps its number, its quantities and its reservations, and nothing moves for it until it is confirmed again. A closed order is
  * live again from then on, so what was given up is open again. What Close released stays free until the next Confirm. Its lines say that it is reopened,
- * so that nobody picks them for a delivery or a receipt until then.
+ * so that nobody picks them for a delivery or a receipt until then. The lines of a closed purchase order ask for their request lines anew (rule 46): what Close gave up, another order can have ordered meanwhile.
  */
 const reopen = async (ctx: OrderButton, side: OrderSide, capability: string) => {
   const id = pressedOn(ctx, capability);
@@ -69,7 +69,7 @@ const reopen = async (ctx: OrderButton, side: OrderSide, capability: string) => 
     const writeLines = async () => {
       for (const line of (await Line.find({ where: { [side.field]: id, confirmed: true }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 })) as OrderLine[]) {
         const open = order.was === 'closed' && openOn(line, order);
-        await Line.update({ id: line.id, reopened: true, ...(open ? { ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) } : {}) });
+        await Line.update({ id: line.id, reopened: true, ...(order.was === 'closed' && side.object === 'erp_purchase_order' ? { asks_request_anew: true } : {}), ...(open ? { ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) } : {}) });
       }
     };
     await (order.was === 'closed' ? countingRequests(ctx, side, id, writeLines) : writeLines());

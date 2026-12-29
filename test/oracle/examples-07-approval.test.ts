@@ -1,0 +1,720 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ask, batch, begin, beginOn, buy, change, countOf, deliver, holds, line, model, next, OK, onHand, receive, refusedBy, reopen, sell, setLine, start, T, type Goods, type Rest } from './bench';
+import { covers, type Version } from './document-approvals';
+import { may, type PermissionSet } from './roles';
+import type { Answer, ApprovalRule, Colleague } from './model';
+
+// The model against EX-07-61 to 100 of docs/stages/07/examples.md, part 7C. Each number below is the example's.
+
+const SETS: Record<string, PermissionSet[]> = { ANNA: ['purchasing'], BEN: ['purchasing'], CARA: ['purchasing'], SAM: ['sales'], CARL: ['clerk'], EVE: ['employee'], BOSS: ['purchasing'], CHIEF: [] };
+const as = <R>(who: string, work: () => R) => model.approval.as(who, work);
+const colleague = (who: string, more: Omit<Colleague, 'who'> = { approver: true }) => model.approval.saveColleague({ who, ...more });
+const tryRow = (id: string, kind: ApprovalRule['kind'], above: number | string, approvers: string[], more: Partial<ApprovalRule> = {}) => model.approval.saveRule({ id, kind, above, approvers, ...more });
+const row = (...given: Parameters<typeof tryRow>) => expect(tryRow(...given)).toEqual(OK);
+const SMALL = (approvers = ['BOSS'], more: Partial<ApprovalRule> = {}) => row('P1', 'purchase order', 1000, approvers, more);
+
+/** Drafts, and what Confirm answers. */
+const buys = (who: string, id: string, lines: Goods[], rest?: Rest) => as(who, () => buy(id, lines, rest));
+const sells = (id: string, lines: Goods[], rest?: Rest) => as('SAM', () => sell(id, lines, rest));
+const press = (who: string, id: string) => as(who, () => model.confirm(id, SETS[who]));
+const edits = (who: string, id: string, patch: Parameters<typeof setLine>[2], number = 1) => expect(as(who, () => setLine(id, number, patch))).toEqual(OK);
+const asks = (...people: string[]) => ({ ok: true, asked: people });
+const approve = (id: string, who = 'BOSS') => expect(model.approval.approve(id, who)).toEqual(OK);
+const state = (id: string) => model.approval.of(id);
+const isWaiting = (id: string, ...people: string[]) => expect([model.order(id).status, state(id).approval, state(id).askedOf]).toEqual(['draft', 'pending', people]);
+const DESKS = (quantity: number, price: number | string = 100): Goods[] => [['DESK', quantity, { price }]];
+/** An order of ANNA's that BOSS, or CHIEF, has approved. */
+const approved = (id: string, lines: Goods[], by = 'BOSS', rest?: Rest) => {
+  buys('ANNA', id, lines, rest);
+  expect(press('ANNA', id)).toEqual(asks(by));
+  approve(id, by);
+};
+const drop = (id: string, number: number) => expect(as('ANNA', () => change(id, (lines) => lines.filter((one) => one.line !== number)))).toEqual(OK);
+const tax = (percent = 20) => expect(model.money.saveTaxRate({ code: 'VAT', percent })).toEqual(OK);
+
+const draftIssue = (id: string, lines: [item: string, quantity: number, batch?: string][], reason = 'sample', rest = {}) => as('CARL', () => expect(model.save({
+  id, type: 'issue', reason, from: 'MAIN', ...rest, lines: lines.map(([item, quantity, batch], index) => ({ line: index + 1, item, quantity, batch })),
+})).toEqual(OK));
+const posts = (id: string, who = 'CARL') => as(who, () => model.post(id));
+const ISSUES = () => row('I', 'issue', 0, ['BOSS']);
+
+beforeEach(() => {
+  begin();
+  model.money.install();
+  colleague('BOSS');
+  colleague('CHIEF');
+  SMALL();
+  row('P2', 'purchase order', 10_000, ['CHIEF']);
+  row('S1', 'sales order', 5000, ['BOSS']);
+});
+
+describe('part 7C', () => {
+  it('EX-07-61 which row counts', () => {
+    const answers = ([[10, 100], [10, '100.01'], [100, 100], [101, 100]] as const).map(([quantity, price], index) => {
+      buys('ANNA', `P${index}`, DESKS(quantity, price));
+      return press('ANNA', `P${index}`);
+    });
+    expect(answers).toEqual([OK, asks('BOSS'), asks('BOSS'), asks('CHIEF')]);
+    expect(model.order('P0').status).toBe('confirmed');
+    isWaiting('P1', 'BOSS');
+  });
+
+  it('EX-07-62 approved, then confirmed', () => {
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    isWaiting('P', 'BOSS');
+    approve('P');
+    expect(model.order('P')).toMatchObject({ status: 'draft', revision: 0 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect([model.order('P').status, model.order('P').revision, line('P').open]).toEqual(['confirmed', 1, '20']);
+  });
+
+  it('EX-07-63 while it waits', () => {
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    expect(as('ANNA', () => setLine('P', 1, { quantity: 5 }))).toEqual(refusedBy(344));
+    expect(press('ANNA', 'P')).toEqual(expect.objectContaining({ ok: false, rule: 344, askedOf: ['BOSS'] }));
+    expect(as('ANNA', () => model.cancel('P'))).toEqual(refusedBy(344));
+    expect(press('BEN', 'P')).toEqual(refusedBy(344));
+    expect(state('P').requests).toHaveLength(1);
+    expect(model.approval.stopAsking('P', 'BEN')).toEqual(refusedBy(344));
+    expect(model.approval.stopAsking('P', 'ANNA')).toEqual(OK);
+    expect(state('P').approval).toBe('withdrawn');
+    edits('ANNA', 'P', { quantity: 5 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect(model.order('P').total).toBe('500');
+  });
+
+  it('EX-07-64 rejected', () => {
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    expect(model.approval.reject('P', 'BOSS', ' ')).toEqual(refusedBy(345));
+    expect(model.approval.reject('P', 'BOSS', 'too dear')).toEqual(OK);
+    edits('ANNA', 'P', { price: 90 });
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    expect(state('P').requests.map(({ outcome, words }) => [outcome, words])).toEqual([['rejected', 'too dear'], ['pending', null]]);
+  });
+
+  it.each<[string, boolean, () => void]>([
+    ['a: fewer', true, () => edits('ANNA', 'P', { quantity: 15 })],
+    ['b: more', false, () => edits('ANNA', 'P', { quantity: 21 })],
+    ['c: cheaper', true, () => edits('ANNA', 'P', { price: 99 })],
+    ['d: dearer', false, () => edits('ANNA', 'P', { price: 101 })],
+    ['e: a line less', true, () => drop('P', 2)],
+    ['f: another line', false, () => {
+      edits('ANNA', 'P', { quantity: 15 });
+      expect(as('ANNA', () => change('P', (lines) => [...lines, { item: 'SCREW', quantity: 1, price: '0.5', warehouse: 'MAIN' }]))).toEqual(OK);
+    }],
+    ['g: in boxes', true, () => {
+      edits('ANNA', 'P', { quantity: 10, price: 100 });
+      edits('ANNA', 'P', { quantity: 5, unit: 'box', price: 100 }, 2);
+    }],
+    ['h: another day and warehouse', true, () => edits('ANNA', 'P', { due: T(9), warehouse: 'SHOP' })],
+  ])('EX-07-65 less than approved, and more: %s', (_, isCovered, edit) => {
+    approved('P', [...DESKS(20), ['SCREW', 1000, { price: '0.5' }]]);
+    expect(model.order('P').total).toBe('2500');
+    edit();
+    expect(press('ANNA', 'P')).toEqual(isCovered ? OK : asks('BOSS'));
+  });
+
+  it('EX-07-66 a sales order that becomes cheaper', () => {
+    for (const id of ['A', 'C']) {
+      sells(id, DESKS(100, 120));
+      expect(press('SAM', id)).toEqual(asks('BOSS'));
+      approve(id);
+    }
+    edits('SAM', 'A', { discount: 10 });
+    expect(model.order('A').total).toBe('10800');
+    expect(press('SAM', 'A')).toEqual(asks('BOSS'));
+    expect(model.approval.reject('A', 'BOSS', 'no')).toEqual(OK);
+    edits('SAM', 'A', { discount: 0 });
+    expect(press('SAM', 'A')).toEqual(OK);
+    edits('SAM', 'C', { price: 125 });
+    expect(press('SAM', 'C')).toEqual(OK);
+  });
+
+  it('EX-07-67 taken back', () => {
+    approved('P', [...DESKS(20), ['SCREW', 1000, { price: '0.5' }]]);
+    edits('ANNA', 'P', { quantity: 21 });
+    edits('ANNA', 'P', { quantity: 20 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+
+  it('EX-07-68 reopened', () => {
+    approved('P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(OK);
+    const answers = [12, 20, 22].map((quantity) => {
+      reopen('P');
+      edits('ANNA', 'P', { quantity });
+      return press('ANNA', 'P');
+    });
+    expect(answers).toEqual([OK, OK, asks('BOSS')]);
+    expect(model.order('P').total).toBe('2200');
+  });
+
+  it.each([true, false])('EX-07-69 confirmed before it was switched on, installed: %s', (documentApprovals) => {
+    beginOn(start({ billing: true, documentApprovals }));
+    buys('ANNA', 'P', DESKS(30));
+    expect(press('ANNA', 'P')).toEqual(OK);
+    model.approval.install();
+    colleague('BOSS');
+    SMALL();
+    reopen('P');
+    edits('ANNA', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    reopen('P');
+    expect(as('ANNA', () => change('P', (lines) => [...lines, { item: 'DESK', quantity: 1, price: 100, warehouse: 'MAIN' }]))).toEqual(OK);
+    expect(model.order('P').total).toBe('3100');
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+  });
+
+  it('EX-07-70 below the amount, then above', () => {
+    buys('ANNA', 'P', DESKS(9));
+    expect(press('ANNA', 'P')).toEqual(OK);
+    reopen('P');
+    edits('ANNA', 'P', { quantity: 11 });
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+  });
+
+  it("EX-07-71 one's own", () => {
+    buys('BOSS', 'P', DESKS(20));
+    expect(press('BOSS', 'P')).toEqual(refusedBy(345));
+    buys('ANNA', 'Q', DESKS(20));
+    expect(press('BOSS', 'Q')).toEqual(OK);
+    SMALL(['BOSS'], { ownToo: true });
+    expect(press('BOSS', 'P')).toEqual(OK);
+    for (const id of ['P', 'Q']) expect([model.order(id).status, state(id).approvedBy, state(id).requests]).toEqual(['confirmed', 'BOSS', []]);
+  });
+
+  it('EX-07-72 two approvers, one writes', () => {
+    colleague('ANNA');
+    SMALL(['BOSS', 'ANNA']);
+    buys('ANNA', 'A', DESKS(20));
+    expect(press('ANNA', 'A')).toEqual(asks('BOSS'));
+    buys('BEN', 'B', DESKS(20));
+    expect(press('BEN', 'B')).toEqual(asks('BOSS', 'ANNA'));
+    approve('B', 'ANNA');
+    expect([state('B').approval, state('B').askedOf]).toEqual(['approved', []]);
+    expect(model.approval.approve('B', 'BOSS')).toEqual(refusedBy(344));
+  });
+
+  it('EX-07-73 another currency', () => {
+    const rest = { partner: 'PAINTCO', currency: 'EUR' };
+    buys('ANNA', 'BEFORE', DESKS(1, 1), rest);
+    expect(press('ANNA', 'BEFORE')).toEqual(asks('CHIEF'));
+    expect(model.money.saveExchangeRate({ currency: 'EUR', from: T(-10), buys: '0.8' })).toEqual(OK);
+    buys('ANNA', 'A', DESKS(1, 820), rest);
+    buys('ANNA', 'B', DESKS(1, 800), rest);
+    expect([press('ANNA', 'A'), press('ANNA', 'B')]).toEqual([asks('BOSS'), OK]);
+  });
+
+  it('EX-07-74 with tax', () => {
+    tax();
+    buys('ANNA', 'P', [['DESK', 9, { price: 100, taxRate: 'VAT' }]]);
+    expect(model.money.orderTotals('P').total).toBe('1080');
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+  });
+
+  it('EX-07-75 a line without a price', () => {
+    approved('P', [['DESK', 1, { price: 100 }], ['SCREW', 10, { price: null }]], 'CHIEF');
+    edits('ANNA', 'P', { price: '0.5' }, 2);
+    expect(model.order('P').total).toBe('105');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+
+  it('EX-07-76 credit first', () => {
+    expect(model.money.setCredit('NORTH', { limit: 4000 })).toEqual(OK);
+    sells('A', DESKS(60));
+    expect(press('SAM', 'A')).toEqual(refusedBy(85));
+    expect(state('A').requests).toEqual([]);
+    expect(model.money.approveCredit('A')).toEqual(OK);
+    expect(press('SAM', 'A')).toEqual(asks('BOSS'));
+    approve('A');
+    expect(press('SAM', 'A')).toEqual(OK);
+  });
+
+  it('EX-07-77 something changed meanwhile', () => {
+    sells('A', DESKS(60));
+    expect(press('SAM', 'A')).toEqual(asks('BOSS'));
+    approve('A');
+    expect(model.money.setCredit('NORTH', { onHold: true })).toEqual(OK);
+    expect(press('SAM', 'A')).toEqual(refusedBy(85));
+    expect(model.money.setCredit('NORTH', {})).toEqual(OK);
+    expect(press('SAM', 'A')).toEqual(OK);
+    expect(state('A').requests).toHaveLength(1);
+  });
+
+  const requests = () => row('R', 'purchase request', 0, ['BOSS']);
+  const eve = { who: 'EVE', by: ['employee'] as PermissionSet[] };
+  const submits = (id: string) => as('EVE', () => model.submit(id, eve));
+  const asksFor = (id: string, lines: Parameters<typeof ask>[1]) => ask(id, lines, eve);
+
+  it('EX-07-78 a purchase request', () => {
+    requests();
+    const lamp = (quantity: number) => asksFor('R', [['DESK', 1, { line: 1 }], [null, quantity, { line: 2, description: 'a lamp for the desk' }]]);
+    lamp(2);
+    expect(submits('R')).toEqual(asks('BOSS'));
+    expect(model.request('R').status).toBe('draft');
+    approve('R');
+    lamp(1);
+    expect(submits('R')).toEqual(OK);
+    expect(state('R').requests).toHaveLength(1);
+    const made = as('ANNA', () => model.orderRequested([{ request: 'R', line: 1 }], 'O', { supplier: 'MILL' }));
+    expect(made).toMatchObject({ ok: true, made: ['O-1'] });
+    edits('ANNA', 'O-1', { price: 1500 });
+    expect(press('ANNA', 'O-1')).toEqual(asks('BOSS'));
+  });
+
+  it('EX-07-79 an issue and a transfer', () => {
+    ISSUES();
+    holds([['DESK', 10]]);
+    draftIssue('A', [['DESK', 2]]);
+    draftIssue('B', [['DESK', 1]], 'sale');
+    draftIssue('C', [['DESK', 3]], undefined, { type: 'transfer', reason: undefined, to: 'SHOP' });
+    expect(['A', 'B', 'C'].map((id) => posts(id))).toEqual([asks('BOSS'), asks('BOSS'), OK]);
+    expect([onHand(), onHand('DESK', 'SHOP')]).toEqual(['7', '3']);
+    approve('A');
+    expect(posts('A')).toEqual(OK);
+    expect([onHand(), model.movement('B').status, state('B').approval]).toEqual(['5', 'draft', 'pending']);
+  });
+
+  it('EX-07-80 the stock is gone when it is approved', () => {
+    ISSUES();
+    holds([['DESK', 10]]);
+    draftIssue('A', [['DESK', 8]]);
+    expect(posts('A')).toEqual(asks('BOSS'));
+    sells('O', DESKS(5, 1));
+    expect(press('SAM', 'O')).toEqual(OK);
+    expect(deliver([['O', 1, 5]])).toEqual(OK);
+    approve('A');
+    expect(posts('A')).toEqual(expect.objectContaining({ ok: false, rule: 6, short: [expect.objectContaining({ onHand: '5' })] }));
+    draftIssue('A', [['DESK', 5]]);
+    expect(posts('A')).toEqual(OK);
+  });
+
+  const glue = () => {
+    ISSUES();
+    batch('B1');
+    batch('B2');
+    holds([['GLUE', 3, 'B1'], ['GLUE', 5, 'B2']]);
+    draftIssue('A', [['GLUE', 3, 'B1'], ['GLUE', 3, 'B2']], 'own use');
+    expect(posts('A')).toEqual(asks('BOSS'));
+    approve('A');
+  };
+  it('EX-07-81 other batches after the approval', () => {
+    glue();
+    draftIssue('A', [['GLUE', 1, 'B1'], ['GLUE', 5, 'B2']], 'own use');
+    expect(posts('A')).toEqual(OK);
+    expect([model.onHand('GLUE', 'MAIN', 'B1'), model.onHand('GLUE', 'MAIN', 'B2')]).toEqual(['2', '0']);
+  });
+
+  it('EX-07-92 the reason is changed', () => {
+    glue();
+    draftIssue('A', [['GLUE', 3, 'B1'], ['GLUE', 3, 'B2']], 'sample');
+    expect(posts('A')).toEqual(asks('BOSS'));
+  });
+
+  it('EX-07-82 several at once', () => {
+    for (const [id, quantity] of [['A', 5], ['B', 20], ['C', 200]] as const) buys('ANNA', id, DESKS(quantity));
+    expect(model.approval.confirmTicked(['A', 'B', 'C'], (id) => press('ANNA', id))).toEqual([{ id: 'A', ...OK }, { id: 'B', ...asks('BOSS') }, { id: 'C', ...asks('CHIEF') }]);
+  });
+
+  it('EX-07-83 the settings change while it waits', () => {
+    buys('ANNA', 'A', DESKS(20));
+    press('ANNA', 'A');
+    SMALL(['CHIEF']);
+    approve('A');
+    expect(press('ANNA', 'A')).toEqual(OK);
+    buys('ANNA', 'B', DESKS(20));
+    expect(press('ANNA', 'B')).toEqual(asks('CHIEF'));
+    SMALL(['CHIEF'], { active: false });
+    isWaiting('B', 'CHIEF');
+    expect(model.approval.stopAsking('B', 'ANNA')).toEqual(OK);
+    expect(press('ANNA', 'B')).toEqual(OK);
+  });
+
+  it('EX-07-84 who can be an approver', () => {
+    colleague('CARL', {});
+    expect([
+      tryRow('X', 'purchase order', 5000, ['CARL']), tryRow('X', 'purchase order', 5000, []), tryRow('X', 'purchase order', 1000, ['CHIEF']), tryRow('X', 'issue', 100, ['BOSS']),
+    ]).toEqual(Array(4).fill(refusedBy(341)));
+  });
+
+  it('EX-07-85 what an approver sees', () => {
+    const by: PermissionSet[] = ['approver'];
+    buys('ANNA', 'P', DESKS(1));
+    sells('S', DESKS(1, 120));
+    expect([model.order('P', by).total, model.order('S', by).total]).toEqual(['100', '120']);
+    const acts = ['read a purchase order', 'read a sales order', 'read a movement', 'read margins', 'read what goods cost', 'read receivables', 'read payables'] as const;
+    expect(acts.map((act) => may(by, act))).toEqual([true, true, true, false, false, false, false]);
+  });
+
+  it('EX-07-86 a copy', () => {
+    approved('P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect(as('ANNA', () => model.copyOrder('P', 'Q'))).toEqual(OK);
+    expect(press('ANNA', 'Q')).toEqual(asks('BOSS'));
+  });
+
+  it('EX-07-87 two people press', () => {
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    expect(press('BEN', 'P')).toEqual(expect.objectContaining({ ok: false, askedOf: ['BOSS'] }));
+    expect(state('P').requests).toHaveLength(1);
+    approve('P');
+    expect([press('ANNA', 'P'), press('BEN', 'P')]).toEqual([OK, refusedBy(30)]);
+    expect(model.order('P').revision).toBe(1);
+  });
+
+  it('EX-07-88 written by one, asked by another', () => {
+    colleague('ANNA');
+    SMALL(['BOSS', 'ANNA']);
+    for (const id of ['A', 'B']) buys('BEN', id, DESKS(20));
+    expect(press('ANNA', 'A')).toEqual(OK);
+    expect(state('A')).toMatchObject({ approvedBy: 'ANNA', byPressing: true });
+    expect(press('CARA', 'B')).toEqual(asks('BOSS', 'ANNA'));
+    expect(model.approval.handOn('B', 'BOSS', 'BEN')).toEqual(OK);
+    approve('B', 'BEN');
+    expect(press('CARA', 'B')).toEqual({ ...asks('BOSS', 'ANNA'), notCounted: { who: 'BEN', why: 'wrote it' } });
+  });
+
+  it('EX-07-89 two small ones', () => {
+    for (const id of ['A', 'B']) {
+      buys('ANNA', id, DESKS(9));
+      expect(press('ANNA', id)).toEqual(OK);
+    }
+  });
+
+  it('EX-07-90 the tax makes it larger', () => {
+    tax();
+    approved('P', DESKS(95));
+    edits('ANNA', 'P', { taxRate: 'VAT' });
+    expect(model.money.orderTotals('P').total).toBe('11400');
+    expect(press('ANNA', 'P')).toEqual(asks('CHIEF'));
+  });
+
+  it('EX-07-91 a price is taken away', () => {
+    approved('P', DESKS(20));
+    edits('ANNA', 'P', { price: null });
+    expect(press('ANNA', 'P')).toEqual(asks('CHIEF'));
+  });
+
+  it('EX-07-93 a price that does not come out', () => {
+    for (const [id, price, answer] of [['A', '1.00005', OK], ['B', '1.00006', asks('BOSS')]] as const) {
+      approved(id, [['SCREW', 7, { unit: 'box', price: '200.01' }]]);
+      edits('ANNA', id, { quantity: 1400, unit: 'piece', price });
+      expect(press('ANNA', id)).toEqual(answer);
+    }
+    expect(model.order('A').total).toBe('1400.07');
+  });
+
+  it.each([true, false])('EX-07-94 reopened, and goods are on the way. CHIEF approves: %s', (approves) => {
+    approved('P', DESKS(100));
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect(receive([['P', 1, 40]])).toEqual(OK);
+    reopen('P');
+    expect(as('ANNA', () => change('P', (lines) => [...lines, { item: 'SCREW', quantity: 5, price: '0.5', warehouse: 'MAIN' }]))).toEqual(OK);
+    expect(model.order('P').total).toBe('10002.5');
+    expect(press('ANNA', 'P')).toEqual(asks('CHIEF'));
+    expect(receive([['P', 1, 60]])).toEqual(refusedBy(34));
+    if (approves) approve('P', 'CHIEF');
+    else {
+      colleague('ADA', { administrator: true });
+      expect(model.approval.stopAsking('P', 'ADA')).toEqual(OK);
+      expect(as('BEN', () => change('P', (lines) => lines.slice(0, 1)))).toEqual(OK);
+    }
+    expect(press('BEN', 'P')).toEqual(OK);
+    expect(receive([['P', 1, 60]])).toEqual(OK);
+  });
+
+  it("EX-07-95 a colleague's draft made one's own", () => {
+    colleague('ANNA');
+    SMALL(['BOSS', 'ANNA']);
+    buys('BEN', 'P', DESKS(1));
+    edits('ANNA', 'P', { quantity: 90 });
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+  });
+
+  it("EX-07-96 the owner's order, confirmed by somebody else", () => {
+    SMALL(['BOSS'], { ownToo: true });
+    buys('BOSS', 'P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    approve('P');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+
+  it('EX-07-97 handed on to somebody who is no approver', () => {
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    expect(model.approval.handOn('P', 'BOSS', 'CARL')).toEqual(OK);
+    approve('P', 'CARL');
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'CARL', why: 'no approver' } });
+  });
+
+  it('EX-07-98 goods on hold and parts for a machine', () => {
+    ISSUES();
+    holds([['DESK', 10]]);
+    expect(model.quality.holdGoods({ item: 'DESK', warehouse: 'MAIN', quantity: 4 }, { reason: 'other', what: 'broken' })).toMatchObject({ ok: true });
+    expect(model.quality.decide(model.quality.holds()[0], 'Scrap', { quantity: 4 })).toMatchObject({ ok: true });
+    expect(onHand()).toBe('6');
+    // *Ask for Parts* saves a draft as anybody does.
+    draftIssue('PARTS', [['DESK', 1]], 'own use');
+    expect(posts('PARTS')).toEqual(asks('BOSS'));
+  });
+
+  it('EX-07-99 the item comes later', () => {
+    model.saveItem({ code: 'LAMP', unit: 'piece', decimals: 0 });
+    requests();
+    const lines = (item: string | null) => [[item, 2, { line: 1, description: 'desk lamp', unit: 'piece' }], ['DESK', 3, { line: 2 }]] as Parameters<typeof ask>[1];
+    for (const id of ['A', 'B']) {
+      asksFor(id, lines(null));
+      expect(submits(id)).toEqual(asks('BOSS'));
+      approve(id);
+    }
+    asksFor('A', lines('DESK'));
+    expect(submits('A')).toEqual(asks('BOSS'));
+    expect(submits('B')).toEqual(OK);
+    expect(as('ANNA', () => model.setRequestLine({ request: 'B', line: 1 }, { item: 'LAMP' }))).toEqual(OK);
+    expect(state('B').writers).toEqual(['EVE', 'ANNA']);
+    expect(as('EVE', () => model.withdraw('B', eve))).toEqual(OK);
+    expect(submits('B')).toEqual(OK);
+  });
+
+  it.each([
+    ['ANNA changes its date', 'wrote it', () => expect(as('ANNA', () => model.saveOrder({ ...headOf('P'), date: T(-1) }))).toEqual(OK)],
+    ['ANNA is no approver any more', 'no approver', () => colleague('ANNA', {})],
+  ])('EX-07-100 who approved is judged at the press: %s', (_, why, happens) => {
+    colleague('ANNA');
+    SMALL(['BOSS', 'ANNA']);
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS', 'ANNA'));
+    approve('P', 'ANNA');
+    happens();
+    expect(press('BEN', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'ANNA', why } });
+  });
+});
+const headOf = (id: string) => {
+  const { kind, partner, lines } = model.order(id);
+  return { id, kind, partner, lines: lines.map(({ line, item, quantity, warehouse }) => ({ line, item, quantity, warehouse: warehouse! })) };
+};
+
+describe('rules 341 to 351 beside the examples', () => {
+  const boss = (id = 'P') => buys('BOSS', id, DESKS(20));
+
+  it('345: an agent asks and never approves by pressing', () => {
+    const agent = (who: string, id: string): Answer => model.approval.as(who, () => model.confirm(id), { agent: true });
+    buys('ANNA', 'P', DESKS(20));
+    expect(agent('BOSS', 'P')).toEqual(refusedBy(345));
+    colleague('ANNA');
+    SMALL(['BOSS', 'ANNA']);
+    buys('BEN', 'Q', DESKS(20));
+    expect(agent('BOSS', 'Q')).toEqual(asks('ANNA'));
+  });
+
+  it('345: an administrator of the organization decides without being asked, but not what they wrote', () => {
+    colleague('ADA', { administrator: true });
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    approve('P', 'ADA');
+    expect(press('ANNA', 'P')).toEqual(OK);
+    buys('ADA', 'Q', DESKS(20));
+    press('ANNA', 'Q');
+    approve('Q', 'ADA');
+    expect(press('ANNA', 'Q')).toEqual({ ...asks('BOSS'), notCounted: { who: 'ADA', why: 'wrote it' } });
+  });
+
+  it('345: whoever asked does not decide, nor somebody who is not asked', () => {
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    expect(model.approval.approve('P', 'CHIEF')).toEqual(refusedBy(345));
+    expect(model.approval.handOn('P', 'BOSS', 'ANNA')).toEqual(OK);
+    expect(model.approval.approve('P', 'ANNA')).toEqual(refusedBy(345));
+  });
+
+  it('345: somebody inactive is not asked, and what they approved does not count', () => {
+    approved('P', DESKS(20));
+    colleague('BOSS', { approver: true, active: false });
+    expect(press('ANNA', 'P')).toEqual(refusedBy(345));
+    expect(state('P').requests).toHaveLength(1);
+  });
+
+  it('345: a refusal says whose approval does not count', () => {
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    expect(model.approval.handOn('P', 'BOSS', 'CARL')).toEqual(OK);
+    approve('P', 'CARL');
+    colleague('BOSS', { approver: true, active: false });
+    expect(press('ANNA', 'P')).toEqual(expect.objectContaining({ ok: false, rule: 345, notCounted: { who: 'CARL', why: 'no approver' } }));
+  });
+
+  it('345: a draft that is saved as it is has no other writer, however it is typed', () => {
+    ISSUES();
+    holds([['DESK', 10]]);
+    draftIssue('A', [['DESK', 2]]);
+    as('BOSS', () => expect(model.save({ id: 'A', type: 'issue', reason: 'sample', from: 'MAIN', lines: [{ line: 1, item: 'DESK', quantity: '2.0', unit: 'piece' }] })).toEqual(OK));
+    expect(state('A').writers).toEqual(['CARL']);
+    expect(posts('A', 'BOSS')).toEqual(OK);
+    expect(state('A').approvedBy).toBe('BOSS');
+  });
+
+  it('346: an order for another supplier, or in another currency', () => {
+    approved('P', DESKS(20));
+    expect(as('ANNA', () => model.saveOrder({ ...headOf('P'), partner: 'PAINTCO' }))).toEqual(OK);
+    expect(line('P').price).toBe('100');
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    // An order with lines keeps its currency (stage 2), so no button comes to this.
+    const { version } = model.approval.kept('P').approved!;
+    expect([version, { ...version, currency: 'EUR' }].map((now) => covers(version, now as Version, () => 'piece'))).toEqual([true, false]);
+  });
+
+  it.each([['the customer', { partner: 'SOUTH' }], ['the warehouse', { from: 'SHOP' }]])('346: %s of an issue is another one', (_, rest) => {
+    ISSUES();
+    holds([['DESK', 10]]);
+    holds([['DESK', 10]], { to: 'SHOP' });
+    draftIssue('A', [['DESK', 2]], 'sale', { partner: 'NORTH' });
+    expect(posts('A')).toEqual(asks('BOSS'));
+    approve('A');
+    draftIssue('A', [['DESK', 2]], 'sale', { partner: 'NORTH', ...rest });
+    expect(posts('A')).toEqual(asks('BOSS'));
+  });
+
+  it('347: what went on still counts when who approved it does not', () => {
+    approved('P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(OK);
+    colleague('BOSS', {});
+    reopen('P');
+    edits('ANNA', 'P', { quantity: 15 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+
+  it('345: what goes on has no writers but who created it', () => {
+    colleague('ANNA');
+    SMALL(['BOSS', 'ANNA']);
+    buys('BEN', 'P', DESKS(1));
+    edits('ANNA', 'P', { quantity: 2 });
+    expect(press('BEN', 'P')).toEqual(OK);
+    reopen('P');
+    edits('BEN', 'P', { quantity: 20 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect(state('P').approvedBy).toBe('ANNA');
+  });
+
+  it('342: a row above zero counts for an order of 0.00 too', () => {
+    row('P0', 'purchase order', 0, ['CHIEF']);
+    buys('ANNA', 'P', DESKS(1, 0));
+    expect(press('ANNA', 'P')).toEqual(asks('CHIEF'));
+  });
+
+  it('343: nobody is asked about a purchase order in a currency without a rate, once goods have a cost', () => {
+    const abroad = (id: string) => buys('ANNA', id, DESKS(1), { currency: 'CHF' });
+    abroad('P');
+    expect(press('ANNA', 'P')).toEqual(asks('CHIEF'));
+    model.costs.install();
+    abroad('Q');
+    expect(press('ANNA', 'Q')).toEqual(refusedBy(55));
+    expect(state('Q')).toMatchObject({ approval: null, requests: [] });
+    // Nor does an approver approve it by pressing.
+    expect(as('CHIEF', () => model.confirm('Q', ['purchasing']))).toEqual(refusedBy(55));
+    expect(state('Q').approvedBy).toBeNull();
+  });
+
+  it('343: an order that asks reserves nothing', () => {
+    holds([['DESK', 100]]);
+    sells('A', DESKS(60));
+    expect(press('SAM', 'A')).toEqual(asks('BOSS'));
+    expect([line('A').reserved, line('A').ordered, model.order('A').revision]).toEqual(['0', '0', 0]);
+    approve('A');
+    expect(press('SAM', 'A')).toEqual(OK);
+    expect(line('A').reserved).toBe('60');
+  });
+
+  it('344: a draft that waits can be deleted, and actions on a reopened one are refused', () => {
+    boss();
+    press('ANNA', 'P');
+    expect(model.deleteOrder('P')).toEqual(OK);
+    expect(model.approval.documents()).toEqual([]);
+    sells('A', DESKS(10));
+    expect(press('SAM', 'A')).toEqual(OK);
+    reopen('A');
+    edits('SAM', 'A', { quantity: 60 });
+    expect(press('SAM', 'A')).toEqual(asks('BOSS'));
+    expect([model.closeOrder('A'), model.cancel('A'), model.release('A'), model.money.approveCredit('A'), model.deleteOrder('A')])
+      .toEqual([344, 344, 344, 344, 30].map(refusedBy));
+    expect(model.copyOrder('A', 'B')).toEqual(OK);
+  });
+
+  it('349: receipts, counts, reversals and closing ask nobody', () => {
+    ISSUES();
+    row('T', 'transfer', 0, ['BOSS']);
+    holds([['DESK', 5]], { id: 'IN' });
+    expect(countOf('DESK', 4)).toEqual(OK);
+    expect(model.reverse('IN', `back ${next()}`)).toMatchObject({ ok: false });
+    draftIssue('T1', [['DESK', 1]], undefined, { type: 'transfer', reason: undefined, to: 'SHOP' });
+    expect(posts('T1')).toEqual(asks('BOSS'));
+    approve('T1');
+    expect(posts('T1')).toEqual(OK);
+    expect(model.reverse('T1', `back ${next()}`)).toEqual(OK);
+  });
+
+  const eve = { who: 'EVE' };
+  const asksFor = (lines: Parameters<typeof ask>[1]) => ask('R', lines, eve);
+  const submits = () => as('EVE', () => model.submit('R'));
+  const sets = (item: string, number = 1) => expect(as('ANNA', () => model.setRequestLine({ request: 'R', line: number }, { item }))).toEqual(OK);
+  const withdraws = () => expect(as('EVE', () => model.withdraw('R'))).toEqual(OK);
+  const REQUESTS = () => {
+    model.saveItem({ code: 'LAMP', unit: 'piece', decimals: 0 });
+    row('R', 'purchase request', 0, ['BOSS']);
+  };
+
+  it.each([['description', { description: 'a chandelier' }], ['unit', { unit: 'dozen' }]])('346: a line without an item has another %s', (_, more) => {
+    REQUESTS();
+    asksFor([[null, 2, { line: 1, description: 'lamp', unit: 'piece' }]]);
+    expect(submits()).toEqual(asks('BOSS'));
+    approve('R');
+    asksFor([[null, 2, { line: 1, description: 'lamp', unit: 'piece', ...more }]]);
+    expect(submits()).toEqual(asks('BOSS'));
+  });
+
+  it('346: what Purchasing set is not counted in the sum of that item', () => {
+    REQUESTS();
+    asksFor([[null, 2, { line: 1, description: 'lamp' }], ['LAMP', 3, { line: 2 }]]);
+    expect(submits()).toEqual(asks('BOSS'));
+    approve('R');
+    expect(submits()).toEqual(OK);
+    sets('LAMP');
+    // Only the approval is looked at: what went on has 5 LAMP by now and covers it too.
+    const { approved: was, wentOn } = model.approval.kept('R');
+    withdraws();
+    expect(submits()).toEqual(OK);
+    const now = model.approval.kept('R').wentOn!;
+    expect(covers(was!.version, now, () => 'piece')).toBe(true);
+    expect(covers(wentOn!, now, () => 'piece')).toBe(true);
+  });
+
+  it('347: the item that Purchasing set is in what went on last', () => {
+    // Submitted before the kind was switched on, so that there is no approval.
+    model.saveItem({ code: 'LAMP', unit: 'piece', decimals: 0 });
+    asksFor([[null, 2, { line: 1, description: 'lamp' }]]);
+    expect(submits()).toEqual(OK);
+    sets('LAMP');
+    withdraws();
+    row('R', 'purchase request', 0, ['BOSS']);
+    // On another line now, which only a sum of LAMP covers.
+    asksFor([['LAMP', 2]]);
+    expect(submits()).toEqual(OK);
+  });
+
+  it('346: Purchasing sets an item, and somebody changes it', () => {
+    model.saveItem({ code: 'LAMP', unit: 'piece', decimals: 0 });
+    row('R', 'purchase request', 0, ['BOSS']);
+    const eve = { who: 'EVE' };
+    ask('R', [[null, 2, { line: 1, description: 'lamp' }]], eve);
+    expect(as('EVE', () => model.submit('R'))).toEqual(asks('BOSS'));
+    approve('R');
+    expect(as('EVE', () => model.submit('R'))).toEqual(OK);
+    expect(as('ANNA', () => model.setRequestLine({ request: 'R', line: 1 }, { item: 'LAMP' }))).toEqual(OK);
+    expect(as('EVE', () => model.withdraw('R'))).toEqual(OK);
+    ask('R', [['LAMP', 3, { line: 1, description: 'lamp' }]], eve);
+    expect(as('EVE', () => model.submit('R'))).toEqual(asks('BOSS'));
+  });
+});

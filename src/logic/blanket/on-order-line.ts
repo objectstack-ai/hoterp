@@ -84,8 +84,8 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
   }
   // It names none any more: the price of rule 28, without a discount.
   if (had && !has) Object.assign(ctx.input, { price: null, discount: 0 });
-  // One that does not run on that day has no price for it.
-  else if (has && (otherUnit || isEmpty(line.price))) Object.assign(ctx.input, { price: null, ...(before && !discountEntered ? { discount: 0 } : {}) });
+  // One that does not run on that day has no price for it: that of rule 28 again, also for another item.
+  else if (has && ((before && newItem) || otherUnit || isEmpty(line.price))) Object.assign(ctx.input, { price: null, ...(before && !discountEntered ? { discount: 0 } : {}) });
 };
 
 export const salesOrderLineFromBlanket = (ctx: HookContext<'erp_sales_order_line', Saves>) => blanketOnLine(ctx, 'erp_sales_order');

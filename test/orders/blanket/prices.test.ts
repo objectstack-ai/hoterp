@@ -37,6 +37,27 @@ describe('Order lines find their blanket order', () => {
     expect(await room.state('purchase', blanket)).toMatchObject({ taken: 45.425, left: 954.575 });
   });
 
+  it('a price for one piece that lies between two decimals is rounded up', async () => {
+    // Rule 327: 1.111 ÷ 200 = 0.005555, so 0.00556.
+    await room.blanket('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 50, unit: UNITS.box, price: 1.111 }] });
+    const order = await room.typed('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 1000 }] });
+    expect(await room.costs('purchase', order.lines[0])).toMatchObject({ price: 0.00556, amount: 5.56 });
+  });
+
+  it('another item together with a line of a blanket order that has ended: the price of the old item goes', async () => {
+    // Rules 28 and 327: none of the item yet, then the one for everybody.
+    const ended = await room.ba({ through: day(-1), lines: [{ item: 'SCREW', quantity: 100, price: 0.5 }] });
+    const isGiven = async () => {
+      const order = await room.typed('sales', DESK(10));
+      expect(await room.costs('sales', order.lines[0])).toMatchObject({ price: 120 });
+      await room.change('sales', order.lines[0], { item: room.idOf('SCREW'), blanket_order_line: ended.lines[0] });
+      return room.costs('sales', order.lines[0]);
+    };
+    expect(await isGiven()).toMatchObject({ price: null, discount: 0, from: ended.lines[0] });
+    await room.priced('SCREW', UNITS.piece, 0.3);
+    expect(await isGiven()).toMatchObject({ price: 0.3, discount: 0, amount: 3, from: ended.lines[0] });
+  });
+
   it('EX-07-30 a price that is entered', async () => {
     const ba = await room.ba();
     const order = await room.typed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10, price: 85 }, { item: 'DESK', quantity: 10 }] });

@@ -62,7 +62,8 @@ describe('Purchase requests, the worked examples', () => {
     const { lines: [line] } = await room.requested([['SCREW', 500]]);
     const first = await boughtFor(line, 2, box);
     const after = [await room.stillAsked(line)];
-    const second = await boughtFor(line, 1, box);
+    const second = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 1, unit: box, purchase_request_line: line }] } as never);
+    await room.did('purchase', 'confirm', second, { confirm_anyway: true }); // the first one left only 100
     after.push(await room.stillAsked(line));
     await room.received({ with: 'MILL', lines: [{ for: first.lines[0], quantity: 150, unit: piece }] });
     await room.did('purchase', 'close', first);

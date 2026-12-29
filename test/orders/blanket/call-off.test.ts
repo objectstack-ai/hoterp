@@ -66,6 +66,20 @@ describe('Call Off', () => {
     expect((await madeBy(await callOff(blanket))).line).toEqual([[1.5, UNITS.pail, 10, 15]]);
   });
 
+  it('a unit that holds another quantity by now is written in the base unit', async () => {
+    // Rule 328 and rule 36: 10 boxes of 200 were agreed at 24.00, so 2,000 pieces at 0.12.
+    const blanket = await room.blanket('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 10, unit: UNITS.box, price: 24 }] });
+    await room.unitHolds('SCREW', UNITS.box, 250);
+    try {
+      const pressed = await callOff(blanket);
+      expect(pressed, JSON.stringify(pressed)).toMatchObject({ ok: true });
+      const { lines: [line] } = await orderCalled(answerOf(pressed).made[0].order);
+      expect([Number(line.quantity), line.unit, Number(line.price), Number(line.amount)]).toEqual([2000, UNITS.piece, 0.12, 240]);
+    } finally {
+      await room.unitHolds('SCREW', UNITS.box, 200);
+    }
+  });
+
   it('EX-07-39 with a quantity', async () => {
     const ba = await room.ba();
     await room.ordered(55);

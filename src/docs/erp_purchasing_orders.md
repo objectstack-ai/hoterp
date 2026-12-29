@@ -67,6 +67,7 @@ to correct.
 | **The date … is later than today** | An order is dated today or earlier. |
 | **… which it is for, asks for …** | The line names a sales order line with another item. Choose the right one, or leave it empty. |
 | **… it was for has been deleted** | Choose another one, or leave it empty. |
+| **Line … of … asks for …. Ordered already: …** | Another order has ordered for the same purchase request: see [Requested Once, Ordered Twice](./erp_purchasing_requests.md#requested-once-ordered-twice). |
 
 ## Printing the Order
 

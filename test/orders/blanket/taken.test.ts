@@ -47,6 +47,15 @@ describe('What is taken of a blanket order', () => {
     expect(await room.state('sales', ba)).toMatchObject({ left: 0 });
   });
 
+  it('one piece more than is left is refused, and exactly what is left is confirmed', async () => {
+    const ba = await room.ba();
+    await room.ordered(90);
+    const order = await room.typed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 11 }] });
+    expect(await room.act('sales', 'confirm', order)).toMatchObject(refused(`Line 1: ${ba.number} has 10 DESK left of the 100 agreed, and the order would take 11 more.`));
+    expect(await room.again('sales', order, 10)).toMatchObject({ ok: true });
+    expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 100, left: 0 });
+  });
+
   it('EX-07-23 two lines of one order count together', async () => {
     const ba = await room.ba();
     await room.ordered(55);
@@ -87,6 +96,17 @@ describe('What is taken of a blanket order', () => {
     expect(await room.state('sales', ba)).toMatchObject({ taken: 55 });
     await room.cameBack('sales', delivery, room.some(delivery, 3));
     expect(await room.state('sales', ba)).toMatchObject({ taken: 52, left: 48 });
+  });
+
+  it('goods that come back to be replaced are still taken when the order is confirmed again', async () => {
+    // Rule 325: 60 ordered, less 5 returned that are all to be replaced.
+    const ba = await room.ba();
+    const order = await room.ordered(60);
+    const delivery = await deliver(order, 60);
+    await room.cameBack('sales', delivery, room.some(delivery, 5, true));
+    expect(await room.again('sales', order)).toMatchObject({ ok: true });
+    expect(await room.takes('sales', order.lines[0])).toBe(60);
+    expect(await room.state('sales', ba)).toMatchObject({ taken: 60, left: 40 });
   });
 
   it('EX-07-27 cancelled', async () => {
@@ -269,6 +289,18 @@ describe('What is taken of a blanket order', () => {
     expect(await room.again('sales', first)).toMatchObject({ ok: true });
     expect(await room.takes('sales', first.lines[0])).toBe(100);
     expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 120, left: 0 });
+  });
+
+  it('one of two returns is reversed on a confirmed order, which takes no less for the other', async () => {
+    // Rule 325: 100 less the 20 that are still back is 80, and the line takes 100 already.
+    const ba = await room.ba();
+    const order = await room.ordered(100);
+    const delivery = await deliver(order, 100);
+    await room.cameBack('sales', delivery, room.some(delivery, 20));
+    const second = await room.cameBack('sales', delivery, room.some(delivery, 10));
+    await room.reversed('sales', second);
+    expect(await room.takes('sales', order.lines[0])).toBe(100);
+    expect(await room.state('sales', ba)).toEqual({ agreed: 100, taken: 100, left: 0 });
   });
 
   it('EX-07-182 a wrong link is taken back', async () => {
