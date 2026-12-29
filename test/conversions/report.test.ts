@@ -56,6 +56,15 @@ describe('Conversion Costs', () => {
     const { room } = its;
     expect((await room.costsReport({}, 'clerk')).ok).toBe(false);
     expect((await room.costsReport({}, 'purchasing')).ok).toBe(false);
+    // Somebody who keeps stock and buys as well sees no costs either, on the screen or by calling the action.
+    const email = 'both@example.com';
+    (room.tokens as Record<string, string>)[email] = await room.stack.signUp(email);
+    const [{ id: user_id }] = await room.stack.rows('sys_user', { email });
+    for (const permission_set of ['erp_stock_clerk', 'erp_purchasing']) await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
+    const both = email as 'clerk';
+    expect((await room.costsReport({}, both)).ok).toBe(false);
+    const { id } = await room.drafted(['1 DESK'], ['1 CHAIR'], {}, both);
+    expect((await room.worthWindow({ id }, both)).ok).toBe(false);
     for (const by of ['manager', 'seesCosts', 'accountsManager'] as const) expect(await room.costsReport({}, by)).toMatchObject(ok);
   });
 });

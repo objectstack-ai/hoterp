@@ -155,6 +155,27 @@ describe('Converting items: what is posted and what is refused', () => {
     expect(await room.reverse(conversion, undefined, 'manager')).toMatchObject(ok);
   });
 
+  it('only Post writes which items went out and came in', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100);
+    const texts = async (conversion: { id: string }) => {
+      const { items_out, items_in } = await room.conversion(conversion);
+      return [items_out, items_in];
+    };
+    const typed = { items_out: 'GLUE', items_in: 'GLUE' };
+    for (const by of ['clerk', 'manager'] as const) {
+      const made = await room.call(by, 'POST', '/data/erp_conversion', { warehouse: room.idOf('MAIN'), ...typed });
+      if (made.ok) expect(await texts(made.data.record ?? made.data)).toEqual([null, null]);
+      const draft = await room.drafted(['5 DESK'], ['5 NEW']);
+      await room.call(by, 'PATCH', `/data/erp_conversion/${draft.id}`, typed);
+      expect(await texts(draft)).toEqual([null, null]);
+      expect(await room.postConversion(draft)).toMatchObject(ok);
+      expect(await texts(draft)).toEqual(['DESK', 'NEW']);
+      await room.call(by, 'PATCH', `/data/erp_conversion/${draft.id}`, typed);
+      expect(await texts(draft)).toEqual(['DESK', 'NEW']);
+    }
+  });
+
   it('EX-07-128: a copy', async () => {
     const { room } = its;
     await glue(['G1', 100, 25]);
