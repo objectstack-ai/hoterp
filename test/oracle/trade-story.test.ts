@@ -93,9 +93,10 @@ describe('random stories with orders', () => {
 
   it('take each percentage of rule 35 back to 0', () => {
     const met = { mayExceed: 0, mayBeDeliveredAbove: 0 };
-    for (const seed of SEEDS) {
+    // It is rare: long stories meet it 5 times and more on each side, with other seeds too.
+    for (const seed of SEEDS.slice(0, 20)) {
       const now = new Map<string, number>();
-      for (const step of retell({ seed }).steps) {
+      for (const step of story({ seed, today: TODAY, trade: true, length: 1000 })) {
         if (step.do !== 'may exceed' && step.do !== 'may be delivered above') continue;
         const [side, percent] = step.do === 'may exceed' ? ['mayExceed', step.mayExceed] as const : ['mayBeDeliveredAbove', step.mayBeDeliveredAbove] as const;
         if (now.get(`${side} ${step.item}`) && Number(percent) === 0) met[side]++;
