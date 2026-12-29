@@ -8,11 +8,13 @@
  * With `trade` it also holds the orders, receipts, deliveries and returns of stage 2, which `trade-story.ts` tells, with `money` the
  * bills and payments of stage 3, which `money-story.ts` tells, and with `making` the bills of materials, work orders, issues and
  * reports of stage 4, which `making-story.ts` tells. With `costs` goods have a cost, and `cost-story.ts` tells what belongs to that.
+ * With `blankets` orders are taken from blanket orders, which `blanket-story.ts` tells.
  * With `quality` some goods and pieces are inspected, and `quality-story.ts` tells the inspections, holds, decisions and blocked batches.
  */
 import { onTestFailed } from 'vitest';
 import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from './cost-story';
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
+import { BLANKET_STEPS, blanketTellers, playBlanket, type BlanketStep } from './blanket-story';
 import { halfTellers } from './half-story';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyExtra, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
@@ -144,7 +146,7 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 
 export type Who = 'clerk' | 'manager';
 /** Any step that a story may hold. */
-export type AnyStep = CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
+export type AnyStep = BlanketStep | CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
 export type Step =
   /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
   | { do: 'next day'; day: Day }
@@ -194,9 +196,10 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
       return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
-    default: return isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
+    default: return isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
   }
 }
+const isBlanket = <T extends { do: string }>(step: T | BlanketStep): step is BlanketStep => BLANKET_STEPS.has(step.do);
 const isQuality = (step: TradeStep | MakingStep | MoneyStep | CostStep | QualityStep): step is QualityStep => QUALITY_STEPS.has(step.do);
 const isMoney = (step: TradeStep | MakingStep | MoneyStep | CostStep): step is MoneyStep => MONEY_STEPS.has(step.do);
 const isCosts = (step: TradeStep | MakingStep | CostStep): step is CostStep => COST_STEPS.has(step.do);
@@ -239,6 +242,8 @@ export interface StoryOptions {
    * unless asked for. It needs `requests`.
    */
   warehouseForLines?: boolean;
+  /** Part 7B of stage 7: blanket orders and orders from them, left out unless asked for. It needs `trade`. */
+  blankets?: boolean;
   /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
   money?: boolean | Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
@@ -280,14 +285,15 @@ export function nameOnFailure(options: { seed: number }, teller = 'story') {
  * Most documents of a story are posted. With `refusals`, it also holds steps that break a rule, by accident or on purpose.
  * Without, every step is accepted. The seed is printed when the test fails.
  */
-export function story(options: StoryOptions & { trade?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): Step[];
-export function story(options: StoryOptions & { requests?: false; making?: false; money?: false; costs?: false; quality?: false }): (Step | TradeStep)[];
+export function story(options: StoryOptions & { trade?: false; blankets?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): Step[];
+export function story(options: StoryOptions & { blankets?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): (Step | TradeStep)[];
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, blankets = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
+  if (blankets && !trade) throw new Error('A story of blanket orders needs orders: trade');
   if (halfPieces && !requests) throw new Error('A story of drafts for a part of a piece needs requests');
   if (warehouseForLines && !requests) throw new Error('A story of a warehouse for lines of requests needs requests');
   if (workOrderReservations && !making) throw new Error('A story of reservations for work orders needs them: making');
@@ -718,6 +724,13 @@ export function story(options: StoryOptions): AnyStep[] {
       wanting: () => (!workOrderReservations ? [] : model.making.orders().map((id) => model.making.order(id)).filter(({ status }) => status === 'released')
         .flatMap(({ id: order, materials }) => materials.filter(({ stillNeeded, reserved }) => Number(stillNeeded) > Number(reserved))
           .map(({ line, item, warehouse }) => ({ item, warehouse: warehouse!, for: { order, line, isMaterial: true } })))),
+    }));
+  }
+  if (blankets) {
+    tellers.push(...blanketTellers({
+      model, tell, between, chance, pick, slip, newId, today: () => day, addDays, decimal, partOf, warehouses: places.warehouses,
+      items: places.items.filter((item) => on('batches') || !item.batches),
+      customers: places.market!.customers.filter(({ active }) => active !== false), suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
     }));
   }
   if (requests) {

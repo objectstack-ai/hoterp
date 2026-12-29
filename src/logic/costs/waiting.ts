@@ -40,11 +40,11 @@ export const firstBack = async (ctx: Ctx, which: object, through?: string) => {
   return new Map(rows.map((row) => [row.item as string, dayText(row.first)]));
 };
 
-type Valued = Pick<AppRecord<'erp_item_cost'>, 'valued_through' | 'cost_missing' | 'updated_at'>;
+type Valued = Pick<AppRecord<'erp_item_cost'>, 'valued_through' | 'cost_missing' | 'looked_at'>;
 /** Whether something was posted about it that is not in its cost. */
 export const isBehind = (cost: Valued | undefined, last: number, before = STILL_NEW) => !(cost?.valued_through && moment(cost.valued_through) - before >= last);
-/** The same for the job. An item that waits for an exchange rate does not count as valued, but it was worked out when its row was written last: only something new, another rate, or the night tries it again. */
-export const isDue = (cost: Valued | undefined, last: number, before: number) => isBehind(cost && { ...cost, valued_through: cost.valued_through ?? (cost.cost_missing ? cost.updated_at : null) }, last, before);
+/** The same for the job. An item that waits for an exchange rate does not count as valued, but the job has looked at it: only something new, another rate, or the night tries it again. */
+export const isDue = (cost: Valued | undefined, last: number, before: number) => isBehind(cost && { ...cost, valued_through: cost.valued_through ?? (cost.cost_missing ? cost.looked_at : null) }, last, before);
 
 export interface Waiting {
   item: string;
@@ -56,7 +56,7 @@ export interface Waiting {
 /** What a closing through that day waits for. What is dated later changes nothing through it (rule 73), and nobody waits for that. */
 export const waitingItems = async (ctx: Ctx, organization: Organization, through: string): Promise<Waiting[]> => {
   const own = organization ? { organization_id: organization } : {};
-  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'orders_counted', 'updated_at'])).map((cost) => [cost.item, cost]));
+  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'orders_counted', 'looked_at'])).map((cost) => [cost.item, cost]));
   const [now, rated] = [Date.now(), await lastRate(ctx)];
   const back = await firstBack(ctx, own, through);
   const old = (item: string) => back.has(item) && !costs.get(item)?.orders_counted;

@@ -9,7 +9,7 @@ import { startCleanup } from './cleanup';
 import { createDatabase, type TestDatabase } from './database';
 
 const CLI = resolve(import.meta.dirname, '../../node_modules/.bin/objectstack');
-const PASSWORD = 'Test-Pass-123';
+export const PASSWORD = 'Test-Pass-123';
 
 /** What the server answered: `data` when it did the work, `code` (the app's own when it declares one) and `message` when it refused. */
 export interface Answer {
@@ -28,6 +28,11 @@ export class User {
     readonly password: string,
     private readonly token?: string,
   ) {}
+
+  /** The same person with the same session at another address of the app, where another server on this database answers. */
+  at(origin: string) {
+    return new User(origin, this.email, this.password, this.token);
+  }
 
   async call(method: string, path: string, body?: unknown): Promise<Answer> {
     const response = await fetch(`${this.origin}/api/v1${path}`, {
@@ -66,7 +71,7 @@ export class User {
   }
 }
 
-const expectOk = (answer: Answer, doing: string) => {
+export const expectOk = (answer: Answer, doing: string) => {
   if (!answer.ok) throw new Error(`${doing}: ${answer.status} ${answer.code} ${answer.message}`);
   return answer;
 };
@@ -91,7 +96,7 @@ export interface RunningApp {
   stop(): Promise<void>;
 }
 
-const freePort = () =>
+export const freePort = () =>
   new Promise<number>((done, fail) => {
     const probe = createServer().once('error', fail);
     probe.listen(0, '127.0.0.1', () => {
@@ -100,13 +105,42 @@ const freePort = () =>
     });
   });
 
+/** Settings of the shell or of vitest (NODE_ENV=test) must not reach the server under test. */
+const ownSettings = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(OS_|NODE_ENV$|VITEST)/.test(name)));
+
+/** Builds the app a config file describes into one file, the artifact. */
+export const build = async (file: string, output: string) => {
+  const config = resolve(file);
+  await promisify(execFile)(CLI, ['build', basename(config), '--output', output], { cwd: dirname(config), env: ownSettings() }).catch((error) => {
+    throw new Error(`The build of ${file} failed:\n${error.stdout}${error.stderr}`);
+  });
+};
+
+/** One pair for each database: with another one nobody stays signed in, and the server cannot read what it encrypted. */
+export const newSecrets = () => ({ OS_AUTH_SECRET: randomBytes(32).toString('hex'), OS_SECRET_KEY: randomBytes(32).toString('hex') });
+
+/** Starts a built artifact as a customer does (docker-compose.yml). `healthy` says when it answers. */
+export const spawnServer = (directory: string, artifact: string, origin: string, settings: Record<string, string>) =>
+  spawn(CLI, ['start', '--artifact', artifact, '--port', new URL(origin).port], {
+    cwd: directory,
+    detached: true, // a process group of its own, so that stopping it leaves no child behind
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...ownSettings(),
+      OS_HOME: directory,
+      OS_BASE_URL: origin,
+      OS_AUTOMATION_SCHEDULED_WORK_ENABLED: 'true',
+      // Sign-ins are limited per IP address, and here everyone signs in from one machine.
+      OS_AUTH_RATE_LIMIT_MAX: '1000',
+      ...settings,
+    },
+  });
+
 /**
  * Builds the app a config file describes and starts it the way a customer runs it (Dockerfile, docker-compose.yml): the built
  * artifact alone, in production mode, on an empty PostgreSQL database of its own.
  */
 export const startApp = async (configFile: string): Promise<RunningApp> => {
-  // Settings of the shell or of vitest (NODE_ENV=test) must not reach the server under test.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(OS_|NODE_ENV$|VITEST)/.test(name)));
   // Outside the repository: the server reads an objectstack.config.ts it finds where it is started.
   const home = await mkdtemp(join(tmpdir(), 'hoterp-test-'));
   const artifact = join(home, 'objectstack.json');
@@ -114,37 +148,16 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
   cleanup.add('directory', home);
 
   try {
-    const build = async (file: string, output: string) => {
-      const config = resolve(file);
-      await promisify(execFile)(CLI, ['build', basename(config), '--output', output], { cwd: dirname(config), env }).catch((error) => {
-        throw new Error(`The build of ${file} failed:\n${error.stdout}${error.stderr}`);
-      });
-    };
     await build(configFile, artifact);
 
     const database = await createDatabase(cleanup);
 
-    const secrets = { OS_AUTH_SECRET: randomBytes(32).toString('hex'), OS_SECRET_KEY: randomBytes(32).toString('hex') };
+    const secrets = newSecrets();
     let log = '';
     const servers = new Map<string, ChildProcess>();
     const serve = async (directory: string, artifact: string) => {
-      const port = await freePort();
-      const origin = `http://localhost:${port}`;
-      const server = spawn(CLI, ['start', '--artifact', artifact, '--port', String(port)], {
-        cwd: directory,
-        detached: true, // a process group of its own, so that stopping it leaves no child behind
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: {
-          ...env,
-          ...secrets,
-          OS_HOME: directory,
-          OS_BASE_URL: origin,
-          OS_DATABASE_URL: database.url,
-          OS_AUTOMATION_SCHEDULED_WORK_ENABLED: 'true',
-          // Sign-ins are limited per IP address, and here everyone signs in from one machine.
-          OS_AUTH_RATE_LIMIT_MAX: '1000',
-        },
-      });
+      const origin = `http://localhost:${await freePort()}`;
+      const server = spawnServer(directory, artifact, origin, { ...secrets, OS_DATABASE_URL: database.url });
       servers.set(origin, server);
       if (server.pid) cleanup.add('processGroup', server.pid);
       for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (log += chunk));
@@ -194,7 +207,7 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
   }
 };
 
-const healthy = async (origin: string, server: ChildProcess, log: () => string) => {
+export const healthy = async (origin: string, server: ChildProcess, log: () => string) => {
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
     if (server.exitCode !== null) break;

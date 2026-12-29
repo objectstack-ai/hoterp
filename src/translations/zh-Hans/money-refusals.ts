@@ -96,7 +96,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而已收下的和还会到的最多 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
-      no_price: { message: '第 {{line}} 行：{{goods}} 在订单上没有已确认的价格。' },
+      no_price: { message: '第 {{line}} 行：{{goods}} 没有可比较的价格：订单上没有已确认的价格，或者货物不是按订单收到的，也没有成本。' },
       amount_typed: { message: '第 {{line}} 行：金额 {{amount}} 与按数量和价格算出的 {{expected}} 相差过大。' },
       tax_typed: { message: '税额 {{amount}} 与按明细行算出的 {{expected}} 相差过大。' },
       more: MORE,
