@@ -17,7 +17,7 @@ import { materialRestored, operationRefused, operationRestored } from '../logic/
 import { roomForChecks } from '../logic/quality/plans.js';
 import { requestLineRestored } from '../logic/requests/requests-as-saved.js';
 import {
-  costEntryLineIsBack, customerPaymentLineIsBack, deliveryLineIsBack, issueLineIsBack, lineComesBack, movementLineIsBack, purchaseBillLineIsBack, purchaseCreditLineIsBack, receiptLineIsBack, salesBillLineIsBack,
+  conversionLineIsBack, costEntryLineIsBack, customerPaymentLineIsBack, deliveryLineIsBack, issueLineIsBack, lineComesBack, movementLineIsBack, purchaseBillLineIsBack, purchaseCreditLineIsBack, receiptLineIsBack, salesBillLineIsBack,
   salesCreditLineIsBack, supplierPaymentLineIsBack,
 } from '../logic/restored-lines.js';
 import { countLineRefused, countLineRestored } from '../logic/stock/count-as-saved.js';
@@ -25,6 +25,7 @@ import { reorderLevelRefused, reorderLevelRestored } from '../logic/stock/reorde
 import { OUTSIDE_OPERATION_REFUSALS } from '../outside/operations.js';
 import { NAMED_OPERATION_REFUSALS, ORDERED_LINE_REFUSALS } from '../outside/ordering.js';
 import { refusals } from '../posting/refusals.js';
+import { KeepConversionLineWithDraft } from './conversion.hook.js';
 import { KeepCostEntryLineWithDraft } from './costs.hook.js';
 import { KeepCustomerPaymentLineWithDraft } from './customer-payment.hook.js';
 import { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
@@ -114,11 +115,13 @@ const goods = { condition: P`record.unit != null`, refusals: refusals('UNIT_NOT_
 const taxed = { condition: P`record.tax_rate != null || record.unit != null`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
 // Each after that takes the document, which somebody may have posted in the meantime.
 export const MovementLineIsBack = defineHook({ ...after('erp_stock_movement_line'), refusals: KeepMovementLineWithDraft.refusals, handler: movementLineIsBack });
+export const ConversionLineIsBack = defineHook({ ...after('erp_conversion_line'), refusals: KeepConversionLineWithDraft.refusals, handler: conversionLineIsBack });
 export const DeliveryLineIsBack = defineHook({ ...after('erp_delivery_line'), refusals: KeepDeliveryLineWithDraft.refusals, handler: deliveryLineIsBack });
 export const ReceiptLineIsBack = defineHook({ ...after('erp_purchase_receipt_line'), refusals: KeepPurchaseReceiptLineWithDraft.refusals, handler: receiptLineIsBack });
 export const IssueLineIsBack = defineHook({ ...after('erp_material_issue_line'), refusals: KeepIssueLineWithDraft.refusals, handler: issueLineIsBack });
 export const CostEntryLineIsBack = defineHook({ ...after('erp_cost_entry_line'), refusals: KeepCostEntryLineWithDraft.refusals, handler: costEntryLineIsBack });
 export const MovementLineComesBack = defineHook({ ...before('erp_stock_movement_line'), ...goods, condition: P`record.unit != null` });
+export const ConversionLineComesBack = defineHook({ ...before('erp_conversion_line'), ...goods });
 export const DeliveryLineComesBack = defineHook({ ...before('erp_delivery_line'), ...goods });
 export const ReceiptLineComesBack = defineHook({ ...before('erp_purchase_receipt_line'), ...goods });
 export const IssueComesBack = defineHook({ ...before('erp_material_issue'), refusals: KeepIssueWithDraft.refusals, handler: issueRestored });
