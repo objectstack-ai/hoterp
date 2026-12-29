@@ -85,6 +85,7 @@ describe('Who may press the buttons of orders', () => {
     // Sales posts what has only services: orders.test.ts has the rest of that rule.
     erp_post_delivery: { document: (person) => head(goods('sales', person === 'sales' ? 'ASSEMBLY' : 'DESK')) },
     erp_reverse_delivery: { document: () => posted('sales') },
+    erp_correct_delivery: { document: () => posted('sales') },
     erp_return_delivery: { document: () => posted('sales') },
     erp_confirm_purchase_order: { document: () => head(drafted('purchase')) },
     erp_confirm_purchase_orders: { document: () => head(drafted('purchase')) },
@@ -97,6 +98,7 @@ describe('Who may press the buttons of orders', () => {
     erp_receive_lines: { document: () => line(confirmed('purchase')) },
     erp_post_receipt: { document: () => head(goods('purchase')) },
     erp_reverse_receipt: { document: () => posted('purchase') },
+    erp_correct_purchase_receipt: { document: () => posted('purchase') },
     erp_return_receipt: { document: () => posted('purchase') },
     erp_order_low_stock: { document: () => low() },
     erp_request_low_stock: { document: () => low() },
