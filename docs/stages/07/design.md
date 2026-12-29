@@ -506,14 +506,15 @@ The states of the four documents stay. Beside them:
      approved*, with their name and the time, without a request. The press approves what the page showed: the window names the
      total with tax and its currency, or the number of lines of a request or a movement, as the page had them. Such a press, of
      Confirm, Submit and Post alike, is refused as *just changed*, and asks to read the document again, when its *last changed*
-     is not the one the page had, whatever moved it, also with the same total. So it is when the total as Confirm would set it
-     (rule 342) is not the one the window names; the draft then keeps tax rates, tax and total as Confirm works them out, and
-     that makes nobody a writer. A
+     is not the one the page had, whatever moved it, also with the same total. So it is when the total with tax as Confirm would
+     set it, in the order's currency, is not the one the window names; the draft then keeps tax rates, tax and total as Confirm
+     works them out, and that makes nobody a writer, and moves *last changed* like any other write. A
      press that would approve nothing is not refused for this. The answer names what was approved;
      on a purchase order it also names the lines without a price, the first ten of them, because the total leaves them out (rule
      342). A press that would approve the document and does not say what the page showed, as on several documents ticked in a
-     list, or over the API without the values that the window carries, approves nothing: the document stays as it is, is named,
-     and is opened to be approved. A press that would approve nothing is not held to what a page showed: from a list or over the
+     list, or over the API without the values that the window carries, approves nothing: the document stays as it is, and the
+     answer names it and says to open it and press there. A press that would approve nothing is not held to what a page showed:
+     from a list or over the
      API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an approval holds by rule 346 or 347,
      pressing approves nothing new:
      the document goes on with the approval it has. Where the row says *their own documents too*, an approver of the row is
@@ -530,8 +531,9 @@ The states of the four documents stay. Beside them:
      is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
      answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
      the organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote the
-     document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two, so when
-     they handed it on as administrator no answer counts: the next press says so and asks anew, as when a request reached one of
+     document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two. When one of
+     them handed the request on, as administrator or because it had reached them, for example as a substitute, no answer counts:
+     the next press says so and asks anew, as when a request reached one of
      the two; whether the answer of whoever gets it
      counts is read as for everybody. An administrator's own answer
      counts without the position
@@ -616,6 +618,8 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - The new fields show on a document that has had a request. The page writes the values out, *Approval: refused* and *Approval: no longer
   asked*, so that nobody takes them for the status of a purchase request. Who never switches a kind on sees the two empty views and the
   entry in the menu, and nothing else of this part.
+- An asking button that an approver presses on the page of a document, where that press would approve, shows a window that names what is
+  approved (rule 345). Nobody else gets a window because of this part.
 - Print: an order that waits is printed as before it: a sales order as an offer, a purchase order not at all.
 - An AI agent that presses the button asks for the approval and never approves by pressing, also when it works for an approver: that person
   is then whoever asks. If nobody else is left to ask, the press is refused; where that person's own press would approve, it says that the
@@ -661,7 +665,7 @@ written all the same; rule 346 compares nothing of it.
 | Missing in the platform | Until then |
 |---|---|
 | A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | rule 344 |
-| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided (rule 345) |
+| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided and at who handed it on (rule 345) |
 
 What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
 total or the number of lines, and *last changed*, which every change of a line moves on the document too.
@@ -830,7 +834,8 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      known cost from a day on which it was in a ring, that cost is rule 77's average of that day worked out from the books, and not the
      exact average of the ring: the value ÷ the quantity of what the item had at the start of the day (with a work order in the circle, of
      what rule 133 leaves of it) and of all that came in on it, each at the amount of its value rows, what the ring's conversions brought
-     too; what goes back is taken off both first where it leaves at what it came in at. A day on which the item was in an empty ring has
+     too; what goes back, also of goods that came in on that day, is taken off both first where it leaves at what it came in at;
+     where nothing is left beside it, nothing is taken off, as in rule 77. A day on which the item was in an empty ring has
      none. But
      three things stay out of the
      equations of a ring, quantity and value, because they have to cancel: what comes back to one of its items on the day it left; what a
@@ -1061,7 +1066,8 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial 
 8. What comes in at a share of 0 loses no expiry when something with batches comes in beside it (rule 366). The disadvantage: whoever types
    the shares decides that. A stock clerk can turn 25 GLUE with an expiry into 1 GLUEB and 24 pieces without batches at a share of 0, and
    nobody is asked.
-9. What a reversed conversion brought in leaves at what it came in at (rule 370), so no value is lost. The disadvantage: pieces that stay
+9. What a reversed conversion brought in leaves at what it came in at (rule 370), so, but for the cases that rule 370 names, no
+   value is made or lost. The disadvantage: pieces that stay
    can be worth more than any was bought for.
 
 ## Part 7E: shelves in a warehouse
@@ -1443,10 +1449,12 @@ every night and lets a person put them right. It also makes a wrong document qui
      whoever asks while one is waiting or running gets that one; where *Check Now* was pressed and that one does not look at all
      lines, one check
      that does follows it, however often the button was pressed and however the first one ends. A check that a server stopped in
-     is begun again by the next run of the job. Checks are kept for 400 days, differences for good.
+     is begun again by the next run of the job; one that was begun three times and stopped each time has failed. Checks are kept
+     for 400 days, differences for good.
 403. **A closing asks for a check.** Closing stock or accounts is refused when no check has ended with the status *done* in the last 24
-     hours: it asks for one and says to try again in some minutes. Where the newest check has failed, or has not ended two hours
-     after it was first asked for, however often it was begun again, the answer says so and asks for no other, and the closing
+     hours: it asks for one and says to try again in some minutes. Where that is so and the newest check has failed, or has not
+     ended two hours after it was first asked for, however often it was begun again, the answer says so and asks for no other,
+     and the closing
      goes through with *Close anyway* ticked; it keeps that no check was done. When
      differences are open that bear on what is closed, stock for the one, stock and money for
      the other, the answer names how many there are, and the closing goes through only with *Close anyway* ticked. Corrections

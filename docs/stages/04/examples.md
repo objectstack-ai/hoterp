@@ -1779,3 +1779,33 @@ refused and names X and Y until the job has
 run. Then the 2 Y are worth 80.00.
 
 Rules 133; 80, 88.
+
+### EX-04-166 Nothing moved on the day of the Release (4C)
+
+On T−1 3 LEG are received that are worth 1.00 together, and 1 of them is issued without an order, at 0.33. On T an order that requires 300 LEG,
+by hand, and has no minutes is released, and the job runs.
+
+**Answer.** *Material* is 100.50, and not 100.00.
+
+Rule 130; 77 of stage 3.
+
+*Worked:* on T the average is that of what the day began with, 0.67 ÷ 2 = 0.335.
+
+### EX-04-167 Finished with nothing made, then reopened (4C)
+
+On T−2 1 BOARD worth 40.00 is issued for an order for 1 TOP without a bill, BOARD 1 by hand. On T−1 the order is finished with nothing made. On
+T it is reopened.
+
+**Answer.** Through T−1 the order is listed with a loss in production of 40.00 and no work in progress. Through T it has no loss and 40.00 of
+work in progress. The list through T−1 is the same as before.
+
+Rules 131, 132.
+
+### EX-04-168 What is made of a report that has no value yet (4C)
+
+10 PEG at 8.00 are on hand, and no LEG. Order A makes 10 LEG of 1 PEG each. It is released, the 10 PEG are issued, and it reports 10 LEG.
+They are converted into 10 PEG. Nothing has minutes, and nothing is finished. Only then the job runs, for the first time since the Release.
+
+**Answer.** The expected cost of A is 80.00 and not 40.00, and the 10 LEG come in at 80.00.
+
+Rule 130; 364 of stage 7.

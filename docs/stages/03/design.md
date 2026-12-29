@@ -84,7 +84,7 @@ as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax 
 | `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity), *cost missing* yes/no, valued through (a moment) |
 | `erp_goods_without_cost` | what is behind *Costs missing* (rule 78): one row for each row of the stock ledger with which goods came in that have no cost, with date, quantity, reason and document. The job writes it when it values the item, and takes it away as soon as the goods have a cost |
 | `erp_sales_margin` | one row per line of a sales bill that is posted, reversed or a reversal: date, customer, item, item group, base quantity, company amount, cost, margin, *cost missing* yes/no |
-| `erp_purchase_order_cost` | what an order line is expected to cost from a day on: order line, date, amount with the tax that counts as cost, *ordered*, exchange rate. Written by Confirm, from part 3C on, dated that day, when the line has no row yet or the amount, *ordered* or the exchange rate differs from its newest row; a line without a price gets a row with an empty amount. A line's first row holds for every earlier day too; the first valuation writes it for orders confirmed before |
+| `erp_purchase_order_cost` (*Expected Cost*) | what an order line is expected to cost from a day on: order line, date, amount with the tax that counts as cost, *ordered*, exchange rate. Written by Confirm, from part 3C on, dated that day, when the line has no row yet or the amount, *ordered* or the exchange rate differs from its newest row; a line without a price gets a row with an empty amount. A line's first row holds for every earlier day too; the first valuation writes it for orders confirmed before |
 | `erp_export_match` | which matches and write-offs are in which export |
 | `erp_export_invoice_row` | the rows of an export in the layout of QuickBooks Online |
 
@@ -927,6 +927,15 @@ the demo company is loaded, asks nothing; nor does a restore from the recycle bi
 hold it, and so does Purchasing, which
 accepts a difference. *Bill* and *Credit* on purchase orders and receipts work for everybody who may enter a bill.
 
+Whoever does not hold *Sees costs* reads no amount of what goods cost, whatever set opens the list for them. This holds for the
+amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item cost, the amounts of
+the value ledger and of cost entries, the cost and the margin of a line sold, the hourly rate of a report (stage 4) and the
+month in figures: the rows are read without them. The buttons and reports that show such an amount or work it out ask for *Sees
+costs* beside the right that they ask for otherwise: *Where and at Which Cost*, *Stock Value on a Day*, the three windows on a
+day, *Running Month*, *Month in Figures*, the reports of margins, *Close Accounts*, and Post and Reverse of a cost entry. A set
+of the customer's own that is meant to use them has to give *Sees costs* too. Whoever administers the installation and holds no
+position reads none of these amounts. Each set of HotERP that opens one of these lists gives it.
+
 | | Sales | Purchasing | Stock manager | Accounts | Accounts manager | Master data |
 |---|---|---|---|---|---|---|
 | Sales bills, credits | read | | | read, create, edit and delete drafts, post, except *opening* and *settled outside* | the same, post every kind, reverse | |
@@ -945,7 +954,7 @@ accepts a difference. *Bill* and *Credit* on purchase orders and receipts work f
 | *Deliver only after the deposit*, in Settings | read | read | read | read | read, write | read |
 | *Deliver without Deposit* on an order, and taking it back | read | | | read | read, press | |
 | Cost entries | | | read, create, post *set cost* | read, create, post *added cost* | everything, reverse | |
-| Value ledger, item costs, *Costs missing* with the goods behind it | | | read | read | read | |
+| Value ledger, item costs, *Expected Cost*, *Costs missing* with the goods behind it | | | read | read | read | |
 | Margins | | | | | read | |
 | Closing accounts, month in figures | | | | read | read, create | |
 | Exports, with their files and rows | | | | read, make, download | the same, take back, also one that stopped with an error (rule 90) | |
@@ -975,8 +984,9 @@ accepts a difference. *Bill* and *Credit* on purchase orders and receipts work f
   accounts: one that names no field gives nothing on them there. *On hold* and the credit limit stop a sale, so whoever
   administers the installation writes neither. That nobody but the accounts manager writes *on hold* is said of the positions of
   HotERP too: a set of the customer's own that names it as editable works beside any position that reads customers.
-- Whoever administers the installation holds none of these sets. The platform lets that person read every record, so they read
-  bills, payments and what is open, with the amounts: a bill has no reading without them, and every set that reads one sees the
+- Whoever administers the installation holds none of these sets. The platform lets that person read every record, though not
+what goods cost (above), so they read bills, payments and what is open, with the amounts: a bill has no reading without them,
+and every set that reads one sees the
   prices of its side. They press no button of this stage and write nothing that posting writes, until they give themselves a
   position. The manual says so where it explains the positions: this person can read everything and give out every position.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only*, and what
@@ -1012,7 +1022,7 @@ accepts a difference. *Bill* and *Credit* on purchase orders and receipts work f
   85a).
 - **Customer and supplier page:** what is open, overdue, deposits, the last payments, Match, Statement.
 - A draft payment has **Propose**: it fills the lines with open items by due date until the amount is used.
-- **Item page:** average now, value on hand and *valued through*, for whoever reads item costs. **Where and at Which Cost**, a
+- **Item page:** average now, value on hand and *valued through*, for whoever sees costs. **Where and at Which Cost**, a
   button on the item cost and not on the item, shows what came in at which cost and the value by warehouse. A warehouse's value
   is its share of the item's value by quantity, by *Sharing an amount* in order of warehouse code.
 - **Credit Limits**, a button, shows in a window what counts for each customer with a limit (rule 85) and *used*, a percentage
@@ -1187,7 +1197,8 @@ and of the running month are worked out when the page is opened; those of a stat
 pressed, and kept.
 
 A hook does not get the capabilities of whoever saves (stage 2, *Who may do what*). The save of a supplier's bill that
-asks for *Sees costs* therefore reads the sets that this person holds; that is to be tried before it is built.
+asks for *Sees costs* therefore reads the sets that this person holds and whether one of them gives *Sees costs*; that is to be
+tried before it is built.
 
 | Missing in the platform | In stage 3 |
 |---|---|

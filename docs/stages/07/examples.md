@@ -623,6 +623,14 @@ An order of 10 DESK takes 10 of BA, is delivered and closed. All 10 come back fo
 
 Rule 325.
 
+### EX-07-188 One import, more than 200 rows
+
+As EX-07-185, but the import brings the new line in its first row, then 199 lines of other items, and turns line 1 into SCREW in row 201.
+
+**Answer.** The new line names no blanket order line and has the price 120.00.
+
+Rule 324.
+
 ## Part 7C: approval of documents
 
 Items, units, customers and suppliers are those of stage 2's examples. Nothing is taxed unless it is said, and orders are in USD. BOSS and CHIEF
@@ -1026,6 +1034,15 @@ organization herself and hands it on to CHIEF, who approves.
 
 **Answer.** Confirmed, with the name of CHIEF as approver. In the second case it says that CARL is no *Approver*, and asks BOSS again.
 In the third the answer of CHIEF does not count, and BOSS is asked again.
+
+Rule 345.
+
+### EX-07-246 Whoever wrote it hands it on
+
+ANNA's order for 2,000.00 waits for BOSS, who is away and has named ANNA as substitute, so the request reaches ANNA. ANNA hands it on to
+CHIEF, who approves. ANNA presses Confirm.
+
+**Answer.** CHIEF's answer does not count, because whoever wrote the order chose who decides. The press says so, and BOSS is asked again.
 
 Rule 345.
 
@@ -2073,5 +2090,24 @@ stock manager closes stock through T−1,
 then the accounts manager accounts, each without and then with *Close anyway*.
 
 **Answer.** Both are refused without the tick and name the draft. With it both go through and keep who ticked it, and 1 correction.
+
+Rule 403.
+
+### EX-07-282 A check that never gets to its end
+
+*Check Now*. The server stops while the check runs, and so it does each time the check is begun again. After the third time *Check Now* is
+pressed once more.
+
+**Answer.** After the third time the check has failed and is not begun again, and those who are told of a check that fails are told once. The
+last press gets a new check.
+
+Rules 402, 405.
+
+### EX-07-283 A newer check has failed
+
+A check has ended three hours ago without a difference, and a newer one has failed. The stock manager closes stock through T−1 without
+*Close anyway*.
+
+**Answer.** It goes through, because a check has ended *done* within 24 hours.
 
 Rule 403.

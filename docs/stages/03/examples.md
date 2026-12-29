@@ -3039,3 +3039,14 @@ to 1,900.00. The manager presses *Approve* on the page that is still open, then 
 **Answer.** The first press is refused and nothing is approved. The second approves 1,900.00.
 
 Rule 95.
+
+### EX-03-278 Who does not see costs
+
+10 DESK are ordered at 100.00, confirmed and received. The costing job runs. A set of the customer's own opens *Expected Cost*, item costs
+and the value ledger for reading and does not give *Sees costs*. Somebody who holds this set alone opens the three lists, then presses
+*Where and at Which Cost*. Then the set gives *Sees costs* too.
+
+**Answer.** Each list shows its row of DESK, *ordered* 10 and quantity 10, and no amount. The button is refused. Afterwards the amounts are
+there, 1,000.00 in each of the three, and the button answers.
+
+*Who may do what*.

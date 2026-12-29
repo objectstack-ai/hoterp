@@ -255,7 +255,9 @@ unit, never by the database's collation.
     not at all, and a
     line comes back only to a draft that may still be changed. A line that was counted is refused when its count has another
     warehouse by now than the one it was counted in, and when it does not say which that was, because it was counted before the
-    app kept it.
+    app kept it. One that comes back keeps the moment at which it was counted, and rule 22 has it counted again where that is
+    needed. That a line comes back only to a draft that may still be changed is held by the platform, with its own sentence,
+    wherever the platform closes the document.
 
 ## Who may do what
 
