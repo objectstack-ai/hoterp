@@ -325,7 +325,7 @@ describe('rule 366', () => {
     expect(model.batch('GLUEB', 'B1').expires).toBeUndefined();
     // One without a row keeps the day it has, where neither the goods nor the line name one.
     expect(model.saveBatch({ item: 'GLUEB', number: 'B3', expires: T(80) })).toEqual(OK);
-    expect(into('E', { batch: 'B3' })).toEqual(OK);
+    expect(into('E', { batch: 'B3' })).toEqual({ ...OK, keptExpiry: T(80) });
     expect(model.batch('GLUEB', 'B3').expires).toBe(T(80));
     glue('G2', 50, 5);
     expect(convert('B', [['GLUE', 1, { batch: 'G2' }]], [['GLUEB', 2, { batch: 'B1' }]])).toEqual(refusedBy(366));

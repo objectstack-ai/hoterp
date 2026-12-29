@@ -6,7 +6,7 @@
 import { formatDecimal } from './decimal';
 import { addDays } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { compare, isTransfer, keyOf, type Day, type Stock } from './stock';
+import { compare, isTransfer, keyOf, refuse, type Day, type Stock } from './stock';
 import { worthOf, type Valuation } from './valuation';
 
 /** Rule 302, in the order of the columns. */
@@ -95,19 +95,23 @@ export function createSummary(stock: Stock['inside'], through: (day: Day) => Val
   const ofCompany = (row: Row) => !isTransfer(row);
   /** And what is moved within a warehouse is in no column of any page (part 7E). */
   const ofWarehouse = (row: Row) => row.reason !== 'moved within';
-  const mayReadStock = (by: PermissionSet[]) => may(by, 'read the ledger');
+  const mayReadStock = (by: PermissionSet[], { from, through: last = dayOf(now()) }: Period) => {
+    if (!may(by, 'read the ledger')) return false;
+    if (from !== undefined && from > last) refuse(301, `The first day ${from} is after the last day ${last}`);
+    return true;
+  };
 
   return {
-    /** Each page is `null` for whoever cannot read all it is made of. */
+    /** Each page is `null` for whoever cannot read all it is made of, and throws the refusal of rule 301. */
     byItem: (period: Period = {}, by = ADMINISTRATOR): SummaryLine[] | null =>
-      (mayReadStock(by) ? pages(period, (row) => (ofCompany(row) ? [row.item] : null), ([item], sums) => ({ item, ...shown(sums) })) : null),
+      (mayReadStock(by, period) ? pages(period, (row) => (ofCompany(row) ? [row.item] : null), ([item], sums) => ({ item, ...shown(sums) })) : null),
     byWarehouse: ({ warehouse: wanted, ...period }: Period & { warehouse?: string } = {}, by = ADMINISTRATOR): WarehouseLine[] | null =>
-      (mayReadStock(by) ? pages(period, (row) => (ofWarehouse(row) && (wanted === undefined || row.warehouse === wanted) ? [row.item, row.warehouse] : null), ([item, warehouse], sums) => (
+      (mayReadStock(by, period) ? pages(period, (row) => (ofWarehouse(row) && (wanted === undefined || row.warehouse === wanted) ? [row.item, row.warehouse] : null), ([item, warehouse], sums) => (
         { item, warehouse, ...shown(sums), movedIn: formatDecimal(sums.movedIn), movedOut: formatDecimal(sums.movedOut) })) : null),
     byBatch: (period: Period = {}, by = ADMINISTRATOR): BatchLine[] | null =>
-      (mayReadStock(by) ? pages(period, (row) => (ofCompany(row) && row.batch !== null ? [row.item, row.batch] : null), ([item, batch], sums) => ({ item, batch, ...shown(sums) })) : null),
+      (mayReadStock(by, period) ? pages(period, (row) => (ofCompany(row) && row.batch !== null ? [row.item, row.batch] : null), ([item, batch], sums) => ({ item, batch, ...shown(sums) })) : null),
     atCost: (period: Period = {}, by = ADMINISTRATOR): SummaryAtCost | null => {
-      if (!mayReadStock(by) || !may(by, 'read what goods cost')) return null;
+      if (!mayReadStock(by, period) || !may(by, 'read what goods cost')) return null;
       const four = (sums: Sums) => ({
         atStart: sums.atStart, in: KINDS_IN.reduce((sum, kind) => sum + sums[kind], 0n), out: KINDS_OUT.reduce((sum, kind) => sum + sums[kind], 0n), atEnd: sums.atEnd,
       });

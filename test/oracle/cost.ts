@@ -319,12 +319,11 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     for (const item of movedItems()) if (!wanting.has(item)) valued.set(item, new Set(postingsOf(item).keys()));
     seenThrough = ledger.length;
   };
-  /** Rule 133: the items of the circles that a report was in which has been reversed since the last run. */
+  /** Rule 133: the items of the circles that the postings since the last run have brought about, changed or ended, as they were and as they are. */
   const touched = (day: Day) => {
-    const reversed = ledger.slice(seenThrough).filter(({ reverses, date }) => reverses !== null && date <= day && valuations.isMade(ledger[reverses - 1])).map(({ reverses }) => ledger[reverses! - 1]);
-    if (reversed.length === 0 || !making.isInstalled()) return new Set<string>();
-    const circles = valuations.circlesOn(day, seenThrough);
-    return new Set(reversed.flatMap(({ item, date }) => circles.filter((one) => one.date === date && one.items.includes(item)).flatMap(({ items }) => items)));
+    if (seenThrough === ledger.length || !making.isInstalled()) return new Set<string>();
+    const [before, after] = [seenThrough, ledger.length].map((length) => new Map(valuations.circlesOn(day, length).map((one) => [JSON.stringify(one), one.items])));
+    return new Set([...before, ...after].filter(([key]) => !before.has(key) || !after.has(key)).flatMap(([, items]) => items));
   };
   /** Rule 88: the items with a posting dated through a day that no run has seen. A later one changes nothing through that day. */
   const notValued = (day: Day = LAST_DAY) => {

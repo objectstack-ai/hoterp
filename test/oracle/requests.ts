@@ -8,7 +8,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { exactly, formatDecimal, parseDecimal } from './decimal';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { NOTHING_ASKED, refuse, type Asked, type OrderedTwice, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
+import { NOTHING_ASKED, refuse, type Asked, type OrderedTwice, type Day, type Decimal, type Done, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
 import { isSameRequest, type OrderLine, type Trade } from './trade';
 
 export interface RequestLine {
@@ -192,7 +192,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     if (isService(line.item) && line.warehouse !== null) refuse(29, `Line ${line.line}: a service names no warehouse`);
     if (line.for && reserverOf(line.for).item !== line.item) refuse(29, `Line ${line.line} is for a line of another item`);
   };
-  const submit = (id: string, by: PermissionSet[], who: string) => {
+  const submit = (id: string, by: PermissionSet[], who: string): Done => {
     const request = requestOf(id);
     allow(by, 'write a request');
     checkWriter(request, who);
@@ -206,7 +206,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     });
     for (const { line, perUnit, base } of worked) set(line, { perUnit, base });
     set(request, { status: 'submitted' });
-    stock.approval.submitting(id, request.lines.map(({ line, item, description, unit, quantity, base, isItemSet: isSet }) => (
+    return stock.approval.submitting(id, request.lines.map(({ line, item, description, unit, quantity, base, isItemSet: isSet }) => (
       { line, item, description, unit, quantity: parseDecimal(quantity)!, base: base ?? 0n, isSet }
     )), who);
   };

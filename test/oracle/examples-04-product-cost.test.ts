@@ -527,3 +527,23 @@ it('EX-07-132 a work order in the ring', () => {
   expect(model.costs.making.atZero().map(({ quantity }) => quantity)).toEqual(['100']);
   expect(model.costs.making.beside().takenOff).toBe('525');
 });
+
+it('EX-04-165 an issue of a circle is reversed later, dated its day', () => {
+  received('R', [['LEG', 2, 100], ['TOP', 2, 10]], day(-1));
+  without('A', 'TOP', 1, [{ item: 'LEG', quantity: 1, how: 'by hand' }]);
+  without('B', 'LEG', 1, [{ item: 'TOP', quantity: 1, how: 'by hand' }]);
+  model.costs.run();
+  expect(['A', 'B'].map((id) => model.costs.making.expected(id)!.material)).toEqual(['100', '10']);
+  issue('IA', 1, 0, 'A', 'LEG');
+  make('PA', 1, 0, 'A');
+  issue('IB', 1, 0, 'B', 'TOP');
+  make('PB', 1, 0, 'B');
+  expect(model.costs.onDay('TOP')).toEqual({ quantity: '2', value: '110' });
+  moveTo(T(3));
+  expect(model.making.reverse('IA', 'IA reversed', day(0))).toMatchObject(OK);
+  expect(model.close(T())).toEqual(OK);
+  expect(model.closeAccounts(T())).toMatchObject({ ok: false, rule: 88, says: 'Not valued yet: LEG, TOP' });
+  model.costs.run();
+  expect(model.costs.onDay('TOP')).toEqual({ quantity: '2', value: '80' });
+  expect(model.closeAccounts(T())).toEqual(OK);
+});

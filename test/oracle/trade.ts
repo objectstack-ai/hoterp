@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, NOTHING_ASKED, onShelf, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
+  compare, keyOf, NOTHING_ASKED, onShelf, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
   type RequestRef, type Reserver, type Stock, type Waiting,
 } from './stock';
 
@@ -377,7 +377,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const isSameLine = (a: LineRef | null | undefined, b: LineRef | null | undefined) => (a?.order === b?.order && a?.line === b?.line);
   /**
    * `copyOf`: the lines that Copy brings along. Nobody enters them, so a unit that an item has lost comes along, and Confirm refuses it.
-   * `isImport`: its lines do not count each other (rule 324).
+   * `isImport`: one import of up to 200 rows, which saves what it changes first. Its new lines do not count each other (rule 324).
    */
   const saveOrder = (given: Order, by: PermissionSet[], { copyOf, isImport = false }: { copyOf?: StoredLine[]; isImport?: boolean } = {}) => {
     const isCopy = copyOf !== undefined;
@@ -411,9 +411,20 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const goesToAnother = before !== undefined && before.partner !== given.partner;
     /** The lines of the order as they stand while they are saved, one after the other. Another customer or supplier takes every link off first. */
     const standing = new Map(before?.lines.filter((old) => !goesToAnother && numberedLines.some(({ line }) => line === old.line)).map((old) => [old.line, old]));
-    /** What an import finds: none of its lines is saved yet when the app looks, also not a change of a line that is there (rule 324). */
-    const found = [...standing.values()];
-    const lines = numberedLines.map((line, index): StoredLine => {
+    /** What each line of an import finds: the lines that were there, as they are after the import, and none that is new. One that gets another item names none until it has looked itself. */
+    const found = (): StoredLine[] => numberedLines.flatMap((line) => {
+      const old = before?.lines.find((one) => one.line === line.line);
+      if (!old) return [];
+      if (savedLines.has(line.line)) return [savedLines.get(line.line)!];
+      const { unit = itemOf(line.item).unit } = line;
+      const isSame = old.item === line.item;
+      return [{
+        ...old, item: line.item, unit, quantity: formatDecimal(limitDecimals(line.quantity, 1, 'The quantity')), perUnit: isSame && old.unit === unit ? old.perUnit : null,
+        blanket: line.blanket !== undefined ? line.blanket : isSame && !goesToAnother ? old.blanket : null,
+      }];
+    });
+    const savedLines = new Map<number, StoredLine>();
+    const saveLine = (line: (typeof numberedLines)[number], index: number): StoredLine => {
       const old = before?.lines.find((one) => one.line === line.line);
       const item = itemOf(line.item);
       const { unit = item.unit } = line;
@@ -463,7 +474,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       // Rule 324. A new line cannot be told to take from none: it finds one, and the field is emptied afterwards.
       const finding: Finding = { order: head, line: saved };
       const looks = old === undefined || old.item !== line.item || goesToAnother;
-      const others = (isImport ? found : [...standing.values()]).filter((one) => one.line !== line.line);
+      const others = (isImport ? found() : [...standing.values()]).filter((one) => one.line !== line.line);
       if (line.blanket && !(isSameLine(line.blanket, old?.blanket) && !looks)) blankets.checkChosen(line.blanket, finding);
       saved.blanket = line.blanket ?? (looks ? blankets.find(finding, others.filter(({ confirmedFrom }) => confirmedFrom === null)) : line.blanket === null ? null : old.blanket);
       if (saved.confirmedFrom !== null && !isSameLine(saved.confirmedFrom, saved.blanket)) refuse(324, `Line ${line.line} was confirmed for a line of ${saved.confirmedFrom.order}: it goes on naming it`);
@@ -487,7 +498,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (saved.blanket === null && namedOne !== null) saved.discount = hasDiscount ? discount! : 0n;
       standing.set(saved.line, saved);
       return saved;
-    });
+    };
+    const inTurn = numberedLines.map((line, index) => ({ line, index, isNew: !before?.lines.some((old) => old.line === line.line) }));
+    if (isImport) inTurn.sort((a, b) => Number(a.isNew) - Number(b.isNew));
+    for (const { line, index } of inTurn) savedLines.set(line.line, saveLine(line, index));
+    const lines = numberedLines.map(({ line }) => savedLines.get(line)!);
     if (!isCopy) stock.checkUnits(given.lines, before?.lines);
 
     const gone = before?.lines.filter((old) => !lines.some((line) => line.line === old.line)) ?? [];
@@ -595,7 +610,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     for (const { ref, item, more } of named.values()) if (more > 0n) blankets.checkLeft(ref, order, item, more);
   };
 
-  const confirm = (id: string, by: PermissionSet[], anyway: boolean) => {
+  const confirm = (id: string, by: PermissionSet[], anyway: boolean): Done => {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
     if (order.status !== 'draft') refuse(30, `${id} is ${order.status}`);
@@ -662,9 +677,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) if (isNear(line)) reserveFree(order, line);
     if (order.kind === 'purchase') stock.costs.mayConfirm(id);
-    stock.approval.confirming(id, before);
+    const approved = stock.approval.confirming(id, before);
     if (order.kind === 'purchase') stock.costs.confirmed(id);
     billing.confirmed(id);
+    return approved;
   };
 
   const reopen = (id: string, by: PermissionSet[]) => {

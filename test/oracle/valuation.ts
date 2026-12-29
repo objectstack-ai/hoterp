@@ -509,7 +509,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         const turns = turnsOf(date, items, day);
         if (turns.length === 0) return [];
         return knots([...items.keys()], edgesOf(conversions.filter((one) => one.date === date), turns))
-          .filter((knot) => turns.some(({ from, to }) => knot.includes(from) && knot.includes(to))).map((knot) => ({ date, items: knot }));
+          .flatMap((knot) => {
+            const orders = new Set(turns.filter(({ from, to }) => knot.includes(from) && knot.includes(to)).map(({ order }) => order));
+            return orders.size === 0 ? [] : [{ date, items: [...knot].sort(compare), orders: [...orders].sort(compare) }];
+          });
       });
     } finally {
       ledger = whole;

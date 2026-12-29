@@ -1006,6 +1006,76 @@ describe('rule 130: which orders have a turn in a run', () => {
   });
 });
 
+describe('rule 130: whose product a report changes', () => {
+  /** B is made of a TOP bought for 40 and of what F has made, so its material says what F is worth when B has its turn. */
+  const B = () => {
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    make('PB', 1, -1, 'B');
+  };
+  const F = (used: string, n: number) => {
+    without('F', 'TOP', 1, byHand(used));
+    issue('IF', used, 1, n, 'F');
+    make('PF', 1, n, 'F');
+  };
+  const C = (leg: number, n: number) => {
+    received('R', [['DESK', 5, 10], ['LEG', 5, leg]], day(-9));
+    without('C', 'DESK', 2, byHand('LEG'));
+    make('PC', 1, n, 'C');
+  };
+  const reportsAgain = (n: number) => {
+    make('PC2', 1, n, 'C');
+    reopen('C');
+    release('C');
+  };
+  const says = (...amounts: string[]) => {
+    B();
+    run();
+    expect([report('PF'), costs().expected('B')!.material, costs().expected('C')!.material]).toEqual(amounts);
+  };
+  it('one that is finished changes it from its first report on', () => {
+    C(10, -5);
+    F('DESK', -4);
+    finish('F');
+    run();
+    reportsAgain(0);
+    finish('C');
+    says('8.33', '24.17', '20');
+  });
+  it('what was used on the very day of a new report counts', () => {
+    C(30, -5);
+    F('DESK', -4);
+    finish('F');
+    run();
+    reportsAgain(-4);
+    says('15.71', '27.86', '60');
+  });
+  it.each<[string, number, number, number[], string[]]>([
+    ['converted before the new report', -5, -3, [-6], ['10.56', '25.28', '58.43']],
+    ['converted after the use', -5, -4, [-3], ['10', '25', '58.33']],
+    ['two conversions, the later one posted first', -7, -4, [-3, -5], ['10.95', '25.48', '60']],
+  ])('%s', (_, again, used, days, amounts) => {
+    done(model.saveItem({ code: 'BOARD', unit: 'piece', decimals: 0 }));
+    received('Q', [['BOARD', 5, 10]], day(-9));
+    C(30, -8);
+    for (const n of days) converted(`K${n}`, [['DESK', 1]], [['BOARD', 1]], day(n));
+    F('BOARD', used);
+    finish('F');
+    run();
+    reportsAgain(again);
+    says(...amounts);
+  });
+  it('a finished order that is not settled gets no turn from it: nothing changes for it', () => {
+    C(30, -5);
+    F('DESK', -4);
+    issue('IF2', 'TOP', 1, -3, 'F');
+    finish('F');
+    run();
+    reportsAgain(-4);
+    says('13.33', '40', '63.33');
+  });
+});
+
 describe('what goes with it', () => {
   it('what was made is no receipt without a cost, and its sales show a margin', () => {
     received('R', [['LEG', 10, 2]], day(-5));

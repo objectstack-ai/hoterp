@@ -11,7 +11,7 @@ export type BlanketStep =
   | { do: 'call off'; what: (string | LineRef)[]; as: string; quantity?: Decimal; by: Writer }
   /**
    * An order whose lines may choose a blanket order or empty the field, where `blanket` is given. The lines are saved in the order of their numbers;
-   * `isImport`: by one import, whose new lines do not see each other.
+   * `isImport`: by one import, which changes lines first and whose new lines do not see each other.
    */
   | { do: 'save order from blanket'; order: Order; isImport?: boolean; by: Writer };
 export const BLANKET_STEPS = new Set<string>([

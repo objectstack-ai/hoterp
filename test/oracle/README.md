@@ -185,7 +185,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 ## Checking blanket orders
 
 `model.blanket` has `save`, `confirm`, `reopen`, `close`, `cancel`, `delete`, `callOff`, `addContract`, `removeContract`, `order` (what a reader sees of one),
-`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60 and 181 to 185, and to points of rules 321 to 329 that no example reaches.
+`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60, 181 to 184, 186 and 187, and to points of rules 321 to 329 that no example reaches.
 `story({ …, trade: true, blankets: true })` adds blanket orders on both sides, orders that are typed for them, links that are chosen and emptied, *Call Off*, and goods that
 come back after an order was closed. `BlanketStep` lists the steps. Without `blankets` a story is as before.
 
@@ -195,7 +195,7 @@ expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksO
 
 - `order(id)` shows on a line that names one its `blanket`, what it `takes`, and `confirmedFor`: whether it named one at its last Confirm.
 - **A saved order is a save of its lines one after the other**, by number. Each looks for a blanket order with the lines before it as they are by then. `importOrder` is
-  one import, whose lines, new or changed, do not see each other (rule 324).
+  one import of up to 200 rows: it saves what it changes first, its new lines do not see each other, and every line sees those that were there as they are after it (rule 324).
 - `blanket` on a line of `saveOrder`: a line of a blanket order is chosen, `null` empties the field. Left out, the line keeps the one it has, and looks for one when it is new, has
   another item, or the order another customer or supplier.
 - A `discount` is *entered* when it is another than the line had. Left out on a line that names a blanket order, or named one, it stays what it was.
@@ -210,8 +210,8 @@ It leaves out the search, the prints, exports, the notes that a page shows, the 
 
 ## Checking approvals of documents
 
-The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`, and nothing else has changed. `examples-07-approval.test.ts`
-holds the model to EX-07-61 to 100 and 241 to 243, and to points of rules 341 to 351 beside them.
+The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`. `examples-07-approval.test.ts`
+holds the model to EX-07-61 to 100 and 241 to 245, and to points of rules 341 to 351 beside them.
 
 ```ts
 model.approval.saveColleague({ who: 'BOSS', approver: true });
@@ -223,6 +223,10 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 
 - **`as(who, work)`** says who writes and presses in `work`; outside it, it is *somebody*, who is no *Approver*. `{ agent: true }`: an agent presses for them. What a person may
   write or press is still said by the permission sets that a call is given.
+- **What the page showed (rule 345).** `page(id)` is what a reader has before them; given back as `as(who, work, { page })` it is what their button carries. Left out, they have just
+  opened it, and `null` is a press in a list or over the API. An approver who would approve by pressing is refused with `toRead`: `just changed` or `not opened`. An answer that has
+  approved something says so in `byPressing`: who, and the total with its currency (`withoutPrice`: the first ten lines of a purchase order without a price) or the number of lines.
+- `handOn(id, from, to, of)`: an administrator who is not asked hands on for `of`. If they asked for it or wrote the document, no answer to it counts: `notCounted` with `handed on`.
 - `of(id)` is what the page of a document says: the answer, who is asked, the writers, who approved, and the requests. `handOn`, `stopAsking` and `reject` are the inbox.
 - `notCounted` in an answer: whose approval would cover the document and does not count, and why. `askedOf` in a refusal by rule 344: who is asked already.
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
@@ -230,7 +234,7 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each.
 - **Where the design does not say:** *Release*, *Change Dates* on a
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
-  Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
+  Batches* does; a save that changes nothing does not, and moves *last changed* only when it changes the total with tax. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
 
 It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
 which has no approvals: EX-07-98 posts an ordinary draft in its place.
@@ -254,9 +258,9 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
 - The value rows of a conversion's in lines have the kind `converted`, those of its out lines `average`. `conversions` is a cause of the month in figures.
 - `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own. `goesBack` of its books names by day the rows that take back what came in before (`wentBack(day)`).
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
+- `keptExpiry` in an answer: the day that a batch without a row in the ledger keeps (rule 366). `replacedExpiry`: the day it had, where another took its place.
 - **Where the design does not say:**
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
-  - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
   - A share that is typed while the cost is shared by quantity is not looked at.
   - *Copy* keeps the note, the warehouse and *compare in*.
@@ -481,7 +485,7 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
 - **Two kinds of stories.** `productCostStory({ seed, today })` with `workshopWorld(today)` is short and dense: a few pieces of two to four items made of each
   other within some days, by orders that use their own product, wait, are finished, reopened and reversed, some of it dated back or sent back to its supplier,
   conversions in every third one and closings of the accounts in every fourth or so. It tells only what is accepted. `story({ …, trade: true, costs: true, making: true, productCosts: true })` with `world(today, true, true, true)` is the long one, with
-  everything else. That a closing is refused because an order is not settled yet (rule 88) comes in the short ones. Both have the step `value`, and `play` plays them.
+  everything else. The short ones also try a closing that is refused because an order is not settled yet (rule 88), but do not tell it. Both have the step `value`, and `play` plays them.
 - `making.cost(order, day)` is what it has cost, `output(order, day)` what its reports are valued at, `report(id, day)` the same of one report, `expected(order)` the newest amounts of
   rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero until part 5C is here.
 - `rows(order)` gives the rows of these kinds on what was made, as the runs wrote them, with the pieces that each is for: all of them on *material*, none on *work* and none on what a Finish adds.
@@ -507,7 +511,7 @@ Where the design does not say, the model takes it so:
   - A Finish never closes a circle that reports do not: such an order is not settled (rule 131).
   - An order that waits for its turn in a run is worth what the last run has left, whatever has changed since.
   - Rule 88 waits for every order finished in the period until a run has seen its Finish, also one that made nothing.
-  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run only when it has made something, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
+  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run when no run has met its last Release, or when it has made something, rule 131 settles it, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
 
 It leaves out the date of a correction in a closed period, who sees what an order cost, printing, and the kind *outside*: what outside work costs is
 still beside the value ledger, see *Checking work done outside*.
@@ -515,7 +519,7 @@ still beside the value ledger, see *Checking work done outside*.
 ## Checking the stock summary
 
 `model.summary` has the four pages of part 7A: `byItem`, `byWarehouse`, `byBatch` and `atCost`, each for a period `{ from, through, item, group }`, the second narrowed to a `warehouse`
-too. Every number is there, 0 as well; what a page leaves out by rule 306 is not. `examples-07-summary.test.ts` holds it to EX-07-01 to 19.
+too. Every number is there, 0 as well; what a page leaves out by rule 306 is not. `examples-07-summary.test.ts` holds it to EX-07-01 to 20.
 
 ```ts
 const pages = summaryPagesOf(model, period); // or the pages of the app, in the same form
