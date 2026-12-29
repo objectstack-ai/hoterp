@@ -179,8 +179,11 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
   },
 });
 
-/** *Amount* in the table of lines of an order's form, worked out while the order is entered. Saving works it out again, with the price of the price list where none was typed. */
-export const amountWhileEntering = { name: 'amount_now', width: 110, computed: true, expr: 'quantity * price * (1 - discount / 100)' };
+/**
+ * *Amount* in the table of lines of an order's form, worked out while the order is entered. Saving works it out again, with the price of the price list where none was typed.
+ * A browser calculates 4 × 19.99 less 12.5 % as 69.96499999999999 and would show 69.96, where 69.97 is saved. The last factor lifts such a half over the edge. ⛔ Not a larger one: it would lift what is really a little less, as 34.133 × 2,407.3873 less 36.7 %.
+ */
+export const amountWhileEntering = { name: 'amount_now', width: 110, computed: true, expr: 'quantity * price * (1 - discount / 100) * 1.000000000000001' };
 
 /** Rule 53: the rate a line is taxed with. A new line takes that of the customer or supplier, else that of the item; one that a person empties stays empty. */
 export const taxRateOfLine = (capability: string) => ({

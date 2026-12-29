@@ -304,9 +304,9 @@ export const MONEY_REFUSALS = {
   },
   CREDIT_NOT_APPROVED: { message: '{{document}} 的信用没有被批准过，没有可以撤回的批准。' },
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
+    message: '{{document}} 没有过账，因为 {{customer_name}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
     reasons: {
-      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
+      no_order: { message: '{{document}} 没有过账，因为 {{customer_name}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
   DEPOSIT_NOT_IN: { message: '{{document}} 没有过账，因为 {{orders}} 的定金还没有收齐。财务主管可以在订单上点击“不等定金发货”放行。' },

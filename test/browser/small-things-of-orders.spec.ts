@@ -86,8 +86,17 @@ for (const [screen, use] of [['a computer', { viewport: { width: 1440, height: 9
         await form.getByRole('spinbutton', { name: 'Quantity' }).first().fill('8');
         await expect(form.getByText('750.50').first()).toBeAttached();
         await shoot(page, 'form');
+        const enter = async (values: [string, string][]) => {
+          for (const [field, value] of values) await form.getByRole('spinbutton', { name: new RegExp(`^${field}`) }).first().fill(value);
+        };
+        // 52,014.4649999997, which is not lifted to the next cent.
+        await enter([['Quantity', '34.133'], ['Price', '2407.3873'], ['Discount', '36.7']]);
+        await expect(form.getByText('52,014.46')).toHaveCount(2);
+        // 69.965, which a browser holds as a little less. The line and the total below it show what is saved.
+        await enter([['Quantity', '4'], ['Price', '19.99'], ['Discount', '12.5']]);
+        await expect(form.getByText('69.97')).toHaveCount(2);
         await form.getByRole('button', { name: /^(Update|Save)/ }).click();
-        await expect.poll(async () => Number((await office.rows(`erp_${side}_order`, { id: order.id }))[0].total)).toBe(750.5);
+        await expect.poll(async () => Number((await office.rows(`erp_${side}_order`, { id: order.id }))[0].total)).toBe(69.97);
       });
 
       test(`one tab of a ${side} order says what was paid in advance, used and is left`, async ({ page }) => {

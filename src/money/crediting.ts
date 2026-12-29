@@ -20,7 +20,7 @@ export const draftCredits = (side: Side) => ({
   fields: [
     {
       path: 'drafts', format: 'table' as const,
-      columns: [{ path: 'number', label: 'Credit' }, { path: 'party', label: side === 'sales' ? 'Customer' : 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' }],
+      columns: [{ path: 'number', label: 'Credit', recordLink: { object: side === 'sales' ? 'erp_sales_bill' : 'erp_purchase_bill', recordId: 'id' } }, { path: 'party', label: side === 'sales' ? 'Customer' : 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' }],
     },
     { path: 'on_drafts', label: 'Left Out: Already on Drafts', format: 'text' as const },
     { path: 'not_confirmed', label: 'Left Out: Neither Confirmed nor Closed', format: 'text' as const },
