@@ -17,15 +17,21 @@ each line with the paper of the goods, choose the right unit and save. That also
 Rates**: for today, and for the days on which your old purchase orders were confirmed. From that version on **Confirm** on such an order is refused while
 there is no rate, and what you received before gets its cost from the rate of the day the order was first confirmed, or else from the first one after it.
 
-**From 0.3.0, on data from before it.** A mistake of 0.3.0 gave older receipt and delivery lines the item and the unit of another line of their order, and a receipt of outside work for two products gave all its production reports
-the product of one of them. The new version puts them right by itself in a run that begins within ten minutes of its start, when `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`. Until a run of `erp_repair_lines` in **Setup** under **Job Runs** says *success* or *degraded*, do not post,
-return or reverse receipts and deliveries from before the update. It does not guess. If it cannot tell what a line said, that run
-has the status *degraded* and names the document and the line, to be compared with the paper. That is so for a draft that somebody has changed since, for one that was posted in the wrong unit, and where there is no
-audit log any more. A line whose unit was wrong when it was posted has moved the wrong quantity of stock: reverse the document and enter it again.
-
 If you deliver more than ordered of some items, enter **May Be Delivered Above the Order By** on them right after that update. **May Exceed the Order By**
 used to hold for deliveries too and holds for receipts alone from then on, and the new percentage starts at 0. The [import of items](/docs/setup/import) can fill
 it in for many items at once.
+
+**From 0.3.0, on data from before it.** A mistake of 0.3.0 gave older receipt and delivery lines the item and the unit of another line of their order, and a
+receipt of outside work for two products gave all its production reports the product of one of them. The new version puts them right by itself, by a job that
+begins within ten minutes of its start, when `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`. Follow it in **Setup** under **Job Runs**: the job is
+`erp_repair_lines`. With some hundred thousand lines it needs several runs, and those before the last say *degraded* and *Not finished yet*. No server of 0.3.0
+may still run on the same data. Until the job has finished, do not post, return or reverse receipts and deliveries from before the update, and do not pick by a
+picking slip of such a delivery.
+
+When it has finished, its runs say *success*, or *degraded* with the documents and lines that you have to compare with the paper. It names what it cannot
+tell and does not guess: a draft that somebody has changed since, a document that was posted in the wrong unit, and every draft
+where the audit log from before is gone. Of more than 200 lines it names the documents alone. For 30 days every run names them again, also those that you have
+put right meanwhile. A line whose unit was wrong when it was posted has moved the wrong quantity of stock: reverse the document and enter it again.
 
 Do it when nobody works in HotERP: it is away for some minutes.
 
