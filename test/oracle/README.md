@@ -496,7 +496,7 @@ Where the design does not say, the model takes it so:
     without them, the rest is taken off the lines of that day posted last, but for what came back or went back on the same day.
   - An order that waits for its turn in a run is worth what the last run has left, whatever has changed since.
   - Rule 88 waits for every order finished in the period until a run has seen its Finish, also one that made nothing.
-  - An order is *released first* by its first Release, then by its number. Every finished order has its turn in a run, also one that nothing has changed for.
+  - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run only when it has made something, and its Finish is new, or what it cost has changed, or it used what an order with a turn makes.
 
 It leaves out the date of a correction in a closed period, who sees what an order cost, printing, and the kind *outside*: what outside work costs is
 still beside the value ledger, see *Checking work done outside*.

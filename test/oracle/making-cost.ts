@@ -203,17 +203,21 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
    * Rule 130: in which order the run takes them. Those whose product others need, or used and are finished, as it is or converted, come first.
    * In a circle the one released first does, then the rest of the circle as if that were not in it, and only then what needs something of it.
    */
+  /** Its product, and what that was converted into. */
+  const goesInto = ({ product }: WorkOrder, conversions = conversionsThrough(LAST_DAY)) => {
+    const items = new Set([product]);
+    for (let size = 0; size < items.size;) {
+      size = items.size;
+      for (const one of conversions) if (takesFrom(one).some((item) => items.has(item))) for (const item of givesTo(one)) items.add(item);
+    }
+    return items;
+  };
   const inTurn = (orders: WorkOrder[]) => {
     const conversions = conversionsThrough(LAST_DAY);
     const uses = new Map(orders.map((order) => [order.id, order.status === 'finished' ? usesOf(order.id, LAST_DAY).map(({ item }) => item) : []]));
     const edges = orders.flatMap((from) => {
-      // Its product, and what that was converted into.
-      const goesInto = new Set([from.product]);
-      for (let size = 0; size < goesInto.size;) {
-        size = goesInto.size;
-        for (const one of conversions) if (takesFrom(one).some((item) => goesInto.has(item))) for (const item of givesTo(one)) goesInto.add(item);
-      }
-      return orders.filter((to) => to !== from && (uses.get(to.id)!.some((item) => goesInto.has(item)) || to.materials.some(({ item, required }) => goesInto.has(item) && required > 0n))).map((to): [string, string] => [from.id, to.id]);
+      const items = goesInto(from, conversions);
+      return orders.filter((to) => to !== from && (uses.get(to.id)!.some((item) => items.has(item)) || to.materials.some(({ item, required }) => items.has(item) && required > 0n))).map((to): [string, string] => [from.id, to.id]);
     });
     const sorted = (some: WorkOrder[]): WorkOrder[] => {
       const within = edges.filter((edge) => edge.every((id) => some.some((order) => order.id === id)));
@@ -223,6 +227,29 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
       });
     };
     return sorted(orders);
+  };
+  /** Rule 130: the orders for which a run works out amounts, values reports or settles a Finish, also anew because of a cost or of this run. */
+  const thatNeedIt = (orders: WorkOrder[], isKnown: (order: WorkOrder) => boolean) => {
+    const conversions = conversionsThrough(LAST_DAY);
+    const { rows } = through(LAST_DAY);
+    const isAsLeft = (row: number) => {
+      const left = carried.filter((one) => one.row === row).reduce((all, { amounts }) => add(all, amounts), NONE);
+      return MADE_KINDS.every((kind) => left[kind] === rows.get(row)![kind]);
+    };
+    const needs = (order: WorkOrder) => {
+      const made = madeBy(order.id, LAST_DAY);
+      if (!isKnown(order) || made.some((index) => !met.has(index))) return true;
+      return order.status === 'finished' && made.length > 0 && (settledAt.get(order.id) !== order.finishes || !made.every(isAsLeft));
+    };
+    const found = new Set(orders.filter(needs));
+    // One that used something of these is settled anew. One that made nothing has nothing to settle.
+    const others = orders.filter((order) => !found.has(order) && order.status === 'finished' && madeBy(order.id, LAST_DAY).length > 0)
+      .map((order) => ({ order, uses: usesOf(order.id, LAST_DAY).map(({ item }) => item) }));
+    for (const from of found) {
+      const items = goesInto(from, conversions);
+      for (const { order, uses } of others) if (uses.some((item) => items.has(item))) found.add(order);
+    }
+    return orders.filter((order) => found.has(order));
   };
   const settle = (order: WorkOrder) => {
     for (let at = carried.length - 1; at >= 0; at--) if (carried[at].order === order.id && carried[at].finish === order.finishes) carried.splice(at, 1);
@@ -241,8 +268,7 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     const orders = [...making.orders.values()].filter(({ revision }) => revision > 0);
     // A new Release comes before the reports: those that no run has met get its amounts, also when they were posted before it.
     const isKnown = (order: WorkOrder) => expected.get(order.id)?.revision === order.revision;
-    // One that is only finished has its place among them too: what it hangs on may change in this run.
-    const turns = inTurn(orders.filter((order) => order.status === 'finished' || !isKnown(order) || madeBy(order.id, LAST_DAY).some((index) => !met.has(index))));
+    const turns = inTurn(thatNeedIt(orders, isKnown));
     turns.forEach((order, at) => {
       if (!isKnown(order)) expect(order, turns.slice(at));
       meet(order);

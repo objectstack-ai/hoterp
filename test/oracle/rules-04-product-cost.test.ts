@@ -245,6 +245,29 @@ describe('rule 130: what it is expected to cost', () => {
       expect(costs().expected('B')!.material).toBe('100');
     }
   });
+  it('a finished order that made nothing, or that nothing has changed for, closes no circle', () => {
+    for (const makes of [0, 1]) {
+      begin(true, { workOrderCosts: true });
+      makingThings();
+      for (const code of ['BOARD', 'ROD']) done(model.saveItem({ code, unit: 'piece', decimals: 0 }));
+      received('R', [['DESK', 5, 10], ['ROD', 9, 1], ['BOARD', 5, 40]], day(-5));
+      // C is the oldest and needs what B makes. F would lead from C back to B.
+      without('C', 'DESK', 1, byHand('LEG'));
+      without('F', 'TOP', 1, byHand('DESK'));
+      if (makes) make('PF', 1, -4, 'F');
+      else issue('IF', 'ROD', 1, -4, 'F');
+      finish('F');
+      run();
+      reopen('C');
+      release('C');
+      without('B', 'LEG', 1, byHand('TOP'));
+      received('R2', [['TOP', 1, 40]], day(-2));
+      make('PB', 1, -1, 'B');
+      run();
+      expect(costs().expected('C')!.material).toBe(costs().expected('B')!.material);
+      expect(costs().expected('B')!.material).not.toBe('0');
+    }
+  });
   it('what needs something from a circle comes after the whole circle', () => {
     without('D', 'LEG', 1, byHand('DESK'));
     without('A', 'DESK', 2, byHand('TOP'));
