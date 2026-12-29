@@ -26,7 +26,7 @@ export const ValueLedger = ObjectSchema.create({
     // By how much the quantity changes that is valued in this way. Those of one row of the stock ledger add up as its amounts do.
     quantity: inBaseUnit('Quantity', { required: true, inlineHelpText: 'How many of the goods the amount is for. Zero when only their cost changed.' }),
     unit: { ...baseUnit, required: true },
-    amount: companyAmount('Amount', { required: true, inlineHelpText: "In the company's own currency. Above zero for what came in." }),
+    amount: companyAmount('Amount', { required: true, requiredPermissions: ['erp_see_costs'], inlineHelpText: "In the company's own currency. Above zero for what came in." }),
     kind: {
       type: 'select',
       label: 'Kind',
@@ -48,5 +48,14 @@ export const ValueLedger = ObjectSchema.create({
     posted_by: { type: 'user', label: 'Posted By', inlineHelpText: 'Empty when the scheduled job worked it out.' },
     posted_at: { type: 'datetime', label: 'Posted At', required: true },
   },
-  indexes: [{ fields: ['stock_ledger'] }, { fields: ['item', 'value_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['value_date'] }],
+  // The last three as in the stock ledger. The kind stands in one of them because the costing job asks when anything else than an average was posted.
+  indexes: [
+    { fields: ['stock_ledger'] },
+    { fields: ['item', 'value_date'] },
+    { fields: ['source_object', 'source_record'] },
+    { fields: ['value_date'] },
+    { fields: ['posted_at'] },
+    { fields: ['item', 'kind', 'posted_at'] },
+    { fields: ['item', 'id'] },
+  ],
 });

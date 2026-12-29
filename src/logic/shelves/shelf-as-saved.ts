@@ -1,5 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import type { Ctx, Saves } from '../context.js';
+import { asEntered, type Ctx, type Saves } from '../context.js';
 import { inDecimals, whole } from '../quantities.js';
 import { compare } from '../records.js';
 import { deleteEach } from '../write-each.js';
@@ -93,6 +93,15 @@ export const shelfSaved = async (ctx: HookContext<'erp_shelf', Exclude<Saves, 'b
     const values = { place: place + one.place!.slice(before.place!.length), path: path + one.path!.slice(before.path!.length) };
     if ((await Shelves.update(values, { multi: true, where: { id: one.id, place: one.place } })) !== 1) throw { code: 'DOCUMENT_BUSY', params: { document: code } };
   }
+};
+
+/** Rule 25a of docs/stages/01/design.md: one that comes back from the recycle bin is refused as if it were entered now, and then stands where its code and the one that it stands in put it now. */
+export const shelfRefused = (ctx: HookContext<'erp_shelf', 'beforeRestore'>): Promise<void> => shelfSaved(asEntered(ctx));
+export const shelfRestored = async (ctx: HookContext<'erp_shelf', 'afterRestore'>): Promise<void> => {
+  const entered = asEntered({ ...ctx, input: ctx.result } as never);
+  await shelfSaved(entered);
+  const { place, path, full_code } = entered.input;
+  await ctx.api.object('erp_shelf').update({ place, path, full_code }, { multi: true, where: { id: ctx.result.id } });
 };
 
 /**

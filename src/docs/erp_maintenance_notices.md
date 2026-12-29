@@ -17,7 +17,7 @@ HotERP tells people when a maintenance job needs them. The calendar shows what i
 | A fault that somebody reported is repaired, or the repair is cancelled | Whoever reported it, or finished the maintenance job that found it |
 | Parts are asked for | The keeper of the warehouse |
 
-A notice begins with the machine, such as *Panel Saw: MJ-000012 is assigned to you*. It is in the notifications, under the bell,
+A notice begins with the machine, such as *Panel Saw: MJ-000012 is assigned to you*. It is in the notifications,
 and opens the job, or the draft of the issue when parts are asked for.
 
 - Nobody is told what they did themselves, such as when you finish the repair of a fault that you reported. That a job is overdue
@@ -26,7 +26,7 @@ and opens the job, or the draft of the issue when parts are asked for.
 - Nobody is told of a job that is assigned to nobody. When it becomes overdue, whoever maintains the machine is told.
 - Notices are written in the language of the company.
 
-**Nothing rings a phone.** A notice shows when HotERP is open, with the number of unread ones on the bell. So when you report a
+**Nothing rings a phone.** A notice shows only when HotERP is open. So when you report a
 machine that stands still and hear nothing, call the person whom the answer to your report names. Technicians look at **My
 Maintenance Jobs** at the start of the day.
 

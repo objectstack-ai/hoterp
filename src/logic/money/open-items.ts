@@ -1,5 +1,6 @@
 import { inCoins } from '../amounts.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
+import { dayText } from '../days.js';
 import { rowsById } from '../records.js';
 
 /**
@@ -71,3 +72,12 @@ export const openOn = async (ctx: Ctx, side: MoneySide, day: string, whose: Reco
 const DAY = 86_400_000;
 /** How many days something is overdue: 1 on the day after it was due, 0 and less before. */
 export const daysOverdue = (due: string, day: string) => Math.round((Date.parse(day) - Date.parse(due)) / DAY);
+
+/** The columns of *Ageing* before its sum. */
+export const COLUMNS = ['not_due', 'to_30', 'to_60', 'to_90', 'more', 'not_used'] as const;
+export const columnOf = ({ due_date, item_date }: Row, coins: bigint, day: string): (typeof COLUMNS)[number] => {
+  if (!due_date && coins < 0n) return 'not_used';
+  // Money that was paid back or came back has no due date: it is owed from its own date on.
+  const days = daysOverdue(dayText(due_date || item_date), day);
+  return days <= 0 ? 'not_due' : days <= 30 ? 'to_30' : days <= 60 ? 'to_60' : days <= 90 ? 'to_90' : 'more';
+};

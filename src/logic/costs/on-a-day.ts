@@ -154,18 +154,21 @@ export const billedNotHere = async (ctx: Ctx, day: string, organization: Organiz
   return found;
 };
 
-const SHOWN = 200;
+export const SHOWN = 200;
 interface Asked { day?: string; supplier?: string }
 /** A line of either list, with the names that people know. */
 interface Shown { date: string; document: string; line: number; item: string; supplier: string | null | undefined; quantity: bigint; amount: bigint; no_cost?: boolean }
 
-/** What both menu entries do: who may ask, for which day, and how the answer is shown: with a supplier all lines of that one, and otherwise the oldest of all. */
-const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked>, find: (day: string, organization: Organization) => Promise<Shown[]>) => {
+/** Who may ask what a day looked like, and of which day: these windows and *Delivered, Not Billed on a Day*. */
+export const asked = (on: string | undefined, ctx: Pick<ActionContext<undefined>, 'user' | 'session'> & Ctx): { day: string; organization: Organization } => {
   if (!ctx.user || !callerMay(ctx, 'erp_enter_money')) throw { code: 'NOT_ALLOWED' };
-  const day = dayText(input.day);
-  const today = todayOf(ctx);
+  const [day, today] = [dayText(on), todayOf(ctx)];
   if (day > today) throw { code: 'DATE_IN_FUTURE', params: { date: day, today } };
-  const organization = ctx.user.organizationId ?? ctx.session?.organizationId;
+  return { day, organization: ctx.user.organizationId ?? ctx.session?.organizationId };
+};
+/** What these two menu entries do: how the answer is shown: with a supplier all lines of that one, and otherwise the oldest of all. */
+const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked>, find: (day: string, organization: Organization) => Promise<Shown[]>) => {
+  const { day, organization } = asked(input.day, ctx);
   const currency = await companyCurrency(ctx, organization);
   const every = await find(day, organization);
   const all = input.supplier ? every.filter(({ supplier }) => supplier === input.supplier) : every;
@@ -182,7 +185,7 @@ const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked
     ...(lines.length > shown && { not_shown: lines.length - shown }),
   };
 };
-const codesOf = async (ctx: Ctx, object: 'erp_item' | 'erp_supplier', ids: string[]) => new Map((await rowsBy(ctx, object, 'id', ids, ['code'])).map(({ id, code }) => [id, code]));
+export const codesOf = async (ctx: Ctx, object: 'erp_item' | 'erp_supplier' | 'erp_customer', ids: string[]) => new Map((await rowsBy(ctx, object, 'id', ids, ['code'])).map(({ id, code }) => [id, code]));
 
 /** The menu entry *Received, Not Billed on a Day*. */
 export const receivedNotBilledOn = (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked>) => onADay(input, ctx, async (day, organization) => {

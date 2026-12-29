@@ -121,6 +121,10 @@ A customer may want goods at several places. The **Delivery Address** is the usu
 **What was never used can be deleted.** An item goes with its other units, its prices, what its suppliers call it
 and ask for it, and its reorder levels, a warehouse with its reorder levels.
 
+**What was deleted by mistake** the owner of the installation can restore from the recycle bin. It is checked as if it were entered now: when
+something else has its barcode by now, or its tax rate is inactive, it is refused and the message says why. Put that right and restore it again.
+A draft comes back with all of its lines or not at all, and a line only to a draft, which then has its total and its tax with it.
+
 **What has been used stays**, because documents and the stock ledger name it. Untick **Active** instead:
 
 | Made inactive | What still works |

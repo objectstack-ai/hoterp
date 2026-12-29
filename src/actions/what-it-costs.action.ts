@@ -14,6 +14,7 @@ export const WhatItCosts = defineAction({
   icon: 'coins',
   type: 'script',
   locations: ['record'],
+  requiredPermissions: ['erp_see_costs'],
   description: 'Shows what is worth how much in each warehouse, and what came in last at which cost.',
   resultDialog: {
     title: 'Where and at Which Cost',

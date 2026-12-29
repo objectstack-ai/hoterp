@@ -67,7 +67,7 @@ What will not be paid any more is written off with a reason. Then the bill is cl
 ## Large Payments Wait for an Approval
 
 Your company can say that an accounts manager looks at large payments before they are posted. An accounts manager opens **Master Data › HotERP Settings** and enters **Approve Payments Above**, in your own currency.
-While it is empty, nobody has to approve a payment, and you see nothing of what stands here. With zero, every payment that takes money out needs an approval.
+While it is empty, nobody has to approve a payment, unless [payments to the supplier are on hold](#hold-payments-to-a-supplier). With zero, every payment that takes money out needs an approval.
 
 A payment to a supplier, or back to a customer, needs an approval when
 
@@ -81,16 +81,34 @@ Money that comes in needs none. Each payment is looked at by itself.
 The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Given*. The view **To Approve** of **Payments Made** and **Payments Received** lists the drafts that wait, and the
 [overview](./erp_money_lists.md#the-overview) counts them.
 
-1. An accounts manager opens the draft and compares it with the bills or the order. When the draft needs an approval, also when it has one already, **What Is to Be Approved** says what is left over. On a payment to a supplier **Paid in Advance** also says, for each line for an order, what is left to pay in advance on it and by how much the line is above that; only people who see purchase prices see this table. The numbers are as of the moment the page was opened, so reload a page that has been open for a while. Then they press **Approve**. The draft keeps who approved, when, and for what amount, and each line for an order by how much it is more than was left to pay in advance. A dialog then says what was approved, worked out once more at that moment: the amount, what is left over, and for each line for an order what is left to pay in advance on it and by how much the line is above that. If that is not what you meant, press **Take Approval Back**.
+1. An accounts manager opens the draft and compares it with the bills or the order. When the draft needs an approval, also when it has one already, **What Is to Be Approved** says what is left over. On a payment to a supplier **Paid in Advance** also says, for each line for an order, what is left to pay in advance on it and by how much the line is above that; only people who see purchase prices see this table. The numbers are as of the moment the page was opened, so reload a page that has been open for a while. Then they press **Approve**. The draft keeps who approved, when, and for what amount, and each line for an order by how much it is more than was left to pay in advance. A dialog then says what was approved, worked out once more at that moment: the amount, what is left over, and, if you see purchase prices, for each line for an order what is left to pay in advance on it and by how much the line is above that. If that is not what you meant, press **Take Approval Back**.
 2. Accounts presses **Post**.
 
 - **A lower amount** is still approved. **A higher one**, another supplier or customer, currency or kind, a line for one more order, or more for an order needs a new approval, also when you change it back.
 - **Lowering a line** leaves more over than was approved. Lower the amount of the payment too, and the approval holds again.
-- **Something else happened to the order**: another payment in advance or a bill was posted for it, or it was made smaller or closed. If a line is now further above what is left to pay in advance than when it was approved, **Post** refuses the payment. The message gives three numbers: what is left on the order now, by how much the line is above that, and by how much it was when it was approved. Lower the line and the amount of the payment, or ask an accounts manager to press **Approve** again.
+- **Something else happened to the order**: another payment in advance or a bill was posted for it, or it was made smaller or closed. If a line is now further above what is left to pay in advance than when it was approved, **Post** refuses the payment. To people who see purchase prices the message gives three numbers: what is left on the order now, by how much the line is above that, and by how much it was when it was approved. Lower the line and the amount of the payment, or ask an accounts manager to press **Approve** again.
 - **Approve** on a draft that is approved already writes a new approval, for what the draft says now.
 - **Take Approval Back** on the draft makes it wait again. A posted payment keeps its approval: if it was wrong, reverse it.
 - An accounts manager may approve what they entered themselves. If a second person is to look at every large payment, let somebody with the position **Accounts** enter it.
 - After a change in **HotERP Settings**, or when something else happened to an order that it names, a draft shows the old state until somebody saves it or presses **Post**. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings and the orders as they are now.
+
+## Hold Payments to a Supplier
+
+You have a dispute with a supplier, and nobody should pay them by mistake. An accounts manager opens the supplier, ticks **Hold Payments** and enters **Why Payments Are on Hold**. Everybody who reads suppliers sees the reason, Sales and stock clerks too, so
+write it for all of them. The view **Payments on Hold** of **Suppliers** lists these suppliers.
+
+While the hold is on:
+
+- **Payables** shows the reason under **Payments on Hold** on everything you owe them. **Pay** leaves them out, makes the drafts for the other suppliers, and names whom it left out.
+- **A payment that you enter by hand** needs an approval, whatever its amount, also when no amount is entered in **HotERP Settings** and also when it is for a purchase order. The draft shows the reason under **Payments on Hold**, and an accounts manager can press **Approve** on it. So you can still enter money that has left the bank already.
+- **Everything else goes on**: orders, receipts and bills, money that the supplier pays back, credits, **Match**, **Write Off** and **Reverse**.
+
+To end it, an accounts manager takes the tick away. The reason goes with it.
+
+- **An approval from before the hold does not count while the hold is on.** That is also so when it was given during an earlier hold. **Post** says that the approval is older than the hold, and an accounts manager presses **Approve** again. Once the hold is off, the old approval counts as before.
+- **Another reason** does not make a new hold.
+- The hold is for the whole supplier, not for one bill. A company that is entered twice, or that is a customer too, is held only where you ticked it.
+- HotERP cannot stop a payment that somebody makes at the bank.
 
 ## When Something Was Wrong
 
@@ -116,4 +134,6 @@ The message names every line that has to change. The most frequent ones:
 | **… has been reversed** | Delete the line. |
 | **… has not been confirmed, or is cancelled** | No money is taken in advance for such an order. Post it without the line, or confirm the order. |
 | **… The accounts manager can press Approve on it** | The message says why: the payment is large, or it pays more in advance than the order has left, for example. Correct it, or ask an accounts manager to press **Approve**. |
+| **Payments to … are on hold** | There is a dispute with this supplier, and the message gives the reason. Ask an accounts manager to take the hold off or to press **Approve**: see [Hold Payments to a Supplier](#hold-payments-to-a-supplier). |
+| **The approval is older than the hold …** | The same: the payment was approved before payments were put on hold. |
 | **Enter the amount in …** | The money account has another currency. Enter what the bank shows. |

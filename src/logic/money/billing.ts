@@ -4,7 +4,6 @@ import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf } from '../days.js';
-import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { needCompanyCurrency } from '../exchange-rates.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';

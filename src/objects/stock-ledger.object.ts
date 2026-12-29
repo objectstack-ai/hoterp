@@ -78,5 +78,14 @@ export const StockLedger = ObjectSchema.create({
     posted_by: { type: 'user', label: 'Posted By', required: true },
     posted_at: { type: 'datetime', label: 'Posted At', required: true },
   },
-  indexes: [{ fields: ['item', 'warehouse', 'batch', 'ledger_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['source_line'] }],
+  // The last three are for a ledger of ten years, in which a few items have hundreds of thousands of rows: the list with the newest first, what was posted about an item since a moment, and its rows a thousand at a time.
+  // How long each takes with and without them: docs/stages/01/ten-years.md.
+  indexes: [
+    { fields: ['item', 'warehouse', 'batch', 'ledger_date'] },
+    { fields: ['source_object', 'source_record'] },
+    { fields: ['source_line'] },
+    { fields: ['posted_at'] },
+    { fields: ['item', 'posted_at'] },
+    { fields: ['item', 'id'] },
+  ],
 });

@@ -1,7 +1,7 @@
-# Stage 7: Five parts that round off the standard product
+# Stage 7: Six parts that round off the standard product
 
-A stock summary by period, blanket orders, approval of documents, converting one item into another, and warehouses in several levels. They
-come after the version that holds costs, margins, closing accounts and the export. Each part is designed, agreed and built by itself, in
+A stock summary by period, blanket orders, approval of documents, converting one item into another, warehouses in several levels, and a check
+of the numbers that are kept, with a button to correct a document. They come after the version that holds costs, margins, closing accounts and the export. Each part is designed, agreed and built by itself, in
 this order:
 
 | Part | What | Card | Rules | Examples |
@@ -11,6 +11,7 @@ this order:
 | 7C | Approval of documents | [#716](https://github.com/objectstack-ai/hoterp/issues/716) | 341 to 360 | EX-07-61 to 100, 241 to 260 |
 | 7D | Converting an item | [#718](https://github.com/objectstack-ai/hoterp/issues/718) | 361 to 380 | EX-07-101 to 140, 221 to 240 |
 | 7E | Warehouses in several levels | [#720](https://github.com/objectstack-ai/hoterp/issues/720) | 381 to 400 | EX-07-141 to 180, 201 to 220 |
+| 7F | Checking what is kept, *Correct*, a reminder to close | | 401 to 420 | EX-07-261 to 300 |
 
 The numbers these rules must produce are in [`examples.md`](examples.md); what was measured is in [`trials.md`](trials.md). Rules 1 to 300
 stay in force.
@@ -40,7 +41,8 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
 
 301. **One line adds up.** *At start* is the sum of all rows dated before the period, *at end* the sum of all rows dated through its last
      day. On every line at start + in − out = at end. Without a first day the period begins with the first row and *at start* is 0; without
-     a last day it ends today. Rows of the stock ledger count by their date and rows of the value ledger by theirs (rule 73), so what is
+     a last day it ends today. A first day that is after the last is refused, and the message names both. Rows of the stock ledger count by
+     their date and rows of the value ledger by theirs (rule 73), so what is
      entered late changes the period of its date, and a period closed for stock and accounts does not change.
 302. **In and out go by kind.** A kind belongs wholly to *in* or wholly to *out*, the two of transfers to neither (rule 304). What says that
      it takes something back counts under the kind it takes back, as minus, and not on the other side: a reversal under the kind of its
@@ -247,8 +249,11 @@ The end of the period changes no status and no number. *Left* then says what was
      Copy, and names no blanket order line, the app looks for one: of the order's customer or supplier, in its currency, with that item, on
      a blanket order that runs on the order date, with something left after what the other lines of the same order whose link was never
      confirmed ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
-     matter. Lines that one import brings do not count each other, because none of them is saved yet when the app looks; Confirm settles it
-     (rule 326). A line that was there before counts as it was saved, also when the same import changes it. The app looks again only when
+     matter. Lines that one import brings in the same 200 rows do not count each other, because none of them is saved yet when
+     the app looks; Confirm settles it
+     (rule 326). A line that was there before counts as it is after the change when the same import changes it, when both stand
+     in the same 200 rows of the file, which an import saves together, changes first; later changes are not seen, earlier new
+     lines count as saved ([tried](trials.md#part-7b-blanket-orders)). The app looks again only when
      the item is changed, and when the customer or supplier of a draft is (below). A person can
      choose another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save
      unless its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item.
@@ -258,7 +263,9 @@ The end of the period changes no status and no number. *Left* then says what was
      changed or emptied until the next Confirm, which checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
-     return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). The reversal of a return of a confirmed order raises
+     return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). That is so on a cancelled blanket order too: when
+     everything of an order came back, the blanket order was cancelled and the return is then reversed, it stays cancelled and shows what
+     was taken. A document about goods is not refused because of a contract. The reversal of a return of a confirmed order raises
      it to *ordered* less what has come back for good by then, where that is more. Cancel sets it to 0. Reopen changes nothing. A line that
      was never confirmed takes nothing. Neither does a line that was given its blanket order line on a reopened order, until that order is
      confirmed: the link is a change that nobody confirmed (rule 32). Close, and what is posted for the closed order, leave it at 0. Confirm
@@ -306,7 +313,7 @@ The end of the period changes no status and no number. *Left* then says what was
 | Sales | everything | read, without prices |
 | Purchasing | read, without prices | everything |
 | Whoever else reads orders of that side in stages 2 to 5 | read, with prices if they see that side's prices | the same |
-| Contract files | Sales everything; of the others who read blanket sales orders, those who see sales prices read | Purchasing everything; of the others who read blanket purchase orders, those who see purchase prices read |
+| Contract files | Sales everything; of the others who read blanket sales orders, those who see sales prices read | Purchasing everything; of the others who read blanket purchase orders, the stock manager, Accounts and the accounts manager read; *Sees Costs* beside another position does not open a contract |
 | Everybody else | | |
 | Export | Sales, and the stock manager without the prices | Purchasing, and the stock manager |
 
@@ -340,8 +347,9 @@ only.
 ### Built from metadata
 
 Objects, views, permissions, the print and the validations are declared. Action bodies: Confirm, Reopen, Close, Cancel, Call Off and the
-window. The hooks of order lines look for the blanket order line and the price in one place. No gap of the platform is known for this part,
-and nothing of it has been measured. To try in the skeleton PR: the field *From Blanket Order*, narrowed by customer, currency, date and
+window. The hooks of order lines look for the blanket order line and the price in one place. No gap of the platform is known for this part.
+Nothing of it has been measured; one thing was tried, in which order an import saves (rule 324). To try in the skeleton PR: the field *From
+Blanket Order*, narrowed by customer, currency, date and
 what is left, in the table of an order and in a form of one line; that a stock clerk gets neither the row nor the file of a contract over
 the API, its download addresses, search, the audit log, an export and MCP; EX-07-43 and *Call Off* pressed twice, on PostgreSQL; an import
 of order lines that find a blanket order; Confirm of 500 lines that name one; another customer on a draft of 500 such lines.
@@ -495,7 +503,19 @@ The states of the four documents stay. Beside them:
      pressed the button that made it, and everybody who has changed it or one of its lines since it last went on; the hook that guards a
      draft keeps them in *changed by*. An approver of the row that counts, active and still *Approver*, who presses the asking button on a
      document that others wrote and that does not wait approves it by that: it goes on at once, and the button keeps it as *what was
-     approved*, with their name and the time, without a request. While an approval holds by rule 346 or 347, pressing approves nothing new:
+     approved*, with their name and the time, without a request. The press approves what the page showed: the window names the
+     total with tax and its currency, or the number of lines of a request or a movement, as the page had them. Such a press, of
+     Confirm, Submit and Post alike, is refused as *just changed*, and asks to read the document again, when its *last changed*
+     is not the one the page had, whatever moved it, also with the same total. So it is when the total as Confirm would set it
+     (rule 342) is not the one the window names; the draft then keeps tax rates, tax and total as Confirm works them out, and
+     that makes nobody a writer. A
+     press that would approve nothing is not refused for this. The answer names what was approved;
+     on a purchase order it also names the lines without a price, the first ten of them, because the total leaves them out (rule
+     342). A press that would approve the document and does not say what the page showed, as on several documents ticked in a
+     list, or over the API without the values that the window carries, approves nothing: the document stays as it is, is named,
+     and is opened to be approved. A press that would approve nothing is not held to what a page showed: from a list or over the
+     API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an approval holds by rule 346 or 347,
+     pressing approves nothing new:
      the document goes on with the approval it has. Where the row says *their own documents too*, an approver of the row is
      taken as if somebody else had written the document: by pressing they approve it, and when somebody else presses they are asked and
      their answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not asked; if nobody is
@@ -509,7 +529,13 @@ The states of the four documents stay. Beside them:
      on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
      is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
      answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
-     the organization, who can also decide any request. Their answer counts without the position *Approver*, but not on a document that they
+     the organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote the
+     document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two, so when
+     they handed it on as administrator no answer counts: the next press says so and asks anew, as when a request reached one of
+     the two; whether the answer of whoever gets it
+     counts is read as for everybody. An administrator's own answer
+     counts without the position
+     *Approver*, but not on a document that they
      wrote. That is a role of the platform and not the position *HotERP Administrator*.
 346. **What an approval covers.** It covers the document as it was last approved, or less of it. It holds as long as all of this is so:
 
@@ -535,8 +561,9 @@ The states of the four documents stay. Beside them:
      button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile. What a person
      has to tick to go on (*Confirm anyway*, rule 46) is ticked again then, if it still applies. When it was ticked before somebody was
      asked, the request says so to the approver and names the orders that the refusal of rule 46 names.
-349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer names those
-     that went on and those that wait. *Order*, *Request*, *Request What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
+349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer
+     names those that went on, those that wait and those that an approver has to open (rule 345). *Order*, *Request*, *Request
+     What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
      Copy make drafts of these kinds, and a draft needs no approval; the button does later. An order for an approved request needs its own
      approval, because the request had no price. Close, Cancel, Reverse, deliveries, receipts, returns, counts, work orders with their
      materials, and *Scrap* of goods on hold need none.
@@ -545,7 +572,10 @@ The states of the four documents stay. Beside them:
      does not want to wait takes the request back and presses the button again. An approval that was given holds, whoever is in the row now.
 351. **Beside the approvals there are.** Rule 85, credit of a customer, and rule 95, payments and bills without goods, stay as they are. No
      document falls under both rule 95 and this part. A sales order can need credit and an approval: they answer different questions, for
-     different people, and rule 85 is asked first.
+     different people, and rule 85 is asked first. A company can also set up an approval of its own with the flows of the platform. While a
+     request of such an approval is open and locks a document, Confirm, Submit and Post refuse it, and so does every other button that
+     changes it; what the posting of another document, or a job, writes on it is written all the same, as *Built from metadata* has it for a
+     document that waits; the message says that it waits for an approval and names who was asked. Nothing can be ticked to pass over that.
 
 ### Who may do what
 
@@ -567,7 +597,9 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
   those of a sales order by whoever sees sales prices. Those of a purchase request and a stock movement hold no price and are read by
   whoever reads the document. Only the asking buttons name them, and *Set Item* the one of a purchase request (rule 347), because the
   platform hides a button whose code names a field that its caller may not read.
-- Messages name people and no amounts. Who is asked tells somebody who may not see prices roughly how large an order is; that is accepted.
+- Messages name people and no amounts. One exception: an approver who approves an order by pressing reads for what total, in the
+  window and in the answer (rule 345). Who is asked tells somebody who may not see prices roughly how large an order is; that is
+  accepted.
   The words of a request are read by whoever reads the document, so the manual tells approvers to write no amounts there.
 - The new fields are written by the app and the platform only.
 - Whoever is named in one row reads all documents of the four kinds, not only those of that row: *Approver* is one set. The rows keep their
@@ -617,7 +649,9 @@ platform's lock comes only once the request is open. After the transaction the b
 document, it sets *approval* back to what it was, leaves *asked at* as it is so that no flow starts, and is refused with
 `APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the document is as before, and to press again or tell the
 administrator. A press that finds the document *pending* and no open request for it sets *approval* back in the same way first, and then
-goes on as any press. So a server that stops between the write and the opening of the request leaves nothing that nobody can move.
+goes on as any press. So a server that stops between the write and the opening of the request leaves nothing that nobody can
+move. A press that would approve compares *last changed* with what the window carried when it first reads the document, before
+it writes anything.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -629,7 +663,12 @@ written all the same; rule 346 compares nothing of it.
 | A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | rule 344 |
 | Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided (rule 345) |
 
-To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; a flow that fails to start; a server that
+What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
+total or the number of lines, and *last changed*, which every change of a line moves on the document too.
+
+To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; that a window opened after another
+person's change, from a page read before it, carries the older *last changed*; how the button knows who handed a request on; a flow that
+fails to start; a server that
 stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
 the moment after a request is decided: neither takes the document for one that a server left behind; how the button knows that an agent
 pressed for a person; that somebody who reads an order without prices finds no total and none of the three kept versions in its requests, on
@@ -704,6 +743,8 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
    payments in the same approvals as orders.
 9. An approval is judged again at every press. When whoever gave it has left, or has become a writer of the document (rule 345), it no
    longer counts and somebody else is asked. Where nobody else is left, the button is refused as for one's own document.
+10. A document that was deleted while it waited for an approval cannot be restored, not even by the owner (rule 344). The disadvantage: it has
+    to be entered again.
 
 ## Part 7D: converting an item
 
@@ -717,7 +758,7 @@ a cost.
 |---|---|
 | ERPNext, [repack entry](https://docs.frappe.io/erpnext/repack-entry.md) | one item leaves, one or more others with codes of their own come in, with or without a bill of materials. The user gives the value of what comes in |
 | Odoo, [unbuild orders](https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/manufacturing/workflows/unbuild_orders.html) | a product is taken apart into the components of its bill, in proportion to the quantity; parts that are broken are scrapped afterwards. The page does not speak of cost |
-| Business Central, [posting an assembly order](https://learn.microsoft.com/en-us/dynamics365/business-central/design-details-assembly-order-posting) and [undoing it](https://learn.microsoft.com/en-us/dynamics365/business-central/assembly-how-to-undo-assembly-posting) | several items make one. A job carries the cost of what was used to what was made, later corrections too. A posted order is undone by opposite entries; the order comes back only while the product is still in stock |
+| Business Central, [posting an assembly order](https://learn.microsoft.com/en-us/dynamics365/business-central/design-details-assembly-order-posting) and [undoing it](https://learn.microsoft.com/en-us/dynamics365/business-central/assembly-how-to-undo-assembly-posting) | several items make one. A job carries the cost of what was used to what was made, later corrections too. A posted order is undone by opposite entries; the order comes back only while the product is still in stock. The undoing has exactly the cost of what it undoes, as rule 370 has it |
 | Dynamics 365, [co-products](https://learn.microsoft.com/en-us/training/modules/configure-formulas-process-manufacturing/06-co-products) | several items come out of one formula. The percentage of the cost is typed for each, or taken from their cost prices |
 | Oracle, [co-products and by-products](https://docs.oracle.com/en/cloud/saas/supply-chain-and-manufacturing/26b/fapma/co-products-and-by-products-in-discrete-manufacturing.html) | each further product takes a percentage of the cost or a fixed cost, the main product takes the rest |
 
@@ -785,12 +826,27 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      one set of averages that is right for all its items: for each of them the average of rule 77, where what came from the ring counts at
      the averages of the items it came from. For an item of a ring both steps of rule 78 work out their average also without what the ring's
      conversions brought: goods found, received without a cost or brought back come into it at the average of what else it had that day, at
-     its last known cost when there was nothing else, else at zero, and are listed as rule 78 has it. But three things stay out of the
+     its last known cost when there was nothing else, else at zero, and are listed as rule 78 has it. Where rule 78 takes an item's last
+     known cost from a day on which it was in a ring, that cost is rule 77's average of that day worked out from the books, and not the
+     exact average of the ring: the value ÷ the quantity of what the item had at the start of the day (with a work order in the circle, of
+     what rule 133 leaves of it) and of all that came in on it, each at the amount of its value rows, what the ring's conversions brought
+     too; what goes back is taken off both first where it leaves at what it came in at. A day on which the item was in an empty ring has
+     none. But
+     three things stay out of the
      equations of a ring, quantity and value, because they have to cancel: what comes back to one of its items on the day it left; what a
      receipt or a customer's return brought to one and a reversal or a return to the supplier took back the same day; and what a conversion
      that was reversed on its own day brought to one (rule 370). Each is worth its quantity × the average that the ring gives its item,
      rounded by itself. These are as many equations as items. They are solved exactly, in fractions and without rounding, and have one
      answer with nothing below zero, unless the ring is empty (see below).
+
+     **What goes back** from an item of a ring (rule 77), of goods that came on an earlier day, leaves it before the ring is solved, at what
+     it came in at, and the averages are
+     those of what is left. It leaves at the average like everything else where nothing would be left without it but what goes round in the
+     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got that day,
+     with what the ring brought it, is not above what goes back. The first of the three is looked at before the ring is solved. The ring is
+     solved first with everything that goes back taken off. Where one of the three holds for some of its items, what goes back from all of
+     these stays in, at once, and the ring is solved anew; and so again, until it
+     holds for no further item.
 
      For each item the lines that go into conversions of the ring are then worth their quantity × its average, rounded once for all of them
      and shared over them in posting order by *Sharing an amount*; everything else that leaves it that day shares the rest by rule 77. Where
@@ -826,7 +882,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      batches expires, or earlier when *expires on* says so, as for a drum that was opened; a later day is refused. The shelf life of the
      item does not count: new bottles do not make old glue young. If no out batch expires, *expires on* can be any day or empty. A batch
      that is there already is taken as it is when it expires on that day or before; otherwise the conversion is refused and asks for another
-     number. One without a ledger row is dated as a new one (rule 118). Who may change batches can correct the day afterwards, as for every
+     number. One without a ledger row is dated as a new one (rule 118); if no out batch expires and *expires on* is empty, the day that it
+     has stays, as rule 118 has it for an item without a shelf life, and the answer names it: a day too many is seen and can be corrected,
+     one that is lost is not. Who may change batches can correct the day afterwards, as for every
      batch. *Expires on* typed for a batch that has a ledger row is refused. When an item with an expiry becomes one without batches, the
      expiry is lost: the answer says so, and only who may post corrections posts such a conversion. An in line with a share of 0, such as an
      offcut or an empty drum, loses nothing where another in line with a share above 0 is for an item with batches: the expiry goes on
@@ -850,11 +908,17 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and counts for
      rule 78 as goods with a cost of their own (where several such conversions brought the item that day, each stays so); and, when it is
      reversed on its own day, at its last known cost, else at zero, as rule 78 has it. In an item of a ring, what a conversion reversed on
-     its own day brought is worth what rule 365 says, whatever else was there that day. The reversal takes it out at the average of its own
-     day. From the date of its reversal on, a reversed conversion and its reversal belong to no ring. An added cost is taken off and listed
+     its own day brought is worth what rule 365 says, whatever else was there that day. What the other conversions of a ring brought is
+     nothing else that was there, when the reversal is dated on a later day. The reversal takes it out at that worth and not at
+     the average of its own day, as rule 77 has it for *what goes back*, with the same two cases in which it leaves at the average after
+     all, and those of rule 365 in an item of a ring. So, but for these cases, no value is made or lost by it, also when the item was bought
+     dearer or cheaper in between; as with a receipt, the pieces that stay can then be worth more apiece than any was bought for (rule 77).
+     From the date of its reversal on, a
+     reversed conversion and its reversal belong to no ring. An added cost is taken off and listed
      (rule 76).
 371. **In the figures.** The month in figures (rule 89) gets the cause *conversions*: what came in less what went out, reversals included.
-     It is 0 but for reversals, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost of goods*. In the stock
+     It is 0 but for a reversal that leaves at the average, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost
+     of goods*. In the stock
      summary (part 7A) *converted* is *other in* and *other out*, by its sign, that of a reversal the other way round. A conversion needs no
      approval of part 7C.
 372. **The report *Conversion Costs*.** For a period, the current month unless another is chosen, and an item that came in, if one is named,
@@ -997,6 +1061,8 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial 
 8. What comes in at a share of 0 loses no expiry when something with batches comes in beside it (rule 366). The disadvantage: whoever types
    the shares decides that. A stock clerk can turn 25 GLUE with an expiry into 1 GLUEB and 24 pieces without batches at a share of 0, and
    nobody is asked.
+9. What a reversed conversion brought in leaves at what it came in at (rule 370), so no value is lost. The disadvantage: pieces that stay
+   can be worth more than any was bought for.
 
 ## Part 7E: shelves in a warehouse
 
@@ -1312,3 +1378,248 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
     whole warehouse. That is more counting than needed most of the time, but nobody can know from which shelf the goods were taken that day.
 11. Moving goods within one warehouse never waits for an approver, also where a company has switched approvals on for transfers: whoever
     puts goods away should not have to ask.
+
+## Part 7F: checking what is kept, *Correct*, and a reminder to close
+
+The ledgers are the truth, and many numbers beside them are sums that are kept so that a check takes one read: what is on hand, what is
+held, what is still to pay. Nothing told a company when such a sum was wrong, and there was no way to put it right. This part checks them
+every night and lets a person put them right. It also makes a wrong document quicker to correct, and reminds of a month that nobody closed.
+
+**Read for this part,** on 2026-12-29, public pages only, no source of any product:
+
+| Product | What its page says |
+|---|---|
+| Dynamics 365 Supply Chain Management, [on-hand consistency check](https://learn.microsoft.com/en-us/dynamics365/supply-chain/inventory/inventory-onhand-consistency-check) | works what is on hand and what is reserved out again from the transactions, for chosen items or all, and writes them anew; the page gives the steps for a person |
+| ERPNext, [stock that does not match the ledger](https://docs.frappe.io/erpnext/item-dashboard-stock-does-not-match-the-stock-ledger-or-stock-balance-report) | a report lists wrong ledger rows; a person presses *Recalculate Values* on the kept quantity |
+| Business Central, [correct a posted sales invoice](https://learn.microsoft.com/dynamics365/business-central/sales-how-correct-cancel-sales-invoice) | *Correct* posts a credit memo that voids the invoice and makes a new invoice with the same content; only while nothing is paid. The page says nothing of dates |
+| ERPNext, [edit a submitted document](https://docs.frappe.io/erpnext/edit-submitted-document) | cancel, then amend: "the same document becomes editable again"; what depends on it is cancelled first |
+| NetSuite, [reminders](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_N582302.html) | *Periods to Close* reminds a chosen number of days after a period has ended |
+
+### Words used here
+
+| Word | Meaning |
+|---|---|
+| kept number | a number that posting or a job writes and that documents and ledgers also give: rule 401 |
+| source | the rows from which rule 401 works it out |
+| difference | a kept number that is not what its source gives |
+
+### Objects
+
+| Object | What it holds |
+|---|---|
+| `erp_check` | one run of the check: asked for by (empty for the nightly one), why (*night*, *closing*, *button*), version of HotERP, asked at, begun at, ended at, status (waiting, running, done, failed), whether it looked at all lines, how many numbers it looked at and how many differences it found |
+| `erp_difference` | what kind of number, the record it is kept on, item and warehouse or customer or supplier, *kept*, *worked out* (for the last row of rule 401 both as text, with which of the four differs), unit or currency, found at and by which check, status (open, gone, rebuilt), who rebuilt it and when, and a note. One open row for each record and kind, or, where the record is missing, for each kind and what it would be kept for |
+| `erp_stock_closing`, `erp_accounts_closing` | *closed anyway* (who), how many differences were open, how many corrections were not posted, and whether no check was done. Stock is closed by adding a row (rule 13), so there the tick is a field of that row |
+| Stock movement, receipt, delivery, bill, credit, payment, issue and return of a work order, conversion | *corrects* and *corrected by*, two links |
+| Settings | *remind to close stock after* and *remind to close accounts after* (days, 45 at first; empty: never) |
+
+### Rules
+
+401. **What is checked.** Each of these is worked out from its source and compared:
+
+     | Kept number | Source | Whose |
+     |---|---|---|
+     | on hand, by item, warehouse, batch, and shelf where part 7E is installed | the rows of the stock ledger | stock |
+     | *waiting* and *held* (rule 204), by item, warehouse, batch and shelf | *waiting*: the quantity of every inspection that names a warehouse and is open or in progress; *held*: what is *left* on every open hold of goods in stock | stock |
+     | on order lines: received or delivered, returned, to be replaced, billed; *billed* also on a line of a stock movement with the reason sale or purchase | *delivered*, *returned* and *to be replaced*: the lines of the receipts, deliveries and returns in force that name the line (stage 2, *in force*). For a purchase order line for outside work *delivered* is the sum of what its receipt lines in force *keep* (rules 276 and 291, with *Scrap* and *Take Back* of rule 213). *Billed*: the lines of the bills and *settled outside* documents in force that name the line, less those of credits *with quantity* (rules 56, 57 and 60) | stock; *billed*: money |
+     | open amount of every open item, with what was paid, credited and written off | the entries of the open item: all of them for the open amount; for *paid* the matches in which one of the two items is a payment or a deposit, for *credited* the other matches, for *written off* its write-offs. A match of which one item is a reversal counts for none of these three | money |
+     | taken on a blanket order line (rule 325) | what the order lines that name it take | stock |
+     | quantity and value of an item in the costs | the rows of the value ledger of the item, for an item that rule 88 would not name if accounts were closed through today, and for which nothing was posted after its *valued through* less two minutes: the job may not have seen such a posting yet (stage 3, *How it is posted*) | money |
+     | the item, the batch where the line names one, and the base quantity of a line of a stock movement, receipt, delivery, return, issue or return of materials, or conversion that is posted, reversed or a reversal, and the warehouse of its document | the rows of the stock ledger whose source is that line: one, and the two of a transfer. A line of a service and a receipt line for outside work have none and are not looked at; nor are counts and reports of work | stock |
+
+     The last one compares two records of the same thing: neither is a sum, so it is shown and nothing can be rebuilt; the difference keeps
+     which of the four differs, and both values as text. It goes from the lines to their rows only: a ledger row that names no such line, as
+     those of a count, of a report or of *Move* (rule 389), is not looked at. A check looks at the lines of the documents posted
+     since two minutes before the beginning of the last check that was done. It looks at all lines when *Check Now* asked for
+     it, and when no check that
+     looked at all lines has ended with the status *done* in the last six days, so at night every seventh night at the latest.
+     The check keeps whether it looked at all lines.
+
+402. **When.** A job checks every night at three o'clock in the organization's time zone (the night plan of rule 262 begins at two, and the check does not wait for it), once in each
+     night of that zone: where three o'clock comes twice or not at all, it runs once, at the first moment at or after three. It also checks
+     when somebody presses **Check Now** on the list of checks. An update asks for no check of its own. Of the kept numbers of rule 401 an
+     update leaves only the costs of an item to a job (stage 3, *Upgrading*), and the row of the costs passes such an item over. A later
+     design that leaves another kept number to a job says there how the check passes it over. Only one check runs at a time, and
+     whoever asks while one is waiting or running gets that one; where *Check Now* was pressed and that one does not look at all
+     lines, one check
+     that does follows it, however often the button was pressed and however the first one ends. A check that a server stopped in
+     is begun again by the next run of the job. Checks are kept for 400 days, differences for good.
+403. **A closing asks for a check.** Closing stock or accounts is refused when no check has ended with the status *done* in the last 24
+     hours: it asks for one and says to try again in some minutes. Where the newest check has failed, or has not ended two hours
+     after it was first asked for, however often it was begun again, the answer says so and asks for no other, and the closing
+     goes through with *Close anyway* ticked; it keeps that no check was done. When
+     differences are open that bear on what is closed, stock for the one, stock and money for
+     the other, the answer names how many there are, and the closing goes through only with *Close anyway* ticked. Corrections
+     (rule 408) that are not posted and whose reversal is dated on or before the day that is closed through count here like open
+     differences, those of
+     goods for
+     both closings, those of bills, credits and payments for accounts, and are named. The closing keeps who ticked it and how
+     many of each were open. A later posting is no reason for another check. Reopening asks nothing.
+404. **No false alarm, and no waiting.** The check reads in portions, each kept number and its source, and holds nothing while it reads, so
+     people go on posting. It goes over every kept record and over every group of source rows: source rows for which no kept record is there
+     are a difference with *kept* empty, and a kept record without any source row is worked out as 0. Where the two differ it takes that one
+     record as posting does, or as the costing job does for the costs, looks once more at both, and writes a difference only when they still
+     differ; for the costs it then reads once more whether the item is one that rule 401 looks at, and writes none where it is not. It
+     changes no kept number, no document and no ledger, ever. An open difference becomes *gone*
+     when a later check has looked at its number again and finds it no more; while no check looks at that number, as with a line posted
+     earlier or an item whose costs wait, it stays open; one whose numbers have changed is written over and is not reported again.
+405. **Who is told.** After a check that found new differences, everybody who may rebuild them (rule 406) gets one notice each: how many are
+     new, the first three with record, *kept* and *worked out*, and a link to the list. The owner and the administrators of the organization
+     get it too, without amounts of money, also when they hold no position. Each difference is told once. A check that fails or
+     has not ended two hours after it was first asked for (rule 403) is told to them, once until one has ended well.
+     **Differences** lists the open ones first, with both numbers.
+406. **Rebuild from the Ledger**, on ticked differences: the stock manager for *stock*, the accounts manager for *money*. The window shows
+     *kept* and *worked out* and says to look at the goods, or at the statement, before: when the ledger is what is wrong, rebuilding
+     carries the mistake on. A note is asked for. Where the kept record is missing, a balance row is made at zero first, as posting makes it
+     (stage 1); for every other kind the difference is shown and nothing can be rebuilt. Each ticked difference is rebuilt by itself, in a
+     transaction of its own, one after the other; one that is refused or no longer open is named in the answer with the reason, and the
+     others are rebuilt. It takes what a posting that changes that number takes, in the same order (*Order of writes* of stages 1 and 2 and
+     of part 7B), works the number out anew, and writes it with everything that such a posting writes because of it: with on hand, *waiting*
+     or *held* the *usable here* of the row; with an open amount whether a bill is paid; with a quantity of an order line its *open*, what
+     it has reserved where that is more than open (rule 44), the progress of the order and how far it is billed, *takes* and *taken* where
+     the order is closed (rule 325), *ordered* on its request line where the order is closed (rule 46), and *on order* of its outside
+     operation (rule 278). It keeps on the difference who, when, and both numbers. It is refused, and says to ask whoever looks after the
+     system, where on hand would afterwards be below zero or below *waiting* + *held*, or an open amount beyond its document: then the
+     source itself is wrong. More reserved than is there is let through
+     and shown as rule 42 has it. It writes no row of the stock ledger and no entry, and changes no document; the costing job adds value
+     rows as it always does (rule 80). The quantity and value of an item in the costs are not
+     written by hand: the costing job values the item anew from the first day that a closing leaves open, and what is left then stays open
+     and is for whoever looks after the system.
+407. **What the check cannot find.** A mistake that is in the source and in the kept number alike, as when somebody posted 10 for 1, or when
+     both were changed in the database. Only a count finds that. The page of the list says so.
+408. **Correct**, on a posted stock movement, receipt, delivery or return of either, bill, credit, payment, issue or return of a work order,
+     or conversion, for whoever may reverse that document and create one like it. In one step it reverses the document and makes a draft
+     with everything that a person had entered on it, line by line in the same order and with the same links to orders, bills and receipts.
+     What the app wrote stays behind: number, approvals, who accepted a difference or let something through, costs worked out. What a line
+     takes from another record and nobody can change on it comes anew, as on a draft that *Bill* makes today: on a line of a customer's bill
+     for an order line the item, description, price, discount and tax rate of the order line as it was last confirmed (rule 51).
+     A wrong price of such a bill is put right on the order first. The answer names each line whose price, discount or tax rate
+     differs from the first bill, and each posted cost entry that names a line of the document, to be reversed and entered again
+     (rule 76). A line of a
+     *settled outside* document keeps its typed amount. A supplier's bill keeps what was typed from the paper: prices, tax
+     rates, amounts
+     and tax typed over, the total and the supplier's number (rule 69); what was accepted is asked anew (rule 71). A line whose
+     item, unit or batch may no longer be entered comes along and is refused at Post, as on a copy. Where a unit holds something
+     else by now than when the document was posted, Post refuses the draft line and names both numbers, until it is saved anew.
+     All checks of Reverse hold; where it is
+     refused, nothing happens and there is no draft. It is refused in the same way, before anything is reversed, for a document with a line
+     that names a hold: such a document is reversed, and the decision is made anew on the hold (rule 213); and for a receipt or a delivery
+     with a line of an order that is closed: the order is reopened and confirmed first (rules 32 and 34); and for a stock
+     movement with the reason purchase of which a line is billed or settled outside: its bill, or the *settled outside*
+     document, is reversed first, and entered again for the lines of the new movement. The lines that it writes on the
+     draft of a return of a receipt count as made by *Return* (rule 214). What Post matches by itself it matches again: a
+     payment by its lines, which come along, with what they write off (rules 63 and 64), a credit with the bills that its lines
+     name (rule 57), and a bill with *use deposits* with the open deposits of its orders (rule 67). Every other match or
+     write-off that Reverse undoes is not made again: the answer
+     names what is open now and can be matched with the new document once it is posted. *Correct* of a delivery reserves for
+     each order line what its draft line asks for, as far as the reversal made it open and free, whichever way the order
+     reserves, in the warehouse of the order line. Where an item of the document was counted in a warehouse of the document on
+     or after the date of the document,
+     the window says
+     so: the count may have found the mistake already. Where approvals are switched on (part 7C), the draft asks for one anew.
+     When goods of a receipt are gone already, the message says what is left to do: enter
+     the difference as a receipt or an issue of its own.
+409. **Its dates.** The window of *Correct* asks for the date of the reversal. It proposes the date of the document, so that the mistake
+     disappears from the day on which it was made. It proposes today where that day is closed for the document (rule 13 for a document of
+     goods, rule 86 for a bill, credit or payment), where that day or a later one would then be short of stock (rule 14), where
+     the document is a bill, credit or payment that is in an export (rule 90), or where Reverse would be refused with that day
+     and not with today. The draft gets the date that the reversal gets. A bill keeps its due date only
+     with its date; the draft of a supplier's bill keeps it with a later date too, where it is not before that; where it is, the
+     draft is due on its date.
+410. **They name each other.** The document says *corrected by*, the draft *corrects*, on the page and in the lists, also after Post. A
+     print of the new document has the line *Replaces SB-000123* where it goes to the same customer or supplier. When the draft is deleted,
+     the document stays reversed and *corrected by*
+     is empty. A document has one correction at a time; a posted correction can be corrected again. Counts are not corrected but counted
+     again, a report of work is reversed and entered again, and an order is reopened.
+411. **A reminder to close.** *Home* shows the stock manager since which day stock is open, and the *Accounts Overview* shows the accounts
+     manager the same for accounts,
+     when the day it is closed through is more days back than Settings say: *remind to close stock after* for the one, *remind
+     to close accounts after* for the other. Where nothing was ever closed, the days count
+     from the earliest date of a row of the stock ledger, and for accounts from the earliest date of a row of the stock ledger, of the value
+     ledger or of an entry. It is a line on the page with a link to the closing, not a notice; it goes when a closing is made, and no
+     document is refused because of it.
+
+### Who may do what
+
+| | Stock manager | Accounts manager | Accounts | Stock clerk | Whoever administers the installation, without a position |
+|---|---|---|---|---|---|
+| Checks | read, *Check Now* | read, *Check Now* | read | | read, *Check Now* |
+| Differences of stock | read, *Rebuild* | read | | read | read |
+| Differences of money | | read, *Rebuild* | read | | read, as every record (stage 3); their notice names no amounts |
+| *Correct* | as Reverse | as Reverse | as Reverse | as Reverse | |
+
+The position *HotERP Administrator* holds the sets of the stock manager and of the accounts manager, as before, and does here what they do.
+
+*Check Now* is also for whoever administers the installation, the owner and the administrators of the organization of rule 405,
+because a failed check is told to them. No right on ledgers, balances or
+posted documents is added for anybody. Differences and checks are written by the job and by *Rebuild* only.
+
+### Screens
+
+- *Stock*, *Ledgers*: **Differences**, with **Checks** as a view beside it; for people of Money who have no stock, under *Money*, *Ledgers*.
+  The number of open ones stands on *Home*, and for money on the *Accounts Overview*, for whoever may rebuild them, and nothing stands there
+  when there is none.
+- The lists of the documents of rule 408 get the view *Corrections Not Posted*: drafts that *correct* a document. Their number stands on
+  *Home*, and for bills and payments on the *Accounts Overview*, for whoever may post them, and nothing stands there when there is none.
+- *Correct* stands beside *Reverse*. The manual says when to use which: *Reverse* when it should never have been, *Correct* when it was
+  right but for a mistake.
+- **Manual:** what a difference is, that it is not the user's mistake, what to look at before *Rebuild*, and that a yearly count stays
+  necessary.
+
+### What changes in stages 1 to 6
+
+| Where | Change |
+|---|---|
+| Rules 13, 87 and 88 | a closing asks for a check of the last 24 hours and, where differences are open or corrections are not posted, for *Close anyway* (rule 403); other drafts are only listed, as before |
+| Rule 40 | *Correct* of a delivery reserves again (rule 408) |
+| Rules 18, 59, 68 and 370 | the date that *Correct* proposes for the reversal is that of the document (rule 409) |
+| Stage 1, *Document states*; stages 2, 3 and 4, the same; part 7D | posted: *Correct*, to reversed, with a reversal and a draft |
+| Stage 1, *Home*; stage 3, *Accounts Overview* | days open, open differences, and corrections that are not posted |
+
+### Built from metadata
+
+The two objects, their fields and views, and the two links are declared. The check is a job that reads portion by portion and holds nothing
+between them (rule 404); one that a server stopped in is begun again from the start (rule 402). Nothing of this has been measured. To try in
+the skeleton PR: a check beside 40 people who post, on
+PostgreSQL; one that a server stops in; three o'clock in a time zone other than the server's; how much a check of 1,000,000 rows takes;
+that the second look reads only after it holds the record.
+
+**Order of writes.** *Rebuild* takes what the posting takes that changes the number (rule 406). *Correct* is the transaction of Reverse with
+the draft written after it, in the same transaction.
+
+**For the test kit.** After every test of stages 1 to 7, but for those of this part that change a number underneath, *Check Now* finds no
+difference.
+
+### Speed this part is held to
+
+| What | Target |
+|---|---|
+| A check that looks at all lines, with 1,000,000 rows in the stock ledger and stage 1's volume | ends within 2 minutes; posting beside it takes no more than half as long again |
+| *Rebuild* of 20 differences | within 5 seconds |
+| *Correct* of a document with 20 lines, 200 lines | within 2 seconds, 12 seconds |
+
+These are targets, not measurements.
+
+### Left out of this part
+
+| Left out | Why |
+|---|---|
+| *Open* on an order line, *ordered* on a request line, *issued* and *taken* on a material of a work order, *takes* on an order line, what a receipt line for outside work *keeps*, and whether *reserved* is within what is there and *open* | *open*, *ordered*, *issued*, *takes* and *reserved* follow from numbers that are checked or guide what the app proposes and asks; no stock and no money is posted from them. Two are not like that: a report takes of a material what is missing to *taken* (rule 116), and outside work costs what its line *keeps* (rule 291). *Keeps* is also the source of *delivered* in rule 401, so a wrong one shows as a difference of its order line. These two are the first to add |
+| Rebuilding by itself | when the ledger is what is wrong, it would spread the mistake before anybody has looked |
+| Changing or deleting a ledger row, also for whoever looks after the system | the ledger is the proof. A mistake is taken back by an opposite row |
+| The numbers of an operation (*ready*, *left to do*), of planning, and the progress shown on an order | they are worked out again whenever something is posted for them, and no stock or money rests on them |
+| *Correct* that keeps the old document in force until the new one is posted | goods would never be missing in between, also when some are gone already; but posting two documents as one changes every check of stock. If customers ask |
+
+### Choices this part makes
+
+1. Nothing is repaired by itself. The disadvantage: a wrong number stays wrong until somebody presses the button.
+2. Open differences and corrections that are not posted do not stop a closing. Somebody has to say *Close anyway*, and that is
+   kept. To stop it would be safer; but then a
+   company could not close its month until whoever looks after the system has time.
+3. *Correct* reverses at once. Until the draft is posted the goods or the money are missing in the books, and a draft that is forgotten
+   leaves them missing; its number stands on *Home* (*Screens*). Business Central does it the same way.
+4. The reversal has the date of the mistake where that day is open. Figures of that day change by it. A bill, credit or payment that is in
+   an export already is taken back today, because the accountant may have reported that month. Reverse alone keeps today as its date (rule
+   18).
+5. 45 days, counted from the day that is closed through: whoever closes a month within two weeks of its end never sees the
+   reminder. A company that does not close empties both fields.

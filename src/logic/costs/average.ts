@@ -3,7 +3,7 @@ import { counted, fromCoins, fromCounted, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { valueDays, type Moved, type Pool, type Written } from './average-days.js';
-import { inParts, moment, rowsBy, sortedBy } from './reading.js';
+import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 import { inForce } from './value-rows.js';
 
 /** An item that something new was posted about. */
@@ -85,6 +85,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   let first = from;
   const reaches = (day: unknown) => { if (first !== null && dayText(day) < first) first = dayText(day); };
   await nameReturns(ctx, fresh, returns, ledger);
+  let before: StockBefore | null = null;
   if (from !== null) {
     const undone = await rowsOfLedger(ctx, fresh.map(({ reverses }) => reverses), ledger);
     await nameReturns(ctx, undone, returns, ledger);
@@ -102,7 +103,13 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
       const orders = await ordersOf(ctx, item, taken, 'all');
       for (const row of taken) for (const other of orders.rows) if (orders.of.get(other.id) === orders.of.get(row.id) && cameBack(other) && dayText(other.ledger_date) >= dayText(row.ledger_date)) reaches(other.ledger_date);
     }
-    if (first !== from) await nameReturns(ctx, read(await between(first, from)), returns, ledger);
+    // Each step begins earlier than the one before.
+    for (let since = from, earlier: string | null = first; earlier; earlier = (await goneWithoutCost(ctx, first!, returns, ledger, through)) ?? leftWithReturns(before!)) {
+      reaches(earlier);
+      if (first! < since) await nameReturns(ctx, read(await between(first, since)), returns, ledger);
+      since = first!;
+      before = await stockBefore(ctx, item, since);
+    }
   }
 
   // Goods that came back to where the days worked out begin after they had left: with them all that came back of the same.
@@ -121,7 +128,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   // ⛔ Only of what was read above: a posting that is done by now, and was not then, has value rows for goods that are not here.
   const written = (await writtenOf(ctx, item, first, [...ledger.values()].filter((row) => !inside(row)).map(({ id }) => id), coins)).filter(({ row, day }) => ledger.has(row) && !(through && day > through));
   const rows = sortedBy([...ledger.values()], (row) => dayText(row.ledger_date), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number), (row) => row.id);
-  const { opening, last_known } = first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, coins, through);
+  const { opening, last_known } = first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, before!, coins, through);
   const valued = valueDays({
     rows: rows.map((row): Moved => ({
       id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null, made_for: made_for.get(row.id),
@@ -163,7 +170,7 @@ const rowsOfLedger = async (ctx: Ctx, ids: (string | null | undefined)[], ledger
 };
 
 /** Finds the row that a return names: what a supplier gets back by a return, and what a customer brings back. */
-const nameReturns = async (ctx: Ctx, rows: LedgerRow[], returns: Map<string, string>, ledger: Map<string, LedgerRow>) => {
+export const nameReturns = async (ctx: Ctx, rows: LedgerRow[], returns: Map<string, string>, ledger: Map<string, LedgerRow>) => {
   for (const [object, lines] of Object.entries(RETURNS)) {
     const back = rows.filter((row) => row.source_object === object && !row.reverses && !returns.has(row.id) && Number(row.quantity) < 0 === (object === 'erp_purchase_receipt'));
     if (!back.length) continue;
@@ -219,6 +226,28 @@ const othersBack = async (ctx: Ctx, left: LedgerRow[], returns: Map<string, stri
   read(await rowsBy(ctx, 'erp_stock_ledger', 'reverses', back.map(({ id }) => id), [...LEDGER]));
 };
 
+/**
+ * Of goods that went back on the days from `first` on and had come in before: everything that went back of the same. Answers the first day on which some of them came of which others stayed without a cost, or null. The
+ * ledger has the value of both as one, so that day has to be worked out again. Of the rest it says at what the goods came in that went back.
+ */
+const goneWithoutCost = async (ctx: Ctx, first: string, returns: Map<string, string>, ledger: Map<string, LedgerRow>, through?: string) => {
+  const before = (row: LedgerRow) => dayText(row.ledger_date) < first;
+  const back = [...ledger.values()].filter((row) => Number(row.quantity) < 0 && !before(row));
+  await rowsOfLedger(ctx, back.map(({ reverses }) => reverses), ledger);
+  const came = [...new Set(back.flatMap((row) => ledger.get(returns.get(row.id) ?? '') ?? []))].filter(before);
+  if (!came.length) return null;
+  const lines = await rowsBy(ctx, 'erp_purchase_receipt_line', 'returned_line', came.map(({ source_line }) => source_line), []);
+  const rows = await rowsBy(ctx, 'erp_stock_ledger', 'source_line', lines.map(({ id }) => id), [...LEDGER], { source_object: 'erp_purchase_receipt', reverses: null });
+  for (const row of rows) if (!ledger.has(row.id)) ledger.set(row.id, row);
+  await nameReturns(ctx, rows, returns, ledger);
+  const counts = (row: { ledger_date: unknown }) => !through || dayText(row.ledger_date) <= through;
+  const undone = new Set((await rowsBy(ctx, 'erp_stock_ledger', 'reverses', [...came, ...rows].map(({ id }) => id), [...LEDGER])).map((row) => (ledger.has(row.id) || ledger.set(row.id, row), row)).filter(counts).map(({ reverses }) => reverses));
+  const averaged = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', came.map(({ id }) => id), ['stock_ledger', 'quantity'], { kind: 'average', ...(through && { value_date: { $lte: through } }) }), (row) => row.stock_ledger);
+  const total = (some: { quantity?: unknown }[] = []) => some.reduce((all, { quantity }) => all + counted(quantity), 0n);
+  const mixed = came.filter(({ id }) => !undone.has(id) && total(averaged.get(id)) !== -total(rows.filter((row) => returns.get(row.id) === id && !undone.has(row.id) && counts(row))));
+  return mixed.map((row) => dayText(row.ledger_date)).sort()[0] ?? null;
+};
+
 /** The value rows of what moved from `first` on, and of these rows from before it. Those of one row, day and kind are added up. */
 const writtenOf = async (ctx: Ctx, item: string, first: string | null, outside: string[], coins: (amount: unknown) => bigint) => {
   const FIELDS = ['stock_ledger', 'ledger_date', 'value_date', 'kind', 'quantity', 'amount'] as const;
@@ -236,23 +265,37 @@ const writtenOf = async (ctx: Ctx, item: string, first: string | null, outside: 
   return [...sums.values()];
 };
 
+/** What was in stock before a day and, when that was nothing, what left on the last day on which something moved: so all that there was went on it. */
+interface StockBefore {
+  quantity: bigint;
+  went: LedgerRow[];
+}
+const stockBefore = async (ctx: Ctx, item: string, first: string): Promise<StockBefore> => {
+  // An item is always in its base unit. The platform adds quantities up only by unit.
+  const [moved] = await ctx.api.object('erp_stock_ledger').aggregate({ where: { item, ledger_date: { $lt: first }, ...NOT_MOVED_WITHIN }, groupBy: ['unit'], aggregations: [{ function: 'sum', field: 'quantity', alias: 'total' }] });
+  const quantity = counted(moved?.total ?? 0);
+  if (quantity > 0n) return { quantity, went: [] };
+  const [last] = await ctx.api.object('erp_stock_ledger').find({ where: { item, ledger_date: { $lt: first }, ...NOT_MOVED_WITHIN }, orderBy: [{ field: 'ledger_date', order: 'desc' }], fields: ['ledger_date'], limit: 1 });
+  if (!last) return { quantity, went: [] };
+  const day = { $gte: dayText(last.ledger_date), $lt: first };
+  return { quantity, went: await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['ledger_date', 'quantity', 'reason', 'reverses'], { ledger_date: day, quantity: { $lt: 0 }, ...NOT_MOVED_WITHIN }) };
+};
+/** The day of what left last, when some of it went back and some did not: its average is that of the rest (rule 77), and only that day itself knows it. */
+const leftWithReturns = ({ went }: StockBefore) => {
+  const back = went.filter(({ reason, reverses }) => reverses || reason === 'returned_to_supplier').length;
+  return back && back < went.length ? dayText(went[0].ledger_date) : null;
+};
+
 /**
  * What was in stock before that day, and the average of the last day before it on which there was any. ⛔ Only with value rows dated before `from`. One for these goods that is dated later would have made `first` earlier, so
  * it was posted since that was asked, and the next run takes it. With `through` it can be dated after that day too, and does not count.
  */
-const standing = async (ctx: Ctx, item: string, first: string, from: string, coins: (amount: unknown) => bigint, through?: string) => {
-  // An item is always in its base unit. The platform adds quantities up only by unit.
-  const [moved] = await ctx.api.object('erp_stock_ledger').aggregate({ where: { item, ledger_date: { $lt: first }, ...NOT_MOVED_WITHIN }, groupBy: ['unit'], aggregations: [{ function: 'sum', field: 'quantity', alias: 'total' }] });
+const standing = async (ctx: Ctx, item: string, first: string, from: string, { quantity, went }: StockBefore, coins: (amount: unknown) => bigint, through?: string) => {
   const [worth] = await ctx.api.object('erp_value_ledger').aggregate({ where: { item, ledger_date: { $lt: first }, value_date: { $lt: from } }, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] });
-  const opening: Pool = { quantity: counted(moved?.total ?? 0), amount: coins(worth?.total ?? 0) };
-  if (opening.quantity > 0n) return { opening, last_known: null };
-  // Nothing was left, so all that there was on the last day on which something moved went out on it.
-  const [last] = await ctx.api.object('erp_stock_ledger').find({ where: { item, ledger_date: { $lt: first }, ...NOT_MOVED_WITHIN }, orderBy: [{ field: 'ledger_date', order: 'desc' }], fields: ['ledger_date'], limit: 1 });
-  if (!last) return { opening, last_known: null };
-  const day = { $gte: dayText(last.ledger_date), $lt: first };
-  const went = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['quantity'], { ledger_date: day, quantity: { $lt: 0 }, ...NOT_MOVED_WITHIN });
+  const opening: Pool = { quantity, amount: coins(worth?.total ?? 0) };
+  if (!went.length) return { opening, last_known: null };
   // What left has only rows that the job wrote, and one that is dated from `from` on would have made `first` earlier, unless it is dated after the day asked for.
   const cost = await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', went.map(({ id }) => id), ['amount'], through ? { value_date: { $lt: from } } : undefined);
   const sumOf = (values: bigint[]) => values.reduce((all, value) => all - value, 0n);
-  return { opening, last_known: { quantity: sumOf(went.map(({ quantity }) => counted(quantity))), amount: sumOf(cost.map(({ amount }) => coins(amount))) } };
+  return { opening, last_known: { quantity: sumOf(went.map((row) => counted(row.quantity))), amount: sumOf(cost.map(({ amount }) => coins(amount))) } };
 };

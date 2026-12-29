@@ -1,6 +1,7 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson, type Ctx, type Saves } from '../context.js';
+import { asEntered, isByPerson, type Ctx, type Saves } from '../context.js';
 import { checkCounted, checkShelves, NO_PLACE, notLowest } from '../shelves/shelves.js';
+import { shelvesAreBack } from '../shelves/shelf-on-line.js';
 import { deleteEach } from '../write-each.js';
 
 /**
@@ -100,7 +101,9 @@ export const countLineSaved = async (ctx: HookContext<'erp_stock_count_line', Sa
   if (ctx.previous && id !== ctx.previous.stocktake) throw { code: 'LINE_STAYS' };
   for (let tries = 1; id && (!ctx.previous || byPerson); tries++) {
     const count = await Count.findOne({ where: { id } });
-    if (!count) break; // the platform refuses a line without a count or of one that does not exist
+    // The platform refuses a new line without a count or of one that does not exist, and not one that comes back while somebody deletes it.
+    if (!count && (ctx as { restored?: boolean }).restored) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'deleted' };
+    if (!count) break;
     const { status, last_line_number } = count;
     const document = count.count_number!;
     if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
@@ -112,7 +115,14 @@ export const countLineSaved = async (ctx: HookContext<'erp_stock_count_line', Sa
     // Someone else was faster: they posted the count or added a line.
     if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
   }
-  if (ctx.event === 'beforeDelete') return;
+  if (ctx.event === 'beforeDelete') {
+    // With its count it comes back to the warehouse that this has. By itself it may find another one there.
+    if (ctx.previous!.counted_quantity != null && !ctx.referentialCascadeDelete) {
+      const count = await Count.findOne({ where: { id: id! } });
+      if (count) await ctx.api.object('erp_stock_count_line').update({ id: ctx.previous!.id, counted_in: count.warehouse });
+    }
+    return;
+  }
   if (!id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'count' };
   if (previous) {
     previous = (await ctx.api.object('erp_stock_count_line').findOne({ where: { id: previous.id } })) || previous;
@@ -154,4 +164,26 @@ export const countLineSaved = async (ctx: HookContext<'erp_stock_count_line', Sa
   const batch = line.batch && (await ctx.api.object('erp_batch').findOne({ where: { id: line.batch } }));
   const twice = { line: String(other.line_number), item: item!.code };
   throw { code: 'ITEM_ALREADY_COUNTED', ...(batch ? { reason: 'batch', params: { ...twice, batch: batch.batch_number } } : { params: twice }) };
+};
+
+/**
+ * Rule 25a for a line that comes back from the recycle bin: refused as if it were entered now, and one that was counted also when its count has another warehouse by now (COUNTED_ELSEWHERE), or when that warehouse is deleted, or nothing
+ * says where it was counted, because the line was deleted before the app kept that. A line that comes back with its count finds no count yet, and that has the warehouse that it had.
+ */
+export const countLineRefused = async (ctx: HookContext<'erp_stock_count_line', 'beforeRestore'>) => {
+  await countLineSaved(asEntered(ctx));
+  const { stocktake, counted_quantity, counted_in, line_number, shelf } = ctx.input;
+  const count = await ctx.api.object('erp_stock_count').findOne({ where: { id: stocktake! } });
+  // A new line would get the shelf of its count. Nothing is changed on one that comes back.
+  if (count?.shelf && !shelf) checkCounted((await ctx.api.object('erp_shelf').findOne({ where: { id: count.shelf }, fields: ['id', 'code', 'place'] }))!, line_number!, null);
+  if (!count || counted_quantity == null || count.warehouse === counted_in) return;
+  const codeOf = async (id: string) => (await ctx.api.object('erp_warehouse').findOne({ where: { id }, fields: ['id', 'code'] }))?.code;
+  const was = counted_in && (await codeOf(counted_in));
+  const params = { document: count.count_number!, line: String(line_number), warehouse: String(await codeOf(count.warehouse)), counted_in: was || '' };
+  throw { code: 'COUNTED_ELSEWHERE', ...(was ? {} : { reason: counted_in ? 'deleted' : 'unknown' }), params };
+};
+/** And after it: what the system held is worked out again, because *Counted At* and what was posted may have changed. Where it was counted is for the recycle bin alone: on the line it would keep that warehouse from being deleted. */
+export const countLineRestored = async (ctx: HookContext<'erp_stock_count_line', 'afterRestore'>) => {
+  await ctx.api.object('erp_stock_count_line').update({ id: ctx.result.id, system_quantity: null, counted_in: null });
+  await shelvesAreBack(ctx, 'erp_stock_count', 'stocktake', ({ warehouse }) => ({ warehouse, comesIn: false }));
 };

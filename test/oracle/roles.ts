@@ -65,6 +65,7 @@ const TABLE = {
   'take an approval back': ['accounts manager'],
   'approve a payment or bill': ['accounts manager'],
   'set the amounts for approvals': ['accounts manager'],
+  'hold payments to a supplier': ['accounts manager'],
   'undo and write off money that a payment took out': ['accounts manager'],
   'close the accounts': ['accounts manager'],
   'make an export': ['accounts', 'accounts manager'],
@@ -120,6 +121,8 @@ const TABLE = {
   'write a blanket sales order': ['sales'],
   'read a blanket purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
   'write a blanket purchase order': ['purchasing'],
+  // Not whoever sees purchase prices by *Sees Costs* or as an approver.
+  'read a contract of a blanket purchase order': ['purchasing', 'manager', 'accounts', 'accounts manager'],
   // Stage 7, part 7C. *Approver* is held beside other positions, or alone.
   'write a row of approvals': ['accounts manager'],
   // Stage 7, part 7D. *Sees costs* there is the capability of stage 3, which purchasing and both sets of accounts have too.

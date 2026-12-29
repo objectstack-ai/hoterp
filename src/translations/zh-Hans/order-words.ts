@@ -31,6 +31,7 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   discount: { label: '折扣' },
   delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开账单的数量。已过账的账单保持原价。` },
   amount: { label: '金额' },
+  amount_now: { label: '金额' },
   ordered_quantity: { label: '已订数量', help: '订单最近一次确认时，这一行订购的数量。' },
   delivered_quantity: { label: `${moved}数量`, help: movedHelp },
   returned_quantity: { label: '已退数量', help: '已经退回的数量。' },
@@ -96,6 +97,11 @@ export const CONFIRM = {
   label: '确认',
   confirmText: '要确认 {{ record.order_number }} 吗？确认后如需修改，要先重新打开。',
   successMessage: '{{ record.order_number }} 已确认。',
+};
+/** The texts `LATE` of src/posting/late.ts. */
+export const LATE_WORDS = {
+  overdue: { message: '逾期 {{overdue}} {{currency}}，最长已逾期 {{days}} 天。' },
+  overdue_and_not_used: { message: '逾期 {{overdue}} {{currency}}，最长已逾期 {{days}} 天。尚未使用：{{not_used}} {{currency}}。' },
 };
 /** The same for all ticked rows of the list. */
 export const CONFIRM_TICKED = {

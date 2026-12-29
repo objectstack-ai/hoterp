@@ -1,11 +1,11 @@
 import { ACCOUNTS, FREIGHT_ACCOUNT } from './company-data';
 
 /**
- * The figures of docs/company-test/story.md that depend on what work and outside work cost, in both sets that the story has. ⛔ They were worked out by hand. None is ever taken from what the program answers.
+ * The figures of docs/company-test/story.md that depend on what work and outside work cost, in the three sets that the story has. ⛔ They were worked out by hand. None is ever taken from what the program answers.
  *
- * ⚠ The pull request that builds the last of the parts 4C and 5C puts `with 4C and 5C` here. For the days that update.test.ts tells on a published version without these parts, old-version.ts then keeps the other set.
+ * ⚠ The pull request that builds part 4C puts `with 4C alone` here, and the one that builds 5C `with 4C and 5C`. For the days that update.test.ts tells on a published version without these parts, old-version.ts then keeps the set `until 4C and 5C`.
  */
-type Set = 'until 4C and 5C' | 'with 4C and 5C';
+type Set = 'until 4C and 5C' | 'with 4C alone' | 'with 4C and 5C';
 const SET: Set = 'until 4C and 5C';
 
 /** Of an item what it is worth at the end of a day. Without stock it is not there. */
@@ -25,7 +25,7 @@ interface Figures {
   journalSum: number;
 }
 
-/** *What the goods are worth*. The days before 15 March are the same in both sets. */
+/** *What the goods are worth*. The days before 15 March are the same in all sets. */
 const BEFORE_THE_FRAMES: Record<string, Worth> = {
   '2027-03-01': { SCREW: 50, TOP: 36, All: 86 },
   '2027-03-03': { SCREW: 40, TOP: 36, All: 76 },
@@ -38,8 +38,8 @@ const AFTER_THE_DESKS: Record<string, Worth> = {
   '2027-03-26': { SCREW: 47.25, TUBE: 12.4, TOP: 20.6, All: 80.25 },
 };
 const SAME_CHANGES = { opening_stock: 86, bought: 449.08, sent_back: -41.08, added_cost: 13, counts: -0.11 };
-const { stock_account: STOCK, scrap_account: SCRAP, count_differences_account: COUNTS, cost_of_goods_account: COST_OF_GOODS, production_account: PRODUCTION, opening_stock_account: OPENING, received_not_billed_account: NOT_BILLED } = ACCOUNTS;
-const SAME_JOURNAL = { [STOCK]: 80.25, [COUNTS]: 0.11, [OPENING]: -86, [NOT_BILLED]: -24, [FREIGHT_ACCOUNT]: -13 };
+const { stock_account: STOCK, scrap_account: SCRAP, count_differences_account: COUNTS, cost_of_goods_account: COST_OF_GOODS, production_account: PRODUCTION, opening_stock_account: OPENING, received_not_billed_account: NOT_BILLED, delivered_not_billed_account: DELIVERED } = ACCOUNTS;
+const SAME_JOURNAL = { [STOCK]: 80.25, [COUNTS]: 0.11, [OPENING]: -86, [NOT_BILLED]: -24, [DELIVERED]: 10.74, [FREIGHT_ACCOUNT]: -13 };
 
 const SETS: Record<Set, Figures> = {
   'with 4C and 5C': {
@@ -57,8 +57,26 @@ const SETS: Record<Set, Figures> = {
     marginsOfMarch: [3977, 871.85, 3105.15, 0],
     changes: { ...SAME_CHANGES, sold: -882.59, scrap: -66.3, production: 522.25 },
     outsideWork: { receivedNotBilled: 0, billedNotReceived: 0 },
-    journal: { ...SAME_JOURNAL, [SCRAP]: 66.3, [COST_OF_GOODS]: 498.59, [PRODUCTION]: -522.25 },
+    journal: { ...SAME_JOURNAL, [SCRAP]: 66.3, [COST_OF_GOODS]: 487.85, [PRODUCTION]: -522.25 },
     journalSum: 645.25,
+  },
+  'with 4C alone': {
+    worth: {
+      ...BEFORE_THE_FRAMES,
+      '2027-03-15': { SCREW: 40, TUBE: 12.4, TOP: 309, FRAME: 216.6, All: 578 },
+      '2027-03-17': { SCREW: 34.1, TUBE: 12.4, TOP: 20.6, DESK: 837.15, All: 904.25 },
+      '2027-03-19': { SCREW: 34.1, TUBE: 12.4, TOP: 20.6, DESK: 478.37, All: 545.47 },
+      ...AFTER_THE_DESKS,
+    },
+    margins: [
+      ['SO-1, 6 DESK', 1800, 358.78, 1441.22], ['SO-1, 1 box SCREW', 15, 10, 5], ['SO-1, DELIVERY', 50, 0, 50], ['SO-1, 4 DESK', 1200, 239.19, 960.81], ['SO-2, 4 DESK', 1216, 239.17, 976.83],
+      ['SO-2, credit of 1 DESK', -304, -59.79, -244.21],
+    ],
+    marginsOfMarch: [3977, 787.35, 3189.65, 0],
+    changes: { ...SAME_CHANGES, sold: -798.09, scrap: -59.8, production: 431.25 },
+    outsideWork: null,
+    journal: { ...SAME_JOURNAL, [SCRAP]: 59.8, [COST_OF_GOODS]: 403.35, [PRODUCTION]: -431.25 },
+    journalSum: 554.25,
   },
   'until 4C and 5C': {
     worth: {
@@ -75,11 +93,11 @@ const SETS: Record<Set, Figures> = {
     marginsOfMarch: [65, 10, 55, 4],
     changes: { ...SAME_CHANGES, sold: -20.74, production: -405.9 },
     outsideWork: null,
-    journal: { ...SAME_JOURNAL, [COST_OF_GOODS]: -363.26, [PRODUCTION]: 405.9 },
-    journalSum: 486.26,
+    journal: { ...SAME_JOURNAL, [COST_OF_GOODS]: -374, [PRODUCTION]: 405.9 },
+    journalSum: 497,
   },
 };
 export const FIGURES = SETS[SET];
 
-/** *What was earned* on SO-3, which is billed in April. The same in both sets. */
+/** *What was earned* on SO-3, which is billed in April. The same in all sets. */
 export const MARGIN_OF_APRIL: Margin = ['SO-3, 1 box SCREW', 15, 10.74, 4.26];

@@ -7,7 +7,8 @@ const ACCOUNTS = {
   stock_account: account('Account for Stock', 'In the accounting software, as all accounts here.'),
   received_not_billed_account: account('Account for Received, Not Billed', 'What came in from suppliers and is not on a bill yet.'),
   billed_not_here_account: account('Account for Billed, Not Here', 'What suppliers billed and has not come in yet.'),
-  cost_of_goods_account: account('Account for Cost of Goods', 'What sold goods cost. Bills of suppliers book goods for stock to it as well.'),
+  delivered_not_billed_account: account('Account for Delivered, Not Billed', 'What goods cost that customers have and that are not on a bill yet. With the account for cost of goods here, they are a cost from the day they leave.'),
+  cost_of_goods_account: account('Account for Cost of Goods', 'What goods cost that customers were billed for. Bills of suppliers book goods for stock to it as well.'),
   own_use_account: account('Account for Own Use'),
   samples_account: account('Account for Samples'),
   scrap_account: account('Account for Scrap'),
@@ -24,7 +25,7 @@ const ACCOUNTS = {
 const approvedAbove = (label: string, inlineHelpText: string) => ({ type: 'currency' as const, label, min: 0, requiredPermissions: ['erp_see_approval_limits'], inlineHelpText });
 const APPROVALS = {
   approve_payments_above: approvedAbove(
-    'Approve Payments Above', "In the company's own currency. A payment that takes out more is posted only when the accounts manager has approved it, and so is one in advance for more than an order has left, or for nothing named. Empty: nobody approves payments.",
+    'Approve Payments Above', "In the company's own currency. A payment that takes out more is posted only when the accounts manager has approved it, and so is one in advance for more than an order has left, or for nothing named. Empty: only payments to a supplier whose payments are on hold are approved.",
   ),
   approve_bills_above: approvedAbove(
     'Approve Bills Without Goods Above', "In the company's own currency. What the lines without goods of a supplier's bill come to with tax, such as rent or freight. Above this it is posted only when the accounts manager has approved it. Empty: nobody approves bills.",

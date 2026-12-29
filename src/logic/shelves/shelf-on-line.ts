@@ -1,5 +1,5 @@
-import { isByPerson, rowsOf, type Ctx, type LineHook } from '../context.js';
-import { inChunks } from '../records.js';
+import { isBackAlone, isByPerson, isFirstBack, rowsOf, type Ctx, type LineHook, type Row } from '../context.js';
+import { byId, inChunks } from '../records.js';
 import { checkShelves, NO_PLACE, usualShelves } from './shelves.js';
 
 /**
@@ -89,6 +89,27 @@ export const emptyShelves = async (ctx: Ctx, object: string, field: string, id: 
   // These keep their place, so it is taken away and put back.
   await write(stay, { ...values, shelf_place: null });
   for (const place of new Set(stay.map(({ shelf, shelf_place }) => (shelf ? shelf_place : NO_PLACE)))) await write(stay.filter(({ shelf, shelf_place }) => (shelf ? shelf_place : NO_PLACE) === place), { shelf_place: place ?? NO_PLACE });
+};
+
+/**
+ * Rule 25a of docs/stages/01/design.md, for the lines that come back from the recycle bin, with their document or by themselves: a shelf that they name is refused as if it were entered now, and each gets the
+ * place that its shelf has by now. Runs after the restore, once for all lines, because their document may come back with them.
+ */
+export const shelvesAreBack = async (
+  ctx: Ctx & { object: string; result: any; dispatch?: { mode: string; index: number } }, object: string, field: string, placesOf: (document: Row) => Places,
+): Promise<void> => {
+  if (!isFirstBack(ctx)) return;
+  const { [field]: id } = ctx.result;
+  const all = isBackAlone(ctx) ? [ctx.result as Row] : ((await rowsOf(ctx, ctx.object).find({ where: { [field]: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 5000 })) as Row[]);
+  const lines = all.filter(({ shelf, to_shelf }) => shelf || to_shelf);
+  const document = lines.length ? await rowsOf(ctx, object).findOne({ where: { id } }) : null;
+  if (!document) return;
+  await checkShelvesOfLines(ctx, lines as (Row & OfLine)[], placesOf(document as Row));
+  const shelves = await byId(ctx, 'erp_shelf', lines.map(({ shelf }) => shelf), ['place']);
+  for (const line of lines) {
+    const shelf_place = line.shelf ? shelves.get(line.shelf)!.place : NO_PLACE;
+    if (shelf_place !== line.shelf_place) await rowsOf(ctx, ctx.object).update({ shelf_place }, { multi: true, where: { id: line.id } });
+  }
 };
 
 /** For the hook of a document with one warehouse: empties the shelves of its lines when it gets another one. */

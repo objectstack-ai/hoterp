@@ -34,7 +34,7 @@ export const PostCount = defineCapability({
 export const SeeCosts = defineCapability({
   name: 'erp_see_costs',
   label: 'See and enter costs',
-  description: 'See and enter the unit cost on receipt lines, what suppliers ask: prices, discounts, amounts and totals in purchasing, and the hourly rates of work centers.',
+  description: 'See and enter the unit cost on receipt lines, what suppliers ask: prices, discounts, amounts and totals in purchasing, the hourly rates of work centers, and the amounts of item costs, expected costs and the value ledger.',
   scope: 'org',
 });
 export const SeeSalesPrices = defineCapability({
@@ -189,6 +189,12 @@ export const SeeHoldOfCustomer = defineCapability({
   name: 'erp_see_customer_hold',
   label: 'See which customers are on hold',
   description: 'See On Hold on a customer. Whoever may also change every field of a customer can then set it.',
+  scope: 'org',
+});
+export const SeeHoldOfSupplier = defineCapability({
+  name: 'erp_see_supplier_hold',
+  label: 'See to which suppliers payments are on hold',
+  description: 'See Hold Payments on a supplier, with the reason. Whoever may also change every field of a supplier can then set it.',
   scope: 'org',
 });
 export const SeeApprovalLimits = defineCapability({

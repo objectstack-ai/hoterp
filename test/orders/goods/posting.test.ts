@@ -231,6 +231,19 @@ describe('Receipts and deliveries', () => {
       expect(await room.act('sales', 'confirm', order)).toMatchObject({ ok: false, code: 'LESS_THAN_DELIVERED' });
     });
 
+    it('a purchase order is confirmed for less by what may come above it, whatever may leave above an order (rule 35)', async () => {
+      const { id, number, lines } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 11 }] });
+      const order = { id, number, lines };
+      expect(await room.tried('purchase', { with: 'MILL', lines: [{ for: lines[0], quantity: 11 }] })).toMatchObject({ ok: true });
+      await room.mayExceed('sales', 'DESK', 50);
+      await room.did('purchase', 'reopen', order);
+      await room.edit('purchase', lines[0], { quantity: 10 });
+      expect(await room.act('purchase', 'confirm', order)).toMatchObject({ ok: false, code: 'LESS_THAN_DELIVERED' });
+      await room.mayExceed('sales', 'DESK', 0);
+      await room.mayExceed('purchase', 'DESK', 10);
+      expect(await room.act('purchase', 'confirm', order)).toMatchObject({ ok: true });
+    });
+
     it('EX-02-151 more may come than may leave', async () => {
       await room.mayExceed('purchase', 'DESK', 10);
       const { lines: [bought] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10 }] });

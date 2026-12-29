@@ -8,7 +8,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { exactly, formatDecimal, parseDecimal } from './decimal';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { NOTHING_ASKED, refuse, type Asked, type OrderedTwice, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
+import { NOTHING_ASKED, refuse, type Asked, type OrderedTwice, type Day, type Decimal, type Done, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
 import { isSameRequest, type OrderLine, type Trade } from './trade';
 
 export interface RequestLine {
@@ -94,8 +94,8 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   /** What a line of a draft asks for: what Submit would make of it now, or the quantity that it would refuse (rule 47). */
   const drafted = ({ item, quantity, unit }: StoredRequestLine): Asked => (item === null ? NOTHING_ASKED : stock.asks({ item, quantity, unit: unit ?? undefined }));
 
-  /** Rule 46: what lines of a purchase order ask for a request line, against what the others have left of it. */
-  const checkOrdered: typeof trade.requests.checkOrdered = (order, asked) => {
+  /** Rule 46: what lines of a purchase order ask for a request line, against what the others have left of it. With *Confirm anyway* it says what it would have refused. */
+  const checkOrdered: typeof trade.requests.checkOrdered = (order, asked, anyway) => {
     const refs = asked.flatMap(({ line }) => line.request ?? []).filter((ref, index, every) => every.findIndex((one) => isSameRequest(one, ref)) === index);
     const twice = refs.flatMap((ref): OrderedTwice[] => {
       const add = (some: { order: string; quantity: bigint }[]) => [...new Set(some.map((one) => one.order))].map((id) => ({ order: id, quantity: total(some.filter((one) => one.order === id)) }))
@@ -112,10 +112,10 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       const drafts = add(others.filter(isNeverConfirmed).map(({ order: { id }, line }) => ({ order: id, quantity: stock.baseOf(line) ?? 0n })));
       return [{ ...ref, requested: formatDecimal(requested), ordered: shown(ordered), drafts: shown(drafts) }];
     });
-    if (twice.length === 0) return;
+    if (twice.length === 0 || anyway) return twice;
     const say = (one: OrderedTwice) => `${one.requested} were requested on line ${one.line} of ${one.request}`
       + one.ordered.map((other) => `, ${other.order} has ordered ${other.quantity}`).join('') + one.drafts.map((other) => `, the draft ${other.order} asks for ${other.quantity}`).join('');
-    refuse(46, twice.map(say).join('; '), { orderedTwice: twice });
+    return refuse(46, twice.map(say).join('; '), { orderedTwice: twice });
   };
 
   // ---- A request and its states ----
@@ -192,7 +192,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     if (isService(line.item) && line.warehouse !== null) refuse(29, `Line ${line.line}: a service names no warehouse`);
     if (line.for && reserverOf(line.for).item !== line.item) refuse(29, `Line ${line.line} is for a line of another item`);
   };
-  const submit = (id: string, by: PermissionSet[], who: string) => {
+  const submit = (id: string, by: PermissionSet[], who: string): Done => {
     const request = requestOf(id);
     allow(by, 'write a request');
     checkWriter(request, who);
@@ -206,7 +206,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     });
     for (const { line, perUnit, base } of worked) set(line, { perUnit, base });
     set(request, { status: 'submitted' });
-    stock.approval.submitting(id, request.lines.map(({ line, item, description, unit, quantity, base, isItemSet: isSet }) => (
+    return stock.approval.submitting(id, request.lines.map(({ line, item, description, unit, quantity, base, isItemSet: isSet }) => (
       { line, item, description, unit, quantity: parseDecimal(quantity)!, base: base ?? 0n, isSet }
     )), who);
   };
@@ -279,7 +279,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       // The design says it of reorder levels and of what is missing: up to the item's decimals. Here too nobody could order the other half.
       const quantity = leftAfter(item, openOn({ request, line }), holding);
       if (quantity <= 0n) {
-        leave('nothing left to order');
+        leave(holding.length > 0 && itemOf(item).active === false ? 'inactive' : 'nothing left to order');
         for (const one of holding) drafts.add(one.id);
         continue;
       }

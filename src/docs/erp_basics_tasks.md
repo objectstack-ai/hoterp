@@ -19,7 +19,7 @@ None of them changes stock.
 Open **Tasks** in the module **Home** and press **New Task**. Enter a **Title**, the day it is **Due** and the **Assignee**. The assignee is
 you until you choose someone else.
 
-Whoever gets a task finds it under the bell and in their own list. Colleagues who have nothing to do with it do not see it. The list
+Whoever gets a task finds it in their notifications and in their own list. Colleagues who have nothing to do with it do not see it. The list
 opens with your own open tasks. When one is finished, set its **Status** to *Done*, and it leaves that list.
 
 ## Notes
@@ -34,8 +34,8 @@ can read the comments.
 
 ## Notices
 
-The bell beside the search shows how many notices you have not read. Press it to read them, and press one to open what it is
-about. HotERP tells you there when a colleague gives you a task and, if you are the keeper of a warehouse, when something
+On a computer the mark at the far top left has a dot while something is unread, and opens the start page with your notices. On a phone, press
+the bell. Press a notice to open what it is about. HotERP tells you there when a colleague gives you a task and, if you are the keeper of a warehouse, when something
 [runs low](./erp_stock_low.md).
 
 Under **Account Settings › Notification Settings** you choose what reaches you, and hours in which you want quiet.

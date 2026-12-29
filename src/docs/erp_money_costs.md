@@ -6,7 +6,7 @@ order: 9
 
 # What Goods Cost
 
-Every item has one cost for the whole company: the **average** of what its goods cost when they came in. Whatever leaves takes that average with it. Nobody has to do
+Every item has one cost for the whole company: the **average** of what its goods cost when they came in. Whatever leaves takes that average with it, except goods that go back to where they came from. Nobody has to do
 anything for it: HotERP works it out every ten minutes. So a new cost usually shows within twelve minutes, and later while very much is waiting, such as after an update or an import. What was earned on a sale is on the page [Margins](./erp_money_margins.md).
 
 Costs are for the stock manager, Accounts, the accounts manager and whoever holds **Sees Costs**. A stock clerk posts receipts as before and
@@ -23,8 +23,7 @@ Settings › Language & Region**.
 | Without an order | the quantity times the **Unit Cost** on the line of the movement |
 | Without a price or a unit cost | the average of that day, and you find the item under **Costs › Item Costs**, in the view **Costs Missing** |
 
-This cost is **expected** as long as the supplier has not billed the goods. Once a bill is posted for them, they cost what was billed. When goods go back to the supplier, or the
-receipt is reversed, their cost goes back too.
+This cost is **expected** as long as the supplier has not billed the goods. Once a bill is posted for them, they cost what was billed.
 
 **When the price changes.** Reopen the purchase order, correct the price and confirm it again. The new price counts from that day on for
 everything on the line that has not been billed, also for what is here already.
@@ -43,8 +42,9 @@ the warehouse and the batch.
 - A **transfer** changes nothing.
 - What a **count** finds, and what a customer brings back without a delivery that says so, comes in at the average of the day. If there is none, it comes in at the last
   average that is known.
-- What comes back by a **return** or because something is **reversed** is worth what it was worth when it left. So a mistyped receipt that you reverse does not stay in the
-  average.
+- What a customer **returns**, or what comes back because a delivery or an issue is **reversed**, is worth what it was worth when it left.
+- What you **return to a supplier**, and a receipt that you **reverse**, leaves at what those goods had cost when they came in. The rest keeps what it had cost. For example, 10 desks came in at 100.00
+  and 10 at 200.00, and 2 of the first go back: 200.00 leaves, and 2,800.00 stays for 18. Only when goods would be left without a value, or a value without goods, does it leave at the average.
 - Material that you **return from a work order** comes back at what that item, or that batch, was worth when it was taken for the order. When it was taken at different
   costs, each return takes its share of them.
 - When nothing is left in stock, its value is zero.
@@ -73,6 +73,8 @@ For goods that came in without a cost, or with a wrong one. The stock manager an
 3. Add a line for each of the goods: choose the **Receipt Line**, the **Movement Line** or the **Count Line** they came in with, and enter the **Cost per Base Unit**. Zero is a
    cost too.
 4. Save and press **Post**.
+
+The cost is for the item that the line shows. When the goods were still a draft and got another item since, **Post** refuses the entry and names both items: enter the cost of the new one and save the line.
 
 A price on the purchase order goes before a cost that is set. So correct the order when it has a price. What the supplier has billed does not change either.
 

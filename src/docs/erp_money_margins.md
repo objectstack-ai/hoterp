@@ -11,7 +11,7 @@ This page says how to read what [goods cost](./erp_money_costs.md). Margins are 
 ## What Was Earned
 
 Every line of a bill to a customer has a **margin**: what was billed without tax, less what the goods cost when they left. HotERP works it out by itself, usually within a quarter of an hour after the bill is posted. **Costs › Margins**
-lists every line.
+lists every line under the number of its bill. Open one and press **Show the Line of the Bill** to go to it.
 
 | | What counts |
 |---|---|
@@ -60,5 +60,6 @@ These figures are for the end of a day that is over, such as the last one of a m
 - **Costs › Reports › Received, Not Billed on a Day:** goods that were here and that their suppliers had not billed, at what is expected for them. Enter the day and press **Show**. Goods without a cost count at the average at which
   they came in, and are marked.
 - **Costs › Reports › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.
+- **Costs › Reports › Delivered, Not Billed on a Day:** what goods cost that customers had and that you had not billed, and, by itself, what those cost that they had sent back and that were still on a bill.
 
-The last two show the total, every supplier, and the 200 oldest lines. Choose a **Supplier** beside the day, and they show all lines of that one.
+The last three show the total, every supplier or customer, and the 200 oldest lines. Choose a **Supplier** or a **Customer** beside the day, and they show all lines of that one.

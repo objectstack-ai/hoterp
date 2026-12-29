@@ -1,6 +1,6 @@
 /** Points of rules 361 to 372 of docs/stages/07/design.md that no example reaches. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, countOf, model, OK, receive, refusedBy, sold, T } from './bench';
+import { bought, countOf, model, OK, receive, refusedBy, sendBack, sold, T } from './bench';
 import { amounts, beginConverting, conversionsOn, convert, converted, drafted, glue, has, onT, received, undone } from './converting-bench';
 import { addCost, billed, issued, missing, ordered, setCost, worth } from './cost-bench';
 import { knots } from './fractions';
@@ -124,6 +124,18 @@ describe('rule 365', () => {
     expect(has('NEW')).toEqual([1000, 10.59]);
   });
 
+  it.each([0, 10])('and what a conversion brought that was reversed the same day is no part of it, with DESK at %i', (cost) => {
+    received('R', [['DESK', 6, cost]], { date: T(-3) });
+    converted('A', [['DESK', 6]], [['NEW', 2]]);
+    converted('B', [['NEW', 2]], [['DESK', 5]]);
+    converted('C', [['DESK', 5]], [['NEW', 3]]);
+    converted('D', [['NEW', 3]], [['DESK', 7]]);
+    undone('D');
+    issued('I', [['NEW', 3]]);
+    // 11 a = 60 + 2 b and 5 b = 11 a: b = 20 and a = 100 / 11. The 7 of D came and went at that, also when it is nothing.
+    expect(model.costs.average('DESK')).toEqual({ value: String(cost * 10), quantity: '11' });
+  });
+
   it('an empty ring gives on what came from outside it, and what is left takes the last line', () => {
     received('D', [['DESK', 10, 100]], { date: T(-3) });
     received('E', [['EMPTY', 1, 60]], { date: T(-3) });
@@ -230,6 +242,94 @@ describe('rule 365', () => {
     expect([amounts('A'), amounts('B'), amounts('X')]).toEqual([[-1780, 1780], [-2560, 2560], [-1536]]);
     expect(has('DESK')).toEqual([10, 1780]);
   });
+
+  it('a return of that day that is reversed on a later one is an issue like any other, and the return entered for it shares with the rest', () => {
+    received('D', [['DESK', 10, 100]], { date: T(-2) });
+    received('N', [['NEW', 10, 200]], { date: T(-2) });
+    bought('P', [['DESK', 10, { price: 130 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', date: T(-1) })).toEqual(OK);
+    expect(sendBack('R', [[1, 4]], { id: 'S1', date: T(-1) })).toEqual(OK);
+    expect(sendBack('R', [[1, 1]], { id: 'S2', date: T(-1) })).toEqual(OK);
+    converted('A', [['DESK', 10]], [['NEW', 10]], { date: T(-1) });
+    converted('B', [['NEW', 5]], [['DESK', 5]], { date: T(-1) });
+    expect(model.reverseDocument('S1', 'S1 reversed')).toEqual(OK);
+    expect(sendBack('R', [[1, 4]], { id: 'S3' })).toEqual(OK);
+    // Of the 10 of R only the 1 of S2 stays out. The 4 come in at (1,000 + 650) / 15 = 110: 24 a = 2,090 + 5 b, and 20 b = 2,000 + 10 a.
+    // So a = 2,590 / 21.5 = 120.465: S2 leaves at that, S1 too, and S3 at the 440.00 of the 4.
+    expect(['S1', 'S2', 'S1 reversed', 'S3'].map((id) => amounts(id))).toEqual([[-481.86], [-120.47], [481.86], [-440]]);
+  });
+
+  describe('with goods that go back (rule 77)', () => {
+    const back = (id: string) => expect(model.reverse(id, `${id} reversed`, { date: T(-1) })).toEqual(OK);
+
+    it('they leave before the ring is worked out, at what they came in at', () => {
+      received('R1', [['DESK', 10, 1]], { date: T(-3) });
+      received('R2', [['DESK', 10, 3]], { date: T(-3) });
+      received('R3', [['DESK', 10, 4]], { date: T(-2) });
+      converted('A', [['DESK', 10]], [['NEW', 10]], { date: T(-1) });
+      converted('B', [['NEW', 5]], [['DESK', 5]], { date: T(-1) });
+      back('R2');
+      // R2 came in at 10.00. That leaves 20 worth 50.00: 25 a = 50 + 5 b, and b = a = 2.5. With R2 in it, a would be 2.
+      expect([amounts('R2 reversed'), amounts('A'), amounts('B')]).toEqual([[-10], [-25, 25], [-12.5, 12.5]]);
+      expect([has('DESK'), has('NEW')]).toEqual([[15, 37.5], [5, 12.5]]);
+    });
+
+    it('they leave with everything else where the rest would be worth nothing', () => {
+      received('R1', [['DESK', 10, 10]], { date: T(-5) });
+      received('R2', [['DESK', 10, 12]], { date: T(-5) });
+      received('R3', [['DESK', 80, 0]], { date: T(-4) });
+      issued('X', [['DESK', 85]], { date: T(-4) });
+      converted('A', [['DESK', 5]], [['NEW', 5]], { date: T(-1) });
+      converted('B', [['NEW', 2]], [['DESK', 2]], { date: T(-1) });
+      back('R2');
+      // R2 came in at 100.00, and the 15 there are worth 30.00: 17 a = 30 + 2 b, and b = a = 2.
+      expect([amounts('R2 reversed'), amounts('A'), amounts('B')]).toEqual([[-20], [-10, 10], [-4, 4]]);
+      expect([has('DESK'), has('NEW')]).toEqual([[2, 4], [3, 6]]);
+    });
+
+    it('of two items one lets its goods go at the average, and the other does not', () => {
+      received('R1', [['DESK', 10, 10]], { date: T(-5) });
+      received('R2', [['DESK', 10, 12]], { date: T(-5) });
+      received('R3', [['DESK', 80, 0]], { date: T(-4) });
+      issued('X', [['DESK', 85]], { date: T(-4) });
+      received('N1', [['NEW', 10, 10]], { date: T(-5) });
+      received('N2', [['NEW', 10, 12]], { date: T(-5) });
+      received('N3', [['NEW', 10, 40]], { date: T(-4) });
+      converted('A', [['DESK', 5]], [['NEW', 5]], { date: T(-1) });
+      converted('B', [['NEW', 1]], [['DESK', 1]], { date: T(-1) });
+      back('R2');
+      back('N2');
+      // N2 leaves at 100.00: 25 b = 500 + 5 a. R2 came in at 100.00 too and DESK would be below zero: 16 a = 30 + b. So a = 3.1646 and b = 20.6329.
+      expect([amounts('A'), amounts('B'), amounts('R2 reversed'), amounts('N2 reversed')]).toEqual([[-15.82, 15.82], [-20.63, 20.63], [-31.65], [-100]]);
+      expect([has('DESK'), has('NEW')]).toEqual([[1, 3.16], [24, 495.19]]);
+    });
+
+    it('a ring that is worth single cents is not taken below zero', () => {
+      received('R1', [['DESK', 10, 0.01]], { date: T(-5) });
+      received('R2', [['DESK', 10, 0]], { date: T(-5) });
+      received('N', [['NEW', 100, 0.01]], { date: T(-5) });
+      received('R3', [['DESK', 80, 0]], { date: T(-4) });
+      issued('X', [['DESK', 55]], { date: T(-4) });
+      converted('A', [['DESK', 1]], [['NEW', 1]], { date: T(-1) });
+      for (const id of ['B', 'C', 'D']) converted(id, [['NEW', 1]], [['DESK', 1, { share: 45 }], ['OLD', 1, { share: 55 }]], { date: T(-1), ...TYPED });
+      back('R2');
+      // The 45 DESK are worth 0.09, and R2 came in at 0.10. What comes round is worth 0.0135, but in whole cents nothing: so R2 leaves at the average.
+      expect([amounts('A'), ...['B', 'C', 'D'].map((id) => amounts(id)), amounts('R2 reversed')]).toEqual([[0, 0], [-0.01, 0, 0.01], [-0.01, 0, 0.01], [-0.01, 0, 0.01], [-0.02]]);
+      expect([has('DESK'), has('NEW'), has('OLD')]).toEqual([[37, 0.07], [98, 0.97], [3, 0.03]]);
+    });
+
+    it('they leave with everything else where only what goes round would be left', () => {
+      received('R1', [['DESK', 10, 10]], { date: T(-5) });
+      received('R2', [['DESK', 10, 12]], { date: T(-5) });
+      received('R3', [['DESK', 10, 1]], { date: T(-4) });
+      converted('A', [['DESK', 26]], [['NEW', 4]], { date: T(-1) });
+      converted('B', [['NEW', 4]], [['DESK', 6]], { date: T(-1) });
+      back('R2');
+      // 36 a = 210 + 4 b, and 4 b = 26 a: a = 21. Without the 10 the equations would have no answer.
+      expect([amounts('R2 reversed'), amounts('A'), amounts('B')]).toEqual([[-210], [-546, 546], [-546, 546]]);
+      expect([has('DESK'), has('NEW')]).toEqual([none, none]);
+    });
+  });
 });
 
 describe('rule 366', () => {
@@ -253,7 +353,7 @@ describe('rule 366', () => {
     expect(model.batch('GLUEB', 'B1').expires).toBeUndefined();
     // One without a row keeps the day it has, where neither the goods nor the line name one.
     expect(model.saveBatch({ item: 'GLUEB', number: 'B3', expires: T(80) })).toEqual(OK);
-    expect(into('E', { batch: 'B3' })).toEqual(OK);
+    expect(into('E', { batch: 'B3' })).toEqual({ ...OK, keptExpiry: T(80) });
     expect(model.batch('GLUEB', 'B3').expires).toBe(T(80));
     glue('G2', 50, 5);
     expect(convert('B', [['GLUE', 1, { batch: 'G2' }]], [['GLUEB', 2, { batch: 'B1' }]])).toEqual(refusedBy(366));
@@ -336,6 +436,19 @@ describe('rules 367 to 372', () => {
     expect(conversionsOn(T())).toBe(0);
   });
 
+  it('365: what goes back on the day it came leaves an item of a ring at what the ring makes it worth, and the rest of it by itself', () => {
+    received('D', [['DESK', 10, 100]], { date: T(-2) });
+    bought('P', [['DESK', 10, { price: 160 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', date: T(-1) })).toEqual(OK);
+    converted('A', [['DESK', 2]], [['NEW', 3]], { date: T(-1) });
+    converted('B', [['NEW', 2]], [['DESK', 2]], { date: T(-1) });
+    expect(sendBack('R', [[1, 3]], { id: 'S3', date: T(-1) })).toEqual(OK);
+    expect(sendBack('R', [[1, 2]], { id: 'S2', date: T() })).toEqual(OK);
+    // Without the ring a DESK is worth 1,800.00 ÷ 15: the 2 that go back tomorrow are 240.00. With them the ring has 19 × DESK = 2,040.00 + 2 × NEW
+    // and 3 × NEW = 2 × DESK, so a DESK is worth 115.4717.
+    expect([worth('S3'), worth('S2')]).toEqual([['-346.42'], ['-240']]);
+  });
+
   it('370: a reversal is not reversed, and dated no earlier than its conversion', () => {
     received('R', [['DESK', 10, 100]]);
     converted('A', [['DESK', 10]], [['NEW', 10]]);
@@ -360,7 +473,7 @@ describe('rules 367 to 372', () => {
     converted('C', [['NEW', 2]], [['DESK', 2]], { date: T(-1) });
     undone('A');
     expect(amounts('A')).toEqual([-195.12, 195.12]);
-    expect([has('DESK'), has('NEW'), conversionsOn(T())]).toEqual([[7, 682.93], [3, 256.09], -60.98]);
+    expect([has('DESK'), has('NEW'), conversionsOn(T())]).toEqual([[7, 682.93], [3, 317.07], 0]);
   });
 
   it('372: what came in at has the added cost in it', () => {

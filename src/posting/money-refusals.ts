@@ -83,6 +83,7 @@ export const MONEY_REFUSALS = {
       not_delivered_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later bill date.' },
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       other_unit: { message: 'Line {{line}}: the unit of {{goods}} holds {{held}} on this line and {{holds}} on {{order}}. Delete the line and enter it again.' },
+      unit_changed: { message: 'Line {{line}}: the unit of {{goods}} held {{held}} when the line was saved and holds {{holds}} now. Enter the quantity again and save the line.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
       credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
@@ -251,8 +252,9 @@ export const MONEY_REFUSALS = {
   NO_PAYMENT_MADE: {
     message: 'No payment was made.',
     status: 409,
-    params: ['documents', 'drafts', 'count'],
+    params: ['documents', 'drafts', 'supplier', 'why', 'count'],
     reasons: {
+      on_hold: { message: 'Payments to {{supplier}} are on hold: “{{why}}”. A payment that is entered by hand waits for the accounts manager.' },
       nothing_open: { message: 'Nothing is open any more on {{documents}}.' },
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       covered: { message: '{{documents}} come to nothing to pay. Press Match to set the credits off against the bills.' },
@@ -367,17 +369,22 @@ export const MONEY_REFUSALS = {
   APPROVAL_NEEDED: {
     message: '{{document}} was not posted. The accounts manager can press Approve on it.',
     status: 409,
-    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'count'],
+    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'supplier', 'why', 'count'],
     reasons: {
+      on_hold: { message: 'Payments to {{supplier}} are on hold: “{{why}}”. The accounts manager takes the hold off, or approves this payment.' },
+      older_than_hold: { message: 'The approval is older than the hold on payments to {{supplier}}: “{{why}}”. The accounts manager takes the hold off, or approves this payment again.' },
       payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
       every_payment: { message: 'Every payment that takes money out needs an approval, whatever its amount.' },
       bill_above: { message: 'The lines without goods come to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },
       no_rate: { message: 'There is no exchange rate for {{currency}} on {{date}}, so nobody can tell how large the payment is.' },
       in_advance: { message: 'Line {{line}}: {{amount}} {{currency}} is more than the {{left}} that is left to pay in advance on {{order}}.' },
+      // For who does not see purchase prices, here and below: what is left on an order would tell them.
+      in_advance_unseen: { message: 'Line {{line}}: {{amount}} {{currency}} is more than is left to pay in advance on {{order}}.' },
       left_over: { message: 'Its lines leave {{left_over}} {{currency}} over, for no bill and no order.' },
       approved_for_less: { message: 'It comes to {{amount}} {{currency}} now, and was approved for {{approved}}.' },
       more_left_over: { message: 'Its lines leave {{left_over}} {{currency}} over now, and it was approved with {{approved}} left over.' },
       more_in_advance: { message: 'Line {{line}}: {{left}} {{currency}} is left to pay in advance on {{order}} now, so the line is above it by {{above}}. It was above it by {{approved}} when it was approved.' },
+      more_in_advance_unseen: { message: 'Line {{line}} is further above what is left to pay in advance on {{order}} than when it was approved.' },
       more: MORE,
     },
   },
@@ -392,6 +399,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       on_hold: { message: '{{customer}} is on hold until the accounts manager takes the hold off.' },
       over_limit: { message: 'With this order {{customer}} would owe {{owed}} {{currency}}, and the credit limit is {{limit}}.' },
+      over_limit_unseen: { message: 'With this order {{customer}} would owe more than the credit limit.' },
       more: MORE,
     },
   },
@@ -436,4 +444,5 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['closed_through'],
   },
+  CLOSING_OF_ANOTHER_COMPANY: { message: 'Stock is closed and reopened for your own company only. Leave the company out.', status: 409 },
 };

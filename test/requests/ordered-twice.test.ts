@@ -80,6 +80,91 @@ describe('EX-02-150 requested once, ordered twice', () => {
     await twice(b, `Ordered already: ${a.number}: 10. This order asks for 12.`);
   });
 
+  describe('EX-02-155 confirmed anyway, and who did so', () => {
+    const kept = async (order: Order) => {
+      const [{ confirmed_anyway_by, confirmed_anyway_at, ordered_already, drafts_asking_too }] = await room.rows('erp_purchase_order', { id: order.id });
+      return { by: confirmed_anyway_by, at: confirmed_anyway_at, ordered: ordered_already, drafts: drafts_asking_too };
+    };
+    const nothing = { by: null, at: null, ordered: null, drafts: null };
+    const purchaser = async () => (await room.call('purchasing', 'GET', '/auth/get-session')).data.user.id as string;
+
+    it('the order keeps who, when and the orders that the message named, until the next Confirm', async () => {
+      const { number, line } = await requested();
+      const a = await confirmed(10, line);
+      const [b, c] = [await draft(10, line), await draft(4, line)];
+      await draft(0, line); // asks for nothing
+      expect(await twice(b)).toContain(`These drafts ask for it too: ${c.number}: 4.`);
+      expect(await kept(b)).toEqual(nothing);
+
+      const before = Date.now();
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      const says = { by: await purchaser(), at: expect.anything(), ordered: `${number} / 1, DESK: ${a.number}: 10`, drafts: `${number} / 1, DESK: ${c.number}: 4` };
+      expect(await kept(b)).toEqual(says);
+      const at = new Date((await kept(b)).at as string).getTime();
+      expect(at).toBeGreaterThanOrEqual(before - 1000);
+      expect(at).toBeLessThanOrEqual(Date.now() + 1000);
+      await reopen(b);
+      expect(await kept(b)).toEqual(says);
+      expect(await confirm(b)).toMatchObject({ ok: true });
+      expect(await kept(b)).toEqual(nothing);
+    });
+
+    it('nothing is kept where nothing was asked, though it was ticked, nor of an order confirmed from the list', async () => {
+      const { line } = await requested();
+      const a = await draft(10, line);
+      expect(await confirm(a, { confirm_anyway: true })).toMatchObject({ ok: true });
+      expect(await kept(a)).toEqual(nothing);
+
+      const b = await draft(10, line);
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      expect(await kept(b)).toMatchObject({ ordered: expect.stringContaining(`${a.number}: 10`), drafts: null });
+      await reopen(b);
+      expect(await room.pressTicked('erp_purchase_order', 'erp_confirm_purchase_orders', [b.id], 'purchasing')).toMatchObject({ ok: true, data: { succeeded: [b.id] } });
+      expect(await kept(b)).toEqual(nothing);
+    });
+
+    it('it is who confirmed it, not who wrote it', async () => {
+      const { line } = await requested();
+      await confirmed(10, line);
+      const written = await room.stack.apiAs(owner, 'POST', '/data/erp_purchase_order', { supplier: room.idOf('MILL'), warehouse: room.idOf('MAIN') });
+      expect(written.status).toBe(201);
+      const { record } = (await written.json()) as { record: { id: string } };
+      const b = { id: record.id } as Order;
+      await room.create('purchasing', 'erp_purchase_order_line', { purchase_order: b.id, item: room.idOf('DESK'), quantity: 10, purchase_request_line: line });
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      const [{ created_by }] = await room.rows('erp_purchase_order', { id: b.id });
+      expect(created_by).not.toBe(await purchaser());
+      expect((await kept(b)).by).toBe(await purchaser());
+    });
+
+    it('it keeps as many request lines as the message names, and how many more there were', async () => {
+      const { number, lines } = await room.requested(Array.from({ length: 22 }, () => ['DESK', 1] as [string, number]));
+      const all = (some = lines) => room.draftOrder('purchase', { with: 'MILL', lines: some.map((purchase_request_line) => ({ item: 'DESK', quantity: 1, purchase_request_line })) }) as Promise<Order>;
+      const [a, b] = [await all(), await all()];
+      const c = await all(lines.slice(0, 1));
+      expect(await confirm(a)).toMatchObject({ ok: true });
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      const says = await kept(b);
+      expect((says.ordered as string).split('\n')).toEqual([...Array.from({ length: 20 }, (_, i) => `${number} / ${i + 1}, DESK: ${a.number}: 1`), '(+2)']);
+      expect(says.drafts).toBe(`${number} / 1, DESK: ${c.number}: 1`);
+    });
+
+    it('nobody writes it, and a copy of the order has none of it', async () => {
+      const { line } = await requested();
+      await confirmed(10, line);
+      const b = await draft(10, line);
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      const before = await kept(b);
+      await reopen(b);
+      await room.call('purchasing', 'PATCH', `/data/erp_purchase_order/${b.id}`, { ordered_already: 'nothing', confirmed_anyway_by: null, confirmed_anyway_at: null });
+      expect(await kept(b)).toEqual(before);
+      const known = (await room.rows('erp_purchase_order')).map(({ id }) => id);
+      expect(await room.press('erp_purchase_order', 'erp_copy_purchase_order', b.id, 'purchasing')).toMatchObject({ ok: true });
+      const copy = (await room.rows('erp_purchase_order')).find(({ id }) => !known.includes(id))!;
+      expect(await kept({ id: copy.id } as Order)).toEqual(nothing);
+    });
+  });
+
   it('nothing is asked for what fits, nor where no other order counts for anything', async () => {
     const [fits, alone] = [await requested(), await requested()];
     await confirmed(6, fits.line);
@@ -184,7 +269,7 @@ describe('EX-02-150 requested once, ordered twice', () => {
     expect(said[20]).toBe('And 2 more.');
   });
 
-  it('a line that was deleted from a reopened order and comes back from the recycle bin asks for all of it', async () => {
+  it('a line that was deleted from a reopened order and comes back from the recycle bin is as one that was never confirmed', async () => {
     const { line } = await requested();
     const a = await confirmed([10, 1], line);
     await reopen(a);
@@ -193,10 +278,13 @@ describe('EX-02-150 requested once, ordered twice', () => {
     const b = await confirmed(9, line);
     const [entry] = await room.rows('sys_recycle_bin', { object_name: 'erp_purchase_order_line', record_id: a.lines[0] });
     expect((await room.stack.apiAs(owner, 'POST', `/data/erp_purchase_order_line/recycle-bin/${entry.id}/restore`, {})).status).toBe(200);
-    // It counts for the request line again, as every line of the order does.
-    expect(await room.stillAsked(line)).toEqual([20, 0]);
+    // It is as one that was never confirmed, and counts for nothing until Confirm.
+    expect(await room.stillAsked(line)).toEqual([10, 0]);
+    const [[restored], [fresh]] = await Promise.all([a.lines[0], (await draft(10, line)).lines[0]].map((id) => room.rows('erp_purchase_order_line', { id })));
+    const { id, purchase_order, line_number, name, created_at, created_by, updated_at, updated_by, ...as } = fresh;
+    expect(restored).toMatchObject(as);
     await twice(a, `Ordered already: ${b.number}: 9. This order asks for 11.`);
-    await edit(a, { quantity: 0 });
+    expect(await room.call('purchasing', 'DELETE', `/data/erp_purchase_order_line/${a.lines[0]}`)).toMatchObject({ ok: true });
     expect(await confirm(a)).toMatchObject({ ok: true });
   });
 

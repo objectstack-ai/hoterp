@@ -10,5 +10,6 @@
 - **Fill In** takes the place of *Fill in Batches* where a warehouse has shelves. It chooses batches by expiry as before, and shelves in walking order. The picking slip, the material list, the movement slip and the counting sheet show the shelves in that order. A production report takes materials from the shelves by itself.
 - **A count can be for one shelf** and all that stands in it, and others go on working on the other shelves.
 - **Move** on an inspection or a hold puts goods that wait or are held on another shelf.
+- **From the recycle bin**, a shelf, a usual shelf and a line that names a shelf come back only if they could be entered today, and with the place that the shelf has by now.
 
 Reserved stock, reorder levels, planning and costs go on looking at the whole warehouse. Stock clerks, stock managers, inspectors and quality managers can press **Move**. If your company made permission sets of its own, give them the new capability **Move goods that wait or are held** and the right to read **Shelves** and **Usual Shelves** where they need it. The manual has a new page *Shelves*.

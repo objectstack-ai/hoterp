@@ -163,6 +163,11 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await openAs(page, room.app, room.users.purchasing, `erp_purchase_order/record/${second.id}`);
       await confirms(second, () => press(page, 'Confirm'));
       await expect(page.getByText(`${second.number} is confirmed.`)).toBeVisible();
+      // EX-02-155: the order shows that it was confirmed anyway, and what was named.
+      await shows(page, 'Confirmed Anyway');
+      await expect(page.getByText(`${number} / 1, DESK: ${first.number}: 10`)).toBeVisible();
+      await expect(page.getByText(`${number} / 1, DESK: ${third.number}: 10`)).toBeVisible();
+      await shot(page, 'confirmed-anyway');
 
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_purchase_order`);
       await confirms(third, async () => {

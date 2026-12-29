@@ -514,7 +514,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     left('5');
   });
 
-  it('all pass over what is planned by need and say so, where something of it is missing', () => {
+  it('all pass over what is planned by need and say so, also where nothing of it is missing', () => {
     planItem({ item: 'LEG', by: 'making' });
     setLevel('LEG', 5, 10);
     setLevel('DESK', 6, 10);
@@ -530,7 +530,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     expect(model.requestLow(both, 'Q')).toEqual({ ok: true, made: ['Q'], left: [legs] });
     holds([['LEG', 20]]);
     ok(model.making.reserve('A'));
-    expect(model.making.makeMissing('A', 'W')).toEqual(NOTHING);
+    expect(model.making.makeMissing('A', 'W')).toEqual({ ...NOTHING, left: [{ line: 1, ...legs }] });
   });
 });
 

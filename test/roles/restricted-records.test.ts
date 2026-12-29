@@ -130,8 +130,6 @@ describe('Fields that name a record which not everybody may open', () => {
       for (const path of ['erp_purchase_order_cost.purchase_order_line', 'erp_production_report_cost.report', 'erp_value_ledger.source_record']) expect(said(path, rows.join()), `${path} on ${page}`).toBe(2);
       // *Ledger Row* is the name of two fields in English, and of one in Chinese.
       expect(said('erp_value_ledger.stock_ledger', rows.join()), page).toBe(page.includes('zh-Hans') ? 1 : 2);
-      const buttons = readFileSync(`src/docs/${page}`, 'utf8').split('\n').filter((line) => line.includes('**Post bills and payments**')).join();
-      for (const field of Object.keys(AS_TEXT).concat('erp_value_ledger.stock_ledger').filter((path) => path.startsWith('erp_value_ledger.'))) expect(said(field, buttons), `${field} beside the buttons on ${page}`).toBe(1);
     }
   });
 
@@ -146,9 +144,9 @@ describe('Fields that name a record which not everybody may open', () => {
       const own = (name: string, fields: Row = {}) => ({ ...clerk, name, label: name, fields });
       const names = own('own_names_order_line', { 'erp_delivery_line.order_line': { readable: true, editable: true } });
       // It opens what *Sees Costs* does, and may press what Accounts may.
-      const bills = (name: string, fields: Row = {}) => ({ ...sets.get('erp_sees_costs')!, name, label: name, systemPermissions: ['erp_enter_money'], fields });
+      const bills = (name: string, fields: Row = {}, more = ['erp_see_costs']) => ({ ...sets.get('erp_sees_costs')!, name, label: name, systemPermissions: ['erp_enter_money', ...more], fields });
       const shown = Object.fromEntries(['stock_ledger', 'source_record', 'source_line'].map((field) => [`erp_value_ledger.${field}`, { readable: true, editable: false }]));
-      room = await openHeldRoom({ ...config, permissions: [...config.permissions!, own('own_names_nothing'), names, bills('own_bills'), bills('own_bills_names_all', shown)] } as unknown as Parameters<typeof openHeldRoom>[0]);
+      room = await openHeldRoom({ ...config, permissions: [...config.permissions!, own('own_names_nothing'), names, bills('own_bills'), bills('own_bills_names_all', shown), bills('own_bills_without_costs', {}, [])] } as unknown as Parameters<typeof openHeldRoom>[0]);
     });
     afterAll(() => room?.close());
     /** Somebody who holds exactly these sets. */
@@ -211,13 +209,15 @@ describe('Fields that name a record which not everybody may open', () => {
       expect([await enters('own_names_nothing'), await enters('own_names_nothing', 'erp_inspector'), await enters('own_names_order_line', 'erp_inspector')]).toEqual([201, 403, 201]);
     });
 
-    it('a set of the company with *Post bills and payments* opens the value of a day beside Sees Costs when it names what the buttons read, and not without', async () => {
+    it('a set of the company with *Post bills and payments* opens the value of a day beside Sees Costs, whether or not it names what the buttons read', async () => {
       const opens = async (...held: string[]) => {
         const by = await joins(...held);
-        return Promise.all(['erp_received_not_billed_on', 'erp_billed_not_here_on'].map(async (action) => (await room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: new Date().toISOString().slice(0, 10) } })).status));
+        return Promise.all(['erp_received_not_billed_on', 'erp_billed_not_here_on', 'erp_delivered_not_billed_on'].map(async (action) => (await room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: new Date().toISOString().slice(0, 10) } })).status));
       };
-      // ⛔ The 404 is a gap of the platform (objectstack#46075): once that is repaired, it becomes 200 here.
-      expect([await opens('own_bills'), await opens('own_bills', 'erp_sees_costs'), await opens('own_bills_names_all', 'erp_sees_costs')]).toEqual([[200, 200], [404, 404], [200, 200]]);
+      // The third opens too, and says that this company has no currency yet.
+      expect([await opens('own_bills'), await opens('own_bills', 'erp_sees_costs'), await opens('own_bills_names_all', 'erp_sees_costs')]).toEqual([[200, 200, 409], [200, 200, 409], [200, 200, 409]]);
+      // What these buttons show is what goods cost, so *Post bills and payments* alone is not enough.
+      expect(await opens('own_bills_without_costs')).toEqual([404, 404, 404]);
     });
   });
 });

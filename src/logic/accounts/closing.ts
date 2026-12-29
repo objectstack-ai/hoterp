@@ -158,9 +158,13 @@ const stockClosedThrough = async (ctx: Ctx, organization: Organization) => {
   return closing ? dayText(closing.closed_through) : null;
 };
 
-/** Before an entry of `erp_stock_closing` is added, by whomever: rule 87, stock is not reopened to a day before the accounts are. And it gets its turn. */
+/** Before an entry of `erp_stock_closing` is added, by whomever: rule 87, stock is not reopened to a day before the accounts are. And it gets its turn.
+ * It is for the company that whoever enters it works in. Only what runs without one, as the installation does, says for which. */
 export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unknown; organization_id?: string; turn?: number } }) => {
-  const organization = ctx.input.organization_id ?? organizationOf(ctx as Parameters<typeof organizationOf>[0]);
+  const [own, named] = [organizationOf(ctx as Parameters<typeof organizationOf>[0]), ctx.input.organization_id];
+  if (named != null && named !== own && (own || ctx.user)) throw { code: 'CLOSING_OF_ANOTHER_COMPANY' };
+  const organization = own ?? named;
+  if (own) ctx.input.organization_id = own;
   if (ctx.input.closed_through == null) return;
   await takeTurn(ctx, organization);
   const closed_through = await accountsClosedThrough(ctx, organization);

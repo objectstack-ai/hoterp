@@ -22,7 +22,9 @@
     "test:shelves": "vitest run --config vitest.shelves.config.ts",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:company": "vitest run --config vitest.company.config.ts",
+    "test:company:stories": "vitest run --config vitest.company-stories.config.ts",
     "test:company:update": "vitest run --config vitest.company-update.config.ts",
+    "test:company:browser": "playwright test --config playwright.company.config.ts",
     "test:browser": "playwright test",
     "test:trials": "vitest run --config vitest.trials.config.ts",
     "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm verify:rls && pnpm test",
@@ -30,15 +32,15 @@
     "changeset:version": "changeset version"
   },
   "dependencies": {
-    "@objectstack/spec": "0.0.0-next-20261228021641",
-    "@objectstack/runtime": "0.0.0-next-20261228021641",
-    "@objectstack/plugin-hono-server": "0.0.0-next-20261228021641"
+    "@objectstack/spec": "19.1.0-next.20261229.1",
+    "@objectstack/runtime": "19.1.0-next.20261229.1",
+    "@objectstack/plugin-hono-server": "19.1.0-next.20261229.1"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@objectstack/cli": "0.0.0-next-20261228021641",
-    "@objectstack/skills": "0.0.0-next-20261228021641",
-    "@objectstack/verify": "0.0.0-next-20261228021641",
+    "@objectstack/cli": "19.1.0-next.20261229.1",
+    "@objectstack/skills": "19.1.0-next.20261229.1",
+    "@objectstack/verify": "19.1.0-next.20261229.1",
     "@playwright/test": "1.63.0",
     "@types/pg": "8.23.1",
     "micromark": "4.0.3",

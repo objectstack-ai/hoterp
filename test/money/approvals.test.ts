@@ -14,6 +14,8 @@ describe('Approvals', () => {
   const purchasing = (config.permissions as Record<string, any>[]).find(({ name }) => name === 'erp_purchasing')!;
   const own = { ...purchasing, name: 'own_reads_payments', label: 'Reads payments', isDefault: false, systemPermissions: purchasing.systemPermissions.filter((one: string) => one !== 'erp_see_costs') };
   const accounts = (config.permissions as Record<string, any>[]).find(({ name }) => name === 'erp_accounts')!;
+  const accountsManager = (config.permissions as Record<string, any>[]).find(({ name }) => name === 'erp_accounts_manager')!;
+  const ownManager = { ...accountsManager, name: 'own_manager', label: 'Own accounts manager', isDefault: false, systemPermissions: accountsManager.systemPermissions.filter((one: string) => one !== 'erp_see_costs') };
   const ownAccounts = { ...accounts, name: 'own_accounts', label: 'Own accounts', isDefault: false, systemPermissions: accounts.systemPermissions.filter((one: string) => one !== 'erp_see_costs') };
   let office: AccountsOffice;
   let bills: ReturnType<typeof billingFromSuppliers>;
@@ -21,7 +23,7 @@ describe('Approvals', () => {
   let back: ReturnType<typeof till>;
   let settings: string;
   beforeAll(async () => {
-    office = await openAccountsOffice({ ...config, permissions: [...config.permissions!, own, ownAccounts] } as unknown as typeof config);
+    office = await openAccountsOffice({ ...config, permissions: [...config.permissions!, own, ownAccounts, ownManager] } as unknown as typeof config);
     bills = billingFromSuppliers(office);
     [out, back] = [till(office, 'purchase'), till(office, 'sales')];
     settings = (await office.stack.seed('erp_settings', [{ key: 'settings' }]))[0].id as string;
@@ -920,7 +922,30 @@ describe('Approvals', () => {
       for (const line of [await read(reader), ((await ask(reader, 'GET', `${PAYMENT}_line/${draft.lines[0]}`)).data as { record: Record<string, unknown> }).record])
         expect([Number(line.amount), ...['approved_above_order', 'left_in_advance', 'above_order_now'].map((field) => line[field] ?? null)]).toEqual([300, null, null, null]);
       // The buttons read these fields themselves, and are there all the same.
-      expect(await out.postPayment(draft.id, await holding(ownAccounts.name))).toMatchObject(POSTED);
+      const [poster, approver] = [await holding(ownAccounts.name), await holding(ownManager.name)];
+      expect(await out.postPayment(draft.id, poster)).toMatchObject(POSTED);
+
+      // What Post refuses, and what Approve answers, say no amount of the order either.
+      const other = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 730 }] });
+      const pays = (amount: number) => out.draftPayment({ amount, lines: [{ order: other.id, amount }] });
+      const number = (await office.rows('erp_purchase_order', { id: other.id }))[0].order_number;
+      const [large, small] = [await pays(800), await pays(50)];
+      const refused = async (by: Role) => {
+        const answer = await out.postPayment(large.id, by);
+        expect(answer).toMatchObject(REFUSED);
+        return answer.message!.split('\n').filter((line) => /PO-/.test(line));
+      };
+      expect(await refused(poster)).toEqual([`Line 1: 800.00 USD is more than is left to pay in advance on ${number}.`]);
+      expect(await refused('accounts')).toEqual([`Line 1: 800.00 USD is more than the 730.00 that is left to pay in advance on ${number}.`]);
+      expect((await approve(large, approver)).data).toEqual({ document: (await head(large)).payment_number, amount: '800.00 USD', left_over: '0.00 USD' });
+      expect((await approve(large)).data).toMatchObject({ orders: [{ line: 1, left: '730.00 USD', above: '70.00 USD' }] });
+      // Expected Cost comes with Accounts; its amount comes with See Costs.
+      const expected = async (by: Role) => ((await ask(by, 'GET', 'erp_purchase_order_cost?limit=500')).data as { records: Record<string, unknown>[] }).records.map(({ amount }) => amount ?? null);
+      for (const by of [poster, approver]) expect(new Set(await expected(by))).toEqual(new Set([null]));
+      expect(await expected('accounts')).toContain(730);
+      expect(await out.postPayment(small.id)).toMatchObject(POSTED);
+      expect(await refused(poster)).toEqual([`Line 1 is further above what is left to pay in advance on ${number} than when it was approved.`]);
+      expect((await refused('accounts'))[0]).toContain('680.00 USD is left to pay in advance');
     });
 
     it('an approval from before the update keeps nothing on its lines, and that counts as zero', async () => {

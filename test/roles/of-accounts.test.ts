@@ -4,6 +4,7 @@ import { SalesHome } from '../../src/dashboards/sales-home.dashboard';
 import { Customer } from '../../src/objects/customer.object';
 import { ItemGroup } from '../../src/objects/item-group.object';
 import { Settings } from '../../src/objects/settings.object';
+import { Supplier } from '../../src/objects/supplier.object';
 import config from '../fixtures/config';
 import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openAccountsOffice, type AccountsOffice } from '../money/accounts-office';
@@ -18,19 +19,27 @@ const PAYER = definePermissionSet({
   name: 'test_pays', label: 'Payer', systemPermissions: ['erp_enter_money'],
   objects: Object.fromEntries(['erp_supplier', 'erp_money_account', 'erp_supplier_payment', 'erp_supplier_payment_line', 'erp_settings'].map((object) => [object, { allowRead: true, viewAllRecords: true, allowCreate: true, allowEdit: true }])),
 });
-const OWN = [PAYER, ownSet('test_edits_customers'), ownSet('test_edits_customers_and_holds', ['erp_see_customer_hold']), ORDERS];
+/** The same for suppliers. */
+const EDITS_SUPPLIERS = ['erp_see_supplier_hold', undefined].map((sees) => definePermissionSet({
+  name: sees ? 'test_edits_suppliers_and_holds' : 'test_edits_suppliers', label: 'Edits suppliers', objects: { erp_supplier: { allowRead: true, allowCreate: true, allowEdit: true } }, systemPermissions: sees ? [sees] : [],
+}));
+const OWN = [...EDITS_SUPPLIERS, PAYER, ownSet('test_edits_customers'), ownSet('test_edits_customers_and_holds', ['erp_see_customer_hold']), ORDERS];
 
-/** The fields of the three records that master data and the accounts manager share. A new one is added here, to whoever writes it. */
+/** The fields of the four records that master data and the accounts manager share. A new one is added here, to whoever writes it. */
 const WRITTEN_BY = {
   erp_customer: {
     masterData: ['code', 'name', 'tax_number', 'contact_person', 'phone', 'email', 'billing_address', 'delivery_address', 'currency', 'payment_terms', 'tax_rate', 'active'],
     accountsManager: ['credit_limit', 'on_hold'],
   },
+  erp_supplier: {
+    masterData: ['code', 'name', 'tax_number', 'contact_person', 'phone', 'email', 'billing_address', 'delivery_address', 'currency', 'payment_terms', 'tax_rate', 'active'],
+    accountsManager: ['payments_on_hold', 'payments_held_because', 'payments_held_at'],
+  },
   erp_item_group: { masterData: ['name', 'parent_group'], accountsManager: ['sales_account', 'purchase_account'] },
   erp_settings: {
     masterData: ['key', 'main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'],
     accountsManager: [
-      'approve_payments_above', 'approve_bills_above', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'production_account', 'opening_stock_account', 'count_differences_account',
+      'approve_payments_above', 'approve_bills_above', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'delivered_not_billed_account', 'production_account', 'opening_stock_account', 'count_differences_account',
       'scrap_account', 'own_use_account', 'samples_account', 'brought_back_account',
     ],
   },
@@ -181,15 +190,36 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
     }
   });
 
+  it('whoever reads a supplier sees that payments are on hold and why, and only the accounts manager says so', async () => {
+    const mill = `erp_supplier/${office.idOf('MILL')}`;
+    await office.write('erp_supplier', { id: office.idOf('MILL'), payments_on_hold: true, payments_held_because: 'Two desks were broken' });
+    const may = async (person: Person) => [person, await reads(person, mill, 'payments_on_hold'), await reads(person, mill, 'payments_held_because'), await writes(person, mill, 'payments_held_because', 'Another reason')];
+    for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts', 'inspector'] as const) expect(await may(person)).toEqual([person, true, true, false]);
+    expect(await may('accountsManager')).toEqual(['accountsManager', true, true, true]);
+    for (const set of ['erp_technician', 'erp_maintenance_manager', 'erp_quality_manager', 'erp_master_data', 'erp_purchasing', 'erp_accounts']) {
+      const person = await newcomer(set, 'test_edits_suppliers_and_holds');
+      expect(await may(person)).toEqual([person, true, true, false]);
+    }
+    for (const person of ['installer', await newcomer('test_edits_suppliers')] as const) {
+      expect(await writes(person, mill, 'name', 'Mill Inc.')).toBe(true);
+      expect(await may(person)).toEqual([person, false, false, false]);
+      expect(await office.ask(person, 'PATCH', mill, { payments_on_hold: false })).toMatchObject({ ok: false });
+    }
+    expect((await office.rows('erp_supplier', { id: office.idOf('MILL') }))[0].payments_on_hold).toBe(true);
+    // What else the accounts manager may not write of a supplier.
+    expect(await writes('accountsManager', mill, 'name', 'Mill Ltd.')).toBe(false);
+    await office.write('erp_supplier', { id: office.idOf('MILL'), payments_on_hold: false });
+  });
+
   it('somebody with both sets writes all of it', async () => {
     const both = await newcomer('erp_master_data', 'erp_accounts_manager');
     expect([await writes(both, at.north, 'name', 'North Inc.'), await writes(both, at.north, 'credit_limit', 900), await writes(both, at.north, 'on_hold', false)]).toEqual([true, true, true]);
     expect([await writes(both, at.group, 'name', 'Tables'), await writes(both, at.group, 'sales_account', '4100'), await writes(both, at.settings, 'stock_account', '1300')]).toEqual([true, true, true]);
   });
 
-  it('every field of the three records has one of the two who writes it', () => {
+  it('every field of the four records has one of the two who writes it', () => {
     const sets = Object.fromEntries(config.permissions!.map((set) => [set.name, set.fields ?? {}]));
-    for (const [object, { fields }] of Object.entries({ erp_customer: Customer, erp_item_group: ItemGroup, erp_settings: Settings })) {
+    for (const [object, { fields }] of Object.entries({ erp_customer: Customer, erp_supplier: Supplier, erp_item_group: ItemGroup, erp_settings: Settings })) {
       const { masterData, accountsManager } = WRITTEN_BY[object as keyof typeof WRITTEN_BY];
       expect(Object.keys(fields).sort(), object).toEqual([...masterData, ...accountsManager].sort());
       const written = (set: string) => Object.keys(fields).filter((field) => sets[set][`${object}.${field}`]?.editable).sort();
@@ -223,6 +253,10 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
     expect(await office.press('erp_supplier_payment', 'erp_post_supplier_payment', id, office.as(payer))).toMatchObject({ ok: false, status: 409, code: 'APPROVAL_NEEDED' });
     expect(await office.press('erp_supplier_payment', 'erp_approve_supplier_payment', id, office.as(payer))).toMatchObject({ ok: false, status: 403 });
     await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: null });
+    // The same of a hold on payments to the supplier (rule 95a), which this set does not see either.
+    await office.write('erp_supplier', { id: office.idOf('MILL'), payments_on_hold: true, payments_held_because: 'Two desks were broken' });
+    expect(await office.press('erp_supplier_payment', 'erp_post_supplier_payment', id, office.as(payer))).toMatchObject({ ok: false, status: 409, code: 'APPROVAL_NEEDED', message: expect.stringContaining('Two desks were broken') });
+    await office.write('erp_supplier', { id: office.idOf('MILL'), payments_on_hold: false });
     expect(await office.press('erp_supplier_payment', 'erp_post_supplier_payment', id, office.as(payer))).toMatchObject({ ok: true });
   });
 

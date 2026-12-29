@@ -7,7 +7,7 @@ import { allowedOutcomes } from './orders';
 import type { BlanketLine, BlanketOrder, OrderLine } from './model';
 import type { PermissionSet } from './roles';
 
-// The model against EX-07-21 to 60 and 181 to 183 of docs/stages/07/examples.md, part 7B. Each number below is the example's.
+// The model against EX-07-21 to 60, 181 to 184, 186 and 187 of docs/stages/07/examples.md, part 7B. Each number below is the example's.
 
 /** A blanket order with NORTH, or with a supplier when `kind` says so, that is confirmed. */
 type Agreed = [item: string, quantity: number, price: number | string, more?: Partial<BlanketLine>];
@@ -385,6 +385,14 @@ describe('part 7B', () => {
     expect(seenBy('BA', ['employee'])).toBeNull();
   });
 
+  it('role table: the contract of a purchase blanket order is not for whoever sees the prices only by *Sees Costs*', () => {
+    expect(model.blanket.save({ id: 'BP', kind: 'purchase', partner: 'MILL', from: T(), through: T(9), lines: [{ item: 'DESK', quantity: 10, price: 5 }] })).toEqual(OK);
+    expect(model.blanket.addContract('BP', 'contract.pdf', ['purchasing'])).toEqual(OK);
+    for (const by of ['purchasing', 'manager', 'accounts', 'accounts manager'] as const) expect(seenBy('BP', [by])).toEqual(ALL);
+    for (const more of ['sees costs', 'approver'] as const) expect(seenBy('BP', ['clerk', more])).toEqual({ prices: true, contract: undefined });
+    expect(seenBy('BP', ['clerk'])).toEqual(WITHOUT);
+  });
+
   it('EX-07-47 closed after goods came back, and confirmed again', () => {
     ba();
     orders('A', [['DESK', 60]]);
@@ -573,6 +581,47 @@ describe('part 7B', () => {
     confirm('A');
     expect([priced('A'), ...stands()]).toEqual([['90', '0', 'BA'], '10', '90']);
   });
+
+  it('EX-07-184 a discount that a person enters stays', () => {
+    model.saveCustomer({ code: 'SOUTH' });
+    agree('BA', [['DESK', 100, 90, { discount: 10 }]]);
+    const again = (id: string, partner: string, patch: Partial<OrderLine>) => {
+      const { item, quantity, unit } = line(id);
+      expect(model.saveOrder({ id, kind: 'sales', partner, lines: [{ line: 1, item, quantity, unit, warehouse: 'MAIN', ...patch }] })).toEqual(OK);
+    };
+    for (const id of ['A', 'B', 'C']) drafts(id, [['DESK', 10]]);
+    expect(priced('A')).toEqual(['90', '10', 'BA']);
+    again('A', 'SOUTH', { discount: 5 });
+    again('B', 'NORTH', { blanket: null, price: 77 });
+    // Neither depends on the other: both are entered.
+    again('C', 'NORTH', { blanket: null, price: 77, discount: 5 });
+    expect(['A', 'B', 'C'].map((id) => priced(id))).toEqual([['120', '5', null], ['77', '0', null], ['77', '5', null]]);
+  });
+
+  it.each([['changes a line and brings another', [1, 2], ['90', '0', 'BA']], ['brings another line and changes one', [2, 1], ['90', '0', 'BA']], ['brings another line only', [2], ['120', '0', null]]])(
+    'EX-07-186 one import %s', (_, rows, expected) => {
+      ba();
+      drafts('A', [['DESK', 100]]);
+      const given: Record<number, OrderLine> = {
+        1: rows.includes(1) ? { line: 1, item: 'SCREW', quantity: 100, price: 1, warehouse: 'MAIN' } : { line: 1, item: 'DESK', quantity: 100, warehouse: 'MAIN' },
+        2: { item: 'DESK', quantity: 5, warehouse: 'MAIN' },
+      };
+      expect(model.importOrder({ id: 'A', kind: 'sales', partner: 'NORTH', lines: rows.includes(1) ? rows.map((row) => given[row]) : [given[1], given[2]] })).toEqual(OK);
+      expect(priced('A', 2)).toEqual(expected);
+    });
+
+  it('EX-07-187 a return is reversed after the blanket order was cancelled', () => {
+    ba();
+    orders('A', [['DESK', 10]]);
+    deliver([['A', 1, 10]], { id: 'D' });
+    expect(model.closeOrder('A')).toEqual(OK);
+    expect(sendBack('D', [[1, 10]], { id: 'R' })).toEqual(OK);
+    expect(shown('BA')).toMatchObject({ taken: '0' });
+    expect(model.blanket.cancel('BA')).toEqual(OK);
+    expect(takeBack('R')).toEqual(OK);
+    expect(shown('BA')).toMatchObject({ taken: '10' });
+    expect(model.blanket.order('BA')!.status).toBe('cancelled');
+  });
 });
 
 describe('points of rules 321 to 329 that no example reaches', () => {
@@ -702,8 +751,9 @@ describe('points of rules 321 to 329 that no example reaches', () => {
     drafts('A', [['DESK', 10]]);
     const lines: OrderLine[] = [{ line: 1, item: 'DESK', quantity: 100, warehouse: 'MAIN' }, { item: 'DESK', quantity: 5, warehouse: 'MAIN' }];
     expect(model.importOrder({ id: 'A', kind: 'sales', partner: 'NORTH', lines })).toEqual(OK);
-    expect(priced('A', 2)).toEqual(['90', '0', 'BA']);
-    expect(model.confirm('A')).toEqual(notEnough('100', '105'));
+    // Line 1 is as it is after the change and asks for all, so the new one finds nothing left.
+    expect(priced('A', 2)).toEqual(['120', '0', null]);
+    expect(model.confirm('A')).toEqual(OK);
   });
 
   it('rule 324: a confirmed line of the same order does not count when a new one looks', () => {

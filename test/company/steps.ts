@@ -178,7 +178,7 @@ const expectMonthInFigures = async (m: Month) => {
   }).toEqual({
     currency: 'USD', through: '2027-03-31',
     stock: { start: 0, changes: FIGURES.changes, end: 80.25 },
-    received_not_billed: 24, billed_not_here: 0, delivered_not_billed: { at_cost: 10.74, at_price: 15 },
+    received_not_billed: 24, billed_not_here: 0, delivered_not_billed: { at_cost: 10.74, came_back: 0, at_price: 15 },
     customers: { billed: 3977, tax: 397.7, opening: 0, written_off: [], open: [{ currency: 'USD', owed: 3.2, deposits: 0 }] },
     suppliers: { billed: 488, tax: 48.8, opening: 0, written_off: [{ currency: 'USD', early_payment_discount: 6.01 }], open: [{ currency: 'USD', owed: 100.1, deposits: 0 }] },
     credited_for_goods: 0, settled_outside: 0,
@@ -188,9 +188,10 @@ const expectMonthInFigures = async (m: Month) => {
 };
 
 /** *The export*, which Accounts downloads and reads: every document and every match, and the cost journal. */
-const expectExport = async (m: Month) => {
-  const sheets = await downloaded(m, 'export');
-  const documentOf = async (object: string, number_: string, names: string[]) => Promise.all(names.map(async (name) => (await m.one('accounts', object, name))[number_]));
+const expectExport = async (m: Month) => expectExportOf(await downloaded(m, 'export'), async (object, name, number_) => (await m.one('accounts', object, name))[number_]);
+/** The same of the files as somebody has them, and of whoever knows the numbers of the documents. */
+export const expectExportOf = async (sheets: Record<string, Row[]>, numberOf: (object: string, name: string, field: string) => Promise<string> | string) => {
+  const documentOf = async (object: string, number_: string, names: string[]) => Promise.all(names.map((name) => numberOf(object, name, number_)));
   const [first, second, south, credit] = await documentOf('erp_sales_bill', 'bill_number', BILLS_OF_MARCH);
   const [tubes, tops, coating] = await documentOf('erp_purchase_bill', 'bill_number', ['bill of METALCO for TUBE', 'bill of MILL', 'bill of COATCO']);
   // The payment on the wrong name and its reversal are both left out (rule 90).
@@ -240,9 +241,9 @@ const expectExport = async (m: Month) => {
   expect(Object.fromEntries(journal.map((row) => [row.Account, sum([Number(row.Debit || 0), -Number(row.Credit || 0)])]))).toEqual(FIGURES.journal);
   expect(journal).toHaveLength(Object.keys(FIGURES.journal).length);
   expect(['Debit', 'Credit'].map((side) => sum(journal.map((row) => Number(row[side] || 0))))).toEqual([FIGURES.journalSum, FIGURES.journalSum]);
-  // With the bills for TUBE and TOP, 384.00, cost of goods stands at what was sold.
+  // With the bills for TUBE and TOP, 384.00, cost of goods stands at the cost of what was billed to customers.
   const billed = sum(sheets.purchase_bill_lines.filter((row) => row.Account === ACCOUNTS.cost_of_goods_account).map((row) => Number(row.Amount)));
-  expect([billed, sum([billed, FIGURES.journal[ACCOUNTS.cost_of_goods_account]])]).toEqual([384, -FIGURES.changes.sold]);
+  expect([billed, sum([billed, FIGURES.journal[ACCOUNTS.cost_of_goods_account]])]).toEqual([384, FIGURES.marginsOfMarch[1]]);
 
   // What QuickBooks takes in of the same documents, and what is left to enter by hand there.
   expect(read('quickbooks_invoices', ['*InvoiceNo', '*Customer', 'Item(Product/Service)'], ['ItemQuantity', '*ItemAmount'])).toEqual([
@@ -346,7 +347,7 @@ const WEDNESDAY_3: Step[] = [
     id: 'CT-08', what: 'both purchase orders are confirmed', async does(m) {
       const confirm = (by: Person, order: string) => m.tried(by, 'erp_purchase_order', 'erp_confirm_purchase_order', order);
       for (const order of ['order to MILL', 'order to METALCO']) {
-        await m.mayNot('production', 'RESOURCE_NOT_FOUND', () => confirm('production', order));
+        await m.mayNot('production', 'PERMISSION_DENIED', () => confirm('production', order));
         expect(await confirm('purchasing', order)).toMatchObject({ ok: true });
         expectOf(await m.one('purchasing', 'erp_purchase_order', order), { status: 'confirmed' });
       }
@@ -665,7 +666,7 @@ const FRIDAY_19: Step[] = [
       draftOf(m, bill, await m.press('accounts', 'erp_sales_order', 'erp_bill_sales_orders', 'SO-1'));
       expectOf(await m.one('accounts', 'erp_sales_bill', bill), { status: 'draft', use_deposits: true });
       const post = (by: Person) => m.tried(by, 'erp_sales_bill', 'erp_post_sales_bill', bill);
-      await m.mayNot('purchasing', 'RESOURCE_NOT_FOUND', () => post('purchasing'));
+      await m.mayNot('purchasing', 'PERMISSION_DENIED', () => post('purchasing'));
       expect(await post('accounts')).toMatchObject({ ok: true });
       expect((await m.lines('accounts', 'erp_sales_bill', bill)).map(({ item, quantity, unit, amount }) => [item, number(quantity), unit, number(amount)])).toEqual([
         [m.of('DESK'), 6, PIECE, 1800], [m.of('SCREW'), 1, BOX, 15], [m.of('DELIVERY'), 1, PIECE, 50],

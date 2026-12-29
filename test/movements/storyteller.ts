@@ -32,8 +32,8 @@ export interface Stage {
 }
 /** Of the steps that cost goods, a story of bills has the one that corrects a rate. */
 type AnyStep = Step | TradeStep | RequestStep | MoneyStep | QualityStep | CostStep;
-/** Does one step in the app. `again`: the goods it answers are to be counted again. */
-type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string }>;
+/** Does one step in the app. `again`: the goods it answers are to be counted again. `left`: the items that left what was reversed without a cost, each with the day of the right receipt. `late`: what the customer has overdue. */
+type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string; left?: { item: string; date: string }[]; late?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
 
 /** What a story with orders needs on top: `test/orders/storyteller.ts`. */
@@ -96,7 +96,8 @@ export interface Costs {
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
 export const refusedWith = (answer: Answer, codes: string[]) => {
   if (!answer.ok) expect(codes, answer.message).toContain(answer.code);
-  return { ok: answer.ok, again: answer.data?.count_again as string | undefined, message: answer.message };
+  const { count_again, left_since, right_date, late } = answer.data ?? {};
+  return { ok: answer.ok, again: count_again as string | undefined, message: answer.message, left: ((left_since as string | undefined)?.split(', ') ?? []).map((item) => ({ item, date: right_date as string })), late: late as string | undefined };
 };
 
 /** A movement names the customer it is sold to or brought back by, and otherwise the supplier. */
@@ -274,12 +275,15 @@ export const tellStories = (
         continue;
       }
       if (!act) throw new Error(`No such step here: ${step.do}`);
-      const { ok, again, message } = await act(step, stage);
+      const { ok, again, message, left } = await act(step, stage);
       moments.push(Date.now());
       const expected = play(model, step, moments, places);
       expect(ok, `step ${i}, ${JSON.stringify(step)}: ${message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
       const inApp = again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '')).sort() ?? [];
       expect(inApp, `step ${i}, ${JSON.stringify(step)}`).toEqual(expected.ok ? named(expected.again) : []);
+      // Rule 77: the day of the right receipt.
+      if (ok && (step.do === 'reverse' || step.do === 'reverse document'))
+        expect(left, `step ${i}, ${JSON.stringify(step)}`).toEqual(model.costs.leftWithout(step.do === 'reverse' ? step.movement : step.document).sort((a, b) => (a.item < b.item ? -1 : 1)));
       for (const { same } of ok ? [trade, quality].filter((one) => one !== undefined) : []) {
         await same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       }

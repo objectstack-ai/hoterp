@@ -15,7 +15,7 @@ export const erp_settings: ObjectTranslationData = {
     reserve_days_ahead: { label: '最多提前几天预留', help: '只为这个天数内到期的订单预留库存，更晚的订单等日期临近时再预留。在订单上点“预留”，不管日期多远都会预留。修改后，订单会在十分钟内跟着更新。留空则为所有订单预留。' },
     approve_payments_above: {
       label: '付款超过多少需要批准',
-      help: '按公司本币填写。付出的款项超过这个金额时，要先由财务主管批准才能过账；预付金额超过订单还可以预付的部分，或者没有写明用途的付款，也需要批准。留空则付款不需要批准。',
+      help: '按公司本币填写。付出的款项超过这个金额时，要先由财务主管批准才能过账；预付金额超过订单还可以预付的部分，或者没有写明用途的付款，也需要批准。留空时，只有付给已暂停付款的供应商的款项需要批准。',
     },
     approve_bills_above: {
       label: '不含货物的账单超过多少需要批准',
@@ -24,7 +24,8 @@ export const erp_settings: ObjectTranslationData = {
     stock_account: { label: '库存科目', help: '会计软件中的科目，下面各项相同。' },
     received_not_billed_account: { label: '已收货未开账单科目', help: '供应商已到货、还没有账单的部分。' },
     billed_not_here_account: { label: '已开账单未到货科目', help: '供应商已开账单、货还没有到的部分。' },
-    cost_of_goods_account: { label: '销售成本科目', help: '已售货物的成本。供应商账单中的库存物料也计入这个科目。' },
+    delivered_not_billed_account: { label: '已发货未开账单科目', help: '已经发给客户、还没有开账单的货物的成本。填写与销售成本相同的科目，货物从发出那天起就计入成本。' },
+    cost_of_goods_account: { label: '销售成本科目', help: '已给客户开账单的货物的成本。供应商账单中的库存物料也计入这个科目。' },
     own_use_account: { label: '自用科目' },
     samples_account: { label: '样品科目' },
     scrap_account: { label: '报废科目' },

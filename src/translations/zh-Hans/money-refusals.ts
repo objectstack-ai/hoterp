@@ -60,6 +60,7 @@ export const MONEY_REFUSALS = {
       not_delivered_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的账单日期。' },
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
       other_unit: { message: '第 {{line}} 行：{{goods}} 的单位在这一行上含 {{held}} 个基本单位，在 {{order}} 上含 {{holds}} 个。请删除这一行，再重新填写。' },
+      unit_changed: { message: '第 {{line}} 行：保存这一行时，{{goods}} 的单位含 {{held}} 个基本单位，现在含 {{holds}} 个。请重新填写数量，再保存这一行。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
       credited_below_zero: { message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。' },
@@ -185,6 +186,7 @@ export const MONEY_REFUSALS = {
   NO_PAYMENT_MADE: {
     message: '本次没有生成付款单。',
     reasons: {
+      on_hold: { message: '给 {{supplier}} 的付款已暂停：“{{why}}”。手工录入的付款单需要财务主管批准。' },
       nothing_open: { message: '{{documents}} 没有未结金额。' },
       drafts: { message: '已在这些草稿上：{{drafts}}。' },
       covered: { message: '{{documents}} 合起来没有要付的金额。请按“核销”，用贷项单抵销账单。' },
@@ -266,15 +268,19 @@ export const MONEY_REFUSALS = {
   APPROVAL_NEEDED: {
     message: '{{document}} 没有过账。财务主管可以在该单据上点击“批准”。',
     reasons: {
+      on_hold: { message: '给 {{supplier}} 的付款已暂停：“{{why}}”。需要财务主管解除暂停，或批准这笔付款。' },
+      older_than_hold: { message: '这笔付款批准之后，给 {{supplier}} 的付款又被暂停：“{{why}}”。需要财务主管解除暂停，或重新批准这笔付款。' },
       payment_above: { message: '金额为 {{amount}} {{currency}}。超过 {{limit}} {{currency}} 的付款需要批准。' },
       every_payment: { message: '所有付出去的款项都需要批准，不论金额大小。' },
       bill_above: { message: '不含货物的部分含税共 {{amount}} {{currency}}，超过 {{limit}} {{currency}} 时需要批准。' },
       no_rate: { message: '{{currency}} 在 {{date}} 没有汇率，无法判断这笔付款的大小。' },
       in_advance: { message: '第 {{line}} 行：{{amount}} {{currency}} 超过了 {{order}} 还可以预付的 {{left}}。' },
+      in_advance_unseen: { message: '第 {{line}} 行：{{amount}} {{currency}} 超过了 {{order}} 还可以预付的金额。' },
       left_over: { message: '明细之外还剩 {{left_over}} {{currency}}，没有对应的账单或订单。' },
       approved_for_less: { message: '现在金额为 {{amount}} {{currency}}，而批准的是 {{approved}}。' },
       more_left_over: { message: '明细之外现在还剩 {{left_over}} {{currency}}，而批准时剩余 {{approved}}。' },
       more_in_advance: { message: '第 {{line}} 行：{{order}} 现在还可以预付 {{left}} {{currency}}，该行超出 {{above}}；批准时超出 {{approved}}。' },
+      more_in_advance_unseen: { message: '第 {{line}} 行：超出 {{order}} 还可以预付金额的部分，比批准时更多。' },
       more: MORE,
     },
   },
@@ -286,6 +292,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       on_hold: { message: '{{customer}} 已被冻结，需要财务主管解除冻结。' },
       over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
+      over_limit_unseen: { message: '加上这张订单，{{customer}} 的欠款将超过信用额度。' },
       more: MORE,
     },
   },
@@ -318,4 +325,5 @@ export const MONEY_REFUSALS = {
   STOCK_STAYS_CLOSED: {
     message: '财务已关账至 {{closed_through}}，库存不能重新打开到更早的日期。请先由财务主管重新打开财务期间。',
   },
+  CLOSING_OF_ANOTHER_COMPANY: { message: '库存只能为您自己的公司关账和重新打开。请不要填写公司。' },
 } satisfies Record<keyof typeof ENGLISH, { message: string; reasons?: Record<string, { message: string }> }>;

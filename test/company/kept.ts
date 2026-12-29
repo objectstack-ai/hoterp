@@ -15,6 +15,8 @@ export const HAS_ROWS = [
 /** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. */
 const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
+  'erp_item_cost.returns_counted': 'new: the costing job has let go what went back at what it had come in at, which 0.3.0 did not (rule 77)',
+  'erp_supplier.payments_on_hold': 'new: whether payments to the supplier are on hold, which is no for every supplier from before (rule 95a)',
   'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
   'erp_delivery_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
   'erp_material_issue_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
@@ -29,6 +31,7 @@ const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'er
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
+  erp_repair: 'new: how far the repair of what 0.3.0 wrote over has come (#768)',
   erp_goods_without_cost: 'new: the costing job lists which goods are behind *Costs missing* (rule 78)',
 };
 

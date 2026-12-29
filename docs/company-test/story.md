@@ -122,7 +122,7 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 |---|---|---|---|
 | CT-36 | Stock clerk | *Deliver* on SO-1, 4 DESK, posted; then on SO-2, 4 DESK, posted | none on hand; nothing open on either order |
 | CT-37 | Accounts | *Bill* on both orders | SO-1 1,200.00 + 120.00 = 1,320.00; SO-2 1,216.00 + 121.60 = 1,337.60; due on 21 April |
-| CT-38 | Accounts, then Purchasing | COATCO bills 14 at 6.50: 91.00 + 9.10 = 100.10. *Accept difference*, post | due on 21 April; every frame, and so every desk, costs 0.50 more |
+| CT-38 | Accounts, then Purchasing | COATCO bills 14 at 6.50: 91.00 + 9.10 = 100.10. *Accept difference*, post | due on 21 April; with 5C every frame, and so every desk, costs 0.50 more |
 
 ## Wednesday 24 March: a desk comes back, and money moves
 
@@ -154,13 +154,16 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 | CT-52 | Accounts | *Make Export* through 31 March | what is in it, below |
 | CT-53 | Accounts | METALCO bills the 2 boxes at 12.00: 24.00 + 2.40 = 26.40. *Bill* on SO-3: 15.00 + 1.50 = 16.50. Both dated 1 April | nothing is left to bill; no number of March changes |
 
-## Two sets of figures
+## Three sets of figures
 
 What is made carries its material, work and outside work only when parts 4C and 5C are built. Until then it comes in at zero and is listed under
-*Costs missing* ([stage 4](../stages/04/design.md)). So three tables below have a second set of figures, headed **until 4C and 5C**. The
-test checks that set today. The pull request that builds the last of the two parts moves the test to the first set; a pull request of its own then takes
-the second set out here. If 4C comes alone, the figures in between are worked out by hand and a second time in a pull request of their own, before its
-code. Everything else is the same in both.
+*Costs missing* ([stage 4](../stages/04/design.md)). So the tables below have a second set of figures, headed **until 4C and 5C**. Part 4C comes
+alone, before 5C: then what is made carries its material and work, and outside work is in no cost
+([stage 5](../stages/05/design.md)). That is the third set, headed **with 4C alone**. It was worked out by hand before the code of 4C was on
+`main`, by somebody who had not seen it, and a second time by the model in [`company-month.test.ts`](../../test/oracle/company-month.test.ts).
+
+The test checks the set *until 4C and 5C* first. The pull request that builds 4C moves it to *with 4C alone*, and the one that builds 5C to the first
+set. A pull request of its own then takes the two others out here. Everything else is the same in all three.
 
 ## What the goods are worth
 
@@ -182,6 +185,17 @@ At the end of each day, as the documents dated through that day give it (rule 73
 **Until 4C and 5C** FRAME and DESK are worth 0.00 on every day. All goods together are worth 361.40 on 15 March, 67.10 on 17, 19, 22 and 24 March, and
 80.25 on 26 March; the days before are the same.
 
+**With 4C alone** the other three items and the days before 15 March are the same:
+
+| Day | FRAME | DESK | All |
+|---|---|---|---|
+| 15 March | 216.60 | | 578.00 |
+| 17 March | | 837.15 | 904.25 |
+| 19 March | | 478.37 | 545.47 |
+| 22 March | | | 67.10 |
+| 24 March | | | 67.10 |
+| 26 March | | | 80.25 |
+
 How it comes about:
 
 - **SCREW.** 34.10 for 682 on 26 March. 400 come at 24.00: 58.10 for 1,082. The 2 that are missing are worth 0.11 (0.10 until the boxes of CT-47 come), posted first, and the 200 for SO-3
@@ -195,6 +209,13 @@ How it comes about:
   14. With COATCO's bill 601.90 + 326.25 = 928.15.
 - **Desks sold.** On 19 March 6 leave at 921.15 × 6 ÷ 14 = 394.78. COATCO's bill makes that 397.78, dated 22 March, and leaves 530.37 for the other
   8: 265.19 for SO-1, posted first, and 265.18 for SO-2. One comes back at 265.18 ÷ 4 = 66.30 and is scrapped at that.
+
+With 4C alone:
+
+- **The FRAME order.** 111.60 + 105.00 = 216.60 for 14. COATCO's order and bill change no cost.
+- **The DESK order.** Material 216.60 + 288.40 + 5.90 = 510.90; with the work of 326.25 it is 837.15 for 14, from 17 March on.
+- **Desks sold.** 6 leave at 837.15 × 6 ÷ 14 = 358.78. That leaves 478.37 for the other 8: 239.19 for SO-1, posted first, and 239.18 for SO-2. One comes back
+  at 239.18 ÷ 4 = 59.80 and is scrapped at that.
 
 ## What was earned
 
@@ -213,51 +234,69 @@ SO-3 is billed in April: 15.00 − 10.74 = 4.26. **Until 4C and 5C** the four li
 
 SO-1's desks cost (397.78 + 265.19) ÷ 10 each, SO-2's (265.18 − 66.30) ÷ 3.
 
+**With 4C alone** no line says *cost missing*:
+
+| Bill line | Amount | Cost | Margin |
+|---|---|---|---|
+| SO-1, 6 DESK | 1,800.00 | 358.78 | 1,441.22 |
+| SO-1, 1 box SCREW | 15.00 | 10.00 | 5.00 |
+| SO-1, DELIVERY | 50.00 | none | 50.00 |
+| SO-1, 4 DESK | 1,200.00 | 239.19 | 960.81 |
+| SO-2, 4 DESK | 1,216.00 | 239.17 | 976.83 |
+| SO-2, credit of 1 DESK | −304.00 | −59.79 | −244.21 |
+| Together | 3,977.00 | 787.35 | 3,189.65 |
+
+SO-1's desks cost (358.78 + 239.19) ÷ 10 each, SO-2's (239.18 − 59.80) ÷ 3.
+
 ## The month in figures, March
 
-| Figure | Amount | Until 4C and 5C |
-|---|---|---|
-| Stock at the start | 0.00 | |
-| Opening stock | 86.00 | |
-| Bought | 449.08 | |
-| Sent back to suppliers | −41.08 | |
-| Added cost | 13.00 | |
-| Sold | −882.59 | −20.74 |
-| Scrap | −66.30 | 0.00 |
-| Counts | −0.11 | |
-| Production | 522.25 (made 1,235.75, used 713.50) | −405.90 (made 0.00, used 405.90) |
-| Stock at the end | 80.25 | |
-| Received, not billed | 24.00 | |
-| Billed, not here | 0.00 | |
-| Delivered, not billed, at cost and at price | 10.74, 15.00 | |
-| Outside work received, not billed; billed, not received | 0.00, 0.00 | no such lines |
-| Billed to customers, tax | 3,977.00, 397.70 | |
-| Billed by suppliers, tax | 488.00, 48.80 | |
-| Money received | 4,371.50 | |
-| Money paid | 430.69 | |
-| Written off, early payment discount | 6.01 | |
-| Receivables at the end | 3.20 | |
-| Payables at the end | 100.10 | |
+| Figure | Amount | Until 4C and 5C | With 4C alone |
+|---|---|---|---|
+| Stock at the start | 0.00 | | |
+| Opening stock | 86.00 | | |
+| Bought | 449.08 | | |
+| Sent back to suppliers | −41.08 | | |
+| Added cost | 13.00 | | |
+| Sold | −882.59 | −20.74 | −798.09 |
+| Scrap | −66.30 | 0.00 | −59.80 |
+| Counts | −0.11 | | |
+| Production | 522.25 (made 1,235.75, used 713.50) | −405.90 (made 0.00, used 405.90) | 431.25 (made 1,053.75, used 622.50) |
+| Stock at the end | 80.25 | | |
+| Received, not billed | 24.00 | | |
+| Billed, not here | 0.00 | | |
+| Delivered, not billed, at cost and at price | 10.74, 15.00 | | |
+| Came back, still billed, at cost | 0.00 | | |
+| Outside work received, not billed; billed, not received | 0.00, 0.00 | no such lines | no such lines |
+| Billed to customers, tax | 3,977.00, 397.70 | | |
+| Billed by suppliers, tax | 488.00, 48.80 | | |
+| Money received | 4,371.50 | | |
+| Money paid | 430.69 | | |
+| Written off, early payment discount | 6.01 | | |
+| Receivables at the end | 3.20 | | |
+| Payables at the end | 100.10 | | |
 
-An empty cell in the last column is the same amount. Production is what work and coating cost: 105.00 + 326.25 + 91.00; until 4C and 5C it is the
-material alone: 111.60 + 288.40 + 5.90. Ageing on 30 April, asked for on 1 April before CT-53, has SOUTH's 3.20 and COATCO's 100.10 at 1 to 30 days, both 9 days
-overdue; on 31 March both are not due.
+An empty cell in the last two columns is the same amount. Production is what work and coating cost: 105.00 + 326.25 + 91.00; until 4C and 5C it is the
+material alone: 111.60 + 288.40 + 5.90; with 4C alone it is the work, 105.00 + 326.25.
+Ageing on 30 April, asked for on 1 April before CT-53, has SOUTH's 3.20 and COATCO's 100.10 at 1 to 30 days, both 9 days overdue; on 31 March both are not due.
 
 **The cost journal**
 
-| Account | Debit | Credit | Until 4C and 5C |
-|---|---|---|---|
-| Stock | 80.25 | | the same |
-| Scrap | 66.30 | | none |
-| Count differences | 0.11 | | the same |
-| Cost of goods | 498.59 | | credit 363.26 |
-| Production | | 522.25 | debit 405.90 |
-| Opening stock | | 86.00 | the same |
-| Received, not billed | | 24.00 | the same |
-| Freight | | 13.00 | the same |
-| Together | 645.25 | 645.25 | 486.26 on each side |
+| Account | Debit | Credit | Until 4C and 5C | With 4C alone |
+|---|---|---|---|---|
+| Stock | 80.25 | | the same | the same |
+| Scrap | 66.30 | | none | 59.80 |
+| Count differences | 0.11 | | the same | the same |
+| Delivered, not billed | 10.74 | | the same | the same |
+| Cost of goods | 487.85 | | credit 374.00 | debit 403.35 |
+| Production | | 522.25 | debit 405.90 | credit 431.25 |
+| Opening stock | | 86.00 | the same | the same |
+| Received, not billed | | 24.00 | the same | the same |
+| Freight | | 13.00 | the same | the same |
+| Together | 645.25 | 645.25 | 497.00 on each side | 554.25 on each side |
 
-With the suppliers' bills for TUBE and TOP, 384.00, cost of goods stands at 882.59, what was sold; until 4C and 5C at 20.74.
+With the suppliers' bills for TUBE and TOP, 384.00, cost of goods stands at 871.85, the cost of what was billed to customers; until 4C and 5C at 10.00, with
+4C alone at 787.35. COATCO's 91.00 are booked on the account of production in all three sets, because the group of COATING names it. SO-3's 10.74 stand
+on *delivered, not billed* until April (rule 91).
 
 **The export** holds 3 bills and 1 credit to customers, 3 bills from suppliers, 5 payments, 7 matches (the deposit, NORTH's two, SOUTH's
 payment and credit, METALCO, MILL), 1 write-off and 1 cost journal. The payment of CT-42 and its reversal are both left out (rule 90).
