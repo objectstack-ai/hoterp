@@ -1,10 +1,17 @@
-import { rowsOf, type Ctx, type Row } from '../context.js';
-import { refuseAll } from '../refusals.js';
+import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
+import { refuseAll, type Finding } from '../refusals.js';
 import { missing, stateOf, type Asked } from './approval.js';
 
+/** What is left on a purchase order comes from its prices. Who may not see those reads which line it is, and no amount of the order. */
+const withoutPrices = ({ reason, params = {} }: Finding): Finding => {
+  if (reason !== 'in_advance' && reason !== 'more_in_advance') return { reason, params };
+  const { line, order, amount, currency } = params;
+  return { reason: `${reason}_unseen`, params: { line, order, ...(reason === 'in_advance' && { amount, currency }) } };
+};
+
 /** For Post, after everything else is checked: refuses what nobody has approved, or was approved for less (rule 95 of docs/stages/03/design.md). Answers what the posted document says of it. */
-export const approvalAtPost = (document: Row, number: string, asked: Asked) => {
-  const found = missing(document, asked);
+export const approvalAtPost = (ctx: Ctx, document: Row, number: string, asked: Asked) => {
+  const found = missing(document, asked).map((one) => (callerMay(ctx, 'erp_see_costs') ? one : withoutPrices(one)));
   if (found.length) refuseAll('APPROVAL_NEEDED', found, { document: number }, null);
   return stateOf(document, asked);
 };

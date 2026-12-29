@@ -6,7 +6,7 @@ The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md),
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), those of planning and work done outside of
 [`docs/stages/05/design.md`](../../docs/stages/05/design.md), those of inspection of
 [`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), and those of the stock summary, blanket orders,
-approvals and converting an item, parts 7A to 7D of
+approvals, converting an item and shelves, parts 7A to 7E of
 [`docs/stages/07/design.md`](../../docs/stages/07/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
@@ -25,6 +25,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `converting-cost.ts` | the window *What it is worth* and the report *Conversion Costs*: `model.costs.conversions` (rules 365 and 372) |
 | `fractions.ts` | exact fractions, equations, and which items are in one circle, for the rings of rule 365 |
 | `converting-holds.ts`, `converting-story.ts` | for conversions what `holds.ts` and `trade-story.ts` are for orders |
+| `shelves.ts` | shelves in a warehouse: everything under `model.shelves` (rules 381, 382, 386 and 392). Stock by shelf, *Fill In* and counting are in `stock.ts` (383 to 385 and 388), *Move* in `quality.ts` (389), what a report takes in `making.ts` (387) |
+| `shelves-holds.ts`, `shelves-story.ts` | for shelves what `holds.ts` and `story.ts` are for the rest |
+| `shelved.ts` | plays a story of another stage in a company whose goods all lie on shelves |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `summary.ts` | the stock summary by period (part 7A, rules 301 to 308): its four pages, who reads and who exports them. The calls are in `model.summary` |
@@ -48,7 +51,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
 | `quality-story.ts` | its inspections, holds, decisions and blocked batches |
 | `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
-| `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
+| `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79, with *What goes back* of rule 77 |
 | `export-holds.ts` | what must hold for exports: `brokenExports`, `inNoExport` |
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `planning.ts` | working out a plan: `workOut(books)`, a function of plain data (rules 251 to 261) |
@@ -71,7 +74,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, `examples-03-money-out.test.ts` EX-03-237 and 238, and `examples-03-approved-in-advance.test.ts` EX-03-239, 243, 244 and 248. `examples-03-tenth-batch.test.ts` has EX-03-253 to 265 and EX-04-150: what goes back leaves at what it came in at, and goods cost something when they are billed. `examples-03-eleventh-batch.test.ts` has EX-03-271 to 276. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -165,6 +168,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - *Confirm* of a purchase order asks before a request line is ordered twice (rule 46): it refuses with `orderedTwice`, which has for each request line what
   was requested, the other orders with what each counts, and the drafts that ask for it too. `confirm(id, by, { anyway: true })` is *Confirm anyway*. From
   the list nothing can be ticked, so that is `confirm` without it on each order. In a story the step `confirm` comes again with `anyway` after most such refusals.
+  The model cannot bring a line back from the recycle bin: that such a line asks for all of its quantity is held by the app's own tests alone.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
@@ -179,7 +183,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 ## Checking blanket orders
 
 `model.blanket` has `save`, `confirm`, `reopen`, `close`, `cancel`, `delete`, `callOff`, `addContract`, `removeContract`, `order` (what a reader sees of one),
-`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60 and 181 to 183, and to points of rules 321 to 329 that no example reaches.
+`whatCame` and `takenBy`. `examples-07-blanket.test.ts` holds it to EX-07-21 to 60 and 181 to 185, and to points of rules 321 to 329 that no example reaches.
 `story({ …, trade: true, blankets: true })` adds blanket orders on both sides, orders that are typed for them, links that are chosen and emptied, *Call Off*, and goods that
 come back after an order was closed. `BlanketStep` lists the steps. Without `blankets` a story is as before.
 
@@ -196,7 +200,7 @@ expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksO
 - *Call Off* makes `<as>-1`, `<as>-2` and so on, by the numbers of the blanket orders. It answers `made`, `drafts`, `passedBlankets` and `passedBlanketLines`.
 - `beyondLeft` in what *Order* answers names each blanket order of which a draft asks for more than is left (rule 329).
 - A refusal for want of what is left has `blanket`, with *agreed*, *left* and how much `more` the order would take.
-- **Where the design does not say:** *Call Off* rounds what is left down to the decimals of the item where a draft asks for a part of a piece. *What Has Come of It* counts as
+- **Where the design does not say:** *What Has Come of It* counts as
   delivered and billed only order lines that were confirmed for the blanket order. A blanket order whose period or price is missing is saved, and refused by Confirm; the app may
   refuse it earlier.
 
@@ -205,7 +209,7 @@ It leaves out the search, the prints, exports, the notes that a page shows, the 
 ## Checking approvals of documents
 
 The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`, and nothing else has changed. `examples-07-approval.test.ts`
-holds the model to EX-07-61 to 100, and to points of rules 341 to 351 beside them.
+holds the model to EX-07-61 to 100 and 241 to 243, and to points of rules 341 to 351 beside them.
 
 ```ts
 model.approval.saveColleague({ who: 'BOSS', approver: true });
@@ -222,11 +226,9 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
   that lines keep of their last Confirm, for the lines that the order still has.
 - `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each.
-- **Where the design does not say:** an approver who presses while an approval holds approves nothing new. *Release*, *Change Dates* on a
+- **Where the design does not say:** *Release*, *Change Dates* on a
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
   Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
-  *Their own documents too* is asked of the row that counts now, also when a rate has moved. A request line whose item Purchasing set is, against what went on, a line of that item
-  like any other.
 
 It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
 which has no approvals: EX-07-98 posts an ordinary draft in its place.
@@ -234,7 +236,7 @@ which has no approvals: EX-07-98 posts an ordinary draft in its place.
 ## Checking conversions
 
 `model.converting` has `save`, `post`, `reverse`, `fillBatches`, `copy`, `all` and `conversion` (what a reader sees of one). `examples-07-converting.test.ts` holds it to EX-07-101 to
-140 and 221 to 227, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
+140 and 221 to 228, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
 
 ```ts
 model.converting.save({ id: 'A', warehouse: 'MAIN', lines: [{ side: 'out', item: 'DESK', quantity: 10 }, { side: 'in', item: 'NEW', quantity: 10 }] });
@@ -248,19 +250,61 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
   few cents that go round in rings, with documents dated back. Without `conversions` a story is as before.
 - An added cost names one with `conversion`, without `lines` and `spread`.
 - The value rows of a conversion's in lines have the kind `converted`, those of its out lines `average`. `conversions` is a cause of the month in figures.
-- `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own.
+- `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own. `goesBack` of its books names by day the rows that take back what came in before (`wentBack(day)`).
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
 - **Where the design does not say:**
   - The value rows of what a reversed conversion brought stay of the kind `converted`.
-  - An empty ring leaves the last known cost of its items as it was.
+  - The last known cost of an item of a ring is what is in the books that day, value in whole cents over quantity, and not the exact average of the equations. An empty ring leaves it as it was.
+  - The two exceptions of rule 77 in a ring. Where only what goes round would be left, all that goes back leaves with everything else. Otherwise that of each item does whose average would not
+    be above zero, or whose value in whole cents would not be above what goes back of it, until there is no such item.
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
   - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
-  - The expiry is *lost* as soon as one item without batches comes in and a batch that went out expires.
   - A share that is typed while the cost is shared by quantity is not looked at.
   - *Copy* keeps the note, the warehouse and *compare in*.
+  - A conversion that is reversed on a later day, where nothing but its ring brought the item on its day: the ring does not count as something else that was there (rule 370), so its lines stay at what they were worth.
+    10 DESK at 100.00, then 2 DESK → 3 NEW, 5 DESK → 5 NEW and 2 NEW → 2 DESK, the first one reversed the next day: 7 DESK are worth 682.93, 3 NEW 256.09, and *conversions* has −60.98.
+  - The added cost of a ring's own conversion is no part of the average at which found goods come in: with 10 NEW at 130.00, 2 found and an added cost of 50.00 they come in at 260.00.
 
 It leaves out work orders in the circle and EX-07-132, which wait for part 4C, *Convert* on *On hand*, the draft that *Add Cost* makes, deleting, prints and screens.
+
+## Checking shelves
+
+`model.shelves` has `save`, `delete`, `shelf`, `all`, `setUsual`, `usual`, `whatLiesHere`, `notOnAShelf`, `putAway` and `toPick`. A shelf has an `id` beside its code, because the code can change;
+lines, holds and counts name the id. `examples-07-shelves.test.ts` holds the model to EX-07-141 to 180 and 201, `rules-07-shelves.test.ts` to points of rules 381 to 392 that no example reaches.
+
+```ts
+model.shelves.save({ id: 'A1', warehouse: 'MAIN', standsIn: 'A', walk: 10 });
+model.save({ id: 'M', type: 'transfer', from: 'MAIN', to: 'MAIN', lines: [{ item: 'DESK', quantity: 5, shelf: 'A1', toShelf: 'B1' }] });
+model.fillBatches('I');                             // *Fill In*: batches and shelves
+model.startCount({ id: 'C', warehouse: 'MAIN', shelf: 'A' });
+model.quality.move('H', 'B1');                      // *Move* on a hold or an inspection
+expect(brokenShelves(shelfBooksOf(model, warehouses))).toEqual([]);   // after every step
+```
+
+- `shelf` and `toShelf` are on the lines of movements, receipts, deliveries, returns, issues of materials and conversions; a report chooses by itself (rules 386 and 387). Without them the goods are *not on a shelf*:
+  a company without shelves gets the same answers and the same ledger as before.
+- `shelfStory({ seed, today, length })` is a story of a warehouse with shelves; play it in `world(today, false, true, false, true)`. `brokenFillIn` looks at a draft before and after *Fill In*.
+- `onShelves(model, warehouses, items)` puts a story of any other stage on shelves: `gather` brings everything to the first shelf, `scatter` spreads it over three. `shelved-story.test.ts` plays each story twice and
+  compares everything that is asked of a warehouse as a whole (rule 384).
+- **When you compare after such a story:** a report that takes from several shelves has a row for each (rule 387), and each row is rounded to the cent for itself (rule 77), so values may differ by cents.
+  A batch that was carried has a row in the ledger, so rule 118 keeps its day.
+- What is to be counted again names the count of the same shelf, or the latest one that saw the goods where that shelf was not counted.
+- `balances(through)` of a past day shows no shelves.
+- **Where the design does not say:**
+  - A count that is still a draft asks for goods to be counted again only where some of them lie or lay on a shelf, or a count has looked for them on one (rule 388).
+  - A line of a count for one shelf can be emptied or counted after its own shelf was moved out of that one; a line for it is not added then (rule 388).
+  - A usual shelf that is no lowest and active one can be chosen, and counts as none until it is one (rule 386).
+  - *Put Away* where nothing is left to put away makes no draft and is not refused. Its drafts follow the order of the ticked rows.
+  - *Fill In*: a line without a batch leaves to later lines that name one what they want, and a line without a shelf to those that name one. Lines that name neither go in the order of their numbers.
+    A line that gets a shelf is written in the base unit; one that is covered as it stands stays as it is.
+  - A transfer within one warehouse does not take from the shelf to which it goes, once that is named.
+  - Such a transfer from a place to the same place is saved as a draft and refused by Post, with rule 9. *Put Away* makes such lines for items without a usual shelf.
+  - *Copy* of a conversion has no shelves.
+  - Where rule 23 refuses a line and names every line of the goods on the count (rule 388), it names those that were counted, as rule 21 has it, and not those left empty.
+  - Goods can come onto an inactive shelf by a count or a reversal.
+
+It leaves out the place text on printed pages, labels and screens. The races of EX-07-166 and 171 are tried one after the other.
 
 ## Checking bills and payments
 
@@ -311,6 +355,10 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
   while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
+- **A unit that holds something else by now** (rule 51): Post refuses a goods line, also of a credit with quantity, in a unit that is neither the base unit nor that of the line it names, when the unit held
+  another quantity as the line was saved. In `saveBill` a line in which nothing is changed counts as not saved; `savedAnew: true` on a line says that it was. Stories change units while a bill is a draft, but every line that they post is in the base unit or in that of the line it names, so none meets this refusal.
+- `overdue(customer, by)` is what the page of a draft or reopened sales order and the answer of its Confirm say (rule 85a): a line for each currency with overdue items, with the days of the one that is
+  overdue longest and what is *not used yet*. The answer of `confirm` itself does not have it. It is empty for who may not see what customers owe.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
 - **`anotherPaper`** is the tick *Another paper* (rule 69). It stays when it is left out, and a save that changes the number or the supplier takes it away, also
@@ -388,6 +436,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
 - `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
   over the warehouses in the order of their codes.
+- `wentBack(day)` names every row that takes back what came in before, with what that came in at and what it leaves at (rule 77): the same but
+  when everything goes back or too little value would be left. `notBilled(day)` has the lines behind *delivered, not billed* at cost, those
+  that came back and are still billed as minus (rule 89). `beforeDeliveredNotBilled(work)` closes and exports as the version before did (*Upgrading*).
+  The first part of *Upgrading*, that an item of which goods went back is worked out again after the update, is not in the model: it works out everything each time.
 - `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` makes an
   export through a day as `model.money.makeExport` does, and gives its journals. A closing after that day waits for a later one, a closing is refused while an earlier day that had a journal is open (rule 87), and a journal without lines
   says that nothing has changed. The bills and money of a month are `model.money.monthOfMoney`.
@@ -396,9 +448,12 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
+- `leftWithout(document)` is what the answer of *Reverse* says of a receipt that was reversed (rule 77): the items that have left since although nothing else of them was there on its day, with that day.
+  The answer of `reverse` and `reverseDocument` does not have it. What left and was reversed since has not left.
+- A cost entry is entered and posted at once. `item` on a line of a *set cost* says what the goods were when the line was saved, for goods that were a draft then (rule 75).
 
 What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no
-value yet: the kinds *material* and *work* are left out, and no cost entry of a story names it. A story with `trade: true, costs: true,
+value yet: the kinds *material* and *work* are left out, and so is what work orders that go round in a circle use (rule 133, EX-04-151), and no cost entry of a story names it. A story with `trade: true, costs: true,
 making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
 the job came.
 
@@ -661,6 +716,7 @@ meters* and *copied plans* can be switched off in `kinds`; readings are always e
 
 - **Fill in `MeterBooks`** in the place of `WorkshopBooks`. It has the readings, and more of each machine, plan and job. As soon as the books
   have `readings`, `amiss`, `amissAfterCheck` and `rewritten` look at the meters too.
+- `restoreReading(id)` brings a deleted reading back from the recycle bin (rule 154). Nothing else of rule 25a of stage 1 is in this model.
 - Take the two looks for `rewritten` around each single step. It says whether a new or corrected reading keeps to 24 hours a day, whether a
   reading that no job wrote has moved a plan (rule 154), and whether an unfinished job moved by as much as the corrected reading.
 - **Readings are called R000001, R000002** and so on, in the order of entry. The answer names those that were written, `readings`: Replace

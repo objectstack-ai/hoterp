@@ -213,6 +213,10 @@ const REFUSALS: Translated = {
       inspection: { message: '检验项目不能移到另一张检验单。' },
     },
   },
+  COUNTED_ELSEWHERE: {
+    message: '第 {{line}} 行是在 {{counted_in}} 盘点的，而 {{document}} 现在盘点的是 {{warehouse}}。把 {{document}} 的仓库改回 {{counted_in}} 后才能恢复这一行。',
+    reasons: { unknown: { message: '没有记录 {{document}} 第 {{line}} 行是在哪个仓库盘点的，不能恢复。请重新盘点。' } },
+  },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
   NOTHING_COUNTED: { message: '{{document}} 还没有填写任何盘点数量。' },
   COUNT_AGAIN: {

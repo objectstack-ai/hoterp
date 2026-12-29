@@ -45,11 +45,11 @@ people in again.
 - **What the database dates.** The platform lets PostgreSQL write `updated_at` when a row is changed, and the app compares it with its own clock in two
   places. So the test gives each table of its own database that has this column a trigger, which puts the moment of the story in the place of the moment that
   PostgreSQL has just written there, and changes nothing else.
-- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets seven jobs look every few seconds:
-  `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run` and
-  `erp_work_on_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of each start, because it is
-  past two: the test waits for it before the first step of the day, on 1 March after the company is loaded, because the job asks only once an item is
-  planned by need. What runs only at a fixed hour of the night, or every hour, does not run in this test.
+- **Jobs.** A configuration of its own, as `test/costs/objectstack.config.ts` is one, lets eight jobs look every few seconds:
+  `erp_share_out_free_stock`, `erp_fill_in_orders`, `erp_fill_in_to_bill`, `erp_work_out_costs`, `erp_ask_for_nightly_plan`, `erp_work_planning_run`,
+  `erp_work_on_exports` and `erp_clear_exports`. Nothing else differs from what is published. So the plan of the night is asked for within seconds of
+  each start, because it is past two: the test waits for it before the first step of the day, on 1 March after the company is loaded, because the job
+  asks only once an item is planned by need. What runs only at a fixed hour of the night, or every hour, does not run in this test.
 - **After every step** the numbers of its row and the reconciliation below; **after every day** also the table *What the goods are worth*, for
   that day and all days before it.
 
@@ -75,10 +75,12 @@ people in again.
 - One story of about 150 postings has at once: orders, requests, making, inspections and holds, bills, credits, payments and costs. The second calculation in
   `test/oracle` tells and answers it. ⛔ It is not changed for this. It tells outside work in stories apart, and knows no cost of work: both come
   into this story by a card of their own. Nothing is planned: every item is planned by level, which rule 251 leaves out of the plan.
-- It runs on the built app and PostgreSQL, like the main line, but on one day and with the real clock.
+- It runs on the built app and PostgreSQL, like the main line, but on one day and with the real clock. So it has no second day, and closes no accounts
+  and makes no export: closing waits for the costs, which are sure two minutes after the newest posting (rule 88). Counts are left out too, and so are
+  new versions of a bill of materials and released work orders that are reopened and changed: `test/making/bills` and `test/making/work-orders` tell them.
 - After each posting the answer, a refusal too, is the same in both; after every tenth and at the end all numbers are, and the reconciliation holds.
 - Twenty new seeds every night, and the seeds that ever failed, which are kept in a file. A failure prints its seed and the shortest beginning of the
-  story that still fails.
+  story that still fails. One story takes five to six minutes, so a night shares them out to five machines. By hand: `pnpm test:company:stories`.
 
 ### 4. In the browser
 
@@ -143,14 +145,14 @@ The test has each number beside its CT number, and a review of either file compa
 |---|---|
 | Main line, with eleven starts of the server | 12 minutes in CI, looked at again after the first measurement |
 | Update, with the build of the old version | 15 minutes, beside the main line |
-| A night | 60 minutes |
+| A night | 60 minutes on each of its machines |
 
 ## What this does not show
 
 - A real phone, scanner and printer, and the installation with Docker: these stay with a person at each acceptance.
 - Many people at the same moment, and speed: `test/postgres` has them.
 - What nobody thought of in the story: currencies, credit limits, transfers, maintenance of machines, blocked batches and rework have their own tests. They
-  come into the random stories as far as the second calculation knows them.
+  come into the random stories as far as the second calculation knows them; maintenance is told in stories apart, like outside work.
 - Opening balances of customers and suppliers, purchase requests, an item that runs low and a second month: they have their own tests too.
 - What the night does at a fixed hour, and the hourly checks.
 - That there are no faults. The tests of single steps stay as they are.

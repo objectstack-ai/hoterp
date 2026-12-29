@@ -16,6 +16,7 @@ export const erp_meter_reading: ObjectTranslationData = {
     new_meter: { label: '新表计', help: '新表计的第一条读数。' },
     maintenance_job: { label: '工单', help: '完成时填写了这条读数的工单。' },
     entry: { label: '读数序号' },
+    of_replacement: { label: '更换表计时登记' },
     ...meterUnit,
   },
   _validations: { erp_value_decimals: atMostTwoDecimals('{{ record.value }} ') },

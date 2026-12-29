@@ -178,7 +178,7 @@ const expectMonthInFigures = async (m: Month) => {
   }).toEqual({
     currency: 'USD', through: '2027-03-31',
     stock: { start: 0, changes: FIGURES.changes, end: 80.25 },
-    received_not_billed: 24, billed_not_here: 0, delivered_not_billed: { at_cost: 10.74, at_price: 15 },
+    received_not_billed: 24, billed_not_here: 0, delivered_not_billed: { at_cost: 10.74, came_back: 0, at_price: 15 },
     customers: { billed: 3977, tax: 397.7, opening: 0, written_off: [], open: [{ currency: 'USD', owed: 3.2, deposits: 0 }] },
     suppliers: { billed: 488, tax: 48.8, opening: 0, written_off: [{ currency: 'USD', early_payment_discount: 6.01 }], open: [{ currency: 'USD', owed: 100.1, deposits: 0 }] },
     credited_for_goods: 0, settled_outside: 0,
@@ -240,9 +240,9 @@ const expectExport = async (m: Month) => {
   expect(Object.fromEntries(journal.map((row) => [row.Account, sum([Number(row.Debit || 0), -Number(row.Credit || 0)])]))).toEqual(FIGURES.journal);
   expect(journal).toHaveLength(Object.keys(FIGURES.journal).length);
   expect(['Debit', 'Credit'].map((side) => sum(journal.map((row) => Number(row[side] || 0))))).toEqual([FIGURES.journalSum, FIGURES.journalSum]);
-  // With the bills for TUBE and TOP, 384.00, cost of goods stands at what was sold.
+  // With the bills for TUBE and TOP, 384.00, cost of goods stands at the cost of what was billed to customers.
   const billed = sum(sheets.purchase_bill_lines.filter((row) => row.Account === ACCOUNTS.cost_of_goods_account).map((row) => Number(row.Amount)));
-  expect([billed, sum([billed, FIGURES.journal[ACCOUNTS.cost_of_goods_account]])]).toEqual([384, -FIGURES.changes.sold]);
+  expect([billed, sum([billed, FIGURES.journal[ACCOUNTS.cost_of_goods_account]])]).toEqual([384, FIGURES.marginsOfMarch[1]]);
 
   // What QuickBooks takes in of the same documents, and what is left to enter by hand there.
   expect(read('quickbooks_invoices', ['*InvoiceNo', '*Customer', 'Item(Product/Service)'], ['ItemQuantity', '*ItemAmount'])).toEqual([

@@ -60,8 +60,9 @@ These figures are for the end of a day that is over, such as the last one of a m
 - **Costs › Reports › Received, Not Billed on a Day:** goods that were here and that their suppliers had not billed, at what is expected for them. Enter the day and press **Show**. Goods without a cost count at the average at which
   they came in, and are marked.
 - **Costs › Reports › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.
+- **Costs › Reports › Delivered, Not Billed on a Day:** what goods cost that customers had and that you had not billed, and, by itself, what those cost that they had sent back and that were still on a bill.
 
-The last two show the total, every supplier, and the 200 oldest lines. Choose a **Supplier** beside the day, and they show all lines of that one.
+The last three show the total, every supplier or customer, and the 200 oldest lines. Choose a **Supplier** or a **Customer** beside the day, and they show all lines of that one.
 
 ## Stock Summary at Cost
 
