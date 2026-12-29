@@ -68,7 +68,7 @@ export {
   PriceComesBack, PriceIsBack, SupplierItemComesBack, SupplierItemIsBack, ReorderLevelComesBack,
   ReorderLevelIsBack, CountLineComesBack, CountLineIsBack, MeterReadingComesBack, MeterReadingIsBack,
   StandstillComesBack, StandstillIsBack, MaintenancePlanComesBack, MaintenancePlanIsBack, MaintenancePlanPartComesBack,
-  MaintenancePlanPartIsBack, MaintenancePlanStepIsBack, InspectionPlanCheckIsBack, MovementLineComesBack, DeliveryLineComesBack,
+  MaintenancePlanPartIsBack, MaintenancePlanStepIsBack, InspectionPlanCheckIsBack, MovementLineIsBack, DeliveryLineIsBack, ReceiptLineIsBack, IssueLineIsBack, CostEntryLineIsBack, MovementLineComesBack, DeliveryLineComesBack,
   ReceiptLineComesBack, IssueLineComesBack, RequestLineComesBack, RequestLineIsBack, SalesOrderLineComesBack,
   SalesOrderLineIsBack, PurchaseOrderLineComesBack, PurchaseOrderLineIsBack, SalesBillLineComesBack, SalesBillLineIsBack, SalesCreditLineIsBack,
   PurchaseBillLineComesBack, PurchaseBillLineIsBack, PurchaseCreditLineIsBack, CustomerPaymentLineIsBack, SupplierPaymentLineIsBack, BillComesBack,

@@ -1,14 +1,21 @@
 import { asEntered, asSavedAgain, isBackAlone, isFirstBack, rowsOf, type LineHook, type Row } from './context.js';
 import { CUSTOMER_PAYMENT, SUPPLIER_PAYMENT } from './drafts.js';
+import { costEntryLineSaved } from './costs/entry-drafts.js';
+import { deliveryLineSaved } from './goods/deliveries-as-saved.js';
+import { receiptLineSaved } from './goods/receipts-as-saved.js';
 import { approvalOfOrders } from './money/approved.js';
 import { purchaseBillLineSaved, salesBillLineSaved } from './money/bills-as-saved.js';
 import { purchaseCreditLineSaved, salesCreditLineSaved } from './money/credits-as-saved.js';
+import { customerPaymentLineSaved, supplierPaymentLineSaved } from './money/payments-as-saved.js';
 import { refuseInactiveRate } from './money/tax-rates.js';
+import { issueLineSaved } from './production/issues-as-saved.js';
+import { movementLineSaved } from './stock/movement-line-as-saved.js';
 import { refuseUnitEntered } from './units-entered.js';
 
 /**
- * Rule 25a of docs/stages/01/design.md for the lines of drafts, for src/hooks/restored.hook.ts. A line comes back only to a draft: the platform sees to that by the states in which a document is closed. What only one kind of
- * document needs is with the hook of its lines.
+ * Rule 25a of docs/stages/01/design.md for the lines of drafts, for src/hooks/restored.hook.ts. A line comes back only to a draft: the platform refuses it where the document is closed already.
+ * ⛔ So every line that comes back by itself is saved again after it (`asSavedAgain`): that takes the document, and refuses where somebody has confirmed or posted it in the meantime. What only one kind of document needs is with
+ * the hook of its lines.
  */
 type Restored = LineHook & { object: string; result: any; dispatch?: { mode: 'record' | 'per-row'; index: number } };
 
@@ -30,12 +37,21 @@ export const salesCreditLineIsBack = (ctx: Restored) => once(ctx, salesCreditLin
 export const purchaseBillLineIsBack = (ctx: Restored) => once(ctx, purchaseBillLineSaved);
 export const purchaseCreditLineIsBack = (ctx: Restored) => once(ctx, purchaseCreditLineSaved);
 
+/** After a line of goods or costs is back in a draft that was there. Post works out the rest. */
+const alone = async (ctx: Restored, hook: (ctx: any) => unknown) => { if (isBackAlone(ctx)) await asSavedAgain(ctx, hook); };
+export const movementLineIsBack = (ctx: Restored) => alone(ctx, movementLineSaved);
+export const deliveryLineIsBack = (ctx: Restored) => alone(ctx, deliveryLineSaved);
+export const receiptLineIsBack = (ctx: Restored) => alone(ctx, receiptLineSaved);
+export const issueLineIsBack = (ctx: Restored) => alone(ctx, issueLineSaved);
+export const costEntryLineIsBack = (ctx: Restored) => alone(ctx, costEntryLineSaved);
+
 /** After the line of a payment is back in its draft: it is of the customer or supplier that the payment has by now, and what it pays of an order was not approved with the rest (rule 95 of docs/stages/03/design.md). */
-export const paymentLineIsBack = async (ctx: Restored) => {
+const paymentLineIsBack = async (ctx: Restored, { object, field }: typeof CUSTOMER_PAYMENT | typeof SUPPLIER_PAYMENT, party: 'customer' | 'supplier') => {
   if (!isBackAlone(ctx)) return;
-  const [{ object, field }, party] = ctx.object === 'erp_customer_payment_line' ? [CUSTOMER_PAYMENT, 'customer'] : [SUPPLIER_PAYMENT, 'supplier'];
   const line: Row = ctx.result;
   await approvalOfOrders({ ...ctx, event: 'beforeInsert' }, object, { line, id: line[field], byPerson: true });
   const payment = await rowsOf(ctx, object).findOne({ where: { id: line[field] } });
   if (payment && payment[party] !== line[party]) await rowsOf(ctx, ctx.object).update({ id: line.id, [party]: payment[party] });
 };
+export const customerPaymentLineIsBack = async (ctx: Restored) => { await alone(ctx, customerPaymentLineSaved); await paymentLineIsBack(ctx, CUSTOMER_PAYMENT, 'customer'); };
+export const supplierPaymentLineIsBack = async (ctx: Restored) => { await alone(ctx, supplierPaymentLineSaved); await paymentLineIsBack(ctx, SUPPLIER_PAYMENT, 'supplier'); };

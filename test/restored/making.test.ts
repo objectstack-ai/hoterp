@@ -103,4 +103,15 @@ describe('Bills of materials, work orders and requests come back from the recycl
     expect(await owner.restore('erp_purchase_request_line', asked)).toMatchObject(back);
     expect(await owner.restore('erp_stock_movement_line', moved)).toMatchObject(back);
   });
+
+  it('a line of a movement whose item is a service by now stays away', async () => {
+    const item = await owner.enter('erp_item', { code: 'HELP', name: 'Help', base_unit: UNITS.piece, decimals: 0 });
+    const movement = await owner.enter('erp_stock_movement', { movement_type: 'receipt', reason: 'found', to_warehouse: room.idOf('MAIN') });
+    const line = await owner.enter('erp_stock_movement_line', { stock_movement: movement, item, quantity: 1 });
+    await owner.remove('erp_stock_movement_line', line);
+    await owner.change('erp_item', item, { kind: 'service' });
+    expect(await owner.restore('erp_stock_movement_line', line)).toMatchObject(refused('HELP'));
+    await owner.change('erp_item', item, { kind: 'stock' });
+    expect(await owner.restore('erp_stock_movement_line', line)).toMatchObject(back);
+  });
 });
