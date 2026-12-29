@@ -502,13 +502,19 @@ describe('Bills from suppliers, refused and allowed', () => {
   });
 
   it('is not posted when a unit that neither the order nor the item has as its own holds something else by now (rule 51)', async () => {
-    const order = await office.bought({ lines: [{ item: 'SCREW', quantity: 400, price: 0.2 }] });
+    const order = await office.bought({ lines: [{ item: 'SCREW', quantity: 400, price: 0.4 }] });
     const bill = await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: 'XBX', price: 40 }] }));
     await office.unitHolds('SCREW', 'XBX', 100);
     const refused = await office.postBill(bill);
     expect(refused).toMatchObject(NOT_POSTED);
     expect(refused.message).toContain('Line 1: the unit of SCREW held 200 when the line was saved and holds 100 now.');
     expect(await office.progress(order.lines[0])).toMatchObject({ billed: 0 });
+    // Saved anew, the line keeps the price of the paper and bills what the unit holds now.
+    const [line] = await office.billLines(bill);
+    expect(await office.editBillLine(line.id, { quantity: 1, unit: 'XBX' })).toMatchObject({ ok: true });
+    expect(await office.lines(bill)).toEqual([[1, 'XBX', 40, 40]]);
+    await office.posted(bill);
+    expect(await office.progress(order.lines[0])).toMatchObject({ billed: 100 });
   });
 
   it('a line that was added to a reopened order gives a bill no price, also after the order was closed (rule 51)', async () => {
