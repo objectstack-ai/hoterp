@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  ask, asked, begin, bought, buy, change, confirm, countOf, deliver, draftDocument, draftOf, holds, ITEMS, level, line, model, next, OK, onHand, receive, refusedBy,
+  ask, asked, begin, bought, buy, change, confirm, countOf, deliver, draftDocument, draftOf, holds, ITEMS, level, line, model, next, OK, onHand, orderLines, receive, refusedBy,
   reopen, requested, rows, runsLow, SCREW_IN_MAIN, sell, sendBack, setLine, sold, start, stillAsked, submit, T, takeBack, using,
 } from './bench';
 import { allowedOutcomes, type Deed } from './orders';
@@ -49,7 +49,9 @@ describe('the worked examples', () => {
     requested('R', [['SCREW', 500]]);
     bought('P1', [['SCREW', 2, { unit: 'box', ...named('R') }]]);
     expect(stillAsked('R')).toEqual(['400', '100']);
-    bought('P2', [['SCREW', 1, { unit: 'box', ...named('R') }]]);
+    buy('P2', [['SCREW', 1, { unit: 'box', ...named('R') }]]);
+    expect(model.confirm('P2')).toMatchObject({ ok: false, rule: 46, orderedTwice: [{ request: 'R', line: 1, requested: '500', ordered: [{ order: 'P1', quantity: '400' }], drafts: [] }] });
+    expect(model.confirm('P2', undefined, { anyway: true })).toEqual(OK);
     expect(stillAsked('R')).toEqual(['600', '0']);
     receive([['P1', 1, 150]]);
     model.closeOrder('P1');
@@ -307,6 +309,126 @@ describe('the worked examples', () => {
       (on) => [on.request('R').status, on.orders()],
     );
     expect(outcomes).toEqual([['draft', []], ['submitted', ['P-1']]]);
+  });
+
+  describe('EX-02-150 requested once, ordered twice', () => {
+    const DESK = (quantity: number, link: object = named('R')): Parameters<typeof buy>[1] => [['DESK', quantity, link]];
+    const twice = (ordered: [string, string][], drafts: [string, string][] = []) => ({
+      ok: false, rule: 46,
+      orderedTwice: [{ request: 'R', line: 1, requested: '10', ordered: ordered.map(([order, quantity]) => ({ order, quantity })), drafts: drafts.map(([order, quantity]) => ({ order, quantity })) }],
+    });
+    const anyway = (id: string) => expect(model.confirm(id, undefined, { anyway: true })).toEqual(OK);
+    beforeEach(() => requested('R', [['DESK', 10]]));
+
+    it('row by row', () => {
+      expect(model.orderRequested(lines('R', 1), 'A', { supplier: 'MILL' })).toEqual({ ok: true, made: ['A-1'] });
+      confirm('A-1');
+      buy('B', DESK(10));
+      buy('C', DESK(4));
+      // From the list nothing can be ticked, so row 2 is this too.
+      expect(model.confirm('B')).toMatchObject({ ...twice([['A-1', '10']], [['C', '4']]), says: '10 were requested on line 1 of R, A-1 has ordered 10, the draft C asks for 4' });
+      expect([model.order('B').status, stillAsked('R')]).toEqual(['draft', ['10', '0']]);
+      anyway('B');
+      expect(stillAsked('R')).toEqual(['20', '0']);
+      reopen('B');
+      expect(setLine('B', 1, { price: 7 })).toEqual(OK);
+      confirm('B');
+      reopen('B');
+      expect(setLine('B', 1, { quantity: 12 })).toEqual(OK);
+      expect(model.confirm('B')).toMatchObject(twice([['A-1', '10']], [['C', '4']]));
+    });
+    it('no more than was left, and more on the only order', () => {
+      bought('A', DESK(6));
+      bought('B', DESK(4));
+      requested('Q', [['DESK', 10]]);
+      bought('D', DESK(12, named('Q')));
+    });
+    /** A had 10 and is closed with 7. */
+    const closedWith7 = () => {
+      bought('A', DESK(10));
+      expect(receive([['A', 1, 7]])).toEqual(OK);
+      expect(model.closeOrder('A')).toEqual(OK);
+    };
+    it.each([[3, true], [4, false]])('the other was closed with 7: %i more', (quantity, passes) => {
+      closedWith7();
+      buy('B', DESK(quantity));
+      expect(model.confirm('B')).toMatchObject(passes ? OK : twice([['A', '7']]));
+    });
+    it('the two are confirmed at the same moment', () => {
+      const confirms = (id: string): Deed => (on) => {
+        const answer = on.confirm(id);
+        said.set(id, answer.ok ? 'confirmed' : answer.orderedTwice!.flatMap(({ ordered }) => ordered.map(({ order }) => order)).join());
+      };
+      const said = new Map<string, string>();
+      const outcomes = allowedOutcomes(
+        () => using(start(), () => {
+          requested('R', [['DESK', 10]]);
+          buy('A', DESK(10));
+          buy('B', DESK(10));
+          return model;
+        }),
+        [confirms('A'), confirms('B')],
+        () => [said.get('A'), said.get('B')],
+      );
+      expect(outcomes).toHaveLength(2);
+      expect(outcomes).toEqual(expect.arrayContaining([['confirmed', 'A'], ['B', 'confirmed']]));
+    });
+    it('a closed order is reopened', () => {
+      closedWith7();
+      bought('B', DESK(3));
+      reopen('A');
+      expect(model.confirm('A')).toMatchObject(twice([['B', '3']]));
+      expect(setLine('A', 1, { quantity: 7 })).toEqual(OK);
+      confirm('A');
+    });
+    it('the line gets the request after it was confirmed', () => {
+      bought('A', DESK(10));
+      bought('B', DESK(10, {}));
+      reopen('B');
+      expect(setLine('B', 1, named('R'))).toEqual(OK);
+      expect(model.confirm('B')).toMatchObject(twice([['A', '10']]));
+    });
+    it('the line loses the request and gets it again', () => {
+      buy('A', DESK(10));
+      bought('B', DESK(10));
+      reopen('B');
+      expect(setLine('B', 1, { request: undefined })).toEqual(OK);
+      confirm('A');
+      expect(setLine('B', 1, named('R'))).toEqual(OK);
+      expect(model.confirm('B')).toMatchObject(twice([['A', '10']]));
+    });
+
+    // Points of rule 46 that no example reaches.
+    it('the lines of one order for the same request line ask together', () => {
+      bought('A', DESK(4));
+      buy('B', [...DESK(3), ...DESK(4)]);
+      expect(model.confirm('B')).toMatchObject(twice([['A', '4']]));
+      expect(setLine('B', 2, { quantity: 3 })).toEqual(OK);
+      confirm('B');
+      // One of the two was confirmed for it, and the other is new: 6 are asked for and 3 were confirmed.
+      reopen('A');
+      expect(change('A', (some) => [...some, ...orderLines(DESK(1))])).toEqual(OK);
+      expect(model.confirm('A')).toMatchObject(twice([['B', '6']]));
+    });
+    it('a cancelled order counts for nothing, a reopened one for what was confirmed, and a line added to it as a draft', () => {
+      bought('A', DESK(10));
+      expect(model.cancel('A')).toEqual(OK);
+      bought('B', DESK(4));
+      reopen('B');
+      expect(change('B', ([first]) => [{ ...first, quantity: 9 }, ...orderLines(DESK(2))])).toEqual(OK);
+      buy('C', DESK(7));
+      expect(model.confirm('C')).toMatchObject(twice([['B', '4']], [['B', '2']]));
+      expect(setLine('C', 1, { quantity: 6 })).toEqual(OK);
+      confirm('C');
+    });
+    it('another request line is another question, each named', () => {
+      requested('Q', [['DESK', 5]]);
+      bought('A', [...DESK(10), ...DESK(5, named('Q'))]);
+      buy('B', [...DESK(1), ...DESK(1, named('Q'))]);
+      const answer = model.confirm('B');
+      expect(answer.ok || answer.orderedTwice!.map(({ request, requested: asked }) => [request, asked])).toEqual([['R', '10'], ['Q', '5']]);
+      expect(model.confirm('A')).toMatchObject({ ok: false, rule: 30 });
+    });
   });
 
   it('EX-02-84 what a request still needs when goods go back', () => {

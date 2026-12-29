@@ -55,9 +55,9 @@ it('a unit that the company added itself is written in a file with its name or i
   expect((await room.rows('erp_sales_price', { item: room.idOf('OIL') })).map(({ unit }) => unit)).toEqual([UNITS.can, UNITS.can]);
 });
 
-it('items bring their kind, their supplier and how much more may come', async () => {
-  const csv = 'Code,Name,Base Unit,Decimals,Kind,Preferred Supplier,May Exceed the Order By\nWASH,Washing,hour,2,Service,MILL,\nROPE,Rope,metre,2,,PAINTCO,2.5\n';
+it('items bring their kind, their supplier and how much more may come and go', async () => {
+  const csv = 'Code,Name,Base Unit,Decimals,Kind,Preferred Supplier,May Exceed the Order By,May Be Delivered Above the Order By\nWASH,Washing,hour,2,Service,MILL,,\nROPE,Rope,metre,2,,PAINTCO,2.5,1.25\n';
   expect(await load('masterData', 'erp_item', csv)).toEqual({ created: 2, updated: 0, refused: [] });
   expect(await room.rows('erp_item', { code: 'WASH' })).toMatchObject([{ kind: 'service', base_unit: UNITS.hour, preferred_supplier: room.idOf('MILL') }]);
-  expect(await room.rows('erp_item', { code: 'ROPE' })).toMatchObject([{ kind: 'stock', preferred_supplier: room.idOf('PAINTCO'), may_exceed_percent: 2.5 }]);
+  expect(await room.rows('erp_item', { code: 'ROPE' })).toMatchObject([{ kind: 'stock', preferred_supplier: room.idOf('PAINTCO'), may_exceed_percent: 2.5, may_be_delivered_above_percent: 1.25 }]);
 });
