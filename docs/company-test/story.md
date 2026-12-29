@@ -230,6 +230,7 @@ SO-1's desks cost (397.78 + 265.19) ÷ 10 each, SO-2's (265.18 − 66.30) ÷ 3.
 | Received, not billed | 24.00 | |
 | Billed, not here | 0.00 | |
 | Delivered, not billed, at cost and at price | 10.74, 15.00 | |
+| Came back, still billed, at cost | 0.00 | |
 | Outside work received, not billed; billed, not received | 0.00, 0.00 | no such lines |
 | Billed to customers, tax | 3,977.00, 397.70 | |
 | Billed by suppliers, tax | 488.00, 48.80 | |
