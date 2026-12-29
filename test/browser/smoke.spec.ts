@@ -19,7 +19,9 @@ test('an ordinary user signs in and opens HotERP', async ({ page }) => {
 
   await page.getByRole('navigation', { name: 'App navigation' }).getByRole('list', { name: 'Apps' }).getByRole('link', { name: 'HotERP' }).click();
 
-  await expect(page.getByRole('button', { name: 'HotERP' })).toBeVisible();
+  // HotERP opens its *Home* by itself, and until then the name at the top left is not yet that of the module. A link clicked before that would be left again.
+  await expect(page).toHaveURL(/\/apps\/app\.objectstack\.hoterp\/dashboard\/erp_stock_home/);
+  await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
   await page.getByRole('navigation', { name: 'App navigation' }).getByRole('link', { name: 'Task' }).click();
   await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
 });
