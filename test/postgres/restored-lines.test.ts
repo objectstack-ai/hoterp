@@ -36,6 +36,34 @@ describe('A line comes back from the recycle bin while its draft is confirmed or
     }
   });
 
+  it('a whole purchase order comes back beside Confirm of another one that names the same requests the other way round', async () => {
+    const { owner } = room.app;
+    const asked: { id: string; line: string }[] = [];
+    for (let i = 0; i < 6; i++) {
+      const { id } = await room.create('employee', 'erp_purchase_request', {});
+      asked.push({ id, line: (await room.create('employee', 'erp_purchase_request_line', { purchase_request: id, item: room.idOf('DESK'), quantity: 1000, warehouse: room.idOf('MAIN') })).id });
+      expect(await room.press('erp_purchase_request', 'erp_submit_request', id, 'employee')).toMatchObject({ ok: true });
+    }
+    // Confirm takes them by their ids.
+    asked.sort((one, other) => (one.id < other.id ? -1 : 1));
+    const orderFor = async (requests: typeof asked) =>
+      (await room.draftOrder('purchase', { with: 'MILL', lines: requests.map(({ line }) => ({ item: 'DESK', quantity: 1, price: 1, purchase_request_line: line })) } as never)).id;
+    const [away, other] = [await orderFor([...asked].reverse()), await orderFor(asked)];
+    for (let round = 0; round < 20; round++) {
+      expect(await owner.call('DELETE', `/data/erp_purchase_order/${away}`)).toMatchObject({ ok: true });
+      const [entry] = await room.rows('sys_recycle_bin', { object_name: 'erp_purchase_order', record_id: away });
+      if (round) expect(await room.press('erp_purchase_order', 'erp_reopen_purchase_order', other, 'purchasing')).toMatchObject({ ok: true });
+      // Either begins first, at another moment of the other one in each round.
+      const gap = (round % 20) * 8 - 60;
+      const after = (ms: number) => new Promise((begin) => setTimeout(begin, Math.max(0, ms)));
+      const [restored, confirmed] = await Promise.all([
+        after(gap).then(() => owner.call('POST', `/data/erp_purchase_order/recycle-bin/${entry.id}/restore`, {})),
+        after(-gap).then(() => room.press('erp_purchase_order', 'erp_confirm_purchase_order', other, 'purchasing')),
+      ]);
+      expect([restored.ok, confirmed.ok], `round ${round}: ${JSON.stringify(restored)} ${confirmed.message}`).toEqual([true, true]);
+    }
+  });
+
   it('a movement is held while its line comes back', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { id } = await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'found', to_warehouse: room.idOf('MAIN') });

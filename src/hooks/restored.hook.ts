@@ -109,7 +109,7 @@ export const MaintenancePlanPartIsBack = defineHook({ ...after('erp_maintenance_
 export const MaintenancePlanStepIsBack = defineHook({ ...after('erp_maintenance_plan_step'), refusals: refusals('PLAN_TOO_LONG'), handler: roomForStep });
 export const InspectionPlanCheckIsBack = defineHook({ ...after('erp_inspection_plan_check'), refusals: refusals('INSPECTION_PLAN_FULL'), handler: roomForChecks });
 
-/** The lines of drafts. A line names its unit always, and most have the base unit, which every item has. */
+/** The lines of drafts. One in the base unit is asked too, because its item can have another by now. */
 const goods = { condition: P`record.unit != null`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
 const taxed = { condition: P`record.tax_rate != null || record.unit != null`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
 // Each after that takes the document, which somebody may have posted in the meantime.

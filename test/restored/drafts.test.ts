@@ -122,6 +122,13 @@ describe('The lines of any draft come back from the recycle bin', () => {
     expect(await owner.restore('erp_stock_movement', id)).toMatchObject(back);
 
     const [draft, , order] = await issue();
+    const hand = await make('HAND');
+    expect(await room.issues.addIssueLine(draft, { item: 'HAND', quantity: 1 } as never)).toMatchObject(back);
+    await owner.remove('erp_material_issue', draft);
+    await owner.change('erp_item', hand, { kind: 'service' });
+    expect(await owner.restore('erp_material_issue', draft)).toMatchObject(refused('HAND'));
+    await owner.change('erp_item', hand, { kind: 'stock' });
+    expect(await owner.restore('erp_material_issue', draft)).toMatchObject(back);
     await owner.remove('erp_material_issue', draft);
     expect(await owner.restore('erp_material_issue', draft)).toMatchObject(back);
     await owner.remove('erp_material_issue', draft);
@@ -144,6 +151,14 @@ describe('The lines of any draft come back from the recycle bin', () => {
       await status('submitted');
       expect(await owner.restore(object, one)).toMatchObject(back);
     }
+  });
+
+  it.each(['erp_stock_movement', 'erp_purchase_request'])('a line of %s in the unit that was the base unit stays away', async (object) => {
+    const item = await make('OLD');
+    const id = object === 'erp_stock_movement' ? (await movement({ item, unit: UNITS.piece }))[1] : await owner.enter('erp_purchase_request_line', { purchase_request: await owner.enter('erp_purchase_request', {}), item, quantity: 1, unit: UNITS.piece });
+    await owner.remove(`${object}_line`, id);
+    await owner.change('erp_item', item, { base_unit: UNITS.box });
+    expect(await owner.restore(`${object}_line`, id)).toMatchObject(refused('OLD'));
   });
 
   it('a line in the unit that was the base unit stays away, and every line of a whole order has the base unit of today', async () => {
