@@ -38,6 +38,15 @@ export interface Moved extends When {
   name?: string;
   lines: Line[];
 }
+/** One item is converted into another: `name` is the number that it gets. */
+export interface Converted {
+  name: string;
+  warehouse: string;
+  compareIn?: string;
+  note: string;
+  out: Line;
+  into: Line;
+}
 export type Event =
   | Moved
   /** The movement is reversed, copied, and the copy posted with another quantity on one line. */
@@ -45,10 +54,11 @@ export type Event =
   /** Load Stock, then each quantity a minute after the other, and `meanwhile` before the count is posted. */
   | (When & { counts: string; group: string; note: string; found: Record<string, number>; differs: Record<string, number>; meanwhile: Omit<Moved, keyof When> })
   | (When & { stopsMaking: string })
+  | (When & { converts: Converted })
   | OrderEvent
   | MakingEvent;
 
-const [BOX, CARTON, BOTTLE, CASE] = ['XBX', 'XCT', 'XBO', 'XCS'];
+const [BOX, CARTON, BOTTLE, CASE, KILOGRAM] = ['XBX', 'XCT', 'XBO', 'XCS', 'KGM'];
 
 /** Material for the week's work leaves the main warehouse in the morning. */
 const used = (ago: number, lines: Line[], others: Partial<Moved> = {}): Moved => (
@@ -119,6 +129,12 @@ const STOCK: Event[] = [
   ]),
   { ago: 34, at: '09:30', by: 'manager', type: 'issue', reason: 'scrap', from: 'RETURNS', note: 'The chair with the split leg.', lines: [['CHR-OAK', 1]] },
   finished(33, [['SHF-5', 6], ['CAB-2D', 3]]),
+  {
+    ago: 33, at: '17:10', converts: {
+      name: 'CV-000001', warehouse: 'WORKSHOP', compareIn: KILOGRAM, note: 'Two bottles for the shop, to see whether they sell.',
+      out: ['GLU-CONT', 1.1, { batch: 'CA-81' }], into: ['GLU-CONT-05', 2],
+    },
+  },
   toShop(32, [['CHR-OAK', 12], ['SHF-5', 1], ['CAB-2D', 2], ['DSK-120', 2]]),
   soldInShop(30, [['CHR-OAK', 4], ['SHF-5', 1], ['DSK-160', 1], ['CHR-FLD', 2]]),
   used(29, [
@@ -152,6 +168,7 @@ const STOCK: Event[] = [
   ]),
   { ago: 14, at: '15:10', by: 'manager', type: 'receipt', reason: 'found', to: 'WORKSHOP', note: 'Two rolls stood behind the panels.', lines: [['PCK-FILM', 2]] },
   finished(12, [['DSK-120', 4], ['CHR-UPH', 6]]),
+  { ago: 11, at: '10:20', converts: { name: 'CV-000002', warehouse: 'STORE', note: 'A dent in one corner. It is sold at a lower price.', out: ['DSK-120', 1], into: ['DSK-120-2', 1] } },
   {
     ago: 10, at: '14:30', type: 'issue', reason: 'sample', from: 'WORKSHOP', customer: 'C-2001', note: 'To try the oil on their own table.',
     lines: [['OIL-NAT', 0.25, { batch: 'HN-4471' }]],

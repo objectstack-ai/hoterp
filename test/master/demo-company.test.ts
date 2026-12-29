@@ -40,8 +40,8 @@ it('counts its shop: the lines are numbered, and those with a quantity have thei
   for (const { object, records } of data.filter(({ object }) => KEPT.includes(object)))
     for (const row of await stack.seed(object, records.map(byId))) if (object === 'erp_warehouse') ids.set(row.code, row.id);
 
-  expect(await stack.rows('erp_stock_count')).toMatchObject([{ status: 'draft', warehouse: ids.get('STORE'), last_line_number: 7 }]);
+  expect(await stack.rows('erp_stock_count')).toMatchObject([{ status: 'draft', warehouse: ids.get('STORE'), last_line_number: 8 }]);
   const lines = await stack.rows('erp_stock_count_line');
-  expect(lines.map(({ line_number }) => line_number).sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  expect(lines.map(({ line_number }) => line_number).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   expect(lines.filter(({ counted_on }) => counted_on).map(({ counted_quantity }) => counted_quantity).sort()).toEqual([14, 3, 6]);
 });

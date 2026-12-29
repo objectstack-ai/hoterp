@@ -1,5 +1,7 @@
 import { cel } from '@objectstack/spec';
 import { defineSeed, type Seed } from '@objectstack/spec/data';
+import { ConversionLine } from '../objects/conversion-line.object.js';
+import { Conversion } from '../objects/conversion.object.js';
 import { DeliveryLine } from '../objects/delivery-line.object.js';
 import { Delivery } from '../objects/delivery.object.js';
 import { PurchaseOrderLine } from '../objects/purchase-order-line.object.js';
@@ -35,7 +37,7 @@ const moment = (text: string) => {
 const DAYS = [
   'order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date', 'made_on', 'expires_on', 'start_on', 'due_on', 'finished_on', 'last_posted_on', 'issue_date', 'report_date',
   'bill_date', 'due_date', 'payment_date', 'rate_date', 'item_date', 'entry_date',
-  'movement_date', 'ledger_date', 'at_supplier_since', 'needed_on', 'ready_on', 'day', 'wanted_on', 'possible_on', 'rests_on_day', 'rests_on_wanted', 'decided_on',
+  'movement_date', 'conversion_date', 'ledger_date', 'at_supplier_since', 'needed_on', 'ready_on', 'day', 'wanted_on', 'possible_on', 'rests_on_day', 'rests_on_wanted', 'decided_on',
   'value_date', 'valid_from', 'margin_date', 'missing_since', 'closed_through', 'from_day', 'through', 'date', 'invoice_date',
 ];
 const MOMENTS = ['first_confirmed_at', 'first_released_at', 'difference_accepted_at', 'posted_at', 'created_at', 'asked_at', 'started_at', 'ended_at', 'sign_of_life', 'calculated_at', 'finished_at', 'blocked_since', 'valued_through', 'looked_at', 'confirmed_at', 'collected_at'];
@@ -79,6 +81,8 @@ export const postedStock: Seed[] = [
     records: saved.movements.map((row) => ({ ...row, movement_date: day(row.movement_date), created_at: moment(row.created_at) })),
   }),
   defineSeed(StockMovementLine, { env, externalId: 'id', records: saved.movementLines }),
+  defineSeed(Conversion, { env, externalId: 'id', records: counted(saved.conversions) }),
+  defineSeed(ConversionLine, { env, externalId: 'id', records: counted(saved.conversionLines) }),
   defineSeed(StockCount, {
     env,
     externalId: 'id',

@@ -21,6 +21,7 @@ const lines = defineSeed(StockCountLine, {
     { item: 'CHR-UPH', counted_quantity: 6 },
     { item: 'CHR-FLD', counted_quantity: 3 },
     { item: 'DSK-120' },
+    { item: 'DSK-120-2' },
     { item: 'DSK-160' },
     { item: 'SHF-5' },
     { item: 'CAB-2D' },
