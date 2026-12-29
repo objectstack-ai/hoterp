@@ -173,7 +173,7 @@ describe('The lines of any draft come back from the recycle bin', () => {
     expect([await shares(), (await room.rows('erp_conversion_line', { conversion: id })).length]).toEqual([4, 2]);
   });
 
-  it.each(['erp_stock_movement', 'erp_material_issue'])('a whole %s has the base quantity of what its unit holds by now', async (object) => {
+  it.each(['erp_stock_movement', 'erp_conversion', 'erp_material_issue'])('a whole %s has the base quantity of what its unit holds by now', async (object) => {
     const [id, line] = await DRAFTS[object]();
     const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
     const holds = Number(box.base_units_per_unit);
