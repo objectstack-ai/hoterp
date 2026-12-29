@@ -553,6 +553,7 @@ is away, one came back with a scratched piece, one is ordered and not sent. A dr
 | Rule 50 | nor once an operation of an activated bill or of a work order names the item as its service (rule 279) | 5B |
 | Rule 112 | *Issue* leaves out the materials of outside operations (rule 274) | 5B |
 | Stage 4, the numbers kept on an operation | five more for an outside operation, worked out with *ready* and *left to do* | 5B |
+| Rule 73 | the cost of what was *settled outside* has a figure for services of outside operations: the row *settled outside* of the month in figures (rule 293) | 5C |
 | Rules 73 to 76 | the order line of an outside service has a cost row too; no cost is set for its receipt or added to it | 5C |
 | `erp_value_ledger` | the kind *outside*, on the rows of what was made | 5C |
 | Rules 88, 89 and 91, 129 to 131 | outside work, see rules 291 to 293 | 5C |

@@ -411,8 +411,9 @@ amount below is rounded half away from zero to the decimals of the organization'
 129. A work order costs what it used, as stage 3 values its issues and taken materials, plus work: for each report its minutes × the hourly
      rate ÷ 60, rounded. The rate is that of the operation's work center when the report is posted, zero without one; it is kept from part
      4A on. A return comes back by rule 79: at what everything of that item and batch that left for the order on earlier days was worth,
-     shared over what comes back; what was issued on the same day comes back at that day's average, worked out by the second step of rule
-     78. Where a return brings back an item, of one batch, that left for the order on that day and on earlier days, what left on that day
+     shared over what comes back; what was issued on the same day comes back at that day's average, as the end of rule 133 has
+     it. Where a return brings back an item, of one batch, that left for the order on that day and on earlier days, what left on
+     that day
      comes back first, up to that quantity, whether it was posted before the return or after it, and the rest by rule 79. A reversed report
      and its reversal count for nothing, and so do a reversed return and its reversal. Scrapped pieces have no value: the good ones carry
      what they cost.
@@ -432,21 +433,24 @@ amount below is rounded half away from zero to the decimals of the organization'
      back when *material* is written. So the value rows of a row of the stock ledger always add up to its quantity once. A run that meets a
      new Release works out its amounts before it values any report of the order, so a report that it meets for the first time takes the
      amounts of the newest Release, also when it was posted before that; what an earlier run has valued stays. In one run the job takes the
-     orders for which it works out amounts or values reports one after the other, and is done with each, first its amounts, then its
-     reports, and then what a Finish settles (rule 131), before it goes on. What a Finish settles for an order that needs neither, and what
-     a later change of cost settles anew, is in the averages from the start. An order whose product is a material of another of them, with
-     something *required*, or was converted into such a material, directly or over other items, by conversions in force and not with a share
+     orders for which it works out amounts, values reports or settles a Finish, also anew because of this run, one after the
+     other, and is done with each, first its amounts, then its
+     reports, and then what a Finish settles (rule 131), before it goes on. An order whose product is a material of another of
+     them, with something *required*, or was used by that other, when that other is finished, or was converted into such a
+     material, directly or over other items, by conversions in force and not with a share
      of 0, comes before that other; so the amounts of an order contain what such an order made, also when both are met for the first time.
-     The averages for an
-     order's amounts are worked out without the reports that the run has not valued yet when it comes to that order, quantity and value: the
+     An order's amounts, and what its Finish settles, are worked out as if the reports that the run has not valued by then had
+     made nothing, neither quantity nor value, also for rule 133: the
      order's own, and, where orders go round in a circle, those of the orders that come later. Where on a day more of the item has left than
-     there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day or on a later
-     one. When the run comes to the order, the item has stock, for the last known cost below, only as far as something of it is left without
-     them; and its last known cost is then the average of the last day that has one without them, the day on which the amounts are worked
-     out included. In a circle the order whose first Release is
-     the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. What was valued by
-     an earlier run is in the
-     average like all other stock, also for a later Release of the same order. An order that is reopened when the job first meets it has
+     there was on that day without them, the rest left of these reports: it takes no value and changes no average, on that day
+     or on a later one; what comes back of it is left out too, after the others. When the run comes to the order, the item has
+     stock, for the last known cost below, only as far as something of it is left without
+     them; and its last known cost is then the average of the last day that has one without them, the day on which the amounts
+     are worked out included, also when there are no such reports. In a circle the order whose first Release is
+     the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. An order
+     outside a circle that needs something from it comes after the whole circle and what that settles anew. What was valued by
+     an earlier run is in the average like all other stock, also for a later Release of the same order. An order that is
+     reopened when the job first meets it has
      *required* as it stands then, and the *to make* of its last Release. These rows stay until a Finish, also while the order is
      reopened. They alone depend on when the job ran; Finish settles them, but for an order that rule 131 does not settle. A material that
      has no stock when the amounts are worked out counts at its last known cost (rule 78 of stage 3), and one that has neither an average
@@ -546,7 +550,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      and nothing where the orders took the last of it, whatever its last known cost. The same holds on a day without a circle for what a
      work order used and gave back on that day, by a return or a reversal: it leaves and comes in at one amount, its quantity × the average
      at which everything else leaves that day (rule 77), so that of what is left where something goes back, and not the average with what
-     goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing for it.
+     goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing
+     for it. Where a return takes from several lines, each part is rounded by itself, and the return is their sum.
 
 ## Who may do what
 
@@ -648,7 +653,7 @@ in by rule 78.
 
 | Where | Change | Part |
 |---|---|---|
-| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at the second step of rule 78 (rule 129) | 4A with 3C |
+| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at that day's average (rules 129 and 133) | 4A with 3C |
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made, and *taken off* (rule 133) | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |

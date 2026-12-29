@@ -1015,6 +1015,11 @@ As EX-05-53, but no purchase order was confirmed when the job ran and Bright Coa
 and 277).
 EX-05-134 takes its place.
 
+**Answer.** The 4 are worth 28.00, and the order says that outside work has no price. After Finish with a purchase order at 6.00
+everything is as in EX-05-51.
+
+Rule 292.
+
 ### EX-05-55 The account of production
 
 EX-05-51 in one month that is closed for accounts after the bill at 6.00. The item group of COATING has the account of production.

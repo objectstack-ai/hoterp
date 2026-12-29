@@ -1018,6 +1018,8 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial 
 8. What comes in at a share of 0 loses no expiry when something with batches comes in beside it (rule 366). The disadvantage: whoever types
    the shares decides that. A stock clerk can turn 25 GLUE with an expiry into 1 GLUEB and 24 pieces without batches at a share of 0, and
    nobody is asked.
+9. What a reversed conversion brought in leaves at what it came in at (rule 370), so no value is lost. The disadvantage: pieces that stay
+   can be worth more than any was bought for.
 
 ## Part 7E: shelves in a warehouse
 
