@@ -441,3 +441,49 @@ describe('EX-03-236 a price smaller than five decimals can say', () => {
     expect(model.money.postBill('B')).toEqual(OK);
   });
 });
+
+describe('rule 95: what the page showed', () => {
+  const READ_AGAIN = expect.objectContaining({ ok: false, rule: 95, toRead: 'just changed' });
+  const NOT_OPENED = expect.objectContaining({ ok: false, rule: 95, toRead: 'not opened' });
+  const presses = (id: string, page?: ReturnType<typeof model.money.paymentPage> | null) => model.money.approvePayment(id, CHIEF, { page });
+  beforeEach(() => amounts(1000));
+
+  it('EX-03-277 a payment changed after the page was read', () => {
+    drafted('P', 1500);
+    const page = model.money.paymentPage('P');
+    changed('P', { amount: 1900 });
+    expect(presses('P', page)).toEqual(READ_AGAIN);
+    expect(model.money.payment('P').approval).toBeNull();
+    expect(presses('P', model.money.paymentPage('P'))).toMatchObject({ ...OK, approved: { amount: '1900' } });
+  });
+  it('a press that names no page approves nothing, and one on a draft that needs none says so', () => {
+    drafted('P', 1500);
+    expect(presses('P', null)).toEqual(NOT_OPENED);
+    expect(model.money.payment('P').approval).toBeNull();
+    drafted('Q', 1000, owed('B', 1000));
+    expect(presses('Q', null)).toEqual({ ...OK, ...NONE });
+  });
+  it('changed and changed back, approved by another and taken back: read it again; saved as it is: go on', () => {
+    drafted('P', 1500);
+    const page = model.money.paymentPage('P');
+    changed('P', {});
+    expect(presses('P', page)).toMatchObject(OK);
+    expect(presses('P', page)).toEqual(READ_AGAIN);
+    const approvedPage = model.money.paymentPage('P');
+    expect(model.money.takePaymentApprovalBack('P', CHIEF)).toEqual(OK);
+    expect(presses('P', approvedPage)).toEqual(READ_AGAIN);
+    const open = model.money.paymentPage('P');
+    changed('P', { amount: 1400 });
+    changed('P', { amount: 1500 });
+    expect(presses('P', open)).toEqual(READ_AGAIN);
+  });
+  it('a bill without goods too', () => {
+    amounts(null, 1000);
+    const bill = (amount: number) => expect(model.money.saveBill({ id: 'B', side: 'purchase', kind: 'bill', partner: 'MILL', number: 'M-1', lines: [{ line: 1, category: 'Delivery', price: amount }] }, ACCOUNTS)).toEqual(OK);
+    bill(1500);
+    const page = model.money.billPage('B');
+    bill(1900);
+    expect(model.money.approveBill('B', CHIEF, { page })).toEqual(READ_AGAIN);
+    expect(model.money.approveBill('B', CHIEF, { page: model.money.billPage('B') })).toMatchObject({ ...OK, approved: { amount: '1900' } });
+  });
+});

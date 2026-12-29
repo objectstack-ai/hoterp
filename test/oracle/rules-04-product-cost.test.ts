@@ -667,6 +667,80 @@ describe('rule 133: circles', () => {
   });
 });
 
+describe('rule 133: which items a posting touches', () => {
+  /** A makes 2 TOP of 2 LEG in two reports, all on T. */
+  const setUp = () => {
+    received('R', [['LEG', 4, 100], ['TOP', 4, 10]], day(-1));
+    without('A', 'TOP', 2, byHand('LEG'));
+    without('B', 'LEG', 1, byHand('TOP'));
+    issue('IA', 'LEG', 2);
+    make('PA1', 1);
+    make('PA2', 1);
+    issue('IB', 'TOP', 1, 0, 'B');
+  };
+  const waiting = (n: number) => model.costs.notValued(T(n));
+  it('one of two reports is reversed: the circle goes on, and all of it waits', () => {
+    setUp();
+    make('PB', 1, 0, 'B');
+    run();
+    moveTo(T(2));
+    reverse('PA2', 2);
+    expect([waiting(1), waiting(2)]).toEqual([[], ['LEG', 'TOP']]);
+    run();
+    expect(waiting(2)).toEqual([]);
+  });
+  it('a report comes after the run and is reversed before the next: the circle that there was in between', () => {
+    setUp();
+    run();
+    make('PB', 1, 0, 'B');
+    moveTo(T(2));
+    reverse('PB', 2);
+    expect([waiting(-1), waiting(1), waiting(2)]).toEqual([[], ['LEG', 'TOP'], ['LEG', 'TOP']]);
+  });
+  it('a report of an order outside the circle is reversed: only its own item waits', () => {
+    received('Q', [['BOARD', 4, 5]], day(-1));
+    setUp();
+    make('PB', 1, 0, 'B');
+    without('C', 'TOP', 1, byHand('BOARD'));
+    issue('IC', 'BOARD', 1, 0, 'C');
+    make('PC', 1, 0, 'C');
+    run();
+    moveTo(T(2));
+    reverse('PC', 2);
+    expect([waiting(1), waiting(2)]).toEqual([[], ['TOP']]);
+  });
+  it('a return ends the circle, and one that was reversed later counts by the day looked at', () => {
+    received('R', [['LEG', 4, 100], ['TOP', 4, 10]], day(-1));
+    without('A', 'TOP', 1, byHand('LEG'));
+    without('B', 'LEG', 2, byHand('TOP'));
+    issue('IA', 'LEG', 1);
+    make('PA', 1);
+    issue('IB', 'TOP', 2, 0, 'B');
+    make('PB1', 1, 0, 'B');
+    run();
+    back('BA', 'LEG', 1);
+    expect(waiting(0)).toEqual(['LEG', 'TOP']);
+    moveTo(T(2));
+    reverse('BA', 2);
+    reverse('PB1', 2);
+    run();
+    // Through T the 1 LEG is back with A, and nothing goes round. From T+2 on it is not.
+    make('PB2', 1, 0, 'B');
+    expect([waiting(0), waiting(1), waiting(2)]).toEqual([['LEG'], ['LEG'], ['LEG', 'TOP']]);
+  });
+  it('a posting that brings a circle about touches also an item that it does not move', () => {
+    received('R', [['LEG', 4, 100], ['TOP', 4, 10], ['DESK', 4, 50]], day(-1));
+    without('A', 'TOP', 1, byHand('LEG'));
+    without('B', 'DESK', 1, byHand('TOP'));
+    without('C', 'LEG', 1, byHand('DESK'));
+    for (const [id, item] of [['A', 'LEG'], ['B', 'TOP'], ['C', 'DESK']]) issue(`I${id}`, item, 1, 0, id);
+    for (const id of ['A', 'B']) make(`P${id}`, 1, 0, id);
+    run();
+    make('PC', 1, 0, 'C');
+    expect(waiting(0)).toEqual(['DESK', 'LEG', 'TOP']);
+  });
+});
+
 describe('rule 133: what is undone on its own day', () => {
   /** The order `P` of 4 DESK at 25.00, of which 2 go back to the supplier on T−1, and 4 at 5.00. The job runs before that: a DESK is expected to cost 15.00. */
   const setUp = () => {
@@ -692,6 +766,19 @@ describe('rule 133: what is undone on its own day', () => {
     expect(worth('R')).toEqual(['104.48']);
     const { row } = model.ledger().find(({ document }) => document === 'today')!;
     expect(model.costs.wentBack().find((one) => one.row === row)).toMatchObject({ cameInAt: '33.23', leftAt: '33.23' });
+  });
+  it('rules 77 and 78: two returns of one receipt line on its day share one amount', () => {
+    setUp();
+    issue('I', 'DESK', 2, -1);
+    make('M', 1, -1);
+    done(receive([['P', 2, 5]], { id: 'R', ...day(-1) }));
+    goBack('one', 'R', 1, -1);
+    goBack('other', 'R', 1, -1);
+    goBack('later', 'R', 2, 0);
+    goBack('D back', 'D', 2, -1);
+    run();
+    // As before: 2 at 132.92 ÷ 8 are 33.23, and not twice 16.62.
+    expect([worth('one'), worth('other'), worth('later'), worth('R')]).toEqual([['-16.62'], ['-16.61'], ['-31.25'], ['104.48']]);
   });
   it('without a circle only what an order used and got back is worth the same both ways', () => {
     setUp();
@@ -1003,6 +1090,76 @@ describe('rule 130: which orders have a turn in a run', () => {
     run();
     // F is in no circle, so B comes first: (10 + 40) ÷ 2, and C needs 2 LEG at (50 + 25) ÷ 6.
     expect([material('B'), material('C')]).toEqual(['25', '25']);
+  });
+});
+
+describe('rule 130: whose product a report changes', () => {
+  /** B is made of a TOP bought for 40 and of what F has made, so its material says what F is worth when B has its turn. */
+  const B = () => {
+    without('B', 'LEG', 1, byHand('TOP'));
+    received('R2', [['TOP', 1, 40]], day(-2));
+    make('PB', 1, -1, 'B');
+  };
+  const F = (used: string, n: number) => {
+    without('F', 'TOP', 1, byHand(used));
+    issue('IF', used, 1, n, 'F');
+    make('PF', 1, n, 'F');
+  };
+  const C = (leg: number, n: number) => {
+    received('R', [['DESK', 5, 10], ['LEG', 5, leg]], day(-9));
+    without('C', 'DESK', 2, byHand('LEG'));
+    make('PC', 1, n, 'C');
+  };
+  const reportsAgain = (n: number) => {
+    make('PC2', 1, n, 'C');
+    reopen('C');
+    release('C');
+  };
+  const says = (...amounts: string[]) => {
+    B();
+    run();
+    expect([report('PF'), costs().expected('B')!.material, costs().expected('C')!.material]).toEqual(amounts);
+  };
+  it('one that is finished changes it from its first report on', () => {
+    C(10, -5);
+    F('DESK', -4);
+    finish('F');
+    run();
+    reportsAgain(0);
+    finish('C');
+    says('8.33', '24.17', '20');
+  });
+  it('what was used on the very day of a new report counts', () => {
+    C(30, -5);
+    F('DESK', -4);
+    finish('F');
+    run();
+    reportsAgain(-4);
+    says('15.71', '27.86', '60');
+  });
+  it.each<[string, number, number, number[], string[]]>([
+    ['converted before the new report', -5, -3, [-6], ['10.56', '25.28', '58.43']],
+    ['converted after the use', -5, -4, [-3], ['10', '25', '58.33']],
+    ['two conversions, the later one posted first', -7, -4, [-3, -5], ['10.95', '25.48', '60']],
+  ])('%s', (_, again, used, days, amounts) => {
+    done(model.saveItem({ code: 'BOARD', unit: 'piece', decimals: 0 }));
+    received('Q', [['BOARD', 5, 10]], day(-9));
+    C(30, -8);
+    for (const n of days) converted(`K${n}`, [['DESK', 1]], [['BOARD', 1]], day(n));
+    F('BOARD', used);
+    finish('F');
+    run();
+    reportsAgain(again);
+    says(...amounts);
+  });
+  it('a finished order that is not settled gets no turn from it: nothing changes for it', () => {
+    C(30, -5);
+    F('DESK', -4);
+    issue('IF2', 'TOP', 1, -3, 'F');
+    finish('F');
+    run();
+    reportsAgain(-4);
+    says('13.33', '40', '63.33');
   });
 });
 
