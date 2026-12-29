@@ -54,7 +54,7 @@ export const CostEntry = ObjectSchema.create({
       inlineHelpText: 'Added Cost spreads freight or duty over goods. Set Cost says what goods cost that came in without a cost, or with a wrong one.',
     },
     entry_date: { type: 'date', label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'It may be earlier than today, not later.' },
-    amount: companyAmount('Amount', { min: 0, visibleWhen: isKind('added_cost'), inlineHelpText: "In the company's own currency. When it comes from a line of a supplier's bill, the cost of that line." }),
+    amount: companyAmount('Amount', { min: 0, requiredPermissions: ['erp_see_costs'], visibleWhen: isKind('added_cost'), inlineHelpText: "In the company's own currency. When it comes from a line of a supplier's bill, the cost of that line." }),
     // Rule 368 of docs/stages/07/design.md: Post writes a line for each that came in, and shares the amount as the conversion shares its cost.
     conversion: {
       type: 'lookup', label: 'Conversion', reference: 'erp_conversion', deleteBehavior: 'restrict', visibleWhen: isKind('added_cost'), lookupFilters: [{ field: 'status', operator: 'eq', value: 'posted' }],

@@ -420,6 +420,23 @@ export const MONEY_REFUSALS = {
       no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
     },
   },
+  // 61a: goods wait for the deposit. Without an amount: whoever posts deliveries may not see prices
+  DEPOSIT_NOT_IN: {
+    message: '{{document}} was not posted, because the deposit is not in yet for {{orders}}. The accounts manager can let an order through with Deliver without Deposit.',
+    status: 409,
+    params: ['document', 'orders'],
+  },
+  NO_DEPOSIT_TO_WAIVE: {
+    message: 'Nothing was changed on {{document}}.',
+    status: 409,
+    params: ['document'],
+    reasons: {
+      not_confirmed: { message: '{{document}} is not confirmed. Confirm it first.' },
+      none: { message: '{{document}} asks for no deposit, so it is delivered as it is.' },
+      off: { message: 'Goods do not wait for deposits in this company, so {{document}} is delivered as it is. That is decided in HotERP Settings.' },
+    },
+  },
+  DEPOSIT_NOT_WAIVED: { message: 'Nobody has let {{document}} through without its deposit, so there is nothing to take back.', status: 409, params: ['document'] },
   // 86: closed for accounts
   ACCOUNTS_CLOSED: {
     message: 'Accounts are closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask the accounts manager to reopen the period.',

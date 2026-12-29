@@ -110,8 +110,9 @@ export const ExportRow = ObjectSchema.create({
     // The cost journal. A closing through a day in between has two entries, the second one on a later day.
     closed_through: { type: 'date', label: 'Closed Through' },
     booked_for: { type: 'select', label: 'For', options: JOURNAL_LINES.map((value) => ({ value, label: LABELS[value] })) },
-    debit: companyAmount('Debit'),
-    credit: companyAmount('Credit'),
+    // ⛔ No other spreadsheet has these two: they are what goods cost, and the amounts of bills are not.
+    debit: companyAmount('Debit', { requiredPermissions: ['erp_see_costs'] }),
+    credit: companyAmount('Credit', { requiredPermissions: ['erp_see_costs'] }),
     // Which category or service an added cost was billed as, by its id: src/logic/accounts/journal.ts.
     about: { ...text('About', 100), hidden: true },
 

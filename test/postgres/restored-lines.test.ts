@@ -93,6 +93,36 @@ describe('A line comes back from the recycle bin while its draft is confirmed or
     expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', next.id, 'purchasing')).toMatchObject({ ok: true });
   });
 
+  it.each([
+    ['erp_stock_movement', 'erp_stock_movement_line', 'stock_movement'], ['erp_stock_count', 'erp_stock_count_line', 'stocktake'], ['erp_bill_of_materials', 'erp_bill_of_materials_operation', 'bill'],
+  ])('nothing of a draft of %s stays without it when the draft is deleted in the same instant', async (object, line, field) => {
+    const { owner } = room.app;
+    const enter = async (of: string, values: Record<string, unknown>) => {
+      const { ok, message, data } = await owner.call('POST', `/data/${of}`, values);
+      expect(ok, message).toBe(true);
+      return (data.record ?? data).id as string;
+    };
+    const DRAFT: Record<string, [Record<string, unknown>, Record<string, unknown>]> = {
+      erp_stock_movement: [{ movement_type: 'receipt', reason: 'found', to_warehouse: room.idOf('MAIN') }, { item: room.idOf('DESK'), quantity: 1 }],
+      erp_stock_count: [{ warehouse: room.idOf('MAIN') }, { item: room.idOf('DESK'), counted_quantity: 1 }],
+      erp_bill_of_materials: [{ item: room.idOf('DESK') }, { operation_number: 10, name: 'Assemble' }],
+    };
+    const [document, values] = DRAFT[object];
+    for (let round = 0; round < 18; round++) {
+      const id = await enter(object, document);
+      const one = await enter(line, { [field]: id, ...values });
+      expect(await owner.call('DELETE', `/data/${line}/${one}`)).toMatchObject({ ok: true });
+      const [entry] = await room.rows('sys_recycle_bin', { object_name: line, record_id: one });
+      const gap = (round % 9) * 3 - 12;
+      const after = (ms: number) => new Promise((begin) => setTimeout(begin, Math.max(0, ms)));
+      await Promise.all([
+        after(gap).then(() => owner.call('POST', `/data/${line}/recycle-bin/${entry.id}/restore`, {})), after(-gap).then(() => owner.call('DELETE', `/data/${object}/${id}`)),
+      ]);
+      const there = await room.rows(object, { id });
+      expect(there.length ? [] : await room.rows(line, { [field]: id }), `round ${round}`).toEqual([]);
+    }
+  });
+
   it('a movement is held while its line comes back', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { id } = await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'found', to_warehouse: room.idOf('MAIN') });

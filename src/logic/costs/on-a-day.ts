@@ -1,6 +1,6 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { counted, fromCounted, inCoins, sum } from '../amounts.js';
-import { callerMay, type Ctx } from '../context.js';
+import { callerMay, mustSeeCosts, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { inPages } from '../pages.js';
@@ -162,6 +162,7 @@ interface Shown { date: string; document: string; line: number; item: string; su
 /** Who may ask what a day looked like, and of which day: these windows and *Delivered, Not Billed on a Day*. */
 export const asked = (on: string | undefined, ctx: Pick<ActionContext<undefined>, 'user' | 'session'> & Ctx): { day: string; organization: Organization } => {
   if (!ctx.user || !callerMay(ctx, 'erp_enter_money')) throw { code: 'NOT_ALLOWED' };
+  mustSeeCosts(ctx);
   const [day, today] = [dayText(on), todayOf(ctx)];
   if (day > today) throw { code: 'DATE_IN_FUTURE', params: { date: day, today } };
   return { day, organization: ctx.user.organizationId ?? ctx.session?.organizationId };

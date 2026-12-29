@@ -1,5 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
-import { rowsOf, type Ctx, type Row } from '../context.js';
+import { mustSeeCosts, rowsOf, type Ctx, type Row } from '../context.js';
 import { jobIsOff, waitingItems } from '../costs/waiting.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText, isDay } from '../days.js';
@@ -122,6 +122,7 @@ const whileNothingIsPosted = async <T>(ctx: Ctx, day: string, organization: Orga
 /** *Close Accounts* and *Reopen* are one button: an earlier day than the one in force opens the days after it again. */
 export const closeAccounts = async ({ closed_through, note }: { closed_through: string; note?: string }, ctx: ActionContext<undefined, { closed_through: string; note?: string }>) => {
   mayPress(ctx, ['erp_manage_money'], 'list');
+  mustSeeCosts(ctx);
   const organization = organizationOf(ctx as Parameters<typeof organizationOf>[0]);
   const through = dayText(closed_through);
   return ctx.api.transaction(async () => {

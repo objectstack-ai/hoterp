@@ -74,7 +74,7 @@ export const KeepPurchaseBillTaxWithDraft = defineHook({
  * *Who may do what*. ⛔ Not `runAs: 'system'`: it asks as the person who saves. It comes before the hooks above, and is skipped where they are: by what a button, a job or a hook writes.
  * A deletion and a restore ask for nothing.
  */
-const asksForCosts = { label: "Whoever enters suppliers' bills sees costs", events: ['beforeInsert', 'beforeUpdate'] as ('beforeInsert' | 'beforeUpdate')[], priority: 50, refusals: refusals('BILL_NEEDS_COSTS'), handler: seesCosts, capabilities: ['api.read'] as 'api.read'[] };
+const asksForCosts = { label: "Whoever enters suppliers' bills sees costs", events: ['beforeInsert', 'beforeUpdate'] as ('beforeInsert' | 'beforeUpdate')[], priority: 50, refusals: refusals('BILL_NEEDS_COSTS'), handler: seesCosts, capabilities: ['api.read'] as 'api.read'[], timeoutMs: 30_000 };
 export const PurchaseBillNeedsCosts = defineHook({ ...asksForCosts, name: 'erp_purchase_bill_needs_costs', object: 'erp_purchase_bill', condition: BILL_WRITTEN_BY_HAND });
 export const PurchaseBillLineNeedsCosts = defineHook({ ...asksForCosts, name: 'erp_purchase_bill_line_needs_costs', object: 'erp_purchase_bill_line', condition: BILL_LINE_WRITTEN_BY_HAND });
 export const PurchaseBillTaxNeedsCosts = defineHook({ ...asksForCosts, events: ['beforeUpdate'], name: 'erp_purchase_bill_tax_needs_costs', object: 'erp_purchase_bill_tax', condition: TAX_WRITTEN_BY_HAND });

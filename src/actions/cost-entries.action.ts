@@ -31,7 +31,7 @@ export const ReverseCostEntry = defineAction({
   icon: 'undo-2',
   type: 'script',
   locations: ['record'],
-  requiredPermissions: ['erp_manage_money'],
+  requiredPermissions: ['erp_manage_money', 'erp_see_costs'],
   visible: P`record.status == 'posted'`,
   description: 'Takes the cost off the goods again with a new entry. {{ record.entry_number }} stays as it is and is marked reversed.',
   submitText: 'Reverse',
