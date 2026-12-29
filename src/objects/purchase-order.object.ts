@@ -35,7 +35,7 @@ export const PurchaseOrder = ObjectSchema.create({
       key: 'lines',
       label: 'Lines',
       relatedList: 'erp_purchase_order_line',
-      amountField: 'amount',
+      amountField: 'amount_now',
       formColumns: [
         { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },

@@ -3,7 +3,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { refuseClosedAccounts } from '../accounts/closed.js';
 import { counted, fromCoins, inCoins, scaled, shared, sum } from '../amounts.js';
 import { decimalsOf } from '../currencies.js';
-import { rowsOf, type Ctx } from '../context.js';
+import { mustSeeCosts, rowsOf, type Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
@@ -181,6 +181,7 @@ const sharesOf = async (ctx: Ctx, entry: Entry, amount: bigint, came: CameIn[], 
 
 export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cost_entry'>) => {
   mayPress(ctx, ['erp_enter_money', 'erp_set_costs']);
+  mustSeeCosts(ctx);
   mayPost(ctx, ctx.record.kind);
   const today = dayOf(ctx, new Date());
   return ctx.api.transaction(async () => {
@@ -227,6 +228,7 @@ export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cos
 
 export const reverseCostEntry = async ({ entry_date }: { entry_date?: string }, ctx: ActionContext<'erp_cost_entry', { entry_date?: string }>) => {
   mayPress(ctx, ['erp_manage_money']);
+  mustSeeCosts(ctx);
   const today = dayOf(ctx, new Date());
   return ctx.api.transaction(async () => {
     const { entry, taken } = await takeEntry(ctx, ctx.record.id, 'posted', 'reversed');

@@ -189,8 +189,8 @@ END
 - **Create the secrets once** and keep the file `.env`. Do not run this command again: new secrets no longer open what is stored in the existing database.
 - **The address.** People can sign in only at the address in `OS_BASE_URL`. If they will use another one than `http://localhost:4002`, such as
   `http://erp.example.lan:4002`, write it there now, with `nano .env`. [Address and HTTPS](https://hoterp.ai/docs/run/address) says more.
-- **The currency.** Leave its line in the file for as long as the installation lives. Without the line the first person who registers would settle the currency by the
-  language of the browser, and with another code HotERP refuses to start later.
+- **The currency.** Leave its line in the file for as long as the installation lives. Without the line no currency is set until an
+  administrator saves one, and with another code HotERP refuses to start later.
 - **An empty start.** `NODE_ENV=production` keeps the demo company out. ⚠️ Do not change it, and never run `pnpm dev` in this directory: both load the demo company
   into your database.
 

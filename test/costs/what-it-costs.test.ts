@@ -1,20 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import config from '../fixtures/config';
 import { day, type Role } from '../fixtures/stock-company';
 import { ItemCostViews } from '../../src/views/costs.view';
 import { openCosting, type Costingroom } from './costing-room';
+import { WITHOUT_COSTS, holding } from './without-costs';
 
 /** *Item page* of docs/stages/03/design.md: what the button on an item cost answers. */
 describe('Where goods are and at which cost they came in', () => {
-  /** Sets of a company of its own: Accounts and Accounts manager, but without *See and enter costs*. */
-  const without = (set: string, name: string) => {
-    const one = config.permissions!.find(({ name }) => name === set)!;
-    return { ...one, name, label: name, isDefault: false, systemPermissions: one.systemPermissions!.filter((held) => held !== 'erp_see_costs') };
-  };
-  const own = [without('erp_accounts', 'own_accounts'), without('erp_accounts_manager', 'own_manager')];
   let room: Costingroom;
   beforeAll(async () => {
-    room = await openCosting({ permissions: [...config.permissions!, ...own] } as object);
+    room = await openCosting(WITHOUT_COSTS);
     await room.currency('USD');
   });
   afterAll(() => room?.close());
@@ -84,14 +78,7 @@ describe('Where goods are and at which cost they came in', () => {
   });
 
   it('the amounts of an item cost, of the value ledger and of a month are for who holds See and enter costs, whoever reads the rows', async () => {
-    const holding = async (permission_set: string) => {
-      const email = `${permission_set}@example.com`;
-      (room.tokens as Record<string, unknown>)[email] = await room.stack.signUp(email);
-      const [{ id: user_id }] = await room.rows('sys_user', { email });
-      await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
-      return email as Role;
-    };
-    const [email, manager] = [await holding('own_accounts'), await holding('own_manager')];
+    const [email, manager] = [await holding(room, 'own_accounts'), await holding(room, 'own_manager')];
     await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 10 }]);
     await run();
     const read = async (by: Role, object: string, fields: string[]) => {
@@ -117,8 +104,18 @@ describe('Where goods are and at which cost they came in', () => {
     // The month in figures has the value of the stock, and closing the accounts works it out.
     const figures = async (by: Role) => ((await room.call(by, 'GET', `/data/erp_accounts_closing/${closing.id}`)).data.record as Record<string, unknown>).figures ?? null;
     expect([await figures('accounts'), await figures(email), await figures(manager)]).toEqual([{ stock: 20 }, null, null]);
-    for (const [action, on] of [['erp_running_month', undefined], ['erp_month_of_closing', closing.id]] as const)
-      for (const by of [email, manager]) expect(await room.press('erp_accounts_closing', action, on as string, by), action).toMatchObject({ ok: false, status: 404 });
-    expect(await room.press('erp_accounts_closing', 'erp_close_accounts', undefined as never, manager, { closed_through: day(-1) })).toMatchObject({ ok: false, status: 404 });
+    // Above the list, so on no record: with one the answer is 404 to everybody.
+    const pressedOn = (action: string, by: Role, on = '', params = {}) => room.call(by, 'POST', `/actions/erp_accounts_closing/${action}${on}`, { params });
+    for (const [action, on] of [['erp_running_month', ''], ['erp_month_of_closing', `/${closing.id}`]]) {
+      expect([403, 404], action).not.toContain((await pressedOn(action, 'accounts', on)).status);
+      for (const by of [email, manager]) expect([403, 404], action).toContain((await pressedOn(action, by, on)).status);
+    }
+    const close = (by: Role) => pressedOn('erp_close_accounts', by, '', { closed_through: day(-1) });
+    expect(await close('accountsManager')).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED' });
+    expect([403, 404]).toContain((await close(manager)).status);
+    // The menu offers what opens, and nothing that is refused.
+    const menu = async (by: Role) => JSON.stringify((await room.call(by, 'GET', '/meta/app/erp_app')).data);
+    const [theirs, less] = [await menu('accounts'), await menu(email)];
+    for (const entry of ['nav_stock_value_on_a_day', 'nav_received_not_billed_on', 'nav_billed_not_here_on', 'nav_delivered_not_billed_on']) expect([theirs.includes(entry), less.includes(entry)], entry).toEqual([true, false]);
   });
 });
