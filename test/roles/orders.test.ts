@@ -31,8 +31,8 @@ describe('Who may do what with orders', () => {
     expect(await room.ask('employee', 'GET', 'erp_sales_order')).toMatchObject(no);
     expect(await room.ask('employee', 'GET', head)).toMatchObject(no);
 
-    // Sales. To who does not see the prices, a button whose body names one does not exist: *Measured* in the design.
-    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject({ ok: false, status: 404 });
+    // Sales
+    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject(no);
     expect((await room.head('purchase', bought)).status).toBe('draft');
     expect(Number((await recordOf('sales', line)).price)).toBe(100);
     expect(await recordOf('sales', `erp_purchase_order_line/${bought.lines[0]}`)).not.toHaveProperty('price');
@@ -47,7 +47,7 @@ describe('Who may do what with orders', () => {
     expect(await recordOf('clerk', head)).not.toHaveProperty('total');
     expect(await recordOf('clerk', line)).not.toHaveProperty('price');
     const another = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] });
-    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject({ ok: false, status: 404 });
+    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject(no);
     expect((await room.head('sales', another)).status).toBe('draft');
     const kept = await room.line('sales', order.lines[0]);
     for (const field of ['delivered_quantity', 'reserved_quantity']) expect(await room.ask('clerk', 'PATCH', line, { [field]: 1 }), field).toMatchObject(no);

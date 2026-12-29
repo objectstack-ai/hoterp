@@ -108,13 +108,15 @@ describe('A price never reaches somebody who may not see it', () => {
 
   /** Hidden with the price, but not one: how much was delivered or received, such as "1 H87", which everybody who reads the line sees in *Delivered* too. */
   const NO_PRICE = ['delivered_at_price'];
+  /** The amount again, for the table of lines in the form: a formula, by which the platform lets nobody filter, sort or add up. It is read like the amount. */
+  const FOR_THE_FORM = PRICES.filter(({ field }) => field === 'amount').map((price) => ({ ...price, field: 'amount_now' }));
   it('every price field is asked for here, and has the number that is looked for', async () => {
     for (const text of ['{"amount":2397.4}', '{"amount":"2397.40"}', 'Amount: $2,397.40', '2397.4,1', '2397.4']) expect(has(text, 2397.4), text).toBe(true);
     for (const text of ['12397.4', '2397.41', '"2026-12-24T14:50:12397.4Z"']) expect(has(text, 2397.4), text).toBe(false);
     // By their names alone, so that a new price fails here also when its author forgot to say who may see it.
     const pricesOf = (fields: object) => Object.keys(fields).filter((field) => /price|discount|amount|total|^tax$|deposit/.test(field) && !NO_PRICE.includes(field));
     const priced = config.objects!.filter(({ name }) => !MONEY.test(name) && !(name in COSTS) && !STATEMENT.test(name)).flatMap(({ name, fields }) => pricesOf(fields).map((field) => `${name}.${field}`));
-    expect(PRICES.map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
+    expect([...PRICES, ...FOR_THE_FORM].map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
     // Amounts are on bills and payments in many fields. There the whole record is kept from the others.
     const readersOf = (name: string) => config.permissions!.filter(({ objects }) => objects?.[name]?.allowRead).map((set) => set.name).sort();
     for (const [name, sets] of Object.entries(COSTS)) expect(readersOf(name), name).toEqual(sets);
@@ -134,7 +136,7 @@ describe('A price never reaches somebody who may not see it', () => {
     ['lists this field', 'GET', `/data/${object}?select=id,${field}`],
     ['queries this field', 'POST', `/data/${object}/query`, { fields: ['id', field] }],
   ];
-  it.each(PRICES)('$object $field is read by who sees it, and left out for the others', async (price) => {
+  it.each([...PRICES, ...FOR_THE_FORM])('$object $field is read by who sees it, and left out for the others', async (price) => {
     const { reads, sees } = WHO[price.object];
     for (const person of EVERYBODY) {
       for (const [how, method, path, body] of readings(price)) {
@@ -204,6 +206,15 @@ describe('A price never reaches somebody who may not see it', () => {
       }
     }
     for (const [how, people] of Object.entries(answered)) expect([how, people]).toEqual([how, EVERYBODY.filter((person) => sees.includes(person))]);
+  });
+
+  it.each(FOR_THE_FORM)('$object $field answers no question of who may not see it either', async (price) => {
+    for (const person of EVERYBODY.filter((each) => !WHO[price.object].sees.includes(each))) {
+      for (const [how, method, path, body] of questions(price as (typeof PRICES)[number])) {
+        const { status } = await room.words(person, method, path, body);
+        expect([person, how, status === 400 || status === 403]).toEqual([person, how, true]);
+      }
+    }
   });
 
   /** What an answer about one record may bring along of another: by expanding the link, and by asking about the other through it. */
