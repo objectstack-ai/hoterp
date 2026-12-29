@@ -261,6 +261,8 @@ export interface StoryOptions {
   money?: boolean | Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
   costs?: boolean | Partial<Record<CostKind, boolean>>;
+  /** Part 4C is installed: for a story with `costs` and `making`. */
+  productCosts?: boolean;
   /** Stage 4, part 4A, in the same way. */
   making?: boolean | Partial<Record<MakingKind, boolean>>;
   /** Stage 4, part 4B: goods are reserved for work orders, and these are made for somebody. It needs `making`. */
@@ -303,7 +305,8 @@ export function story(options: StoryOptions & { blankets?: false; conversions?: 
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, blankets = false, conversions = false, corrections = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, blankets = false, conversions = false, corrections = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, productCosts = false, quality = false } = options;
+  if (productCosts && !(costs && making)) throw new Error('A story of what products cost needs costs and making');
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
   if (blankets && !trade) throw new Error('A story of blanket orders needs orders: trade');
@@ -326,7 +329,7 @@ export function story(options: StoryOptions): AnyStep[] {
   const moments: number[] = [];
   let day = today;
   const now = () => Date.parse(day) + (steps.length + 1) * 1000;
-  const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false, workOrderReservations });
+  const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false, workOrderCosts: productCosts, workOrderReservations });
   settle(model, places);
 
   /** Rule 213 for returns, which a story with `quality` tells of when it is asked to. */

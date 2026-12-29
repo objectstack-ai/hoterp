@@ -13,7 +13,7 @@ import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
 import { compare, keyOf, isTransfer, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
 import type { LineRef, Trade } from './trade';
-import { createValuation, goodsKey, worthOf, type ConvertedLines, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
+import { createValuation, goodsKey, MADE_KINDS, worthOf, type ConvertedLines, type MadeKind, type Made, type MadeOn, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
 
 /** A line of a posted receipt or count, named by its document. */
 export interface CostLine { document: string; line: number }
@@ -44,7 +44,7 @@ export interface ValueRow {
   date: Day;
   /** Position in the stock ledger, from 1. */
   row: number;
-  kind: 'price' | 'added' | 'average' | 'converted';
+  kind: 'price' | 'added' | 'average' | 'converted' | MadeKind | 'taken off';
   expected: boolean;
   amount: string;
 }
@@ -121,8 +121,20 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   let ownAccountForBroughtBack = true;
   let isBeforeDeliveredNotBilled = false;
 
-  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf, conversionOf });
-  const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
+  /** Part 4C puts itself here. */
+  const making = {
+    on: (_: Day): MadeOn | null => null,
+    /** What of the rows is expected (rule 130), by their place in the stock ledger. */
+    expectedOn: (_: Day): Map<number, Made> => new Map(),
+    /** The days on which something of it counts from. */
+    days: (): Day[] => [],
+    /** Rule 88: the work orders finished through a day that no run has settled since. */
+    waiting: (_: Day): string[] => [],
+    isInstalled: () => false,
+  };
+  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf, conversionOf, madeOn: (day) => making.on(day) });
+  const { through, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
+  const days = () => [...new Set([...valuations.days(), ...making.days()])].sort();
   const today = () => dayOf(now());
 
   // ---- What an order line is expected to cost ----
@@ -299,13 +311,26 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     return found;
   };
   const movedItems = () => [...new Set(ledger.map((row) => row.item))].sort(compare);
+  /** How long the stock ledger was at the last run. */
+  let seenThrough = 0;
   const run = () => {
     for (const costs of orderCosts.values()) for (const cost of costs) cost.rate ??= rateFor(cost.currency, cost.confirmedOn);
     const wanting = new Set([...through(today()).rows].flatMap(([index, value]) => (value.wantsRate ? [ledger[index].item] : [])));
     for (const item of movedItems()) if (!wanting.has(item)) valued.set(item, new Set(postingsOf(item).keys()));
+    seenThrough = ledger.length;
+  };
+  /** Rule 133: the items of the circles that a report was in which has been reversed since the last run. */
+  const touched = (day: Day) => {
+    const reversed = ledger.slice(seenThrough).filter(({ reverses, date }) => reverses !== null && date <= day && valuations.isMade(ledger[reverses - 1])).map(({ reverses }) => ledger[reverses! - 1]);
+    if (reversed.length === 0 || !making.isInstalled()) return new Set<string>();
+    const circles = valuations.circlesOn(day, seenThrough);
+    return new Set(reversed.flatMap(({ item, date }) => circles.filter((one) => one.date === date && one.items.includes(item)).flatMap(({ items }) => items)));
   };
   /** Rule 88: the items with a posting dated through a day that no run has seen. A later one changes nothing through that day. */
-  const notValued = (day: Day = LAST_DAY) => movedItems().filter((item) => [...postingsOf(item)].some(([posting, date]) => date <= day && !valued.get(item)?.has(posting)));
+  const notValued = (day: Day = LAST_DAY) => {
+    const inCircles = touched(day);
+    return movedItems().filter((item) => inCircles.has(item) || [...postingsOf(item)].some(([posting, date]) => date <= day && !valued.get(item)?.has(posting)));
+  };
 
   // ---- What *Reverse* says ----
 
@@ -523,6 +548,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (open !== undefined) refuse(87, `A cost journal was made for ${open}: close the accounts through that day first`);
     const waiting = isReopened ? [] : notValued(day);
     if (waiting.length > 0) refuse(88, `Not valued yet: ${waiting.join(', ')}`);
+    const toSettle = isReopened ? [] : making.waiting(day);
+    if (toSettle.length > 0) refuse(88, `Not settled yet: ${toSettle.join(', ')}`);
     const next = isReopened ? undefined : closingOf(day);
     closed = closed.filter((one) => one.through <= day);
     if (!next) return;
@@ -590,8 +617,10 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     valueRows: (): ValueRow[] => {
       const found: ValueRow[] = [];
       let before: Valuation['rows'] = new Map();
+      let expectedBefore = new Map<number, Made>();
       for (const day of days()) {
         const { rows } = through(day);
+        const expected = making.expectedOn(day);
         for (const index of [...rows.keys()].sort((a, b) => a - b)) {
           const [value, was] = [rows.get(index)!, before.get(index)];
           const add = (kind: ValueRow['kind'], expected: boolean, amount: bigint) => {
@@ -603,8 +632,15 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
           add('added', false, value.added - (was?.added ?? 0n));
           add('average', false, average(value) - average(was));
           add('converted', false, value.converted - (was?.converted ?? 0n));
+          for (const kind of MADE_KINDS) {
+            const more = (expected.get(index)?.[kind] ?? 0n) - (expectedBefore.get(index)?.[kind] ?? 0n);
+            add(kind, true, more);
+            add(kind, false, value[kind] - (was?.[kind] ?? 0n) - more);
+          }
+          add('taken off', false, value.takenOff - (was?.takenOff ?? 0n));
         }
         before = rows;
+        expectedBefore = expected;
       }
       return found;
     },
@@ -646,7 +682,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     margins: (by = ADMINISTRATOR) => seen(by, 'read margins', margins),
     /** For what work done outside costs, and for the exports. */
     inside: {
-      ...valuations, orderCosts, journals, notValued,
+      ...valuations, days, orderCosts, journals, making, costsMissing, notValued,
       /** The cost entries in force that name a line of a document. */
       entriesOn: (document: string) => inForce().filter(({ lines }) => lines.some((one) => one.document === document)).map(({ id }) => id),
       /** Whether a run has seen the posting of a stock ledger row. */

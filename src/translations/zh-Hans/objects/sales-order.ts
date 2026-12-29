@@ -4,7 +4,7 @@ import {
   Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock, TakeApprovalBack,
 } from '../../../actions/index.js';
 import { requestOutcomes } from '../../../actions/make-request.action.js';
-import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, LATE_WORDS, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, MAKE_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
@@ -45,11 +45,16 @@ export const erp_sales_order: ObjectTranslationData = {
       ...CONFIRM,
       outcomeMessages: {
         later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+        late: '{{ record.order_number }} 已确认。该客户有逾期款项：\n{{ result.late }}',
+        later_and_late: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。\n该客户有逾期款项：\n{{ result.late }}',
       },
+      texts: LATE_WORDS,
       refusals: refusalsOf(ConfirmSalesOrder),
     },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
+      texts: { ...CONFIRM_TICKED.texts, ...LATE_WORDS },
+      outcomeMessages: { late: '已确认。以下客户有逾期款项：\n{{ result.late }}' },
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',
       refusals: refusalsOf(ConfirmSalesOrders),
     },
