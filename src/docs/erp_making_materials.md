@@ -26,7 +26,7 @@ Production, stock clerks, stock managers and whoever holds *Fetches Materials* c
 3. Fetch the goods. If you took more, less or another batch, press **Edit** and correct the draft.
 4. Press **Post**. Now the goods are out of stock, and the order shows them as **Issued**. Production makes drafts, and somebody who holds one of the other three positions posts them.
 
-What a draft takes is not offered to the next person who presses **Issue**, on this order or on another. A draft still reserves nothing: whoever posts first gets the goods. So
+What a draft takes is not offered to the next person who presses **Issue**, on this order or on another, unless some of the item waits for inspection, is held or is of a blocked batch: then two orders can be offered the same goods, and posting stops the second. A draft still reserves nothing: whoever posts first gets the goods. So
 delete a draft that nobody will post. What is reserved for the order nobody else can take, with or without a draft. When HotERP could not offer everything, the message says how much of which material is missing. Materials that wait for inspection, are held or are of a
 [blocked batch](./erp_quality_blocked_batches.md) are not offered, and it names them too, with the inspection, the hold or the batch.
 

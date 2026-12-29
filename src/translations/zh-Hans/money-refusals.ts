@@ -297,6 +297,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       on_hold: { message: '{{customer}} 已被冻结，需要财务主管解除冻结。' },
       over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
+      over_limit_unseen: { message: '加上这张订单，{{customer}} 的欠款将超过信用额度。' },
       more: MORE,
     },
   },

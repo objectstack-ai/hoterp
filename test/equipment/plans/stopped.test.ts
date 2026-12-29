@@ -36,7 +36,7 @@ describe('Make Job Now, stopped by the platform because it took too long', () =>
   it('leaves no job, so whoever reads the error can press again (rule 159)', async () => {
     const plan = await room.plan({ machine: 'LIFT', name: 'Slow', steps: ['Look at it'] });
     const press = () => room.press('erp_maintenance_plan', 'erp_make_maintenance_job_now', plan.id, 'technician');
-    expect(await press()).toMatchObject({ ok: false, status: 500, message: expect.stringContaining('timed out') });
+    expect(await press()).toMatchObject({ ok: false, status: 500, message: expect.stringContaining('took too long') });
     expect(await room.rows(JOB, { plan: plan.id })).toEqual([]);
 
     expect(await room.call('maintenanceManager', 'PATCH', `/data/erp_maintenance_plan/${plan.id}`, { name: 'Quick' })).toMatchObject({ ok: true });

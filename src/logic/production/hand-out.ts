@@ -27,7 +27,8 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
   const warehouses = await byId(ctx, 'erp_warehouse', byHand.map(({ warehouse }) => warehouse), ['code']);
 
   // What drafts hold: those of this order on their materials, those of others in full. Drafts for a finished or cancelled order hold nothing.
-  const drafts = await draftsOf(ctx, order.id, 'issue', bookOf({ order, materials, operations }, items), items);
+  const ofThisOrder = await draftsOf(ctx, order.id, 'issue', bookOf({ order, materials, operations }, items), items);
+  const drafts = [...ofThisOrder];
   const others = (await allOf(ctx, 'erp_material_issue', { status: 'draft', kind: 'issue', warehouse: { $in: [...warehouses.keys()] } })).filter(({ work_order }) => work_order !== order.id);
   const orders = await byId(ctx, 'erp_work_order', others.map(({ work_order }) => work_order), ['status']);
   const live = new Map(others.filter(({ work_order }) => ['draft', 'released'].includes(orders.get(work_order)!.status!)).map((draft) => [draft.id, draft]));
@@ -71,7 +72,9 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
       return [...taken].reduce((total, [other, count]) => total + Math.max(0, count - reservedAt(material, other)), 0);
     };
     const kept = aside.get(placeOf(material));
-    const mostUsable = kept ? [(usable.get(placeOf(material)) || 0) - own - sum(given.filter((line) => placeOf(line) === placeOf(material)))] : [];
+    // Whichever material of this order the lines name: two materials can be of one item. Drafts for other orders do not count here, who posts first is served.
+    const taken = [...ofThisOrder.filter((line) => !line.hold), ...given].filter((line) => placeOf(line) === placeOf(material));
+    const mostUsable = kept ? [(usable.get(placeOf(material)) || 0) - sum(taken)] : [];
     const quantity = Math.max(0, Math.min(want, reserved + Math.max(0, freeHere - beyond([...here, ...given])) - own, ...mostUsable));
     for (const line of mine) holding.add(line.document);
     if (quantity) {
@@ -85,7 +88,9 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
     const held = Math.min(reserved, own) + Math.min(freeHere, Math.max(0, own - reserved) + beyond(here));
     if (held) for (const line of here.filter((line) => line.quantity && (line.material === material.id || beyond([line])))) holding.add(line.document);
     if (kept) lacking.set(placeOf(material), { item: item.code, warehouse: warehouses.get(material.warehouse)!.code, ...kept });
-    if (want - quantity > held + (kept ? kept.waiting + kept.held + kept.blocked : 0)) missing.add(item.code);
+    // Where something is set aside, `freeHere` can be nothing although drafts for other materials have the goods: they count in full then.
+    const there = kept ? own + beyond(here) + kept.waiting + kept.held + kept.blocked : held;
+    if (want - quantity > there) missing.add(item.code);
   }
 
   const reasons: Required<Finding>[] = [

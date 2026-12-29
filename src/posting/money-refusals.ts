@@ -406,6 +406,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       on_hold: { message: '{{customer}} is on hold until the accounts manager takes the hold off.' },
       over_limit: { message: 'With this order {{customer}} would owe {{owed}} {{currency}}, and the credit limit is {{limit}}.' },
+      over_limit_unseen: { message: 'With this order {{customer}} would owe more than the credit limit.' },
       more: MORE,
     },
   },
