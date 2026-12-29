@@ -5,7 +5,7 @@ import { showAboveOrders, showLeftOverOfCustomerPayment, showLeftOverOfSupplierP
 
 /**
  * Rule 95 of docs/stages/03/design.md: the page of a draft says what it asks to be approved for, as things are when it is opened. As the system, because whoever may read the payment need not read the orders
- * and the bills behind the numbers. When it cannot be worked out, the page is there without them.
+ * and the bills behind the numbers. When it cannot be worked out, the page is there without them. On a payment to a supplier also that payments to them are on hold, and why (rule 95a).
  *
  * ⛔ Entering a script takes 10 ms, so the conditions leave out every read that has no use for it: lists of payments, and what names the fields it wants without these.
  */

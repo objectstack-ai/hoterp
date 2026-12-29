@@ -20,7 +20,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, keeps what is open, and [exports it for the accounting software](./erp_money_export.md). Adds freight and duty to [what goods cost](./erp_money_costs.md). Sees costs, the prices of orders, and exchange rates |
-| Accounts Manager | also reverses bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
+| Accounts Manager | also reverses bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, holds payments to suppliers, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
@@ -34,6 +34,7 @@ everything else on it. Somebody who holds both positions does both. The plan of 
 In the same way these are the accounts manager's, and everything else beside them is the master data keeper's:
 
 - The **Credit Limit** of a customer, and **On Hold**. Every position that sees customers sees who is on hold, and only Sales and Accounts the limit.
+- **Hold Payments** of a supplier, and the reason. Every position that sees suppliers sees both.
 - The accounts in your accounting software: in **HotERP Settings**, and **Account for Sales** and **Account for Purchases** of an item group. A
   new group does not have to wait for them: it takes those of the group above.
 - From what amount [payments](./erp_money_payments.md#large-payments-wait-for-an-approval) and [bills without goods](./erp_money_suppliers.md#large-bills-for-something-else-than-goods) need an approval, in **HotERP Settings**.
@@ -64,12 +65,12 @@ If the menu does not change at once, reload the page.
 
 Only a quality manager sets which plan an item is inspected by, and whether a supplier's item is received without inspection. If somebody else
 imports items or items of suppliers, leave these columns out of the file: a file that has them is refused, also when nothing in them has changed.
-The same holds for the credit limit and **On Hold** of customers and for the accounts of item groups, which only an accounts manager sets.
+The same holds for the credit limit and **On Hold** of customers, for **Hold Payments** of suppliers with its reason, and for the accounts of item groups, which only an accounts manager sets.
 An accounts manager enters them on the record. To import them takes somebody who is a master data keeper as well, because a file also has the code or the name.
 
 ## Permission Sets of Your Own
 
-If your company adds a permission set that opens items, the items of suppliers, customers, item groups, HotERP Settings, or the operations of
+If your company adds a permission set that opens items, the items of suppliers, suppliers, customers, item groups, HotERP Settings, or the operations of
 bills of materials and work orders for editing, let it name the fields it is for. A set that names none gives nothing on the fields of these to somebody who also holds a position that keeps them,
 or a part of them.
 
@@ -99,9 +100,9 @@ A set of your own cannot hide one of these fields from somebody who also holds a
 
 Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it. The position *HotERP Administrator* is enough for that.
 
-A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens HotERP Settings shows from what amount an approval is needed only with
+A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens suppliers shows **Hold Payments** and the reason only with **See to which suppliers payments are on hold**. One that opens HotERP Settings shows from what amount an approval is needed only with
 **See from what amount an approval is needed**. Payments and bills wait for the approval either way.
 
 ⚠️ A set that opens these for editing and names no field lets its holders write what is the accounts manager's: the accounts of item groups and
-**HotERP Settings**, **On Hold** if it has that capability, the **Credit Limit** if it has **See the credit of customers**, and the amounts for approvals if it
+**HotERP Settings**, **On Hold** if it has that capability, **Hold Payments** if it has the one for suppliers, the **Credit Limit** if it has **See the credit of customers**, and the amounts for approvals if it
 has **See from what amount an approval is needed**. An administrator of the installation can write the accounts too, but none of the others.

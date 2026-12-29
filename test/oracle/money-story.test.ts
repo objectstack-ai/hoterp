@@ -5,7 +5,7 @@ import { booksOf, broken } from './holds';
 import { createModel, type Answer, type Model } from './model';
 import { parseDecimal } from './decimal';
 import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
-import { APPROVAL_STEPS, MONEY_KINDS, MONEY_STEPS } from './money-story';
+import { APPROVAL_STEPS, HOLD_STEP, MONEY_KINDS, MONEY_STEPS } from './money-story';
 import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
@@ -144,7 +144,7 @@ describe('random stories with bills and payments', () => {
     expect(rules.filter((rule) => !met.has(`money ${rule}`))).toEqual([]);
     expect(['confirm 85', 'post document 85', 'reverse document 40', 'reverse 59', 'cancel 32'].filter((one) => !met.has(one))).toEqual([]);
     const all = [
-      ...[...MONEY_STEPS].filter((step) => !(APPROVAL_STEPS as readonly string[]).includes(step)), 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
+      ...[...MONEY_STEPS].filter((step) => step !== HOLD_STEP && !(APPROVAL_STEPS as readonly string[]).includes(step)), 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
       'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
       'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
@@ -272,10 +272,76 @@ describe('random stories with bills and payments', () => {
     expect(all.filter((what) => (met[what] ?? 0) < 5), JSON.stringify(met)).toEqual([]);
   });
 
+  it('let no payment to a supplier on hold through without an approval of this hold, whatever the amounts in Settings are', () => {
+    const met: Record<string, number> = {};
+    const meet = (what: string) => (met[what] = (met[what] ?? 0) + 1);
+    for (const approvals of [false, true]) {
+      for (const seed of SEEDS) {
+        /** How often a hold was set on each supplier, and with which of them each draft was approved: worked out here from the steps alone. */
+        const holds = new Map<string, { number: number; reason: string }>();
+        const given = new Map<string, number | null>();
+        let set = 0;
+        let isEmpty = true;
+        let books = '[]';
+        retell({ seed, money: { approvals, 'payment holds': true } }, ({ money }, step, answer) => {
+          const title = `seed ${seed}: ${JSON.stringify(step)}`;
+          const before = books;
+          books = JSON.stringify(money.payments().map((id) => money.payment(id)));
+          if (step.do === 'hold payments') {
+            // Setting it changes no draft: the drafts say what they said.
+            expect(books, title).toBe(before);
+            if (!answer.ok) return void meet(step.by === 'accounts manager' ? 'without a reason' : 'by somebody else');
+            const there = holds.get(step.supplier);
+            meet(step.reason === null ? 'taken off' : there ? 'another reason' : 'set');
+            if (step.reason === null) holds.delete(step.supplier);
+            else holds.set(step.supplier, { number: there?.number ?? (set += 1), reason: step.reason });
+            for (const { partner, open, onHold } of money.items('purchase')) {
+              expect(onHold, title).toBe(open.startsWith('-') || open === '0' ? undefined : holds.get(partner)?.reason);
+              if (onHold !== undefined) meet('owed and marked');
+            }
+          }
+          if (step.do === 'set approval amounts' && answer.ok) isEmpty = step.payments === null;
+          if (step.do !== 'approve payment' && step.do !== 'post payment') return;
+          const { kind, partner, approval } = money.payment(step.payment);
+          const hold = kind === 'paid' ? holds.get(partner) : undefined;
+          if (step.do === 'approve payment') {
+            if (!answer.ok) return;
+            if (answer.needsNone) return void expect(hold, title).toBeUndefined();
+            expect(answer.approved!.hold?.reason, title).toBe(hold?.reason);
+            given.set(step.payment, hold?.number ?? null);
+            return;
+          }
+          const mine = approval ? given.get(step.payment) : undefined;
+          if (answer.ok) {
+            if (hold) {
+              expect(mine, title).toBe(hold.number);
+              meet(`posted in spite of the hold, ${isEmpty ? 'with no amount in Settings' : 'with an amount in Settings'}`);
+            } else if (holds.size > 0) {
+              meet(`posted while another is on hold: ${kind}`);
+            }
+            if (!hold && typeof mine === 'number') meet('approved during a hold that is off');
+          } else if (answer.says.includes('on hold')) {
+            expect([answer.rule, answer.says.includes(hold!.reason), answer.says.includes(partner)], title).toEqual([95, true, true]);
+            expect(mine, title).not.toBe(hold!.number);
+            meet(approval === null ? 'refused without an approval' : mine === null ? 'approved before any hold' : 'approved during an earlier hold');
+            expect(answer.says.includes('before this hold'), title).toBe(approval !== null);
+          }
+        });
+      }
+    }
+    const all = [
+      'set', 'another reason', 'taken off', 'without a reason', 'by somebody else', 'owed and marked', 'posted in spite of the hold, with no amount in Settings', 'posted in spite of the hold, with an amount in Settings',
+      'approved during a hold that is off', 'refused without an approval', 'approved before any hold', 'approved during an earlier hold', ...['paid', 'received'].map((kind) => `posted while another is on hold: ${kind}`),
+    ];
+    expect(all.filter((what) => (met[what] ?? 0) < 5), JSON.stringify(met)).toEqual([]);
+  });
+
   it('hold nothing that is refused with approvals either, when refusals are off', () => {
     for (const seed of SEEDS.slice(0, 10)) {
-      const { answers } = retell({ seed, kinds: { refusals: false }, money: { approvals: true } });
-      expect(answers.filter((answer) => !answer.ok)).toEqual([]);
+      for (const money of [{ approvals: true }, { 'payment holds': true }, { approvals: true, 'payment holds': true }]) {
+        const { answers } = retell({ seed, kinds: { refusals: false }, money });
+        expect(answers.filter((answer) => !answer.ok)).toEqual([]);
+      }
     }
   });
 
