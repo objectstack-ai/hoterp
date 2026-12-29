@@ -401,7 +401,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     // Rule 95: the save takes the approval off that makes the amount higher, or the supplier or the currency another.
     if (before?.approval && before.partner === partner && before.currency === currency && withoutGoods(draft) <= before.approval.amount) draft.approval = before.approval;
     draft.approvalState = approvals.stateOf(draft.approval, askedOf(draft));
-    put(draft);
+    if (!isDeepStrictEqual(before, draft)) put(draft);
   };
 
   // ---- What a document comes to ----
@@ -1170,7 +1170,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const deposits = [...money.books.items.values()].filter((item) => item.kind === 'deposit' && item.order === id && !item.reversed);
     return notBelowZero(total + sum(deposits.map((item) => money.open(item.id))));
   };
-  const { approve, takeBack: takeBillApprovalBack } = approvals.buttons(billOf, askedOf);
+  const { approve, page: billPage, takeBack: takeBillApprovalBack } = approvals.buttons(billOf, askedOf);
 
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
@@ -1247,6 +1247,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }),
     /** Rule 95: *Approve* on a draft, which says `needsNone` where nobody has to, and *Take Approval Back*. */
     approveBill: approve,
+    billPage,
     takeBillApprovalBack,
     /** Rule 54, on a posted bill. */
     changeDue: (id: string, due: Day, by = ADMINISTRATOR) => act(() => {
