@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { makeExport, takeExportBack } from '../logic/accounts/export.js';
+import { makeExport } from '../logic/accounts/export.js';
+import { takeExportBack } from '../logic/accounts/taking-back.js';
 import { refusals } from '../posting/refusals.js';
 
 /** Rules 90 to 92 of docs/stages/03/design.md. Card 15 of stage 3 owns this file. */

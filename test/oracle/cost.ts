@@ -31,7 +31,13 @@ export interface AddedCost {
   /** Rule 368: a conversion instead of receipt lines. */
   conversion?: string;
 }
-export interface SetCost { id: string; kind: 'set cost'; date?: Day; lines: (CostLine & { cost: Decimal })[] }
+export interface SetCost {
+  id: string;
+  kind: 'set cost';
+  date?: Day;
+  /** `item`: what the goods were when the line was saved, if they were a draft then. Left out, it is what they are. */
+  lines: (CostLine & { cost: Decimal; item?: string })[];
+}
 
 /** What the value rows of a stock ledger row dated one day add up to, for each kind. The app may have more rows than one. */
 export interface ValueRow {
@@ -74,6 +80,7 @@ export interface MonthInFigures {
   receivedNotBilled: string;
   billedNotHere: string;
   deliveredNotBilledAtCost: string;
+  cameBackStillBilledAtCost: string;
   /** What suppliers' bills *settled outside* cost, in this time, before credits that name them. */
   settledOutside: string;
 }
@@ -112,6 +119,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   let closed: Closing[] = [];
   const lastClosings: MonthInFigures[] = [];
   let ownAccountForBroughtBack = true;
+  let isBeforeDeliveredNotBilled = false;
 
   const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency, workOrderOf, conversionOf });
   const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
@@ -230,8 +238,10 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     return whole;
   };
   /** Rule 75. */
-  const costToSet = (line: CostLine & { cost: Decimal }, date: Day) => {
+  const costToSet = (line: SetCost['lines'][number], date: Day) => {
     const index = receiptRow(line, 75);
+    const { item } = ledger[index];
+    if (line.item !== undefined && line.item !== item) refuse(75, `The cost of line ${line.line} of ${line.document} was typed for ${line.item}, and it is ${item} now`);
     const document = documents.get(line.document);
     if (document) {
       const { order, line: orderLine } = orderLineOf(ledger[index])!;
@@ -296,6 +306,26 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   };
   /** Rule 88: the items with a posting dated through a day that no run has seen. A later one changes nothing through that day. */
   const notValued = (day: Day = LAST_DAY) => movedItems().filter((item) => [...postingsOf(item)].some(([posting, date]) => date <= day && !valued.get(item)?.has(posting)));
+
+  // ---- What *Reverse* says ----
+
+  /**
+   * Rule 77, for a receipt of either kind that is reversed: the items that have left since its day although nothing else of them was there
+   * then, neither on hand nor coming in. What left has no cost then unless the right receipt has the same day.
+   */
+  const leftWithout = (document: string) => {
+    if (workOrderOf(document) !== undefined || documents.get(document)?.kind === 'return') return [];
+    const own = ledger.filter((row) => row.document === document && row.quantity > 0n && row.reverses === null && row.reason !== 'transfer');
+    return [...new Set(own.map(({ item }) => item))].flatMap((item) => {
+      const { date } = own[0];
+      const others = ledger.map((row, index) => ({ ...row, inForce: row.reverses === null && !isReversed(index, LAST_DAY) }))
+        .filter((row) => row.item === item && row.document !== document && row.reason !== 'transfer');
+      const wasThere = others.filter((row) => row.date < date).reduce((sum, { quantity }) => sum + quantity, 0n) > 0n;
+      const cameIn = others.some((row) => row.date === date && row.quantity > 0n && (row.inForce || (row.reverses !== null && ledger[row.reverses - 1].date < date)));
+      const hasLeft = others.some((row) => row.date >= date && row.quantity < 0n && row.inForce);
+      return !wasThere && !cameIn && hasLeft ? [{ item, date }] : [];
+    });
+  };
 
   // ---- Costs missing ----
 
@@ -400,7 +430,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       }
     }
 
-    // What is delivered and to be billed, at cost.
+    // What is delivered and to be billed, and what came back and is still billed, at cost.
     const billed = new Map<string, bigint>();
     for (const { line, quantity } of billCosts(day, 'sales')) {
       if (line.goods) billed.set(goodsKey(line.goods), (billed.get(goodsKey(line.goods)) ?? 0n) + quantity);
@@ -416,15 +446,16 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       found.net -= row.quantity;
       sold.set(goodsKey(goods), found);
     });
-    let deliveredNotBilled = 0n;
-    for (const [key, { goods, net }] of sold) {
-      const toBill = net - (billed.get(key) ?? 0n);
-      if (toBill > 0n) deliveredNotBilled += costOf(toBill, deliveredOn(goods, valuation, day));
-    }
+    const notBilled = [...sold].flatMap(([key, { goods, net }]) => {
+      const quantity = net - (billed.get(key) ?? 0n);
+      return quantity === 0n ? [] : [{ goods, quantity, cost: costOf(quantity, deliveredOn(goods, valuation, day)) }];
+    });
+    const [deliveredNotBilled, cameBackStillBilled] = [notBilled.filter(({ quantity }) => quantity > 0n), notBilled.filter(({ quantity }) => quantity < 0n)]
+      .map((lines) => lines.reduce((sum, { cost }) => sum + cost, 0n));
 
     const stockValue = [...valuation.items.values()].reduce((sum, { value }) => sum + value, 0n);
     return {
-      stock: stockValue, causes, receivedNotBilled, billedNotHere: valuation.billedNotHere, deliveredNotBilled, settledOutside, added,
+      stock: stockValue, causes, receivedNotBilled, billedNotHere: valuation.billedNotHere, deliveredNotBilled, cameBackStillBilled: -cameBackStillBilled, notBilled, settledOutside, added,
       sentBackAndReversed: sentBackAndReversed + creditedForGoodsSentBack, creditedShort, rateDifference,
     };
   };
@@ -453,15 +484,19 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       from, through: day, start: formatDecimal(start?.stock ?? 0n), end: formatDecimal(end.stock),
       changes: Object.fromEntries(changes.map(([cause, amount]) => [cause, formatDecimal(amount)])),
       receivedNotBilled: formatDecimal(end.receivedNotBilled), billedNotHere: formatDecimal(end.billedNotHere),
-      deliveredNotBilledAtCost: formatDecimal(end.deliveredNotBilled), settledOutside: formatDecimal(end.settledOutside - (start?.settledOutside ?? 0n)),
+      deliveredNotBilledAtCost: formatDecimal(end.deliveredNotBilled), cameBackStillBilledAtCost: formatDecimal(end.cameBackStillBilled),
+      settledOutside: formatDecimal(end.settledOutside - (start?.settledOutside ?? 0n)),
     };
   };
 
   /** Rule 91: what has been debited since the beginning, by figure. */
-  const bookedFor = ({ stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, added, sentBackAndReversed, creditedShort, rateDifference }: Figures) => {
+  const bookedFor = (all: Figures) => {
+    const { stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, added, sentBackAndReversed, creditedShort, rateDifference } = all;
+    const deliveredNotBilled = isBeforeDeliveredNotBilled ? 0n : all.deliveredNotBilled - all.cameBackStillBilled;
     const of = (cause: Cause) => causes.get(cause) ?? 0n;
     const lines = new Map<string, bigint>([
-      ['stock', value], ['received, not billed', -receivedNotBilled], ['billed, not here', billedNotHere], ['own use', -of('own use')], ['samples', -of('samples')],
+      ['stock', value], ['received, not billed', -receivedNotBilled], ['billed, not here', billedNotHere],
+      ['delivered, not billed', deliveredNotBilled], ['own use', -of('own use')], ['samples', -of('samples')],
       ['scrap', -of('scrap')], ['count differences', -of('counts')], ['production', -of('production')], ['brought back', -of('brought back')], ['opening stock', -of('opening stock') - settledOutside],
     ]);
     for (const [figure, amount] of added) if (figure !== '') lines.set(figure, -amount);
@@ -596,6 +631,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       const parts = share(through(day).items.get(item)?.value ?? 0n, there.map(([, quantity]) => quantity), step);
       return there.map(([warehouse, quantity], at) => ({ warehouse, quantity: formatDecimal(quantity), value: formatDecimal(parts[at]) }));
     },
+    /** What the answer of *Reverse* says of a receipt that was reversed: the right one belongs on that day. */
+    leftWithout,
     /** *Costs missing*, by line. */
     missing: () => costsMissing(through(LAST_DAY)).map(({ item, document, line }) => ({ item, document, line })),
     /** *Added to goods that are gone*: the cost entries that name a line which keeps nothing any more. */
@@ -618,6 +655,20 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
 
     /** The month in figures as far as it speaks of stock and cost. From the beginning when `from` is `null`. */
     figures: (from: Day | null, day: Day) => figures(from, day),
+    /** The lines behind *delivered, not billed* at cost, and as minus those that came back and are still billed. */
+    notBilled: (day: Day = LAST_DAY) => sinceTheBeginning(day).notBilled.map(({ goods, quantity, cost }) => ({ goods, quantity: formatDecimal(quantity), cost: formatDecimal(cost) })),
+    /** *Upgrading*: closes and exports as the version did whose journals had no line for *delivered, not billed*. */
+    beforeDeliveredNotBilled: <T>(work: () => T): T => {
+      isBeforeDeliveredNotBilled = true;
+      try {
+        return work();
+      } finally {
+        isBeforeDeliveredNotBilled = false;
+      }
+    },
+    /** Rule 77: each row that takes something back, with what that came in at and what it leaves at: the same but in two cases. */
+    wentBack: (day: Day = LAST_DAY) => [...through(day).rows].flatMap(([index, value]) => (value.cameInAt === undefined ? []
+      : [{ row: index + 1, date: ledger[index].date, item: ledger[index].item, cameInAt: formatDecimal(value.cameInAt), leftAt: formatDecimal(-value.average) }])),
     /** The figures that the closings have stored, oldest first. */
     closings: () => [...lastClosings],
     /** The setting: brought back has an account of its own. */

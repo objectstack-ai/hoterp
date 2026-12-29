@@ -45,7 +45,7 @@ export interface Release extends Place {
 /** What has something reserved, and the fields of it that say whose turn it is. */
 const HOLDERS = { erp_sales_order_line: ['sales_order', 'promised_on'], erp_work_order_material: ['work_order'] } as const;
 type Holder = keyof typeof HOLDERS;
-const HOLDING = Object.keys(HOLDERS) as Holder[];
+const HOLDING = /* @__PURE__ */ Object.keys(HOLDERS) as Holder[];
 
 export const placeOf = (row: Place) => row.item + '|' + row.warehouse;
 

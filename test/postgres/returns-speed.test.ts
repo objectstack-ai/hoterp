@@ -44,6 +44,8 @@ describe(`A return of ${LINES} lines, each of another item`, () => {
       await room.did(side, 'confirm', { id });
       return { id, lines };
     };
+    // The other lines find their goods here. If they waited, the job that shares out free stock would give them what goes back to the supplier.
+    await room.receive('MAIN', items.flatMap((_, i) => (i % 2 ? [] : [{ item: `FAST-${i}`, quantity: 5, unit_cost: 1 }])));
     // Every second line is bought for a line of the sales order, so the return to the supplier also writes what those reserve.
     const sold = await ordered('sales');
     Object.assign(orders, { sales: sold, purchase: await ordered('purchase', sold.lines) });

@@ -4,7 +4,7 @@ import { covers, type Version } from './document-approvals';
 import { may, type PermissionSet } from './roles';
 import type { Answer, ApprovalRule, Colleague } from './model';
 
-// The model against EX-07-61 to 100 of docs/stages/07/examples.md, part 7C. Each number below is the example's.
+// The model against EX-07-61 to 100 and 241 to 243 of docs/stages/07/examples.md, part 7C. Each number below is the example's.
 
 const SETS: Record<string, PermissionSet[]> = { ANNA: ['purchasing'], BEN: ['purchasing'], CARA: ['purchasing'], SAM: ['sales'], CARL: ['clerk'], EVE: ['employee'], BOSS: ['purchasing'], CHIEF: [] };
 const as = <R>(who: string, work: () => R) => model.approval.as(who, work);
@@ -716,5 +716,83 @@ describe('rules 341 to 351 beside the examples', () => {
     expect(as('EVE', () => model.withdraw('R'))).toEqual(OK);
     ask('R', [['LAMP', 3, { line: 1, description: 'lamp' }]], eve);
     expect(as('EVE', () => model.submit('R'))).toEqual(asks('BOSS'));
+  });
+});
+
+/** The eleventh batch. */
+describe('while an approval holds', () => {
+  it('EX-07-241 an approver presses while an approval holds', () => {
+    colleague('ANNA');
+    SMALL(['BOSS', 'ANNA']);
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS', 'ANNA'));
+    approve('P');
+    edits('BEN', 'P', { quantity: 12 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    as('BEN', () => reopen('P'));
+    edits('BEN', 'P', { quantity: 20 });
+    expect(press('BEN', 'P')).toEqual(OK);
+    expect(state('P')).toMatchObject({ approvedBy: 'BOSS', byPressing: false });
+    expect(state('P').requests).toHaveLength(1);
+    expect(model.approval.kept('P').approved?.version.lines).toMatchObject([{ base: 2_000_000n }]);
+  });
+
+  /** 9,900.00 of the company currency today, and 10,100.00 tomorrow. */
+  const inEuros = () => {
+    expect(model.money.saveExchangeRate({ currency: 'EUR', from: T(-9), buys: '1' })).toEqual(OK);
+    buys('BOSS', 'P', DESKS(99), { currency: 'EUR' });
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    approve('P');
+    expect(model.money.saveExchangeRate({ currency: 'EUR', from: T(), buys: '0.98019' })).toEqual(OK);
+  };
+  it('EX-07-242 the rate moves after the approval', () => {
+    SMALL(['BOSS'], { ownToo: true });
+    inEuros();
+    expect(press('BEN', 'P')).toEqual(OK);
+    expect(state('P').requests).toHaveLength(1);
+  });
+  it('345: the row it was approved by says whether a writer may, as it was then', () => {
+    SMALL(['BOSS'], { ownToo: true });
+    inEuros();
+    SMALL(['BOSS'], { ownToo: false });
+    expect(press('BEN', 'P')).toEqual(OK);
+  });
+  it('345: *their own documents too* also holds for what an approver approved by pressing', () => {
+    SMALL(['BOSS'], { ownToo: true });
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('BOSS', 'P')).toEqual(OK);
+    reopen('P');
+    edits('ANNA', 'P', { quantity: 15 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    // More than what went on last, and no more than BOSS approved.
+    reopen('P');
+    edits('BOSS', 'P', { quantity: 18 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect(state('P').requests).toEqual([]);
+  });
+  it('345: an administrator who is not in the row has none of *their own documents too*', () => {
+    SMALL(['BOSS'], { ownToo: true });
+    colleague('ANNA', { administrator: true });
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    approve('P', 'ANNA');
+    edits('ANNA', 'P', { quantity: 19 });
+    expect(press('BEN', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'ANNA', why: 'wrote it' } });
+  });
+
+  it('EX-07-243 a request goes round once more', () => {
+    model.saveItem({ code: 'LAMP', unit: 'piece', decimals: 0 });
+    row('R', 'purchase request', 0, ['BOSS']);
+    const eve = { who: 'EVE' };
+    const submits = () => as('EVE', () => model.submit('R'));
+    ask('R', [[null, 2, { line: 1, description: 'desk lamp' }], ['LAMP', 5, { line: 2 }]], eve);
+    expect(submits()).toEqual(asks('BOSS'));
+    approve('R');
+    expect(submits()).toEqual(OK);
+    expect(as('ANNA', () => model.setRequestLine({ request: 'R', line: 1 }, { item: 'LAMP' }))).toEqual(OK);
+    expect(as('EVE', () => model.withdraw('R'))).toEqual(OK);
+    ask('R', [['LAMP', 4, { line: 1, description: 'desk lamp' }], ['LAMP', 3, { line: 2 }]], eve);
+    expect(submits()).toEqual(OK);
+    expect(state('R').requests).toHaveLength(1);
   });
 });

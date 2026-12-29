@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ClearExports } from '../../../src/jobs/clear-exports.job';
 import { WorkOnExports } from '../../../src/jobs/work-on-exports.job';
 import config from '../../fixtures/config';
 import { day } from '../../fixtures/stock-company';
@@ -11,13 +12,14 @@ beforeAll(async () => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
   // Only the test starts it: the clock would do it a second time.
   const schedule = { type: 'cron', expression: '0 0 29 2 *' };
-  const room = await openAccountsOffice({ ...config, jobs: config.jobs!.filter(({ name }) => name === WorkOnExports.name).map((job) => ({ ...job, schedule })) } as typeof config);
+  const room = await openAccountsOffice({ ...config, jobs: config.jobs!.filter(({ name }) => name === WorkOnExports.name || name === ClearExports.name).map((job) => ({ ...job, schedule })) } as typeof config);
   await room.empty();
   office = { ...room, ...exporting(room) };
 });
 afterAll(() => office?.close());
 
 const work = () => office.stack.kernel.getService<any>('job').trigger(WorkOnExports.name);
+const clear = () => office.stack.kernel.getService<any>('job').trigger(ClearExports.name);
 const exportOf = async (id: string) => (await office.rows('erp_accounting_export', { id }))[0];
 /** As a server leaves an export that stopped some minutes ago. */
 const left = (id: string, values: Record<string, unknown>) =>
@@ -56,6 +58,8 @@ it('finishes an export that a button left, and one that was being taken back', a
 
   await left(id as string, { status: 'taking_back' });
   await work();
+  expect((await exportOf(id as string)).status).toBe('taking_back');
+  await clear();
   expect(await exportOf(id as string)).toMatchObject({ status: 'taken_back', busy: null, clearing: null });
   expect([await office.documentsIn(id as string), await office.filesOf(id as string), await office.rows('erp_export_row')]).toEqual([[], [], []]);
 });
@@ -74,7 +78,7 @@ it('deletes the files of an export that was taken back, which another one does n
   const next = await office.make();
   expect(next).toMatchObject({ ok: true, data: { status: 'made' } });
   const files = await office.filesOf(next.data.id);
-  await work();
+  await clear();
   expect(await exportOf(id)).toMatchObject({ status: 'taken_back', busy: null, clearing: null });
   expect(await office.filesOf(id)).toEqual([]);
   // Those of the other one stay.
