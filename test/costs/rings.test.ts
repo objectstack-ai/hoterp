@@ -68,6 +68,14 @@ describe('conversions on plain data', () => {
     expect(w.run()).toEqual({ D: [0, 0], S: [0, 0], N: [3, 100] });
     expect([0, 1, 2, 3].map((n) => w.conv(n)[0])).toEqual([66.67, 33.33, 66.66, 66.66]);
   });
+  it('two lines go out: one from outside the ring, and two items of the ring', () => {
+    let w = world(); w.receive('A', -1, 10, 100); w.receive('E', -1, 20, 2); w.convert(0, [['A', 10], ['E', 10]], [['B', 10]]); w.convert(0, [['B', 4]], [['A', 4]]);
+    // 14 × A = 1,000.00 + 4 × B and 10 × B = 10 × A + 20.00.
+    expect(w.run()).toEqual({ A: [4, 403.2], B: [6, 616.8], E: [10, 20] }); expect([w.conv(0), w.conv(1)]).toEqual([[1028, 1028], [411.2, 411.2]]);
+    w = world(); w.receive('A', -1, 6, 10); w.receive('B', -1, 4, 20); w.convert(0, [['A', 3], ['B', 2]], [['C', 5]]); w.convert(0, [['C', 2]], [['A', 1, 2], ['B', 1, 3]]);
+    // A is worth 7,420 ÷ 731, B 14,120 ÷ 731 and C 10,100 ÷ 731.
+    expect(w.run()).toEqual({ A: [4, 40.6], B: [3, 57.95], C: [3, 41.45] }); expect([w.conv(0), w.conv(1)]).toEqual([[69.08, 69.08], [27.63, 27.63]]);
+  });
   it('a cent that is left on an item without stock goes to its last line into the ring', () => {
     const w = world(); w.receive('D', 0, 3, 40); w.convert(0, [['D', 4]], [['N', 3]]); w.convert(0, [['D', 1]], [['S', 2]]); w.convert(0, [['N', 1]], [['D', 1]]); w.convert(0, [['S', 1]], [['D', 1]]);
     // A D is worth 120 ÷ (5 − 4/3 − 1/2) = 37.8947: 189.48 come in, and 151.58 and 37.89 would go out.

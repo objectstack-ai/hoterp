@@ -73,8 +73,9 @@ export const openConversions = async () => {
   await room.furtherItems();
   return {
     ...room,
-    /** Everything that is new is valued. A run must not fail. */
+    /** Everything that is new is valued, some minutes after it was posted, so that a later run begins at what is new to it. A run must not fail. */
     async valued() {
+      await room.earlier(5);
       assert.equal(await room.run(), undefined);
     },
     /** The batches that conversions made have a number that a test may ask for. */

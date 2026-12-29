@@ -350,8 +350,29 @@ describe('What converted items are worth when they are converted back', () => {
     await room.valued();
     const looked = async () => (await room.rows('erp_item_cost')).map(({ item, valued_through }) => [room.codeOf(item), String(valued_through)]).sort();
     const before = await looked();
-    await room.valued();
+    expect(await room.run()).toBeUndefined();
     expect(await looked()).toEqual(before);
+  });
+
+  it('accounts are closed once the items of conversions are valued, and a later bill leaves the closed days as they are', async () => {
+    const { room } = its;
+    const close = () => room.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: day(-2) } });
+    try {
+      const line = await ordered(10, 100, -4);
+      const there = await convert('10 DESK > 10 NEW', -3);
+      await convert('4 NEW > 4 DESK', -3);
+      await room.closeThrough(day(-2));
+      expect(await close()).toMatchObject({ ok: false, code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/still being worked out: DESK, NEW\./) });
+      await room.valued();
+      expect(await close()).toMatchObject({ ok: true, data: { closed: day(-2) } });
+      await bills.billed(-1, [{ order_line: line, quantity: 10, price: 110 }]);
+      await room.valued();
+      expect(await room.worthOf(there, day(-2))).toEqual([1000, [1000]]);
+      expect(await room.worthOf(there)).toEqual([1100, [1100]]);
+      expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [4, 440], NEW: [6, 660] });
+    } finally {
+      for (const object of ['erp_accounts_closing', 'erp_stock_closing']) await room.remove(object);
+    }
   });
 
   it.each([false, true])('EX-07-130: a bill for a ring (the job ran before it: %s)', async (before) => {
