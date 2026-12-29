@@ -41,7 +41,7 @@ describe('Correct, on bills, credits and payments', () => {
 
   it('EX-07-273: a bill with a wrong price', async () => {
     const { order, bill } = await wrongPrice();
-    expect(await office.proposed(SALES, bill)).toEqual({ date: day(-5), counted: null });
+    expect(await office.proposed(SALES, bill)).toEqual({ date: day(-5), counted: null, left: null });
     const { original, reversal, draft, lines, said } = await office.corrected(SALES, bill);
     expect([Number(reversal.total), dated(reversal.bill_date)]).toEqual([-550, day(-5)]);
     expect(lines).toMatchObject([{ order_line: order.lines[0] }]);

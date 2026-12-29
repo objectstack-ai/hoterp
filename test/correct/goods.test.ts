@@ -42,7 +42,7 @@ describe('Correct, on documents of goods', () => {
 
   it('EX-07-270: the wrong quantity', async () => {
     const { order, receipt } = await tenInsteadOfTwelve();
-    expect(await room.proposed(RECEIPT, receipt)).toEqual({ date: day(-3), counted: null });
+    expect(await room.proposed(RECEIPT, receipt)).toEqual({ date: day(-3), counted: null, left: null });
     const { original, reversal, draft, lines, said } = await room.corrected(RECEIPT, receipt);
     expect([dated(reversal.receipt_date), dated(draft.receipt_date)]).toEqual([day(-3), day(-3)]);
     expect(draft).toMatchObject({ supplier: room.idOf('MILL'), warehouse: room.idOf('MAIN'), supplier_document_number: 'DN-7', note: 'Two boxes', kind: 'receipt', corrects: receipt.id, last_line_number: 1 });
@@ -102,7 +102,7 @@ describe('Correct, on documents of goods', () => {
     expect(await Promise.all([-3, -2, -1].map(async (ago) => (await room.stockOn(day(ago)))[DESK]))).toEqual([10, 7, 12]);
   });
 
-  it('says which day the draft needs when goods have left since, or what left has a wrong cost (rule 77 of stage 3)', async () => {
+  it('says which day the draft needs when goods have left since (rule 77 of stage 3)', async () => {
     for (const bring of [
       async () => [RECEIPT, (await tenInsteadOfTwelve()).receipt] as const,
       async () => [MOVEMENT, await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { date: day(-3) })] as const,
@@ -111,9 +111,21 @@ describe('Correct, on documents of goods', () => {
       const [object, document] = await bring();
       await deliverDesks(3, 2);
       await room.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 60 }], { date: day(-1) });
+      expect(await room.proposed(object, document), object).toEqual({ date: day(), counted: null, left: 'DESK' });
       const { said } = await room.corrected(object, document);
       expect(said, object).toMatchObject({ left_since: 'DESK', right_date: day(-3), dated_today: day() });
+      expect(said.left_since_closed, object).toBeUndefined();
     }
+  });
+
+  it('asks for a cost entry instead where that day is closed', async () => {
+    const { receipt } = await tenInsteadOfTwelve();
+    await deliverDesks(3, 2);
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 60 }], { date: day(-1) });
+    await room.closeThrough(day(-3));
+    const { said } = await room.corrected(RECEIPT, receipt);
+    expect(said).toMatchObject({ left_since_closed: 'DESK' });
+    expect([said.left_since, said.right_date]).toEqual([undefined, undefined]);
   });
 
   it('says nothing of that day when the draft has it', async () => {
@@ -158,7 +170,7 @@ describe('Correct, on documents of goods', () => {
     const count = await room.loaded();
     await room.enter(count.id, 'DESK', 10);
     expect(await room.postCount(count.id)).toMatchObject({ ok: true });
-    expect(await room.proposed(RECEIPT, receipt)).toEqual({ date: day(), counted: `DESK @ MAIN (${count.number})` });
+    expect(await room.proposed(RECEIPT, receipt)).toEqual({ date: day(), counted: `DESK @ MAIN (${count.number})`, left: null });
     const { draft, said } = await room.corrected(RECEIPT, receipt);
     // The draft is opened, and the dialog stands over it.
     expect(said.redirectUrl).toContain(draft.id);

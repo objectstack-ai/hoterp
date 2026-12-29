@@ -5,6 +5,7 @@ import { dayText } from '../days.js';
 import { pressedBy } from '../pressed.js';
 import { inChunks, rowsById } from '../records.js';
 import type { Finding } from '../refusals.js';
+import { closedThrough } from '../stock/posting.js';
 
 /**
  * **Correct**: rules 408 to 410 of docs/stages/07/design.md, for every document that can be reversed and that a person enters. It is *Reverse*, with a draft written after it in the same transaction:
@@ -108,11 +109,21 @@ export const insertDraft = async (
   return draft;
 };
 
+/**
+ * Rule 77 of docs/stages/03/design.md: goods of a receipt that left before it was corrected get their cost from the draft only when that has the day of the receipt. Where the day is closed for stock, no draft
+ * can have it, and a cost entry puts it right (rule 76). ⛔ It only says so: the draft has the date of the reversal (rule 409), and whoever has it open changes that.
+ */
+export const leftBehind = async (ctx: Ctx, { date, left_since, right_date }: Reversed): Promise<Record<string, string | undefined>> => {
+  if (!left_since || right_date === date) return {};
+  const closed = await closedThrough(ctx);
+  return closed && right_date! <= closed ? { left_since_closed: left_since } : { left_since, right_date };
+};
+
 /** What the button answers. The draft is opened, and the dialog stands over it and says what else there is to say. */
 export const answerDraft = (
-  object: AppObjectName, draft: Row, number: string, { date, reversal, count_again, left_since, right_date }: Reversed, more: Record<string, string | undefined> = {},
+  object: AppObjectName, draft: Row, number: string, { date, reversal, count_again }: Reversed, more: Record<string, string | undefined> = {},
 ): Answer & Record<string, unknown> => ({
-  drafts: [{ number: draft[number], date, reversal }], count_again, ...(right_date === date ? {} : { left_since, right_date }), ...more,
+  drafts: [{ number: draft[number], date, reversal }], count_again, ...more,
   redirectUrl: `/apps/app.objectstack.hoterp/${object}/record/${draft.id}`, openIn: 'self',
 });
 

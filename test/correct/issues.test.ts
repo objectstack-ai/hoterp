@@ -28,7 +28,7 @@ describe('Correct, on issues of materials', () => {
   it('too much was written down: the material is back, and the draft takes what was used', async () => {
     const { id } = await shop.released('DESK', 10);
     const issue = await shop.issued(id, [{ item: 'GLUE', batch: 'L1', quantity: 1.5 }]);
-    expect(await shop.proposed(ISSUE, { id: issue })).toEqual({ date: day(0), counted: null });
+    expect(await shop.proposed(ISSUE, { id: issue })).toEqual({ date: day(0), counted: null, left: null });
     const { reversal, draft, lines, said } = await shop.corrected(ISSUE, { id: issue });
     expect([dated(reversal.issue_date), dated(draft.issue_date), draft.work_order, draft.kind]).toEqual([day(0), day(0), id, 'issue']);
     expect(await shop.linesOf(draft.id)).toEqual([[GLUE, 'GLUE', 'L1', 1.5]]);

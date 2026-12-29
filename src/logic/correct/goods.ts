@@ -5,7 +5,7 @@ import { OUTSIDE, takeBackGoods } from '../goods/reverse-goods.js';
 import { fromWhole, whole } from '../quantities.js';
 import { rowsById } from '../records.js';
 import { shareFree, type Reservable } from '../stock/reserving.js';
-import { answerDraft, correct, costEntriesOn, insertDraft, NOT_CORRECTED, refuseHeld, taken, type Reversed } from './correcting.js';
+import { answerDraft, correct, costEntriesOn, insertDraft, leftBehind, NOT_CORRECTED, refuseHeld, taken, type Reversed } from './correcting.js';
 
 /** What a person enters on a receipt or a delivery, and on its line. What *Return* wrote comes along: the lines count as made by it (rule 214). The base quantity comes with it as it was: Post compares what the unit holds now. */
 export const GOODS_FIELDS = { receipt: ['kind', 'supplier', 'supplier_document_number', 'warehouse', 'note'], delivery: ['kind', 'customer', 'delivery_address', 'warehouse', 'note'] } as const;
@@ -40,7 +40,7 @@ const correctGoods = (ctx: GoodsContext, kind: GoodsKind, wanted: string | undef
         object: DOC.object, field: DOC.field, original, header: { ...taken(original, GOODS_FIELDS[kind]), [DOC.date]: done.date }, lines: () => lines.map((line) => taken(line, GOODS_LINE_FIELDS[kind])),
       });
       if (kind === 'delivery' && !isReturn) await reserveAgain(ctx, done);
-      return answerDraft(DOC.object, draft, DOC.number, done, kind === 'receipt' ? { cost_entries: await costEntriesOn(ctx, 'receipt_line', lines) } : {});
+      return answerDraft(DOC.object, draft, DOC.number, done, kind === 'receipt' ? { ...(await leftBehind(ctx, done)), cost_entries: await costEntriesOn(ctx, 'receipt_line', lines) } : {});
     }));
 };
 

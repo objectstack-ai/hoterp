@@ -52,8 +52,9 @@ The draft has the same date. A bill to a customer that gets another date is due 
 - **A payment** pays the same bills again when its draft is posted. Everything else that was matched with the document is open again. The window names it: match it with the new document.
 - **A delivery** keeps its goods for the order until the draft is posted.
 - **Counted since then.** If the goods were counted after the document, the window says so beforehand. The count may have found the mistake already. Then do not correct it a second time.
-- **These have left since.** Some of the goods of a receipt were used or delivered before it was corrected, and nothing else of them was there. Give the draft the date that the window calls the **Right Date**, or what
-  left keeps a wrong cost.
+- **Left since then.** Some of the goods of a receipt were used or delivered before it was corrected, and nothing else of them was there. If the draft has today's date, what left gets another cost. Before you post it, set its
+  date to the **Right Date** that the window names. If that day is closed, ask an accounts manager to put the cost right with a [cost entry](./erp_money_costs.md).
+- **Attachments**, and fields that your company added itself, do not come along. Add them to the draft again.
 - **Costs added later** do not come along. The window names the cost entries: reverse them, and enter them again for the new receipt.
 
 ## When It Is Refused

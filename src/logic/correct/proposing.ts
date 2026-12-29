@@ -5,6 +5,7 @@ import { dayOf, dayText } from '../days.js';
 import { whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
 import { closedThrough, daysBelowZero } from '../stock/posting.js';
+import { leftSince } from '../stock/right-receipt.js';
 import { namesOf } from '../stock/names.js';
 
 /** The field with the date of each document that can be corrected, and whether it moves goods. */
@@ -59,9 +60,14 @@ export const showCorrection = async (ctx: Ctx & { input?: unknown; result?: unkn
   const back = moved.filter((row) => row.moved > 0).map((row) => ({ ...row, date: day, change: -row.moved, after: whole(row.balance?.on_hand ?? 0) - row.moved }));
   const proposed_date = document.accounting_export || (closed && day <= closed) || (await daysBelowZero(ctx, back)).length ? today : day;
 
+  // Rule 77 of docs/stages/03/design.md, which the answer of *Correct* says again, with what to do.
+  const brings = document.kind === 'receipt' || document.movement_type === 'receipt';
+  const left = kind.goods && brings && proposed_date !== day ? await leftSince(ctx, { source_object: object, source_record: id, day }) : [];
+
   const counted = moved.filter(({ balance }) => balance?.last_counted_at && dayOf(ctx, balance.last_counted_at) >= day);
   const names = await namesOf(ctx, counted);
   const counts = await byId(ctx, 'erp_stock_count', counted.map(({ balance }) => balance!.last_stocktake), ['count_number']);
   const listed = names.map(({ item, batch, warehouse }, i) => `${item}${batch ? ` (${batch})` : ''} @ ${warehouse} (${counts.get(counted[i].balance!.last_stocktake)?.count_number ?? ''})`);
-  ctx.result = [{ document_object: object, document: id, proposed_date, counted: listed.length ? listed.slice(0, 10).join(', ') + (listed.length > 10 ? ', …' : '') : null }];
+  const some = (all: string[]) => (all.length ? all.slice(0, 10).join(', ') + (all.length > 10 ? ', …' : '') : null);
+  ctx.result = [{ document_object: object, document: id, proposed_date, left_since: some(left), counted: some(listed) }];
 };

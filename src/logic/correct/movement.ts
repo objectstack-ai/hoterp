@@ -3,7 +3,7 @@ import type { Ctx, Row } from '../context.js';
 import { rowsNaming } from '../money/goods-days.js';
 import { rowsById } from '../records.js';
 import { takeBackMovement } from '../stock/reverse-movement.js';
-import { answerDraft, correct, costEntriesOn, insertDraft, NOT_CORRECTED, refuseHeld, taken, type Reversed } from './correcting.js';
+import { answerDraft, correct, costEntriesOn, insertDraft, leftBehind, NOT_CORRECTED, refuseHeld, taken, type Reversed } from './correcting.js';
 
 /** What a person enters on a movement and on its line. The base quantity comes with it as it was: Post compares what the unit holds now. */
 export const MOVEMENT_FIELDS = ['movement_type', 'reason', 'from_warehouse', 'to_warehouse', 'supplier', 'customer', 'party_document_number', 'equipment', 'maintenance_job', 'note'] as const;
@@ -28,6 +28,6 @@ export const correctMovement = (input: { date?: string }, ctx: ActionContext<'er
       const draft = await insertDraft(ctx, {
         object, field: 'stock_movement', original, header: { ...taken(original, MOVEMENT_FIELDS), movement_date: date }, lines: () => (lines as Row[]).map((line) => taken(line, MOVEMENT_LINE_FIELDS)),
       });
-      return answerDraft(object, draft, 'movement_number', done, { cost_entries: await costEntriesOn(ctx, 'movement_line', lines) });
+      return answerDraft(object, draft, 'movement_number', done, { ...(await leftBehind(ctx, done)), cost_entries: await costEntriesOn(ctx, 'movement_line', lines) });
     }));
 };

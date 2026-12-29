@@ -25,8 +25,9 @@ const said = {
   to_match: { path: 'to_match', label: 'Open Again: Match Them With the New Document Once It Is Posted', format: 'text' as const },
   written_off: { path: 'written_off', label: 'Something Was Written Off: Write It Off Again if It Still Holds', format: 'text' as const },
   cost_entries: { path: 'cost_entries', label: 'Cost Entries That Name It: Reverse Them and Enter Them Again', format: 'text' as const },
-  left_since: { path: 'left_since', label: 'These Have Left Since: Give the Draft the Right Date, or They Keep a Wrong Cost', format: 'text' as const },
+  left_since: { path: 'left_since', label: 'These Have Left Since, and Their Cost Changes. Set the Draft to the Right Date Before You Post It', format: 'text' as const },
   right_date: { path: 'right_date', label: 'Right Date', format: 'text' as const },
+  left_since_closed: { path: 'left_since_closed', label: 'These Have Left Since, and Their Cost Changes. That Day Is Closed: Ask an Accounts Manager for a Cost Entry', format: 'text' as const },
   count_again: { path: 'count_again', label: 'Count These Goods Again', format: 'text' as const },
 };
 type Says = keyof typeof said;
@@ -50,6 +51,7 @@ const correct = <O extends AppObjectName>(objectName: O, number: string, enter: 
     path: 'records.0',
     fields: [
       { path: 'proposed_date', label: 'Proposed Date', format: 'text' as const },
+      ...(says.includes('left_since') ? [{ path: 'left_since', label: 'Left Since Then: With This Date Their Cost Changes', format: 'text' as const }] : []),
       ...(says.includes('count_again') ? [{ path: 'counted', label: 'Counted Since Then, so the Count May Have Found the Mistake Already', format: 'text' as const }] : []),
     ],
   },
@@ -67,8 +69,8 @@ const correct = <O extends AppObjectName>(objectName: O, number: string, enter: 
   timeoutMs: 30_000,
 });
 
-export const CorrectMovement = defineAction({ ...correct('erp_stock_movement', 'movement_number', 'erp_enter_stock', ReverseMovement, ['left_since', 'right_date', 'cost_entries', 'count_again']), handler: correctMovement });
-export const CorrectReceipt = defineAction({ ...correct('erp_purchase_receipt', 'receipt_number', 'erp_enter_receipts', ReverseReceipt, ['left_since', 'right_date', 'cost_entries', 'count_again']), handler: correctReceipt });
+export const CorrectMovement = defineAction({ ...correct('erp_stock_movement', 'movement_number', 'erp_enter_stock', ReverseMovement, ['left_since', 'right_date', 'left_since_closed', 'cost_entries', 'count_again']), handler: correctMovement });
+export const CorrectReceipt = defineAction({ ...correct('erp_purchase_receipt', 'receipt_number', 'erp_enter_receipts', ReverseReceipt, ['left_since', 'right_date', 'left_since_closed', 'cost_entries', 'count_again']), handler: correctReceipt });
 export const CorrectDelivery = defineAction({ ...correct('erp_delivery', 'delivery_number', 'erp_enter_deliveries', ReverseDelivery, ['count_again']), handler: correctDelivery });
 export const CorrectMaterialIssue = defineAction({ ...correct('erp_material_issue', 'issue_number', 'erp_enter_issues', ReverseMaterialIssue, ['count_again']), handler: correctIssue });
 export const CorrectSalesBill = defineAction({ ...correct('erp_sales_bill', 'bill_number', 'erp_enter_money', ReverseSalesBill, ['other_prices', 'to_match', 'written_off']), handler: correctSalesBill });

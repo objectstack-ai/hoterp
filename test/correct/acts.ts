@@ -32,7 +32,7 @@ export const correcting = ({ press, call, rows }: Room) => {
       const answer = await call(as, 'GET', `/data/erp_correction?document_object=${object}&document=${id}&top=1`);
       assert.ok(answer.ok, answer.message);
       const [found] = answer.data.records as Record<string, any>[];
-      return found && { date: found.proposed_date as string, counted: found.counted as string | null };
+      return found && { date: found.proposed_date as string, counted: found.counted as string | null, left: found.left_since as string | null };
     },
   };
   return acts;

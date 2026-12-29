@@ -37,7 +37,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     reverses: { label: '冲销的单据' },
   },
   _actions: {
-    erp_correct_stock_movement: { ...correct('movement_number', ['left_since', 'right_date', 'cost_entries', 'count_again']), refusals: refusalsOf(CorrectMovement) },
+    erp_correct_stock_movement: { ...correct('movement_number', ['left_since', 'right_date', 'left_since_closed', 'cost_entries', 'count_again']), refusals: refusalsOf(CorrectMovement) },
     erp_bill_bought_goods: { ...ENTER_BILLS, label: '录入供应商账单', refusals: refusalsOf(BillBoughtGoods) },
     erp_bill_sold_goods: { ...MAKE_BILLS, label: '向客户开账单', description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldGoods) },
     erp_fill_in_batches: {
