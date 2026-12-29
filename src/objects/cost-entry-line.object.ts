@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { companyAmount } from './costs.js';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { atMostFiveDecimals, PRICE } from './quantity.js';
 
 const posted = [{ field: 'base_quantity', operator: 'gt' as const, value: 0 }];
@@ -16,6 +17,7 @@ export const CostEntryLine = ObjectSchema.create({
   icon: 'list',
   color: 'pink',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'receipt_line', 'movement_line', 'unit_cost', 'share'],
