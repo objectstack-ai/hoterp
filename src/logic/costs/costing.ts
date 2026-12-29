@@ -169,7 +169,7 @@ const valueOldDocuments = async (ctx: Ctx, item: string, valued: boolean, organi
     ...(valued ? [] : came.filter((row) => row.source_object === 'erp_stock_movement').map((row) => ({ object: 'erp_stock_movement' as const, id: row.source_record }))),
   ];
   if (!documents.length) return true;
-  // ⛔ Not only whether it was done: a rate that was entered since would be missed, and by the next runs too, because this item is written after it.
+  // ⛔ Not only whether it was done: a rate that was entered since would be missed, and by the next runs too, because this item is looked at after it.
   const rated = await lastRate(ctx);
   for (const { object, id } of documents) {
     if (seen.get(id) === rated) continue;
