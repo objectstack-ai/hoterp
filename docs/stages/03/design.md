@@ -540,7 +540,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     that takes the price away. A set cost for such a line is refused while the order line has a price on the date of the entry,
     and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the price came is
     possible, and holds for those days. Of several set costs for one line the one with the latest date holds, and of one day the
-    one posted last; a reversed one counts until the date of its reversal.
+    one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
+    that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
+    posted, Post refuses the entry and names the line and both items: 5.00 typed for a desk would become 5.00 for a screw. The
+    line is saved with its cost anew.
 76. **Added cost** (freight, duty) is spread over the receipt lines named, of either kind, by value (their *price* rows at that
     moment; by quantity if these are all zero) or by the base quantity they keep then, in line order. *That moment* and *then* are
     the moment the entry is posted, whatever its date. Post writes each line's share on the line, and nothing changes it later: it

@@ -3016,3 +3016,14 @@ days; EUR 600.00 overdue, the longest for 40 days, and EUR 600.00 not used yet. 
 the third nothing is said.
 
 Rules 83, 85a.
+
+### EX-03-276 The goods became another item
+
+A draft receipt has 10 DESK without a unit cost. A draft *set cost* names its line with 5.00. Then the line of the receipt is
+changed to 10 SCREW, the receipt is posted, and *Post* is pressed on the *set cost*. Then the line is saved with 0.05, and *Post*
+is pressed again.
+
+**Answer.** The first time it is refused and names the line, DESK and SCREW. The second time it is posted, and the 10 SCREW are
+worth 0.50.
+
+Rule 75.
