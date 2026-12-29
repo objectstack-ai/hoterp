@@ -628,8 +628,8 @@ export const ApproverPermissions = defineSet({
     erp_purchase_request: { ...read, readScope: 'org' as const }, erp_purchase_request_line: read, erp_stock_movement: read, erp_stock_movement_line: read,
     erp_customer: read, erp_customer_address: read, erp_supplier: read,
   },
-  fields: { ...READS_NO_PLANS, ...READS_CREDIT },
-  systemPermissions: ['erp_see_costs', 'erp_see_sales_prices', 'erp_see_customer_hold'],
+  fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_HOLD },
+  systemPermissions: ['erp_see_costs', 'erp_see_sales_prices', 'erp_see_customer_hold', 'erp_see_supplier_hold'],
 });
 
 export const SeesCostsPermissions = defineSet({
