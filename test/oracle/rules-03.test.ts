@@ -315,6 +315,16 @@ describe('rules 57 to 60: credits, reversals and what began elsewhere', () => {
     const [id] = pressCredit('A');
     expect(model.money.showBill(id).lines.map(({ credits }) => credits!.bill)).toEqual(['B2', 'B1', 'B3']);
   });
+  it('of two lines of one bill for the same goods, the credit takes the one with the highest number first', () => {
+    holds([['DESK', 5]]);
+    sold('A', [['DESK', 5, { price: 10 }]]);
+    expect(deliver([['A', 1, 5]], { id: 'D' })).toEqual(OK);
+    expect(model.money.saveBill({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [2, 3].map((quantity) => ({ goods: { order: 'A', line: 1 }, quantity })) })).toEqual(OK);
+    expect(model.money.postBill('B')).toEqual(OK);
+    expect(sendBack('D', [[1, 4]])).toEqual(OK);
+    const [id] = pressCredit('A');
+    expect(model.money.showBill(id).lines.map(({ credits, quantity }) => [credits!.line, quantity])).toEqual([[2, '3'], [1, '1']]);
+  });
   it('a price reduction makes the goods that come back cheaper', () => {
     delivered(4);
     const bill = billed('A');

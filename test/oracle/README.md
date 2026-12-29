@@ -197,7 +197,7 @@ expect(brokenBlankets(books)).toEqual([]);   // after every step; `blanketBooksO
 - *Call Off* makes `<as>-1`, `<as>-2` and so on, by the numbers of the blanket orders. It answers `made`, `drafts`, `passedBlankets` and `passedBlanketLines`.
 - `beyondLeft` in what *Order* answers names each blanket order of which a draft asks for more than is left (rule 329).
 - A refusal for want of what is left has `blanket`, with *agreed*, *left* and how much `more` the order would take.
-- **Where the design does not say:** *Call Off* rounds what is left down to the decimals of the item where a draft asks for a part of a piece. *What Has Come of It* counts as
+- **Where the design does not say:** *What Has Come of It* counts as
   delivered and billed only order lines that were confirmed for the blanket order. A blanket order whose period or price is missing is saved, and refused by Confirm; the app may
   refuse it earlier.
 
@@ -223,11 +223,9 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
   that lines keep of their last Confirm, for the lines that the order still has.
 - `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each.
-- **Where the design does not say:** an approver who presses while an approval holds approves nothing new. *Release*, *Change Dates* on a
+- **Where the design does not say:** *Release*, *Change Dates* on a
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
   Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
-  *Their own documents too* is asked of the row by which the document was approved, as it was then, and an administrator who is not in it does not have it. A request line whose item Purchasing set is, against what went on, a line of that item
-  like any other.
 
 It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
 which has no approvals: EX-07-98 posts an ordinary draft in its place.
@@ -235,7 +233,7 @@ which has no approvals: EX-07-98 posts an ordinary draft in its place.
 ## Checking conversions
 
 `model.converting` has `save`, `post`, `reverse`, `fillBatches`, `copy`, `all` and `conversion` (what a reader sees of one). `examples-07-converting.test.ts` holds it to EX-07-101 to
-140 and 221 to 227, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
+140 and 221 to 228, `rules-07-converting.test.ts` to points of rules 361 to 372 that no example reaches; `converting-bench.ts` is what the two share.
 
 ```ts
 model.converting.save({ id: 'A', warehouse: 'MAIN', lines: [{ side: 'out', item: 'DESK', quantity: 10 }, { side: 'in', item: 'NEW', quantity: 10 }] });
@@ -257,7 +255,6 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
   - What was reversed on the day of its document stays out of the equations of a ring whatever it was, a return to a work order too.
   - A batch without a row in the ledger, where neither the goods nor *expires on* give a day, keeps the one it has. When its day changes the answer says which it was: `replacedExpiry`.
   - Two in lines for one new batch with different days are refused. So is a line that names a batch and a new one, and a batch or *expires on* for an item without batches.
-  - The expiry is *lost* as soon as one item without batches comes in and a batch that went out expires.
   - A share that is typed while the cost is shared by quantity is not looked at.
   - *Copy* keeps the note, the warehouse and *compare in*.
 
@@ -313,7 +310,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
 - **A unit that holds something else by now** (rule 51): Post refuses a goods line, also of a credit with quantity, in a unit that is neither the base unit nor that of the line it names, when the unit held
-  another quantity as the line was saved. In `saveBill` a line in which nothing is changed counts as not saved; `savedAnew: true` on a line says that it was. No story changes a unit while a bill is a draft.
+  another quantity as the line was saved. In `saveBill` a line in which nothing is changed counts as not saved; `savedAnew: true` on a line says that it was. Stories change units while a bill is a draft, but no line of such a draft was in that unit.
 - `overdue(customer, by)` is what the page of a draft or reopened sales order and the answer of its Confirm say (rule 85a): a line for each currency with overdue items, with the days of the one that is
   overdue longest and what is *not used yet*. The answer of `confirm` itself does not have it. It is empty for who may not see what customers owe.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.

@@ -461,12 +461,12 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   const overdueOf = (customer: string) => {
     const day = today();
     const days = (due: Day) => (Date.parse(day) - Date.parse(due)) / 86_400_000;
-    const late = [...books.items.values()].filter((item) => item.side === 'sales' && item.partner === customer && item.due !== null && item.due < day && open(item.id) > 0n);
+    const late = [...books.items.values()].filter((item) => item.side === 'sales' && item.partner === customer && (item.due ?? item.date) < day && open(item.id) > 0n);
     return ageing('sales', day).filter((row) => row.partner === customer).flatMap(({ currency, notUsed }) => {
       const mine = late.filter((item) => item.currency === currency);
       if (mine.length === 0) return [];
       return [{
-        currency, overdue: formatDecimal(mine.reduce((sum, { id }) => sum + open(id), 0n)), days: Math.max(...mine.map(({ due }) => days(due!))),
+        currency, overdue: formatDecimal(mine.reduce((sum, { id }) => sum + open(id), 0n)), days: Math.max(...mine.map(({ due, date }) => days(due ?? date))),
         ...(notUsed === '0' ? {} : { notUsed: formatDecimal(-parseDecimal(notUsed)!) }),
       }];
     });

@@ -259,6 +259,18 @@ describe('a reading comes back from the recycle bin', () => {
     expect(workshop.restoreReading(first)).toEqual(refusedBy(154));
   });
 
+  it('carries over what the reading before it does by now', () => {
+    read('VAN', 500, T(-1));
+    const replaced = workshop.replaceMeter('VAN', { last: 500, first: 0 });
+    const [old] = replaced.ok ? replaced.readings! : [];
+    const later = read('VAN', 600);
+    expect(runs('VAN').at(-1)).toBe('1100');
+    expect(workshop.deleteReading(later)).toEqual(OK);
+    expect(workshop.deleteReading(old)).toEqual(OK);
+    expect(workshop.restoreReading(later)).toEqual(OK);
+    expect(runs('VAN')).toEqual(['500', '600']);
+  });
+
   it('never comes back when a job or a replacement wrote it, or in another unit', () => {
     read('SAW', 10);
     planByRun('P', 500);

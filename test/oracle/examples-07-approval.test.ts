@@ -757,6 +757,19 @@ describe('while an approval holds', () => {
     SMALL(['BOSS'], { ownToo: false });
     expect(press('BEN', 'P')).toEqual(OK);
   });
+  it('345: *their own documents too* also holds for what an approver approved by pressing', () => {
+    SMALL(['BOSS'], { ownToo: true });
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('BOSS', 'P')).toEqual(OK);
+    reopen('P');
+    edits('ANNA', 'P', { quantity: 15 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    // More than what went on last, and no more than BOSS approved.
+    reopen('P');
+    edits('BOSS', 'P', { quantity: 18 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect(state('P').requests).toEqual([]);
+  });
   it('345: an administrator who is not in the row has none of *their own documents too*', () => {
     SMALL(['BOSS'], { ownToo: true });
     colleague('ANNA', { administrator: true });

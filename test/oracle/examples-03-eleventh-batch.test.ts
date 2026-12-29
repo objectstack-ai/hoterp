@@ -171,6 +171,13 @@ describe('overdue at Confirm (rule 85a)', () => {
     opening('C', -30, { date: T(-30) });
     expect(model.money.overdue('NORTH')).toEqual([{ currency: 'USD', overdue: '100', days: 1, notUsed: '30' }]);
   });
+
+  it('money paid back that nobody has matched is overdue from the day after its own date, as in Ageing', () => {
+    beginOn(startMoney());
+    paid('P', 50, [], { kind: 'paid back', date: T(-5) });
+    paid('Q', 20, [], { kind: 'paid back' });
+    expect(model.money.overdue('NORTH')).toEqual([{ currency: 'USD', overdue: '50', days: 5 }]);
+  });
 });
 
 it('EX-03-276 the goods became another item', () => {
