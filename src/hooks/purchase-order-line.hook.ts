@@ -33,6 +33,7 @@ export const RestoredPurchaseOrderLine = defineHook({
   label: 'A restored line is as one that was never confirmed',
   object: 'erp_purchase_order_line',
   events: ['afterRestore'],
+  onError: 'abort',
   condition: P`record.confirmed == true`,
   runAs: 'system', // what Confirm writes is read-only for a person
   handler: purchaseOrderLineRestored,
