@@ -19,5 +19,6 @@ export const erp_sales_margin: ObjectTranslationData = {
     cost_missing: { label: '缺少成本' },
     posted_at: { label: '过账时间' },
   },
+  _actions: { erp_show_line_of_bill: { label: '查看账单明细', description: '打开这条毛利对应的账单明细。' } },
   _views: { default: { label: '全部毛利', emptyState: { title: '还没有毛利', message: '每张客户账单过账后，系统会自动算出毛利。' } } },
 };

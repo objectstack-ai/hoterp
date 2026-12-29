@@ -18,6 +18,8 @@ is named. Work orders take materials from MAIN and bring the product into MAIN.
 | PANEL | piece | 0 | yes | |
 | PAINT | litre | 3 | yes, shelf life 90 days | |
 
+An item that the table does not name is a piece without batches, unless its example says otherwise or names batches of it.
+
 **The bill of DESK** makes 1 and may not make more. It is active.
 
 | Line | Quantity | Waste | How it is taken |
@@ -616,6 +618,8 @@ As EX-04-60. After Finish the bill for the tops says 21.00 instead of 20.00.
 Rule 131.
 
 ### EX-04-62 A cent that does not divide
+
+**Withdrawn on 29 December 2026.** The reports share what the order cost by *Sharing an amount* (rule 131). EX-04-157 takes its place.
 
 An order for 3 TOP without a bill, 1 LEG a piece taken when reported, one operation *Make* without a work center. It is reported in three
 reports of 1. An extra LEG was issued. Finish.
@@ -1662,3 +1666,116 @@ In another case there is only the first order. After its report 2 more are issue
 worth 200.00.
 
 Rules 129, 133.
+
+### EX-04-155 The same desks go through the rework twice (4C)
+
+At the end of T−2 MAIN holds 2 DESK worth 200.00. An order for 4 DESK without a bill, DESK 1 by hand, is released, and the job runs. On T−1
+2 DESK are issued
+and 2 reported. On T the 2 are issued for it once more. On T+1 it is finished without a further report. No report has minutes.
+
+**Answer.** The expected cost is 400.00 for 4, so the 2 reported are worth 200.00 and stay so. The order has cost 200.00 + 200.00 = 400.00,
+and 200.00 are listed beside the losses in production. MAIN holds none, worth nothing, and further runs of the job change nothing.
+
+Rules 130, 131.
+
+### EX-04-156 Two orders met by one run (4C)
+
+20 ROD at 8.00 are on hand and no LEG. Order A makes 10 LEG of 1 ROD each, order B 2 DESK of 5 LEG each. Both are released, 10 ROD are
+issued for A, and A reports 10. Nothing has minutes, and nothing is finished. Only then the job runs, for the first time since the releases.
+
+**Answer.** The expected cost of A is 80.00, and the 10 LEG are worth 80.00. The expected cost of B is 10 LEG at 8.00, 80.00, and not
+nothing.
+
+Rules 130, 133.
+
+### EX-04-157 A cent that does not divide, shared step by step (4C)
+
+The order and the documents of EX-04-62. A second order for 12 TOP without materials and minutes has reports of 2, 6, 1, 2 and 1, posted in
+that order and expected at nothing; then 1 PIN worth 0.09 is issued for it. Both are finished.
+
+**Answer.** The three reports of the first carry 3.33, 3.34 and 3.33; Finish adds 0.83, 0.84 and 0.83. Those of the second carry 0.02, 0.04,
+0.01, 0.01 and 0.01, and none is below zero.
+
+Rule 131; *Sharing an amount* of stage 3.
+
+### EX-04-158 Issued and taken back on one day (4C)
+
+On T−1 a receipt brings 10 DESK at 10.00 and another 10 DESK at 1.00. On T a rework order that makes DESK takes 5 DESK by hand, that issue is
+reversed, the order reports 5, the first receipt is reversed, and the order is finished. No operation has minutes.
+
+**Answer.** The order used nothing and cost 0.00, and its 5 DESK are worth 0.00. The reversed receipt came in at
+1.00 a piece, the average of T−1 without it, and leaves at that 10.00. 15 DESK worth 10.00 are left. The issue leaves at 3.33 and comes in at
+3.33.
+
+Rules 133; 77 and 78 of stage 3.
+
+### EX-04-159 Released again, then reported, then the job (4C)
+
+MAIN holds 1 BOLT received at 0.39. An order for 5 LAMP, 1 BOLT a piece. The job runs: *material* 1.95. The order is reopened and released
+again. A receipt of 1 BOLT at 11.65 brings the average of BOLT to 6.02. 1 LAMP is reported. Only then the job runs again.
+
+**Answer.** *Material* of the new Release is 30.10, and the LAMP is worth 6.02 and not 0.39.
+
+Rule 130.
+
+### EX-04-160 Two orders that use each other's product (4C)
+
+Order A makes FRAME, order B makes PANEL. There is no other of either, and both orders are expected at nothing. T−3: A reports 1 FRAME. T−2: B
+reports 1 PANEL, and that PANEL is issued for A. T−1: the FRAME and 1 LEG worth 10.00 are issued for B. T: both are finished.
+
+**Answer.** Neither is settled. The FRAME and the PANEL are worth nothing. A has cost 0.00 and B 10.00, and the 10.00 are listed beside the losses
+in production. Further runs of the job change nothing.
+
+Rule 131.
+
+### EX-04-161 The report of a circle is reversed the next day (4C)
+
+At the end of T−1 MAIN holds 4 DESK worth 100.00 each. An order for 2 DESK without a bill, DESK 1 by hand, is released, and the job runs. On
+T 4 DESK are issued, 2 reported without minutes and 2 more issued. On T+1 2 DESK are received at 60.00 each, and the report is reversed.
+
+**Answer.** On T the issues go out at 400.00 and at zero, the report is worth 200.00 and 200.00 are taken off. From T+1 on there is no
+circle on T: the issues are worth 400.00 and 200.00, the report 200.00, nothing is taken off, and the rows dated T+1 for the lines of T add
+up to nothing. The reversal leaves at 120.00, and −80.00 are listed (120.00 − 200.00), a gain. The order has cost 600.00 and made nothing;
+MAIN holds none.
+
+Rules 132 and 133.
+
+### EX-04-162 Reported before it has taken anything, and sold out (4C)
+
+There is no DESK, and its last known cost is 100.00. On T 2 DESK are received at 150.00 each. A rework order for 2 DESK, DESK 1 by hand, is
+released and reports 2 before anything is issued. 3 DESK are sold. The job runs.
+
+**Answer.** Without the reports 2 were there and 3 have left, so nothing is left, and 1 left of the reports. The last known cost is the
+average of T without them, 150.00: *material* is 300.00, and the 2 reported are worth that.
+
+Rules 78, 130.
+
+### EX-04-163 One order is finished, and another needs what it made (4C)
+
+The 5 DESK of order A are valued at an expected 100.00 and have cost 200.00. Order B needs these 5. A is finished and B is released, and
+then the job runs. In a second case A reports its 5 only now as well, so that the run meets all of it at once.
+
+**Answer.** In both cases *material* of B is 200.00.
+
+Rules 130, 131.
+
+### EX-04-164 Two orders met by one run, and a conversion between them (4C)
+
+As EX-04-156, but B needs PEG instead of LEG, and before the job runs the 10 LEG are converted into 10 PEG.
+
+**Answer.** The expected cost of A is 80.00. The 10 PEG are worth 80.00, and so is the expected cost of B, and not nothing.
+
+Rules 130, 133.
+
+### EX-04-165 An issue of a circle is reversed later, dated its day (4C)
+
+At the end of T−1 MAIN holds 2 X worth 200.00 and 2 Y worth 20.00. On T an order A for 1 Y with a bill of 1 X, by hand, and an
+order B for 1 X with a bill of 1 Y, by hand, are released, both without operations, and the job runs. Then 1 X is issued for A
+and 1 Y reported, 1 Y is issued for B and 1 X
+reported, and the job runs. Neither is finished. On T+3 the issue for A is reversed, dated T.
+
+**Answer.** Before the reversal the 2 Y are worth 110.00. After it, with stock closed through T, closing accounts through T is
+refused and names X and Y until the job has
+run. Then the 2 Y are worth 80.00.
+
+Rules 133; 80, 88.

@@ -5,7 +5,8 @@ import { rowsOf, type LineHook, type Row } from '../context.js';
 
 /** What an approval has written on a document. Without one they are all empty. */
 const NOT_APPROVED = { approved_by: null, approved_at: null, approved_amount: null };
-export const nothingApproved = (object: string) => (object === 'erp_purchase_bill' ? NOT_APPROVED : { ...NOT_APPROVED, approved_left_over: null });
+export const nothingApproved = (object: string) =>
+  (object === 'erp_purchase_bill' ? NOT_APPROVED : { ...NOT_APPROVED, approved_left_over: null, ...(object === 'erp_supplier_payment' ? { approved_hold_at: null } : {}) });
 /** Whether somebody has approved the document. */
 export const isApproved = ({ approved_amount }: Omit<Row, 'id'>) => approved_amount != null;
 

@@ -90,6 +90,11 @@ export const paying = ({ call, rows, idOf, codeOf }: Room, bills: () => Named, o
         });
       case 'undo': {
         const { side, ids } = matches.get(step.match)!;
+        // Several are ticked in the list.
+        if (step.also)
+          return call(roleOf(step.by), 'POST', `/actions/${SIDES[side].entry}/erp_undo_${SIDES[side].item}_entry`, {
+            params: { _selectedIds: [step.match, ...step.also].map((match) => matches.get(match)!.ids).map((both) => both[step.match % both.length]) },
+          });
         return press(SIDES[side].entry, `erp_undo_${SIDES[side].item}_entry`, ids[step.match % ids.length], step.by);
       }
     }

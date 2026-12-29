@@ -99,6 +99,7 @@ Goods that the supplier will replace are not credited.
 
 - **A credit** can be ticked together with bills. It is used in the payment, and you pay that much less.
 - **Billed, Not Here** in the answer names the goods on these bills that you have not received, or that went back. The drafts are made all the same. Post one only if you want to pay for them now.
+- **Left Out: Payments on Hold** names the suppliers that an accounts manager does not want to be paid for now, with the reason. Nothing is made for them: see [Hold Payments to a Supplier](./erp_money_payments.md#hold-payments-to-a-supplier).
 - **When the credits cover the bills**, there is nothing to pay and no draft is made. The message asks you to press **Match**, which sets the credits off against the bills.
 
 What was paid in advance for an order is taken off its bill when the bill is posted. If you do not want that, turn off **Use Deposits** on the draft. What was paid in advance then stays open. While [large payments wait for an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), only an
@@ -162,5 +163,6 @@ The message names the line and what to do. The most frequent ones:
 | **… can press Accept Difference** | The bill asks for a higher price than the order, or for more than came and is still to come. Purchasing or an accounts manager looks at it and accepts it. |
 | **… The accounts manager can press Approve on it** | The lines without goods come to more than your company lets through without an approval. Ask an accounts manager. |
 | **… is being changed** | Somebody has reopened the order. Ask Purchasing to confirm it. |
+| **the unit of … held … when the line was saved and holds … now** | Somebody corrected how much the unit holds. Look at the quantity and the price on the line, and save it again. |
 | **At most … can be credited** | The others are here, and have to go back first: with **Return** on the receipt of an order. Goods bought without an order have no **Return**: they go back with a stock movement, and are credited with **Price Only**. |
 | **No exchange rate** | Ask an accounts manager to enter the rate of the currency for the day of the bill. |

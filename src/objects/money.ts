@@ -364,6 +364,15 @@ export const paymentFields = (side: Side) => {
     ...approval('Whether the accounts manager has to approve it before it is posted.', {
       approved_left_over: amountIn('currency', 'Left Over When Approved', { readonly: true, visibleWhen: P`has(record.approved_left_over) && record.approved_left_over != null && record.approved_left_over > 0`, inlineHelpText: 'What its lines left over then, for no bill and no order.' }),
     }),
+    // Rule 95a. The approval keeps under which hold it was given. The hold and its reason, as they are when the page of a draft is read, are filled in as `left_over_now` is: no formula
+    // reads them from the supplier, because the platform would take it, and with it every button that names it, from whoever lacks `erp_see_supplier_hold`.
+    ...(side === 'purchase' && {
+      approved_hold_at: { type: 'datetime' as const, label: 'Approved Under the Hold Of', readonly: true, visibleWhen: seen('approved_hold_at'), inlineHelpText: 'Payments to the supplier were on hold when it was approved, since then.' },
+      payments_held_because: {
+        type: 'formula' as const, label: 'Payments on Hold', returnType: 'text' as const, expression: cond('null'), visibleWhen: seen('payments_held_because'),
+        inlineHelpText: 'Payments to the supplier are on hold for this reason. The accounts manager takes the hold off, or approves the payment.',
+      },
+    }),
     left_over_now: { ...amountAsRead('currency', 'Left Over'), inlineHelpText: 'What its lines leave over, for no bill and no order.' },
     reverses: reversal(payment),
     ...accountingExport,
@@ -379,7 +388,7 @@ export const paymentLists = (side: Side) => {
   ];
 };
 export const paymentGroups = (side: Side) => [
-  { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', ...APPROVAL, 'approved_left_over', 'reverses'] },
+  { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', ...(side === 'purchase' ? ['payments_held_because'] : []), ...APPROVAL, 'approved_left_over', ...(side === 'purchase' ? ['approved_hold_at'] : []), 'reverses'] },
   {
     key: 'lines', label: 'Lines', relatedList: `${SIDES[side].payment}_line`,
     formColumns: [
@@ -469,6 +478,13 @@ export const openItemFields = (side: Side) => {
     [party]: {
       ...lookup(Party, `erp_${party}`), required: true, relatedListFilter: { open_amount: { $ne: 0 } },
     },
+    // Rule 95a: empty while payments to the supplier are not on hold. ⛔ No button names it, or it would be gone for whoever may not read this.
+    ...(side === 'purchase' && {
+      supplier_held_because: {
+        type: 'formula' as const, label: 'Payments on Hold', returnType: 'text' as const, requiredPermissions: ['erp_see_supplier_hold'],
+        expression: cond('record.supplier.payments_on_hold == true ? record.supplier.payments_held_because : null'), inlineHelpText: 'Payments to the supplier are on hold for this reason. Pay leaves it out.',
+      },
+    }),
     // The source is an object and a record instead of one lookup per document, as in the stock ledger.
     source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
     source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },

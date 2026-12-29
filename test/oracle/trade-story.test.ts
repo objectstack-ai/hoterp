@@ -91,6 +91,34 @@ describe('random stories with orders', () => {
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
   });
 
+  it('take each percentage of rule 35 back to 0', () => {
+    const met = { mayExceed: 0, mayBeDeliveredAbove: 0 };
+    // It is rare: 20 long stories met it 1 to 7 times on each side, depending on the seeds.
+    for (const seed of SEEDS.slice(0, 20)) {
+      const now = new Map<string, number>();
+      for (const step of story({ seed, today: TODAY, trade: true, length: 1000 })) {
+        if (step.do !== 'may exceed' && step.do !== 'may be delivered above') continue;
+        const [side, percent] = step.do === 'may exceed' ? ['mayExceed', step.mayExceed] as const : ['mayBeDeliveredAbove', step.mayBeDeliveredAbove] as const;
+        if (now.get(`${side} ${step.item}`) && Number(percent) === 0) met[side]++;
+        now.set(`${side} ${step.item}`, Number(percent));
+      }
+    }
+    expect(Object.values(met).every((times) => times > 0), JSON.stringify(met)).toBe(true);
+  });
+
+  it('leave an item both percentages when it is switched off and on', () => {
+    const places = world(TODAY, true);
+    const model = createModel();
+    settle(model, places);
+    const percentages = { mayExceed: '2.50', mayBeDeliveredAbove: '7.50' };
+    const { units: _, ...lamp } = places.items.find(({ code }) => code === 'LAMP')!;
+    expect(model.saveItem({ ...lamp, ...percentages })).toMatchObject({ ok: true });
+    for (const active of [false, true]) {
+      expect(play(model, { do: 'switch item', item: 'LAMP', active }, [], places)).toMatchObject({ ok: true });
+      expect(model.item('LAMP')).toMatchObject({ active, ...percentages });
+    }
+  });
+
   it('hold nothing that is refused when refusals are off', () => {
     for (const seed of SEEDS) {
       const { steps, answers } = retell({ seed, kinds: { refusals: false } });
