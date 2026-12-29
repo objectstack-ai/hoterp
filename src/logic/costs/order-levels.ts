@@ -14,6 +14,8 @@ export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'ord
   due: boolean;
   /** Whether it was released since its expected cost was worked out. */
   released: boolean;
+  /** Whether nothing is known to be new: it is due only because what was posted shortly before the job looked at it can have been missed. */
+  again: boolean;
 };
 const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on', 'made_quantity'] as const;
 
@@ -30,12 +32,12 @@ export const dueOrders = async (ctx: Ctx, before: number, each: (order: DueOrder
       if (!isOrderDue(order, costs.get(order.id), before)) continue;
       found++;
       const { updated_at: _, revision, ...named } = order;
-      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision });
+      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision, again: !isOrderDue(order, costs.get(order.id), 0) });
     }
   });
   return found >= MOST_ORDERS;
 };
-export const ordersById = async (ctx: Ctx, ids: string[]): Promise<DueOrder[]> => (await rowsBy(ctx, 'erp_work_order', 'id', ids, [...NAMED])).map((order) => ({ ...order, due: false, released: false }));
+export const ordersById = async (ctx: Ctx, ids: string[]): Promise<DueOrder[]> => (await rowsBy(ctx, 'erp_work_order', 'id', ids, [...NAMED])).map((order) => ({ ...order, due: false, released: false, again: false }));
 export const lookedAt = async (ctx: Ctx, orders: string[], looked_at: string) => {
   for (const some of inParts(orders, 200)) await ctx.api.object('erp_work_order_cost').update({ looked_at }, { multi: true, where: { work_order: { $in: some } } });
 };

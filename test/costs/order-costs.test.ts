@@ -500,6 +500,46 @@ describe('What a product costs', () => {
     expect(await expectedFor(id)).toBe(50); // 4 pieces are worth 100.00
   });
 
+  it('an order that was settled before takes no turn in a circle when nothing in it changes, also when the job looks at it once more (rule 130)', async () => {
+    await room.receive(day(-6), 'DESK', 5, 10);
+    const first = await makes('DESK', 'LEG');
+    const finished = await makes('TOP', 'DESK');
+    await room.issued(finished, [{ item: 'DESK', quantity: 1 }], { date: day(-4) });
+    await room.did(finished, 10, 1, null, { report_date: day(-4) });
+    await room.finished(finished);
+    for (const action of ['erp_reopen_work_order', 'erp_release_work_order']) await room.good(room.press('erp_work_order', action, first, 'production'));
+    const last = await makes('LEG', 'TOP');
+    await room.receive(day(-2), 'TOP', 1, 40);
+    const report = (await room.create('production', 'erp_production_report', { work_order: last, operation: (await room.operation(last, 10)).id, good_quantity: 1, report_date: day(-1) })).id;
+    await room.good(room.press('erp_production_report', 'erp_post_production_report', report, 'production'));
+    // The Finish is less than two minutes old, so the job looks at that order again. LEG then has the 25.00 of the TOP, for the order that needs it and was released first.
+    await room.run();
+    expect([await expectedFor(last), await expectedFor(first)]).toEqual([25, 25]);
+  });
+
+  it('EX-04-165: an issue of a circle is reversed later, dated its day', async () => {
+    const [x, y, on] = ['DESK', 'TOP', day(-3)];
+    await room.receive(day(-4), x, 2, 100);
+    await room.receive(day(-4), y, 2, 10);
+    const [a, b] = [await makes(y, x), await makes(x, y)];
+    await room.run();
+    const issue = await room.issued(a, [{ item: x, quantity: 1 }], { date: on });
+    await room.did(a, 10, 1, null, { report_date: on });
+    await room.issued(b, [{ item: y, quantity: 1 }], { date: on });
+    await room.did(b, 10, 1, null, { report_date: on });
+    expect(await room.inStock(y)).toEqual([2, 110]);
+    await room.earlier(5);
+    await room.good(room.press('erp_material_issue', 'erp_reverse_material_issue', issue, 'manager', { issue_date: on }));
+    await room.closeThrough(on);
+    const close = () => room.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: on } });
+    expect(await close()).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/being worked out: (DESK, TOP|TOP, DESK)\./) });
+    await room.earlier(5);
+    await room.run();
+    expect(await room.inStock(y)).toEqual([2, 80]);
+    expect(await close()).toMatchObject({ ok: true });
+    await room.forgetClosing();
+  });
+
   it('what an order lost ends when it is reopened, and the days before keep it (rule 131)', async () => {
     await room.receive(day(-3), 'DESK', 2, 100);
     const order = await rework(4);

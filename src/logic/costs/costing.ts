@@ -183,21 +183,25 @@ const valueAll = async (run: Run) => {
   const turns = newTurns(circles);
   const had = new Set<string>();
   const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : had.has(id) ? 0.6 : 0.5)).orders.add(id);
-  await turns.take(ctx, [...orders.values()]);
+  // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
+  const unmet = new Set(not_met.map(({ order }) => order));
+  await turns.take(ctx, [...orders.values()].filter(({ id, finished_on, again, released }) => !finished_on || !again || released || unmet.has(id)));
   for (const id of orders.keys()) toWork(id);
 
   /** The orders of which a material has another value now. */
   const changes = async ({ orders: named, cost }: Pick<Valued, 'orders' | 'cost'>) => {
     // Valued once more in this run, and no order cares.
     if (!named.length) return void (kept.has(cost.id) && kept.set(cost.id, cost.looked_at));
-    const others = [...new Set((await ordersBehind(ctx, named)).values())].filter((id) => !orders.has(id));
+    const users = [...new Set((await ordersBehind(ctx, named)).values())];
+    const others = users.filter((id) => !orders.has(id));
     // The next run finds the rest.
     if (orders.size + others.length > MOST_ORDERS) return void (all = false);
     const woken = await ordersById(ctx, others);
     for (const order of woken) orders.set(order.id, order);
-    await turns.take(ctx, woken);
+    const known = users.flatMap((id) => orders.get(id) ?? []);
+    await turns.take(ctx, known);
     await levelsOf(ctx, others.flatMap((id) => orders.get(id)?.product ?? []), levels);
-    for (const id of new Set((await ordersBehind(ctx, named)).values())) if (orders.has(id)) toWork(id);
+    for (const { id } of known) toWork(id);
     kept.set(cost.id, cost.looked_at);
   };
 
