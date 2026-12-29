@@ -1,16 +1,19 @@
 import { devices, expect, test } from '@playwright/test';
 import { runCosts } from '../costs/costs-office';
+import { billing } from '../costs/suppliers-bills';
 import type { User } from '../kit/app';
 import { press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runCosts>>;
 let user: User;
+let suppliers: Awaited<ReturnType<typeof billing>>;
 let stockManager: User;
 /** People with nothing but the position Accounts or Stock Manager, as an administrator gives it. */
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   room = await runCosts('test/costs/objectstack.config.ts');
+  suppliers = await billing(room);
   [user, stockManager] = await room.app.users(2);
   for (const [{ email }, position] of [[user, 'erp_accounts'], [stockManager, 'erp_stock_manager']] as const) {
     const [{ id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${email}'`);
@@ -67,6 +70,25 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       }).toPass({ timeout: 20_000 });
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_item_cost`);
       await expect(main.getByText('105').first()).toBeVisible();
+    });
+
+    // hoterp#856: "PB-000002 · 2" alone does not say which line is the freight.
+    test('the picker for the line of a bill says what each line is for', async ({ page }) => {
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      const freight = (await room.create('accountsManager', 'erp_bill_category', { name: `Freight on a ${screen}` })).id;
+      const bill = await suppliers.drafted(0, [{ order_line: order.lines[0], quantity: 10, price: 100 }, { category: freight, quantity: 1, price: 45 }]);
+      await openAs(page, room.app, user, 'erp_cost_entry');
+      await page.getByRole('button', { name: /^(New|Create)/ }).first().click();
+      const form = page.getByRole('dialog', { name: 'Create Cost Entry' });
+      await form.getByRole('combobox', { name: 'Kind' }).click();
+      await page.getByRole('option', { name: 'Added Cost' }).click();
+      await form.getByRole('combobox', { name: "Line of a Supplier's Bill" }).or(form.getByRole('button', { name: "Line of a Supplier's Bill" })).first().click();
+      const line = (number: number) => page.getByRole('option', { name: `${bill.number} · ${number}` });
+      await expect(line(2)).toBeVisible();
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${screen}-picker.png` });
+      await expect(line(2)).toContainText(`Freight on a ${screen}`);
+      await expect(line(2)).toContainText('45');
+      await expect(line(1)).toContainText('Desk');
     });
 
     test('the stock manager sets what goods cost that came in without a cost', async ({ page }) => {

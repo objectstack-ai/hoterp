@@ -393,7 +393,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   `depositState(order, by)` is what the page of the order says, with the switch off too: what its last Confirm asks for (on a reopened order the deposit that the page shows, with a percentage that is not confirmed yet), how much is missing, and who let it through for which deposit. It is `null`
   for an order that asks for none and for whoever has no right to see it. `deposit: null` in `saveOrder` empties the percentage. The answer says which order, and no amount.
 - `story({ …, money: { 'deposits first': true } })` turns the switch on and off, changes the deposits of orders, pays them, lets orders through and delivers. `DEPOSIT_STEPS` are its steps. Without
-  it a story is as before, and no order asks for a deposit.
+  it a story is as before, and no order asks for a deposit. Left out: that both buttons write only while the order is as it was read, and what happens when a payment and a delivery are posted at once.
 - `holdPayments(supplier, reason, by)` puts payments to a supplier on hold (rule 95a), with another reason where they are on hold already, and with `null` takes the hold off. An empty
   reason is refused, under rule 95 as all of this. `paymentHold(supplier)` gives the reason and the number of the hold: holds are counted as they are set, and `approval.hold` is the number of
   the one that an approval was given in spite of, or `null`. Where the app compares moments, compare whether an approval lets the payment through. *Approve* and `toApprove` have the supplier

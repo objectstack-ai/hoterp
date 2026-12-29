@@ -10,6 +10,7 @@ dist
 /src/types/objectstack.d.ts
 test-results/
 playwright-report/
+playwright-report-company/
 # The backup of the README. It holds the data of the company.
 /backup.sql
 /backup-files.tar

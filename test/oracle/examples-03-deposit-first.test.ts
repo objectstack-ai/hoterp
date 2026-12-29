@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, confirm, deliver, draftDocument, holds, model, OK, REPLACED, refusedBy, reopen, sell, sendBack, setLine, sold, T } from './bench';
+import { bought, change, confirm, deliver, draftDocument, holds, model, OK, REPLACED, refusedBy, reopen, sell, sendBack, setLine, sold, T } from './bench';
 import { beginMoney, billed, credit, figuresOf, opening, paid, taxRate } from './money-bench';
 import type { PermissionSet } from './roles';
 
@@ -213,6 +213,30 @@ describe('EX-03-267 let through without the deposit', () => {
     expect(state()).toMatchObject({ letThrough: null });
     orderAgain(10);
     expect(deliver([['A', 1, 1]])).toEqual(waits());
+  });
+  it('a line that is deleted from a reopened order counts until the next Confirm', () => {
+    holds([['SCREW', 10]]);
+    sold('B', [['DESK', 10, { price: 180, taxRate: 'T20' }], ['SCREW', 10, { price: 60, taxRate: 'T20' }]], { deposit: 30 });
+    expect(state('B')).toMatchObject({ asked: '864' });
+    reopen('B');
+    expect(change('B', (lines) => lines.slice(0, 1))).toEqual(OK);
+    expect(state('B')).toMatchObject({ asked: '864', missing: '864' });
+    expect(model.money.orderTotals('B')).toMatchObject({ total: '2160', deposit: '864' });
+    confirm('B');
+    expect(state('B')).toMatchObject({ asked: '648' });
+    expect(model.money.orderTotals('B')).toMatchObject({ deposit: '648' });
+  });
+  it('it is rounded as any amount', () => {
+    sold('B', [['DESK', 1, { price: 100.05 }]], { deposit: 30 });
+    forOrder('M', 30.01, 'B');
+    expect(state('B')).toMatchObject({ asked: '30.02', missing: '0.01' });
+    expect(deliver([['B', 1, 1]])).toEqual(waits('B'));
+    forOrder('N', 0.01, 'B');
+    expect(deliver([['B', 1, 1]])).toEqual(OK);
+  });
+  it('it keeps when somebody let it through', () => {
+    expect(letThrough()).toEqual(OK);
+    expect(new Date(state()!.letThrough!.at).toISOString().slice(0, 10)).toBe(T());
   });
   it('it says so when the deposit is in, and writes nothing', () => {
     forOrder('M', 648);
