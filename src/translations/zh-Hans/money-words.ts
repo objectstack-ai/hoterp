@@ -44,7 +44,7 @@ export const APPROVED_PAYMENT = {
     title: '已批准',
     description: '如果与您想批准的不符，请点“撤回批准”。',
     acknowledge: '关闭',
-    fields: { document: '单号', amount: '金额', left_over: '剩余金额（没有对应的账单或订单）', orders: '预付的订单' },
+    fields: { document: '单号', amount: '金额', on_hold: '付款已暂停，仍然批准', left_over: '剩余金额（没有对应的账单或订单）', orders: '预付的订单' },
     columns: { orders: { line: '行号', order: '订单', amount: '金额', left: '还可以预付', above: '超出' } },
   },
 };

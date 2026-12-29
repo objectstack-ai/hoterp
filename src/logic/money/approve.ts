@@ -18,7 +18,7 @@ const seen = (document: Row, lines: Row[], { object }: Approved) => {
     ? { head: ['kind', 'supplier', 'currency', 'bill_date', 'net', 'tax', 'total'], line: ['id', 'order_line', 'movement_line', 'amount', 'tax_rate'] }
     : { head: ['kind', 'customer', 'supplier', 'currency', 'payment_date', 'amount'], line: ['id', 'receivable', 'payable', 'order', 'amount'] };
   const of = (row: Row, fields: string[]) => fields.map((field) => String(row[field] ?? ''));
-  return JSON.stringify([of(document, [...kept.head, 'approved_by', 'approved_at', 'approved_amount', 'approved_left_over']), ...lines.map((line) => of(line, kept.line))]);
+  return JSON.stringify([of(document, [...kept.head, 'approved_by', 'approved_at', 'approved_amount', 'approved_left_over', 'approved_hold_at']), ...lines.map((line) => of(line, kept.line))]);
 };
 
 /** The draft, held, as it was read before that. Nobody changes it from here on. */
@@ -41,11 +41,14 @@ const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, ask
 };
 
 /** What the button says it has approved. A payment to a supplier may be above an order by more than when it was entered, so whoever approves it reads that here, if they see purchase prices. */
-const answered = (ctx: OnDraft, of: Approved, document: Row, { amount, left_over, in_advance = [] }: Asked) => {
+const answered = (ctx: OnDraft, of: Approved, document: Row, { amount, left_over, in_advance = [], held }: Asked) => {
   const text = (value: number) => `${inWords(value, document.currency)} ${document.currency}`;
   const orders = !callerMay(ctx, 'erp_see_costs') ? [] : in_advance.map(({ line, order, left, above }) => ({ line: line.line_number, order, amount: text(Number(line.amount ?? 0)), left: text(left), above: text(above) }));
   // A part that is not in the answer is not shown.
-  return { document: document[of.number] as string, amount: text(amount), left_over: text(left_over), ...(orders.length ? { orders } : {}) };
+  return {
+    document: document[of.number] as string, amount: text(amount), ...(left_over === undefined ? {} : { left_over: text(left_over) }), ...(orders.length ? { orders } : {}),
+    ...(held ? { on_hold: held.name + ': ' + held.why } : {}),
+  };
 };
 
 /** It is for the amount, for what is left over and for what each line is above its order as they are now, also when somebody has approved it for others before. */
@@ -53,7 +56,10 @@ const approve = async (ctx: OnDraft, of: Approved) => {
   let answer: ReturnType<typeof answered>;
   await onHeldDraft(ctx, of, async (document, asked, lines) => {
     if (!asked.why?.length) throw { code: 'NO_APPROVAL_NEEDED', params: { document: document[of.number] } };
-    const approved = { approved_by: ctx.user!.id, approved_at: new Date().toISOString(), approved_amount: asked.amount, ...(of.object === 'erp_purchase_bill' ? {} : { approved_left_over: asked.left_over }) };
+    const approved = {
+      approved_by: ctx.user!.id, approved_at: new Date().toISOString(), approved_amount: asked.amount, ...(of.object === 'erp_purchase_bill' ? {} : { approved_left_over: asked.left_over ?? null }),
+      ...(of.object === 'erp_supplier_payment' ? { approved_hold_at: asked.held ? new Date(asked.held.since).toISOString() : null } : {}),
+    };
     const in_advance = (asked.in_advance ?? []).map((one) => ({ ...one, approved: one.above }));
     await keepAboveOrders(ctx, of, lines, new Map(in_advance.map(({ line, above }) => [line.id, above])));
     await rowsOf(ctx, of.object).update({ id: document.id, ...approved, approval: stateOf({ ...document, ...approved }, { ...asked, in_advance }) });
