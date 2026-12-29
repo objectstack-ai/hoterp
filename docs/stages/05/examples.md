@@ -1442,3 +1442,13 @@ another case *Calculate* is pressed first.
 other case nothing is suggested.
 
 Rules 263, 264.
+
+### EX-05-133 Outside work settled outside (5C)
+
+EX-05-51 up to the first run of the job. The bill is one from before the start: the line is *settled outside* at 120.00, in the same month. The
+accounts are closed before the job has run again, and once more after it.
+
+**Answer.** The first is refused and names COATING. After the second *outside work received, not billed* is 0. On the account of production:
+settled outside 120.00, used in making 140.00, made − 260.00, together 0. The account of opening stock has − 120.00.
+
+Rules 88, 293.

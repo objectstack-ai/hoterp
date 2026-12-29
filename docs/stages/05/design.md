@@ -434,15 +434,24 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
      28), without tax, at today's rate; else zero, in which case the order says so. It is worked out after a Release and it alone again
      after every Confirm of a line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep
      theirs, also when a price is corrected after the work is done: then the expected cost of the rest changes until Finish settles it.
-     Finish settles it as rule 131 does the others, and a bill that comes after Finish is a later change of cost.
+     Finish settles it as rule 131 does the others, and a bill that comes after Finish is a later change of cost. The rows *outside* of a
+     report are marked *expected* like the other two (rule 130); what a Finish adds is not. On these three kinds the mark means *valued from
+     the amounts of the order*, for good, and on the kind *price* that no bill has come yet (rule 74).
 293. In rule 89 *production* holds outside work through what was made. Two lines of their own, *outside work received, not billed* and
      *outside work billed, not received*, have the *expected* part at the end and what is billed beyond the pieces kept (rule 74); neither
-     is in the lines for goods. In the cost journal (rule 91) the change of the first stands against the account of production; the second
+     is in the lines for goods. In the cost journal (rule 91) the change of the first goes to the account of *received, not billed*, as for
+     goods, and stands against the account of production; what was *settled outside*, before credits that name it, goes to the account of
+     production against that of opening stock, because its bill is in no export, and it is in the row *settled outside* of the month in
+     figures; the second
      has no entry, because the bill is on that account already, and suppliers' bills for outside work are booked there as well, also what
      they bill before it is received and what a credit differs by its exchange rate: the accountant gives these services an item group of
      their own and names the account of production for it, and Settings lists services of outside operations whose group has another one.
      What is left on that account is then work in progress, loss, and wages, as in stage 4, and outside work that is billed and not
-     received. A service of that group that is bought without an operation stays there too, so the group is for outside work only.
+     received. Closing accounts (rule 88) waits for outside work as it does for an item: while a posting that changes what it costs by rule
+     291, dated on or before the day closed, was posted after its cost was last worked out, it is refused and names the service. Such
+     postings are a receipt for it, a bill, a credit or a *settled outside* document that names its line, the reversal of any of these, and
+     a Confirm of its order line. A service of
+     that group that is bought without an operation stays there too, so the group is for outside work only.
 
 ## Who may do what
 
@@ -542,7 +551,7 @@ is away, one came back with a scratched piece, one is ordered and not sent. A dr
 | Stage 4, the numbers kept on an operation | five more for an outside operation, worked out with *ready* and *left to do* | 5B |
 | Rules 73 to 76 | the order line of an outside service has a cost row too; no cost is set for its receipt or added to it | 5C |
 | `erp_value_ledger` | the kind *outside*, on the rows of what was made | 5C |
-| Rules 89 and 91, 129 to 131 | outside work, see rules 291 to 293 | 5C |
+| Rules 88, 89 and 91, 129 to 131 | outside work, see rules 291 to 293 | 5C |
 
 None of it changes a number in the examples of stages 1 to 4: every item there is planned by level, no operation names a service, and
 *reserve at most n days ahead* is empty.
