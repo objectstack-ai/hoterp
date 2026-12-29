@@ -15,7 +15,7 @@ export const corrections = (object: AppObjectName) => ({
 });
 /** For paper: the number that the customer or supplier has already. What went to somebody else says them nothing. `parties` are the fields that name them; a document that names nobody has none. */
 export const replaces = (number: string, parties: string[]) => {
+  const some = parties.map((party) => `record.corrects.${party} != null`).join(' || ');
   const same = parties.map((party) => `record.corrects.${party} == record.${party}`).join(' && ');
-  const some = parties.map((party) => `record.${party} != null`).join(' || ');
-  return { replaces: { type: 'formula' as const, label: 'Replaces', returnType: 'text' as const, hidden: true, expression: cel(`has(record.corrects) && record.corrects != null && (${some}) && ${same} ? record.corrects.${number} : null`) } };
+  return { replaces: { type: 'formula' as const, label: 'Replaces', returnType: 'text' as const, hidden: true, expression: cel(`(${some}) && ${same} ? record.corrects.${number} : null`) } };
 };

@@ -5,4 +5,5 @@ export const erp_correction: ObjectTranslationData = {
   pluralLabel: '建议的更正',
   description: '“更正”对一张已过账单据的建议。有人询问时才计算，不保存。',
   fields: { document_object: { label: '单据种类' }, document: { label: '单据' }, proposed_date: { label: '建议日期' }, counted: { label: '之后已盘点' } },
+  _views: { default: { label: '建议的更正' } },
 };
