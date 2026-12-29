@@ -22,7 +22,8 @@ export const LateCustomer = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   enable: { activities: false, feeds: false },
-  nameField: 'customer',
+  // ⛔ Not the customer: a page leaves the name of its record out, and this one has to say whose money it is.
+  nameField: 'sales_order',
   fieldGroups: [{ key: 'late', label: 'Late in Paying', fields: ['sales_order', 'customer', 'late'] }],
   fields: {
     sales_order: { type: 'master_detail', label: 'Sales Order', reference: 'erp_sales_order', required: true, deleteBehavior: 'cascade', relatedList: false },

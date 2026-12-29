@@ -62,12 +62,20 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await shoot(page, 'ageing');
     });
 
+    /** The block says whose money it is, because it stays as it is when another customer is saved on the order. */
+    const namesInNotice = async (page: Page, customer: string) => {
+      const fields = page.locator('[data-detail-field-label]').filter({ hasText: /^(Customer|Overdue)$/ });
+      await expect(fields).toHaveText(['Customer', 'Customer', 'Overdue']);
+      await expect(fields.nth(1).locator('..')).toContainText(customer);
+    };
+
     test('the page of a draft order says what the customer has overdue, and Confirm says it again', async ({ page }) => {
       const order = await draftOrder('NORTH');
       const says = '300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.';
       await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${order.id}`);
       await expect(page.getByText('Late in Paying', { exact: true })).toBeVisible();
       await expect(page.getByText(says)).toBeVisible();
+      await namesInNotice(page, 'North');
       await shoot(page, 'late-on-the-page');
       await press(page, 'Confirm');
       await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Confirm' }).click();
@@ -96,6 +104,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await form.getByRole('button', { name: 'Update' }).click();
       await expect(form).toBeHidden();
       await press(page, 'Refresh');
+      await namesInNotice(page, 'North');
       await expect(page.getByText('300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.')).toBeVisible();
     });
 

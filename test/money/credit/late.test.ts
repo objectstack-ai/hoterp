@@ -6,32 +6,41 @@ import app from '../objectstack.config';
 import { openCredit, type CreditOffice } from './acts';
 
 type Row = Record<string, any>;
-/** What Sales may do, but for seeing what customers owe: as a company makes it on the screen. */
-const withoutCredit = () => {
-  const sales = ((app as Row).permissions as Row[]).find(({ name }) => name === 'erp_sales')!;
-  return { ...sales, name: 'own_sales', label: 'Own Sales', isDefault: false, systemPermissions: sales.systemPermissions.filter((may: string) => may !== 'erp_see_credit') };
+/** What Sales may do, but for something: as a company makes it on the screen. */
+const SALES = ((app as Row).permissions as Row[]).find(({ name }) => name === 'erp_sales')!;
+const OWN: Record<string, Row> = {
+  // Does not see what customers owe.
+  own_sales: { systemPermissions: SALES.systemPermissions.filter((may: string) => may !== 'erp_see_credit') },
+  // Opens the orders in euros, and no others.
+  own_orders: { rowLevelSecurity: [...SALES.rowLevelSecurity, { name: 'own_orders_read', object: 'erp_sales_order', operation: 'select', using: "currency == 'EUR'" }] },
+  // Opens no order at all.
+  no_orders: { objects: Object.fromEntries(Object.entries(SALES.objects).filter(([name]) => !name.startsWith('erp_sales_order'))) },
 };
+const personOf = (set: string) => `${set}@example.com` as Role;
 
 /** Rule 85a of docs/stages/03/design.md: Confirm says what the customer has overdue, and the page of the draft says it before. */
 describe('A customer who is late in paying', () => {
   let office: CreditOffice;
   let desk: CreditOffice['desk'];
-  let seller: Role;
+  const seller = personOf('own_sales');
   beforeAll(async () => {
-    office = await openCredit({ ...(app as Row), permissions: [...(app as Row).permissions, withoutCredit()] } as unknown as Parameters<typeof openCredit>[0]);
+    office = await openCredit({ ...(app as Row), permissions: [...(app as Row).permissions, ...Object.entries(OWN).map(([name, others]) => ({ ...SALES, name, label: name, isDefault: false, ...others }))] } as unknown as Parameters<typeof openCredit>[0]);
     ({ desk } = office);
-    seller = 'seller@example.com' as Role;
-    (office.tokens as Row)[seller] = await office.stack.signUp(seller);
-    const [{ id: user_id }] = await office.rows('sys_user', { email: seller });
-    await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set: 'own_sales' }]);
+    for (const permission_set of Object.keys(OWN)) {
+      const person = personOf(permission_set);
+      (office.tokens as Row)[person] = await office.stack.signUp(person);
+      const [{ id: user_id }] = await office.rows('sys_user', { email: person });
+      await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
+    }
   });
   afterAll(() => office?.close());
   beforeEach(() => office.start());
 
   const draft = (customer = 'NORTH', others: Row = {}) => office.draftOrder('sales', { with: customer, lines: [{ item: 'DESK', quantity: 30, price: 100 }], ...others } as never);
   /** What the page of the order shows, which asks for the row of this order as the console does. */
-  const shown = async ({ id }: { id: string }, by: Role = 'sales') => {
-    const { status, data } = await office.call(by, 'GET', `/data/erp_late_customer?$top=1&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', id]]))}`);
+  const asked = ({ id }: { id: string }, by: Role, query = '$top=1') => office.call(by, 'GET', `/data/erp_late_customer?${query}&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', id]]))}`);
+  const shown = async (order: { id: string }, by: Role = 'sales') => {
+    const { status, data } = await asked(order, by);
     if (status === 403) return null;
     expect([status, data.records?.length], JSON.stringify(data)).toEqual([200, 1]);
     return (data.records[0] as Row).late ?? null;
@@ -122,6 +131,23 @@ describe('A customer who is late in paying', () => {
       expect(await asks('erp_keep_sales_orders')).toBeNull();
       await expect(asks('erp_keep_sales_orders', 'erp_see_credit')).rejects.toThrow('It looked.');
     });
+  });
+
+  it('whoever may not open the order gets no row of it, though they may see what customers owe', async () => {
+    await desk.owes({ amount: 10, date: day(-9), due: day(-3) });
+    const order = await draft();
+    expect(await shown(order)).toBe('10.00 USD overdue, the longest for 3 days.');
+    for (const set of ['own_orders', 'no_orders']) {
+      expect([403, 404], set).toContain((await office.call(personOf(set), 'GET', `/data/erp_sales_order/${order.id}`)).status);
+      const { status, data } = await asked(order, personOf(set));
+      expect(status === 403 ? [] : data.records, set).toEqual([]);
+    }
+  });
+
+  it('answers the question of the page alone: one row with all its fields', async () => {
+    await desk.owes({ amount: 10, date: day(-9), due: day(-3) });
+    const order = await draft();
+    for (const query of ['$top=2', '$top=1&$select=id,sales_order']) expect((await asked(order, 'sales', query)).data.records, query).toEqual([]);
   });
 
   it('several orders at once: each customer of a confirmed order once, and none whose order was refused', async () => {
