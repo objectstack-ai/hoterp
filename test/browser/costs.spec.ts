@@ -62,7 +62,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
 
       // The job of this app runs every three seconds.
       await expect(async () => {
-        const [{ value, quantity }] = await room.rows('erp_item_cost');
+        const [{ value, quantity }] = await room.rows('erp_item_cost', { item: room.idOf('DESK') });
         expect(Number(value) / Number(quantity)).toBe(105);
       }).toPass({ timeout: 20_000 });
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_item_cost`);
