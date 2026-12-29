@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { billedBy } from './money.js';
 import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
@@ -12,13 +13,14 @@ export const PurchaseOrderLine = ObjectSchema.create({
   icon: 'list',
   color: 'teal',
   sharingModel: 'controlled_by_parent',
+  ...MADE_ON_ITS_DOCUMENT,
   ownership: 'none',
   nameField: 'name',
   // A picker shows the first two after the name, as far as they fit beside it.
   highlightFields: ['item', 'supplier', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
   searchableFields: ['search_text'],
   relatedLists: [billedBy('purchase', 'Bills'), { list: 'erp_purchase_order_cost', label: 'Expected Costs' }, '*'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid', 'work_to_do']),
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'asks_request_anew', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid', 'work_to_do']),
   fields: {
     // A receipt picks its lines by this. A picker is narrow and keeps only the name whole, so the item is in it.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number) + ' · ' + record.item.code` },
@@ -56,6 +58,9 @@ export const PurchaseOrderLine = ObjectSchema.create({
       lookupFilters: [{ field: 'open_quantity', operator: 'gt', value: 0 }],
       inlineHelpText: 'The purchase request this is ordered for.',
     },
+    // Rule 46: a line that was confirmed was last confirmed for the request line that it names, unless this is set: it was saved with another one since or with none, its closed order was reopened, or it
+    // was deleted. The next Confirm then asks for all of it as for a new line, and sets this back. Empty on lines from before an update.
+    asks_request_anew: { type: 'boolean', label: 'Asks for the Request Anew', readonly: true, hidden: true, defaultValue: false },
     // Rule 45: what is received for it is reserved for that line at once.
     sales_order_line: {
       type: 'lookup',

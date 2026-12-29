@@ -70,7 +70,7 @@ const withLeft = (left: number) => {
   ba();
   orders('BEFORE', [['DESK', 100 - left]]);
 };
-const with10MoreAllowed = () => expect(model.saveItem({ code: 'DESK', unit: 'piece', decimals: 0, mayExceed: 10 })).toEqual(OK);
+const with10MoreAllowed = () => expect(model.saveItem({ code: 'DESK', unit: 'piece', decimals: 0, mayBeDeliveredAbove: 10 })).toEqual(OK);
 
 beforeEach(() => {
   begin();

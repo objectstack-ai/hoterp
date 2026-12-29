@@ -365,6 +365,26 @@ describe('Credits to customers, refused and allowed', () => {
     });
   });
 
+  it('a credit is not posted when the unit holds something else on the bill by now, but for the price only it is', async () => {
+    const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 2, unit: 'XBX', price: 40 }] });
+    const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 2, unit: 'XBX' }] });
+    const [credit, lower] = [await office.draftCredit(bill, [{ quantity: 1 }]), await office.draftCredit(bill, [{ price: 5 }])];
+    expect(await office.press('erp_sales_order', 'erp_reopen_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+    await office.unitHolds('SCREW', 'XBX', 100);
+    for (const values of [{ unit: 'H87' }, { unit: 'XBX', price: 40 }]) expect(await office.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, values)).toMatchObject({ ok: true });
+    expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+    await office.receive('MAIN', [{ item: 'SCREW', quantity: 200 }]);
+    expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 2, unit: 'XBX' }] })).toMatchObject({ ok: true });
+    // The line of the bill is saved again, and that of the credit is not.
+    const [line] = await office.billLines(bill);
+    for (const quantity of [1, 2]) expect(await office.editBillLine(line.id, { quantity })).toMatchObject({ ok: true });
+    await office.posted(bill);
+
+    await refused(credit, `Line 1: the unit of SCREW holds 200 on this line and 100 on ${await numberOf(bill)}. Delete the line and enter it again.`);
+    expect(await office.progress(order.lines[0])).toEqual({ billed: 200, to_bill: 0 });
+    await office.posted(lower);
+  });
+
   it('rule 58: a draft is in the unit of the bill where the quantity comes out exactly in it, else in the base unit', async () => {
     const drafted = async (item: string, unit: string, price: number, count: number, base: number, back: number) => {
       const order = await office.ordered({ lines: [{ item, unit, quantity: count, price }] });

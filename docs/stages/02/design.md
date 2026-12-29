@@ -56,7 +56,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 | `erp_purchase_request` | number, requested by, note, status, reason of a rejection |
 | `erp_purchase_request_line` | item, or a description of something not in the item list yet, quantity, unit, base units per unit, base quantity, warehouse, needed by, the sales order line it is for (optional), ordered |
 | `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, deliver to (text), status, progress, total |
-| `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), the request line it was last confirmed for, and the quantities of the table above |
+| `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), whether it asks for its request line anew (rule 46), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
 | `erp_purchase_receipt_line` | the order line, its order and the status of the receipt (copies, so that the page of the order lists it), item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
 | `erp_sales_order` | number, revision, first confirmed at, customer, their order number, order date, deliver to (one of the customer's addresses, optional), delivery address (text), currency, warehouse (default for its lines), reserve stock (*when confirmed* or *by hand*), note, status, progress, total |
@@ -297,11 +297,12 @@ a line that breaks rule 1 or 2 counts for nothing.
     never confirmed asks for it too, with how much. With *Confirm anyway* ticked it is confirmed all the same. Nothing is asked
     where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is anything
     asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
-    line. For that, Confirm keeps on each line which request line it was confirmed for; Reopen of a closed order empties it, and
-    so does saving the line with another request line or with none. When the app is updated, lines confirmed before get the
-    request line they name. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in
-    this way stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close of an order
-    and a reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base
+    line. A confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a
+    mark that it asks anew. Reopen of a closed order sets the mark, and so does saving the line with another request line or
+    with none, and deleting it: one that comes back from the recycle bin asks for all of its quantity. Confirm takes the
+    mark off. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in this way
+    stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close of an order and a
+    reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base
     unit is asked about like any other.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
     supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a
@@ -317,8 +318,10 @@ a line that breaks rule 1 or 2 counts for nothing.
     with nothing left are not on the draft. The answer names every draft that asks for a part of what was ticked, whatever
     its quantity, also when something was made beside it; of drafts that the caller may not read it gives only the number.
     Lines without an item, with an item that has been made inactive since (Confirm would refuse it), without an active
-    supplier, or of a stock item without a warehouse are left alone and named in the answer, and so is every draft that asks
-    for a part of them already. On lines of requests the dialog also asks for a *warehouse for lines without one*, which may
+    supplier, or of a stock item without a warehouse are left alone and named in the answer, and so is every draft that asks for
+    a part of them already. A line whose item is inactive says so also when drafts ask for all of it, and says nothing of a
+    warehouse or a supplier that is missing too. On lines of requests the dialog also asks for a *warehouse for lines without
+    one*, which may
     stay empty. A chosen one counts only for ticked lines of stock items that have no warehouse and that no purchase order
     line names (rule 46): it is written on the line of the request, as *Set Item* writes it, and on the draft, and only when
     the line gets onto a draft. A line that has a warehouse keeps it, and a line of a service gets none. A line that is for
@@ -374,7 +377,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1. An action body finds the
   caller's capabilities in `ctx.user.systemPermissions`; a hook body does not have them.
 - *Ordered*, *delivered*, *returned*, *to be replaced*, *reserved*, *billed*, *progress*, the customer or supplier on a line,
-  the supplier's code of its item, the request line a line was last confirmed for (which no page shows), *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
+  the supplier's code of its item, whether a line asks for its request line anew (which no page shows), *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
   administrator included.
 - *HotERP Administrator* holds the two new sets too.
 - There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
@@ -456,9 +459,9 @@ None of it changes a number in stage 1's examples.
 
 **One percentage becomes two.** *May exceed the order by* held for receipts and deliveries both. From the version on that has *may be
 delivered above the order by*, it holds for receipts alone, and the new one is 0 for every item. So a company that lets an item be delivered
-above its orders enters the new percentage after the update; until then a delivery above the order is refused, and on a line that got more
-than ordered before the update also the reversal of a return with a replacement (rule 40) and a Confirm with a lower quantity (rule 31). The
-notes of the version say so.
+above its orders enters the new percentage after the update; until then a delivery above the order is refused, and so are the reversal of a
+return with a replacement (rule 40) and a Confirm with a lower quantity (rule 31), wherever more than the order would then stand as delivered.
+The notes of the version say so.
 
 ## Left out of this stage
 

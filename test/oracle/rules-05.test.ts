@@ -1358,7 +1358,7 @@ describe('rules 291 to 293: what it costs', () => {
       model.costs.run();
     });
     expect(costs().rows('W').filter(({ date }) => date === T(3))).toEqual([
-      { date: T(3), report: 'one', kind: 'outside', amount: '-0.67' }, { date: T(3), report: 'two', kind: 'outside', amount: '-0.67' }, { date: T(3), report: 'three', kind: 'outside', amount: '-0.66' },
+      { date: T(3), report: 'one', kind: 'outside', quantity: '0', amount: '-0.67' }, { date: T(3), report: 'two', kind: 'outside', quantity: '0', amount: '-0.67' }, { date: T(3), report: 'three', kind: 'outside', quantity: '0', amount: '-0.66' },
     ]);
   });
 

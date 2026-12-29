@@ -5,6 +5,8 @@ export default defineConfig({
   test: {
     globalSetup: './test/kit/build-scripts.ts',
     include: ['test/company/**/*.test.ts'],
+    // The update has a command and a machine of its own: vitest.company-update.config.ts.
+    exclude: ['test/company/update.test.ts'],
     // A hook builds the app, or starts it and signs everybody in.
     hookTimeout: 180_000,
     testTimeout: 180_000,

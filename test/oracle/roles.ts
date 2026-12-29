@@ -71,6 +71,8 @@ const TABLE = {
   'take back an export': ['accounts manager'],
   'write terms, rates and accounts': ['accounts manager'],
   // Stage 3, part 3C
+  'export the stock summary': ['manager'],
+  'export the stock summary at cost': ['manager', 'accounts', 'accounts manager'],
   'read what goods cost': ['manager', 'sees costs', 'accounts', 'accounts manager'],
   'read margins': ['accounts manager'],
   'set a cost': ['manager', 'accounts manager'],
@@ -120,6 +122,11 @@ const TABLE = {
   'write a blanket purchase order': ['purchasing'],
   // Stage 7, part 7C. *Approver* is held beside other positions, or alone.
   'write a row of approvals': ['accounts manager'],
+  // Stage 7, part 7D. *Sees costs* there is the capability of stage 3, which purchasing and both sets of accounts have too.
+  'read a conversion': ['clerk', 'manager', 'purchasing', 'sees costs', 'accounts', 'accounts manager'],
+  'write a conversion': ['clerk', 'manager'],
+  'post a conversion': ['clerk', 'manager'],
+  'reverse a conversion': ['manager'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],

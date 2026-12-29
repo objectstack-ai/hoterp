@@ -182,11 +182,13 @@ describe('random stories with costs', () => {
 
   it('leave what the design promises with work orders besides', () => {
     const met = { made: 0, 'used in making': 0, 'brought back': 0, closings: 0, 'back at another price': 0, 'back and reversed': 0 };
+    let refusedForMaking = 0;
     for (const seed of [...SEEDS, 43, 70]) {
       const { model } = retell({ seed, making: true, length: 300, money: seed % 2 === 0 }, ({ making }, step, answer) => {
         // Rules 75 and 76: a cost entry names receipts only.
-        if (step.do !== 'cost entry' || !step.entry.lines.some(({ document }) => making.issues().includes(document) || making.reports().includes(document))) return;
+        if (step.do !== 'cost entry' || !step.entry.lines!.some(({ document }) => making.issues().includes(document) || making.reports().includes(document))) return;
         expect(answer.ok, `seed ${seed}: ${JSON.stringify(step)}`).toBe(false);
+        refusedForMaking++;
       });
       const books = costBooksOf(model);
       expect(brokenCosts(books), `seed ${seed}`).toEqual([]);
@@ -218,6 +220,7 @@ describe('random stories with costs', () => {
       }
     }
     expect(Object.entries(met).filter(([, times]) => times < 10)).toEqual([]);
+    expect(refusedForMaking).toBeGreaterThan(0);
   });
 
   it('between them do everything and meet every reason to refuse', () => {
