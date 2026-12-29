@@ -19,7 +19,7 @@ export const DRAFT_PAYMENTS = {
     {
       path: 'drafts', format: 'table' as const,
       columns: [
-        { path: 'number', label: 'Payment' }, { path: 'party', label: 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'amount', label: 'Amount' }, { path: 'currency', label: 'Currency' },
+        { path: 'number', label: 'Payment', recordLink: { object: 'erp_supplier_payment', recordId: 'id' } }, { path: 'party', label: 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'amount', label: 'Amount' }, { path: 'currency', label: 'Currency' },
       ],
     },
     { path: 'on_hold', label: 'Left Out: Payments on Hold', format: 'text' as const },

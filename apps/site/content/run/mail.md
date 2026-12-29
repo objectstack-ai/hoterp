@@ -3,7 +3,7 @@ title: Mail
 description: Let HotERP send links for forgotten passwords, invitations and notices.
 ---
 
-HotERP works without mail. Notices are then only under the bell, and an administrator sets forgotten passwords. With mail, people reset their
+HotERP works without mail. Notices are then only in HotERP itself, and an administrator sets forgotten passwords. With mail, people reset their
 password themselves, and you can invite a colleague instead of handing over a password.
 
 You need a mailbox to send from and its SMTP server, user name and password, from whoever runs your mail.

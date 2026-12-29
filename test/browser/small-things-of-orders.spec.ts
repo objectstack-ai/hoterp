@@ -86,8 +86,11 @@ for (const [screen, use] of [['a computer', { viewport: { width: 1440, height: 9
         await form.getByRole('spinbutton', { name: 'Quantity' }).first().fill('8');
         await expect(form.getByText('750.50').first()).toBeAttached();
         await shoot(page, 'form');
+        // 69.965, which a browser holds as a little less. The line and the total below it show what is saved.
+        for (const [field, value] of [['Quantity', '4'], ['Price', '19.99'], ['Discount', '12.5']]) await form.getByRole('spinbutton', { name: new RegExp(`^${field}`) }).first().fill(value);
+        await expect(form.getByText('69.97')).toHaveCount(2);
         await form.getByRole('button', { name: /^(Update|Save)/ }).click();
-        await expect.poll(async () => Number((await office.rows(`erp_${side}_order`, { id: order.id }))[0].total)).toBe(750.5);
+        await expect.poll(async () => Number((await office.rows(`erp_${side}_order`, { id: order.id }))[0].total)).toBe(69.97);
       });
 
       test(`one tab of a ${side} order says what was paid in advance, used and is left`, async ({ page }) => {

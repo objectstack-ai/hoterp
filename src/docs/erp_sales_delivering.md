@@ -62,7 +62,7 @@ Open **Deliveries** and press **New**, on a phone the round **+**:
 
 1. Choose the **Customer** and the **Warehouse**. The date is today unless you enter an earlier day. Another warehouse than the one on the order is allowed: the goods then come from the
    warehouse of the delivery.
-2. Press **Add line** and choose the **Order Line**. The item comes from there. Lines of several orders can go on one delivery, as long as they are orders of the same customer.
+2. Press **Add line** and choose the **Order Line**. The item comes from there, and is saved as it is there whatever you type in **Item**. Lines of several orders can go on one delivery, as long as they are orders of the same customer.
 3. Enter the **Quantity**. The **Unit** need not be the unit of the order.
 4. Press **Create**.
 
