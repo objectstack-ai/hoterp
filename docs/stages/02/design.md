@@ -295,12 +295,13 @@ a line that breaks rule 1 or 2 counts for nothing.
     never confirmed asks for it too, with how much. With *Confirm anyway* ticked it is confirmed all the same. Nothing is asked
     where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is anything
     asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
-    line. A confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a mark
-    that it asks anew. Reopen of a closed order sets the mark, and so does saving the line with another request line or with
-    none, and deleting it: one that comes back from the recycle bin asks for all of its quantity. Confirm takes the mark off. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in
-    this way stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close and a
-    reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base unit
-    is asked about like any other.
+    line. A confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a
+    mark that it asks anew. Reopen of a closed order sets the mark, and so does saving the line with another request line or
+    with none, and deleting it: one that comes back from the recycle bin asks for all of its quantity. Confirm takes the
+    mark off. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in this way
+    stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close and a reversed
+    return ask nothing: what they count has come already. A difference that comes only from rounding in the base unit is
+    asked about like any other.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
     supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a
     further one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it
