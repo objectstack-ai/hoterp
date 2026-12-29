@@ -309,7 +309,9 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     ledger.forEach((row, index) => {
       if (row.item === item) found.set(keyOf('stock', String(index)), row.date);
     });
-    for (const { id, date, lines } of bills()) if (lines.some((line) => isOf(line.goods))) found.set(keyOf('bill', id), date);
+    // A service costs something here only on the order lines for outside work (rule 291).
+    const counts = (goods: Goods) => isStock(goods) || ('order' in goods && trade.lineOf(goods).operation !== null);
+    for (const { id, date, lines } of bills()) if (lines.some(({ goods }) => isOf(goods) && counts(goods!))) found.set(keyOf('bill', id), date);
     for (const { id, date, reversedOn, lines } of entries) {
       if (!lines.some(({ document, line }) => ledger[rowOf(document, line)!].item === item)) continue;
       found.set(keyOf('cost entry', id), date);

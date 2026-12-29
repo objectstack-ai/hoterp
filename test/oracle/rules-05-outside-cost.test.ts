@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { model, moveTo, OK, onDay, T } from './bench';
+import { bought, confirm, model, moveTo, OK, onDay, reopen, setLine, T } from './bench';
 import { begin, billed, billReversed, credited, ordered, received, valueRows, worth } from './cost-bench';
 import { did, issueFor, plan, release, without } from './making-bench';
 import { buys } from './money-bench';
@@ -126,6 +126,44 @@ describe('rule 292: when it is worked out again', () => {
     run();
     expect(costs().expected('W')).toMatchObject({ outside: '160' });
   });
+  it("at the supplier's price where the newest line has none, also while it is reopened for more", () => {
+    started({ price: 7 });
+    coating('Q', 5, { price: null });
+    run();
+    expect(costs().expected('W')).toMatchObject({ outside: '120', withoutPrice: [] });
+    done(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: 8, unit: 'piece', currency: 'USD' }));
+    done(model.making.reopen('W'));
+    done(model.making.save({ id: 'W', product: 'FRAME', from: 'MAIN', to: 'MAIN', quantity: 30 }));
+    coating('S', 5, { price: null });
+    run();
+    // Still for the 20 of the last Release.
+    expect(costs().expected('W')).toMatchObject({ toMake: '20', outside: '160' });
+  });
+  it("at the supplier's price for another unit", () => {
+    model.saveUnit('COATING', 'box', 10);
+    done(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: 50, unit: 'box', currency: 'USD' }));
+    plan('W', 'FRAME', 20);
+    release('W');
+    run();
+    expect(costs().expected('W')).toMatchObject({ outside: '100', withoutPrice: [] });
+  });
+  it('for every outside operation', () => {
+    without('X', 'FRAME', 7, [], { operations: [
+      { number: 10, name: 'Coat', service: 'COATING', workCenter: 'COATER' }, { number: 20, name: 'Make', service: 'DRAWER WORK', workCenter: 'WORKS' },
+    ] });
+    run();
+    // 7 at 6.00 and 7 at 9.00.
+    expect(costs().expected('X')).toMatchObject({ outside: '105' });
+  });
+  it('and when part 5C is installed later', () => {
+    beginOutside(() => begin(true, { workOrderCosts: true }));
+    started();
+    run();
+    expect(costs().expected('W')).toMatchObject({ outside: '0' });
+    outside().install();
+    run();
+    expect(costs().expected('W')).toMatchObject({ outside: '120', material: '140' });
+  });
   it('and not when only the supplier\'s price or a rate has changed', () => {
     buys('EUR', { [T()]: '0.5', [T(1)]: '0.4' });
     const price = (amount: number) => done(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: amount, unit: 'piece', currency: 'EUR' }));
@@ -223,6 +261,44 @@ describe('rules 89, 91 and 293: the month and its journal', () => {
     expect(costs().cost('W').outside).toBe('110');
     // Production: 140.00 used, 250.00 made and 120.00 settled outside are 10.00, against which the credit stands in the books.
     onDay(3, () => expect(closed(T())).toEqual([{ stock: '535', 'received, not billed': '-425', 'opening stock': '-120', production: '10' }]));
+  });
+  it('of a second period the amounts are those at its end', () => {
+    started();
+    done(receiveWork('P', 10));
+    run();
+    onDay(2, () => closed(T()));
+    onDay(3, () => {
+      done(receiveWork('P', 5, 0, { date: T(3) }));
+      run();
+    });
+    onDay(5, () => expect(closed(T(3))).toEqual([{ 'received, not billed': '-30', production: '30' }]));
+    expect([T(), T(3)].map((day) => model.costs.figures(T(1), day).outsideWorkNotBilled)).toEqual(['60', '90']);
+  });
+  it('88: closing does not wait for a bill of the service on a line without an operation', () => {
+    made();
+    bought('E', [['COATING', 3, { price: 5, warehouse: undefined }]], { partner: BRIGHT });
+    expect(model.costs.notValued()).toEqual([]);
+    billed('extra', [{ goods: ordered('E'), quantity: 3, amount: 15 }], { partner: BRIGHT });
+    expect(model.costs.notValued()).toEqual([]);
+    onDay(1, () => closed(T()));
+  });
+  it('88: and it waits for a Confirm, a bill, a credit, and the reversal of each', () => {
+    made();
+    const waits = (work: () => unknown) => {
+      work();
+      const found = model.costs.notValued();
+      run();
+      expect(model.costs.notValued()).toEqual([]);
+      return found.includes('COATING');
+    };
+    expect([
+      () => bill(126), () => credited('credit', [{ bill: 'bill', amount: 10 }], { partner: BRIGHT }), () => billReversed('credit'), () => billReversed('bill'),
+      () => {
+        reopen('P');
+        expect(setLine('P', 1, { price: 7, operation: { order: 'W', number: 20 }, warehouse: undefined })).toEqual(OK);
+        confirm('P');
+      },
+    ].map(waits)).toEqual([true, true, true, true, true]);
   });
   it('88: closing waits until a run has seen what was received, billed and taken back', () => {
     started();
