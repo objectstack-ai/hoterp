@@ -18,6 +18,7 @@ import { createQuality } from './quality';
 import { createRequests } from './requests';
 import { createMissing } from './missing';
 import type { PermissionSet } from './roles';
+import { createSummary } from './summary';
 import { createStock, type Day, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 
@@ -29,6 +30,7 @@ export type { ApprovalKind, ApprovalRule, Colleague } from './document-approvals
 export type { Conversion, ConversionLine } from './converting';
 export type { BlanketLine, BlanketOrder } from './blanket';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
+export type { BatchLine, Period, SummaryAtCost, SummaryLine, WarehouseLine } from './summary';
 export type { Person, PurchaseRequest, RequestLine } from './requests';
 export type { Decision, Deciding, GoodsHere, InspectionPlan, ItemPlans, PlanCheck, QualityPerson, RowResult } from './quality';
 export type { DocumentLine, Order, OrderLine, Partner, Return, ReturnLine, SalesPrice, SupplierItem, TradeDocument } from './trade';
@@ -65,6 +67,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const approval = createDocumentApprovals(stock.inside, trade.inside, data.inside, bills.inside.totalOf, documentApprovals);
   const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures, () => exports.journalDays(),
     (document) => (making.inside.issues.get(document) ?? making.inside.reports.get(document))?.order, converting.inside.linesOf);
+  const summary = createSummary(stock.inside, (day) => costs.inside.through(day), (document) => (making.inside.issues.get(document) ?? making.inside.reports.get(document))?.order);
   const exports: ReturnType<typeof createExports> = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
   if (withCosts) costs.install();
   const { inside: valuations, run, ...costCalls } = costs;
@@ -79,6 +82,8 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
     blanket: createBlankets(stock.inside, trade.inside, currency),
     /** Approval of orders, requests and movements. That of payments and bills, rule 95, is under `money`. */
     approval,
+    /** Part 7A. */
+    summary,
     /** Conversions (part 7D). What they cost is `costs.conversions`. */
     converting: converting.calls,
     planning: createPlanner(stock.inside, trade, making),
