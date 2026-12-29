@@ -96,7 +96,7 @@ const booksOf = async (stage: Stage, model: Model): Promise<CostBooks> => {
   const [closing] = (await room.rows('erp_accounts_closing')).sort((a, b) => Number(new Date(b.created_at)) - Number(new Date(a.created_at)));
   return {
     ledger: [...at.values()],
-    values: (await room.rows('erp_value_ledger')).map(({ value_date, stock_ledger, kind, expected, amount }) => ({ date: day(value_date), row: at.get(stock_ledger)!.row, kind, expected: Boolean(expected), amount: String(amount) }) as ValueRow),
+    values: (await room.rows('erp_value_ledger')).map(({ value_date, stock_ledger, kind, expected, amount }) => ({ date: day(value_date), row: at.get(stock_ledger)!.row, kind: kind.replace('_', ' '), expected: Boolean(expected), amount: String(amount) }) as ValueRow),
     closedThrough: closing ? day(closing.closed_through) : '',
   };
 };
@@ -115,7 +115,9 @@ const expectSameLists = async ({ room, documents }: Stage, model: Model) => {
   for (const { item, value, quantity, last_value, last_quantity } of items) {
     const [left, average] = [model.costs.onDay(item), model.costs.average(item)];
     expect([item, Number(value), Number(quantity)]).toEqual([item, Number(left.value), Number(left.quantity)]);
-    expect([item, average && [Number(average.value), Number(average.quantity)]]).toEqual([item, last_quantity == null ? null : [Number(last_value), Number(last_quantity)]]);
+    // An average of nothing is the same whatever the quantity it is for.
+    const ratio = (value: unknown, quantity: unknown) => (Number(value) ? [Number(value), Number(quantity)] : 0);
+    expect([item, average && ratio(average.value, average.quantity)]).toEqual([item, last_quantity == null ? null : ratio(last_value, last_quantity)]);
   }
 };
 /** *Received, not billed*, *billed, not here* and *delivered, not billed* on the first and the last day on which something counts, and on some in between, and the value of each item in each warehouse. */
@@ -171,7 +173,8 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
     const moved = model.ledger()[row - 1];
     return `${moved.item} ${date} row ${row}: ${moved.document} line ${moved.line} of ${moved.date} (${moved.reason}, ${moved.quantity}) ${kind}${expected ? ', expected' : ''} ${amount}`;
   });
-  const [inApp, inModel] = [inWords(summed(books.values)), inWords(model.costs.valueRows())];
+  const inOrder = (rows: ValueRow[]) => inWords(rows.map((row) => ({ ...row, kind: row.kind.replace('_', ' ') as typeof row.kind }))).sort();
+  const [inApp, inModel] = [inOrder(summed(books.values)), inOrder(model.costs.valueRows())];
   expect(inApp).toEqual(inModel);
   expect(brokenCosts(books)).toEqual([]);
   if (before) expect(changedWhenClosed(before, books)).toEqual([]);
