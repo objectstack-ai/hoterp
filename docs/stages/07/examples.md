@@ -582,6 +582,24 @@ SOUTH has no blanket order. A draft of SOUTH has 10 DESK at an entered price of 
 
 Rules 324, 327.
 
+### EX-07-184 A discount that a person enters stays
+
+BA agrees DESK at 90.00 with 10 percent discount, and a draft order of NORTH names it. (a) The customer is changed to SOUTH, and in the same
+save the discount of the line is set to 5 percent. (b) *From Blanket Order* is emptied instead, and in the same save 77.00 is entered as the
+price.
+
+**Answer.** (a) The line names none: 120.00 with 5 percent. (b) 77.00 with 0 percent.
+
+Rule 327.
+
+### EX-07-185 One import changes a line and brings another
+
+100 are left of BA. The saved line 1 of a draft order asks for all 100. One import turns line 1 into SCREW and brings a new line of 5 DESK.
+
+**Answer.** The new line names none and has the price 120.00, because line 1 still asks for the 100 when the app looks.
+
+Rule 324.
+
 ## Part 7C: approval of documents
 
 Items, units, customers and suppliers are those of stage 2's examples. Nothing is taxed unless it is said, and orders are in USD. BOSS and CHIEF
@@ -935,6 +953,34 @@ its date. (b) ANNA no longer holds *Approver*. BEN presses Confirm.
 **Answer.** Both ask BOSS, and BOSS alone: in (a) ANNA has become a writer of the order, in (b) ANNA is no approver any more.
 
 Rule 345.
+
+### EX-07-241 An approver presses while an approval holds
+
+The row above 1,000.00 names BOSS and ANNA. BEN's order for 20 DESK, 2,000.00, is approved by BOSS. BEN lowers it to 12. ANNA presses
+Confirm. The order is reopened, BEN raises it to 20 again and presses Confirm.
+
+**Answer.** Confirmed both times, and nobody is asked. What was approved stays 20, by BOSS.
+
+Rules 345, 346.
+
+### EX-07-242 The rate moves after the approval
+
+Purchase orders have a row above 1,000.00 with BOSS, *their own documents too*, and one above 10,000.00 with CHIEF. BOSS holds *Purchasing* too and writes an order in
+EUR that is worth 9,900.00, and BEN presses Confirm. BOSS is asked and approves. The next day the rate has moved, and the order is worth
+10,100.00. BEN presses Confirm.
+
+**Answer.** Confirmed. CHIEF is not asked.
+
+Rules 345, 346.
+
+### EX-07-243 A request goes round once more
+
+A purchase request with 2 pieces "desk lamp" without an item and 5 LAMP is approved and submitted. Purchasing sets the item LAMP on the
+first line. EVE withdraws the request, changes the lines to 4 and 3, and submits it.
+
+**Answer.** Submitted, and nobody is asked: 7 LAMP went on, and it is 7 again.
+
+Rules 346, 347.
 
 ## Part 7D: converting an item
 

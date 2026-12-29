@@ -1609,3 +1609,14 @@ Rules 130, 131; 78 of stage 3.
 **Answer.** From T−2 on the report is worth 1,000.00, and its reversal −1,000.00. Left 15, worth 1,800.00.
 
 Rule 131; 77, 78 of stage 3.
+
+### EX-04-151 Rework that uses more than there was (4C)
+
+At the end of T−1 MAIN holds 2 DESK worth 100.00 each. On T an order for 3 DESK without a bill, DESK by hand, is released. 2 DESK are issued
+and 2 reported; 2 issued and 1 reported; 1 issued. No report has minutes. The order is finished.
+
+**Answer.** The first issue goes out at 200.00, the other two at zero, and they are listed. The order has cost 200.00, and the 3 DESK come
+in at 200.00. MAIN holds none. The 200.00 that are left are taken off by a row of their own on the last issue. They are listed beside the
+losses in production and are no part of what the order cost.
+
+Rules 129, 132, 133.

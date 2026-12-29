@@ -2951,3 +2951,43 @@ In another case the hold stays, and the accounts manager approves the payment on
 approved while the hold is on, and the hold is taken off and set again before it is posted: refused, as in row 1.
 
 Rules 95, 95a.
+
+### EX-03-270 The rate was corrected before the reversal
+
+A bill of EUR 133.33 is posted on T−5, when one USD is EUR 0.80. Then the rate of T−5 is corrected to 0.90, and there is no day
+left with 0.80. The bill is reversed.
+
+**Answer.** The bill has the company amount 166.66, and its reversal −166.66 with the rate 0.80. No rate has to be entered for
+it.
+
+Rules 55, 59.
+
+### EX-03-271 A can that holds more
+
+OIL is kept in litres and can be handled in cans of 1 litre. An order for 10 litres at 10.00 is delivered. On the draft bill the
+line is changed to 2 cans. Then the can is corrected to 5 litres, and the bill is posted. The line is saved with 2 cans once
+more, and the bill is posted.
+
+**Answer.** The first time it is refused and names 1 and 5 litres. Then the line is 10 litres at 50.00 a can, and the bill is
+posted with 100.00.
+
+Rules 51; 3 of stage 1.
+
+### EX-03-272 Which bill is the newest
+
+On T−4 5 DESK are delivered on one order line. Two are billed with the date T, and that bill is posted first and has the lower
+number. The other 3 are billed with the date T−3. On T 3 DESK come back without a replacement. *Credit* is pressed on the order.
+
+**Answer.** 2 are credited on the bill dated T and 1 on the bill dated T−3.
+
+Rule 58.
+
+### EX-03-273 The first receipt was a mistake
+
+DESK is new. T−9: 10 are received at 20.00. T−8: 4 are delivered. T−6: the right receipt, 10 at 20.00, is entered with the date
+T−6, and the first one is reversed. In another case the right receipt has the date T−9.
+
+**Answer.** *Reverse* is done, and its answer says that DESK has left since and that the right receipt belongs on T−9. In the
+other case it says nothing of this.
+
+Rule 77.

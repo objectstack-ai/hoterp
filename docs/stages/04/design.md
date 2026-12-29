@@ -264,8 +264,9 @@ stage 1. A reversal cannot be reversed.
      it, both counted from the start to the end of that day. What was reversed counts as never having left or come back, whatever the date
      of the reversal. Post refuses what would break the first. It also refuses a return, and the reversal of an issue or of a report, after
      which through some day more has come back than had left, and by a larger quantity than before. So what was posted before this rule was
-     there stays, and stops neither a posting that does not make it worse nor the reversal of a return. The message names the first such
-     day, the last return in force of that item and batch that is dated up to it (of several on one day the one posted last), how much had
+     there stays, and stops neither a posting that does not make it worse nor the reversal of a return. The message names one item and
+     batch, of several that of the first line for which this is so; the first such day for it, the last return in force of that item and
+     batch that is dated up to it (of several on one day the one posted last), how much had
      left up to then and how much would have come back: a return gets the right date or quantity, and before such a reversal the return is
      reversed.
 
@@ -439,13 +440,19 @@ amount below is rounded half away from zero to the decimals of the organization'
      added.
 132. If nothing was made when the order is finished, its cost is a loss in production and is listed as such. Until an order is finished,
      the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and
-     is listed too. On an order that was finished before, it can be below zero until the next Finish. What a reversed return of a work
-     order came in at, less what its reversal left at, is on no order; it is nothing but in the two cases of rule 77 of stage 3. It is
-     listed beside the losses in production, on a line of its own.
+     is listed too. On an order that was finished before, it can be below zero until the next Finish. What a reversed return of a work order
+     came in at, less what its reversal left at, is on no order; it is nothing but in the two cases of rule 77 of stage 3. Nor is the cent
+     or so that a reversed report took more or less than its reversal brought back, because each line is rounded by itself. Both are listed
+     beside the losses in production, on a line of its own.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on
      the day or are settled on it, not from the bills. Where items go round in a circle on one day, as in rework, what the circle's work
-     orders used of its items is valued first, at the average those items had at the end of the day before; an item that had no stock
-     then goes out at zero and is listed.
+     orders used of its items is valued first, at the average those items had at the end of the day before and for no more of an item than
+     it had then, its lines taken in posting order and the amount shared over them by *Sharing an amount*. What they used beyond that, and
+     an item that had no stock then, goes out at zero and is listed. Otherwise value would be made from nothing. Where the orders took the
+     last of an item, what is left of its value is taken off by a value row of its own on the last of their lines for it. It is no part of
+     what the order cost (rule 129), counts under *production* in rules 89 and 91 and is listed beside the losses of rule 132. What is
+     undone on its own day is worth its quantity × the average that then comes out for its item, and nothing where the orders took the last
+     of it.
 
 ## Who may do what
 

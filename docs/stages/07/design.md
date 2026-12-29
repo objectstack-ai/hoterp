@@ -8,7 +8,7 @@ this order:
 |---|---|---|---|---|
 | 7A | Stock summary by period | [#719](https://github.com/objectstack-ai/hoterp/issues/719) | 301 to 320 | EX-07-01 to 20 |
 | 7B | Blanket orders | [#717](https://github.com/objectstack-ai/hoterp/issues/717) | 321 to 340 | EX-07-21 to 60, 181 to 200 |
-| 7C | Approval of documents | [#716](https://github.com/objectstack-ai/hoterp/issues/716) | 341 to 360 | EX-07-61 to 100 |
+| 7C | Approval of documents | [#716](https://github.com/objectstack-ai/hoterp/issues/716) | 341 to 360 | EX-07-61 to 100, 241 to 260 |
 | 7D | Converting an item | [#718](https://github.com/objectstack-ai/hoterp/issues/718) | 361 to 380 | EX-07-101 to 140, 221 to 240 |
 | 7E | Warehouses in several levels | [#720](https://github.com/objectstack-ai/hoterp/issues/720) | 381 to 400 | EX-07-141 to 180, 201 to 220 |
 
@@ -248,7 +248,8 @@ The end of the period changes no status and no number. *Left* then says what was
      a blanket order that runs on the order date, with something left after what the other lines of the same order whose link was never
      confirmed ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
      matter. Lines that one import brings do not count each other, because none of them is saved yet when the app looks; Confirm settles it
-     (rule 326). The app looks again only when the item is changed, and when the customer or supplier of a draft is (below). A person can
+     (rule 326). A line that was there before counts as it was saved, also when the same import changes it. The app looks again only when
+     the item is changed, and when the customer or supplier of a draft is (below). A person can
      choose another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save
      unless its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item.
      When the customer or supplier of a draft changes, its lines name none any more, and the app looks again for each, in the order of their
@@ -282,13 +283,15 @@ The end of the period changes no status and no number. *Left* then says what was
      order line holds another quantity than that of the blanket order line, also under the same name, the price is agreed price × base units
      per unit of the order line ÷ base units per unit of the blanket order line, rounded once half away from zero to 5 decimals. When a line
      that named one names none any more, by a person or by the app, or when a copy finds none for a line whose original named one, the
-     discount becomes 0 and the price is searched by rule 28, unless a price is entered in the same save. On a line that names one which
+     discount becomes 0, unless one is entered in the same save, and the price is searched by rule 28, unless one is entered in the same
+     save. The one does not depend on the other. On a line that names one which
      does not run on the order date, rule 28 gives the price as on any line, when it is empty and when the unit is changed, and the discount
      then becomes 0 unless one is entered in the same save. A bill or a stock movement without an order never looks for a blanket order.
 328. **Call Off**, on a confirmed blanket order or on ticked lines, makes one draft order for each blanket order, dated today. The order has
      the customer or supplier, the currency and the warehouse, and otherwise what an order typed today for them gets. Each line has the
      item, the description, the agreed price and discount, and the link. The quantity is what is left, less what lines whose link was never
-     confirmed, on orders that are a draft or reopened, already ask of it, in the agreed unit or else the base unit, as rule 36 writes it.
+     confirmed, on orders that are a draft or reopened, already ask of it, rounded down to the item's decimals, in the agreed unit or else
+     the base unit, as rule 36 writes it.
      When one line is ticked a quantity in the agreed unit can be typed; more than that is refused, and nothing is made. A blanket order
      that is not confirmed, or whose period today is not in, is passed over and named in the answer, and the others go on. A blanket order
      whose customer, supplier or warehouse is inactive by now is left alone and named too (rule 47). Lines with nothing left and lines of
@@ -489,14 +492,16 @@ The states of the four documents stay. Beside them:
      pressed the button that made it, and everybody who has changed it or one of its lines since it last went on; the hook that guards a
      draft keeps them in *changed by*. An approver of the row that counts, active and still *Approver*, who presses the asking button on a
      document that others wrote and that does not wait approves it by that: it goes on at once, and the button keeps it as *what was
-     approved*, with their name and the time, without a request. Where the row says *their own documents too*, an approver of the row is
+     approved*, with their name and the time, without a request. While an approval holds by rule 346 or 347, pressing approves nothing new:
+     the document goes on with the approval it has. Where the row says *their own documents too*, an approver of the row is
      taken as if somebody else had written the document: by pressing they approve it, and when somebody else presses they are asked and
      their answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not asked; if nobody is
      left, the button is refused and says that the row needs another approver. When a request reaches one of the two all the same, handed on
      or as a substitute, their answer does not count. Neither does the answer of somebody who is no *Approver*. The next press says so and
      asks again; the document then has no approval, an older one included. This is read at every press, as things are then. An approval
      counts only as long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a writer
-     of the document, unless the row says *their own documents too* for them. Who is in the row is not read again (rule 350), and what went
+     of the document, unless the row says *their own documents too* for them. The row that says so is the one by which it was approved, also
+     when another one counts by now because an exchange rate has moved. Who is in the row is not read again (rule 350), and what went
      on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
      is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
      answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
@@ -517,7 +522,9 @@ The states of the four documents stay. Beside them:
      again: an exchange rate that moves, or a better sales price, needs no second approval.
 347. **What went on counts as approved.** Confirm and Submit keep the document as it went on, a purchase request with the items that
      Purchasing has set on it since (rule 46). On an order that is reopened, or a purchase request that was withdrawn (stage 2), rule 346 is
-     also asked against that, and one of the two is enough. So an order confirmed before the company switched approval on can be reopened to
+     also asked against that, and one of the two is enough. Against what went on, a request line on which Purchasing has set the item counts
+     in the sum of that item, because it had the item then; by itself it is compared only against the approval. So an order confirmed before
+     the company switched approval on can be reopened to
      change a date, and one that is made larger needs an approval if a row counts for its new total. For an order confirmed before this part
      was installed, the values that its lines keep of their last Confirm are used; a purchase request from before it asks again.
 348. **After the approval** the document does not go on by itself. Whoever asked gets the platform's notice, and somebody who may press the
@@ -803,7 +810,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      **A work order in the circle.** Where work orders and conversions together take items round in a circle on one day, rule 133 holds:
      what the circle's work orders used of its items goes first, for no more of an item than it had at the end of the day before, and those
      amounts stand. Such an item is then valued, by itself or in a ring of conversions, with what is left of it that day, quantity and
-     value. Where the orders took the last of it, what is left of its value is taken off by a value row of its own on the last of their
+     value. What is undone on its own day stays out there too: it is worth its quantity × the average that comes out, and nothing where the
+     orders took the last of the item. Where the orders took the last of it, what is left of its value is taken off by a value row of its
+     own on the last of their
      lines for it, which is no part of what the order cost (rule 129): it counts under *production* in rules 89 and 91 and is listed beside
      the losses in production (rule 132).
 366. **Batches that come in.** An in line for an item with batches names a batch, or a number for a new one, or neither: then the batch has

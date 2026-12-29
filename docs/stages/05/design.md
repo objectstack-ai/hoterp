@@ -127,7 +127,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      each work order that needs it, over all levels. For a planned item rule 48 does not hold: its levels are never low and have no
      projected quantity and no suggestion, and their minimum is what the plan keeps. *Order*, *Request* and *Make* on levels, *Make What Is
      Missing* and *Request What Is Missing* pass over a planned item and say that it is planned by need, because the plan would not know of
-     them and suggest the same. That is all they say of it: a draft that asks for the item already is not named (rules 47 and 128). Whoever
+     them and suggest the same. They say it also when nothing of the item is missing. That is all they say of it: a draft that asks for the
+     item already is not named (rules 47 and 128). Whoever
      wants a work order or a purchase order line for one order enters it by hand with its link, and the plan counts it (rule 256). An item
      planned by level is not calculated here: a suggestion to make something from it asks nothing of it, and *projected* counts it only
      when that work order is released (rule 127). *By need* can be chosen for an item kept in stock only. For each order to buy or to make:
@@ -271,7 +272,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      by now, as long as it has an active bill. *Expected on* or *due on* then counts with the days to get it that the item has when the
      button is pressed, so that date is the person's to check. At most 500 at once. When one that was ticked is not there any more, because
      a run has taken it away since the list was opened, nothing is accepted: the message says how many are gone, and the list is loaded
-     anew. A supplier that was chosen and is inactive is refused, and nothing is made, as in rule 47. Left alone and named are a suggestion
+     anew. A supplier that was chosen and is inactive is refused, and nothing is made, as in rule 47. When a suggestion is gone and the
+     supplier is inactive too, one of the two is named. Left alone and named are a suggestion
      whose own supplier is missing or inactive when no supplier was chosen (not for *Request*, which names none), one without an active
      bill, one whose item is inactive by now, one that was accepted already, also when its draft has been deleted since, one whose item is
      not planned by need any more or whose place is no longer one, and one that is **not the earliest** open one of its item and place,
