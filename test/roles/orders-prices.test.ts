@@ -16,7 +16,7 @@ const VALUES = {
 type Priced = keyof typeof VALUES;
 /** Bills, payments and what is owed. Whoever may read one of these sees its amounts, and nobody else reads any of it. */
 const MONEY = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|receivable|payable)/;
-/** What goods cost, and what goes to the accounting software: the sets that may read each. The amounts of the first two ask for `erp_see_costs` besides, which each of their sets has: test/costs/what-it-costs.test.ts. */
+/** What goods cost, and what goes to the accounting software: the sets that may read each. The amounts of FOR_WHO_SEES_COSTS ask for `erp_see_costs` besides, which each of their sets has: test/costs/what-it-costs.test.ts, test/costs/order-costs.test.ts. */
 const COSTS: Record<string, string[]> = {
   erp_value_ledger: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_purchase_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
@@ -27,6 +27,7 @@ const COSTS: Record<string, string[]> = {
   erp_export_row: ['erp_accounts', 'erp_accounts_manager'],
   erp_export_invoice_row: ['erp_accounts', 'erp_accounts_manager'],
 };
+const FOR_WHO_SEES_COSTS = ['erp_value_ledger', 'erp_purchase_order_cost', 'erp_work_order_cost', 'erp_production_loss'];
 /** Worked out for whoever asked, who is the only one that sees it: test/money/credit/who-owes.test.ts. */
 const STATEMENT = /^erp_statement/;
 /** Their side: who sees the prices of its orders reads its bills. */
@@ -120,6 +121,11 @@ describe('A price never reaches somebody who may not see it', () => {
     // Amounts are on bills and payments in many fields. There the whole record is kept from the others.
     const readersOf = (name: string) => config.permissions!.filter(({ objects }) => objects?.[name]?.allowRead).map((set) => set.name).sort();
     for (const [name, sets] of Object.entries(COSTS)) expect(readersOf(name), name).toEqual(sets);
+    for (const name of FOR_WHO_SEES_COSTS) {
+      const { fields } = config.objects!.find((object) => object.name === name)!;
+      for (const [field, { type, requiredPermissions }] of Object.entries(fields as Record<string, { type: string; requiredPermissions?: string[] }>))
+        if (type === 'currency' || pricesOf({ [field]: 0 }).length) expect(requiredPermissions, `${name}.${field}`).toEqual(['erp_see_costs']);
+    }
     for (const { name } of config.objects!.filter(({ name, fields }) => MONEY.test(name) && pricesOf(fields).length)) {
       expect(readersOf(name), name).toEqual(['erp_accounts', 'erp_accounts_manager', ofSales(name) ? 'erp_sales' : 'erp_purchasing']);
     }

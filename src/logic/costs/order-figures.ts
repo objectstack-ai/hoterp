@@ -38,7 +38,9 @@ export interface Round {
 export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round?: Round): Promise<WorkedOut> => {
   const Costs = ctx.api.object('erp_work_order_cost');
   const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
-  const taken = [...orders].sort((a, b) => (a.cost.id < b.cost.id ? -1 : 1));
+  // ⛔ In the order of the database, as a write of several rows takes them (order-levels.ts). A database that sorts by a language has another one than a sort here, and two runs would wait for each other.
+  const by_cost = new Map(orders.map((order) => [order.cost.id, order]));
+  const taken = (await rowsBy(ctx, 'erp_work_order_cost', 'id', by_cost.keys(), [])).map(({ id }) => by_cost.get(id)!);
   for (const { cost } of taken) await Costs.update({ work_order: cost.work_order }, { multi: true, where: { id: cost.id } });
   const force = await inForce(ctx, organization);
   if (!force) return answer;

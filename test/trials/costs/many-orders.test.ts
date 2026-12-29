@@ -51,10 +51,11 @@ describe('10,000 finished work orders', () => {
       }, { timeout: 3_000_000, interval: 1000 });
       await room.app.kill(url);
       console.log(what, JSON.stringify(runs));
+      expect(runs.filter(({ error }) => error)).toEqual([]); // the clock starts a run beside a long one
       return runs;
     };
     const count = async (sql: string) => Number((await query<{ count: string }>(`select count(*) from ${sql}`))[0]!.count);
-    await job('first', async () => (await count('erp_item_cost where valued_through is not null and value is not null')) >= PRODUCTS + MATERIALS && (await count('erp_value_ledger where not expected and kind in (\'material\', \'work\')')) >= 2 * ORDERS);
+    await job('first', async () => (await count('erp_item_cost where valued_through is not null and value is not null')) >= PRODUCTS + MATERIALS && (await count('erp_value_ledger where kind in (\'material\', \'work\')')) >= 2 * ORDERS);
     // Every order is worked out: 50 of material at its price, 100 minutes at 36.00 an hour.
     expect(await count('erp_work_order_cost where work = 60 and made_value = total and not used_later')).toBe(ORDERS);
     expect(await count('erp_production_loss')).toBe(0);
