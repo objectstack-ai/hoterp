@@ -67,7 +67,7 @@ What will not be paid any more is written off with a reason. Then the bill is cl
 ## Large Payments Wait for an Approval
 
 Your company can say that an accounts manager looks at large payments before they are posted. An accounts manager opens **Master Data › HotERP Settings** and enters **Approve Payments Above**, in your own currency.
-While it is empty, nobody has to approve a payment, and you see nothing of what stands here. With zero, every payment that takes money out needs an approval.
+While it is empty, nobody has to approve a payment, unless [payments to the supplier are on hold](#hold-payments-to-a-supplier). With zero, every payment that takes money out needs an approval.
 
 A payment to a supplier, or back to a customer, needs an approval when
 
