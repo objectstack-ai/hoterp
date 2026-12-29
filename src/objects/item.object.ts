@@ -38,7 +38,7 @@ export const Item = ObjectSchema.create({
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
     { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
-    { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent', 'tax_rate'] },
+    { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent', 'may_be_delivered_above_percent', 'tax_rate'] },
     { key: 'planning', label: 'Planning', fields: PLANNING_OF_ITEM },
     { key: 'quality', label: 'Quality', fields: ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'] },
     {
@@ -118,7 +118,18 @@ export const Item = ObjectSchema.create({
       max: 100,
       defaultValue: 0,
       percentDisplay: 'plain',
-      inlineHelpText: 'How much more than ordered may be received or delivered, in percent.',
+      inlineHelpText: 'How much more than ordered may be received, in percent.',
+    },
+    may_be_delivered_above_percent: {
+      type: 'percent',
+      label: 'May Be Delivered Above the Order By',
+      precision: 5,
+      scale: 2,
+      min: 0,
+      max: 100,
+      defaultValue: 0,
+      percentDisplay: 'plain',
+      inlineHelpText: 'How much more than ordered may be delivered, in percent.',
     },
     ...planningOfItem,
     // Rule 202: goods that come in this way wait until somebody has inspected them by this plan. The quality manager sets these, and whoever keeps the item reads them.
