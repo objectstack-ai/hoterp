@@ -69,7 +69,7 @@ export const CountLineComesBack = defineHook({
   refusals: refusals('COUNTED_ELSEWHERE', ...OF_COUNT_LINE),
   handler: countLineRefused,
 });
-export const CountLineIsBack = defineHook({ ...after('erp_stock_count_line'), condition: P`record.system_quantity != null`, handler: countLineRestored });
+export const CountLineIsBack = defineHook({ ...after('erp_stock_count_line'), condition: P`record.system_quantity != null || record.counted_in != null`, handler: countLineRestored });
 
 /** Rule 154 of docs/stages/06-equipment/design.md. */
 export const MeterReadingComesBack = defineHook({

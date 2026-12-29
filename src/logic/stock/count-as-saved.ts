@@ -131,7 +131,7 @@ export const countLineRefused = async (ctx: HookContext<'erp_stock_count_line', 
   const params = { document: count.count_number!, line: String(line_number), warehouse: String(await codeOf(count.warehouse)), counted_in: was || '' };
   throw { code: 'COUNTED_ELSEWHERE', ...(was ? {} : { reason: 'unknown' }), params };
 };
-/** And after it: what the system held is worked out again, because *Counted At* and what was posted may have changed. */
+/** And after it: what the system held is worked out again, because *Counted At* and what was posted may have changed. Where it was counted is for the recycle bin alone: on the line it would keep that warehouse from being deleted. */
 export const countLineRestored = async (ctx: HookContext<'erp_stock_count_line', 'afterRestore'>) => {
-  await ctx.api.object('erp_stock_count_line').update({ id: ctx.result.id, system_quantity: null });
+  await ctx.api.object('erp_stock_count_line').update({ id: ctx.result.id, system_quantity: null, counted_in: null });
 };
