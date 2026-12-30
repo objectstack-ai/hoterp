@@ -71,12 +71,13 @@ export const MOST_NAMED = 20;
 
 /**
  * What an order that was confirmed anyway keeps of that message: a line of text for each request line, by the order's own lines that are for it, such as `1, 3 · DESK: PO-000001: 10`, and `(+5)` when the message left
- * out five more. Without words, because everybody reads it in their own language.
+ * out five more. They stand by the first of these lines. Without words, because everybody reads it in their own language.
  * ⛔ And without the request: everybody who reads the order reads this, and gets to the request from the line.
  */
 export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string | null => {
   const has = ({ params }: Finding) => Boolean(params![what]);
-  const lines = found.slice(0, MOST_NAMED).filter(has).map(({ params }) => `${params!.lines} · ${params!.item}: ${params![what]}`);
+  const first = ({ params }: Finding) => Number.parseInt(String(params!.lines), 10);
+  const lines = found.slice(0, MOST_NAMED).filter(has).sort((a, b) => first(a) - first(b)).map(({ params }) => `${params!.lines} · ${params!.item}: ${params![what]}`);
   const more = found.slice(MOST_NAMED).filter(has).length;
   return [...lines, ...(more ? [`(+${more})`] : [])].join('\n') || null;
 };

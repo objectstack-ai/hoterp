@@ -33,6 +33,8 @@ describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', (
     expect(await confirm(a)).toMatchObject({ ok: true });
     b = await orderOf([['DESK', 8, desks], ['CHAIR', 6, chairs], ['DESK', 4, desks]]);
     c = await orderOf([['DESK', 5, desks]]);
+    // Somebody takes the request off line 2 and puts it back: the history of the line has both.
+    for (const purchase_request_line of [null, chairs]) expect(await room.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${b.lines[1]}`, { purchase_request_line })).toMatchObject({ ok: true });
   });
   afterAll(() => room?.close());
 
@@ -43,6 +45,10 @@ describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', (
       `Line 1 of ${request.number} asks for 10 DESK (piece). Ordered already: ${a.number}: 10. This order asks for 12 (its lines: 1, 3). These drafts ask for it too: ${c.number}: 5.`,
       'Nothing was confirmed. Lower the quantity or take the request off the line. If all of it is wanted all the same, tick Confirm Anyway.',
     ].join('\n'));
+    const inChinese = await room.stack.raw(`/api/v1/actions/erp_purchase_order/erp_confirm_purchase_order/${b.id}`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${room.tokens.purchasing}`, 'accept-language': 'zh-Hans' }, body: JSON.stringify({ params: {} }),
+    });
+    expect(await inChinese.text()).toContain(`${request.number} 第 1 行申请 10 DESK（件）。已经订购：${a.number}: 10。这张订单要订 12（第 1, 3 行）。这些草稿也要为它订购：${c.number}: 5。`);
     expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
     expect(await Promise.all(request.lines.map(room.stillAsked))).toEqual([[22, 0], [6, 0]]);
   });
@@ -98,7 +104,7 @@ describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', (
     for (const file of [orders, lines]) expect(file).not.toContain(request.number);
   });
 
-  it('several orders stand behind one another, and each line of a request on a line of its own', async () => {
+  it('several orders stand behind one another, and each line of a request on a line of its own, by the lines of the order', async () => {
     const wanted = await room.requested([['DESK', 10], ['CHAIR', 6]]);
     const [desks, chairs] = wanted.lines;
     const first = await orderOf([['DESK', 10, desks], ['CHAIR', 6, chairs]]);
@@ -106,10 +112,10 @@ describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', (
     const second = await orderOf([['DESK', 2, desks]]);
     expect(await confirm(second, { confirm_anyway: true })).toMatchObject({ ok: true });
     const drafts = [await orderOf([['DESK', 5, desks]]), await orderOf([['DESK', 3, desks], ['CHAIR', 1, chairs]])];
-    const last = await orderOf([['DESK', 1, desks], ['CHAIR', 2, chairs], ['DESK', 4, desks]]);
+    const last = await orderOf([['CHAIR', 2, chairs], ['DESK', 1, desks], ['DESK', 4, desks]]);
     expect(await confirm(last, { confirm_anyway: true })).toMatchObject({ ok: true });
     const { data: { record } } = await room.call('sales', 'GET', `/data/erp_purchase_order/${last.id}`);
-    expect(record.ordered_already).toBe(`1, 3 · DESK: ${first.number}: 10, ${second.number}: 2\n2 · CHAIR: ${first.number}: 6`);
-    expect(record.drafts_asking_too).toBe(`1, 3 · DESK: ${drafts[0]!.number}: 5, ${drafts[1]!.number}: 3\n2 · CHAIR: ${drafts[1]!.number}: 1`);
+    expect(record.ordered_already).toBe(`1 · CHAIR: ${first.number}: 6\n2, 3 · DESK: ${first.number}: 10, ${second.number}: 2`);
+    expect(record.drafts_asking_too).toBe(`1 · CHAIR: ${drafts[1]!.number}: 1\n2, 3 · DESK: ${drafts[0]!.number}: 5, ${drafts[1]!.number}: 3`);
   });
 });

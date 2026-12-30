@@ -137,6 +137,15 @@ describe('EX-02-150 requested once, ordered twice', () => {
       expect((await kept(b)).by).toBe(await purchaser());
     });
 
+    it('the lines of the order stand by their number, the second before the tenth', async () => {
+      const { line } = await requested();
+      const a = await confirmed(10, line);
+      const b = await draft(Array.from({ length: 11 }, () => 1), line);
+      await twice(b, 'This order asks for 11 (its lines: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11).');
+      expect(await confirm(b, { confirm_anyway: true })).toMatchObject({ ok: true });
+      expect((await kept(b)).ordered).toBe(`1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 · DESK: ${a.number}: 10`);
+    });
+
     it('it keeps as many request lines as the message names, and how many more there were', async () => {
       const { number, lines } = await room.requested(Array.from({ length: 22 }, () => ['DESK', 1] as [string, number]));
       const all = (some = lines) => room.draftOrder('purchase', { with: 'MILL', lines: some.map((purchase_request_line) => ({ item: 'DESK', quantity: 1, purchase_request_line })) }) as Promise<Order>;
