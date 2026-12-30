@@ -44,6 +44,13 @@ export const notAccepted = ({ difference_accepted_by, accepted_differences }: Ro
   return found.filter(({ on, over }) => !(over <= BigInt(accepted[on] ?? -1))).map(({ reason, params }) => ({ reason, params }));
 };
 
+/** For who does not see purchase prices: which line is dearer, and not what was agreed. */
+export const withoutOrderPrice = ({ reason, params = {} }: Finding): Finding => {
+  if (reason !== 'higher_price') return { reason, params };
+  const { line, goods, price } = params;
+  return { reason: 'higher_price_unseen', params: { line, goods, price } };
+};
+
 /**
  * The part of it that a credit has too: the amounts and the tax that were typed over by more than rule 69 allows. The amount of a line that names what it credits is free, up to what is left of
  * that. `lines` are in line order.

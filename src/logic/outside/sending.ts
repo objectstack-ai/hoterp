@@ -245,7 +245,7 @@ const outsideOf = async (ctx: Ctx, issue: Issue, { order, operations }: Now) => 
       throw { code: 'MORE_SENT_THAN_GIVEN', ...(reason ? { reason } : {}), params: { ...params, before: before ? titleOf(before) : '-', given: inWords(given), sent: inWords(sent) } };
     },
     refuseThere: (there: number, reason?: string) => {
-      throw { code: 'MORE_THAN_AT_SUPPLIER', ...(reason ? { reason } : {}), params: { ...params, supplier: operation.supplier_name || '-', there: inWords(there) } };
+      throw { code: 'MORE_THAN_AT_SUPPLIER', ...(reason ? { reason } : {}), params: { ...params, supplier_name: operation.supplier_name || '-', there: inWords(there) } };
     },
   };
 };

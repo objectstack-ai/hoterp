@@ -204,6 +204,27 @@ describe('The lines of orders, bills and payments come back from the recycle bin
     await office.write('erp_settings', { id: settings, approve_payments_above: null, approve_bills_above: null });
   });
 
+  it('a line that comes back changes the draft, so Approve asks to read it again (rule 95)', async () => {
+    await office.write('erp_settings', { id: settings, approve_payments_above: 60, approve_bills_above: 60 });
+    const bill = await office.draftPurchaseBill({ lines: [{ price: 100 }, { price: 50 }] });
+    const drafts = [['erp_purchase_bill', bill.id, bill.lines[1]]];
+    for (const [side, party, by] of [['purchase', 'MILL', 'purchasing'], ['sales', 'NORTH', 'sales']] as const) {
+      const order = await office.draftOrder(side, { with: party, lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+      expect(await office.press(`erp_${side}_order`, `erp_confirm_${side}_order`, order.id, by)).toMatchObject(back);
+      const { id, lines } = await till(office, side).draftPayment({ amount: 100, lines: [{ order: order.id, amount: 30 }], ...(side === 'sales' ? { kind: 'paid_back' } : {}) } as never);
+      drafts.push([side === 'purchase' ? 'erp_supplier_payment' : 'erp_customer_payment', id, lines[0]]);
+    }
+    for (const [object, id, line] of drafts) {
+      const approve = async (page: { updated_at: string }) => office.press(object, `erp_approve_${object.slice(4)}`, id, 'accountsManager', page);
+      await owner.remove(`${object}_line`, line);
+      const page = await office.asRead(object, id);
+      expect(await owner.restore(`${object}_line`, line)).toMatchObject(back);
+      expect(await approve(page), object).toMatchObject({ ok: false, status: 409, code: 'CHANGED_SINCE_READ' });
+      expect(await approve(await office.asRead(object, id)), object).toMatchObject(back);
+    }
+    await office.write('erp_settings', { id: settings, approve_payments_above: null, approve_bills_above: null });
+  });
+
   it('the line of a payment is of the supplier that the payment has by now, and an order on it was not approved', async () => {
     await office.write('erp_settings', { id: settings, approve_payments_above: 10 });
     const order = await office.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });

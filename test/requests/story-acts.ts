@@ -45,7 +45,7 @@ export const requestActs: Acts = {
       line,
       values: {
         item: item ? room.idOf(item) : null, description, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
-        needed_by: neededBy, sales_order_line: link ? await orderLine(stage, link) : null,
+        needed_by: neededBy, ...(link ? { sales_order_line: await orderLine(stage, link) } : {}), // whoever reads no sales orders may not enter it, empty neither
       },
     })));
     const old = requests.get(name);

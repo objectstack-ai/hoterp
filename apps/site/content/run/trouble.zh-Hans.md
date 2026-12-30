@@ -25,7 +25,7 @@ HotERP 和它的数据库都正常时，最后一条命令会返回 `"status":"r
 | 应该是低库存的物料，却没有显示 | 见[如果没有进行检查](/zh-Hans/docs/stock/low#如果没有进行检查)。 |
 | 出入库单的日期差一天，或者盘点单不能过账 | 时区不对。请在**系统设置**的**公司设置 › 语言与区域**里选择时区。如果那里不能选择，说明服务器上设置了 `OS_LOCALIZATION_TIMEZONE`：请在 `/opt/hoterp/app/.env` 里改正或者删掉这一行，然后运行 `sudo systemctl restart hoterp`。 |
 | 图片和附件不见了 | 它们存放在 `/opt/hoterp/app/.objectstack/data/uploads`。这个文件夹被删除了，或者 HotERP 重新安装过。请从[备份](/zh-Hans/docs/run/backup)里恢复。 |
-| 几百行的单据**过账**时，提示 *timed out* | 服务器太忙，超过了每个按钮的 30 秒时限。单据没有过账，再点一次即可：见[过账](/zh-Hans/docs/stock/movements#过账)。如果经常这样，请在 `/opt/hoterp/app/.env` 里加上 `OS_SANDBOX_WALL_CEILING_MS=120000`，然后运行 `sudo systemctl restart hoterp`，每个按钮就有两分钟。这样一来，如果别人正在处理同一条记录，等待答复的时间也可能长达两分钟。 |
+| 几百行的单据**过账**时，提示 *…用时过长，已被停止* | 服务器太忙，超过了每个按钮的 30 秒时限。单据没有过账，再点一次即可：见[过账](/zh-Hans/docs/stock/movements#过账)。如果经常这样，请在 `/opt/hoterp/app/.env` 里加上 `OS_SANDBOX_WALL_CEILING_MS=120000`，然后运行 `sudo systemctl restart hoterp`，每个按钮就有两分钟。这样一来，如果别人正在处理同一条记录，等待答复的时间也可能长达两分钟。 |
 
 ## 从头再来
 

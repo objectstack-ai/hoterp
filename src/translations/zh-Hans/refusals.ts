@@ -76,7 +76,10 @@ const REFUSALS: Translated = {
       cost_entry: { message: '这一行没有成本单。如果是在导入文件，说明这一行的“成本单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
     },
   },
-  ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
+  ITEM_MISSING: {
+    message: '第 {{line}} 行：请选择物料，或扫描条码。',
+    reasons: { deleted: { message: '第 {{line}} 行的物料已删除，因此没有恢复任何内容。请先恢复该物料。' } },
+  },
   UNIT_IS_BASE_UNIT: { message: '这已经是 {{item}} 的基本单位，这里只添加它的其他单位。' },
   COST_NOT_ON_RECEIPT: { message: '第 {{line}} 行：只有入库单可以填写单位成本，请清空单位成本。' },
 

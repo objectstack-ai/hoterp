@@ -120,6 +120,28 @@ describe("Who enters suppliers' bills sees costs", () => {
     expect(await onOrder(both)).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_CREDIT' });
   });
 
+  it('Post of a bill above its order names the price of the order only to whoever sees costs', async () => {
+    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 730 }] });
+    await bills.came(order.lines[0], 1);
+    const [draft] = await bills.made(bills.bill(order));
+    const [line] = await office.rows(`${BILL}_line`, { purchase_bill: draft.id });
+    expect(await bills.editBillLine(line.id as string, { price: 800 })).toMatchObject({ ok: true });
+    await bills.withPaper(draft);
+    const refused = { ok: false, status: 409, code: 'DIFFERENCE_NOT_ACCEPTED' };
+    expect(await bills.postBill(draft, both)).toMatchObject({ ...refused, message: expect.stringContaining('Line 1: 800 for DESK is more than the 730 it was ordered at.') });
+    for (const by of [without, manager]) {
+      const unseen = await bills.postBill(draft, by);
+      expect(unseen).toMatchObject({ ...refused, message: expect.stringContaining('Line 1: 800 for DESK is more than it was ordered at.') });
+      expect(JSON.stringify(unseen)).not.toContain('730');
+    }
+    // What was accepted holds for whoever posts.
+    expect(await bills.accept(draft)).toMatchObject({ ok: true });
+    const read = async (by: Role) => (await ask(by, 'GET', `${BILL}/${draft.id}`)).data.record;
+    expect(await read(both)).toHaveProperty('accepted_differences', { 'price 1': '70000000000' });
+    expect(await read(without)).not.toHaveProperty('accepted_differences');
+    expect(await bills.postBill(draft, without)).toMatchObject({ ok: true });
+  });
+
   it('every set of HotERP that enters them holds it, and so does whoever accepts a difference', () => {
     const holders = config.permissions!.filter(({ objects, systemPermissions }) => {
       const { allowCreate, allowEdit } = (objects as Record<string, { allowCreate?: boolean; allowEdit?: boolean }>)[BILL] ?? {};
