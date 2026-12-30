@@ -124,6 +124,20 @@ describe('Counting shelves', () => {
     }
   });
 
+  it('a count that leaves too little for the end of a day since asks for a new count (rules 22 and 390)', async () => {
+    await room.put('DESK', { A1: 5 }, { date: day(-5) });
+    room.well(await issued(4, 'A1', day(-1)));
+    // As if each had been posted on its day. The count was two days ago.
+    for (const { id, ledger_date } of await room.rows('erp_stock_ledger')) await room.asSystem('erp_stock_ledger', { id, posted_at: `${String(ledger_date).slice(0, 10)}T12:00:00.000Z` });
+    await room.put('DESK', { A1: 5 }, { reason: 'purchase' });
+    const count = await room.counts.startCount('MAIN', { counted_at: `${day(-2)}T12:00:00.000Z` });
+    room.well(await room.counts.addLine(count.id, { item: room.idOf('DESK'), counted_quantity: 2, shelf: room.shelfOf('A1') }));
+    // Three are missing of the one that was left yesterday evening, though six are there today.
+    expect(room.well(await room.counts.workOut(count.id))).toMatchObject({ outcome: 'count_again', count_again: expect.stringContaining('DESK') });
+    expect(await room.counts.postCount(count.id)).toMatchObject({ ok: false, code: 'COUNT_AGAIN', message: expect.stringContaining('DESK') });
+    expect(await room.on('DESK')).toEqual({ A1: 6 });
+  });
+
   it('EX-07-177 a reversal after the goods were moved and counted', async () => {
     await room.put('DESK', { A1: 10 });
     const issue = await room.moved({ type: 'issue', from: 'MAIN', lines: room.linesOn(['DESK', 3, 'A1']) });

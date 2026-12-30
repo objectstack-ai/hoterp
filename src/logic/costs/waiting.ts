@@ -48,7 +48,7 @@ export const firstBack = async (ctx: Ctx, which: object, through?: string) => {
 export const firstGone = async (ctx: Ctx, items: string[], through?: string) => {
   const FIELDS = ['item', 'ledger_date', 'quantity', 'reverses', 'source_object', 'source_line'] as const;
   const back = await rowsBy(ctx, 'erp_stock_ledger', 'item', items, [...FIELDS], {
-    quantity: { $lt: 0 }, reason: { $ne: 'transfer' }, $or: [{ reverses: { $ne: null } }, { source_object: 'erp_purchase_receipt' }], ...(through && { ledger_date: { $lte: through } }),
+    quantity: { $lt: 0 }, reason: { $nin: ['transfer', 'moved_within'] }, $or: [{ reverses: { $ne: null } }, { source_object: 'erp_purchase_receipt' }], ...(through && { ledger_date: { $lte: through } }),
   });
   const [returns, came] = [new Map<string, string>(), new Map((await rowsBy(ctx, 'erp_stock_ledger', 'id', back.flatMap(({ reverses }) => reverses ?? []), ['ledger_date'])).map((row) => [row.id, row]))];
   await nameReturns(ctx, back, returns, came);
