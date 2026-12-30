@@ -84,6 +84,21 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
       ],
     },
   },
+  // Neither is told a supplier, and who fetches materials no work center: a report by one of these is not offered to them.
+  {
+    who: 'the shop floor alone', positions: ['erp_shop_floor'],
+    groups: {
+      Production: ['Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Production Reports', 'Outside Work', 'Work Centers', 'Reports: Materials Used, Minutes Used'],
+      Quality: ['Overview', 'Inspections', 'Held Goods', 'Inspection Plans', 'Reports: Workshop Quality, Reasons'],
+    },
+  },
+  {
+    who: 'somebody who fetches materials', positions: ['erp_fetches_materials'],
+    groups: {
+      Production: ['Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Outside Work', 'Reports: Materials Used'],
+      Quality: ['Overview', 'Inspections', 'Held Goods', 'Reports: Workshop Quality, Reasons'],
+    },
+  },
   {
     who: 'somebody without a position', positions: [], without: ['Sales', 'Production', 'Money', 'Quality'],
     groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },

@@ -25,7 +25,7 @@ The last command answers `"status":"ready"` when HotERP and its database work. A
 | Nothing runs low although it should | See [If Nothing Is Checked](/docs/stock/low#if-nothing-is-checked). |
 | Movements land on the wrong day, or no count can be posted | The time zone is wrong. Choose it in **Setup**, under **Company Settings › Language & Region**. If that page does not let you choose, the server sets `OS_LOCALIZATION_TIMEZONE`: correct or remove the line in `/opt/hoterp/app/.env`, then run `sudo systemctl restart hoterp`. |
 | Pictures and files are gone | They lie in `/opt/hoterp/app/.objectstack/data/uploads`, and that folder was deleted or HotERP was installed anew. Bring them back from the [backup](/docs/run/backup). |
-| **Post** on hundreds of lines ends with *timed out* | The server was busy for longer than the 30 seconds that a button has. Nothing was posted, and pressing again helps: see [Posting](/docs/stock/movements#posting). If it happens often, put `OS_SANDBOX_WALL_CEILING_MS=120000` into `/opt/hoterp/app/.env` and run `sudo systemctl restart hoterp`: a button then has two minutes. Whoever waits for a record that somebody else is working on may also wait that long for an answer. |
+| **Post** on hundreds of lines ends with *… took too long and was stopped* | The server was busy for longer than the 30 seconds that a button has. Nothing was posted, and pressing again helps: see [Posting](/docs/stock/movements#posting). If it happens often, put `OS_SANDBOX_WALL_CEILING_MS=120000` into `/opt/hoterp/app/.env` and run `sudo systemctl restart hoterp`: a button then has two minutes. Whoever waits for a record that somebody else is working on may also wait that long for an answer. |
 
 ## Start Afresh
 

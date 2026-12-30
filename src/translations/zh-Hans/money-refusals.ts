@@ -97,6 +97,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而已收下的和还会到的最多 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
+      higher_price_unseen: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的价格。' },
       no_price: { message: '第 {{line}} 行：{{goods}} 没有可比较的价格：订单上没有已确认的价格，或者货物不是按订单收到的，既没有以这张账单的币种记的成本，也没有这家供应商的价格。' },
       amount_typed: { message: '第 {{line}} 行：金额 {{amount}} 与按数量和价格算出的 {{expected}} 相差过大。' },
       tax_typed: { message: '税额 {{amount}} 与按明细行算出的 {{expected}} 相差过大。' },
@@ -285,7 +286,7 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} 不需要批准。' },
   NOT_APPROVED: { message: '{{document}} 没有被批准过，没有可以撤回的批准。' },
-  BILL_NEEDS_COSTS: { message: '录入供应商账单或贷项单，需要“查看并录入成本”权限，请找管理员开通。' },
+  BILL_NEEDS_COSTS: { message: '录入供应商账单或贷项单，还需要“可查看成本”权限集或岗位，请找管理员开通。' },
   CHANGED_SINCE_READ: {
     message: '打开本页以后，{{document}} 又有修改，所以没有批准。请刷新页面，重新看过后再点击“批准”。',
     reasons: { not_named: { message: '没有批准：不知道看过的是 {{document}} 的哪个版本。请打开它的页面，看过后在那里点击“批准”。' } },
@@ -302,9 +303,9 @@ export const MONEY_REFUSALS = {
   },
   CREDIT_NOT_APPROVED: { message: '{{document}} 的信用没有被批准过，没有可以撤回的批准。' },
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
+    message: '{{document}} 没有过账，因为 {{customer_name}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
     reasons: {
-      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
+      no_order: { message: '{{document}} 没有过账，因为 {{customer_name}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
   DEPOSIT_NOT_IN: { message: '{{document}} 没有过账，因为 {{orders}} 的定金还没有收齐。财务主管可以在订单上点击“不等定金发货”放行。' },
