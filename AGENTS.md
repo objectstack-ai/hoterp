@@ -166,9 +166,10 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    the version of the platform that `package.json` names, which may be the platform's `next` (Yibo Wang, 2026-12-27:
    「暂时不发正式版，你就用 next 版开发」, 「可以,用 next 版发布」), and its release notes name it. What has to pass on it is in the
    [roadmap](docs/ROADMAP.md), and how a version is frozen and released in [`docs/releasing.md`](docs/releasing.md).
-   One exception, for 0.3.0 alone, which is a preview: a target of speed may be missed, where everybody is answered, every number is
+   One exception, for 0.3.0 and the version after it alone, which are previews: a target of speed may be missed, where everybody is answered, every number is
    right and only the time is too long. The record lists each such target as not met, the release notes name it with the time that was
-   measured, and a card holds it, which has to be closed before the last acceptance. (Yibo Wang, 2026-12-27: 「同意,只限 0.3.0」)
+   measured, and a card holds it, which has to be closed before the last acceptance. (Yibo Wang, 2026-12-27, for 0.3.0:
+   「同意,只限 0.3.0」; 2026-12-30, for the version after it: 「如果有速度没达标，能照样发布。」) For a later version they are asked again.
    The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
    commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
    is sure to get one.
