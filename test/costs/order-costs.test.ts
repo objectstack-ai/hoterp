@@ -594,6 +594,27 @@ describe('What a product costs', () => {
     expect(await expectedFor(next)).toBe(70);
   });
 
+  it('a material of a circle whose last known cost nothing told misses a value while a report has none yet (rule 130; 78 of stage 3)', async () => {
+    const top = await room.receive(day(-6), 'TOP', 5, 10);
+    await room.receive(day(-6), 'DESK', 5, 100);
+    await room.good(room.press('erp_stock_movement', 'erp_reverse_movement', top.id, 'manager', { movement_date: day(-5) }));
+    const [a, b] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK')];
+    const post = async (work_order: string, report_date: string) => {
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+    };
+    await post(a, day(-4));
+    await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: day(-3) });
+    await post(b, day(-3));
+    await room.issued(a, [{ item: 'TOP', quantity: 1 }], { date: day(-2) });
+    await room.run();
+    const expected = async (work_order: string) => (await room.rows('erp_work_order_cost', { work_order })).map((cost) => [Number(cost.expected_material), cost.cost_missing]);
+    // The first has its turn while no TOP has been made yet: the only ones that came went back.
+    expect(await expected(a)).toEqual([[0, true]]);
+    // A DESK of nothing beside the five: 500.00 ÷ 6.
+    expect(await expected(b)).toEqual([[83.33, false]]);
+  });
+
   describe('what a Finish settles knows nothing of a report that has not had its turn, also when such orders were seen before (rule 130)', () => {
     const post = async (work_order: string, report_date: string) => {
       const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date });

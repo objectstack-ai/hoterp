@@ -104,7 +104,7 @@ const toldBefore = async (ctx: Ctx, costs: ItemCost[]) => {
   const nothing = old.filter(({ last_value, last_quantity }) => Number(last_quantity) > 0 && Number(last_value) === 0).map(({ item }) => item);
   const rows = nothing.length ? await ctx.api.object('erp_stock_ledger').aggregate({ where: { item: { $in: nothing }, ...NOT_MOVED_WITHIN }, groupBy: ['item'], aggregations: [{ function: 'min', field: 'ledger_date', alias: 'first' }] }) : [];
   const first = new Map(rows.map((row) => [row.item, dayText(row.first)]));
-  for (const some of inParts(old.filter(({ item }) => !first.has(item)), 200)) await ctx.api.object('erp_item_cost').update({ last_tells_cost: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
+  for (const some of inParts(old.filter(({ item }) => !first.has(item)), 200)) await ctx.api.object('erp_item_cost').update({ last_tells_cost: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) }, last_tells_cost: null } });
   return [...first];
 };
 const valuedWithout = async (ctx: Ctx, costs: ItemCost[], counted: 'orders_counted' | 'returns_counted', firstDays: (items: string[]) => Promise<Map<string, string>>) => {
