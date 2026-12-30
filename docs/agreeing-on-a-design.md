@@ -6,7 +6,7 @@ to it before it is merged. This page says how it is brought to them. It holds fo
 ## The steps
 
 1. **Collect.** A question that no design answers, found on a card or in a review, goes as a comment on [#422](https://github.com/objectstack-ai/hoterp/issues/422). A batch takes from there.
-2. **Look up what mainstream systems do**, in their official documentation, within the limits of *Reference products and their licences*. (Yibo Wang, 2026-12-26, on a bare question:
+2. **A design session looks up what mainstream systems do**, in their official documentation, within the limits of *Reference products and their licences*. (Yibo Wang, 2026-12-26, on a bare question:
    「你要分析如何合理啊，以及主流平台的做法。」)
 3. **Open the pull request as a draft.** Fable reads it, the second calculation works out the examples, and both opinions are worked in.
 4. **Bring it to the product owner** once Fable has passed it, not before. They get a page in Chinese and a question with the possible answers, one of them recommended.

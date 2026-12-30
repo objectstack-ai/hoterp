@@ -176,9 +176,10 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
 
 **Code is written for one version at a time, and the design may be one version ahead** (Yibo Wang, 2026-12-30, to this proposal: 「规则立卡」, #901).
 Until the code of the current version is frozen, nobody begins code of the next one: whoever is free reviews, tests and repairs the current one. A
-version holds one or two large functions. A change in the platform may be made ahead, because HotERP can use it only after the platform has
-published it. Pull requests of a later version that are written already stay drafts, get no new functions, and are merged one after another
-after it, as [`docs/releasing.md`](docs/releasing.md) says.
+version holds one or two large parts. A change in the platform may be made ahead, because HotERP can use it only after the platform has
+published it.
+Pull requests of the next version that are written already stay drafts until the code of the current version is frozen: until then they get nothing
+new, take in no `main` and are not reviewed. They are merged one after another after its release, as [`docs/releasing.md`](docs/releasing.md) says.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both

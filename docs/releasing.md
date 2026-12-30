@@ -19,7 +19,7 @@ to be right before.
 1. **The version** in `package.json` and `objectstack.config.ts`. The one in `test/trials/orders/next-version/` is later again.
 2. **`CHANGELOG.md`** gets a section `## <version>`, written by hand from all changesets, for the customer's administrator. It names the exact version of the platform, each known fault
    that a user can meet, and what to do then. The section of a preview begins with `**A preview`: by that the page under Releases is marked as one.
-3. **The changesets are deleted**, and one new empty one is added. It must not resemble a deleted one, or git takes it for a renamed file and the check *Changeset* fails.
+3. **The changesets are deleted**, and one new one is added, with empty front matter and a sentence of its own below, as in #643. It must not resemble a deleted one, or git takes it for a renamed file and the check *Changeset* fails.
 4. **The Chinese of the section** goes into `apps/site/content/release-notes.zh-Hans.md`. Without it the website is not built.
 5. **Sentences that wait for this version** are brought up to date, in both languages:
    `git grep -niE 'next version|version after|下一版|之后的那一版' -- README.md docs/ROADMAP.md apps/site CHANGELOG.md`. So is *Where it stands* in the roadmap. The sections of earlier
