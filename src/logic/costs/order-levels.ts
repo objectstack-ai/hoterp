@@ -90,8 +90,15 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
       levels.set(item, level);
     }
   }
+  // In parts: an item can have more orders than the platform takes in one write. A run that is stopped in between finds the rest again, because what led it here is still new.
+  const Costs = ctx.api.object('erp_work_order_cost');
   for (const [making_level, items] of higher)
-    for (const some of inParts(items, 200)) await ctx.api.object('erp_work_order_cost').update({ making_level }, { multi: true, where: { item: { $in: some }, making_level: { $lt: making_level } } });
+    for (const some of inParts(items, 200))
+      for (let lower = 1000; lower === 1000;) {
+        const rows = await Costs.find({ where: { item: { $in: some }, making_level: { $lt: making_level } }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
+        lower = rows.length;
+        if (lower) await Costs.update({ making_level }, { multi: true, where: { id: { $in: rows.map(({ id }) => id) }, making_level: { $lt: making_level } } });
+      }
   const all = [...uses].map(([id, items]) => ({ order: of.get(id)!, items: [...items].filter((item) => circle.get(item) === circle.get(of.get(id)!.product)) })).filter(({ items }) => items.length);
   const not_met = await notMet(ctx, all.map(({ order }) => order.id));
   const reported = new Set(not_met.filter(({ reversed }) => !reversed).map(({ order }) => order));

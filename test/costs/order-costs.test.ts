@@ -886,6 +886,34 @@ describe('What a product costs', () => {
     expect(await room.lostOn(a)).toEqual([[day(0), 'used_again', 10]]);
   });
 
+  it('a product with more orders than the platform takes in one write gets its higher level with all of them (rule 133)', async () => {
+    const posted = async (product: string, item: string, date: string) => {
+      const order = await makes(product, item);
+      await room.issued(order, [{ item, quantity: 1 }], { date });
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order: order, operation: (await room.operation(order, 10)).id, good_quantity: 1, report_date: date });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      return order;
+    };
+    await room.forgetMadeFrom();
+    await room.receive(day(-6), 'LEG', 5, 10);
+    await room.receive(day(-6), 'BOARD', 1, 10);
+    const old = await posted('SCREW', 'BOARD', day(-3));
+    await room.run();
+    // As if there were 10,001 orders more. Only their rows matter here, and one by one they would take minutes.
+    const { knex } = room.stack.kernel.getService<any>('objectql').getDriverForObject('erp_work_order_cost');
+    const { id: _, ...row } = await knex('erp_work_order_cost').where({ work_order: old }).first();
+    const more = () => knex('erp_work_order_cost').where('work_order', 'like', 'more-%');
+    for (let i = 0; i < 10_001; i += 20)
+      await knex('erp_work_order_cost').insert(Array.from({ length: Math.min(20, 10_001 - i) }, (_, n) => ({ ...row, id: `more-${i + n}`, work_order: `more-${i + n}`, making_level: 1 })));
+    try {
+      await posted('BOARD', 'LEG', day(-2));
+      await room.run();
+      expect(await more().select('making_level').count('* as n').groupBy('making_level')).toEqual([{ making_level: 2, n: 10_001 }]);
+    } finally {
+      await more().delete();
+    }
+  }, 180_000);
+
   it.each(['goes on', 'stops there'])('an order that has nothing new comes before a new one above it, also when what it used is made in more steps by now and the run that wrote that %s (rules 130 and 133)', async (how) => {
     const later = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 });
     const posted = async (product: string, item: string, date: string) => {
