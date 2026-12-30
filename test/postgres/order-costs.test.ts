@@ -34,11 +34,15 @@ describe('What products cost, at the same moment', () => {
 
   const query = <T,>(sql: string) => room.app.database.query<T>(sql);
   const runs = () => query<Row>(`select id, status, error, started_at, completed_at from sys_job_run where job_name = 'erp_work_out_costs' order by started_at`);
-  /** Waits until two runs that began after this moment are done and the second wrote nothing. */
+  /**
+   * Waits until two runs that began after this moment are done, the second wrote nothing, and no item waits for its orders. While the runs of the two servers overlap, each finds that the other has valued an item since, and
+   * leaves its *Work Orders From* to the next run. That ends when nothing is new any more, two minutes after the last posting.
+   */
   const settled = async () => {
     const written = async () => (await query<Row>(`select (select count(*) from erp_value_ledger) + (select count(*) from erp_production_loss) as n, (select count(*) from erp_item_cost where orders_from is not null) as waiting`))[0];
+    const until = Date.now() + 240_000;
     let last = '';
-    for (let quiet = 0; quiet < 2;) {
+    for (let quiet = 0; quiet < 2 || (JSON.parse(last).waiting !== '0' && Date.now() < until);) {
       const now = new Date();
       await vi.waitFor(async () => expect((await runs()).filter(({ started_at, status }) => new Date(started_at) > now && status === 'success').length).toBeGreaterThan(0), { timeout: 100_000, interval: 300 });
       const next = JSON.stringify(await written());
