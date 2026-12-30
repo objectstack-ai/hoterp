@@ -64,15 +64,10 @@ const madeOf = ({ into }: Carrying, item: string) => {
   for (let items = [item]; items.length;) items = items.flatMap((one) => [...(into.get(one) ?? [])].flatMap((product) => (!reached.has(product) ? [...reached.add(product)].slice(-1) : [])));
   return reached;
 };
-/** These items and all that was made from them, and from that, and so on. `planned`: by the item, what orders are to make from it, which nobody may have done yet. */
-export const madeFrom = async (ctx: Ctx, { into }: Carrying, items: Set<string>, planned: Map<string, Set<string>>) => {
-  const reached = new Set<string>();
-  for (let some = [...items]; some.length;) {
-    for (const item of some) reached.add(item);
-    await readInto(ctx, into, new Set(some));
-    some = [...new Set(some.flatMap((item) => [...into.get(item)!, ...(planned.get(item) ?? [])]))].filter((item) => !reached.has(item));
-  }
-  return reached;
+/** These items and all that was ever made from them, and from that, and so on. */
+export const madeFrom = async (ctx: Ctx, carrying: Carrying, items: Set<string>) => {
+  await readInto(ctx, carrying.into, items);
+  return new Set([...items].flatMap((item) => [item, ...madeOf(carrying, item)]));
 };
 /** The items that were made from the product and from which it was made, itself among them: what goes round. Nothing when it does not. */
 const goesRound = (carrying: Carrying, product: string) => {

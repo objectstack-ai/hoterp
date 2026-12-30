@@ -886,6 +886,65 @@ describe('What a product costs', () => {
     expect(await room.lostOn(a)).toEqual([[day(0), 'used_again', 10]]);
   });
 
+  it.each(['goes on', 'stops there'])('an order that has nothing new comes before a new one above it, also when what it used is made in more steps by now and the run that wrote that %s (rules 130 and 133)', async (how) => {
+    const later = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 });
+    const posted = async (product: string, item: string, date: string) => {
+      const order = await makes(product, item);
+      await room.issued(order, [{ item, quantity: 1 }], { date });
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order: order, operation: (await room.operation(order, 10)).id, good_quantity: 1, report_date: date });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      await room.good(room.press('erp_work_order', 'erp_finish_work_order', order, 'production', { finish_anyway: true }));
+      return order;
+    };
+    /** Twice, so that nothing is new any more. */
+    const quiet = async () => {
+      for (let i = 0; i < 2; i++) {
+        await room.run();
+        later();
+      }
+    };
+    await room.forgetMadeFrom();
+    await room.receive(day(-6), 'LEG', 5, 10);
+    await room.receive(day(-6), 'BOARD', 1, 10);
+    const between = await posted('SCREW', 'BOARD', day(-3));
+    await quiet();
+    await posted('BOARD', 'LEG', day(-4)); // a BOARD costs 10.00 before and after, so nothing leads the job to the order above
+    await quiet();
+    await posted('TOP', 'LEG', day(-2));
+    await quiet();
+    await posted('BOARD', 'TOP', day(-1)); // two steps now
+    if (how === 'stops there') {
+      const engine = room.stack.kernel.getService<any>('objectql');
+      let gone = false;
+      const spies = ['find', 'insert', 'update'].map((name) => {
+        const real = engine[name];
+        return vi.spyOn(engine, name).mockImplementation(async (...given: any[]) => {
+          if (gone && given[0].startsWith('erp_')) throw new Error('the server is gone'); // that the run failed can be written down
+          const written = name === 'update' && given[0] === 'erp_work_order_cost' && Object.keys(given[1]).join() === 'making_level' && given[1].making_level === 3;
+          const answer = await real.apply(engine, given);
+          gone ||= written;
+          return answer;
+        });
+      });
+      try {
+        expect(await room.failing()).toContain('the server is gone');
+      } finally {
+        gone = false;
+        for (const spy of spies) spy.mockRestore();
+      }
+    }
+    await quiet();
+    const level = async (item: string) => Math.max(...(await room.rows('erp_work_order_cost', { item: room.idOf(item) })).map(({ making_level }) => making_level));
+    expect([await level('TOP'), await level('BOARD'), await level('SCREW')]).toEqual([1, 2, 3]);
+    await room.receive(day(-5), 'LEG', 5, 30);
+    const above = await makes('DESK', 'SCREW');
+    await room.run();
+    // A LEG costs 20.00, the BOARD made of it too, and with the one at 10.00 a BOARD costs 15.00.
+    expect((await room.costOf(between)).material).toBe(15);
+    expect(await room.inStock('SCREW')).toEqual([1, 15]);
+    expect(await expectedFor(above)).toBe(15);
+  });
+
   it('what a material costs on a day on which nothing moves is what is there at what it is worth (rule 130)', async () => {
     await room.receive(day(-2), 'LEG', 3, 0.3333);
     await room.moved({ type: 'issue', from: 'MAIN', reason: 'own_use', date: day(-1), lines: [{ item: 'LEG', quantity: 1 }] });

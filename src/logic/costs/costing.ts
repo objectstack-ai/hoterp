@@ -49,7 +49,7 @@ interface Run {
   /** When an exchange rate was entered last. */
   rated: number;
   carrying: Carrying;
-  /** The items that were not valued, those of which an order was not worked out or waits for the next run, and everything that was ever made from them or is to be. */
+  /** The items that were not valued, those of which an order was not worked out or waits for the next run, and everything that was ever made from them. */
   broken: Set<string>;
   /** Why the first of what was not worked out was not. */
   failure: any;
@@ -173,9 +173,8 @@ const failed = (run: Run, what: string, error: any) => {
  * of that item.
  *
  * ⛔ What an order is expected to cost is worked out once for each Release (rule 130), so it must never rest on an item that is not worth yet what it will be. When an order is not worked out or an item is not valued, all
- * that was ever made from it is broken with it, also by orders that have nothing new and are not in this run, and so is what the orders of this run are to make from it. No order that uses something broken is worked out
- * any more in this run: in a circle that is every one that takes turns. The next run finds them as after one that was stopped there. Everything else goes on, so that an order that fails every time keeps nothing from it but
- * what rests on it.
+ * that was ever made from it is broken with it, also by orders that have nothing new and are not in this run. No order that uses something broken is worked out any more in this run, and its product is broken too: in a
+ * circle that is every one that takes turns. The next run finds them as after one that was stopped there. Everything else goes on, so that an order that fails every time keeps nothing from it but what rests on it.
  */
 const valueAll = async (run: Run) => {
   const { ctx, before, until } = run;
@@ -192,7 +191,7 @@ const valueAll = async (run: Run) => {
   let done = false;
 
   const more = await dueOrders(ctx, before, (found) => orders.set(found.id, found));
-  const { first, circles, not_met, planned } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
+  const { first, circles, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
   for (const item of first) at(0).items.add(item);
   // Those of a circle wait until everything else of their level is done, and take turns. One that is finished and has had its turn is settled anew before the next one has its own, when a material of it has changed or a report is met that decides whether it is settled (rule 130). One that is not finished waits for all the others: what it has in progress is nothing to them.
   const turns = newTurns(circles);
@@ -244,7 +243,7 @@ const valueAll = async (run: Run) => {
 
   let spread = 0;
   for (;;) {
-    if (run.broken.size > spread) spread = (run.broken = await madeFrom(ctx, run.carrying, run.broken, planned)).size;
+    if (run.broken.size > spread) spread = (run.broken = await madeFrom(ctx, run.carrying, run.broken)).size;
     const level = [...work].filter(([, some]) => some.orders.size || some.items.size).map(([one]) => one).sort((a, b) => a - b)[0];
     if (level === undefined) break;
     if (Date.now() > until) return;
