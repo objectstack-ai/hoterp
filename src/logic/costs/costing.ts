@@ -5,7 +5,7 @@ import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { onOneServer } from '../one-server.js';
 import { inPages, mixed } from '../pages.js';
-import { valueItem, type LeftOut, type ValueItem } from './average.js';
+import { NOT_MOVED_WITHIN, valueItem, type LeftOut, type ValueItem } from './average.js';
 import { fillInCreditedShort } from './credited-short.js';
 import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
@@ -29,7 +29,7 @@ import { firstBack, firstGone, isDue, lastPosted, lastRate, NOT_BY_THE_AVERAGE, 
  *   empty. It is tried again when something about it is posted, by the next run after somebody entered or changed a rate, and every night.
  * - An item that an earlier version valued says that a cost is missing, and `erp_goods_without_cost` does not say of which goods. It is worked out once more from the first of them on.
  * - An item that a version before rule 129 of docs/stages/04/design.md valued is worked out once more from the first day on which some of it came back from a work order. The same with goods that went back, which left
- *   at the average before *What goes back* of rule 77: from the first day on which such goods had come in.
+ *   at the average before *What goes back* of rule 77: from the first day on which such goods had come in. An item whose last known cost is nothing is worked out once more from its first day, to know whether that tells a cost.
  * - A run stops after eight of its ten minutes, and the next one goes on. An item that cannot be valued does not keep the others from it: it is in the log, and the run has failed in the end.
  *
  * ⚠ The moments are those of the servers that post and of the one that runs the job: a body cannot ask the database for the time. Their clocks have to agree within 60 seconds, which README.md tells whoever installs it.
@@ -102,8 +102,18 @@ const notListed = async (ctx: Ctx, costs: ItemCost[]) => {
  * order as they are, and nobody asks again.
  */
 const cameBackBefore = async (ctx: Ctx, costs: ItemCost[]) => [
-  ...(await valuedWithout(ctx, costs, 'orders_counted', (items) => firstBack(ctx, { item: { $in: items } }))), ...(await valuedWithout(ctx, costs, 'returns_counted', (items) => firstGone(ctx, items))),
+  ...(await toldBefore(ctx, costs)), ...(await valuedWithout(ctx, costs, 'orders_counted', (items) => firstBack(ctx, { item: { $in: items } }))), ...(await valuedWithout(ctx, costs, 'returns_counted', (items) => firstGone(ctx, items))),
 ];
+/** Rule 78: of these items, those of which nobody knows yet whether a last known cost of nothing tells a cost. They are worked out once more from their first day. */
+const toldBefore = async (ctx: Ctx, costs: ItemCost[]) => {
+  const old = costs.filter((cost) => cost.last_tells_cost == null);
+  if (!old.length) return [];
+  const nothing = old.filter(({ last_value, last_quantity }) => Number(last_quantity) > 0 && Number(last_value) === 0).map(({ item }) => item);
+  const rows = nothing.length ? await ctx.api.object('erp_stock_ledger').aggregate({ where: { item: { $in: nothing }, ...NOT_MOVED_WITHIN }, groupBy: ['item'], aggregations: [{ function: 'min', field: 'ledger_date', alias: 'first' }] }) : [];
+  const first = new Map(rows.map((row) => [row.item, dayText(row.first)]));
+  for (const some of inParts(old.filter(({ item }) => !first.has(item)), 200)) await ctx.api.object('erp_item_cost').update({ last_tells_cost: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) }, last_tells_cost: null } });
+  return [...first];
+};
 const valuedWithout = async (ctx: Ctx, costs: ItemCost[], counted: 'orders_counted' | 'returns_counted', firstDays: (items: string[]) => Promise<Map<string, string>>) => {
   const old = costs.filter((cost) => !cost[counted]);
   if (!old.length) return [];
@@ -129,7 +139,7 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
   const { ctx, value, before, again, until, currencies, seen, rated } = run;
   const Costs = ctx.api.object('erp_item_cost');
   const newest = await lastPosted(ctx, { item: { $in: items.map(({ id }) => id) } });
-  const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'returns_counted', 'looked_at'])).map((cost) => [cost.item, cost]));
+  const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'returns_counted', 'last_value', 'last_quantity', 'last_tells_cost', 'looked_at'])).map((cost) => [cost.item, cost]));
   // From an earlier version: each from the first day that this one works out in another way.
   const old = await notListed(ctx, [...costs.values()]);
   for (const [item, day] of [...(await cameBackBefore(ctx, [...costs.values()])), ...items.flatMap(({ id }) => (from.has(id) ? [[id, from.get(id)!] as const] : []))]) if (!(old.get(item)! <= day)) old.set(item, day);

@@ -33,6 +33,8 @@ export const ItemCost = ObjectSchema.create({
     // The average of the last day on which there was any, as a value and the quantity it is for (rule 78).
     last_value: companyAmount('Value of the Last Known Cost', { hidden: true, requiredPermissions: ['erp_see_costs'] }),
     last_quantity: inBaseUnit('Quantity of the Last Known Cost', { hidden: true }),
+    // No where it is the average of nothing but goods that undo a movement and came in at zero because nothing told a cost. Empty on what an earlier version valued.
+    last_tells_cost: { type: 'boolean', label: 'Last Known Cost Tells a Cost', hidden: true },
     last_known: {
       type: 'formula', label: 'Last Known Cost', returnType: 'number', requiredPermissions: ['erp_see_costs'], inlineHelpText: 'What one cost on the last day on which there was any. What comes in without a cost of its own takes it.',
       expression: F`has(record.last_quantity) && record.last_quantity != null && double(record.last_quantity) > 0.0 && has(record.last_value) && record.last_value != null ? round(double(record.last_value) / double(record.last_quantity) * 100000.0) / 100000.0 : null`,

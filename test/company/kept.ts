@@ -16,6 +16,7 @@ export const HAS_ROWS = [
 const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
   'erp_item_cost.returns_counted': 'new: the costing job has let go what went back at what it had come in at, which 0.3.0 did not (rule 77)',
+  'erp_item_cost.last_tells_cost': 'new: whether anything told the last known cost, which the first run after the update works out (rule 78)',
   'erp_settings.deliver_after_deposit': 'new: whether goods wait for the deposit of their order, which is no until somebody switches it on (rule 61a)',
   'erp_supplier.payments_on_hold': 'new: whether payments to the supplier are on hold, which is no for every supplier from before (rule 95a)',
   'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
