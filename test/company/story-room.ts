@@ -1,5 +1,6 @@
 import { Pool, types } from 'pg';
 import { expect } from 'vitest';
+import * as objects from '../../src/objects';
 import type { Company as Goods, Role } from '../fixtures/stock-company';
 import { PERMISSION_SETS } from '../fixtures/stock-company';
 import type { Answer, User } from '../kit/app';
@@ -17,6 +18,12 @@ type Where = Record<string, unknown>;
 export const REPORTERS = ['Ann', 'Ben', 'Cid'] as const;
 const PEOPLE = { ...PERMISSION_SETS, employee2: undefined, Ann: undefined, Ben: undefined, Cid: undefined };
 type Person = keyof typeof PEOPLE;
+
+/** The numbers that the platform gives the rows of an object: how each is written, by its field. */
+const NUMBERS = new Map(Object.values(objects).map(({ name, fields }) => [
+  name as string,
+  Object.entries(fields as Record<string, { type: string; autonumberFormat?: string }>).flatMap(([field, { type, autonumberFormat }]) => (type === 'autonumber' ? [[field, autonumberFormat!] as const] : [])),
+]));
 
 const quoted = (name: string) => `"${name.replaceAll('"', '')}"`;
 
@@ -96,7 +103,8 @@ export const openStoryRoom = async (artifact: string) => {
       expect(given, given.message).toMatchObject({ ok: true });
       holds.set(user_id, permission_set);
     };
-    /** Rows that nobody can enter. What one does not say is as on another row of the object: who made it and when. */
+    let numbersGiven = 0;
+    /** Rows that nobody can enter. What one does not say is as on another row of the object: who made it and when. Its number has a T, so that the platform never gives the same one. */
     const seed = async (object: string, all: Row[]) => {
       const made: Row[] = [];
       for (const values of all) {
@@ -108,7 +116,8 @@ export const openStoryRoom = async (artifact: string) => {
         if (!like) throw new Error(`There is no ${object} to write another one like it`);
         const kept = Object.fromEntries(Object.entries(like).filter(([field]) => /^(organization_id|created_|updated_|owner_id)/.test(field)));
         const unticked = Object.fromEntries(Object.entries(like).filter(([, value]) => typeof value === 'boolean').map(([field]) => [field, false]));
-        const row: Row = { ...unticked, ...kept, id: crypto.randomUUID(), ...values };
+        const numbered = Object.fromEntries((NUMBERS.get(object) ?? []).map(([field, format]) => [field, format.replace(/\{0+\}/, () => `T${String(++numbersGiven).padStart(5, '0')}`)]));
+        const row: Row = { ...unticked, ...kept, ...numbered, id: crypto.randomUUID(), ...values };
         const unknown = Object.keys(row).filter((field) => !(field in like));
         if (unknown.length) throw new Error(`${object} has no ${unknown.join(', ')}`);
         const fields = Object.keys(row);
