@@ -425,6 +425,20 @@ describe('rule 130: what it is expected to cost', () => {
       run();
       expect(costs().expected('A')!.material).toBe('170');
     });
+    it('and that is reversed later, all of it of what is left out', () => {
+      without('A', 'DESK', 7, byHand('DESK'));
+      make('P', 1);
+      delivered(1);
+      moveTo(T(1));
+      backs('B', 1, 1);
+      moveTo(T(2));
+      undo('B', 2);
+      moveTo(T(3));
+      backs('B2', 1, 3);
+      received('N1', [['DESK', 1, 24]], day(3));
+      run();
+      expect(costs().expected('A')!.material).toBe('168');
+    });
   });
   it('what the order itself has made is not in its amounts', () => {
     received('R', [['DESK', 1, 90]], day(-3));

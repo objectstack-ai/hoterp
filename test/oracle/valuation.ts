@@ -630,15 +630,16 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           const ofIts = row.reverses !== null ? smaller(its.hasNot, size(index)) : smaller(its.hasNot, size(index) > its.has ? size(index) - its.has : 0n);
           its.has -= size(index) - ofIts;
           its.hasNot -= ofIts;
-          if (isUsed(ledger[original])) {
+          // What it was before anything was cut off: a return may be left out as a whole.
+          if (isUsed(stock.ledger[original])) {
             const ofOrder = outOf(orders, usedBy(ledger[original]));
             ofOrder.has -= size(index) - ofIts;
             ofOrder.hasNot -= ofIts;
-          } else if (isMaterialBack(ledger[original])) {
+          } else if (isMaterialBack(stock.ledger[original])) {
             const ofOrder = outOf(orders, usedBy(ledger[original]));
             ofOrder.has += size(index) - ofIts;
             ofOrder.hasNot += ofIts;
-          } else if (ledger[original].quantity > 0n && leftWith(original) !== undefined) {
+          } else if (stock.ledger[original].quantity > 0n && leftWith(original) !== undefined) {
             // A customer's return is reversed: the delivery is out with these again.
             const ofDelivery = outOf(lines, leftWith(original)!);
             ofDelivery.has += size(index) - ofIts;
