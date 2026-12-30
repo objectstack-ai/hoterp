@@ -262,6 +262,7 @@ expect(brokenConversions(convertingBooksOf(model))).toEqual([]);   // after ever
 - An added cost names one with `conversion`, without `lines` and `spread`.
 - The value rows of a conversion's in lines have the kind `converted`, those of its out lines `average`. `conversions` is a cause of the month in figures.
 - `brokenConversions` puts the averages of a ring into rule 77 once more, by a way of its own. `goesBack` of its books names by day the rows that take back what came in before (`wentBack(day)`).
+- `solve` of `fractions.ts` answers `null` where the equations of a ring have not one answer: then everything that goes back stays in (rule 365).
 - `whereDidItGo` and `whatIsInIt` show a conversion as an order that has `converted`, its date.
 - `keptExpiry` in an answer: the day that a batch without a row in the ledger keeps (rule 366). `replacedExpiry`: the day it had, where another took its place.
 - **Where the design does not say:**
@@ -315,7 +316,7 @@ It leaves out the place text on printed pages, labels and screens. The races of 
 
 ## Checking what is kept, and *Correct*
 
-`examples-07-balances.test.ts` holds the model to EX-07-261 to 281, `rules-07-balances.test.ts` to points of rules 401 to 411 beside them.
+`examples-07-balances.test.ts` holds the model to EX-07-261 to 282, `rules-07-balances.test.ts` to EX-07-283 and points of rules 401 to 411 beside them.
 
 The model keeps none of the numbers of rule 401: it works each out when it is asked. So what is *kept* is that, and what a test has changed past every action:
 
@@ -550,14 +551,12 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
 - The lists of the days before a Reopen keep an order that was finished on them, as a loss or as not settled (rules 131 and 132).
 - With an inspection plan every row that comes into stock carries its own part (stage 6).
 
-`product-cost-story.test.ts` plays some hundreds of stories; EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161, 164 and 165, EX-06-155, EX-06-178 and
+`product-cost-story.test.ts` plays some hundreds of stories; EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164 to 174, EX-06-155, EX-06-178 and
 EX-07-132 are in `examples-04-product-cost.test.ts`, EX-04-162, 163 and points of the rules in `rules-04-product-cost.test.ts`, EX-04-108, 131, 145 to 147 in `examples-04-cost.test.ts`.
 
 Where the design does not say, the model takes it so:
 
   - A report that no run has met yet comes in at the average without it, by the second step of rule 78. It is never under *Costs missing*.
-  - The averages for an order's amounts, without the reports that are not valued yet (rule 130): everything is worked out as if those had brought in nothing. Where on a day more of the item has left than there was
-    without them, the rest is taken off the lines of that day posted last, but for what came back or went back on the same day.
   - The average for an order's amounts is that of the day on which they are worked out (rule 77): of what the day begins with where nothing moves on it, and not that of the last movement.
   - A Finish never closes a circle that reports do not: such an order is not settled (rule 131).
   - An order that waits for its turn in a run is worth what the last run has left, whatever has changed since.

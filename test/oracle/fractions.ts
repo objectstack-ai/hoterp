@@ -13,12 +13,12 @@ export const plus = (a: Fraction, b: Fraction) => fraction(a.value * b.by + b.va
 export const times = (a: Fraction, b: Fraction) => fraction(a.value * b.value, a.by * b.by);
 export const minus = (a: Fraction, b: Fraction) => plus(a, { value: -b.value, by: b.by });
 
-/** The one answer of as many equations as unknowns: `rows[i]` × answer = `right[i]`. Throws where there is not one. */
-export function solve(rows: Fraction[][], right: Fraction[]): Fraction[] {
+/** The one answer of as many equations as unknowns: `rows[i]` × answer = `right[i]`. `null` where there is not one. */
+export function solve(rows: Fraction[][], right: Fraction[]): Fraction[] | null {
   const table = rows.map((row, at) => [...row, right[at]]);
   for (let at = 0; at < table.length; at++) {
     const found = table.findIndex((row, index) => index >= at && row[at].value !== 0n);
-    if (found < 0) throw new Error('These equations have not one answer');
+    if (found < 0) return null;
     [table[at], table[found]] = [table[found], table[at]];
     const { value, by } = table[at][at];
     const pivot = table[at].map((one) => times(one, fraction(by, value)));

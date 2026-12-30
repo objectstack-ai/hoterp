@@ -364,6 +364,18 @@ describe('rule 130: what it is expected to cost', () => {
     expect(costs().expected('A')!.material).toBe('300');
     expect(report('P')).toBe('300');
   });
+  it.each([[-1, '65'], [0, '100']])('what a finished order used of another on day %i, whose first report is of day 0, bears on their turns', (used, material) => {
+    received('R', [['LEG', 1, 30], ['DESK', 1, 100]], day(-3));
+    without('A', 'LEG', 1, byHand('DESK'));
+    without('B', 'DESK', 1, byHand('TOP'));
+    issue('I', 'LEG', 1, used, 'B');
+    make('PA', 1);
+    make('PB', 1, 0, 'B');
+    finish('B');
+    run();
+    // Used before, B needs nothing of A and comes first: its DESK is worth the LEG of 30. In a circle A, released first, does, as if B had made nothing.
+    expect(costs().expected('A')!.material).toBe(material);
+  });
   it('what the order itself has made is not in its amounts', () => {
     received('R', [['DESK', 1, 90]], day(-3));
     without('A', 'DESK', 4, byHand('DESK'), { operations: [{ number: 10, name: 'Make', workCenter: 'BENCH', minutes: 50, reported: true }] });

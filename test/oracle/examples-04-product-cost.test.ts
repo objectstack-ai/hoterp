@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { model, moveTo, OK, T } from './bench';
+import { bought, model, moveTo, OK, receive, sendBack, T } from './bench';
 import { begin, billed, issued, left, received, valueRows, worth } from './cost-bench';
 import { ASSEMBLE, bringBack, CHECK, DESK_LINES, DESK_STEPS, did, issueFor, makingThings, plan, recipe, release, reopen, toMake, without } from './making-bench';
 import { converted } from './converting-bench';
 import { decide, reject } from './quality-bench';
 import type { Material, Operation } from './model';
 
-// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161, 164 and 165 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
+// The model against EX-04-60, 61, 63 to 65, 97 to 99, 107, 109, 149 to 161 and 164 to 174 of docs/stages/04/examples.md, EX-06-155 and 178 of stage 6 and
 // EX-07-132 of stage 7: part 4C, what a product costs. Each number of an example is the example's. "The costing job runs after every posting": `done` runs it.
 
 const done = (answer: unknown) => {
@@ -14,6 +14,8 @@ const done = (answer: unknown) => {
   model.costs.run();
 };
 const day = (n: number) => ({ date: T(n) });
+const byHand = (item: string, quantity = 1) => [{ item, quantity, how: 'by hand' as const }];
+const piece = (...codes: string[]) => codes.forEach((code) => expect(model.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK));
 const together = (material: string, work = '0') => ({ material, work, outside: '0' });
 const cost = (order = 'A', n?: number) => model.costs.making.cost(order, n === undefined ? undefined : T(n));
 const report = (id: string, n?: number) => model.costs.making.report(id, n === undefined ? undefined : T(n));
@@ -546,4 +548,159 @@ it('EX-04-165 an issue of a circle is reversed later, dated its day', () => {
   model.costs.run();
   expect(model.costs.onDay('TOP')).toEqual({ quantity: '2', value: '80' });
   expect(model.closeAccounts(T())).toEqual(OK);
+});
+
+describe('amounts that leave out what no run has met, and conversions (EX-04-166 to 174)', () => {
+  beforeEach(() => {
+    begin(true, { workOrderCosts: true });
+    makingThings();
+  });
+  it('EX-04-166', () => {
+    received('R', [['LEG', 3, '0.3333']], day(-1));
+    issued('X', [['LEG', 1]], day(-1));
+    expect(model.costs.onDay('LEG')).toEqual({ quantity: '2', value: '0.67' });
+    without('A', 'DESK', 1, byHand('LEG', 300));
+    model.costs.run();
+    expect(model.costs.making.expected('A')).toMatchObject({ material: '100.5', withoutValue: [] });
+  });
+  it('EX-04-167', () => {
+    piece('BOARD');
+    received('R', [['BOARD', 1, 40]], day(-3));
+    moveTo(T(-2));
+    without('A', 'TOP', 1, byHand('BOARD'));
+    expect(issueFor('A', [['BOARD', 1]], day(-2))).toMatchObject(OK);
+    moveTo(T(-1));
+    expect(model.making.finish('A', { anyway: true })).toMatchObject(OK);
+    model.costs.run();
+    const lists = (n: number) => [model.costs.making.losses(T(n)), model.costs.making.inProgress(T(n))];
+    const before = lists(-1);
+    moveTo(T());
+    reopen('A');
+    model.costs.run();
+    const A = { material: '40', work: '0', outside: '0', together: '40' };
+    expect([before, lists(-1), lists(0)]).toEqual([[{ A }, {}], [{ A }, {}], [{}, { A }]]);
+  });
+  it('EX-04-168', () => {
+    pegsAndLegs();
+    expect(material()).toBe('80');
+    expect(model.costs.making.report('P')).toMatchObject({ material: '80' });
+  });
+  const material = () => {
+    model.costs.run();
+    return model.costs.making.expected('A')!.material;
+  };
+  /** A makes LEG of PEG, and what it reports is converted back. */
+  const pegsAndLegs = (made = 10, before = 0) => {
+    piece('PEG');
+    received('R', [['PEG', 10, 8]], day(-1));
+    if (before > 0) received('L', [['LEG', before, 5]], day(-1));
+    without('A', 'LEG', made, byHand('PEG'));
+    expect(issueFor('A', [['PEG', made]], day(0))).toMatchObject(OK);
+    expect(did('A', 10, made, 0, { id: 'P', minutes: 0 })).toMatchObject(OK);
+    converted('C', [['LEG', 10]], [['PEG', 10]]);
+  };
+  it('EX-04-168, 4 LEG were there before', () => {
+    pegsAndLegs(6, 4);
+    expect(material()).toBe('48');
+  });
+  it('EX-04-169', () => {
+    piece('PEG', 'BOARD');
+    received('R', [['PEG', 14, 8], ['BOARD', 10, 5]], day(-1));
+    without('A', 'LEG', 10, [...byHand('PEG'), ...byHand('BOARD')]);
+    expect(issueFor('A', [['PEG', 10]], day(0))).toMatchObject(OK);
+    expect(did('A', 10, 10, 0, { id: 'P', minutes: 0 })).toMatchObject(OK);
+    converted('C', [['LEG', 10]], [['PEG', 10]]);
+    converted('D', [['PEG', 10]], [['BOARD', 10]]);
+    expect(material()).toBe('130');
+  });
+  it.each([[25, '50'], [20, '53.34']])('EX-04-169, converted back into %i', (quantity, expected) => {
+    pegsAndLegs();
+    converted('D', [['PEG', 10]], [['LEG', quantity]]);
+    expect(material()).toBe(expected);
+  });
+  const reportedFirst = () => {
+    received('R', [['DESK', 4, 10]], day(-1));
+    without('A', 'DESK', 10, byHand('DESK'));
+    expect(did('A', 10, 10, 0, { id: 'P', minutes: 0 })).toMatchObject(OK);
+    without('B', 'TOP', 5, byHand('DESK'));
+  };
+  const sale = () => issued('X', [['DESK', 3]], { ...day(0), reason: 'sale' });
+  it.each([5, 2])('EX-04-170, B brings %i back', (quantity) => {
+    reportedFirst();
+    sale();
+    expect(issueFor('B', [['DESK', 5]], day(0))).toMatchObject(OK);
+    moveTo(T(1));
+    expect(bringBack('B', [['DESK', quantity]], day(1))).toMatchObject(OK);
+    expect(material()).toBe('100');
+  });
+  it('EX-04-170, B brings them back the same day', () => {
+    reportedFirst();
+    expect(issueFor('B', [['DESK', 4]], day(0))).toMatchObject(OK);
+    expect(bringBack('B', [['DESK', 4]], day(0))).toMatchObject(OK);
+    sale();
+    moveTo(T(1));
+    received('N', [['DESK', 1, 24]], day(1));
+    expect(material()).toBe('170');
+  });
+  it('EX-04-172', () => {
+    received('R', [['LEG', 9, '0.33333']], day(-1));
+    expect(model.costs.onDay('LEG')).toEqual({ quantity: '9', value: '3' });
+    without('B', 'TOP', 5, byHand('LEG'));
+    for (const quantity of [1, 3]) expect(issueFor('B', [['LEG', quantity]], day(0))).toMatchObject(OK);
+    expect(bringBack('B', [['LEG', 1]], { id: 'one', ...day(0) })).toMatchObject(OK);
+    moveTo(T(1));
+    expect(model.making.reverse('one', 'one reversed', day(1))).toMatchObject(OK);
+    expect(bringBack('B', [['LEG', 4]], { id: 'four', ...day(0) })).toMatchObject(OK);
+    model.costs.run();
+    expect([T(), T(1)].map((on) => model.costs.worth('four', on))).toEqual([['1.34'], ['1.33']]);
+  });
+  it('EX-04-171', () => {
+    received('D', [['LEG', 10, 10]], day(-5));
+    bought('P', [['LEG', 10, { price: 10 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', ...day(-5) })).toEqual(OK);
+    received('E', [['LEG', 10, 40]], day(-4));
+    expect(sendBack('R', [[1, 10]], { id: 'S' })).toEqual(OK);
+    without('A', 'DESK', 1, byHand('LEG', 10));
+    expect(material()).toBe('250');
+  });
+  it('EX-04-173', () => {
+    received('D', [['DESK', 10, 10]], day(-3));
+    bought('O', [['DESK', 10, { price: 40 }]]);
+    expect(receive([['O', 1, 10]], { id: 'R', ...day(-2) })).toEqual(OK);
+    without('A', 'DESK', 10, byHand('DESK'));
+    expect(did('A', 10, 10, 0, { id: 'P', minutes: 0 })).toMatchObject(OK);
+    issued('X', [['DESK', 15]], { ...day(0), reason: 'sale' });
+    expect(sendBack('R', [[1, 10]], { id: 'S' })).toEqual(OK);
+    expect(material()).toBe('100');
+  });
+  it('EX-04-173, a report that is reversed the same day', () => {
+    piece('PEG');
+    received('R', [['PEG', 10, 8], ['LEG', 4, 5]], day(-1));
+    without('A', 'LEG', 10, byHand('PEG'));
+    expect(did('A', 10, 10, 0, { id: 'P', minutes: 0 })).toMatchObject(OK);
+    expect(model.making.reverse('P', 'P reversed', day(0))).toMatchObject(OK);
+    expect(did('A', 10, 10, 0, { id: 'P2', minutes: 0 })).toMatchObject(OK);
+    converted('C', [['LEG', 4]], [['PEG', 4]]);
+    expect(material()).toBe('71.43');
+  });
+  it('EX-04-173, a report that is reversed the next day', () => {
+    received('R', [['DESK', 4, 10]], day(-1));
+    without('A', 'DESK', 10, byHand('DESK'));
+    expect(did('A', 10, 10, 0, { id: 'P', minutes: 0 })).toMatchObject(OK);
+    moveTo(T(1));
+    expect(model.making.reverse('P', 'P reversed', day(1))).toMatchObject(OK);
+    issued('X', [['DESK', 3]], { ...day(1), reason: 'sale' });
+    moveTo(T(2));
+    received('N', [['DESK', 1, 24]], day(2));
+    expect(material()).toBe('170');
+  });
+  it('EX-04-174', () => {
+    piece('NEW');
+    received('R', [['DESK', 1, 100]], day(-2));
+    received('Z', [['DESK', 2, 0]], day(-2));
+    converted('C', [['DESK', 2]], [['NEW', 2]]);
+    converted('D', [['NEW', 1]], [['DESK', 1]]);
+    without('A', 'LEG', 300, byHand('DESK'));
+    expect(material()).toBe('9999');
+  });
 });

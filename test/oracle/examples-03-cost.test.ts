@@ -966,3 +966,40 @@ describe('what the second calculation asked', () => {
     expect(worth('R')).toEqual(['1100']);
   });
 });
+
+describe('goods that tell no cost', () => {
+  const day = (n: number) => ({ date: T(n) });
+  const piece = (code: string) => expect(model.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK);
+  const NEW = () => {
+    piece('LAMP');
+    bought('P', [['LAMP', 10, { price: 12.5 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', ...day(-3) })).toEqual(OK);
+  };
+  it.each<[string, () => void]>([
+    ['sent back', () => expect(sendBack('R', [[1, 10]], { id: 'S', ...day(-2) })).toEqual(OK)],
+    ['reversed', () => expect(model.reverseDocument('R', 'R reversed', day(-2))).toEqual(OK)],
+    ['twice', () => {
+      expect(sendBack('R', [[1, 10]], { id: 'S', ...day(-2) })).toEqual(OK);
+      bought('Q', [['LAMP', 10, { price: 12.5 }]]);
+      expect(receive([['Q', 1, 10]], { id: 'R2', ...day(-1) })).toEqual(OK);
+      expect(sendBack('R2', [[1, 10]], { id: 'S2', ...day(-1) })).toEqual(OK);
+    }],
+  ])('EX-03-279 %s', (_, back) => {
+    NEW();
+    back();
+    expect(countOf('LAMP', 3)).toEqual(OK);
+    expect(model.costs.onDay('LAMP')).toEqual({ quantity: '3', value: '0' });
+    expect(model.costs.missing().map(({ item }) => item)).toEqual(['LAMP']);
+    expect(setCost('C', model.ledger().at(-1)!.document, 12.5)).toMatchObject(OK);
+    expect(model.costs.onDay('LAMP')).toEqual({ quantity: '3', value: '37.5' });
+    expect(model.costs.missing()).toEqual([]);
+  });
+  it('EX-03-279 free of charge', () => {
+    piece('LAMP');
+    received('F', [['LAMP', 10, 0]], day(-3));
+    issued('X', [['LAMP', 10]], { ...day(-2), reason: 'sale' });
+    expect(countOf('LAMP', 3)).toEqual(OK);
+    expect(model.costs.onDay('LAMP')).toEqual({ quantity: '3', value: '0' });
+    expect(model.costs.missing()).toEqual([]);
+  });
+});
