@@ -509,6 +509,10 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(code).toBe('NOTHING_TO_ISSUE');
     expect(message).toContain(hold.number);
     expect(message).toContain('not in the stock, or are reserved for other orders: LEG 8 (MAIN).');
+    const small = await room.issueMaterials((await room.workOf(1, ['LEG', 3])).id);
+    expect(small.code).toBe('NOTHING_TO_ISSUE');
+    expect(small.message).toContain(hold.number);
+    expect(small.message).toContain('not in the stock, or are reserved for other orders: LEG 1 (MAIN).');
   });
 
   it('goods on a draft for another material of the order are not called missing', async () => {
