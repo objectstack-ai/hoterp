@@ -158,11 +158,14 @@ export const newTurns = (circles: string[][], unmet: Set<string>) => {
         order = null;
       }
     },
-    /** The first of these orders. Every one of them has been let in. */
+    /** The first of these orders. Every one of them has been let in: another one would be looked for without end. */
     first(these: Set<string>): string {
       if (!order) [order, next] = [turnsOf(sortedBy(taken, ({ released }) => released, ({ number }) => number)), 0];
-      while (!these.has(order[next])) next = (next + 1) % order.length;
-      return order[next];
+      for (const _ of order) {
+        if (these.has(order[next])) return order[next];
+        next = (next + 1) % order.length;
+      }
+      throw new Error(`None of these orders takes a turn: ${[...these].slice(0, 5).join(', ')}`);
     },
   };
 };
