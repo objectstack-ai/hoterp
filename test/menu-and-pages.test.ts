@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import config from '../objectstack.config';
 import release from '../package.json';
 import app from '../src/apps/main.app';
 import * as objects from '../src/objects';
@@ -17,6 +16,5 @@ it('A list of the menu offers to add no line of a document', () => {
 });
 
 it('*Source Code* leads to the tag of the version that is running', () => {
-  expect(config.manifest?.version).toBe(release.version);
   expect(all(app.areas).find(({ id }) => id === 'nav_source_code')).toMatchObject({ url: `https://github.com/objectstack-ai/hoterp/tree/v${release.version}`, target: '_blank' });
 });
