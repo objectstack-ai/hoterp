@@ -183,26 +183,38 @@ export const turnsOf = (orders: InCircle[]): string[] => {
 };
 
 /** The items that can become each other, each circle after those that it is made from: the way of Tarjan. An item that is in no circle is one by itself. */
-const inCircles = (from: Map<string, Set<string>>) => {
+export const inCircles = (from: Map<string, Set<string>>) => {
   const [seen, lowest] = [new Map<string, number>(), new Map<string, number>()];
   const [path, on] = [[] as string[], new Set<string>()];
   const circles: string[][] = [];
-  const visit = (item: string) => {
+  // ⛔ No function that calls itself: a chain of some thousand items, each made from the next, is deeper than a job may go.
+  const open: { item: string; left: Iterator<string> }[] = [];
+  const begin = (item: string) => {
     seen.set(item, seen.size);
     lowest.set(item, seen.get(item)!);
     path.push(item);
     on.add(item);
-    for (const one of from.get(item)!) {
-      if (!from.has(one)) continue;
-      if (!seen.has(one)) visit(one);
-      if (on.has(one)) lowest.set(item, Math.min(lowest.get(item)!, lowest.get(one)!));
-    }
-    if (lowest.get(item) !== seen.get(item)) return;
-    const circle = path.splice(path.indexOf(item));
-    for (const one of circle) on.delete(one);
-    circles.push(circle);
+    open.push({ item, left: from.get(item)!.values() });
   };
-  for (const item of from.keys()) if (!seen.has(item)) visit(item);
+  const lower = (item: string, other: string) => void lowest.set(item, Math.min(lowest.get(item)!, lowest.get(other)!));
+  for (const first of from.keys()) {
+    if (!seen.has(first)) begin(first);
+    while (open.length) {
+      const { item, left } = open.at(-1)!;
+      const { value: one, done } = left.next();
+      if (!done) {
+        if (on.has(one)) lower(item, one);
+        else if (from.has(one) && !seen.has(one)) begin(one);
+        continue;
+      }
+      open.pop();
+      if (lowest.get(item) === seen.get(item)) {
+        const circle = path.splice(path.lastIndexOf(item));
+        for (const other of circle) on.delete(other);
+        circles.push(circle);
+      } else lower(open.at(-1)!.item, item);
+    }
+  }
   return circles;
 };
 
