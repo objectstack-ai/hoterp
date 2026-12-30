@@ -6,5 +6,5 @@
 
 - You may go on running HotERP in your own company, and change it for your own business without offering the source to anybody.
 - Your own fields, apps and reports beside HotERP stay yours, under any terms you like, as long as they copy nothing from HotERP and replace none of its items.
-- Whoever hands a changed HotERP to others does so under the AGPL, source included, and whoever hosts one for unrelated companies offers its source to its users.
+- Whoever hands HotERP to others, changed or not, does so under the AGPL, source included, and whoever hosts one for unrelated companies offers its source to its users.
 - `LICENSING.md` says it in plain words, in English and in Simplified Chinese. For other terms there is a commercial licence: sales@objectstack.ai.
