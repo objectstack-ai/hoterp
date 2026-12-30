@@ -27,7 +27,7 @@ describe('What products cost, at the same moment', () => {
     [makers, keepers] = await Promise.all([room.app.users(6, 'erp_production'), room.app.users(6, 'erp_stock_manager')]);
     const center = await room.workCenter('BENCH');
     await room.app.database.query(`update erp_work_center set hourly_rate = 37.5 where id = '${center}'`);
-    for (const item of ['BOARD', 'LEG', 'TOP', 'DESK']) await room.receive('MAIN', [{ item, quantity: 60, unit_cost: 7.31 }], { date: day(-6) });
+    for (const item of ['BOARD', 'LEG', 'TOP', 'DESK']) await room.receive('MAIN', [{ item, quantity: 300, unit_cost: 7.31 }], { date: day(-6) });
     servers.push(await room.app.startAnother());
   });
   afterAll(() => room?.close());
