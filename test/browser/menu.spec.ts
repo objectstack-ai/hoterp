@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import release from '../../package.json' with { type: 'json' };
+import { SOURCE_CODE } from '../../src/apps/source-code';
 import { startApp, type RunningApp, type User } from '../kit/app';
 import { openAs, openModule } from './sign-in';
 
@@ -180,7 +180,7 @@ for (const { who, positions, groups, without = [] } of MENUS)
 test('the source of the running version opens in a tab of its own', async ({ page }) => {
   await openAs(page, app, people['somebody without a position'], 'dashboard/erp_stock_home');
   const entry = menuOf(page).getByRole('link', { name: 'Source Code' });
-  await expect(entry).toHaveAttribute('href', `https://github.com/objectstack-ai/hoterp/tree/v${release.version}`);
+  await expect(entry).toHaveAttribute('href', SOURCE_CODE);
   await expect(entry).toHaveAttribute('target', '_blank');
 });
 
