@@ -6,7 +6,7 @@ order: 10
 
 # Margins, and What a Day Looked Like
 
-This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other two are for Accounts alone.
+This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other three are for Accounts alone.
 
 ## What Was Earned
 
