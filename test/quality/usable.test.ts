@@ -499,6 +499,18 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(message).toContain('not in the stock, or are reserved for other orders: LEG 4 (MAIN).');
   });
 
+  it('what is held and reserved for another order would not help', async () => {
+    await room.has('LEG', 10);
+    await room.workOf(1, ['LEG', 8]);
+    const hold = await room.held({ item: 'LEG', quantity: 5 });
+    // 10 are there and 8 reserved for the other: without the hold this one could have 2.
+    const { id } = await room.workOf(1, ['LEG', 10]);
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(hold.number);
+    expect(message).toContain('not in the stock, or are reserved for other orders: LEG 8 (MAIN).');
+  });
+
   it('goods on a draft for another material of the order are not called missing', async () => {
     await room.has('LEG', 9);
     const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 5]);
