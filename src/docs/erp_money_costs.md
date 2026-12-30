@@ -65,6 +65,8 @@ The view **Costs Missing** of **Costs › Item Costs** lists the items of which 
 - For every other receipt, and for what a count found: set the cost, as below.
 - For an order in another currency from before costs were kept: enter the exchange rate. HotERP takes it into account the next time it works out costs.
 
+This also holds when everything that ever told a cost went back to the supplier or was reversed, and then some of the item is found or brought back. It comes in at 0.00 and stands in the list until you set a cost. Goods that you bought at 0.00 do not: that is their cost.
+
 ## Set a Cost
 
 For goods that came in without a cost, or with a wrong one. The stock manager and the accounts manager may do it.
