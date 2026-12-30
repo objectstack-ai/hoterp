@@ -413,7 +413,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
 - `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
   what is billed above *net delivered* is taken off for each line up to what is open on it. Both count in the unit and at the price that *Bill* would
-  give them today (rule 51), and so does *delivered, not billed, at price* (rule 89). **Where the design does not say:** rule 51 names what is *to bill*, and what is open
+  give them today (rule 51), and so does *delivered, not billed, at price* (rule 89). A part that does not come out in the order's unit is one in the base unit too: 2,999 litres of cans of 3 at 10.00 are 2,999 × 3.33333. **Where the design does not say:** rule 51 names what is *to bill*, and what is open
   is taken in the same way, because it is what a bill will ask later.
 - An approval of the credit goes when an order is saved with another customer or in another currency, and with `takeApprovalBack(order)`. A story with `credit
   limits` presses that too, as the step `take approval back`.

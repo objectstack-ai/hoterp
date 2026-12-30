@@ -270,6 +270,8 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   };
   /** What so much of an order line comes to for rules 85 and 89, in the unit and at the price that *Bill* gives it (rule 51). */
   const amountToBill = (goods: Extract<Goods, { order: string }>, base: bigint, currency: string) => {
+    // A line that was never confirmed counts nothing, and its unit may be gone.
+    if (base <= 0n) return 0n;
     const line = agreedOn(goods);
     const { quantity, unit } = written(goods, base);
     const price = priceFrom(goods, unit!, { side: 'sales', partner: orderOf(goods.order).partner, currency });
