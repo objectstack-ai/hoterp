@@ -595,8 +595,7 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - *What is asked for*, *what was approved* and *what went on last* are hidden fields without history, like the values a line keeps of its
   last Confirm: on no page, list or export. Those of a purchase order are read over the API and MCP only by whoever sees purchase prices,
   those of a sales order by whoever sees sales prices. Those of a purchase request and a stock movement hold no price and are read by
-  whoever reads the document. Only the asking buttons name them, and *Set Item* the one of a purchase request (rule 347), because the
-  platform hides a button whose code names a field that its caller may not read.
+  whoever reads the document. Only the asking buttons name them, and *Set Item* the one of a purchase request (rule 347).
 - Messages name people and no amounts. One exception: an approver who approves an order by pressing reads for what total, in the
   window and in the answer (rule 345). Who is asked tells somebody who may not see prices roughly how large an order is; that is
   accepted.

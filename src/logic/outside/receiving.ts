@@ -47,7 +47,7 @@ export const refusePiecesReturned = (line: GoodsLine, order_line: OrderLine | un
 
 /** Rule 277, for Start, Report and Post of a report, and for the hook of one that a person saves: an outside operation is reported by a receipt only. */
 export const refuseOutside = (operation: Operation, order: Pick<WorkOrder, 'order_number'>): void => {
-  if (operation.service) throw { code: 'REPORTED_BY_RECEIPT', params: { operation: titleOf(operation), order: order.order_number, supplier: operation.supplier_name || '-' } };
+  if (operation.service) throw { code: 'REPORTED_BY_RECEIPT', params: { operation: titleOf(operation), order: order.order_number, supplier_name: operation.supplier_name || '-' } };
 };
 /** For Reverse of a report alone: one that a receipt made goes back with it. A report from before the operation was given to a supplier has none. */
 export const refuseReportOfReceipt = async (ctx: Ctx, { report_number, receipt_line }: AppRecord<'erp_production_report'>): Promise<void> => {

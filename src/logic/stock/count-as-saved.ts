@@ -1,5 +1,6 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { asEntered, isByPerson, type Ctx, type Saves } from '../context.js';
+import { itemStillThere } from '../items/item-gone.js';
 import { checkCounted, checkShelves, NO_PLACE, notLowest } from '../shelves/shelves.js';
 import { shelvesAreBack } from '../shelves/shelf-on-line.js';
 import { deleteEach } from '../write-each.js';
@@ -171,6 +172,7 @@ export const countLineSaved = async (ctx: HookContext<'erp_stock_count_line', Sa
  * says where it was counted, because the line was deleted before the app kept that. A line that comes back with its count finds no count yet, and that has the warehouse that it had.
  */
 export const countLineRefused = async (ctx: HookContext<'erp_stock_count_line', 'beforeRestore'>) => {
+  await itemStillThere(ctx, ctx.input.item, ctx.input.line_number);
   await countLineSaved(asEntered(ctx));
   const { stocktake, counted_quantity, counted_in, line_number, shelf } = ctx.input;
   const count = await ctx.api.object('erp_stock_count').findOne({ where: { id: stocktake! } });

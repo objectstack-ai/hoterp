@@ -56,6 +56,9 @@ test.describe('on a computer', () => {
     for (const { bill_number } of others) await expect(dialog.getByText(bill_number, { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/to_bill/);
     await shot(page, 'several-drafts');
+    await dialog.getByRole('link', { name: others[1].bill_number, exact: true }).or(dialog.getByRole('button', { name: others[1].bill_number, exact: true })).click();
+    await expect(page).toHaveURL(new RegExp(`erp_purchase_bill/record/${others[1].id}`));
+    await expect(page.getByRole('heading', { name: others[1].bill_number, exact: true }).first()).toBeVisible();
   });
 });
 

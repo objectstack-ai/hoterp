@@ -68,14 +68,14 @@ export const holdAtDelivery = async (ctx: Ctx, { document, checked, orders, name
   const [first] = await onHold(ctx, waiting.map((order) => order.customer));
   if (!first) return;
   const own = waiting.filter((order) => order.customer === first[0]).map((order) => order.order_number);
-  throw { code: 'CUSTOMER_ON_HOLD', params: { document, customer: first[1], orders: own.sort().join(', ') } };
+  throw { code: 'CUSTOMER_ON_HOLD', params: { document, customer_name: first[1], orders: own.sort().join(', ') } };
 };
 
 /** For Post of a stock movement, after it is read. No issue with the reason sale for a customer on hold: there is no order that could be approved. */
 export const holdAtIssue = async (ctx: Ctx, movement: AppRecord<'erp_stock_movement'>) => {
   if (movement.movement_type !== 'issue' || movement.reason !== 'sale') return;
   const [first] = await onHold(ctx, [movement.customer]);
-  if (first) throw { code: 'CUSTOMER_ON_HOLD', reason: 'no_order', params: { document: movement.movement_number!, customer: first[1] } };
+  if (first) throw { code: 'CUSTOMER_ON_HOLD', reason: 'no_order', params: { document: movement.movement_number!, customer_name: first[1] } };
 };
 
 /**

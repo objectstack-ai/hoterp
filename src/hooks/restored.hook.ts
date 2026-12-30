@@ -111,15 +111,15 @@ export const MaintenancePlanIsBack = defineHook({
   ...after('erp_maintenance_plan'), refusals: refusals(...OF_PLAN), handler: planRestored,
 });
 export const MaintenancePlanPartComesBack = defineHook({
-  ...before('erp_maintenance_plan_part'), refusals: refusals('LINE_STAYS', 'DOCUMENT_BUSY', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'), handler: planPartRestored,
+  ...before('erp_maintenance_plan_part'), refusals: refusals('ITEM_MISSING', 'LINE_STAYS', 'DOCUMENT_BUSY', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'), handler: planPartRestored,
 });
 export const MaintenancePlanPartIsBack = defineHook({ ...after('erp_maintenance_plan_part'), refusals: refusals('PLAN_TOO_LONG'), handler: roomForPart });
 export const MaintenancePlanStepIsBack = defineHook({ ...after('erp_maintenance_plan_step'), refusals: refusals('PLAN_TOO_LONG'), handler: roomForStep });
 export const InspectionPlanCheckIsBack = defineHook({ ...after('erp_inspection_plan_check'), refusals: refusals('INSPECTION_PLAN_FULL'), handler: roomForChecks });
 
 /** The lines of drafts. One in the base unit is asked too, because its item can have another by now. */
-const goods = { condition: P`record.unit != null`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
-const taxed = { condition: P`record.tax_rate != null || record.unit != null`, refusals: refusals('UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
+const goods = { condition: P`record.unit != null`, refusals: refusals('ITEM_MISSING', 'UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
+const taxed = { condition: P`record.tax_rate != null || record.unit != null`, refusals: refusals('ITEM_MISSING', 'UNIT_NOT_OF_ITEM', 'TAX_RATE_INACTIVE', 'SERVICE_NOT_IN_STOCK'), handler: lineComesBack };
 // Each after that takes the document, which somebody may have posted in the meantime.
 export const MovementLineIsBack = defineHook({ ...after('erp_stock_movement_line'), refusals: KeepMovementLineWithDraft.refusals, handler: movementLineIsBack });
 export const DeliveryLineIsBack = defineHook({ ...after('erp_delivery_line'), refusals: KeepDeliveryLineWithDraft.refusals, handler: deliveryLineIsBack });
@@ -173,7 +173,7 @@ export const BillLineIsBack = defineHook({
 export const BillOperationComesBack = defineHook({ ...before('erp_bill_of_materials_operation'), refusals: refusals(...OF_MATERIALS, 'INSPECTION_PLAN_INACTIVE'), handler: billOperationRefused });
 
 export const WorkOrderMaterialIsBack = defineHook({
-  ...after('erp_work_order_material'), refusals: refusals(...OF_WORK_ORDER, 'SERVICE_NOT_IN_STOCK', 'TOO_MANY_DECIMALS', 'BATCHES_ARE_ISSUED', 'MATERIAL_STAYS', 'WAREHOUSE_INACTIVE'), handler: materialRestored,
+  ...after('erp_work_order_material'), refusals: refusals(...OF_WORK_ORDER, 'ITEM_MISSING', 'SERVICE_NOT_IN_STOCK', 'TOO_MANY_DECIMALS', 'BATCHES_ARE_ISSUED', 'MATERIAL_STAYS', 'WAREHOUSE_INACTIVE'), handler: materialRestored,
 });
 const OF_OPERATION = refusals(...OF_WORK_ORDER, 'OPERATION_STAYS', 'WORK_CENTER_INACTIVE', 'INSPECTION_PLAN_INACTIVE', ...OUTSIDE_OPERATION_REFUSALS, ...NAMED_OPERATION_REFUSALS);
 export const WorkOrderOperationComesBack = defineHook({ ...before('erp_work_order_operation'), refusals: OF_OPERATION, handler: operationRefused });
@@ -182,5 +182,5 @@ export const WorkOrderOperationIsBack = defineHook({ ...after('erp_work_order_op
 export const JobStepComesBack = defineHook({ ...before('erp_maintenance_job_step'), refusals: refusals('JOB_JUST_CLOSED', 'LINE_STAYS', 'STEP_STAYS', 'DOCUMENT_BUSY'), handler: jobStepRestored });
 export const JobPartComesBack = defineHook({
   ...before('erp_maintenance_job_part'),
-  refusals: refusals('JOB_JUST_CLOSED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'PART_ASKED_FOR', 'QUANTITY_NOT_ABOVE_ZERO', 'TOO_MANY_DECIMALS', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'), handler: jobPartRestored,
+  refusals: refusals('ITEM_MISSING', 'JOB_JUST_CLOSED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'PART_ASKED_FOR', 'QUANTITY_NOT_ABOVE_ZERO', 'TOO_MANY_DECIMALS', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'), handler: jobPartRestored,
 });

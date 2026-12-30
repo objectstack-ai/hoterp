@@ -31,7 +31,7 @@ export const PurchaseBill = ObjectSchema.create({
     // Rule 71. Any change of the bill empties both. The third says what they hold for.
     difference_accepted_by: { type: 'user', label: 'Difference Accepted By', readonly: true },
     difference_accepted_at: { type: 'datetime', label: 'Difference Accepted At', readonly: true },
-    accepted_differences: { type: 'json', label: 'Accepted Differences', readonly: true, hidden: true },
+    accepted_differences: { type: 'json', label: 'Accepted Differences', readonly: true, hidden: true, requiredPermissions: ['erp_see_costs'] },
     // Never filled. Whoever may name it in a question holds *Sees costs*: `seesCosts` in src/logic/money/sees-costs.ts.
     for_who_sees_costs: { type: 'boolean', label: 'For Who Sees Costs', readonly: true, hidden: true, requiredPermissions: ['erp_see_costs'] },
     ...approval('Whether the accounts manager has to approve its lines without goods before it is posted.'),
