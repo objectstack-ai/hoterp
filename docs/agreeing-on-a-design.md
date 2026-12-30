@@ -22,7 +22,11 @@ It is one page. What people will do differently in their daily work comes first.
 - what mainstream systems do, with a link to the page of their documentation, or that nothing was found;
 - what is proposed, why it is reasonable, and what is worse with it.
 
-A single question has the same three parts. It is never asked bare.
+## A single question
+
+**Fable analyses it first, however small it is** (Yibo Wang, 2026-12-30, about a card with two small questions that Fable had not read:
+「应该用fable 分析了再和我沟通」). It then has the same three parts as a point on the page, and is never asked bare. Where there is no pull request yet, Fable gets the question, the
+rules that it touches and what mainstream systems do.
 
 ## While writing
 
