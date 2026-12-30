@@ -4,11 +4,11 @@ import { openOrderroom } from '../orders/orderroom';
 import { requesting } from './acts';
 
 type Row = Record<string, any>;
-/** Who reads purchase orders and may not open somebody else's request, and who may. */
+/** Who reads purchase orders and may not open somebody else's request, and who may: Production reads orders because part 4B of stage 4 is installed here. */
 const WITHOUT: Role[] = ['sales', 'clerk', 'manager', 'accounts', 'accountsManager'];
 const WITH: Role[] = ['purchasing', 'production'];
 
-/** Rule 46 of docs/stages/02/design.md, and *Who may do what*. */
+/** Rule 46 of docs/stages/02/design.md, and *Who may do what* of stages 2, 3 and 4 (part 4B). */
 describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', () => {
   const open = async () => {
     const room = await openOrderroom();
@@ -89,5 +89,20 @@ describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', (
     const file = await response.text();
     expect(file).toContain(`1, 3 · DESK: ${a.number}: 10`);
     expect(file).not.toContain(request.number);
+  });
+
+  it('several orders stand behind one another, and each line of a request on a line of its own', async () => {
+    const wanted = await room.requested([['DESK', 10], ['CHAIR', 6]]);
+    const [desks, chairs] = wanted.lines;
+    const first = await orderOf([['DESK', 10, desks], ['CHAIR', 6, chairs]]);
+    expect(await confirm(first)).toMatchObject({ ok: true });
+    const second = await orderOf([['DESK', 2, desks]]);
+    expect(await confirm(second, { confirm_anyway: true })).toMatchObject({ ok: true });
+    const drafts = [await orderOf([['DESK', 5, desks]]), await orderOf([['DESK', 3, desks], ['CHAIR', 1, chairs]])];
+    const last = await orderOf([['DESK', 1, desks], ['CHAIR', 2, chairs], ['DESK', 4, desks]]);
+    expect(await confirm(last, { confirm_anyway: true })).toMatchObject({ ok: true });
+    const { data: { record } } = await room.call('sales', 'GET', `/data/erp_purchase_order/${last.id}`);
+    expect(record.ordered_already).toBe(`1, 3 · DESK: ${first.number}: 10, ${second.number}: 2\n2 · CHAIR: ${first.number}: 6`);
+    expect(record.drafts_asking_too).toBe(`1, 3 · DESK: ${drafts[0]!.number}: 5, ${drafts[1]!.number}: 3\n2 · CHAIR: ${drafts[1]!.number}: 1`);
   });
 });
