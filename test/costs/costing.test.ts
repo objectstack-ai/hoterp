@@ -416,6 +416,29 @@ describe('The costing job', () => {
     expect(await room.run(IN_PARTS)).toBeUndefined();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 30, value: 150, runs_ended: null });
   });
+
+  it.each([[{ DESK: 2, SCREW: 3, OIL: 4 }], [{ DESK: 4, SCREW: 3, OIL: 2 }]])('at night takes the items at which runs ended after everything else, those with the fewest first: %o', async (ended: Record<string, number>) => {
+    const received = async () => { for (const item of ['DESK', 'SCREW', 'OIL', 'LEG']) await room.receive('MAIN', [{ item, quantity: 10, unit_cost: 5 }]); };
+    await received();
+    expect(await room.run()).toBeUndefined();
+    const ids = new Map([...(await room.itemCosts())].map(([code, { id }]) => [id as string, code!] as const));
+    for (const [id, code] of ids) if (ended[code]) await room.write('erp_item_cost', { id, runs_ended: ended[code] });
+    await received();
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { update } = engine;
+    const valued: unknown[] = [];
+    const seen = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_item_cost' && given[1]?.valued_through) valued.push(ids.get(given[2]?.where?.id));
+      return update.apply(engine, given);
+    });
+    try {
+      expect(await room.run('erp_work_out_costs_again')).toBeUndefined();
+    } finally {
+      seen.mockRestore();
+    }
+    expect(valued).toEqual(['LEG', ...Object.keys(ended).sort((a, b) => ended[a]! - ended[b]!)]);
+    for (const code of Object.keys(ended)) expect((await room.itemCosts()).get(code)).toMatchObject({ quantity: 20, value: 100, runs_ended: null });
+  });
 });
 
 describe('The costing job where the server sets the currency', () => {

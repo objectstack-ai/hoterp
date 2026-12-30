@@ -56,7 +56,7 @@ interface Run {
   /** The items that were not valued, those of which an order was not worked out or waits for the next run, and everything that was ever made from them. */
   broken: Set<string>;
   /** The items at which runs ended. Null once it is their turn: the run of the night tries them after everything else. */
-  put_last: Map<string, ItemRow> | null;
+  put_last: Map<string, { row: ItemRow; runs_ended: number }> | null;
   /** Why the first of what was not worked out was not. */
   failure: any;
 }
@@ -86,7 +86,8 @@ const workOutAll = async (ctx: JobContext, { before, again }: Pick<Run, 'before'
     run.broken = new Set();
   }
   const other = await workOutMargins(ctx, until, before);
-  const last = [...run.put_last!.values()];
+  // The run may end at the first of them, night after night. Every try is counted, so those with the fewest come first and each has its turn.
+  const last = [...run.put_last!.values()].sort((a, b) => a.runs_ended - b.runs_ended).map(({ row }) => row);
   run.put_last = null;
   // ⛔ After everything else, because the run may end here. The next one finds what else is new by it.
   if (again) for (const row of last) {
@@ -161,7 +162,7 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
     if (Date.now() > until) return false;
     const runs_ended = Number(costs.get(id)?.runs_ended ?? 0);
     if (isLeftOut(costs.get(id)) && run.put_last) {
-      run.put_last.set(id, row);
+      run.put_last.set(id, { row, runs_ended });
       if (!again) failed(run, notWorkedOut(code), new Error(`${RUNS} runs ended while they were at it, so it is tried once a night only.`));
       run.broken.add(id);
       continue;
