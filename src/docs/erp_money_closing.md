@@ -27,8 +27,15 @@ The dialog then says through which day the accounts are closed, and lists the bi
 | The costs through an earlier day were exported, and that day is open again | Close the accounts through the day that the message names, then through the later one. Months that were exported are closed again one after the other |
 | The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing |
 | Something was posted while the figures were worked out | It has a date on or before that day, so the figures would not be whole. Press **Close Accounts** again |
+| What is kept was not compared with the ledgers, or is being compared | HotERP checks its own numbers before a closing. The check has begun: try again in some minutes |
+| Numbers are not what the ledger gives, or the check failed or does not end | See [Before a Closing](./erp_stock_checks.md#before-a-closing). You can tick **Close Anyway**, and the closing keeps that you did |
 | Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
 | There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Settings › Exchange Rates**. The cost of the items is worked out within ten minutes |
+
+## The Reminder
+
+When the accounts were not closed for more than 45 days, the overview of **Money** says to the accounts manager since when, and it goes with the next closing. **Remind to Close Accounts After (Days)** in **HotERP Settings** holds the days. Empty it if your
+company does not close. No document is refused because of it. **Home** does the same for the stock manager and stock.
 
 ## Open Days Again
 

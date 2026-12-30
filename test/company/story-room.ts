@@ -1,6 +1,6 @@
 import { Pool, types } from 'pg';
 import { expect } from 'vitest';
-import type { Company as Goods, Role } from '../fixtures/stock-company';
+import { checkedLongAhead, type Company as Goods, type Role } from '../fixtures/stock-company';
 import { PERMISSION_SETS } from '../fixtures/stock-company';
 import type { Answer, User } from '../kit/app';
 import { issuesIn } from '../making/issues/issues';
@@ -36,6 +36,7 @@ export const openStoryRoom = async (artifact: string) => {
   try {
     // The real clock: the server begins now.
     const { owner, people } = await company.start(artifact, new Date().toISOString());
+    await checkedLongAhead(company.database.query);
     const users: Record<string, User> = { ...people, 'employee 2': people.employee2 };
 
     /** Up to 500 records come at once. */

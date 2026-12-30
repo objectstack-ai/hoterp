@@ -20,6 +20,7 @@ import * as mappings from './src/mappings/index.js';
 import * as data from './src/data/index.js';
 import * as knowledge from './src/knowledge/index.js';
 import * as translations from './src/translations/index.js';
+import { VERSION } from './src/logic/version.js';
 
 // Every value a barrel exports, as the list a stack key takes: typed by what
 // the barrel exports, and an empty list while it exports nothing yet.
@@ -35,7 +36,7 @@ export default defineStack({
   manifest: {
     id: 'app.objectstack.hoterp',
     namespace: 'erp',
-    version: '0.3.0',
+    version: VERSION,
     type: 'app',
     name: 'HotERP',
     // Protocol compatibility range: the metadata-protocol major this app is

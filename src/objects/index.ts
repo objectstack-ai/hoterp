@@ -103,3 +103,7 @@ export { ExportFile } from './export-file.object.js';
 export { ExportMatch } from './export-match.object.js';
 export { ExportInvoiceRow } from './export-invoice-row.object.js';
 export { ExportRow } from './export-row.object.js';
+export { Check } from './check.object.js';
+export { Difference } from './difference.object.js';
+export { CheckNotice } from './check-notice.object.js';
+export { AccountsOpen, StockOpen } from './open-since.object.js';

@@ -26,3 +26,5 @@ export { GoodsWithoutOrderDataset } from './goods-without-order.dataset.js';
 export { CostEntryLineDataset, ItemCostDataset, PurchaseBillLineDataset } from './costs-to-look-at.dataset.js';
 export { SalesMarginDataset } from './sales-margin.dataset.js';
 export { ValueLedgerDataset } from './value-ledger.dataset.js';
+export { DifferenceDataset } from './difference.dataset.js';
+export { AccountsOpenDataset, StockOpenDataset } from './open-since.dataset.js';

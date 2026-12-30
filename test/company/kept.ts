@@ -17,6 +17,8 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
   'erp_item_cost.returns_counted': 'new: the costing job has let go what went back at what it had come in at, which 0.3.0 did not (rule 77)',
   'erp_settings.deliver_after_deposit': 'new: whether goods wait for the deposit of their order, which is no until somebody switches it on (rule 61a)',
+  'erp_settings.remind_stock_after': 'new: after how many days the stock manager is reminded to close, which is 45 where there was none (rule 411)',
+  'erp_settings.remind_accounts_after': 'new: the same for accounts (rule 411)',
   'erp_supplier.payments_on_hold': 'new: whether payments to the supplier are on hold, which is no for every supplier from before (rule 95a)',
   'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
   'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
@@ -27,6 +29,9 @@ const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'er
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
   erp_repair: 'new: how far the repair of what 0.3.0 wrote over has come (#768)',
+  erp_check: 'new: the app asks for a check of what is kept every night (rule 402)',
+  erp_stock_open: 'new: since when stock is not closed (rule 411)',
+  erp_accounts_open: 'new: since when accounts are not closed (rule 411)',
   erp_goods_without_cost: 'new: the costing job lists which goods are behind *Costs missing* (rule 78)',
 };
 

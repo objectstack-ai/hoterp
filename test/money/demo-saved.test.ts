@@ -96,9 +96,11 @@ describe('The closed month of Maple Lane Furniture', () => {
 
     const changed = changedRows(before, after);
     expect(changed.filter((one) => !/^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment) \S+: accounting_export$/.test(one))).toEqual([]);
-    const saved = { ...(await savedRows(company, before, after, midnight, { called: 'month' })), exported: changed.map((one) => one.split(/[ :]/)[1]!).sort() };
+    // Loading the closings writes the first two, as closing does.
+    const { erp_stock_open: _, erp_accounts_open: __, ...rows } = await savedRows(company, before, after, midnight, { called: 'month' });
+    const saved = { ...rows, exported: changed.map((one) => one.split(/[ :]/)[1]!).sort() };
     // One row in a line.
-    const text = Object.entries(saved).map(([name, rows]) => ` ${JSON.stringify(name)}: [\n${rows.map((row) => `  ${JSON.stringify(row)}`).join(',\n')}\n ]`).join(',\n');
+    const text = Object.entries(saved).map(([name, some]) => ` ${JSON.stringify(name)}: [\n${some.map((row) => `  ${JSON.stringify(row)}`).join(',\n')}\n ]`).join(',\n');
     await expect(`{\n${text}\n}\n`).toMatchFileSnapshot(SAVED);
   }, 300_000);
 });

@@ -33,6 +33,11 @@ const parts = {
   movement_date: { label: '日期', description: '出入库的日期。' },
 };
 
+const OPEN_SINCE = {
+  dimensions: { closed_through: { label: '关账截止日', description: '从未关账时为空。' }, remind_from: { label: '提醒起始日', description: '从哪一天起在页面上提醒关账。' } },
+  measures: { open_since: { label: '未关账起始日', description: '关账截止日的后一天。' } },
+};
+
 export const datasets: TranslationData['datasets'] = {
   erp_batch: {
     label: '批次',
@@ -181,6 +186,17 @@ export const datasets: TranslationData['datasets'] = {
     },
     measures: { movements: { label: '出入库单数', description: '入库、出库和调拨单的数量。' } },
   },
+  erp_difference: {
+    label: '差异',
+    dimensions: {
+      status: { label: '状态', description: '未处理、已消失或已重算。' },
+      whose: { label: '归属', description: '库存或财务。' },
+      kind: { label: '数字', description: '哪个数字与它的来源不一致。' },
+    },
+    measures: { differences: { label: '差异数', description: '系统保存的、与台账或单据不一致的数字。' } },
+  },
+  erp_stock_open: { label: '库存未关账起始日', ...OPEN_SINCE },
+  erp_accounts_open: { label: '财务未关账起始日', ...OPEN_SINCE },
   ...makingDatasets,
   ...planningDatasets,
   ...moneyDatasets,

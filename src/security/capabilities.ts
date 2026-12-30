@@ -247,3 +247,22 @@ export const DecideOnHeldGoods = defineCapability({
   description: 'Use, scrap or send back held goods or have them inspected again, choose another plan for an inspection, and block batches.',
   scope: 'org',
 });
+// Checking what is kept (docs/stages/07/design.md, part 7F).
+export const CheckNow = defineCapability({
+  name: 'erp_check_now',
+  label: 'Check what is kept',
+  description: 'Have every number that is kept compared with the ledgers and documents now, instead of at night.',
+  scope: 'org',
+});
+export const RebuildStock = defineCapability({
+  name: 'erp_rebuild_stock',
+  label: 'Rebuild stock from the ledger',
+  description: 'Put a quantity in stock or on a line of an order right that is not what the ledger or the documents give.',
+  scope: 'org',
+});
+export const RebuildMoney = defineCapability({
+  name: 'erp_rebuild_money',
+  label: 'Rebuild money from the ledger',
+  description: 'Put an open amount, a billed quantity or the cost of an item right that is not what the entries or the documents give.',
+  scope: 'org',
+});

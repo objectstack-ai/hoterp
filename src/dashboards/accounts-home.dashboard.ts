@@ -1,4 +1,5 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { notClosed } from './not-closed.js';
 import { reservedOnHold } from './reserved-on-hold.js';
 
 const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
@@ -87,6 +88,10 @@ export const AccountsHome: Dashboard = {
       id: 'credited_short', type: 'metric', title: 'Credited Short by Suppliers', dataset: 'erp_purchase_bill_line', values: ['purchase_bill_lines'], filter: { credited_short: { $gt: 0 } }, colorVariant: 'warning',
       layout: tile(6, 8),
     },
-    reservedOnHold(10),
+    {
+      id: 'differences_of_money', type: 'metric', title: 'Differences from the Ledger', dataset: 'erp_difference', values: ['differences'], filter: { status: 'open', whose: 'money' }, colorVariant: 'danger', layout: tile(9, 8),
+    },
+    notClosed('accounts', { ...tile(0, 10), w: 6 }),
+    reservedOnHold(12),
   ],
 };
