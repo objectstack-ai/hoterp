@@ -12,7 +12,7 @@ const messages = [
   { field: 'wanted_quantity' },
   { field: 'warehouse' },
 ];
-const SEEN = { name: 'erp_see_plan_messages', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Seen', icon: 'eye' };
+const SEEN = { name: 'erp_see_plan_messages', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_work_with_plan'], label: 'Seen', icon: 'eye' };
 const noMessages = { title: 'No messages', message: 'One is here when something on order or being made no longer fits what is needed.' };
 const byDay = [{ field: 'day', order: 'asc' as const }, { field: 'item_code', order: 'asc' as const }];
 
@@ -35,7 +35,7 @@ export const PlanningRunViews = defineView({
 });
 
 export const PlanMessageViews = defineView({
-  list: { ...grid('erp_plan_message'), label: 'All Messages', columns: [...messages, { field: 'seen_by' }, { field: 'seen_at' }], userFilters: filters('kind', 'item', 'warehouse'), sort: byDay, emptyState: noMessages },
+  list: { ...grid('erp_plan_message'), label: 'All Messages', columns: [...messages, { field: 'seen_by' }, { field: 'seen_at' }], userFilters: filters('kind', 'item', 'warehouse'), sort: byDay, emptyState: noMessages, bulkActionDefs: [SEEN] },
   listViews: {
     to_see: {
       ...grid('erp_plan_message'),

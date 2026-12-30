@@ -17,7 +17,7 @@ const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, la
   const sort = [{ field: 'bill_number', order: 'desc' as const }];
   // Opening items come from an import, and are posted many at once.
   const bulkActionDefs = [{
-    name: post, operation: 'custom' as const, execution: 'aggregate' as const, label: 'Post', icon: 'check',
+    name: post, operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_money'], label: 'Post', icon: 'check',
     confirmText: 'Post {{ count }} documents? A posted one can no longer be changed.',
   }];
   return defineView({
