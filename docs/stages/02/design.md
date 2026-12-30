@@ -302,8 +302,9 @@ a line that breaks rule 1 or 2 counts for nothing.
     asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
     line. A confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a
     mark that it asks anew. An order that was closed and reopened before the update has no mark. Reopen of a closed order sets
-    the mark, and so does saving the line with another request line or
-    with none, and deleting it: one that comes back from the recycle bin asks for all of its quantity. Confirm takes the
+    the mark, and so does saving the line with another request line or with none. A line that was deleted and comes back from
+    the recycle bin asks for all of its quantity, because it comes back as one that was never confirmed (rule 25a). Confirm
+    takes the
     mark off. When orders are confirmed from the list, where nothing can be ticked, one that would be refused in this way
     stays a draft and is named, and the others are confirmed. Saving a line refuses nothing of this. Close of an order and a
     reversed return ask nothing: what they count has come already. A difference that comes only from rounding in the base

@@ -13,7 +13,7 @@ Sales and Accounts see all of this for customers, and Accounts alone for supplie
 ## Who Pays Late
 
 Open **Money › Receivables** and press **Ageing**. It lists every customer with what is open: what is not due yet, and what is overdue by up to 30, 60 or 90 days, or more. **Not Used Yet** is money that you have
-and that no bill has used: a credit, a deposit, or a payment that nobody has matched. It is below zero.
+and that no bill has used: a credit, a deposit, or a payment that nobody has matched. It is below zero. The row marked **Σ** is the sum of a currency.
 
 Leave the day empty for today. For the end of last month, enter that day: you see what was open then, also when it has been paid since, by the due dates of now. A day after today shows what will be overdue then if
 nobody pays before.
