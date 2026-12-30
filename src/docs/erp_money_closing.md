@@ -82,7 +82,7 @@ An example:
 | **Sold, less what came back** | what was delivered or issued as sold, billed or not, so it is not the cost of what you billed in the month |
 | **Brought back** | what came in by a stock movement with the reason *brought back*. Material that a work order gave back is not here |
 | **Found and missing in counts** | what counts found, less what they missed, and receipts with the reason *found* |
-| **Made, less what was used in making** | what production reports brought in, less the materials that work orders took. What these gave back is taken off the materials. A minus says that orders used more than they have made so far |
+| **Made, less what was used in making** | what production reports brought in, less the materials that work orders took. What these gave back is taken off the materials. Stock movements with the reasons *made* and *used in making* count too. A minus says that more was used than has been made so far |
 | **Freight, duty and other cost added** | the cost entries of the kind **Added Cost**. A cost that was set counts in the row of the goods it is for |
 | **Other** | what left or came with the reason *other* |
 

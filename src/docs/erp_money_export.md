@@ -36,7 +36,7 @@ These are the accounts in **HotERP Settings**, under **Accounts in the Accountin
 | **Own Use**, **Samples**, **Scrap** | goods that left for this reason |
 | **Count Differences** | what counts found and missed |
 | **Brought Back** | goods that came back from own use. Leave it empty to use the account for own use |
-| **Opening Stock** | the stock that you entered at the start |
+| **Opening Stock** | the stock that you entered at the start, and what goods cost that came from a supplier and that you entered as [Settled Outside](./erp_money_suppliers.md) |
 | **Production** | what was used in making, less what was made |
 
 An item group without an account takes the one of the group above. An account that is missing does not stop an export: its cell is empty, and the accountant fills it in.
