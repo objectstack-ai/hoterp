@@ -132,6 +132,8 @@ export const openOrderCosts = async () => {
     failing: () => costs.run(),
     /** What is worked out at once at the end of a test is dated its own day then. */
     forgetClosing: () => costs.remove('erp_accounts_closing'),
+    /** What was ever made of what, by which the job knows what goes round and what rests on what. It stays from one test to the next. */
+    forgetMadeFrom: () => costs.remove('erp_item_made_from'),
     /** As if the job had never been there, but for the expected cost, which depends on when it was. */
     async forget() {
       for (const kind of ['average', 'taken_off']) await costs.remove('erp_value_ledger', { kind });

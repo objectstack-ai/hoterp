@@ -58,7 +58,7 @@ export const levelsOf = async (ctx: Ctx, items: string[], levels: Map<string, nu
  * again: its product follows with its next order, and until then the job only does some of it twice.
  *
  * Answers the circles in which an order needs its expected cost or has a report without one: there the orders take turns. And the items of those circles, which are valued once before, so that there is a cost to expect; and
- * `not_met`, what their reports made that has no cost yet, or one that is still to be taken back.
+ * `not_met`, what their reports made that has no cost yet, or one that is still to be taken back. And `planned`: by the item, what these orders make from it.
  */
 export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>, carrying: Carrying) => {
   const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
@@ -75,6 +75,8 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
       // Only of what is made: what is bought is in no circle.
       if (needs(of.get(id)!, material) && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
     }
+  const planned = new Map<string, Set<string>>();
+  for (const [product, items] of from) for (const item of items) planned.set(item, (planned.get(item) ?? new Set()).add(product));
   await levelsOf(ctx, [...new Set([...from].flatMap(([product, items]) => [product, ...items]))], levels);
   const circles = inCircles(from);
   const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
@@ -88,7 +90,7 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   const reported = new Set(not_met.filter(({ reversed }) => !reversed).map(({ order }) => order));
   const round = all.filter(({ order }) => order.released || reported.has(order.id));
   const taking_turns = [...new Set(round.map(({ order }) => circles[circle.get(order.product)!]))];
-  return { not_met, first: new Set(taking_turns.flat()), circles: taking_turns };
+  return { not_met, planned, first: new Set(taking_turns.flat()), circles: taking_turns };
 };
 
 /** Whether an order cannot be worked out before those that made this material: it needs some, or it is finished and used some. A Finish of an order that made nothing settles no report. */
