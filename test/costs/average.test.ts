@@ -143,6 +143,21 @@ describe('What an item costs on average', () => {
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 150, quantity: 10, last_value: 300, last_quantity: 20 });
   });
 
+  it('the last known cost after a day on which a receipt was reversed and the rest went back by a plain return is the average of the rest (rules 77 and 78)', async () => {
+    await receive(day(-9), 10, 10);
+    const wrong = await receive(day(-8), 10, 20);
+    await receive(day(-6), 10, 40);
+    await reverse(wrong, day(-5));
+    const back = await room.moved({ type: 'issue', reason: 'returned_to_supplier', from: 'MAIN', date: day(-5), lines: [{ item: 'DESK', quantity: 20 }] });
+    await room.earlier(10);
+    await run();
+    await room.earlier(10);
+    // The reversed receipt came in at 10 apiece, the average without it (rule 78), so 30 were worth 600. It goes back at 100, and the other 20 leave at 500: 25 apiece is the average of that day.
+    const found = await receive(day(-3), 2, null);
+    await run();
+    expect([await room.worth(back.id, T), await room.worth(found.id, T), await desk()]).toEqual([-500, 50, [2, 50, true]]);
+  });
+
   it('EX-03-57: a receipt that is reversed counts no more from the day of its reversal', async () => {
     await receive(day(-9), 10, 10);
     const wrong = await receive(day(-6), 10, 1000);

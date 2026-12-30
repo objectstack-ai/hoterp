@@ -543,8 +543,10 @@ const stockBefore = async (ctx: Ctx, item: string, first: string): Promise<Stock
  */
 const leftWithReturns = ({ went, made, given_back }: StockBefore) => {
   if (given_back || (made && went.some(isForOrder))) return dayText(went[0].ledger_date);
-  const back = went.filter(({ reason, reverses }) => reverses || reason === 'returned_to_supplier').length;
-  return back && back < went.length ? dayText(went[0].ledger_date) : null;
+  const back = went.filter(({ reverses }) => reverses).length;
+  // A return to a supplier goes back only when it names its receipt and is not reversed itself: otherwise it leaves at the average of the rest. Only that day knows which, so it is asked whenever something else left beside one.
+  const returned = went.some(({ reason, reverses }) => !reverses && reason === 'returned_to_supplier');
+  return (returned ? went.length > 1 : back && back < went.length) ? dayText(went[0].ledger_date) : null;
 };
 
 /**
