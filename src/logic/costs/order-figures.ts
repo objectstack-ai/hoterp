@@ -133,14 +133,14 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
   const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', ids, ['work_order', 'item', 'required_quantity']);
   const today = todayOf(ctx);
   const needed = [...new Set(materials.filter(({ required_quantity }) => Number(required_quantity)).map(({ item }) => item))];
-  const items = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', needed, ['item', 'value', 'quantity', 'last_value', 'last_quantity', 'cost_missing'])).map((cost) => [cost.item, cost]));
+  const items = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', needed, ['item', 'value', 'quantity', 'last_value', 'last_quantity', 'last_tells_cost', 'cost_missing'])).map((cost) => [cost.item, cost]));
   const moved_today = new Set<string>();
   for (const some of inParts(needed, 200))
     for (const { item } of await ctx.api.object('erp_stock_ledger').aggregate({ where: { item: { $in: some }, ledger_date: { $gte: today }, ...NOT_MOVED_WITHIN }, groupBy: ['item'], aggregations: [{ function: 'count', alias: 'moved' }] })) moved_today.add(item);
   const pool = (value: unknown, quantity: unknown) => ({ amount: inCoins(value ?? 0, currency), quantity: counted((quantity as number | null) ?? 0) });
   const averages = new Map(needed.map((item) => {
     const cost = items.get(item);
-    return [item, { average: averageToday({ closing: pool(cost?.value, cost?.quantity), last_known: pool(cost?.last_value, cost?.last_quantity), moved_today: moved_today.has(item) }), missing: Boolean(cost?.cost_missing) }];
+    return [item, { average: averageToday({ closing: pool(cost?.value, cost?.quantity), last_known: pool(cost?.last_value, cost?.last_quantity), moved_today: moved_today.has(item) }), missing: Boolean(cost?.cost_missing) || cost?.last_tells_cost === false }];
   }));
   if (round.not_met.length) {
     for (const item of needed) if (round.items.has(item)) averages.set(item, await averageWithout(ctx, item, leftOut(round.not_met), round.not_met.map(({ day }) => day).sort()[0], today, force));
@@ -155,7 +155,7 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
     const { amount, quantity } = average ?? { amount: 0n, quantity: 0n };
     const order = found.get(work_order)!;
     if (quantity > 0n) order.material += divided(required * amount, quantity);
-    if (quantity <= 0n || missing) order.missing = true;
+    if (quantity <= 0n || missing || average?.tells_none) order.missing = true;
   }
   const of = new Map(orders.map((order) => [order.id, order]));
   for (const { work_order, work_center, setup_minutes, minutes } of operations) {
