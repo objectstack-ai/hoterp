@@ -4,7 +4,7 @@ import { billedLines, FOR_GOODS_SENT_BACK, leftOf, type BilledGoods } from '../c
 import { NAMES, type Goods } from '../costs/cost-entries.js';
 import { keeps, type CameIn } from '../costs/receipt-costs.js';
 import { rowsBy } from '../costs/reading.js';
-import { billedNotHere, boughtWithoutCost, receivedNotBilledInAll } from '../costs/on-a-day.js';
+import { billedNotHere, boughtWithoutCost, outsideWorkNotBilled, receivedNotBilledInAll } from '../costs/on-a-day.js';
 import { cameWith } from '../costs/value-rows.js';
 import { dayOf } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
@@ -14,7 +14,7 @@ import { closingsOf, takeTurn } from './closing.js';
 import { ofCompany, type Export, type Step } from './collecting.js';
 import { exportedAccounts } from './exported-accounts.js';
 import { JOURNAL_LINES, type JournalLine } from './journal-names.js';
-import { changesOfStock, settledOutside } from './month-in-figures.js';
+import { changesOfStock, outsideWorkSettledOutside, settledOutside } from './month-in-figures.js';
 import { converted, costOfOpen, openGoods, type OnDay } from './not-billed.js';
 import { EXPORT_SHEETS } from './sheet-names.js';
 
@@ -142,9 +142,11 @@ const throughDay = async (ctx: Ctx, on: OnDay, made: Export, accounts: AccountsO
   const notHere = sum((await billedNotHere(ctx, on.day, on.organization)).map(({ amount }) => amount));
   const { exchange_rates, credited_short } = await ofCredits(ctx, on);
   const { at_cost, came_back } = costOfOpen(await openGoods(ctx, on));
+  // Rule 293 of docs/stages/05/design.md: outside work stands against the account of production until its bill comes to that account, and what was settled outside does for good.
+  const [outside_not_billed, outside_settled] = [await outsideWorkNotBilled(ctx, on.day, on.organization), await outsideWorkSettledOutside(ctx, on, during)];
   const lines: Partial<Record<JournalLine, bigint>> = {
-    stock: all, received_not_billed: -(await receivedNotBilledInAll(ctx, on.day, on.organization)), billed_not_here: notHere, delivered_not_billed: at_cost - came_back, own_use: -changes.own_use, samples: -changes.samples, scrap: -changes.scrap, count_differences: -changes.counts,
-    brought_back: -changes.brought_back, opening_stock: -changes.opening_stock - settled, production: -changes.production,
+    stock: all, received_not_billed: -(await receivedNotBilledInAll(ctx, on.day, on.organization)) - outside_not_billed, billed_not_here: notHere, delivered_not_billed: at_cost - came_back, own_use: -changes.own_use, samples: -changes.samples, scrap: -changes.scrap, count_differences: -changes.counts,
+    brought_back: -changes.brought_back, opening_stock: -changes.opening_stock - settled - outside_settled, production: -changes.production + outside_not_billed + outside_settled,
     other: -changes.other - (changes.added_cost + sum(added.map(({ amount }) => amount))),
     // What went back left at what it had come in at (rule 77), so this is nothing but in the two cases of that rule, or where no receipt is named.
     sent_back: -changes.sent_back - (inCoins(bought?.total ?? 0, on.currency) - kept) - (await creditedForSentBack(ctx, on)),

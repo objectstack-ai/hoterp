@@ -14,7 +14,7 @@ export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'ord
   due: boolean;
   /** Whether it was released since its expected cost was worked out. */
   released: boolean;
-  /** Whether the job has settled its Finish already, and it was not released since. */
+  /** Whether the job has settled its Finish already, and nothing about the order itself is another one since. */
   settled: boolean;
 };
 const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on', 'made_quantity'] as const;
@@ -22,21 +22,30 @@ const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at'
 /** Whether an order changed after the job looked at it: every posting for it, Release, Finish and Reopen write it. */
 export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: unknown } | undefined, before: number) => !(cost?.looked_at && moment(cost.looked_at) - before >= moment(order.updated_at));
 
-/** By what is stored and not by the clock, which another server can have a little differently. Nothing is in progress of an order once its Finish is settled. */
-const isSettled = ({ finished_on, revision }: { finished_on?: unknown; revision?: unknown }, cost: { looked_at?: unknown; revision?: unknown; in_progress?: unknown } | undefined) =>
-  Boolean(finished_on && cost?.looked_at && cost.revision === revision && (cost.in_progress ?? null) === null);
+/**
+ * Of these orders, those of which the job has settled the Finish already, that were not released since and of which no outside work has another cost since. By what is stored and not by the clock, which another server can have
+ * a little differently. Nothing is in progress of an order once its Finish is settled.
+ */
+const settledOf = async (ctx: Ctx, orders: { id: string; finished_on?: unknown; revision?: unknown }[], costs: Map<string, Pick<AppRecord<'erp_work_order_cost'>, 'looked_at' | 'revision' | 'in_progress' | 'outside'>>) => {
+  const settled = orders.filter(({ id, finished_on, revision }) => finished_on && costs.get(id)?.looked_at && costs.get(id)!.revision === revision && (costs.get(id)!.in_progress ?? null) === null).map(({ id }) => id);
+  const outside = new Map<string, number>();
+  if (settled.length) for (const row of await ctx.api.object('erp_outside_cost').aggregate({ where: { work_order: { $in: settled } }, groupBy: ['work_order'], aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] })) outside.set(row.work_order, Number(row.total));
+  return new Set(settled.filter((id) => Math.abs((outside.get(id) ?? 0) - Number(costs.get(id)!.outside ?? 0)) < 0.0001));
+};
 
-/** Every order that was released once and is due. Answers whether there are more. */
-export const dueOrders = async (ctx: Ctx, before: number, each: (order: DueOrder) => unknown) => {
+/** Every order that was released once and is due. One whose outside work has no price also when an exchange rate was entered since, at `rated`: that can be what is missing. Answers whether there are more. */
+export const dueOrders = async (ctx: Ctx, before: number, rated: number, each: (order: DueOrder) => unknown) => {
   let found = 0;
   await inPages(ctx, 'erp_work_order', { revision: { $gt: 0 } }, [...NAMED, 'revision', 'updated_at'], async (orders) => {
     if (found >= MOST_ORDERS) return;
-    const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'revision', 'in_progress'])).map((cost) => [cost.work_order, cost]));
-    for (const order of orders) {
-      if (!isOrderDue(order, costs.get(order.id), before)) continue;
+    const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'revision', 'outside_missing', 'in_progress', 'outside'])).map((cost) => [cost.work_order, cost]));
+    const isDue = (order: (typeof orders)[number], cost = costs.get(order.id)) => isOrderDue(order, cost, before) || Boolean(cost?.outside_missing && isOrderDue({ updated_at: new Date(rated) }, cost, before));
+    const due = orders.filter((order) => isDue(order));
+    const settled = await settledOf(ctx, due, costs);
+    for (const order of due) {
       found++;
       const { updated_at: _, revision, ...named } = order;
-      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision, settled: isSettled(order, costs.get(order.id)) });
+      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision, settled: settled.has(order.id) });
     }
   });
   return found >= MOST_ORDERS;

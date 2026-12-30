@@ -116,6 +116,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_purchase_order_cost: COSTS,
   erp_work_order_cost: COSTS,
   erp_production_loss: COSTS,
+  erp_outside_cost: COSTS,
   erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_sales_margin: { ...NOBODY, accounts: '', accountsManager: 'r' },
@@ -275,6 +276,16 @@ describe('Who may do what, before posting is built', () => {
       case 'erp_work_order_cost': {
         const work_order = await released();
         return [{ work_order, order_number: 'WO-1', item: items.DESK, unit: 'H87' }, { total: 6 }];
+      }
+      case 'erp_outside_cost': {
+        const work_order = await released();
+        return [
+          {
+            value_date: day(), item: items.DESK, order_number: 'WO-1', work_order, work_order_operation: await seed('erp_work_order_operation', { work_order, operation_number: 10, name: 'Coat' }), receipt_line: await parent('erp_purchase_receipt_line'),
+            quantity: 1, unit: 'H87', amount: 6, source_object: 'erp_purchase_receipt', source_record: 'x', source_document_number: 'GR-1', posted_at: new Date().toISOString(),
+          },
+          { amount: 7 },
+        ];
       }
       case 'erp_production_loss':
         return [

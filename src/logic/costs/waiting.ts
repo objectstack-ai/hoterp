@@ -73,7 +73,7 @@ export const isDue = (cost: Valued | undefined, last: number, before: number) =>
 
 /**
  * The products of the work orders that the job has not worked out since something was posted for them that is dated through that day, or since they were finished on one: rule 88 as docs/stages/04/design.md changes it. By the
- * product: when the order changed last. An order that only goes on in the next month holds up nothing.
+ * product: when the order changed last. An order that only goes on in the next month holds up nothing. And the services of outside work of which something changed the cost since, as rule 293 of docs/stages/05/design.md has it.
  */
 const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
   const waiting = new Map<string, number>();
@@ -88,6 +88,10 @@ const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
         const at = looked.get(work_order)?.looked_at;
         if (!at || moment(posted_at) > moment(at) - STILL_NEW) counts.add(work_order);
       }
+    for (const { item, work_order, posted_at } of await rowsBy(ctx, 'erp_outside_cost', 'work_order', due.map(({ id }) => id), ['item', 'work_order', 'posted_at'], { value_date: { $lte: through } })) {
+      const at = looked.get(work_order)?.looked_at;
+      if (!at || moment(posted_at) > moment(at) - STILL_NEW) waiting.set(item, Math.max(waiting.get(item) ?? 0, moment(posted_at)));
+    }
     for (const { id, product, updated_at } of due) if (counts.has(id)) waiting.set(product, Math.max(waiting.get(product) ?? 0, moment(updated_at)));
   });
   return waiting;

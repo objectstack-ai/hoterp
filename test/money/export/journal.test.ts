@@ -13,21 +13,7 @@ describe('The cost journal', () => {
   afterAll(() => room?.close());
   beforeEach(() => room.start());
 
-  /** What the lines of all bills of suppliers and all journals of these exports come to, by account. */
-  const booked = async (...ids: string[]) => {
-    const sums: Record<string, number> = {};
-    const add = (account: string, amount: number) => {
-      sums[account] = Math.round(((sums[account] ?? 0) + amount) * 100) / 100 || 0;
-    };
-    for (const id of ids) {
-      for (const { lines } of await room.journals(id)) {
-        expect(Math.round(Object.values(lines).reduce((sum, amount) => sum + amount * 100, 0)) + 0).toBe(0);
-        for (const [account, amount] of Object.entries(lines)) add(account, amount);
-      }
-      for (const { kind, account, amount } of await room.sheet(id, 'purchase_bill_lines')) add(account, kind === 'credit' ? -Number(amount) : Number(amount));
-    }
-    return sums;
-  };
+  const booked = (...ids: string[]) => room.booked(...ids);
   const linesOf = async (id: string) => (await room.journals(id)).map(({ lines }) => lines);
 
   /** NORTH is billed for so many of the line of an order. */

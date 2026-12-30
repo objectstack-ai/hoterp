@@ -35,9 +35,10 @@ export const ValueLedger = ObjectSchema.create({
         { value: 'price', label: 'Price', color: 'blue' },
         { value: 'added', label: 'Added Cost', color: 'purple' },
         { value: 'average', label: 'Average', color: 'gray' },
-        // Of what a work order made (rules 130 and 131 of docs/stages/04/design.md), and what is left of an item of which work orders in a circle took the last (rule 133).
+        // Of what a work order made (rules 130 and 131 of docs/stages/04/design.md, and rule 292 of docs/stages/05/design.md), and what is left of an item of which work orders in a circle took the last (rule 133).
         { value: 'material', label: 'Material', color: 'green' },
         { value: 'work', label: 'Work', color: 'orange' },
+        { value: 'outside', label: 'Outside Work', color: 'yellow' },
         { value: 'taken_off', label: 'Taken Off', color: 'red' },
       ],
     },

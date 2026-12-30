@@ -19,6 +19,7 @@ export const erp_work_order: ObjectTranslationData = {
   fields: {
     order_number: { label: '单号' },
     revision: { label: '版次', help: '工单下达过的次数。' },
+    outside_revision: { label: '外协版次' },
     first_released_at: { label: '首次下达时间' },
     status: { label: '状态', options: { draft: '草稿', released: '已下达', finished: '已完工', cancelled: '已取消' } },
     product: { label: '产品' },

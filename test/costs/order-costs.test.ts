@@ -199,6 +199,19 @@ describe('What a product costs', () => {
     expect((await room.inStock('DESK'))[0]).toBe(6);
   });
 
+  it('a report that is reversed before the job has met it is worth the average of its item, and nothing is expected of it (rule 130)', async () => {
+    await room.receive(day(-6), 'DESK', 10, 100);
+    await room.receive(day(-6), 'LEG', 10, 7);
+    const { id: work_order } = await room.released('DESK', 2, { lines: [{ item: 'LEG', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
+    const { id: report } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 2, report_date: day(-3) });
+    await room.good(room.press('erp_production_report', 'erp_post_production_report', report, 'shopFloor'));
+    await room.good(room.press('erp_production_report', 'erp_reverse_production_report', report, 'production', { report_date: day(-1) }));
+    await room.run();
+    // 2 DESK at 100.00 each, and not at the 7.00 of their LEG. They leave again with the reversal.
+    expect((await room.rowsOf(report)).map(({ kind, expected, quantity, amount }) => [kind, Boolean(expected), Number(quantity), Number(amount)])).toEqual([['average', false, 2, 200]]);
+    expect(await room.inStock('DESK')).toEqual([10, 1000]);
+  });
+
   /** A rework order: DESK by hand, and no minutes. */
   const rework = async (quantity: number) => (await room.released('DESK', quantity, { lines: [{ item: 'DESK', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] })).id;
 

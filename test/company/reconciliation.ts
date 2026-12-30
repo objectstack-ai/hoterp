@@ -789,7 +789,8 @@ const value = ({ tables, byId, item, currency, decimalsOf }: Company, say: Say) 
     const made = sum(madeFor.of(order.id), worth);
     if (number(cost.made_value) !== made) say(`${order.order_number}: what it made is said to be worth ${shown(number(cost.made_value))}, and its value rows add up to ${shown(made)}`);
     const found = number(cost.made_value) + number(cost.in_progress) + amounts(lost.of(order.id));
-    if (number(cost.material) + number(cost.work) !== found) say(`${order.order_number}: it cost ${shown(number(cost.material) + number(cost.work))}, and ${shown(found)} is on what it made, in progress or lost`);
+    const spent = number(cost.material) + number(cost.work) + number(cost.outside);
+    if (spent !== found) say(`${order.order_number}: it cost ${shown(spent)}, and ${shown(found)} is on what it made, in progress or lost`);
   }
 };
 

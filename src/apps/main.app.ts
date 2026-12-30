@@ -152,7 +152,8 @@ const PRODUCTION: Entry[] = [
         visible: "current_user.can('erp_work_center', 'read')",
       },
       { id: 'nav_work_in_progress', type: 'object', objectName: 'erp_work_order_cost', viewName: 'in_progress', label: 'Work in Progress', icon: 'coins', requiredPermissions: ['erp_see_costs'] },
-      { id: 'nav_production_losses', type: 'object', objectName: 'erp_production_loss', label: 'Losses in Production', icon: 'flame' },
+      { id: 'nav_outside_costs', type: 'object', objectName: 'erp_outside_cost', label: 'Costs of Outside Work', icon: 'truck', requiredPermissions: ['erp_see_costs'] },
+      { id: 'nav_production_losses', type: 'object', objectName: 'erp_production_loss', label: 'Losses in Production', icon: 'flame', requiredPermissions: ['erp_see_costs'] },
     ],
   },
 ];

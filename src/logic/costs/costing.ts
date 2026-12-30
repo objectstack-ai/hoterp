@@ -9,7 +9,9 @@ import { fillInCreditedShort } from './credited-short.js';
 import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
 import { grouped, inParts, moment, rowsBy } from './reading.js';
-import { valueMovementLines, valueOrderLines } from './value-rows.js';
+import { outsideWithoutCost } from './outside-expected.js';
+import { valueOutsideLines } from './outside-costs.js';
+import { valueMovementLines, valueOrderLines, type Source } from './value-rows.js';
 import { FOR_ORDERS, ordersBehind } from './order-making.js';
 import { judgedAnew, madeFrom, newCarrying, type Carrying } from './carrying.js';
 import { leftOut, workOutOrders, type Round, type WorkedOut } from './order-figures.js';
@@ -190,7 +192,7 @@ const valueAll = async (run: Run) => {
   let all = true;
   let done = false;
 
-  const more = await dueOrders(ctx, before, (found) => orders.set(found.id, found));
+  const more = await dueOrders(ctx, before, run.rated, (found) => orders.set(found.id, found));
   const { first, circles, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
   for (const item of first) at(0).items.add(item);
   // Those of a circle wait until everything else of their level is done, and take turns. One that is finished and has had its turn is settled anew before the next one has its own, when a material of it has changed or a report is met that decides whether it is settled (rule 130). One that is not finished waits for all the others: what it has in progress is nothing to them.
@@ -337,6 +339,9 @@ const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number
     for (const { id, product, order_number } of others) await Costs.insert({ work_order: id, order_number: order_number!, item: product, making_level: levels.get(product), ...(organization_id && { organization_id }) }).catch(unlessThere);
     const costs = others.length ? await costsOf() : there;
     const work = async (some: DueOrder[]) => {
+      // *Upgrading*: what was ordered of suppliers for them before costs were kept. When the time of the run is over, the next one does all of this.
+      const old = (await outsideWithoutCost(ctx, some.map(({ id }) => id))).map((id) => ({ object: 'erp_purchase_order' as const, id }));
+      if (old.length && !(await valueDocuments(ctx, old, organization_id, run.seen, await lastRate(ctx), run.until))) return;
       const { made, changed, others: those } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)! }] : [])), organization_id, run.carrying, round), { require: true });
       answer.made.push(...made);
       for (const item of changed) answer.changed.add(item);
@@ -402,6 +407,9 @@ const valueOldDocuments = async (ctx: Ctx, item: string, valued: boolean, organi
   if (!documents.length) return true;
   // ⛔ Not only whether it was done: a rate that was entered since would be missed, and by the next runs too, because this item is looked at after it.
   const rated = await lastRate(ctx);
+  return valueDocuments(ctx, documents, organization, seen, rated, until);
+};
+const valueDocuments = async (ctx: Ctx, documents: { object: 'erp_purchase_order' | 'erp_stock_movement'; id: string }[], organization: string | null | undefined, seen: Map<string, number>, rated: number, until: number) => {
   for (const { object, id } of documents) {
     if (seen.get(id) === rated) continue;
     if (Date.now() > until) return false;
@@ -436,7 +444,9 @@ const valueDocument = async (ctx: Ctx, object: 'erp_purchase_order' | 'erp_stock
   if (object === 'erp_purchase_order') {
     const { order_number } = (await ctx.api.object(object).findOne({ where: { id }, fields: ['id', 'order_number'] }))!;
     const lines = new Map((await rowsBy(ctx, 'erp_purchase_order_line', 'purchase_order', [id], ['line_number'])).map((line) => [line.id, line]));
-    await valueOrderLines(ctx, [...lines.keys()], { ...by, of: (line) => ({ object, record: id, number: order_number!, line: lines.get(line) }) }, organization);
+    const source: Source = { ...by, of: (line) => ({ object, record: id, number: order_number!, line: lines.get(line) }) };
+    await valueOrderLines(ctx, [...lines.keys()], source, organization);
+    await valueOutsideLines(ctx, [...lines.keys()], source, organization, true);
   } else {
     const { movement_number } = (await ctx.api.object(object).findOne({ where: { id }, fields: ['id', 'movement_number'] }))!;
     const lines = new Map((await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', [id], ['line_number'])).map((line) => [line.id, line]));

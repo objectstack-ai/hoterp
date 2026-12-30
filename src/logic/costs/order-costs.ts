@@ -13,14 +13,16 @@ import type { OrderCost } from './receipt-costs.js';
 export type OrderLine = AppRecord<'erp_purchase_order_line'>;
 type Order = AppRecord<'erp_purchase_order'>;
 export const ORDER_FIELDS = ['order_number', 'currency', 'first_confirmed_at', 'organization_id'] as const;
-export const LINE_FIELDS = ['purchase_order', 'line_number', 'amount', 'tax_rate', 'ordered_quantity', 'base_unit', 'delivered_quantity'] as const;
+export const LINE_FIELDS = ['purchase_order', 'line_number', 'amount', 'tax_rate', 'ordered_quantity', 'base_unit', 'delivered_quantity', 'work_order_operation'] as const;
 
+/** With the moment of the Confirm. */
+export type KeptCost = OrderCost & { at: number };
 /** The rows of these order lines, by line, in the order in which they were confirmed. */
-export const costsOfLines = async (ctx: Ctx, lines: Iterable<string>): Promise<Map<string, OrderCost[]>> => {
+export const costsOfLines = async (ctx: Ctx, lines: Iterable<string>): Promise<Map<string, KeptCost[]>> => {
   const rows = await rowsBy(ctx, 'erp_purchase_order_cost', 'purchase_order_line', lines, ['purchase_order_line', 'valid_from', 'amount', 'currency', 'ordered_quantity', 'exchange_rate', 'confirmed_at']);
   const inOrder = sortedBy(rows, (row) => dayText(row.valid_from), (row) => moment(row.confirmed_at), (row) => row.id);
   return new Map([...grouped(inOrder, (row) => row.purchase_order_line)].map(([line, own]) => [
-    line, own.map((row) => ({ from: dayText(row.valid_from), amount: row.amount, currency: row.currency!, ordered: row.ordered_quantity, rate: row.exchange_rate })),
+    line, own.map((row) => ({ from: dayText(row.valid_from), amount: row.amount, currency: row.currency!, ordered: row.ordered_quantity, rate: row.exchange_rate, at: moment(row.confirmed_at) })),
   ]));
 };
 
@@ -42,13 +44,13 @@ interface Writing {
   of: OrderLine[];
   day: string;
   rate: unknown;
+  confirmed_at: string;
 }
-/** Writes a row for each of these lines whose newest one says something else. Answers the lines that got one. */
+/** Writes a row for each of these lines whose newest one says something else, and for one for outside work each time: which of them was confirmed last says what it is expected to cost (rule 292 of docs/stages/05/design.md). Answers the lines that got one. */
 const writeCosts = async (ctx: Ctx, orders: Writing[], company: string, there: Map<string, OrderCost[]>) => {
   const named = new Set(orders.flatMap(({ lines }) => lines.map((line) => line.tax_rate)).filter((rate) => rate != null));
   const rates = new Map((await rowsBy(ctx, 'erp_tax_rate', 'id', named, ['percentage', 'counts_as_cost'])).map((rate) => [rate.id, rate]));
-  const confirmed_at = new Date().toISOString();
-  const rows = orders.flatMap(({ order, lines, of, day, rate }) => {
+  const rows = orders.flatMap(({ order, lines, of, day, rate, confirmed_at }) => {
     const currency = order.currency || company;
     const amounts = amountsOf(lines, rates, currency);
     return of.flatMap((line) => {
@@ -56,7 +58,7 @@ const writeCosts = async (ctx: Ctx, orders: Writing[], company: string, there: M
       const newest = there.get(line.id)?.at(-1);
       const same = newest && newest.currency === currency && counted(newest.ordered) === counted(line.ordered_quantity) && scaled(newest.rate, 12) === scaled(rate, 12)
         && (amount === null ? newest.amount == null : newest.amount != null && inCoins(newest.amount, currency) === inCoins(amount, currency));
-      if (same) return [];
+      if (same && !line.work_order_operation) return [];
       return [{ purchase_order_line: line.id, valid_from: day, amount, currency, ordered_quantity: Number(line.ordered_quantity), unit: line.base_unit!, exchange_rate: Number(rate), confirmed_at }];
     });
   });
@@ -69,7 +71,7 @@ export const keepConfirmedCosts = async (ctx: Ctx, order: Order, lines: OrderLin
   const currency = order.currency || company;
   const rate = currency === company ? 1 : await rateOn(ctx, currency, today, order.organization_id);
   if (rate == null) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency, date: today } };
-  return writeCosts(ctx, [{ order, lines, of: lines, day: today, rate }], company, await costsOfLines(ctx, lines.map((line) => line.id)));
+  return writeCosts(ctx, [{ order, lines, of: lines, day: today, rate, confirmed_at: new Date().toISOString() }], company, await costsOfLines(ctx, lines.map((line) => line.id)));
 };
 
 /**
@@ -89,7 +91,7 @@ export const keepFirstCosts = async (ctx: Ctx, without: string[], company: strin
     const key = `${currency} ${day}`;
     if (!known.has(key)) known.set(key, currency === company ? 1 : await rateOn(ctx, currency, day, organization, true));
     const own = lines.get(order.id)!;
-    if (known.get(key) != null) writing.push({ order, lines: own, of: own.filter(({ id }) => without.includes(id)), day, rate: known.get(key) });
+    if (known.get(key) != null) writing.push({ order, lines: own, of: own.filter(({ id }) => without.includes(id)), day, rate: known.get(key), confirmed_at: new Date(order.first_confirmed_at ?? Date.now()).toISOString() });
   }
   await writeCosts(ctx, writing, company, new Map());
 };

@@ -22,7 +22,7 @@ import { addedTo, keeps, missing, worthForOrder, worthOfFound, worthOfPlain, typ
 export interface Source {
   posted_at: string;
   posted_by: string | null;
-  of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
+  of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry' | 'erp_hold'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
 }
 type LedgerRow = AppRecord<'erp_stock_ledger'>;
 const LEDGER = ['item', 'unit', 'ledger_date', 'quantity', 'reason', 'source_line', 'source_line_number', 'source_document_number', 'posted_at', 'reverses'] as const;

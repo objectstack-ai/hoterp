@@ -5,7 +5,7 @@ const cents = (amount: unknown) => Math.round(Number(amount ?? 0) * 100) / 100 +
 type Room = { rows(object: string, where?: object): Promise<Record<string, any>[]>; codeOf(id: string): string | null | undefined };
 
 /** What every order cost, what of that is in what it made, what is in progress, and every line of the losses: rules 130 to 133 of docs/stages/04/design.md. */
-export const expectSameProductCosts = async ({ room, orders }: { room: Room; orders: Map<string, string> }, { making, costs }: Model) => {
+export const expectSameProductCosts = async ({ room, orders }: { room: Room; orders: Map<string, string> }, { making, costs }: Model, outside = false) => {
   const { cost, output, expected, inProgress, losses, notSettled, beside, atZero, takenOff } = costs.making;
   const names = new Map([...orders].map(([name, id]) => [id, name]));
   const progress = inProgress();
@@ -15,11 +15,11 @@ export const expectSameProductCosts = async ({ room, orders }: { room: Room; ord
     const name = names.get(row.work_order)!;
     const [spent, made, first] = [cost(name), output(name), expected(name)];
     inApp[name] = {
-      material: cents(row.material), work: cents(row.work), made: cents(row.made_value), expected: [cents(row.expected_material), cents(row.expected_work), Number(row.expected_quantity)], missing: Boolean(row.cost_missing),
+      material: cents(row.material), work: cents(row.work), ...(outside && { outside: cents(row.outside), expected_outside: cents(row.expected_outside) }), made: cents(row.made_value), expected: [cents(row.expected_material), cents(row.expected_work), Number(row.expected_quantity)], missing: Boolean(row.cost_missing),
       progress: row.in_progress == null ? null : cents(row.in_progress),
     };
     inModel[name] = {
-      material: cents(spent.material), work: cents(spent.work), made: cents(made.together), expected: [cents(first?.material), cents(first?.work), Number(first?.toMake)], missing: Boolean(first?.withoutValue.length),
+      material: cents(spent.material), work: cents(spent.work), ...(outside && { outside: cents(spent.outside), expected_outside: cents(first?.outside) }), made: cents(made.together), expected: [cents(first?.material), cents(first?.work), Number(first?.toMake)], missing: Boolean(first?.withoutValue.length),
       progress: making.order(name).status === 'finished' ? null : cents(progress[name]?.together),
     };
   }
