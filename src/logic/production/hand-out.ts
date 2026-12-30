@@ -94,12 +94,12 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
   for (const place of new Set(uncovered.map(placeOf))) {
     const isHere = (one: Place) => placeOf(one) === place;
     const here = uncovered.filter(isHere);
-    // What this order could have here less what its drafts need of it. When nothing was given out, all of it is on drafts: those are named.
+    // What this order could have here less what its drafts need of it, also for a material that is planned in another warehouse. When nothing was given out, all of it is on drafts: those are named.
     let left = free.get(place)!;
-    for (const material of byHand.filter(isHere)) {
+    for (const material of byHand) {
       const own = drafts.filter((line) => line.material === material.id);
       const onDrafts = sum(own.filter((line) => !line.hold && isHere(line)));
-      left += whole(material.reserved_quantity || 0) - Math.min(onDrafts, Math.max(0, whole(material.still_needed_quantity) - (sum(own) - onDrafts)));
+      left += (isHere(material) ? whole(material.reserved_quantity || 0) : 0) - Math.min(onDrafts, Math.max(0, whole(material.still_needed_quantity) - (sum(own) - onDrafts)));
     }
     const { waiting = 0, held = 0, blocked = 0 } = aside.get(place) || {};
     // What is set aside helps only as far as others have not reserved it and the drafts of this order do not count on it already.
