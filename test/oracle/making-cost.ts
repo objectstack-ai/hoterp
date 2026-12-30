@@ -223,15 +223,17 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     return items;
   };
   /**
-   * Rule 130: in which order the run takes them. Those whose product others need, or used and are finished, as it is or converted, come first.
+   * Rule 130: in which order the run takes them. Those whose product others need, or used since its first report and are finished,
+   * as it is or converted, come first.
    * In a circle the one released first does, then the rest of the circle as if that were not in it, and only then what needs something of it.
    */
   const inTurn = (orders: WorkOrder[]) => {
     const conversions = conversionsThrough(LAST_DAY);
-    const uses = new Map(orders.map((order) => [order.id, order.status === 'finished' ? usesOf(order.id, LAST_DAY).map(({ item }) => item) : []]));
+    const uses = new Map(orders.map((order) => [order.id, order.status === 'finished' ? usesOf(order.id, LAST_DAY) : []]));
     const edges = orders.flatMap((from) => {
       const items = goesInto(from, conversions);
-      return orders.filter((to) => to !== from && (uses.get(to.id)!.some((item) => items.has(item)) || to.materials.some(({ item, required }) => items.has(item) && required > 0n))).map((to): [string, string] => [from.id, to.id]);
+      const first = madeBy(from.id, LAST_DAY).map((index) => ledger[index].date).sort()[0];
+      return orders.filter((to) => to !== from && (uses.get(to.id)!.some(({ item, date }) => items.has(item) && first !== undefined && date >= first) || to.materials.some(({ item, required }) => items.has(item) && required > 0n))).map((to): [string, string] => [from.id, to.id]);
     });
     const sorted = (some: WorkOrder[]): WorkOrder[] => {
       const within = edges.filter((edge) => edge.every((id) => some.some((order) => order.id === id)));

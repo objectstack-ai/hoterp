@@ -431,7 +431,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     ledger.forEach((row, index) => {
       if (row.date <= day && row.reverses === null && conversionOf(row.document) && !isReversed(index, day)) rows.set(row.document, [...(rows.get(row.document) ?? []), index]);
     });
-    return [...rows].map(([document, indices]) => {
+    return [...rows].filter(([, indices]) => indices.some((index) => ledger[index].quantity > 0n)).map(([document, indices]) => {
       const { how, lines } = conversionOf(document)!;
       const comeIn = indices.filter((index) => ledger[index].quantity > 0n);
       return {
@@ -528,12 +528,14 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
   interface Course extends ItemState {
     /** What is there now tells no cost. */
     isBlank: boolean;
+    /** Rule 130: what the lines into a ring, rounded, have left of the item on the day of the ring. */
+    left?: Average & { on: Day };
     shares: Map<number, Map<number, bigint>>;
     /** Rule 79: what is still out with work orders of what left for them on earlier days, and what that had left at. Below zero when more came back. */
     outWith: Map<string, Average>;
   }
-  /** `cancels`: how much of it has left again, or had left, on the same day. A ring keeps that out of its equations (rule 365). */
-  interface Part { value: RowValue; as: 'gone' | 'costless' | 'average' | 'converted'; quantity: bigint; cancels: bigint; amount?: bigint }
+  /** `at`: the average that it came in at. `beside`: a quantity whose worth is rounded together with it (rule 133). `cancels`: how much of it has left again, or had left, on the same day. A ring keeps that out of its equations (rule 365). */
+  interface Part { value: RowValue; as: 'gone' | 'costless' | 'average' | 'converted'; quantity: bigint; cancels: bigint; amount?: bigint; beside?: bigint; at?: Average | null }
   /** What an item is worth on a day but for what undoes a movement and for what the conversions of its ring bring. */
   interface Morning { state: Course; undone: Part[]; out: number[]; usedToday: number[]; backToday: { key: string; part: Part }[] }
 
@@ -565,14 +567,27 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     throw new Error(`What the work orders cost through ${day} comes to no end`);
   };
   /**
-   * Rule 130: what everything is worth if these rows had brought in nothing. Where on a day more of an item has left than there was without
-   * them, the rest left of these. It is taken off the lines of the day posted last, and what comes back of a line comes back of that last.
+   * Rule 130: what everything is worth if these rows had brought in nothing, and nothing what was converted from any of it. Where on a day more
+   * of an item has left than there was without them, the rest left of these. What goes back is taken first, so it is taken off the other lines of the day,
+   * the one posted last first, and then off what goes back; what comes back of a line comes back of that last.
    */
   const without = (rows: Set<number>, day: Day): Valuation => {
     if (rows.size === 0) return through(day);
     const whole = ledger;
-    ledger = whole.map((row, index) => (rows.has(index) ? { ...row, quantity: 0n } : row));
-    for (const item of new Set([...rows].map((index) => whole[index].item))) leaveOut(item);
+    const absent = new Set(rows);
+    /** What a conversion brought in, and what took it back, when any part of what it took out is cut off. */
+    const madeOfThese = () => whole.flatMap(({ document, quantity }, index) => {
+      if (quantity <= 0n || ledger[index].reverses !== null || absent.has(index) || !conversionOf(document)) return [];
+      const isCut = whole.some((row, at) => row.document === document && row.quantity !== ledger[at].quantity);
+      return isCut ? [index, links().reversedBy.get(index) ?? []].flat() : [];
+    });
+    for (;;) {
+      ledger = whole.map((row, index) => (absent.has(index) ? { ...row, quantity: 0n } : row));
+      for (const item of new Set([...absent].map((index) => whole[index].item))) leaveOut(item);
+      const more = madeOfThese();
+      if (more.length === 0) break;
+      for (const index of more) absent.add(index);
+    }
     try {
       return through(day);
     } finally {
@@ -607,6 +622,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const isUndoneToday = (index: number) => isReversed(index, date);
       for (const index of today) {
         const row = ledger[index];
+        // What came back and was reversed on its own day brought nothing back.
+        if (row.reverses === null && isUndoneToday(index)) continue;
         const original = leftWith(index);
         if (original !== undefined) {
           if (ledger[original].date === date) {
@@ -619,20 +636,26 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           const ofIts = row.reverses !== null ? smaller(its.hasNot, size(index)) : smaller(its.hasNot, size(index) > its.has ? size(index) - its.has : 0n);
           its.has -= size(index) - ofIts;
           its.hasNot -= ofIts;
-          if (isUsed(ledger[original])) {
+          // What it was before anything was cut off: a return may be left out as a whole.
+          if (isUsed(stock.ledger[original])) {
             const ofOrder = outOf(orders, usedBy(ledger[original]));
             ofOrder.has -= size(index) - ofIts;
             ofOrder.hasNot -= ofIts;
-          } else if (isMaterialBack(ledger[original])) {
+          } else if (isMaterialBack(stock.ledger[original])) {
             const ofOrder = outOf(orders, usedBy(ledger[original]));
             ofOrder.has += size(index) - ofIts;
             ofOrder.hasNot += ofIts;
+          } else if (stock.ledger[original].quantity > 0n && leftWith(original) !== undefined) {
+            // A customer's return is reversed: the delivery is out with these again.
+            const ofDelivery = outOf(lines, leftWith(original)!);
+            ofDelivery.has += size(index) - ofIts;
+            ofDelivery.hasNot += ofIts;
           }
           cutOff(index, ofIts);
           open.set(index, open.get(index)! - ofIts);
           continue;
         }
-        if (!isMaterialBack(row) || isUndoneToday(index)) continue;
+        if (!isMaterialBack(row)) continue;
         for (const line of [...today].reverse()) {
           if (!isUsed(ledger[line]) || usedBy(ledger[line]) !== usedBy(row) || isUndoneToday(line)) continue;
           const both = smaller(open.get(line)!, open.get(index)!);
@@ -647,7 +670,9 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         open.set(index, quantity - ofIts);
       }
       left += sum(today.map((index) => ledger[index].quantity));
-      for (const index of [...today].reverse()) {
+      // What goes back is taken before the other lines of the day, so it is cut off after them.
+      const goesBack = (index: number) => leftWith(index) !== undefined;
+      for (const index of [...today.filter(goesBack), ...today.filter((one) => !goesBack(one))].reverse()) {
         if (ledger[index].quantity > 0n || left >= 0n) continue;
         const part = smaller(-left, open.get(index)!);
         cutOff(index, part);
@@ -674,6 +699,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const fromRing = new Map<number, bigint>();
     /** Rule 133: how much of a row takes no part any more in the day of its item. */
     const apart = new Map<number, bigint>();
+    /** Rule 133: how much a return from a work order has taken of the line of its own day that it takes last. */
+    const takenLast = new Map<number, bigint>();
     let date = '';
     /** What still does, with its sign. */
     const partOf = (index: number) => (ledger[index].quantity < 0n ? ledger[index].quantity + (apart.get(index) ?? 0n) : ledger[index].quantity - (apart.get(index) ?? 0n));
@@ -695,6 +722,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       for (const part of parts) {
         const { value, as, quantity } = part;
         part.amount = at ? divide(quantity * at.value, at.quantity, step) : 0n;
+        part.at = at;
         value[as] += part.amount;
         value.hadNoAverage ||= at === null || at.isBlank === true;
         state.value += part.amount;
@@ -763,7 +791,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           }
           // Beside what left today, also what comes back beyond all that had left by then: what it is for has a later date, or was reversed since.
           if (quantity > ofEarlier) {
-            const part: Part = { value, as: 'average', quantity: quantity - ofEarlier, cancels: ofToday };
+            const part: Part = { value, as: 'average', quantity: quantity - ofEarlier, cancels: ofToday, beside: takenLast.get(index) };
             backToday.push({ key, part });
             undone.push(part);
           }
@@ -841,6 +869,18 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       for (const { key, part } of backToday) staysOut(state, key, -part.amount!, -part.quantity);
     };
 
+    /** Rule 133, its last sentence: what came back beyond what had left is rounded together with the part of a line that its return takes last, each at its own average. */
+    const roundTogether = ({ state, undone }: Morning) => {
+      for (const { value, quantity, amount, beside, at } of undone) {
+        const { known } = state;
+        if (beside === undefined || !at || !known || known.quantity <= 0n) continue;
+        const both = divide(beside * known.value * at.quantity + quantity * at.value * known.quantity, known.quantity * at.quantity, step);
+        const more = both - divide(beside * known.value, known.quantity, step) - amount!;
+        value.average += more;
+        state.value += more;
+      }
+    };
+
     /** Rules 77 and 78 for an item that is in no ring. `turned`: what the work orders of a circle have used of it. */
     const alone = (item: string, date: Day, today: number[], turned?: number[]) => {
       const morning = begin(item, date, today, new Set());
@@ -859,6 +899,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const isFirst = quantity === state.quantity ? state.value === cameInAt : quantity < state.quantity && state.value > cameInAt;
       if (isFirst) for (const { index, amount } of back) leave(state, index, amount);
       if (state.quantity > 0n) setAverage(state);
+      roundTogether(morning);
       end(morning, isFirst ? out.filter((index) => !back.some((one) => one.index === index)) : out);
       for (const { index, amount } of back) values.get(index)!.cameInAt = amount;
       return true;
@@ -912,8 +953,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         for (const one of within) costNotKnown.add(one.document);
         for (const { item, value, into } of ring) worth.set(into.at(-1)!, value + broughtTo(item));
       } else {
-        // Where nothing would be left but what goes round, all that goes back leaves with everything else.
-        if (isRound((one) => one.quantity - less(one).quantity)) for (const one of ring) one.isFirst = false;
+        // Where nothing of an item would be left but what goes round, what goes back of it leaves with everything else.
+        for (const one of ring) if (one.earlier.length > 0 && one.quantity - less(one).quantity <= sum([...brought].filter((index) => ledger[index].item === one.item).map(quantityOf))) one.isFirst = false;
         const averagesOf = () => {
           const table = ring.map((one, at) => ring.map((_, other) => fraction(at === other ? one.quantity - less(one).quantity : 0n)));
           const right = ring.map((one) => fraction(one.value - less(one).value));
@@ -934,6 +975,12 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         };
         for (;;) {
           averages = averagesOf();
+          // Nor may all else go round: then everything that goes back stays in, from every item.
+          if (averages === null) {
+            if (ring.every((one) => !one.isFirst)) throw new Error('A ring without one answer');
+            for (const one of ring) one.isFirst = false;
+            continue;
+          }
           ring.forEach(({ into }, at) => {
             const { value, by } = averages![at];
             const amounts = share(divide(sum(into.map(quantityOf)) * value, by, step), into.map(quantityOf), step);
@@ -1022,6 +1069,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           state.value -= worth.get(index)!;
           state.quantity -= quantityOf(index);
         }
+        roundTogether(morning);
+        state.left = { value: state.value, quantity: state.quantity, isBlank: tellsNone(state), on: date };
         end(morning, others);
       });
       for (const [index, amount] of cameInAt) values.get(index)!.cameInAt = amount;
@@ -1044,6 +1093,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         for (const { index, of } of undone.get(item)!) {
           for (const one of of) setApart(one.index, one.quantity);
           setApart(index, sum(of.map(({ quantity }) => quantity)));
+          takenLast.set(index, of[0].quantity);
         }
         const lines = rowsOf(item).filter((index) => isUsed(ledger[index]) && orders.has(workOrderOf(ledger[index].document)!) && partOf(index) < 0n);
         turned.set(item, lines);
@@ -1124,7 +1174,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const items = new Map([...courses].map(([item, state]) => {
       const { quantity, value, known: last } = state;
       /** Rule 77: the average of a day that is not before the last movement. Without a movement it is that of what the day begins with. */
-      const averageOn = (on: Day) => (quantity > 0n && (averageOf.get(state) ?? '') < on ? { value, quantity, isBlank: tellsNone(state) } : last);
+      const averageOn = (on: Day) => {
+        if (quantity > 0n && (averageOf.get(state) ?? '') < on) return { value, quantity, isBlank: tellsNone(state) };
+        return quantity > 0n && state.left?.on === on ? state.left : last;
+      };
       return [item, { quantity, value, known: last, averageOn }] as const;
     }));
     return { rows: values, items, billedNotHere, creditedShort, costNotKnown };

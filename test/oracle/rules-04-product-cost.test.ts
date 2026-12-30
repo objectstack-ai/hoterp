@@ -372,6 +372,82 @@ describe('rule 130: what it is expected to cost', () => {
     expect(costs().expected('A')!.material).toBe('300');
     expect(report('P')).toBe('300');
   });
+  it.each([[-1, '65'], [0, '100']])('what a finished order used of another on day %i, whose first report is of day 0, bears on their turns', (used, material) => {
+    received('R', [['LEG', 1, 30], ['DESK', 1, 100]], day(-3));
+    without('A', 'LEG', 1, byHand('DESK'));
+    without('B', 'DESK', 1, byHand('TOP'));
+    issue('I', 'LEG', 1, used, 'B');
+    make('PA', 1);
+    make('PB', 1, 0, 'B');
+    finish('B');
+    run();
+    // Used before, B needs nothing of A and comes first: its DESK is worth the LEG of 30. In a circle A, released first, does, as if B had made nothing.
+    expect(costs().expected('A')!.material).toBe(material);
+  });
+  describe('goods that a customer brings back', () => {
+    const four = () => received('R', [['DESK', 4, 10]], day(-3));
+    /** Delivered on day 0. */
+    const delivered = (quantity: number) => {
+      sold('N', [['DESK', quantity]]);
+      done(deliver([['N', 1, quantity]], { id: 'D', ...day(0) }));
+    };
+    const backs = (id: string, quantity: number, n: number) => done(sendBack('D', [[1, quantity]], { id, ...day(n) }));
+    const undo = (id: string, n: number) => done(model.reverseDocument(id, `${id} reversed`, day(n)));
+    it('and that is reversed the same day: it has brought nothing back', () => {
+      without('A', 'DESK', 2, byHand('DESK'));
+      make('P', 2);
+      delivered(2);
+      moveTo(T(1));
+      backs('B', 1, 1);
+      undo('B', 1);
+      received('N1', [['DESK', 2, 24]], day(1));
+      run();
+      expect(costs().expected('A')!.material).toBe('48');
+    });
+    it('and that is reversed the day they left, beside a conversion', () => {
+      four();
+      done(model.saveItem({ code: 'PEG', unit: 'piece', decimals: 0 }));
+      received('R2', [['PEG', 2, 1]], day(-3));
+      without('A', 'DESK', 10, byHand('DESK', 'PEG'));
+      make('P', 10);
+      converted('C', [['DESK', 2]], [['PEG', 2]]);
+      delivered(6);
+      backs('B', 5, 0);
+      undo('B', 0);
+      run();
+      expect(costs().expected('A')!.material).toBe('155');
+    });
+    it('and that is reversed later: the next one brings the same goods', () => {
+      four();
+      without('A', 'DESK', 10, byHand('DESK'));
+      make('P', 10);
+      issued('X', [['DESK', 3]], day(0));
+      delivered(5);
+      moveTo(T(1));
+      backs('B', 1, 1);
+      moveTo(T(2));
+      undo('B', 2);
+      moveTo(T(3));
+      backs('B2', 1, 3);
+      received('N1', [['DESK', 1, 24]], day(3));
+      run();
+      expect(costs().expected('A')!.material).toBe('170');
+    });
+    it('and that is reversed later, all of it of what is left out', () => {
+      without('A', 'DESK', 7, byHand('DESK'));
+      make('P', 1);
+      delivered(1);
+      moveTo(T(1));
+      backs('B', 1, 1);
+      moveTo(T(2));
+      undo('B', 2);
+      moveTo(T(3));
+      backs('B2', 1, 3);
+      received('N1', [['DESK', 1, 24]], day(3));
+      run();
+      expect(costs().expected('A')!.material).toBe('168');
+    });
+  });
   it('what the order itself has made is not in its amounts', () => {
     received('R', [['DESK', 1, 90]], day(-3));
     without('A', 'DESK', 4, byHand('DESK'), { operations: [{ number: 10, name: 'Make', workCenter: 'BENCH', minutes: 50, reported: true }] });
