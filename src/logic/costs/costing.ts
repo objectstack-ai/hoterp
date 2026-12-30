@@ -17,7 +17,7 @@ import { FOR_ORDERS, ordersBehind } from './order-making.js';
 import { judgedAnew, madeFrom, newCarrying, type Carrying } from './carrying.js';
 import { leftOut, workOutOrders, type Round, type WorkedOut } from './order-figures.js';
 import { circleOf, dueOrders, levelsOf, lookedAt, MOST_ORDERS, newTurns, ordersById, readLevels, type DueOrder } from './order-levels.js';
-import { firstBack, firstGone, isDue, lastPosted, lastRate, NOT_BY_THE_AVERAGE, STILL_NEW } from './waiting.js';
+import { firstBack, firstGone, isDue, isLeftOut, lastPosted, lastRate, NOT_BY_THE_AVERAGE, RUNS, STILL_NEW } from './waiting.js';
 
 /**
  * The costing job: rule 80 and *How it is posted* of docs/stages/03/design.md.
@@ -89,7 +89,11 @@ const workOutAll = async (ctx: JobContext, { before, again }: Pick<Run, 'before'
   const last = [...run.put_last!.values()];
   run.put_last = null;
   // ⛔ After everything else, because the run may end here. The next one finds what else is new by it.
-  if (again && last.length) await valueSome(run, last, { from: new Map(), without: () => undefined }, async () => undefined);
+  if (again) for (const row of last) {
+    // When everything else took all of the time, there is a little for one of them.
+    run.until = Math.max(until, Date.now() + (row === last[0] ? 1_000 : 0));
+    if (!(await valueSome(run, [row], { from: new Map(), without: () => undefined }, async () => undefined))) failed(run, notWorkedOut(row.code!), new Error('No time was left for it.'));
+  }
   const { failure } = run;
   if (failure ?? other ?? filled) throw failure ?? other ?? filled;
 };
@@ -156,13 +160,15 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
     const { id, code, base_unit, organization_id } = row;
     if (Date.now() > until) return false;
     const runs_ended = Number(costs.get(id)?.runs_ended ?? 0);
-    if (runs_ended >= RUNS && run.put_last) {
+    if (isLeftOut(costs.get(id)) && run.put_last) {
       run.put_last.set(id, row);
       if (!again) failed(run, notWorkedOut(code), new Error(`${RUNS} runs ended while they were at it, so it is tried once a night only.`));
       run.broken.add(id);
       continue;
     }
     let marked: string | undefined;
+    /** The run goes on, so it did not end here. */
+    const unmark = async () => { if (marked) await Costs.update({ runs_ended }, { multi: true, where: { id: marked } }); };
     // Nothing has a cost, and no item counts as valued, until the company has chosen its currency.
     if (!currencies.has(organization_id)) currencies.set(organization_id, await companyCurrency(ctx, organization_id));
     if (!currencies.get(organization_id)) continue;
@@ -172,18 +178,22 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
       const cost = costs.get(id) ?? (await Costs.findOne({ where: { item: id }, fields: ['id', 'item', 'valued_through', 'organization_id'] }))!;
       // ⛔ Before anything is read for it. A rate that is entered from now on may be missed, so it is new for the next run, whoever writes the row later.
       const looked_at = new Date().toISOString();
-      if (!cost.valued_through || (again && cost.cost_missing)) {
-        if (!(await valueOldDocuments(ctx, id, Boolean(cost.valued_through), organization_id, seen, until))) return false;
-        if (!old.has(id) && !isNew(id, newest.get(id)!) && !isNew(id, (await lastPosted(ctx, { item: id })).get(id)!)) {
-          // There is still no rate for it. It has been looked at now, so that it is not until another one is entered.
-          if (!cost.valued_through) await Costs.update({ looked_at }, { multi: true, where: { id: cost.id, valued_through: null } });
-          continue;
-        }
-      }
       // Before the transaction, which would take it back: a run that ends in the middle of an item says nothing any more.
       if (await hasMany(ctx, id)) {
         await Costs.update({ runs_ended: runs_ended + 1 }, { multi: true, where: { id: cost.id } });
         marked = cost.id;
+      }
+      if (!cost.valued_through || (again && cost.cost_missing)) {
+        if (!(await valueOldDocuments(ctx, id, Boolean(cost.valued_through), organization_id, seen, until))) {
+          await unmark();
+          return false;
+        }
+        if (!old.has(id) && !isNew(id, newest.get(id)!) && !isNew(id, (await lastPosted(ctx, { item: id })).get(id)!)) {
+          // There is still no rate for it. It has been looked at now, so that it is not until another one is entered.
+          if (!cost.valued_through) await Costs.update({ looked_at }, { multi: true, where: { id: cost.id, valued_through: null } });
+          await unmark();
+          continue;
+        }
       }
       const for_now = without(id);
       const orders = await ctx.api.transaction(() => valueOne(ctx, cost, { before, looked_at, old: old.get(id), without: for_now }), { require: true });
@@ -192,14 +202,11 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
     } catch (error: any) {
       failed(run, notWorkedOut(code), error);
       run.broken.add(id);
-      // It failed, and the run goes on.
-      if (marked) await Costs.update({ runs_ended }, { multi: true, where: { id: marked } }).catch(() => undefined);
+      await unmark().catch(() => undefined);
     }
   }
   return true;
 };
-/** After so many runs that ended while they were at an item, the others leave it out: it would keep everything after it from its cost every time. */
-const RUNS = 2;
 const notWorkedOut = (code: string) => `The cost of ${code} was not worked out`;
 const unlessThere = (error: any) => { if (error?.code !== 'DUPLICATE_RECORD') throw error; };
 const failed = (run: Run, what: string, error: any) => {

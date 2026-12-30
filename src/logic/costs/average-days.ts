@@ -49,6 +49,10 @@ export interface Known {
   written: Written[];
   /** The first day that is worked out. What was in stock when it began, and the average of the last day before it on which there was any. */
   first: string;
+  /** The last one, when average.ts goes on with the next in a call of its own. Rows after it are here only because they take back or bring back something. */
+  last?: string;
+  /** Then also what the call before worked out for its goods that went back: how much of each row, and at what that had come in. */
+  gone?: Map<string, Pool>;
   opening: Pool;
   last_known: Pool | null;
   /** From this day on everything counts again: rows of the average that are dated earlier are right. */
@@ -95,6 +99,8 @@ export interface Valued {
   missing_since: string | null;
   /** From `first` on: what work orders in a circle used beyond what there was at the end of the day before, which goes out at nothing, and what was taken off because they took the last. */
   circled: { row: string; free: bigint; off: bigint }[];
+  /** `gone` for the next call. */
+  gone: Map<string, Pool>;
 }
 
 export interface Row extends Moved {
@@ -138,11 +144,12 @@ export const add = (to: Pool, { quantity, amount }: Pool, times = 1n) => {
 const size = (value: bigint) => (value < 0n ? -value : value);
 export const part = (quantity: bigint, of: Pool) => divided(quantity * of.amount, of.quantity);
 
-export const valueDays = ({ rows: moved, written, first, opening, last_known, from, open, circles }: Known): Valued => {
+export const valueDays = ({ rows: moved, written, first, last: end, gone: gone_before, opening, last_known, from, open, circles }: Known): Valued => {
   const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], gone: none(), order: null, missing: none(), off: 0n, off_there: 0n, free: 0n }]));
   const orders = grouped([...rows.values()].filter(({ made_for }) => made_for), (row) => row.made_for!);
   for (const order of orders.values()) for (const row of order) row.order = order;
   const days: Day[] = [];
+  const outside = ({ day }: Row) => day < first || (end !== undefined && day > end);
   const later = (day: string) => (day < open ? open : day);
   /** The days on which something is dated, each with the days that it changes. */
   const dated = new Map<string, Set<string>>();
@@ -156,7 +163,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
       if (taken) taken.reversed = row.day;
     }
     rows.get(row.returns ?? row.reverses ?? '')?.back.push(row);
-    if (row.day < first) continue;
+    if (outside(row)) continue;
     if (days.at(-1)?.day !== row.day) days.push({ day: row.day, rows: [], opening: none(), known: null, closing: none(), whole: none() });
     days.at(-1)!.rows.push(row);
     if (row.day < from) continue;
@@ -172,7 +179,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
   const writtenOn = new Map<string, Written[]>();
   for (const some of written) {
     const row = rows.get(some.row)!;
-    if (some.day < later(from)) {
+    if (some.day < later(from) || outside(row)) {
       take(row, some);
       continue;
     }
@@ -183,7 +190,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
   }
   for (const { on, day } of circles?.changes ?? []) if (day >= first && on >= from) changes(later(on), day);
   // Of what came in before the first day all of this went back: average.ts begins earlier where some of it stayed without a cost.
-  for (const row of rows.values()) Object.assign(row, { average: { ...row.there }, gone: { ...row.there }, off: row.off_there });
+  for (const row of rows.values()) Object.assign(row, { average: { ...row.there }, gone: { ...((outside(row) && gone_before?.get(row.id)) || row.there) }, off: row.off_there });
 
   // On the first of them all days are worked out: what nothing new changes comes out as it was, and says what is listed under *Costs missing*.
   const begin = [...dated.keys()].sort()[0] ?? later(from);
@@ -223,6 +230,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
     added, closing: last?.closing ?? opening, last_known: last ? (last.whole.quantity > 0n ? last.whole : last.known) : last_known,
     missing, missing_since: missing[0]?.day ?? null,
     circled: days.flatMap((day) => day.rows.filter(({ free, off }) => free || off).map(({ id, free, off }) => ({ row: id, free, off }))),
+    gone: new Map([...rows.values()].filter((row) => row.quantity > 0n && row.back.length).map((row) => [row.id, row.gone])),
   };
 };
 

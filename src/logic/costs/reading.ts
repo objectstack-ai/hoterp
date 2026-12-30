@@ -7,16 +7,20 @@ const PAGE = 1000;
 /** Every row of which `field` is one of these, however many there are. In no order that means anything. */
 export const rowsBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: Iterable<string>, fields: AppFieldName<O>[], where: object = {}): Promise<AppRecord<O>[]> => {
   const found: AppRecord<O>[] = [];
+  await pagesBy(ctx, object, field, values, fields, where, (rows) => { found.push(...rows); });
+  return found;
+};
+/** The same, page by page: for what is added up and not kept. */
+export const pagesBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: Iterable<string>, fields: AppFieldName<O>[], where: object, take: (rows: AppRecord<O>[]) => void) => {
   for (const some of inParts([...new Set(values)], 200))
     for (let last = ''; ;) {
       const rows = await rowsOf(ctx, object).find({
         where: { ...where, id: { $gt: last }, [field]: { $in: some, ...(field === 'id' && { $gt: last }) } }, fields: ['id', ...fields], orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
       });
-      found.push(...rows);
+      take(rows);
       if (rows.length < PAGE) break;
       last = rows[rows.length - 1].id;
     }
-  return found;
 };
 
 export const inParts = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));

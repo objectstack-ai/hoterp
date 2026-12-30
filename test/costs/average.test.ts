@@ -59,6 +59,32 @@ describe('What an item costs on average', () => {
     return answer.data as { id: string };
   };
 
+  it('a cost of today on the first receipt of all reaches everything since, also when the days are taken in stretches', async () => {
+    const receipt = await receive(day(-12), 10, 10);
+    const unknown = await receive(day(-11), 6, null); // at the average
+    const sold = await issue(day(-10), 4);
+    await issue(day(-9), 1);
+    await receive(day(-8), 10, 13);
+    await issue(day(-7), 3);
+    // Both undo something of an earlier stretch: what was sold comes back at what it left at, and what came in goes back at what it came in at.
+    await reverse(sold, day(-6));
+    await reverse(unknown, day(-5));
+    await issue(day(-4), 2);
+    await room.earlier(10);
+    await run();
+    await room.earlier(10);
+    const before = await averages();
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    expect(await room.postEntry(await room.entered({ kind: 'set_cost', entry_date: T }, [{ movement_line, unit_cost: 40 }]), 'manager')).toMatchObject({ ok: true });
+    expect(await room.run(IN_PARTS)).toBeUndefined();
+    const after = await averages();
+    // Whatever was there says the same of every earlier day, and the four at 10.00 left at 40.00 as of today.
+    expect(after).toMatchObject(before);
+    expect([await room.worth(sold.id, day(-1)), await room.worth(sold.id, T)]).toEqual([-40, -160]);
+    // By hand: 11 at 440.00 after both issues and 21 at 570.00 with the second receipt. 3 leave for 81.43, 4 come back for 160.00 and 6 go back for 240.00: 16 at 408.57, of which 2 leave for 51.07.
+    expect(await desk()).toEqual([14, 357.5, false]);
+  });
+
   it('a cost that is set while the job values the item changes no day before its own', async () => {
     const receipt = await receive(day(-5), 10, 10);
     await room.earlier(10);

@@ -88,9 +88,10 @@ const refuseWaiting = async (ctx: Ctx, closed_through: string, organization: Org
     return codes.length ? [{ reason, params: { items: codes.slice(0, 10).join(', '), ...params } }, ...(codes.length > 10 ? [{ reason: 'more', params: { count: String(codes.length - 10) } }] : [])] : [];
   };
   const off = await jobIsOff(ctx);
-  const [rate, soon] = [waiting.filter((one) => one.rate), waiting.filter((one) => !one.rate)];
+  const [out, others] = [waiting.filter((one) => one.left_out), waiting.filter((one) => !one.left_out)];
+  const [rate, soon] = [others.filter((one) => one.rate), others.filter((one) => !one.rate)];
   refuseAll('ACCOUNTS_NOT_CLOSED', [
-    ...(off ? named('job_off', waiting) : [...named('waiting', soon, { minutes: String(Math.max(...soon.map(({ minutes }) => minutes))) }), ...named('no_rate', rate)]),
+    ...(off ? named('job_off', waiting) : [...named('waiting', soon, { minutes: String(Math.max(...soon.map(({ minutes }) => minutes))) }), ...named('no_rate', rate), ...named('left_out', out)]),
   ], { closed_through });
 };
 
