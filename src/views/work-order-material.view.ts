@@ -13,7 +13,7 @@ const columns = [
   { field: 'warehouse' },
 ];
 
-const release = { name: 'erp_free_material_lines', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Free Materials', icon: 'lock-open' };
+const release = { name: 'erp_free_material_lines', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_reserve_materials'], label: 'Free Materials', icon: 'lock-open' };
 
 /** The materials on an order's page take their order from the first. No menu opens it. *Reserved*: which orders hold the stock of an item. */
 export const WorkOrderMaterialViews = defineView({

@@ -106,7 +106,9 @@ A set of your own cannot hide one of these fields from somebody who also holds a
 
 Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it, and sees no amount that needs **See and enter costs**. The position *HotERP Administrator* is enough for that.
 
-A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it. Whoever administers the installation and holds no position cannot enter or change these bills either, until they give themselves a position that holds the capability.
+A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it: whoever reads suppliers' bills reads the prices on them. Whoever administers the installation and holds no position cannot enter or change these bills either, until they give themselves a position that holds the capability.
+
+Let a set of your own that writes or confirms purchase orders read everybody's purchase requests too: messages of saving a line and of **Confirm** name the request, for example when it is ordered twice.
 
 A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens suppliers shows **Hold Payments** and the reason only with **See to which suppliers payments are on hold**. One that opens HotERP Settings shows from what amount an approval is needed, and **Deliver Only After the Deposit**, only with
 **See from what amount an approval is needed**. Payments and bills wait for the approval either way.

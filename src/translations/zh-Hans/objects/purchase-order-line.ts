@@ -4,6 +4,10 @@ import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, o
 import { BILLS, ENTER_BILLS, ENTER_CREDITS, NOT_HERE, notHere, orderLineLists, orderLineMoney, SETTLE_BOUGHT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { forMaterial, namesOneOfThem } from '../making-words.js';
+import { DELETE_TICKED } from '../words.js';
+
+const bulkActions = { erp_receive_lines: { label: '收货' }, erp_change_purchase_dates: { label: '修改日期' } };
+const toBill = orderLineLists('erp_bill_purchase_lines', 'erp_credit_purchase_lines', 'erp_settle_purchase_lines');
 
 export const erp_purchase_order_line: ObjectTranslationData = {
   label: '采购订单明细',
@@ -56,9 +60,9 @@ export const erp_purchase_order_line: ObjectTranslationData = {
   },
   _validations: { ...pricedLineValidations, erp_for_one_of_them: namesOneOfThem('第 {{ record.line_number }} 行') },
   _views: {
-    default: { label: '全部明细' },
-    to_receive: { label: '待收货', bulkActions: { erp_receive_lines: { label: '收货' }, erp_change_purchase_dates: { label: '修改日期' } } },
-    ...orderLineLists('erp_bill_purchase_lines', 'erp_credit_purchase_lines', 'erp_settle_purchase_lines'),
+    default: { label: '全部明细', bulkActions: { ...bulkActions, ...toBill.to_bill.bulkActions, ...toBill.to_credit.bulkActions, ...DELETE_TICKED } },
+    to_receive: { label: '待收货', bulkActions },
+    ...toBill,
     not_here: NOT_HERE,
   },
   _sections: orderLineSections,

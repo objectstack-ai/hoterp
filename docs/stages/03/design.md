@@ -934,6 +934,7 @@ which right is missing. It is asked of whoever saves one, through a form, an imp
 the demo company is loaded, asks nothing; nor does a restore from the recycle bin. The sets of HotERP that enter them
 hold it, and so does Purchasing, which
 accepts a difference. *Bill* and *Credit* on purchase orders and receipts work for everybody who may enter a bill.
+Reading a supplier's bill asks for no capability: whoever reads suppliers' bills reads the prices on them.
 
 Whoever does not hold *Sees costs* reads no amount of what goods cost, and enters none, whatever set opens the list for them.
 This holds for the amount in *Expected Cost* (`erp_purchase_order_cost`), the value, average and last known cost of an item

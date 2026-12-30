@@ -14,13 +14,13 @@ const columns = [
 ];
 // Orders that were brought over from another program are confirmed many at once.
 const bulkActionDefs = [{
-  name: 'erp_confirm_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Confirm', icon: 'check',
+  name: 'erp_confirm_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_sales_orders'], label: 'Confirm', icon: 'check',
   confirmText: 'Confirm {{ count }} orders? The one promised earliest takes its stock first. To change an order afterwards, reopen it.',
 }];
 // Rule 51 of docs/stages/03/design.md: all orders of a customer on one bill.
-const billOrders = { name: 'erp_bill_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Bill', icon: 'receipt' };
+const billOrders = { name: 'erp_bill_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_money'], label: 'Bill', icon: 'receipt' };
 // Rule 58: what came back of all of them.
-const creditOrders = { name: 'erp_credit_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Credit', icon: 'receipt-text' };
+const creditOrders = { name: 'erp_credit_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_money'], label: 'Credit', icon: 'receipt-text' };
 const sort = [{ field: 'order_number', order: 'desc' as const }];
 
 export const SalesOrderViews = defineView({

@@ -75,6 +75,21 @@ describe('A line for outside work is marked', () => {
     expect((await linesOf(back.id)).map(({ outside_work }) => outside_work)).toEqual([true]);
   });
 
+  it('on a receipt by nobody who only says so: scrap stays refused on a line of goods', async () => {
+    const goods = await acts.confirmedPurchase('Bright Coating', [{ ...HANGERS, warehouse: room.idOf('MAIN') }]);
+    const { id: receipt } = await acts.draftReceipt([{ for: goods.lines[0]!, good: 1 }]);
+    const [line] = await linesOf(receipt);
+    const scrap = { scrapped_quantity: 1, scrap_reason: 'work' };
+    const refused = { ok: false, status: 400, message: expect.stringContaining('HANGER is not outside work for a work order') };
+    await room.good(room.call('clerk', 'PATCH', `/data/${RECEIPT}/${line!.id}`, { outside_work: true }));
+    expect(await isMarked(RECEIPT, line!.id)).toBe(false);
+    for (const sent of [scrap, { outside_work: true, ...scrap }]) {
+      expect(await room.call('clerk', 'PATCH', `/data/${RECEIPT}/${line!.id}`, sent)).toMatchObject(refused);
+      expect(await room.call('clerk', 'POST', `/data/${RECEIPT}`, { purchase_receipt: receipt, order_line: goods.lines[0]!, quantity: 1, ...sent })).toMatchObject(refused);
+    }
+    expect((await linesOf(receipt)).map(({ outside_work, scrapped_quantity }) => [Boolean(outside_work), Number(scrapped_quantity ?? 0)])).toEqual([[false, 0]]);
+  });
+
   it('also when it comes back from the recycle bin, and was deleted before there was a mark', async () => {
     const { id: work } = await room.usualOrder();
     const order = await acts.purchase('Bright Coating', [HANGERS, { for: [work], quantity: 20 }, { for: [work], quantity: 0 }]);

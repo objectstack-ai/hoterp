@@ -8,7 +8,7 @@ const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, labe
   ];
   const sort = [{ field: 'due_date', order: 'asc' as const }];
   const userFilters = { element: 'dropdown' as const, fields: [{ field: party }, { field: 'kind' }, { field: 'due_date', type: 'date-range' as const }] };
-  const onTicked = (name: string, called: string, icon: string) => ({ name, operation: 'custom' as const, execution: 'aggregate' as const, label: called, icon });
+  const onTicked = (name: string, called: string, icon: string) => ({ name, operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_money'], label: called, icon });
   const own = object === 'erp_receivable' ? 'receivables' : 'payables';
   const bulkActionDefs = [
     ...(object === 'erp_payable' ? [onTicked('erp_pay_payables', 'Pay', 'banknote')] : []),
@@ -42,7 +42,7 @@ const entries = (object: 'erp_receivable_entry' | 'erp_payable_entry', item: str
       { field: 'entry_date' }, { field: item, link: true }, { field: 'kind' }, { field: 'amount' }, { field: 'reason' }, { field: 'match_number' }, { field: 'source_document_number' },
       { field: 'posted_by' }, { field: 'posted_at' }, { field: 'reverses' },
     ],
-    bulkActionDefs: [{ name: `erp_undo_${item}_entry`, operation: 'custom', execution: 'aggregate', label: 'Undo', icon: 'undo-2', confirmText: 'Undo the {{ count }} ticked ones? What was matched or written off is open again from today.' }],
+    bulkActionDefs: [{ name: `erp_undo_${item}_entry`, operation: 'custom', execution: 'aggregate', requiredPermissions: ['erp_enter_money'], label: 'Undo', icon: 'undo-2', confirmText: 'Undo the {{ count }} ticked ones? What was matched or written off is open again from today.' }],
   },
 });
 

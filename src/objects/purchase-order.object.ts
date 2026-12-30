@@ -116,11 +116,11 @@ export const PurchaseOrder = ObjectSchema.create({
     confirmed_anyway_at: { type: 'datetime', label: 'When Confirmed Anyway', readonly: true, visibleWhen: CONFIRMED_ANYWAY },
     ordered_already: {
       type: 'textarea', label: 'Ordered Already', readonly: true, visibleWhen: CONFIRMED_ANYWAY,
-      inlineHelpText: 'For each line of a request, the other orders with what they had ordered for it at that moment, in the base unit of the item.',
+      inlineHelpText: 'By the lines of this order that are for the same request line, with their item: the other orders and what they had ordered for it at that moment, in the base unit of the item. For Request Line on the line says which request it is.',
     },
     drafts_asking_too: {
       type: 'textarea', label: 'Drafts That Asked Too', readonly: true, visibleWhen: P`has(record.drafts_asking_too) && !isBlank(record.drafts_asking_too)`,
-      inlineHelpText: 'For each line of a request, the drafts with what they asked for it at that moment, in the base unit of the item.',
+      inlineHelpText: 'By the lines of this order that are for the same request line, with their item: the drafts and what they asked for it at that moment, in the base unit of the item. For Request Line on the line says which request it is.',
     },
     total: orderTotal('erp_see_costs'),
     ...orderTax('erp_see_costs'),
