@@ -292,17 +292,18 @@ a line that breaks rule 1 or 2 counts for nothing.
     for a cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering
     more than was requested is allowed. When other orders count for something in the *ordered* of a request line already,
     though, *Confirm* of a purchase order is refused if the lines of this order that name it ask together for more than the
-    others have left of it: its base quantity less what the others count there, never below zero. The message names each such request line with what was requested, the lines of this order that are for it, the other
-    orders with what each counts for it, and the other orders on which a line never confirmed asks for it too, with how
-    much; one whose quantity is zero in the base unit asks for nothing and is not named. With *Confirm anyway* ticked, which
-    stands in the window from the start, it is confirmed all the same, and the order keeps who did so and when, and for each
-    such request line the numbers of its own lines that are for it, their item, and the orders that the message named, each
-    with its quantity, until it is next confirmed. What the order keeps names no request and no line of one: whoever may
-    open the request gets there from the order's line, which names its request line.
-    Nothing is asked where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is anything
-    asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
-    line. A confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a
-    mark that it asks anew. An order that was closed and reopened before the update has no mark. Reopen of a closed order sets
+    others have left of it: its base quantity less what the others count there, never below zero. The message names each
+    such request line with what was requested, the lines of this order that are for it, the other orders with what each
+    counts for it, and the other orders on which a line never confirmed asks for it too, with how much; one whose quantity
+    is zero in the base unit asks for nothing and is not named. With *Confirm anyway* ticked, which stands in the window
+    from the start, it is confirmed all the same, and the order keeps who did so and when, and for each such request line
+    the numbers of its own lines that are for it, their item, and the orders that the message named, each with its
+    quantity, until it is next confirmed. What the order keeps names no request and no line of one: whoever may open the
+    request gets there from the order's line, which names its request line. Nothing is asked where no other order counts
+    for anything, however much this one orders: that number was entered on purpose. Nor is anything asked where the lines
+    ask together for no more than the *ordered* of those of them that were last confirmed for this request line. A
+    confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a mark
+    that it asks anew. An order that was closed and reopened before the update has no mark. Reopen of a closed order sets
     the mark, and so does saving the line with another request line or with none. A line that was deleted and comes back from
     the recycle bin asks for all of its quantity, because it comes back as one that was never confirmed (rule 25a). Confirm
     takes the
