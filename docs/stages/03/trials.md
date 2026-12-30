@@ -152,6 +152,7 @@ item in parts of about 5,000 rows, by their days, and writes one part before it 
 | One receipt of long ago and a sale of its own document in every other row, 20,000 and 50,000 rows: valued for the first time | 16 and 36 s |
 | Then a cost of today that is added to that receipt, so that every single row gets a new value row | 17 and 44 s |
 | Then its reversal: the item is worth what it was before | 23 and 46 s |
+| 22,000 rows of the same kind, and a bill for that receipt at another price than the order | 18 s |
 
 The trial works out every row by hand too, by rule 77 and without the app's code, and compares all of them: none differs, in any of these cases.
 

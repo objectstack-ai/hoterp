@@ -84,7 +84,14 @@ describe('an item with very many rows', () => {
   }, 300_000);
 
   // One receipt of long ago and a sale in every other row, each with a document of its own: a cost that is added to it changes every single row, and so does its reversal.
-  it.each([20_000, 50_000])('%i of them from one receipt, with a late cost and its reversal', async (rows) => {
+  // A bill at another price than the order does the same: what was expected goes and the price of the bill comes.
+  type Value = [kind: string, expected: boolean, quantity: number, amount: number];
+  const added = (amount: number): Value[] => [['added', false, 0, amount]];
+  it.each<[number, string, Record<string, Value[]>, number]>([
+    [20_000, 'a late cost and its reversal', { 'a late cost': added(1000), 'its reversal': added(-1000) }, 0],
+    [50_000, 'a late cost and its reversal', { 'a late cost': added(1000), 'its reversal': added(-1000) }, 0],
+    [22_000, 'a bill at another price', { 'its bill': [['price', true, -66_000, -90_420], ['price', false, 66_000, 91_080]] }, 660],
+  ])('%i of them from one receipt, with %s', async (rows, _what, steps, more) => {
     const [{ organization, person }] = await query<{ organization: string; person: string }>('select organization_id as organization, keeper as person from erp_warehouse limit 1');
     const [item, stamp] = [`once-${rows}`, `'${organization}', '${person}', '${person}'`];
     await query(`
@@ -94,7 +101,7 @@ describe('an item with very many rows', () => {
           'erp_stock_movement', '${item}-m' || i, '${item}-ml' || i, 1, 'ONCE' || i, '${person}', now() - interval '5 hours', now()
         from generate_series(0, ${rows - 1}) i, lateral (select current_date - 300 + (i::bigint * 290 / ${rows})::int as day) d;
       insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
-        select 'v-' || id, organization_id, created_by, updated_by, ledger_date, ledger_date, item, id, quantity, unit, quantity * 1.37, 'price', false, source_object, source_record, source_line, source_line_number, source_document_number, posted_at
+        select 'v-' || id, organization_id, created_by, updated_by, ledger_date, ledger_date, item, id, quantity, unit, quantity * 1.37, 'price', true, source_object, source_record, source_line, source_line_number, source_document_number, posted_at
         from erp_stock_ledger where item = '${item}' and quantity > 0;
       analyze`);
     const isValued = (since: string) => async () => (await query(`select id from erp_item_cost where item = '${item}' and valued_through > ${since}`)).length === 1;
@@ -102,16 +109,18 @@ describe('an item with very many rows', () => {
     await agrees(item);
     const worth = async () => Number((await query<{ value: string }>(`select value from erp_item_cost where item = '${item}'`))[0]!.value);
     const before = await worth();
-    for (const [what, amount] of [['a late cost', 1000], ['its reversal', -1000]] as const) {
+    for (const [what, values] of Object.entries(steps)) {
       await query(`
         update erp_value_ledger set posted_at = now() - interval '1 hour' where item = '${item}';
         update erp_item_cost set valued_through = now() - interval '30 minutes' where item = '${item}';
         insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
-          select 'late' || ${amount} || id, organization_id, created_by, updated_by, current_date, ledger_date, item, id, 0, unit, ${amount}, 'added', false, source_object, source_record, source_line, source_line_number, source_document_number, now() - interval '10 minutes'
-          from erp_stock_ledger where id = '${item}-0'`);
+          select '${what} ' || v.expected || l.id, organization_id, created_by, updated_by, current_date, ledger_date, item, id, v.quantity, unit, v.amount, v.kind, v.expected, source_object, source_record, source_line, source_line_number, source_document_number, now() - interval '10 minutes'
+          from erp_stock_ledger l, (values ${values.map(([kind, expected, quantity, amount]) => `('${kind}', ${expected}, ${quantity}, ${amount})`).join(', ')}) v (kind, expected, quantity, amount) where l.id = '${item}-0'`);
       await timedRun(room, `${rows} rows from one receipt, ${what}:`, isValued(`now() - interval '15 minutes'`), 200_000);
       await agrees(item);
     }
-    expect(await worth()).toBe(before);
+    const [{ sum }] = await query<{ sum: string }>(`select sum(amount) as sum from erp_value_ledger where item = '${item}' and stock_ledger = '${item}-0' and kind in ('price', 'added')`);
+    expect(Number(sum)).toBeCloseTo(rows * 3 * 1.37 + more, 2);
+    if (!more) expect(await worth()).toBe(before);
   }, 600_000);
 });
