@@ -561,8 +561,9 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     throw new Error(`What the work orders cost through ${day} comes to no end`);
   };
   /**
-   * Rule 130: what everything is worth if these rows had brought in nothing, and nothing what was converted from any of it. Where on a day more of an item has left than there was without
-   * them, the rest left of these. It is taken off the lines of the day posted last, and what comes back of a line comes back of that last.
+   * Rule 130: what everything is worth if these rows had brought in nothing, and nothing what was converted from any of it. Where on a day more
+   * of an item has left than there was without them, the rest left of these. What goes back is taken first, so it is taken off the other lines of the day,
+   * the one posted last first, and then off what goes back; what comes back of a line comes back of that last.
    */
   const without = (rows: Set<number>, day: Day): Valuation => {
     if (rows.size === 0) return through(day);
@@ -615,6 +616,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const isUndoneToday = (index: number) => isReversed(index, date);
       for (const index of today) {
         const row = ledger[index];
+        // What came back and was reversed on its own day brought nothing back.
+        if (row.reverses === null && isUndoneToday(index)) continue;
         const original = leftWith(index);
         if (original !== undefined) {
           if (ledger[original].date === date) {
@@ -635,12 +638,17 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
             const ofOrder = outOf(orders, usedBy(ledger[original]));
             ofOrder.has += size(index) - ofIts;
             ofOrder.hasNot += ofIts;
+          } else if (ledger[original].quantity > 0n && leftWith(original) !== undefined) {
+            // A customer's return is reversed: the delivery is out with these again.
+            const ofDelivery = outOf(lines, leftWith(original)!);
+            ofDelivery.has += size(index) - ofIts;
+            ofDelivery.hasNot += ofIts;
           }
           cutOff(index, ofIts);
           open.set(index, open.get(index)! - ofIts);
           continue;
         }
-        if (!isMaterialBack(row) || isUndoneToday(index)) continue;
+        if (!isMaterialBack(row)) continue;
         for (const line of [...today].reverse()) {
           if (!isUsed(ledger[line]) || usedBy(ledger[line]) !== usedBy(row) || isUndoneToday(line)) continue;
           const both = smaller(open.get(line)!, open.get(index)!);

@@ -563,7 +563,7 @@ Where the design does not say, the model takes it so:
   - Rule 88 waits for every order finished in the period until a run has seen its Finish, also one that made nothing.
   - An order is *released first* by its first Release, then by its number. A finished order has its turn in a run when no run has met its last Release, or when it has made something, rule 131 settles it, and its Finish is new, or what it cost has changed, or it used, on that day or later, what a report brought in that this run values or settles anew. New amounts alone change no value.
 
-It leaves out the date of a correction in a closed period, who sees what an order cost, and printing. What outside work costs is under
+It leaves out the date of a correction in a closed period, who sees what an order cost (EX-03-278 too), and printing. What outside work costs is under
 *Checking work done outside*.
 
 ## Checking the stock summary
