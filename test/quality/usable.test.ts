@@ -436,7 +436,23 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(code).toBe('NOTHING_TO_ISSUE');
     expect(message).toContain(draft.issue_number);
     expect(message).toContain(hold.number);
-    expect(message).toContain('not in the stock');
+    expect(message).toContain('not in the stock, or are reserved for other orders: LEG 8 (MAIN).');
+  });
+
+  it('what a draft holds for another material that needs it cannot be given up', async () => {
+    await room.has('LEG', 5);
+    const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 5]);
+    const hold = await room.held({ item: 'LEG', quantity: 1 });
+    expect(await room.issueMaterials(id)).toMatchObject({ missing: 'LEG 5 (MAIN)' });
+    const [draft] = await room.drafts(id);
+    const [first] = await issueLines(draft.id);
+    expect(await room.call('clerk', 'PATCH', `/data/erp_material_issue_line/${first.id}`, { quantity: 100 })).toMatchObject({ ok: true });
+    // 9 are needed and 5 are there: 4 for the first material, 1 on hold, and 4 are in no stock.
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(draft.issue_number);
+    expect(message).toContain(hold.number);
+    expect(message).toContain('not in the stock, or are reserved for other orders: LEG 4 (MAIN).');
   });
 
   it('what its own draft holds is not there a second time', async () => {
@@ -453,7 +469,7 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(code).toBe('NOTHING_TO_ISSUE');
     expect(message).toContain(draft.issue_number);
     expect(message).toContain(hold.number);
-    expect(message).toContain('not in the stock');
+    expect(message).toContain('not in the stock, or are reserved for other orders: LEG 3 (MAIN).');
   });
 
   it('what is reserved for another order is not there', async () => {
@@ -469,7 +485,18 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect(code).toBe('NOTHING_TO_ISSUE');
     expect(message).toContain(draft.issue_number);
     expect(message).toContain(hold.number);
-    expect(message).toContain('reserved for other orders');
+    expect(message).toContain('reserved for other orders: LEG 8 (MAIN).');
+  });
+
+  it('two materials that lack the same item are short of what is held once', async () => {
+    await room.has('LEG', 5);
+    const { id } = await room.workOf(1, ['LEG', 4], ['LEG', 5]);
+    const hold = await room.held({ item: 'LEG', quantity: 5 });
+    // 9 are needed and 5 are held: 4 are not there at all.
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(hold.number);
+    expect(message).toContain('not in the stock, or are reserved for other orders: LEG 4 (MAIN).');
   });
 
   it('goods on a draft for another material of the order are not called missing', async () => {
