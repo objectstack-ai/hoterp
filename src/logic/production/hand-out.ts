@@ -100,9 +100,12 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
       const own = drafts.filter((line) => line.material === material.id);
       const onDrafts = sum(own.filter((line) => !line.hold && isHere(line)));
       const needed = Math.min(onDrafts, Math.max(0, whole(material.still_needed_quantity) - (sum(own) - onDrafts)));
+      const reserved = whole(material.reserved_quantity || 0);
+      // What is reserved for a material that takes it from a draft elsewhere is not missing: that draft is named.
+      const stillOpen = Math.max(0, whole(material.still_needed_quantity) - sum(own));
       kept += needed;
-      tooMuch += onDrafts - needed;
-      ofOrder += whole(material.reserved_quantity || 0);
+      tooMuch += onDrafts - needed + Math.max(0, reserved - needed - stillOpen);
+      ofOrder += reserved;
     }
     const ours = new Set(byHand.map(({ id }) => id));
     const byMaterial = new Map<string | undefined, number>();
