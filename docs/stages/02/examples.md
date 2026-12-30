@@ -1713,9 +1713,10 @@ Rule 46.
 
 ### EX-02-156 Confirmed anyway: what the order keeps, and who reads it
 
-A submitted request of an employee has two lines: 10 DESK and 6 CHAIR. Order A has 10 DESK for the first line and is
-confirmed. The purchaser writes order B with three lines: 8 DESK and 4 DESK, its lines 1 and 3, both for the first line
-of the request, and 6 CHAIR, its line 2, for the second. A draft C has 5 DESK for the first line of the request.
+A submitted request, written by an employee who holds no other position, has two lines: 10 DESK and 6 CHAIR. Order A has
+10 DESK for the first line and is confirmed. The purchaser writes order B with three lines: 8 DESK and 4 DESK, its lines
+1 and 3, both for the first line of the request, and 6 CHAIR, its line 2, for the second. A draft C has 5 DESK for the
+first line of the request.
 
 | | What | Answer |
 |---|---|---|
@@ -1723,6 +1724,6 @@ of the request, and 6 CHAIR, its line 2, for the second. A draft C has 5 DESK fo
 | 2 | *Confirm* on B with *Confirm anyway* | confirmed. *Ordered* on the first line of the request is 22, open 0; on the second 6, open 0 |
 | 3 | What B keeps | the purchaser and the moment; *Ordered Already*: `1, 3 · DESK: A: 10`; *Drafts That Asked Too*: `1, 3 · DESK: C: 5`, with the numbers of A and C in the place of the letters |
 | 4 | Sales, the stock clerk, the stock manager, Accounts and the accounts manager open B | they read row 3. The number of the request stands nowhere for them: not in the two texts, not in the history of B, not in a list filtered by the texts, not in the stock manager's export. *For Request Line* of lines 1 to 3 is a restricted record |
-| 5 | The purchaser and somebody of Production open B | they read row 3, and *For Request Line* of line 1 opens the first line of the request |
+| 5 | The purchaser, and somebody of Production where part 4B of stage 4 is installed, open B | they read row 3, and *For Request Line* of line 1 opens the first line of the request |
 
-Rule 46; *Who may do what*.
+Rule 46; *Who may do what* of stages 2, 3 and 4 (part 4B).
