@@ -243,14 +243,6 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const perUnitOf = (item: string, unit: string) => (unit === itemOf(item).unit ? ONE : itemOf(item).units.get(unit) ?? null);
   /** How much the unit of an order line holds. A line that was never confirmed has only what its unit holds now. */
   const holdsOn = ({ item, unit, perUnit }: { item: string; unit: string; perUnit: bigint | null }) => perUnit ?? perUnitOf(item, unit)!;
-  /**
-   * What so much of an order line comes to, in the base unit. All of it comes to the amount of the line: 3 rolls are 3 times their price, also
-   * where what they hold was rounded.
-   */
-  const amountOfPart = (line: ReturnType<typeof agreedOn>, base: bigint, currency: string) => {
-    if (line.price === null) return null;
-    return base > 0n && base === line.ordered ? trade.amountOf(line, currency)! : divide(base * line.price * (HUNDRED - line.discount), holdsOn(line) * HUNDRED, cent(currency));
-  };
   /** Rule 51: the order's price for the unit of the bill line. */
   const priceFrom = (goods: Goods, unit: string, { side, partner, currency }: Pick<StoredBill, 'side' | 'partner' | 'currency'>) => {
     const item = itemOn(goods);
@@ -275,6 +267,13 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     if (base <= 0n) return 0n;
     const { quantity, unit } = written(goods, base);
     return trade.amountOf({ quantity: String(quantity), price: priceFrom(goods, unit!, { side: 'sales', partner, currency }), discount: 0n }, currency) ?? 0n;
+  };
+  /** What so much of an order line comes to for rules 85 and 89, in the unit and at the price that *Bill* gives it (rule 51). */
+  const amountToBill = (goods: Extract<Goods, { order: string }>, base: bigint, currency: string) => {
+    const line = agreedOn(goods);
+    const { quantity, unit } = written(goods, base);
+    const price = priceFrom(goods, unit!, { side: 'sales', partner: orderOf(goods.order).partner, currency });
+    return trade.amountOf({ quantity: String(quantity), price, discount: line.discount }, currency) ?? 0n;
   };
   const discountFrom = (goods: Goods) => ('order' in goods ? agreedOn(goods).discount : 0n);
   /** *Settled outside* can name an order from before the tax: its line gets the rate that a new line would get. */
@@ -980,11 +979,11 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- Orders and credit ----
 
-  /** Tax and total with tax of an order as it stands, or of a part of what was confirmed: `base` gives how much of a line, in the base unit. */
-  const worth = ({ lines, currency }: StoredOrder, base?: (line: StoredOrder['lines'][number]) => bigint) => {
+  /** Tax and total with tax of an order as it stands, or of a part of what was confirmed, as *Bill* would write it: `base` gives how much of a line, in the base unit. */
+  const worth = ({ id, lines, currency }: StoredOrder, base?: (line: StoredOrder['lines'][number]) => bigint) => {
     const amounts = lines.map((one) => {
       const line = base === undefined ? one : trade.asConfirmed(one);
-      return { amount: (base === undefined ? trade.amountOf(line, currency) : amountOfPart(line, base(line), currency)) ?? 0n, taxRate: line.taxRate };
+      return { amount: (base === undefined ? trade.amountOf(line, currency) : amountToBill({ order: id, line: one.line }, base(line), currency)) ?? 0n, taxRate: line.taxRate };
     });
     const { taxes, total } = taxed(amounts, currency);
     return { tax: sum(taxes.map(({ tax }) => tax)), total };
@@ -1411,5 +1410,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     reverse(id, `${id}, tried`, date, by);
     throw new Tried();
   });
-  return { calls, inside: { tryReverse, put, askedOf, priceFrom, dueBy, taxRateFrom, books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
+  return { calls, inside: { tryReverse, put, askedOf, priceFrom, dueBy, taxRateFrom, books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountToBill, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
 }
