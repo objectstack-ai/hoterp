@@ -8,7 +8,7 @@ describe('Outside work in the accounts', () => {
   beforeAll(async () => { room = await openOutsideCosts(); });
   afterAll(() => room?.close());
   /** Gives COATING a group of its own with that account for purchases. */
-  const bookedTo = async (purchase_account: string) => {
+  const bookedTo = async (purchase_account: string | null) => {
     const { id: item_group } = await room.create('masterData', 'erp_item_group', { name: `Coating ${purchase_account} ${Date.now()}` });
     await room.write('erp_item_group', { id: item_group, purchase_account });
     await room.write('erp_item', { id: room.idOf('COATING'), item_group });
@@ -78,5 +78,14 @@ describe('Outside work in the accounts', () => {
     expect(await listed()).toEqual([]);
     await bookedTo('services');
     expect(await listed()).toEqual([expect.objectContaining({ service: 'COATING', account: 'services' })]);
+    // Nobody has entered an account yet, so none of them is booked there.
+    const [settings] = await room.rows('erp_settings') as [{ id: string; production_account: string }];
+    await room.write('erp_settings', { id: settings.id, production_account: null });
+    try {
+      await bookedTo(null);
+      expect(await listed()).toEqual([expect.objectContaining({ service: 'COATING', account: '' })]);
+    } finally {
+      await room.write('erp_settings', { id: settings.id, production_account: settings.production_account });
+    }
   });
 });

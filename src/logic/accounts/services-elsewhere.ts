@@ -12,7 +12,7 @@ export const servicesElsewhere = async (_input: undefined, ctx: ActionContext<'e
   const { items, accountOf } = await (await accountsOf(ctx, company as Export))('purchase', [...new Set([...bills, ...orders].map(({ service }) => service))].map((item) => ({ item })));
   const settings = await ctx.api.object('erp_settings').findOne({ where: ofCompany(company as Export), fields: ['production_account'] });
   const production = settings?.production_account ?? null;
-  const elsewhere = [...items.values()].map((item) => ({ item, account: accountOf({ item: item.id }) })).filter(({ account }) => account !== production);
+  const elsewhere = [...items.values()].map((item) => ({ item, account: accountOf({ item: item.id }) })).filter(({ account }) => production === null || account !== production);
   const [services, groups] = [await byId(ctx, 'erp_item', elsewhere.map(({ item }) => item.id), ['code', 'name']), await byId(ctx, 'erp_item_group', elsewhere.map(({ item }) => item.item_group), ['name'])];
   return {
     production: production ?? '',

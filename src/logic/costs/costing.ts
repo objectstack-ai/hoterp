@@ -266,7 +266,7 @@ const valueAll = async (run: Run) => {
       const answer = await workSome(run, some, levels, { items: first, not_met: unmet_now() });
       // What its Finish settles comes after its reports have a cost, and before the next order's turn.
       const met = new Set(unmet_now().map(({ order }) => order));
-      for (const { id, finished_on } of some) if (finished_on && met.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
+      for (const { id, finished_on } of some) if (finished_on && met.has(id) && !answer.failed.has(id) && !answer.released.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
       for (const { id } of some) if (!answer.failed.has(id) && !answer.released.has(id)) had.add(id);
       if (answer.released.size) all = false;
       const early = new Set(run.carrying.early.keys());
@@ -307,7 +307,7 @@ const valueAll = async (run: Run) => {
     }
   }
   // When something was not worked out, whoever led the job to it does so again in the next run.
-  if (!run.failure) for (const [id, looked_at] of looked) await lookedAt(ctx, [id], looked_at);
+  if (!run.failure && !run.broken.size) for (const [id, looked_at] of looked) await lookedAt(ctx, [id], looked_at);
   if (all && !run.failure) for (const [id, looked_at] of kept) await ctx.api.object('erp_item_cost').update({ orders_from: null }, { multi: true, where: { id, looked_at } });
   return done && (more || !all);
 };

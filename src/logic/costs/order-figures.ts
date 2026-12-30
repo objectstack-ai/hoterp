@@ -122,12 +122,13 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     await Costs.update({
       item: order.product, material: fromCoins(material, currency), work: fromCoins(minutes, currency), outside: fromCoins(by_suppliers, currency), total: fromCoins(total, currency), made_value: fromCoins(made_value, currency),
       in_progress: finished ? null : fromCoins(left, currency), revision: order.revision, expected_material: fromCoins(expected.material, currency), expected_work: fromCoins(expected.work, currency), expected_outside: fromCoins(expected.outside, currency),
-      expected_quantity: fromCounted(expected.pieces), unit: order.base_unit, cost_missing: expected.missing, outside_missing: from_suppliers.missing || without_price, outside_expected_missing: from_suppliers.missing, outside_revision: order.outside_revision ?? 0,
+      expected_quantity: fromCounted(expected.pieces), unit: order.base_unit, cost_missing: expected.missing, outside_missing: without_price || (!finished && from_suppliers.missing), outside_expected_missing: from_suppliers.missing, outside_revision: order.outside_revision ?? 0,
       making_level, used_later: usedLater(making).size > 0,
     }, { multi: true, where: { id } });
   }
   for (const some of inParts(added, 100)) await ctx.api.object('erp_value_ledger').insert(some);
-  await listLosses(ctx, ids, losses);
+  // ⛔ Only of those that were worked out: one that was released meanwhile keeps its lines, or those of a closed month would go.
+  await listLosses(ctx, [...made.keys()], losses);
   return answer;
 };
 

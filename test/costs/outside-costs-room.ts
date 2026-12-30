@@ -78,6 +78,19 @@ export const openOutsideCosts = async () => {
       const rows = await room.rows('erp_outside_cost', { work_order });
       return [true, false].map((expected) => cents(rows.filter((row) => Boolean(row.expected) === expected).reduce((all, { amount }) => all + Number(amount), 0)));
     },
+    /** The same by the day from which it counts. */
+    async outsideByDay(work_order: string) {
+      const days: Record<string, number> = {};
+      for (const { value_date, amount } of await room.rows('erp_outside_cost', { work_order })) days[dayText(value_date)] = cents((days[dayText(value_date)] ?? 0) + Number(amount));
+      return days;
+    },
+    /** The inspector rejects some of what *Coat* brought. Answers the hold. */
+    async rejected(work: string, rejected: number): Promise<string> {
+      const [{ id: report }] = await room.rows('erp_production_report', { operation: (await room.operation(work, 20)).id }) as [Row];
+      const [{ id: inspection }] = await room.rows('erp_inspection', { source_record: report }) as [Row];
+      await good(room.press('erp_inspection', 'erp_finish_inspection', inspection, 'inspector', { rejected, reason: 'work' }));
+      return (await room.rows('erp_hold', { inspection }))[0]!.id;
+    },
     async figures() {
       const { outside_work_not_billed, outside_work_not_received, received_not_billed, billed_not_here, suppliers } = await office.running();
       return { not_billed: Number(outside_work_not_billed), not_received: Number(outside_work_not_received), goods: [Number(received_not_billed), Number(billed_not_here)], settled_outside: Number(suppliers.settled_outside) };

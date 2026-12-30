@@ -13,7 +13,7 @@ An order costs up to three things:
 
 - **Material:** what was issued and taken for it, at what each item cost on that day, less what came back.
 - **Work:** the minutes that were reported, at the **Hourly Rate** of the work center on the day on which the report was posted. An operation without a work center, or whose work center has no rate, costs nothing.
-- **Outside:** what suppliers charge for [work done outside](./erp_making_outside_start.md), such as coating. See [below](#work-done-outside).
+- **Outside Work:** what suppliers charge for [work done outside](./erp_making_outside_start.md), such as coating. See [below](#work-done-outside).
 
 ## What the Products Are Worth
 
@@ -46,7 +46,7 @@ An example: 20 frames are coated at 6.00, so the order costs 120.00 when they ar
 - **Scrap** that the supplier charges for costs the same as a good piece. Scrap that is not paid costs nothing.
 - **A credit**, a tax that counts as cost, and an amount that was [settled outside](./erp_money_billing.md) change the cost in the same way.
 - **Before anything is back**, the expected cost takes the price of the purchase order that was confirmed last for the operation. A cancelled one does not count. Without a purchase order it takes the price that the supplier has for the service.
-- **Outside Work Has No Price** on the order says that neither has one. It counts at zero there until the price is on the purchase order, or the bill comes.
+- **Outside Work without a Price** on the order says that neither has one. It counts at zero there until the price is on the purchase order, or the bill comes.
 
 **Production › Reports › Costs of Outside Work** lists every amount with its work order, its service and its document. The tab **Costs of Outside Work** of a work order shows its own.
 

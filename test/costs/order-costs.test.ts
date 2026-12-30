@@ -1125,4 +1125,130 @@ describe('What a product costs', () => {
     expect(await room.lostOn(order)).toEqual([[T, 'used_again', 200], [day(0), 'used_again', -200]]);
     expect(await room.costOf(order)).toMatchObject({ in_progress: 200 });
   });
+
+  describe('an order that is released again while the job is at work', () => {
+    const later = (minutes = 10) => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + minutes * 60_000 });
+    const reopen = (order: string) => room.good(room.press('erp_work_order', 'erp_reopen_work_order', order, 'production'));
+    const release = (order: string) => room.good(room.press('erp_work_order', 'erp_release_work_order', order, 'production'));
+    /** Runs the job, and does something once it has read which orders are new, before it values anything. */
+    const whileItWorks = async (then: () => Promise<unknown>) => {
+      const engine = room.stack.kernel.getService<any>('objectql');
+      const { find } = engine;
+      let begun = false;
+      const spy = vi.spyOn(engine, 'find').mockImplementation(async (...given: any[]) => {
+        const answer = await find.apply(engine, given);
+        if (!begun && given[0] === 'erp_item_cost' && given[1]?.where && 'orders_from' in given[1].where) {
+          begun = true;
+          await then();
+        }
+        return answer;
+      });
+      try {
+        await room.run();
+      } finally {
+        spy.mockRestore();
+      }
+      expect(begun).toBe(true);
+    };
+    /** Counts how often the job takes the row of an order. When it does so again and again, the run is ended. `fails` lets it fail each time. */
+    const taking = async (order: string, run: () => Promise<unknown>, fails = false) => {
+      const engine = room.stack.kernel.getService<any>('objectql');
+      const { find, update } = engine;
+      let taken = 0;
+      // Not a spy: `whileItWorks` spies on it as well.
+      engine.find = async (...given: any[]) => {
+        if (taken >= 50) throw new Error('it takes the order again and again');
+        return find.apply(engine, given);
+      };
+      const spy = vi.spyOn(engine, 'update').mockImplementation(async (...given: any[]) => {
+        if (given[0] === 'erp_work_order_cost' && given[1].work_order === order) {
+          taken++;
+          if (fails) throw new Error('the disk is full');
+        }
+        return update.apply(engine, given);
+      });
+      try {
+        await run();
+      } finally {
+        spy.mockRestore();
+        delete engine.find;
+      }
+      return taken;
+    };
+
+    it.each(['', ', and the accounts are closed through that day'])('keeps what it had lost on the day of its Finish%s (rule 131)', async (closed) => {
+      await room.receive(day(-3), 'DESK', 2, 100);
+      const order = await rework(4);
+      await room.run();
+      await room.issued(order, [{ item: 'DESK', quantity: 2 }], { date: day(-2) });
+      await room.did(order, 10, 2, null, { report_date: day(-2) });
+      await room.issued(order, [{ item: 'DESK', quantity: 2 }], { date: day(-1) });
+      await room.finished(order);
+      expect(await room.lostOn(order)).toEqual([[T, 'used_again', 200]]);
+      tomorrow();
+      if (closed) await room.seed('erp_accounts_closing', { closed_through: T });
+      await reopen(order);
+      await whileItWorks(() => release(order));
+      expect(await room.lostOn(order)).toContainEqual([T, 'used_again', 200]);
+      later();
+      await room.run();
+      expect(await room.lostOn(order)).toEqual([[T, 'used_again', 200], [day(0), 'used_again', -200]]);
+      if (closed) await room.forgetClosing();
+    });
+
+    /** Two orders that are only planned to use each other's product. The first has made one and is finished, and the job has not been there since. */
+    const circle = async () => {
+      const [a, b] = [await makes('SCREW', 'TOP'), await makes('TOP', 'SCREW')];
+      await room.run();
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order: a, operation: (await room.operation(a, 10)).id, good_quantity: 1, report_date: day(-1) });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      await room.good(room.press('erp_work_order', 'erp_finish_work_order', a, 'production', { finish_anyway: true }));
+      return [a, b] as const;
+    };
+
+    it('waits for the next run, also when it is of a circle, and is not taken again and again (rule 130)', async () => {
+      const [a] = await circle();
+      expect(await taking(a, () => whileItWorks(async () => {
+        await reopen(a);
+        await release(a);
+      }))).toBeLessThan(10);
+      later();
+      await room.run();
+    });
+
+    it('and neither is one of a circle that fails every time', async () => {
+      const [a] = await circle();
+      expect(await taking(a, async () => expect(await room.failing()).toContain('the disk is full'), true)).toBeLessThan(10);
+      later();
+      await room.run();
+    });
+
+    it('leaves another one that waits for it to the next run, whoever led the job there (rule 131)', async () => {
+      await room.receive(day(-6), 'LEG', 10, 10);
+      await room.receive(day(-6), 'TOP', 1, 0);
+      await room.run();
+      const { id: a } = await room.released('DESK', 1, { lines: ['LEG', 'SCREW'].map((item) => ({ item, base_quantity: 1, how_taken: 'by_hand' })), steps: [{ operation_number: 10, name: 'Make', reported: true }] });
+      const [b, screw] = [await makes('TOP', 'BOARD'), await makes('SCREW', 'LEG')];
+      await room.run();
+      const made = await room.did(a, 10, 1, null, { report_date: day(-5) });
+      await room.did(b, 10, 1, null, { report_date: day(-5) });
+      await room.issued(a, [{ item: 'LEG', quantity: 3 }], { date: day(-4) });
+      await room.issued(a, [{ item: 'TOP', quantity: 1 }], { date: day(-3) });
+      await room.good(room.press('erp_work_order', 'erp_finish_work_order', a, 'production', { finish_anyway: true }));
+      await room.run();
+      expect(await room.valued(made)).toEqual({ material: [10, 20], work: [0, 0] });
+      const on = day(-4);
+      tomorrow();
+      await room.run();
+      later();
+      await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: on });
+      later();
+      await reopen(screw);
+      await whileItWorks(() => release(screw));
+      later();
+      await room.run();
+      expect(await room.valued(made)).toEqual({ material: [10, 0], work: [0, 0] });
+      expect(await room.lostOn(a)).toEqual([[T, 'used_again', 20]]);
+    });
+  });
 });

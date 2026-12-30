@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { day } from '../fixtures/stock-company';
+import { holding } from '../quality/held-room';
 import { openOutsideCosts, type OutsideCosts } from './outside-costs-room';
 
 /** What outside work costs: rules 291 to 293 of docs/stages/05/design.md, with the examples of part 5C. */
@@ -172,6 +174,52 @@ describe('What outside work costs', () => {
     expect(await room.costs(work)).toMatchObject({ material: 140, outside: 120, total: 260, made_value: 260 });
     expect(await room.says(work)).toBe(false);
     expect(await room.figures()).toMatchObject({ not_billed: 120 });
+  });
+
+  it('nobody gave a price, the order is finished, and then the bill comes: it says so only until then (rule 291)', async () => {
+    await room.noPriceKnown();
+    const { work, line } = await finished(null);
+    expect(await room.costs(work)).toMatchObject({ material: 140, outside: 0, total: 140 });
+    expect(await room.says(work)).toBe(true);
+    await room.billed(line, 6);
+    for (let i = 0; i < 2; i++) {
+      await room.run();
+      expect(await room.costs(work)).toMatchObject({ material: 140, outside: 120, total: 260, made_value: 260 });
+      expect(await room.says(work)).toBe(false);
+    }
+  });
+
+  it('another price that is confirmed after pieces came changes their cost from the day of that Confirm on (rules 74 and 291)', async () => {
+    const work = await room.welded();
+    const { id, lines: [line] } = await room.ordered(work, 6);
+    await room.receiveWork([{ for: line!, good: 20 }], { date: day(-2) });
+    await room.good(room.reopenOrder(id));
+    await room.good(room.editLine(line!, { price: 7 }));
+    await room.good(room.confirmOrder(id));
+    expect(await room.outsideByDay(work)).toEqual({ [day(-2)]: 120, [day(0)]: 20 });
+  });
+  it('what a supplier asks in another currency is expected at the rate of today (rule 292)', async () => {
+    await room.create('accountsManager', 'sys_exchange_rate', { currency: 'GBP', rate: 0.8, effective_date: day(-10) });
+    const [asked] = (await room.rows('erp_supplier_item')).filter(({ item }) => item === room.idOf('COATING'));
+    await room.write('erp_supplier_item', { id: asked!.id, price: 5, currency: 'GBP' });
+    const work = await room.welded();
+    await room.run();
+    expect(await room.costs(work)).toMatchObject({ expected_outside: 125 });
+    expect(await room.says(work)).toBe(false);
+  });
+  it('pieces that a decision scrapped cost nothing, and cost it again when the decision is taken back (rule 213)', async () => {
+    const held = holding(room as never);
+    const [{ id: responsible }] = await room.rows('sys_user', { email: 'qualitymanager@example.com' }) as [{ id: string }];
+    await room.begin({ plan: (await room.create('qualityManager', 'erp_inspection_plan', { name: 'Coating', responsible })).id });
+    const { work } = await underWay();
+    const hold = await room.rejected(work, 4);
+    expect(await room.outside(work)).toEqual([120, 0]);
+    await room.good(held.decide(hold, 'scrap', 4));
+    expect(await room.outside(work)).toEqual([96, 0]);
+    await room.good(held.takeBack((await held.decisionsOn(hold))[0]!.id));
+    expect(await room.outside(work)).toEqual([120, 0]);
+    await room.run();
+    expect(await room.costs(work)).toMatchObject({ outside: 120 });
   });
 
   it('EX-05-133 what is settled outside costs its amount, and the accounts wait until the job has seen it', async () => {

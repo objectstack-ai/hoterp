@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import type { CostingJob } from './costing-room';
+import { onOneServer } from '../../src/logic/one-server';
 import { openOrderCosts } from './order-costs-room';
 
 /** Of several servers one works the costs out at a time (#925). The other one is played by the job of the night: it runs beside that of every ten minutes, as on a server of its own. */
@@ -138,5 +139,41 @@ describe('The costing job on two servers', () => {
     await room.run();
     expect(Number((await room.itemCosts()).get('SCREW')!.quantity)).toBe(Number(quantity) + 5);
     expect(Boolean((await turn()).asked_again)).toBe(false);
+  });
+});
+
+/** The turn alone, on a table in memory: `written` is what the job wrote. */
+describe('The turn of a job', () => {
+  type Row = Record<string, unknown>;
+  const database = () => {
+    const turns: Row[] = [];
+    const written: unknown[] = [];
+    const like = (where: Row) => turns.filter((row) => Object.entries(where).every(([field, value]) => (row[field] ?? null) === (value ?? null)));
+    const object = (name: string) => (name === 'erp_job_turn' ? {
+      findOne: async ({ where }: { where: Row }) => (like(where)[0] ? { ...like(where)[0] } : null),
+      insert: async (row: Row) => { turns.push({ ...row }); return { ...row }; },
+      update: async (values: Row, { where }: { where: Row }) => like(where).map((row) => Object.assign(row, values)).length,
+    } : { insert: async (row: Row) => { written.push(row.by); } });
+    const ctx = { api: { object, transaction: (work: () => Promise<unknown>) => work() }, log: { error: () => undefined } } as unknown as Parameters<typeof onOneServer>[0];
+    return { ctx, turns, written };
+  };
+  const writes = (by: string) => async ({ api }: Parameters<typeof onOneServer>[0]) => { await api.object('erp_item').insert({ by } as never); };
+
+  it('is given to one of two servers that ask for it in the same moment', async () => {
+    const { ctx, turns, written } = database();
+    turns.push({ key: 'costs' });
+    await Promise.all(['one', 'other'].map((by) => onOneServer(ctx, 'costs', false, writes(by))));
+    expect(written).toEqual(['one']);
+  });
+
+  it('is asked for also before a single write, outside every transaction of the job', async () => {
+    const { ctx, turns, written } = database();
+    await expect(onOneServer(ctx, 'costs', false, async (own) => {
+      await writes('before')(own);
+      turns[0]!.holder = 'another server';
+      await writes('after')(own);
+    })).rejects.toMatchObject({ code: 'TURN_TAKEN' });
+    expect(written).toEqual(['before']);
+    expect(turns[0]).toMatchObject({ holder: 'another server' });
   });
 });
