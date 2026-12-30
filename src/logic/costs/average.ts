@@ -364,6 +364,8 @@ interface StockBefore {
   went: LedgerRow[];
   /** Whether some of it was made on that day too: then work orders may have taken it round (rule 133 of docs/stages/04/design.md). */
   made?: boolean;
+  /** Whether work orders gave some of it back on that day, of what they had used on it. */
+  given_back?: boolean;
 }
 /** The last day before that one on which something moved. */
 const lastMoved = async (ctx: Ctx, item: string, before: string) => {
@@ -379,11 +381,16 @@ const stockBefore = async (ctx: Ctx, item: string, first: string): Promise<Stock
   if (!last) return { quantity, went: [] };
   const day = { $gte: last, $lt: first };
   const that_day = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['ledger_date', 'quantity', 'reason', 'reverses', 'source_object'], { ledger_date: day, ...NOT_MOVED_WITHIN });
-  return { quantity, went: that_day.filter((row) => Number(row.quantity) < 0), made: that_day.some(isMade) };
+  const went = that_day.filter((row) => Number(row.quantity) < 0);
+  const used = new Set(went.filter(isForOrder).map(({ id }) => id));
+  return { quantity, went, made: that_day.some(isMade), given_back: used.size > 0 && that_day.some((row) => cameBack(row) || used.has(row.reverses ?? '')) };
 };
-/** The day of what left last, when some of it went back and some did not: its average is that of the rest (rule 77), and only that day itself knows it. The same where work orders may have taken it round. */
-const leftWithReturns = ({ went, made }: StockBefore) => {
-  if (made && went.some(isForOrder)) return dayText(went[0].ledger_date);
+/**
+ * The day of what left last, when some of it went back and some did not: its average is that of the rest (rule 77), and only that day itself knows it. The same where work orders may have taken it round, or gave back on
+ * it what they had used on it: the average is worked out without that (rule 133 of docs/stages/04/design.md).
+ */
+const leftWithReturns = ({ went, made, given_back }: StockBefore) => {
+  if (given_back || (made && went.some(isForOrder))) return dayText(went[0].ledger_date);
   const back = went.filter(({ reason, reverses }) => reverses || reason === 'returned_to_supplier').length;
   return back && back < went.length ? dayText(went[0].ledger_date) : null;
 };
