@@ -1077,10 +1077,12 @@ Rules 342, 344.
 
 The company has a flow of its own that asks CHIEF about a purchase request and locks it. Two submitted requests, each with a line of 10
 DESK: the first is locked, the second is not. Purchasing ticks both lines and presses *Order*, then ticks the first alone and presses again.
-In a second case the flow locks a draft purchase order, and whoever may delete drafts deletes it.
+In a second case the flow locks a draft purchase order, and whoever may delete drafts deletes it. In a third DESK has no supplier, and the
+first line is ticked alone.
 
 **Answer.** The first press makes an order for the second request, and names the first with its line and CHIEF. The second is refused with
-the same names. In the second case the draft is gone, and its request has ended as *cancelled*.
+the same names. In the second case the draft is gone, and its request has ended as *cancelled*. In the third *Order* is refused, and names
+the line and CHIEF, not the missing supplier.
 
 Rule 351.
 
@@ -2203,7 +2205,7 @@ Rule 408; 112 of stage 4.
 ### EX-07-289 Correct, and a box that holds less by now
 
 A sales order has 2 boxes of SCREW at 20.00, box = 200, confirmed, delivered and billed. Then box is set to 100. *Correct* on the bill,
-Post. In a second case box is set inactive before Post.
+Post. In a second case the unit box is deleted from SCREW before Post.
 
 **Answer.** The draft has 2 boxes for 40.00. Posted, it counts 400 pieces, as the order line does, and nothing is to bill. In the second
 case Post is refused and names the unit.

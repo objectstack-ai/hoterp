@@ -3086,7 +3086,7 @@ Rules 73, 76, 77, 78.
 DESK is new. On T−4 10 are received for an order at 12.50, on T−3 3 are delivered, and on T−2 the customer brings the 3 back by
 a return that names the delivery. The receipt is reversed on T−1. On T a count finds 3 more. In a second case DESK and NEW are
 new. On T−4 10 DESK are received for an order at 12.50, and on T−3 10 DESK → 10 NEW. On T−2 20 other DESK are received at 14.00,
-and the first receipt is reversed. On T a count finds 3 NEW.
+and the first receipt is reversed. On T a count finds 3 more NEW.
 
 **Answer.** In the first case the 3 come in at 0.00, and DESK is listed under *Costs missing*. In the second the 3 NEW come in
 at 0.00, and NEW is listed.

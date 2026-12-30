@@ -126,7 +126,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     plain line the price is searched as in rule 28, with the movement's date for the order date, and can be changed. Freight and
     other charges are added as lines without goods, with a category, a quantity, a price and a tax rate; such a line may have a
     quantity below zero, a goods line may not. The base quantity of a goods line of a bill, and of a credit *with quantity*, on
-    either side, follows rules 1 and 2. What rule 2 refuses and does not round is refused when the line is saved, and again by
+    either side, follows rules 1 and 2; in the unit of the line it names, that unit holds what it holds there. What rule 2
+    refuses and does not round is refused when the line is saved, and again by
     Post. Post also refuses a goods line in a unit that is neither the base unit nor that of the line it names, when that unit
     holds something else by now than when the line was saved (rule 3), and names both numbers: the paper would say 2 cans and
     mean another quantity. The line is saved with its quantity anew.
@@ -269,8 +270,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the deposit asked for at that moment, and holds
     until a later Confirm asks for a higher one; that Confirm takes it off. On an order whose deposit is in, it says so and
     writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order. Both write only while the order is
-    as it was read: when its *last changed* is not the one that the page had, the press is refused as *just changed*, writes
-    nothing, and asks to read the order again, as *Approve* does (rule 95). Copy does not take it, and
+    as it was read: when its *last changed* is not the one that the page had, or when the press does not name that one, the
+    press is refused as *just changed*, writes
+    nothing, and asks to read the order again, as *Approve* does (rule 95). That is so whatever moved it, also a delivery or a
+    bill that was posted or stock that was reserved. Copy does not take it, and
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
     whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
     the deposit is in, how much is missing, or who let it through, worked out when the page is opened, on a reopened order from
@@ -1244,6 +1247,11 @@ A hook does not get the capabilities of whoever saves (stage 2, *Who may do what
 costs* may name. That field is hidden and never filled. The platform refuses the question to everybody else, and the save is
 then refused with the sentence that names the missing right.
 
+What the window of *Accept Difference* lists is worked out when it opens. The window reads it from an object that stores nothing
+and that a hook answers, as the person who asks and only for whoever holds *Sees costs*, as with the missing deposit of an
+order. The window carries from the same answer the *last changed* of the bill and what it listed, and the button works both out
+again under its lock and compares. *Accept Difference* accepts nothing that was not carried.
+
 | Missing in the platform | In stage 3 |
 |---|---|
 | A report "as of" a day ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | ageing is a table in a window that asks for the day, and stock value on a day is a page that asks for it |
@@ -1253,7 +1261,8 @@ then refused with the sentence that names the missing right.
 | Starting a job from a button ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | the job runs every ten minutes; closing says when to try again |
 
 **To try in the skeleton PR, before a card relies on it:** a permission set of the app lets the accounts manager enter exchange
-rates; the home amount of a bill whose total a hook writes; the 500-line receipt with value rows; the first valuation of a
+rates; the home amount of a bill whose total a hook writes; the 500-line receipt with value rows; the window of *Accept
+Difference* with 500 lines, and on a phone; the first valuation of a
 customer's old data while people work; two servers that value one item at the same moment; a run that is killed half way through
 an item; a bill of 500 plain lines, which writes *billed* on lines of posted stock movements; fields and order of an export chosen
 in one request; that the platform's command which recomputes company amounts leaves posted documents alone; the headings of the

@@ -492,7 +492,9 @@ The states of the four documents stay. Beside them:
      asked when no request is open.
 344. **While it waits** nobody changes the document or its lines, and every action that changes it is refused. Print and Copy stay. **Stop
      Asking**, for whoever asked, for everybody who may change the document and for an administrator of the organization, takes the request
-     back and leaves the document as it is. So a document does not lie because whoever asked is away. Taking a request back makes nobody a
+     back and leaves the document as it is. Whoever asked is told, and an AI agent does not take back what somebody else asked for. So an
+     order or a stock movement does not lie because whoever asked is away. A purchase request is changed only by whoever wrote it, so when
+     they are away an administrator of the organization takes the request back. Taking a request back makes nobody a
      writer of the document (rule 345). A
      draft that may be deleted can be deleted, which
      ends the request. It does not come back from the recycle bin then: the platform refuses to restore a document that was deleted while it
@@ -583,8 +585,9 @@ The states of the four documents stay. Beside them:
      changes it; what the posting of another document, or a job, writes on it is written all the same, as *Built from metadata* has it for a
      document that waits; the message says that it waits for an approval and names who was asked. Nothing can be ticked to pass over that.
      *Order* makes no order from a purchase request that is locked in this way: of several ticked lines it passes over those of such a
-     request, names them and who is asked, and orders the others; where only such lines are left it is refused. A line that has another
-     reason, such as nothing *open*, is named with that one. An order that is there already goes on: Confirm, receipts, bills and *settled
+     request, names them and who is asked, and orders the others; where only such lines are left it is refused. A line that is not *open*,
+     has no item, or is on drafts already is named with that; every other one of such a request with the approval, also when it has no
+     warehouse or supplier or its item is inactive. An order that is there already goes on: Confirm, receipts, bills and *settled
      outside* ask nothing about the request. A draft that is locked in this way may be deleted where a draft of its kind may, and the
      request then ends as *cancelled*, as with an approval of this part. Such a draft does not come back from the recycle bin either (rule
      344).
@@ -600,7 +603,7 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 | Orders of both kinds with lines, prices and files; purchase requests; stock movements | read | as before | as before | everything |
 | Customers, suppliers | read | as before | as before | everything |
 | Approve, reject | what they are asked about | the same, as *Approver* | the same, as *Approver* | the same, as *Approver* |
-| Stop Asking | what they asked for | what they asked for or may change | what they asked for or may change | everything |
+| Stop Asking | what they asked for | what they asked for or may change | what they asked for or may change | what they may change; as administrator of the organization everything |
 | Words of earlier requests on a document | read | whoever reads the document | whoever reads the document | read |
 
 - Master data keeps the rest of Settings and does not write *their own documents too*, and neither does whoever administers the installation
@@ -1555,7 +1558,7 @@ every night and lets a person put them right. It also makes a wrong document qui
      it is that of the order line, on a supplier's bill the one that was typed, each for one of that unit. Where the order is confirmed with
      another number before Post, the line is refused like any line of a bill, with both numbers. Where that is not what the first document
      counted with, so that quantity or
-     amount changes, the answer names the line with both numbers. A unit that is deleted or inactive by now is refused at Post all the same.
+     amount changes, the answer names the line with both numbers. A unit that the item no longer has is refused at Post all the same.
      Files, and fields that the company has added itself, do not come along.
      All checks of Reverse hold; where it is
      refused, nothing happens and there is no draft. It is refused in the same way, before anything is reversed, for a document with a line
@@ -1584,14 +1587,15 @@ every night and lets a person put them right. It also makes a wrong document qui
      of the item was there on the day of the receipt, the answer names the goods and that day, as *Reverse* does (rule 77 of stage 3), and
      says to give the draft that date, unless it has that date already. Where in this case that day is closed for stock or for accounts,
      *Correct* is refused before anything is reversed: the draft could not get that date, no cost entry can name the reversed receipt, and
-     what has left would cost nothing. The message says what is left to do: a wrong cost is set by *Set cost* on the receipt (rule 75 of
-     stage 3) or comes with the supplier's bill, and a wrong quantity is put right by a receipt or an issue of its own.
+     what has left would cost nothing. The message says what is left to do: a wrong cost is put right by the price of the order, confirmed
+     anew, or, where the order line has none, by *Set cost* on the receipt (rules 74 and 75 of stage 3), or it comes with the supplier's
+     bill, and a wrong quantity is put right by a receipt or an issue of its own.
 409. **Its dates.** The window of *Correct* asks for the date of the reversal. It proposes the date of the document, so that the mistake
      disappears from the day on which it was made. It proposes today where that day is closed for the document (rule 13 for a document of
      goods, rule 86 for a bill, credit or payment), where that day or a later one would then be short of stock (rule 14), where
      the document is a bill, credit or payment that is in an export (rule 90), or where Reverse would be refused with that day and not with
-     today. The window never shows a day that is not taken: where the day cannot be worked out before the press, the field is empty, its
-     help says by what the day is chosen, and the answer names the day that was taken. The draft gets the date that the reversal gets. A
+     today. The window shows the day as far as it can be told without reversing. Where Reverse refuses that day all the same, today is
+     taken, and the answer says so. The draft gets the date that the reversal gets. A
      bill keeps its due date only
      with its date; the draft of a supplier's bill keeps it with a later date too, where it is not before that; where it is, the
      draft is due on its date.
@@ -1642,7 +1646,6 @@ posted documents is added for anybody. Differences and checks are written by the
 | Rules 13, 87 and 88 | a closing asks for a check of the last 24 hours and, where differences are open or corrections are not posted, for *Close anyway* (rule 403); other drafts are only listed, as before |
 | Rule 40 | *Correct* of a delivery reserves again (rule 408) |
 | Rules 110 and 124 of stage 4 | *Correct* of an issue reserves for the order's materials again (rule 408) |
-| Rule 51 of stage 3 | on a draft that *Correct* made, a line in the unit of the line it names counts what that line counts (rule 408) |
 | Rules 18, 59, 68 and 370 | the date that *Correct* proposes for the reversal is that of the document (rule 409) |
 | Stage 1, *Document states*; stages 2, 3 and 4, the same; part 7D | posted: *Correct*, to reversed, with a reversal and a draft |
 | Stage 1, *Home*; stage 3, *Accounts Overview* | days open, open differences, and corrections that are not posted |
