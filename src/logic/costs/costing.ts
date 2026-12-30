@@ -226,7 +226,8 @@ const valueAll = async (run: Run) => {
       return leftOut(left);
     },
   };
-  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (turns.has(id) ? (!had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6) : turns.waits(id) ? 0.6 : 0)).orders.add(id);
+  // ⛔ One that takes no turn is worked out before all that do: a document of it can make items go round on an earlier day, and then they are valued anew. After that it waits as well: only its cost so far can still change.
+  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!had.has(id) ? (turns.has(id) ? 0.5 : 0) : turns.has(id) && orders.get(id)!.finished_on ? 0.4 : turns.has(id) || turns.waits(id) ? 0.6 : 0)).orders.add(id);
   // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
   await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
   for (const id of orders.keys()) toWork(id);
