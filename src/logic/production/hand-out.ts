@@ -89,35 +89,23 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
     if (kept) lacking.set(placeOf(material), { item: item.code, warehouse: warehouses.get(material.warehouse)!.code, ...kept });
   }
 
-  /** What drafts leave out, less what is set aside there and what somebody can take back from a draft that has more than its material needs. Materials of one item and warehouse are looked at together. */
+  /** What drafts leave out, less what is there: set aside, or on a draft that has more than its material needs, from which somebody can take it back. Materials of one item and warehouse are looked at together. */
   const missing: { item: string; warehouse: string; quantity: number }[] = [];
   for (const place of new Set(uncovered.map(placeOf))) {
     const isHere = (one: Place) => placeOf(one) === place;
-    const [first, ...others] = uncovered.filter(isHere);
-    const here = drafts.filter((line) => !line.hold && isHere(line));
-    let [kept, tooMuch, ofOrder] = [0, 0, 0]; // on drafts for these materials: what they need, and what is beyond that; and their reservations
+    const here = uncovered.filter(isHere);
+    // What this order could have here less what its drafts need of it. When nothing was given out, all of it is on drafts: those are named.
+    let left = free.get(place)!;
     for (const material of byHand.filter(isHere)) {
       const own = drafts.filter((line) => line.material === material.id);
       const onDrafts = sum(own.filter((line) => !line.hold && isHere(line)));
-      const needed = Math.min(onDrafts, Math.max(0, whole(material.still_needed_quantity) - (sum(own) - onDrafts)));
-      const reserved = whole(material.reserved_quantity || 0);
-      // What is reserved for a material that takes it from a draft elsewhere is not missing: that draft is named.
-      const stillOpen = Math.max(0, whole(material.still_needed_quantity) - sum(own));
-      kept += needed;
-      tooMuch += onDrafts - needed + Math.max(0, reserved - needed - stillOpen);
-      ofOrder += reserved;
+      left += whole(material.reserved_quantity || 0) - Math.min(onDrafts, Math.max(0, whole(material.still_needed_quantity) - (sum(own) - onDrafts)));
     }
-    const ours = new Set(byHand.map(({ id }) => id));
-    const byMaterial = new Map<string | undefined, number>();
-    for (const line of here) if (!ours.has(line.material!)) byMaterial.set(line.material, (byMaterial.get(line.material) || 0) + line.quantity);
-    for (const [material, quantity] of byMaterial) tooMuch += Math.max(0, quantity - reservedAt(first, material));
-    const left = free.get(place)! + ofOrder - kept - sum(given.filter(isHere));
-    const onDrafts = Math.max(0, Math.min(left, tooMuch));
     const { waiting = 0, held = 0, blocked = 0 } = aside.get(place) || {};
     // What is set aside helps only as far as others have not reserved it and the drafts of this order do not count on it already.
     const setAside = Math.max(0, waiting + held + blocked + Math.min(0, left));
-    const quantity = sum([first, ...others]) - onDrafts - setAside;
-    if (quantity > 0) missing.push({ ...first, quantity });
+    const quantity = sum(here) - Math.max(0, left) - setAside;
+    if (quantity > 0) missing.push({ ...here[0], quantity });
   }
 
   const listed = (goods: typeof missing) => listOf(goods.map(({ item, warehouse, quantity }) => items.get(item)!.code + ' ' + fromWhole(quantity) + ' (' + warehouses.get(warehouse)!.code + ')'));
