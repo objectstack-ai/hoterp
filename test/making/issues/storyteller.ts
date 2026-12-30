@@ -9,6 +9,7 @@ import { stockroom, type openStockroom, type Stockroom } from '../../movements/s
 import { ACTS, expectSameStock, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
+import { expectSameProductCosts } from '../../costs/product-cost-acts';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
 import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { planIdOf } from '../../quality/story-acts';
@@ -390,7 +391,7 @@ const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, costs, meanwhile, ahead = null }: {
+  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, costs, productCosts = false, tale, meanwhile, ahead = null }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade;
     /** Reversals of issues are asked for too that would leave a day with more back than had left. */
     backTooEarly?: boolean;
@@ -403,6 +404,10 @@ export const tellMakingStories = (
     decisions?: boolean;
     /** With `trade`: goods have costs, and the costing job runs (test/costs/story-acts.ts). */
     costs?: Costs;
+    /** With `costs`: what the orders cost and what they make is worth (rules 129 to 133). */
+    productCosts?: boolean;
+    /** Another story than `story` of the second calculation tells, and the company in which it happens. */
+    tale?: { steps: (of: { seed: number; today: string; length: number }) => object[]; world: (today: string) => ReturnType<typeof world> };
     meanwhile?: Meanwhile;
     /** Stock is reserved at most so many days ahead. */
     ahead?: number | null;
@@ -410,7 +415,7 @@ export const tellMakingStories = (
 ) => describe(title, () => {
   const today = day();
   const billing = trade?.money !== undefined || costs !== undefined;
-  const places = world(today, trade !== undefined, true, billing, quality !== undefined);
+  const places = tale?.world(today) ?? world(today, trade !== undefined, true, billing, quality !== undefined);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
   const stock: Acts = {
     ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse, ...acts, ...(makeMissing?.acts as Acts),
@@ -474,7 +479,10 @@ export const tellMakingStories = (
     await costs?.prepare(store as Stage['room'], places);
     await quality?.prepare(store as Stage['room'], places, { room: store as Stage['room'], documents: new Map(), moments: [], unitOf });
     const { centers, bills } = places.workshop!;
-    for (const { code, active = true } of centers) know(code, (await room.create('production', 'erp_work_center', { code, name: code, active })).id);
+    for (const { code, active = true, hourlyRate } of centers) {
+      know(code, (await room.create('production', 'erp_work_center', { code, name: code, active })).id);
+      if (productCosts) await room.write('erp_work_center', { id: room.idOf(code), hourly_rate: Number(hourlyRate ?? 0) });
+    }
     for (const { id, item, makes, mayExceed, lines, operations = [] } of bills)
       know(id, await room.activeBill({
         item, makes: Number(makes), ...(mayExceed ? { may_exceed_percent: Number(mayExceed) } : {}),
@@ -493,7 +501,7 @@ export const tellMakingStories = (
     const moments: number[] = [];
     /** Set while something is done between two steps, which has a moment of its own. */
     let between_steps: number | undefined;
-    const model = createModel({ now: () => between_steps ?? moments.at(-1) ?? Date.now(), workOrderReservations: true, costs: costs !== undefined, billing });
+    const model = createModel({ now: () => between_steps ?? moments.at(-1) ?? Date.now(), workOrderReservations: true, costs: costs !== undefined, workOrderCosts: productCosts, billing });
     settle(model, places);
     await reserveAhead(room, ahead);
     model.planning.saveSettings({ reserveAhead: ahead });
@@ -515,10 +523,10 @@ export const tellMakingStories = (
     };
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
-    const steps = story({
+    const steps = (tale?.steps({ seed, today, length }) ?? story({
       seed, today, length, kinds, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
-      quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false,
-    }) as AnyStep[];
+      quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false, productCosts,
+    })) as AnyStep[];
     const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     /** Numbers of the orders that were accepted out of a plan, the lowest first: the story knows nothing of them. */
@@ -584,6 +592,7 @@ export const tellMakingStories = (
           if (did.ok) await quality?.same(stage, model);
           if (did.ok && (step.do as string) === 'close accounts') costs?.closed?.(stage, model);
           if (costs && (step.do as string) === 'value') await costs.valued(stage, model);
+          if (productCosts && (step.do as string) === 'value') await expectSameProductCosts(shop, model);
         } catch (error) {
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });
         }
@@ -608,6 +617,7 @@ export const tellMakingStories = (
       await (stock.value as (step: { do: 'value' }, stage: Stage) => Promise<Did>)({ do: 'value' }, stage);
       play(model, { do: 'value' }, moments, places);
       await costs.valued(stage, model);
+      if (productCosts) await expectSameProductCosts(shop, model);
     }
     if (process.env.STORIES) console.log(seed, posted);
     // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.

@@ -2,7 +2,7 @@ import type { When } from './maple-lane';
 
 /**
  * What the workshop of Maple Lane Furniture made on work orders in the same two months: twenty chairs, a barrel of its own oil, the tops and the first four of
- * the big desk, desks that wait for the customer, and chairs that are done but not finished. Whatever else was made is in maple-lane.ts, and what is still to be
+ * the big desk, desks that wait for the customer, chairs that are done but not finished, and a trial of which nothing came. Whatever else was made is in maple-lane.ts, and what is still to be
  * made in src/data/making/.
  *
  * The materials of these orders are not in the weekly issues of maple-lane.ts, and their products not in what was finished there.
@@ -83,4 +83,10 @@ export const MAKING: MakingEvent[] = [
   // What was glued the day before. The oil dries overnight.
   reported(7, '17:00', 'done', 30, 5, 45, { doneBy: TOM }),
   reported(6, '14:30', 'done', 30, 7, 50, { anyway: true, doneBy: TOM }),
+
+  // A trial that came to nothing: what it cost is a loss in production.
+  planned(5, '09:00', 'trial', { product: 'OIL-MPL', quantity: 2, start: 5, due: 5, note: 'A whiter oil, for the shop. It stayed sticky.' }),
+  handed(5, '09:20', 'trial', { lines: [['OIL-NAT', 1, 'HN-4502'], ['OIL-WHT', 1, 'HW-3310']] }),
+  reported(5, '13:30', 'trial', 10, 0, 40, { scrapped: [2, 'material'] }),
+  { ago: 5, at: '13:50', finishes: 'trial' },
 ];

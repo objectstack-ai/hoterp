@@ -20,6 +20,7 @@ Settings › Language & Region**.
 | Goods come in | They cost |
 |---|---|
 | For a purchase order | their share of the price on the order line, at the exchange rate of the day the order was confirmed. Tax is part of it when its tax rate **counts as cost** |
+| From a work order | what the order was [expected to cost](./erp_making_costs.md), and what it did cost once it is finished |
 | Without an order | the quantity times the **Unit Cost** on the line of the movement |
 | Without a price or a unit cost | the average of that day, and you find the item under **Costs › Item Costs**, in the view **Costs Missing** |
 
