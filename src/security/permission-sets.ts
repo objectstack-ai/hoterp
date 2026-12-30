@@ -116,7 +116,7 @@ const behindMoney = {
   sys_exchange_rate: read,
 };
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
-const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read };
+const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read, erp_work_order_cost: read, erp_production_loss: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
 const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
@@ -243,10 +243,13 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
   erp_production_report_cost: { report: 'erp_production_report' },
   erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
+  erp_work_order_cost: { work_order: 'erp_work_order' },
   // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
   // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },
   erp_value_ledger: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
+  // The order, or a report or an issue of one: whoever reads orders reads these numbers there.
+  erp_production_loss: { work_order: 'erp_work_order', stock_ledger: 'erp_stock_ledger', source_record: 'erp_work_order' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**
@@ -627,7 +630,7 @@ export const QualityManagerPermissions = defineSet({
 export const SeesCostsPermissions = defineSet({
   name: 'erp_sees_costs',
   label: 'Sees Costs',
-  description: 'Adds seeing and entering costs: what items cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
+  description: 'Adds seeing and entering costs: what items and work orders cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
   systemPermissions: ['erp_see_costs'],
   objects: { ...reportCosts, ...costs },
 });

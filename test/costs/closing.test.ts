@@ -511,6 +511,31 @@ describe('Closing the accounts', () => {
     }
   });
 
+  it('waits for a work order that work was reported for in the period, though nothing moved, and not for work of the next month', async () => {
+    const MAIN = room.idOf('MAIN');
+    try {
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      const [first] = [await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble', reported: true }), await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 20, name: 'Check', reported: true })];
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      const reported = async (report_date: string) => {
+        const { id } = await room.create('production', 'erp_production_report', { work_order: order.id, operation: first.id, good_quantity: 1, minutes: 10, report_date });
+        expect(await room.press('erp_production_report', 'erp_post_production_report', id, 'production')).toMatchObject({ ok: true });
+      };
+      await reported(day(-3));
+      await room.closeThrough(day(-6));
+      expect(await room.closeAccounts(day(-6))).toMatchObject({ ok: true });
+      await room.valued();
+      await reported(day(-5));
+      await reported(day(-2));
+      await room.closeThrough(day(-4));
+      expect(await room.closeAccounts(day(-4))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/^The cost of these items is still being worked out: DESK\. Try again in \d+ minutes\.$/) });
+      await room.valued();
+      expect(await room.closeAccounts(day(-4))).toMatchObject({ ok: true });
+    } finally {
+      for (const object of ['erp_production_report_cost', 'erp_production_report', 'erp_work_order_cost', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
   it('goods that went back at what they had come in at: after an update nothing is closed before the job has seen to it', async () => {
     const bought = await room.bought(10, 100, -12);
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 200 }], { date: day(-11) });

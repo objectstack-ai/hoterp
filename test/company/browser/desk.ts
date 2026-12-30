@@ -104,12 +104,13 @@ export class Desk {
     // The console loads itself again once somebody has signed in.
     await expect(page).toHaveURL(/\/apps\//, { timeout: 30_000 });
     await expect(page.getByRole('textbox', { name: this.platform('auth.login.passwordLabel') })).toBeHidden();
-    // It begins at the workbench, or in HotERP on a phone and for somebody who was there last. Which of the two is known a moment later.
-    const name = this.words.app.apps[0].label;
-    const link = this.main.getByRole('link', { name, exact: true });
-    const isThere = page.getByTestId(this.isPhone ? 'app-switcher-trigger' : 'sidebar-app-menu-trigger').filter({ hasText: name, visible: true });
-    await expect(link.or(isThere).first()).toBeVisible();
-    if (!(await isThere.isVisible())) await link.click();
+    // It begins at the platform's home, or in HotERP on a phone and for somebody who was there last. Which of the two is known a moment later.
+    // On a computer the home has the apps in its menu. In HotERP the name at the top left is that of the open module, so the address says where this is.
+    const apps = this.isPhone ? this.main : this.menu.entries.getByRole('list', { name: this.platform('workbench.dock.label'), exact: true });
+    const link = apps.getByRole('link', { name: this.words.app.apps[0].label, exact: true });
+    const isThere = () => /\/apps\/[^/]*hoterp(\/|$)/.test(new URL(page.url()).pathname);
+    await expect.poll(async () => isThere() || (await link.isVisible()), { message: 'HotERP is open or offered', timeout: 30_000 }).toBe(true);
+    if (!isThere()) await link.click();
     // HotERP opens a page of its own. A module that is picked before that would be left again.
     if (!this.isPhone) await expect(page).toHaveURL(/\/apps\/[^/]*hoterp\/./);
   }
@@ -142,15 +143,11 @@ export class Desk {
     await expect(trigger).toBeVisible({ timeout: 5_000 });
   }
   private async toModule(module: string) {
-    const { trigger, modules, back } = this.menu, name = this.words.menu(module);
+    const { trigger, modules } = this.menu, name = this.words.menu(module);
     if ((await trigger.innerText()).includes(name)) return;
     if (!(await modules.isVisible())) await trigger.click({ timeout: 2_000 });
     await modules.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
     await expect(modules).toBeHidden({ timeout: 5_000 });
-    if (this.isPhone) {
-      await expect(back).toBeVisible({ timeout: 5_000 });
-      await back.click({ timeout: 2_000 });
-    }
     await expect(trigger).toContainText(name, { timeout: 5_000 });
   }
 
@@ -586,10 +583,13 @@ export class Desk {
     await expect(this.number).toBeVisible();
   }
 
-  /** The rows of a report, each by its name and its figures. On a phone they are a list, where every figure has the name of its column beside it. */
+  /** The rows of a report as they stand there. On a phone they are a list. */
+  async reportTexts() {
+    return (await this.main.getByRole(this.isPhone ? 'listitem' : 'row').allInnerTexts()).map(tidy);
+  }
+  /** The same, each by its name and its figures: on a phone every figure has the name of its column beside it. */
   async reportRows() {
-    const texts = (await this.main.getByRole(this.isPhone ? 'listitem' : 'row').allInnerTexts()).map(tidy);
-    return texts.map((text) => text.split(' ').filter((part, i) => i === 0 || /\d/.test(part)).join(' '));
+    return (await this.reportTexts()).map((text) => text.split(' ').filter((part, i) => i === 0 || /\d/.test(part)).join(' '));
   }
 
   /** Ticks these rows of a list and presses a button for all of them, and answers what it asks. A phone has the ticks after *Select* in the menu of the list. */

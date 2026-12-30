@@ -5,6 +5,9 @@ import { refusalsOf } from '../refusals.js';
 
 const nothing = { title: '没有建议', message: '物料按需求计划、且计划计算完成后，它需要什么会显示在这里。' };
 
+const toOrder = { erp_order_suggestions: { label: '订购' }, erp_request_suggestions: { label: '申请采购' } };
+const toMake = { erp_make_suggestions: { label: '生产' } };
+
 const LEFT_ALONE = {
   accepted: '未处理：已被采纳',
   accepted_deleted: '未处理：已被采纳，但草稿后来被删除。请点击“重新计算”',
@@ -84,9 +87,9 @@ export const erp_suggestion: ObjectTranslationData = {
     },
   },
   _views: {
-    default: { label: '全部建议', emptyState: nothing },
-    to_order: { label: '采购建议', emptyState: nothing, bulkActions: { erp_order_suggestions: { label: '订购' }, erp_request_suggestions: { label: '申请采购' } } },
-    to_make: { label: '生产建议', emptyState: nothing, bulkActions: { erp_make_suggestions: { label: '生产' } } },
+    default: { label: '全部建议', emptyState: nothing, bulkActions: { ...toOrder, ...toMake } },
+    to_order: { label: '采购建议', emptyState: nothing, bulkActions: toOrder },
+    to_make: { label: '生产建议', emptyState: nothing, bulkActions: toMake },
   },
   _sections: { suggestion: { label: '建议' }, days: { label: '日期' }, why: { label: '用途' }, made: { label: '由此生成' } },
 };

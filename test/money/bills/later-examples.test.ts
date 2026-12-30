@@ -446,10 +446,7 @@ describe('Bills to customers, agreed later', () => {
     const first = await entered();
     expect(await counts(first)).toBe(1111.11);
     await patch('sys_exchange_rate', rate, { rate: 0.9 });
-    expect(await office.reverseBill(first)).toMatchObject({ status: 409, code: 'BILL_NOT_REVERSED' });
-    await patch('sys_exchange_rate', rate, { rate: 0.09 });
     const reversal = await office.reversed(first);
-    await patch('sys_exchange_rate', rate, { rate: 0.9 });
     const second = await entered();
     expect([await counts(first), await counts(reversal), await counts(second)]).toEqual([1111.11, -1111.11, 111.11]);
     expect(dated((await office.head(reversal)).bill_date)).toBe(day());
@@ -558,16 +555,13 @@ describe('Bills to customers, agreed later', () => {
     expect(await office.owes()).toBe(350.5);
   });
 
-  it('EX-03-174 the rate was overwritten', async () => {
+  it('EX-03-270 the rate was corrected before the reversal', async () => {
     const { id: rate } = await office.exchange('EUR', 0.8, day(-10));
-    const bill = await office.posted(await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 80 }] }));
+    const bill = await office.posted(await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 133.33 }] }));
     await patch('sys_exchange_rate', rate, { rate: 0.9 });
-    const answer = await office.reverseBill(bill);
-    expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_REVERSED' });
-    expect(answer.message).toContain(`It was posted at the exchange rate 0.8, which EUR had on ${day(-5)} and which has been changed since. The accounts manager can enter that rate for the day again`);
-    await patch('sys_exchange_rate', rate, { rate: 0.8 });
     const reversal = await office.reversed(bill);
-    await patch('sys_exchange_rate', rate, { rate: 0.9 });
-    expect([await counts(bill), await counts(reversal)]).toEqual([100, -100]);
+    expect([await counts(bill), await counts(reversal)]).toEqual([166.66, -166.66]);
+    const lines = await Promise.all([bill, reversal].map(async ({ id }) => (await office.rows('erp_sales_bill_line', { sales_bill: id }))[0]));
+    expect(lines.map(({ company_amount, exchange_rate }) => [Number(company_amount), Number(exchange_rate)])).toEqual([[166.66, 0.8], [-166.66, 0.8]]);
   });
 });

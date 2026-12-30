@@ -206,12 +206,12 @@ describe('What material costs that comes back from a work order', () => {
     await receive(day(-6), 'DESK', 10, 5);
     const { order, take } = await takenByReports();
     await room.issued(order, [{ item: 'DESK', quantity: 4 }], { date: day(-5) }); // 20.00, to be worked on again
-    await take(10, day(-4)); // makes 2 DESK, at the average of 5.00
+    await take(10, day(-4)); // makes 2 DESK, for each of which 5 legs at 2.00 are expected (rule 130 of stage 4)
     await receive(day(-3), 'DESK', 10, 8);
     const back = await room.returned(order, [{ item: 'DESK', quantity: 4 }], { date: day(-3) });
     await run();
     expect(await room.worth(back, T)).toBe(20);
-    expect(await value('DESK')).toEqual([22, 140, true]); // 30.00 + 10.00 + 80.00 + 20.00
+    expect(await value('DESK')).toEqual([22, 150, false]); // 30.00 + 20.00 + 80.00 + 20.00
   });
 
   it('an issue that was reversed before the days that are worked out counts for nothing in a later return', async () => {

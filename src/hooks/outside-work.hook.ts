@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { outsideOrderLineDeleted, serviceInactive, supplierInactive, workCenterInactive } from '../logic/outside/ordering.js';
+import { markRestored, outsideOrderLineDeleted, serviceInactive, supplierInactive, workCenterInactive } from '../logic/outside/ordering.js';
 import { USED_OUTSIDE_REFUSALS } from '../outside/ordering.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -17,6 +17,20 @@ export const OnOrderWithoutDeletedLine = defineHook({
   runAs: 'system', // purchasing does not write work orders
   handler: outsideOrderLineDeleted,
   capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
+});
+
+/** Not a part of the hook of the restored line either, for the same reason. The mark says what the operation says, also of a line from before there was one. */
+export const RestoredLineIsForOutsideWork = defineHook({
+  name: 'erp_purchase_order_line_is_back_outside',
+  label: 'A line that comes back says whether it is for outside work',
+  object: 'erp_purchase_order_line',
+  events: ['afterRestore'],
+  priority: 200,
+  condition: P`(has(record.work_order_operation) && record.work_order_operation != null) != (has(record.outside_work) && record.outside_work == true)`,
+  runAs: 'system',
+  handler: markRestored,
+  capabilities: ['api.write'],
   timeoutMs: 30_000,
 });
 

@@ -19,9 +19,9 @@ export { ShowDepositMissing } from './order-deposit.hook.js';
 export { ShowLateCustomer } from './late-customer.hook.js';
 export { KeepMomentOfHold } from './supplier-hold.hook.js';
 export { KeepSalesOrderWithDraft } from './sales-order.hook.js';
-export { KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
+export { CountWithoutSalesOrderLine, KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
 export { KeepPurchaseOrderWithDraft } from './purchase-order.hook.js';
-export { KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
+export { CountWithoutPurchaseOrderLine, KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
 export { SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
 export { KeepRequestWithDraft, NameRejection } from './purchase-request.hook.js';
 export { KeepRequestLineWithDraft } from './purchase-request-line.hook.js';
@@ -50,7 +50,7 @@ export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from '
 export {
   CustomerWithActiveTaxRate, ItemWithActiveTaxRate, KeepTaxRateInUse, KeepTaxRateThatIsNamed, SupplierWithActiveTaxRate,
 } from './tax-rate.hook.js';
-export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork, OnOrderWithoutDeletedLine } from './outside-work.hook.js';
+export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork, OnOrderWithoutDeletedLine, RestoredLineIsForOutsideWork } from './outside-work.hook.js';
 // Planning (stage 5, part 5A)
 export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';
 export { KeepPlannedQuantities, TellPlannedPlaces } from './planned-item.hook.js';

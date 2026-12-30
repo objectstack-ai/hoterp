@@ -1,0 +1,205 @@
+import type { AppRecord } from '@objectstack/spec/data';
+import type { Ctx } from '../context.js';
+import { inPages } from '../pages.js';
+import { readInto, type Carrying } from './carrying.js';
+import type { Making } from './circles.js';
+import { bothOn, madeAround, notMet } from './order-making.js';
+import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
+
+/** Which work orders the costing job works out, and in what order: rule 133 of docs/stages/04/design.md. */
+
+/** How many orders one round takes. The job keeps them all in its memory. */
+export const MOST_ORDERS = 20_000;
+export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id' | 'first_released_at' | 'finished_on' | 'made_quantity'> & {
+  due: boolean;
+  /** Whether it was released since its expected cost was worked out. */
+  released: boolean;
+  /** Whether the job has settled its Finish already, and it was not released since. */
+  settled: boolean;
+};
+const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on', 'made_quantity'] as const;
+
+/** Whether an order changed after the job looked at it: every posting for it, Release, Finish and Reopen write it. */
+export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: unknown } | undefined, before: number) => !(cost?.looked_at && moment(cost.looked_at) - before >= moment(order.updated_at));
+
+/** By what is stored and not by the clock, which another server can have a little differently. Nothing is in progress of an order once its Finish is settled. */
+const isSettled = ({ finished_on, revision }: { finished_on?: unknown; revision?: unknown }, cost: { looked_at?: unknown; revision?: unknown; in_progress?: unknown } | undefined) =>
+  Boolean(finished_on && cost?.looked_at && cost.revision === revision && (cost.in_progress ?? null) === null);
+
+/** Every order that was released once and is due. Answers whether there are more. */
+export const dueOrders = async (ctx: Ctx, before: number, each: (order: DueOrder) => unknown) => {
+  let found = 0;
+  await inPages(ctx, 'erp_work_order', { revision: { $gt: 0 } }, [...NAMED, 'revision', 'updated_at'], async (orders) => {
+    if (found >= MOST_ORDERS) return;
+    const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'revision', 'in_progress'])).map((cost) => [cost.work_order, cost]));
+    for (const order of orders) {
+      if (!isOrderDue(order, costs.get(order.id), before)) continue;
+      found++;
+      const { updated_at: _, revision, ...named } = order;
+      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision, settled: isSettled(order, costs.get(order.id)) });
+    }
+  });
+  return found >= MOST_ORDERS;
+};
+export const ordersById = async (ctx: Ctx, ids: string[]): Promise<DueOrder[]> => (await rowsBy(ctx, 'erp_work_order', 'id', ids, [...NAMED])).map((order) => ({ ...order, due: false, released: false, settled: false }));
+export const lookedAt = async (ctx: Ctx, orders: string[], looked_at: string) => {
+  for (const some of inParts(orders, 200)) await ctx.api.object('erp_work_order_cost').update({ looked_at }, { multi: true, where: { work_order: { $in: some } } });
+};
+
+/** How many steps of making each of these items is from what is bought, as far as the job has seen its orders. Nothing for one that no order makes. */
+export const levelsOf = async (ctx: Ctx, items: string[], levels: Map<string, number>) => {
+  for (const some of inParts(items.filter((item) => !levels.has(item)), 200))
+    for (const row of await ctx.api.object('erp_work_order_cost').aggregate({ where: { item: { $in: some } }, groupBy: ['item'], aggregations: [{ function: 'max', field: 'making_level', alias: 'level' }] }))
+      levels.set(row.item, Number(row.level) || 1);
+};
+
+/**
+ * The levels of what these orders make: one above the highest of their materials, and the same for all items that these orders make from each other, as in rework. What was ever
+ * made from them gets a higher level with them, and that is written down before any of them is worked out.
+ *
+ * ⛔ Also for orders that have nothing new: a later run puts an order that it wakes on the level that its product has here, and a new order above it must come after it, or it would be expected to cost what its material was
+ * worth before, and that would stay.
+ *
+ * Answers the circles in which an order needs its expected cost or has a report without one: there the orders take turns. And the items of those circles, which are valued once before, so that there is a cost to expect; and
+ * `not_met`, what their reports made that has no cost yet, or one that is still to be taken back.
+ */
+export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<string, number>, carrying: Carrying) => {
+  const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
+  const of = new Map(orders.map((order) => [order.id, order]));
+  // A circle can go through what orders made that have nothing new.
+  await readInto(ctx, carrying.into, new Set(from.keys()));
+  for (const [item, products] of carrying.into) for (const one of products) from.set(one, (from.get(one) ?? new Set()).add(item));
+  const uses = new Map<string, Set<string>>();
+  for (const some of inParts([...of.keys()], 1000))
+    for (const material of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item', 'required_quantity', 'used_quantity'])) {
+      const { item } = material;
+      const { id, product } = of.get(material.work_order)!;
+      from.get(product)!.add(item);
+      // Only of what is made: what is bought is in no circle.
+      if (needs(of.get(id)!, material) && from.has(item)) uses.set(id, (uses.get(id) ?? new Set()).add(item));
+    }
+  await levelsOf(ctx, [...new Set([...from].flatMap(([product, items]) => [product, ...items]))], levels);
+  const circles = inCircles(from);
+  const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
+  const higher = new Map<number, string[]>();
+  for (const items of circles) {
+    let level = 1;
+    for (const item of items) level = Math.max(level, levels.get(item) ?? 0, ...[...from.get(item)!].filter((one) => circle.get(one) !== circle.get(item)).map((one) => 1 + (levels.get(one) ?? 0)));
+    for (const item of items) {
+      if (levels.has(item) && levels.get(item)! < level) higher.set(level, [...(higher.get(level) ?? []), item]);
+      levels.set(item, level);
+    }
+  }
+  // In parts: an item can have more orders than the platform takes in one write. A run that is stopped in between finds the rest again, because what led it here is still new.
+  const Costs = ctx.api.object('erp_work_order_cost');
+  for (const [making_level, items] of higher)
+    for (const some of inParts(items, 200))
+      for (let lower = 1000; lower === 1000;) {
+        const rows = await Costs.find({ where: { item: { $in: some }, making_level: { $lt: making_level } }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
+        lower = rows.length;
+        if (lower) await Costs.update({ making_level }, { multi: true, where: { id: { $in: rows.map(({ id }) => id) }, making_level: { $lt: making_level } } });
+      }
+  const all = [...uses].map(([id, items]) => ({ order: of.get(id)!, items: [...items].filter((item) => circle.get(item) === circle.get(of.get(id)!.product)) })).filter(({ items }) => items.length);
+  const not_met = await notMet(ctx, all.map(({ order }) => order.id));
+  const reported = new Set(not_met.filter(({ reversed }) => !reversed).map(({ order }) => order));
+  const round = all.filter(({ order }) => order.released || reported.has(order.id));
+  const taking_turns = [...new Set(round.map(({ order }) => circles[circle.get(order.product)!]))];
+  return { not_met, first: new Set(taking_turns.flat()), circles: taking_turns };
+};
+
+/** Whether an order cannot be worked out before those that made this material: it needs some, or it is finished and used some. A Finish of an order that made nothing settles no report. */
+const needs = ({ finished_on, made_quantity }: DueOrder, { required_quantity, used_quantity }: { required_quantity?: unknown; used_quantity?: unknown }) =>
+  Number(required_quantity) || (finished_on && Number(made_quantity) && Number(used_quantity));
+
+/** The turns that orders take in these circles (rule 130): in what order the job works them out when what one of them made is a material of another, directly or over others. */
+export const newTurns = (circles: string[][]) => {
+  const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
+  const taken: (InCircle & { released: number; number: string })[] = [];
+  const known = new Set<string>();
+  let order: string[] | null = null;
+  let next = 0;
+  return {
+    has: (id: string) => known.has(id),
+    /** Lets those of these orders in that need something of their circle, or are finished and used it. A Finish of an order that made nothing takes no turn. */
+    async take(ctx: Ctx, orders: DueOrder[]) {
+      const of = new Map(orders.filter(({ id, product }) => circle.has(product) && !known.has(id)).map((one) => [one.id, one]));
+      const items = grouped((await rowsBy(ctx, 'erp_work_order_material', 'work_order', of.keys(), ['work_order', 'item', 'required_quantity', 'used_quantity']))
+        .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && needs(of.get(work_order)!, { required_quantity, used_quantity })), ({ work_order }) => work_order);
+      for (const [id, some] of items) {
+        const { product, order_number, first_released_at } = of.get(id)!;
+        known.add(id);
+        taken.push({ id, product, items: [...new Set(some.map(({ item }) => item))], released: first_released_at ? moment(first_released_at) : 0, number: order_number ?? '' });
+        order = null;
+      }
+    },
+    /** The first of these orders. Every one of them has been let in. */
+    first(these: Set<string>): string {
+      if (!order) [order, next] = [turnsOf(sortedBy(taken, ({ released }) => released, ({ number }) => number)), 0];
+      while (!these.has(order[next])) next = (next + 1) % order.length;
+      return order[next];
+    },
+  };
+};
+
+interface InCircle {
+  id: string;
+  product: string;
+  items: string[];
+}
+/** Rule 130: an order comes after those that make its materials. Where they go round in a circle the first of them comes first, and the others follow as if it were not there. `orders`: the one released first is the first. */
+export const turnsOf = (orders: InCircle[]): string[] => {
+  const from = new Map<string, Set<string>>(orders.map(({ product }) => [product, new Set()]));
+  for (const { product, items } of orders) for (const item of items) from.get(product)!.add(item);
+  const circles = inCircles(from);
+  const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
+  const own = grouped(orders, ({ product }) => String(circle.get(product)));
+  return circles.flatMap((_, i) => {
+    const inside = ({ product, items }: InCircle) => items.some((item) => circle.get(item) === circle.get(product));
+    const [plain, round] = [own.get(String(i))!.filter((order) => !inside(order)), own.get(String(i))!.filter(inside)];
+    // As long as another one makes the same of the same, nothing changes for those that are left.
+    const same = ({ product, items }: InCircle) => [product, ...[...items].sort()].join(' ');
+    const left = new Map<string, number>();
+    for (const order of round) left.set(same(order), (left.get(same(order)) ?? 0) + 1);
+    let taken = 0;
+    while (taken < round.length) {
+      const one = same(round[taken++]);
+      left.set(one, left.get(one)! - 1);
+      if (!left.get(one)) break;
+    }
+    return [...plain, ...round.slice(0, taken)].map(({ id }) => id).concat(taken < round.length ? turnsOf(round.slice(taken)) : []);
+  });
+};
+
+/** The items that can become each other, each circle after those that it is made from: the way of Tarjan. An item that is in no circle is one by itself. */
+const inCircles = (from: Map<string, Set<string>>) => {
+  const [seen, lowest] = [new Map<string, number>(), new Map<string, number>()];
+  const [path, on] = [[] as string[], new Set<string>()];
+  const circles: string[][] = [];
+  const visit = (item: string) => {
+    seen.set(item, seen.size);
+    lowest.set(item, seen.get(item)!);
+    path.push(item);
+    on.add(item);
+    for (const one of from.get(item)!) {
+      if (!from.has(one)) continue;
+      if (!seen.has(one)) visit(one);
+      if (on.has(one)) lowest.set(item, Math.min(lowest.get(item)!, lowest.get(one)!));
+    }
+    if (lowest.get(item) !== seen.get(item)) return;
+    const circle = path.splice(path.indexOf(item));
+    for (const one of circle) on.delete(one);
+    circles.push(circle);
+  };
+  for (const item of from.keys()) if (!seen.has(item)) visit(item);
+  return circles;
+};
+
+/** When this order took items round on a day (rule 133): all items that were made on such a day and can be of that circle, and the first day. */
+export const circleOf = async (ctx: Ctx, making: Making): Promise<{ items: string[]; day: string }> => {
+  const days = bothOn(making);
+  const none = { items: [], day: '' };
+  if (!days.size) return none;
+  const around = await madeAround(ctx, making.product, days);
+  if (!around.some(({ used }) => used.some(({ item, day }) => item === making.product && days.has(day)))) return none;
+  return { items: [...new Set(around.map(({ product }) => product))], day: [...days].sort()[0] };
+};

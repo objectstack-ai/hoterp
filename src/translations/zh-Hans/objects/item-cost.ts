@@ -20,6 +20,7 @@ export const erp_item_cost: ObjectTranslationData = {
     cost_missing: { label: '缺少成本', help: '其中有货物入库时没有成本。' },
     missing_since: { label: '缺少成本起始日期' },
     valued_through: { label: '成本计算至', help: '在此之前过账的内容都已计入。' },
+    orders_from: { label: '工单重算起点' },
     margins_from: { label: '毛利重算起点' },
     looked_at: { label: '上次查看时间' },
     orders_counted: { label: '已按工单计价' },
@@ -31,7 +32,7 @@ export const erp_item_cost: ObjectTranslationData = {
       description: '列出每个仓库的库存价值，以及最近入库货物的成本。',
       resultDialog: {
         title: '存放地点和入库成本',
-        description: '金额按公司本位币，数量按物料的基本单位。物料的价值按各仓库的现有数量分摊。只列出最近 50 笔入库，已冲销的除外。暂估成本是订单上的成本，供应商开票后会被替换。',
+        description: '金额按公司本位币，数量按物料的基本单位。物料的价值按各仓库的现有数量分摊。只列出最近 50 笔入库，已冲销的除外。暂估成本是订单或生产工单上的成本，供应商开票或工单完工后会被替换。',
         acknowledge: '关闭',
         fields: { off_since: '定时任务已停，成本不是最新的。上次运行', never_ran: '定时任务已停，成本不是最新的。从未运行', warehouses: '仓库', came_in: '入库' },
         columns: {

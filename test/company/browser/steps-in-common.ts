@@ -34,14 +34,17 @@ export const expectReserved = async (office: Office, order: string, quantity: nu
   }).toPass({ timeout: 120_000 });
 };
 
+/** The codes of the items that are worth something on some day. */
+const CODES = new Set(Object.values(FIGURES.worth).flatMap((worth) => Object.keys(worth)));
 /** *What the goods are worth* at the end of a day or of several, as Accounts reads it from *Stock Value on a Day*. */
 export const expectWorth = async (office: Office, ...days: string[]) => {
   const accounts = await office.at('accounts');
   await accounts.open('costs', 'nav_stock_value_on_a_day', 'nav_cost_reports');
   for (const day of days) {
     await accounts.main.getByLabel(accounts.platform('report.dateRange.to'), { exact: true }).fill(day);
-    // Each item has a sum of its own. What is no longer there has no value, whether it is left out or stands there at zero.
-    const read = async () => (await accounts.reportRows()).filter((row) => /\d$/.test(row) && !row.startsWith(accounts.platform('report.subtotal')) && !row.endsWith(` ${accounts.money(0)}`));
+    // Each item has a row with its name, its code and its value, which on a phone has the name of its column before it. What is no longer there has no value, whether it is left out or stands there at zero.
+    const named = (row: string[]) => row.find((word) => CODES.has(word)) ?? row[0];
+    const read = async () => (await accounts.reportTexts()).filter((row) => /\d$/.test(row)).map((row) => row.split(' ')).map((row) => `${named(row)} ${row.at(-1)}`).filter((row) => !row.endsWith(` ${accounts.money(0)}`));
     const { All: all, ...items } = FIGURES.worth[day];
     const wanted = [...Object.entries(items).filter(([, amount]) => amount).map(([code, amount]) => `${code} ${accounts.money(amount)}`).sort(), `${accounts.platform('report.total')} ${accounts.money(all!)}`];
     await expect.poll(read, `what the goods are worth on ${day}`).toEqual(wanted);
