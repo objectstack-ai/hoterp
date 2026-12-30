@@ -5,7 +5,7 @@ import { add, cameBack, least, most, part, type OfCircles, type Row, type Used }
 
 /**
  * Rule 133 of docs/stages/04/design.md: what these orders used of the item on the day, in the order of posting. It is valued at the average at the end of the day before, for no more than there was then. A reversal undoes its own
- * line, and what came back takes from the lines of its order and batch the one posted last first.
+ * line, and what came back takes from the lines of its order and batch the one posted last first. A line that was reversed on a later day has none of it any more: what came back then counts among what had left before (rule 129).
  */
 export const used: OfCircles['used'] = (day, orders, holds) => {
   const lines = day.rows.filter((row) => row.quantity < 0n && row.made_for && orders.has(row.made_for.split(' ')[0])).map((row): Used => ({ row, used: -row.quantity, amount: 0n, free: 0n, undone_by: [] }));
@@ -16,7 +16,7 @@ export const used: OfCircles['used'] = (day, orders, holds) => {
     }
   for (const back of day.rows.filter((row) => cameBack(row) && holds(row))) {
     let left = back.quantity;
-    for (const line of lines.filter(({ row }) => row.made_for === back.made_for).reverse()) {
+    for (const line of lines.filter(({ row }) => row.made_for === back.made_for && holds(row)).reverse()) {
       const quantity = least(left, line.used);
       if (quantity === 0n) continue;
       line.undone_by.push({ row: back, quantity, amount: 0n });

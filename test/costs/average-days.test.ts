@@ -545,6 +545,20 @@ describe('What comes back from a work order', () => {
     expect([b.worth(issue), b.worth(back)]).toEqual([-20.16, 20.16]);
   });
 
+  it('comes back once on a day with a circle, also when what left on that day is reversed later (rules 129 and 133)', () => {
+    const b = books();
+    b.receive(-3, 10, 50);
+    b.issue(-2, 2, { made_for: 'B' });
+    b.receive(-1, 4, 20);
+    const three = b.issue(-1, 3, { made_for: 'B' });
+    const back = b.moved(-1, 2, { made_for: 'B' });
+    expect(left(b.run(null, b.docs, [], 'B').closing)).toEqual([11, 55]);
+    b.moved(0, 3, { made_for: 'B', reverses: three });
+    // The two are those that left the day before, as nothing else of the order is out any more.
+    expect(left(b.run(day(0), b.docs, [], 'B').closing)).toEqual([14, 70]);
+    expect(b.worth(back)).toBe(10);
+  });
+
   it('is one amount for each line on a day with a circle too, and what is reversed there takes no share (rule 133)', () => {
     const b = books();
     b.issue(0, 23, { made_for: 'round', for_order: true });
