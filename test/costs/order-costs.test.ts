@@ -506,6 +506,28 @@ describe('What a product costs', () => {
     expect([await room.costOf(order), await room.inStock('DESK')]).toMatchObject([{ material: 600, made_value: 0 }, [0, 0]]);
   });
 
+  it('of two orders that make each other\'s item one report is reversed days later, after the item has moved again (rule 133)', async () => {
+    await room.receive(day(-9), 'DESK', 10, 10);
+    await room.receive(day(-9), 'TOP', 10, 30);
+    const [a, b] = [await makes('DESK', 'TOP', 4), await makes('TOP', 'DESK', 3)];
+    await room.run();
+    await room.issued(a, [{ item: 'TOP', quantity: 4 }], { date: day(-6) });
+    await room.issued(b, [{ item: 'DESK', quantity: 3 }], { date: day(-6) });
+    const desks = await room.did(a, 10, 4, null, { report_date: day(-6) });
+    const tops = await room.did(b, 10, 3, null, { report_date: day(-6) });
+    for (const date of [day(-5), day(-4), day(-3)]) for (const item of ['DESK', 'TOP']) {
+      await room.receive(date, item, 2, 20);
+      await room.moved({ type: 'issue', from: 'MAIN', reason: 'own_use', date, lines: [{ item, quantity: 1 }] });
+    }
+    await room.run();
+    await room.undo(tops);
+    await room.run();
+    // There is no circle any more from day -6 on. The 4 desks cost 4 of 10 tops at 30, and the 3 desks that left on that day 3 ÷ 14 of 220.
+    expect([await room.costOf(a), await room.costOf(b), await room.valued(desks)]).toMatchObject([{ material: 120, made_value: 120 }, { material: 47.14, made_value: 0, in_progress: 47.14 }, { material: [120, 0] }]);
+    // The 3 tops were there until today, at the 30 of the others: 90 of 309.23 go with them.
+    expect([await room.inStock('DESK'), await room.inStock('TOP')]).toEqual([[14, 242.29], [9, 219.23]]);
+  });
+
   it('a document of another order that is posted later decides whether an order is settled, and its reversal does again (rule 131)', async () => {
     await room.receive(day(-6), 'LEG', 10, 10);
     await room.receive(day(-6), 'TOP', 1, 0);

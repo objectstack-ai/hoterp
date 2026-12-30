@@ -55,8 +55,8 @@ interface Run {
   carrying: Carrying;
   /** The items that were not valued, those of which an order was not worked out or waits for the next run, and everything that was ever made from them. */
   broken: Set<string>;
-  /** The items at which runs ended. Null once it is their turn: the run of the night tries them after everything else. */
-  put_last: Map<string, { row: ItemRow; runs_ended: number }> | null;
+  /** Whether it is the turn of the items at which runs ended: the run of the night tries them after everything else. */
+  at_last: boolean;
   /** Why the first of what was not worked out was not. */
   failure: any;
 }
@@ -78,7 +78,7 @@ const workOutAll = async (ctx: JobContext, { before, again }: Pick<Run, 'before'
     ctx.log.error(`What was credited short before this version was not worked out: ${error?.message ?? error?.code ?? error}`);
     return error;
   });
-  const run: Run = { ctx, before, again, until, currencies: new Map(), seen: new Map(), rated: await lastRate(ctx), carrying: newCarrying(), broken: new Set(), put_last: new Map(), failure: undefined };
+  const run: Run = { ctx, before, again, until, currencies: new Map(), seen: new Map(), rated: await lastRate(ctx), carrying: newCarrying(), broken: new Set(), at_last: false, failure: undefined };
   // What did not fit into one round is found by the next one.
   while (await valueAll(run)) {
     if (Date.now() > until || run.failure) break;
@@ -86,17 +86,25 @@ const workOutAll = async (ctx: JobContext, { before, again }: Pick<Run, 'before'
     run.broken = new Set();
   }
   const other = await workOutMargins(ctx, until, before);
-  // The run may end at the first of them, night after night. Every try is counted, so those with the fewest come first and each has its turn.
-  const last = [...run.put_last!.values()].sort((a, b) => a.runs_ended - b.runs_ended).map(({ row }) => row);
-  run.put_last = null;
+  run.at_last = true;
   // ⛔ After everything else, because the run may end here. The next one finds what else is new by it.
-  if (again) for (const row of last) {
+  if (again) for (const [i, row] of (await putLast(ctx)).entries()) {
     // When everything else took all of the time, there is a little for one of them.
-    run.until = Math.max(until, Date.now() + (row === last[0] ? 1_000 : 0));
+    run.until = Math.max(until, Date.now() + (i ? 0 : 1_000));
     if (!(await valueSome(run, [row], { from: new Map(), without: () => undefined }, async () => undefined))) failed(run, notWorkedOut(row.code!), new Error('No time was left for it.'));
   }
   const { failure } = run;
   if (failure ?? other ?? filled) throw failure ?? other ?? filled;
+};
+
+/**
+ * The items that the runs leave out. Read here and not where they are met: a run whose time is over has not met them all. A run may end at the first of them, night after night: every try is counted, so those with the fewest
+ * come first and each has its turn.
+ */
+const putLast = async (ctx: Ctx): Promise<ItemRow[]> => {
+  const costs = await ctx.api.object('erp_item_cost').find({ where: { runs_ended: { $gte: RUNS } }, fields: ['id', 'item'], orderBy: [{ field: 'runs_ended', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 200 });
+  const items = new Map((await rowsBy(ctx, 'erp_item', 'id', costs.map(({ item }) => item), ['code', 'base_unit', 'organization_id'])).map((row) => [row.id, row]));
+  return costs.flatMap(({ item }) => items.get(item) ?? []);
 };
 
 /** Of these items, those of which goods have no cost and the first of them is not listed. By the item: the day on which it came in. */
@@ -161,8 +169,7 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
     const { id, code, base_unit, organization_id } = row;
     if (Date.now() > until) return false;
     const runs_ended = Number(costs.get(id)?.runs_ended ?? 0);
-    if (isLeftOut(costs.get(id)) && run.put_last) {
-      run.put_last.set(id, { row, runs_ended });
+    if (isLeftOut(costs.get(id)) && !run.at_last) {
       if (!again) failed(run, notWorkedOut(code), new Error(`${RUNS} runs ended while they were at it, so it is tried once a night only.`));
       run.broken.add(id);
       continue;

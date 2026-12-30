@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
-import { IN_PARTS, openCosting, type CostingJob, type Costingroom } from './costing-room';
+import { IN_PARTS, NO_TIME, openCosting, type CostingJob, type Costingroom } from './costing-room';
 
 /** When the costing job values an item: rule 80 and *How it is posted* of docs/stages/03/design.md. What it works out is in average.test.ts. */
 describe('The costing job', () => {
@@ -396,6 +396,22 @@ describe('The costing job', () => {
     expect(await values()).toEqual([150, 300]);
   });
 
+  it('a run of the night whose time is over tries one item at which runs ended all the same, and names the others', async () => {
+    const received = () => room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }, { item: 'SCREW', quantity: 100, unit_cost: 1 }], { date: day(-5) });
+    await received();
+    await run();
+    await room.earlier(10);
+    await received();
+    for (const [code, runs_ended] of [['DESK', 2], ['SCREW', 3]] as const) await room.write('erp_item_cost', { id: (await room.itemCosts()).get(code)!.id, runs_ended });
+    // Its time is over before it has met any item.
+    expect(await room.run(NO_TIME)).toContain('The cost of SCREW was not worked out: No time was left for it.');
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 100, runs_ended: null });
+    expect((await room.itemCosts()).get('SCREW')).toMatchObject({ value: 100, runs_ended: 3 });
+    await run('erp_work_out_costs_again');
+    expect((await room.itemCosts()).get('SCREW')).toMatchObject({ value: 200, runs_ended: null });
+    expect(await room.run(NO_TIME)).toBeUndefined();
+  });
+
   it('counts a run for an item with very many rows before it values it, and not when it could go on after a failure', async () => {
     for (const date of [day(-5), day(-4), day(-3)]) await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }], { date });
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 100, unit_cost: 1 }]);
@@ -413,6 +429,19 @@ describe('The costing job', () => {
       broken.mockRestore();
     }
     expect(counted).toEqual([1, 0]);
+    // One that ends from outside takes nothing back: the count is there before the item is worked out, and stays.
+    let ended = false;
+    const dead = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+      ended ||= given[0] === 'erp_item_cost' && Boolean(given[1]?.valued_through) && given[1].quantity === 30;
+      if (ended && given[0] === 'erp_item_cost') throw new Error('nobody is there any more');
+      return update.apply(engine, given);
+    });
+    try {
+      await room.run(IN_PARTS);
+    } finally {
+      dead.mockRestore();
+    }
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ runs_ended: 1 });
     expect(await room.run(IN_PARTS)).toBeUndefined();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 30, value: 150, runs_ended: null });
   });
