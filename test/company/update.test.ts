@@ -4,6 +4,7 @@ import { buildOnce, type Built } from './company';
 import { HAS_ROWS, keepRows, whatTheUpdateChanged, type Kept } from './kept';
 import { openMonth, type Month } from './month';
 import { OFTEN } from './often';
+import { enterOutsideLines, OUTSIDE_LINES, outsideLines, takeOutsideLinesAway } from './outside-lines';
 import { asTold, costsOfThisVersion, enterWhatWasMissing, jobsOf } from './old-version';
 import { buildPublished, newestPublished } from './published';
 import { addsUp, expectWorthThrough, STORY, type StoryDay } from './steps';
@@ -93,6 +94,10 @@ describe(`on ${tag}, which is published`, () => {
 });
 
 describe('the update', () => {
+  step('beside the story there are lines of outside work that differ in item and unit', async () => {
+    await enterOutsideLines(before);
+    await addsUp(before);
+  });
   step('everything is read and kept', async () => {
     await before.costsAreWorkedOut();
     await noJobHasFailed();
@@ -113,6 +118,11 @@ describe('the update', () => {
     });
     expect(whatTheUpdateChanged(kept, await keepRows(month.company.database)), 'what the update changed. What this version adds or fills in on purpose goes on a list in test/company/kept.ts, with its reason').toEqual([]);
     await addsUp(month, { costsAreWorkedOut: true });
+  });
+  step('each line of outside work is marked, and has its own item and unit', async () => {
+    expect(await outsideLines(month)).toEqual(OUTSIDE_LINES);
+    await takeOutsideLinesAway(month);
+    await addsUp(month);
   });
   step('the accounts manager enters what there was no setting for', () => enterWhatWasMissing(month, tag));
 });

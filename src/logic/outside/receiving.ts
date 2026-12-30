@@ -13,11 +13,13 @@ import { whole } from '../quantities.js';
  */
 
 /** Whether an order line is for outside work. */
-const isOutside = (order_line: Row | null | undefined): boolean => Boolean(order_line?.work_order_operation);
+export const isOutside = (order_line: Row | null | undefined): boolean => Boolean(order_line?.work_order_operation);
 
-/** For the hook of a receipt's line, with `named`, the order line: scrap, its reason, batch number and *report anyway* are only for outside work. */
+/** For the hook of a receipt's line, with `named`, the order line: the mark of outside work, and scrap, its reason, batch number and *report anyway* are only for outside work. */
 export const outsideOnReceiptLine = async (ctx: LineHook, { line, byPerson }: LineOfDraft, named: Row | null | undefined) => {
-  if (!byPerson || ctx.event === 'beforeDelete' || !named || isOutside(named)) return;
+  if (ctx.event === 'beforeDelete' || !named) return;
+  if (isOutside(named) !== Boolean(line.outside_work)) ctx.input.outside_work = isOutside(named);
+  if (!byPerson || isOutside(named)) return;
   if (!(Number(line.scrapped_quantity || 0) || line.scrap_reason || line.batch_number || line.report_anyway)) return;
   const item = await ctx.api.object('erp_item').findOne({ where: { id: named.item } });
   throw { code: 'ONLY_FOR_OUTSIDE_WORK', params: { line: String(line.line_number), item: item!.code } };

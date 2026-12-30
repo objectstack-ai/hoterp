@@ -99,6 +99,7 @@ export const billLineFields = (side: Side) => ({
   ...orderOfLine(side === 'sales' ? 'sales_order' : 'purchase_order'),
   movement_line: { label: '出入库明细', help: '没有订单的收发货物。' },
   credited_line: { label: '退账的明细行', help: '用于贷项单：它更正的已过账账单上的明细行。' },
+  reversed_bill: { label: '被冲销的账单' },
   price_only: { label: '仅退价款', help: '只退钱，不退货：已开账单的数量不变。' },
   category: { label: '费用类别', help: '没有货物的行是什么费用，例如运费。' },
   item: { label: '物料' },

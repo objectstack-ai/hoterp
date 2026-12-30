@@ -77,6 +77,26 @@ describe('Fields that name a record which not everybody may open', () => {
     expect(HIDDEN.size).toBe(50);
   });
 
+  // The platform drops a rule that names a field which the reader may not see, and then what it hides is always there (#894). A field that shows only while it has a value itself is hidden with it.
+  it('are named by no visibleWhen of another field or group, nor by a formula that one names', () => {
+    const objects = new Map((config.objects as Row[]).map((object) => [object.name as string, object]));
+    const sourceOf = (rule: unknown): string => (typeof rule === 'string' ? rule : ((rule as Row | undefined)?.source ?? ''));
+    /** Why somebody who reads the object may not see what `record.first.second` says, or undefined. `needs` are the capabilities that whoever sees the ruled field has. */
+    const unseen = (object: string, first: string, second: string | undefined, needs: string[]): string | undefined => {
+      const field = objects.get(object)?.fields[first] as Row | undefined;
+      if (HIDDEN.has(`${object}.${first}`) || (field?.requiredPermissions ?? []).some((one: string) => !needs.includes(one))) return `${object}.${first}`;
+      if (field?.type === 'formula') return namedIn(object, field.expression, needs)[0];
+      return second && field?.reference ? unseen(field.reference, second, undefined, needs) : undefined;
+    };
+    const namedIn = (object: string, rule: unknown, needs: string[], but?: string) =>
+      [...sourceOf(rule).matchAll(/\brecord\.\??(\w+)(?:\.\??(\w+)(?!\w*\())?/g)].flatMap(([, first, second]) => (first === but ? [] : (unseen(object, first!, second, needs) ?? [])));
+    const wrong = [...objects].flatMap(([object, { fields, fieldGroups = [] }]) => [
+      ...Object.entries(fields as Record<string, Row>).flatMap(([field, { visibleWhen, requiredPermissions = [] }]) => namedIn(object, visibleWhen, requiredPermissions, field).map((named) => `${object}.${field} by ${named}`)),
+      ...(fieldGroups as Row[]).flatMap(({ key, visibleWhen }) => namedIn(object, visibleWhen, []).map((named) => `the group ${key} of ${object} by ${named}`)),
+    ]);
+    expect(wrong).toEqual([]);
+  });
+
   // PLATFORM-GAP objectstack-ai/objectstack#47063: the platform takes a parameter of a refusal for a field, and the whole button away. So a company's own set that reads no customers would lose Post.
   it('are named by no button in its refusals alone', () => {
     const named = [...HIDDEN].flatMap((path) => {
