@@ -62,8 +62,7 @@ export const CostEntry = ObjectSchema.create({
     },
     purchase_bill_line: {
       type: 'lookup', label: "Line of a Supplier's Bill", reference: 'erp_purchase_bill_line', deleteBehavior: 'restrict', visibleWhen: isKind('added_cost'),
-      // Beside the name a picker shows the first two that a line has: of freight the category and the amount.
-      lookupColumns: ['name', 'category', 'item', 'amount_with_currency', 'description'],
+      descriptionField: 'amount_and_what_for', lookupColumns: ['name', 'category', 'item', 'amount', 'description'],
       inlineHelpText: 'The freight or duty that the supplier billed. Leave it empty when there is no bill.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },

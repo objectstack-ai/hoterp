@@ -1,4 +1,4 @@
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { companyAmount } from './costs.js';
 import { MADE_ON_ITS_DOCUMENT } from './lines.js';
@@ -17,7 +17,7 @@ export const PurchaseBillLine = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'category', 'quantity', 'price', 'amount'],
   relatedLists: [billedBy('purchase', 'Credits')],
-  fieldGroups: billLineGroups('purchase', ['for_goods_sent_back', 'credited_short', 'amount_with_currency']),
+  fieldGroups: billLineGroups('purchase', ['for_goods_sent_back', 'credited_short', 'amount_and_what_for']),
   fields: {
     ...billLineFields('purchase'),
     for_goods_sent_back: {
@@ -29,10 +29,13 @@ export const PurchaseBillLine = ObjectSchema.create({
       readonly: true, visibleWhen: P`has(record.credited_short) && record.credited_short != null && double(record.credited_short) != 0.0`,
       inlineHelpText: 'All goods of this line were credited, and this part of what they cost was not. A credit of the price only takes it away.',
     }),
-    /** For the picker of a cost entry, which shows an amount without its currency. In a group only because `pnpm lint` does not see that the picker reads it: a page leaves out what is hidden. */
-    amount_with_currency: {
-      type: 'formula', label: 'Amount', returnType: 'text', hidden: true,
-      expression: { dialect: 'cel', source: "record.amount == null ? null : string(record.amount) + ' ' + record.purchase_bill.currency" },
+    /**
+     * Under the name in the list of a cost entry: "45 USD · Freight". An amount alone would stand there without its currency. It is no column of the whole table (*Browse all records*), which offers to sort by
+     * every column and gets an error for a formula. In a group only because `pnpm lint` does not see that the list reads it: a page leaves out what is hidden.
+     */
+    amount_and_what_for: {
+      type: 'formula', label: 'Amount and What For', returnType: 'text', hidden: true,
+      expression: F`(record.amount == null ? '' : string(record.amount) + ' ' + record.purchase_bill.?currency.orValue('') + ' · ') + record.category.?name.orValue(record.item.?name.orValue(''))`,
     },
     // Rule 69: the amount was typed over to match the paper, and stays.
     amount_typed: { type: 'boolean', label: 'Amount Typed Over', defaultValue: false, readonly: true },

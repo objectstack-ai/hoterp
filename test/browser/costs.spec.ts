@@ -89,6 +89,17 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       await expect(line(2)).toContainText(`Freight on a ${screen}`);
       await expect(line(2)).toContainText('45 USD');
       await expect(line(1)).toContainText('Desk');
+
+      // The whole table can be sorted by each of its columns.
+      await page.getByRole('button', { name: 'Browse all records' }).click();
+      const table = page.getByRole('dialog', { name: "Line of a Supplier's Bill" });
+      const amounts = table.getByRole('row').filter({ hasText: bill.number });
+      for (const column of ['Category', 'Item', 'Description', 'Amount']) {
+        const sorted = page.waitForResponse((answer) => answer.url().includes('/data/erp_purchase_bill_line?') && answer.url().includes('sort='));
+        await table.getByRole('columnheader', { name: column }).click();
+        expect((await sorted).status(), column).toBe(200);
+      }
+      await expect(amounts).toContainText(['45.00', '1,000.00']);
     });
 
     test('the stock manager sets what goods cost that came in without a cost', async ({ page }) => {
