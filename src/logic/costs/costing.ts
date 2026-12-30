@@ -49,6 +49,8 @@ interface Run {
   /** When an exchange rate was entered last. */
   rated: number;
   carrying: Carrying;
+  /** The items that were not valued, and those of which an order was not worked out. */
+  broken: Set<string>;
   /** Why the first of what was not worked out was not. */
   failure: any;
 }
@@ -68,7 +70,7 @@ export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { befo
     ctx.log.error(`What was credited short before this version was not worked out: ${error?.message ?? error?.code ?? error}`);
     return error;
   });
-  const run: Run = { ctx, value, before, again, until, currencies: new Map(), seen: new Map(), rated: await lastRate(ctx), carrying: newCarrying(), failure: undefined };
+  const run: Run = { ctx, value, before, again, until, currencies: new Map(), seen: new Map(), rated: await lastRate(ctx), carrying: newCarrying(), broken: new Set(), failure: undefined };
   // What did not fit into one round is found by the next one.
   while (await valueAll(run)) {
     if (Date.now() > until || run.failure) break;
@@ -152,6 +154,7 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
       if (orders) await done({ item: id, orders, cost: { id: cost.id, looked_at } });
     } catch (error: any) {
       failed(run, `The cost of ${code} was not worked out`, error);
+      run.broken.add(id);
     }
   }
   return true;
@@ -168,6 +171,9 @@ const failed = (run: Run, what: string, error: any) => {
  *
  * ⛔ What is still to be done has to be found again when the run is stopped anywhere: an item by what was posted about it, an order by its *Looked At*, and the orders of which a material has changed by *Work Orders From*
  * of that item.
+ *
+ * ⛔ In a circle everything rests on what came before. When one of its orders is not worked out, or one of its items is not valued, no order of this circle has a turn any more in this run: what it would be expected to cost
+ * would stay wrong for good. The next run finds them as after one that was stopped there. Everything else goes on, so that an order that fails every time keeps nothing from it but its own circle.
  */
 const valueAll = async (run: Run) => {
   const { ctx, before, until } = run;
@@ -201,7 +207,15 @@ const valueAll = async (run: Run) => {
       return leftOut(left);
     },
   };
-  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : !had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6)).orders.add(id);
+  /** The items of the circles that wait for the next run. */
+  const closed = new Set<string>();
+  const waits = (id: string) => turns.has(id) && closed.has(orders.get(id)!.product);
+  const closeBroken = () => {
+    const broken = circles.filter((items) => !closed.has(items[0]) && items.some((item) => run.broken.has(item)));
+    for (const item of broken.flat()) closed.add(item);
+    if (broken.length) for (const some of work.values()) for (const id of some.orders) if (waits(id)) some.orders.delete(id);
+  };
+  const toWork = (id: string) => !waits(id) && at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : !had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6)).orders.add(id);
   // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
   const unmet = new Set(not_met.map(({ order }) => order));
   await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
@@ -235,6 +249,7 @@ const valueAll = async (run: Run) => {
   });
 
   for (;;) {
+    closeBroken();
     const level = [...work].filter(([, some]) => some.orders.size || some.items.size).map(([one]) => one).sort((a, b) => a - b)[0];
     if (level === undefined) break;
     if (Date.now() > until) return;
@@ -249,7 +264,7 @@ const valueAll = async (run: Run) => {
       // What its Finish settles comes after its reports have a cost, and before the next order's turn.
       const met = new Set(unmet_now().map(({ order }) => order));
       for (const { id, finished_on } of some) if (finished_on && met.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
-      for (const { id } of some) had.add(id);
+      for (const { id } of some) if (!answer.failed.has(id)) had.add(id);
       const early = new Set(run.carrying.early.keys());
       if (unmet_now().length < left) for (const id of judgedAnew(run.carrying, unmet_now())) toWork(id);
       if (!unmet_now().length) for (const item of for_now) at(levels.get(item)!).items.add(item);
@@ -300,9 +315,9 @@ const changedSince = async (ctx: Ctx, { item, orders_from }: Pick<ItemCost, 'ite
 };
 
 /** Works these orders out, in one transaction, or each by itself when one of them fails. */
-const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round: Round): Promise<WorkedOut> => {
+const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round: Round) => {
   const { ctx } = run;
-  const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
+  const answer: WorkedOut & { failed: Set<string> } = { made: [], changed: new Set(), others: new Map(), failed: new Set() };
   const Costs = ctx.api.object('erp_work_order_cost');
   for (const own of grouped(orders, ({ organization_id }) => organization_id ?? '').values()) {
     const { organization_id } = own[0];
@@ -322,7 +337,12 @@ const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number
     try {
       await work(own);
     } catch {
-      for (const order of own) await work([order]).catch((error) => failed(run, `What the work order ${order.order_number} cost was not worked out`, error));
+      for (const order of own)
+        await work([order]).catch((error) => {
+          failed(run, `What the work order ${order.order_number} cost was not worked out`, error);
+          answer.failed.add(order.id);
+          run.broken.add(order.product);
+        });
     }
   }
   return answer;

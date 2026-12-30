@@ -665,6 +665,79 @@ describe('What a product costs', () => {
       expect(await room.inStock('TOP')).toEqual([5, 49.17]);
     });
 
+    describe('when something fails in the middle of the turns, the circle waits for the next run', () => {
+      const later = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 });
+      /** Runs the job, which fails where it takes the row of such an order or item. `before`: what it has taken in this run. */
+      const failingAt = async (fails: (taken: string, before: string[]) => boolean) => {
+        const engine = room.stack.kernel.getService<any>('objectql');
+        const update = engine.update;
+        const before: string[] = [];
+        const spy = vi.spyOn(engine, 'update').mockImplementation(async (...given: any[]) => {
+          const [object, { work_order, item }] = given;
+          // To take a row, the job writes only what it is of.
+          const taken = Object.keys(given[1]).length === 1 && (object === 'erp_work_order_cost' ? work_order : object === 'erp_item_cost' && item);
+          if (taken && fails(taken, before)) throw new Error('the disk is full');
+          if (taken) before.push(taken);
+          return update.apply(engine, given);
+        });
+        try {
+          expect(await room.failing()).toContain('the disk is full');
+        } finally {
+          spy.mockRestore();
+        }
+      };
+      const three = async () => {
+        const [a, b, c] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK'), await makes('TOP', 'DESK')];
+        const made = await post(a, day(-5));
+        await uses(b, 'DESK', 1, day(-4));
+        const other = await post(b, day(-4));
+        await uses(a, 'TOP', 2, day(-3));
+        await finish(a);
+        return { a, b, c, made, other };
+      };
+      const worked = async (work_order: string) => (await room.rows('erp_work_order_cost', { work_order })).filter(({ looked_at }) => looked_at).length;
+
+      it.each<[string, (order: { a: string; b: string }, desk: string) => (taken: string, before: string[]) => boolean]>([
+        ['an order in its own turn', ({ b }) => (taken) => taken === b],
+        ['the first, when it is settled anew after the turn of the second', ({ a, b }) => (taken, before) => taken === a && before.includes(b)],
+        ['the DESK, before the turn of the third', ({ a, b }, desk) => (taken, before) => taken === desk && before.includes(b) && before.lastIndexOf(a) > before.indexOf(b)],
+      ])('%s', async (_, where) => {
+        const { a, b, c, made, other } = await three();
+        await failingAt(where({ a, b }, room.idOf('DESK')));
+        expect(await worked(c)).toBe(0); // it had no turn
+        for (let i = 0; i < 2; i++) {
+          later();
+          await room.run();
+          expect([await expectedFor(b), await expectedFor(c)]).toEqual([60, 55]);
+          expect(await room.valued(other)).toEqual({ material: [60, 0], work: [0, 0] });
+          await end(a, made);
+        }
+      });
+
+      it('and an order that fails every time keeps nothing from the job but its own circle', async () => {
+        const { a, b, c, made } = await three();
+        // SCREW is made of BOARD, and BOARD of LEG: the one on the level of the circle, the other above it.
+        await room.receive(day(-6), 'LEG', 5, 10);
+        const [board, screw] = [await makes('BOARD', 'LEG'), await makes('SCREW', 'BOARD')];
+        const [boards, screws] = [await post(board, day(-3)), await post(screw, day(-2))];
+        await uses(board, 'LEG', 2, day(-4));
+        await uses(screw, 'BOARD', 1, day(-3));
+        for (const order of [board, screw]) await finish(order);
+        for (let i = 0; i < 2; i++) {
+          await failingAt((taken) => taken === b);
+          expect([await worked(b), await worked(c)]).toEqual([0, 0]);
+          // 2 LEG at 10.00 are expected to cost 10.00 and the Finish adds the other 10.00; the SCREW is made of that BOARD.
+          expect(await room.valued(boards)).toEqual({ material: [10, 10], work: [0, 0] });
+          expect((await room.costOf(screw)).material).toBe(20);
+          expect((await room.valued(screws)).material.reduce((sum, amount) => sum + amount)).toBe(20);
+          later();
+        }
+        await room.run();
+        expect([await expectedFor(b), await expectedFor(c)]).toEqual([60, 55]);
+        await end(a, made);
+      });
+    });
+
     // The last one was made of LEG and used a DESK all the same. Its report is not met yet when the one before it has its turn.
     it('when the other needs nothing of the circle and used some', async () => {
       const [a, next, b] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK'), await makes('TOP', 'LEG')];
