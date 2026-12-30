@@ -11,7 +11,7 @@ import { holdBehind } from './holding.js';
 import { grouped, inParts, moment, rowsBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
 import { FOR_ORDERS, ordersBehind } from './order-making.js';
-import { newCarrying, type Carrying } from './carrying.js';
+import { judgedAnew, newCarrying, type Carrying } from './carrying.js';
 import { leftOut, workOutOrders, type Round, type WorkedOut } from './order-figures.js';
 import { circleOf, dueOrders, levelsOf, lookedAt, MOST_ORDERS, newTurns, ordersById, readLevels, type DueOrder } from './order-levels.js';
 import { firstBack, firstGone, isDue, lastPosted, lastRate, NOT_BY_THE_AVERAGE, STILL_NEW } from './waiting.js';
@@ -186,7 +186,7 @@ const valueAll = async (run: Run) => {
   const more = await dueOrders(ctx, before, (found) => orders.set(found.id, found));
   const { first, circles, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
   for (const item of first) at(0).items.add(item);
-  // Those of a circle wait until everything else of their level is done, and take turns. One that has had its turn, and of which a material changes once more, waits for all the others.
+  // Those of a circle wait until everything else of their level is done, and take turns. One that is finished and has had its turn is settled anew before the next one has its own, when a material of it has changed or a report is met that decides whether it is settled (rule 130). One that is not finished waits for all the others: what it has in progress is nothing to them.
   const turns = newTurns(circles);
   const had = new Set<string>();
   const unmet_now = () => not_met.filter(({ order }) => turns.has(order) && !had.has(order));
@@ -201,7 +201,7 @@ const valueAll = async (run: Run) => {
       return leftOut(left);
     },
   };
-  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : had.has(id) ? 0.6 : 0.5)).orders.add(id);
+  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : !had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6)).orders.add(id);
   // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
   const unmet = new Set(not_met.map(({ order }) => order));
   await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
@@ -240,19 +240,19 @@ const valueAll = async (run: Run) => {
     if (Date.now() > until) return;
     const { orders: these, items } = work.get(level)!;
     if (these.size) {
-      const some = (Number.isInteger(level) ? [...these].slice(0, 50) : [turns.first(these)]).map((id) => orders.get(id)!);
+      const by_turns = level % 1 > 0.45;
+      const some = (by_turns ? [turns.first(these)] : [...these].slice(0, 50)).map((id) => orders.get(id)!);
       for (const { id } of some) these.delete(id);
       const looked_at = new Date().toISOString();
+      const left = unmet_now().length;
       const answer = await workSome(run, some, levels, { items: first, not_met: unmet_now() });
       // What its Finish settles comes after its reports have a cost, and before the next order's turn.
       const met = new Set(unmet_now().map(({ order }) => order));
       for (const { id, finished_on } of some) if (finished_on && met.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
       for (const { id } of some) had.add(id);
-      if (!unmet_now().length) {
-        for (const item of for_now) at(levels.get(item)!).items.add(item);
-        for (const id of run.carrying.early) toWork(id);
-        run.carrying.early.clear();
-      }
+      const early = new Set(run.carrying.early.keys());
+      if (unmet_now().length < left) for (const id of judgedAnew(run.carrying, unmet_now())) toWork(id);
+      if (!unmet_now().length) for (const item of for_now) at(levels.get(item)!).items.add(item);
       for (const product of answer.changed) at(levels.get(product)!).items.add(product);
       done ||= answer.made.length > 0;
       const plain: string[] = [];
@@ -276,7 +276,8 @@ const valueAll = async (run: Run) => {
         await turns.take(ctx, woken);
         await levelsOf(ctx, woken.map(({ product }) => product), levels);
         for (const { id } of woken) toWork(id);
-        if (round.items.length || others.length) looked.set(making.id, looked_at);
+        // So does an order that is judged once more later: a run that is stopped before leaves it new.
+        if (round.items.length || others.length || early.has(making.id)) looked.set(making.id, looked_at);
         else plain.push(making.id);
       }
       await lookedAt(ctx, plain, looked_at);

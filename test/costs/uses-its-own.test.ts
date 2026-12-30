@@ -14,7 +14,7 @@ const holds = (orders: Making[], id: string, on: string) => {
   const usedOn = ({ used }: Making, item: string, batch: string, day: string) =>
     used.filter((some) => some.item === item && some.batch === batch && some.day === day && some.day <= on && some.reversed !== day && (some.quantity < 0n || counts(some, on))).reduce((sum, { quantity }) => sum + quantity, 0n) < 0n;
   const uses = (one: Making) => one.used.filter((some) => some.quantity < 0n && counts(some, on) && usedOn(one, some.item, some.batch, some.day)
-    && one.used.filter((other) => other.item === some.item && other.batch === some.batch && counts(other, on)).reduce((sum, { quantity }) => sum + quantity, 0n) !== 0n);
+    && one.used.filter((other) => other.item === some.item && other.batch === some.batch && counts(other, on)).reduce((sum, { quantity }) => sum + quantity, 0n) < 0n);
   const first = (one: Making) => one.made.filter((some) => counts(some, on)).map(({ day }) => day).sort()[0];
   const own = orders.find((one) => one.id === id)!;
   if (!first(own)) return false;
@@ -36,6 +36,13 @@ describe('An order that used what it had made', () => {
   it('counts no more from the day on which that use is reversed', () => {
     const orders = [order('A', 'DESK', [[1]], [['TOP', 2]]), order('B', 'TOP', [[0]], [['DESK', 3, -1, 5]])];
     expect(usesItsOwn(orders).turnings('A')).toEqual([{ day: DAYS[3], keeps: true }, { day: DAYS[5], keeps: false }]);
+  });
+
+  it('does not count while more has come back than had left, and what is used then changes nothing', () => {
+    const all_back = [order('A', 'DESK', [[1]], [['TOP', 2]]), order('B', 'TOP', [[0]], [['DESK', 1], ['DESK', 2, 2], ['DESK', 4]])];
+    expect(usesItsOwn(all_back).turnings('A')).toEqual([]);
+    const one_left = [order('A', 'DESK', [[1]], [['TOP', 2]]), order('B', 'TOP', [[0]], [['DESK', 1], ['DESK', 2, 1, 5], ['DESK', 3, 1], ['DESK', 4]])];
+    expect(usesItsOwn(one_left).turnings('A')).toEqual([{ day: DAYS[5], keeps: true }]);
   });
 
   it('does not count when the other began to make only after the use', () => {

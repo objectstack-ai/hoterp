@@ -12,8 +12,13 @@ export interface Carrying {
   into: Map<string, Set<string>>;
   /** By the items of a circle, the orders in it. */
   judges: Map<string, Judge>;
-  /** The orders that were judged while there were reports that the job had not met yet: to be judged once more when it has met them all. */
-  early: Set<string>;
+  /** The orders that were judged while there were reports that the job had not met yet, with what came of it: to be judged once more when it has met more of them. */
+  early: Map<string, Early>;
+}
+interface Early {
+  product: string;
+  judge: Judge;
+  turnings: Turning[];
 }
 interface Judge {
   /** Whether each of them used what it had made. Null until somebody asks. */
@@ -21,7 +26,7 @@ interface Judge {
   /** Those that the job has worked out and for which it can hold. */
   others: string[] | null;
 }
-export const newCarrying = (): Carrying => ({ into: new Map(), judges: new Map(), early: new Set() });
+export const newCarrying = (): Carrying => ({ into: new Map(), judges: new Map(), early: new Map() });
 
 const taken = ({ used }: Making) => used.filter(({ quantity }) => quantity < 0n);
 const firstMade = ({ made }: Making) => made.map(({ day }) => day).sort()[0];
@@ -82,9 +87,9 @@ export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making, not_m
   // An item that only becomes itself goes through no other order.
   if (round.size <= 1) return { turnings: later.size ? usesItsOwn([order]).turnings(order.id) : [], others: [] };
   if (!later.size && !order.used.some(({ item }) => round.has(item))) return { turnings: [], others: [] };
-  const key = [...round].sort().join(' ');
+  const key = keyOf(round);
   const found = carrying.judges.get(key) ?? carrying.judges.set(key, { orders: null, others: null }).get(key)!;
-  const left_out = new Set(not_met.filter((some) => !some.reversed && some.order !== order.id).map(({ row }) => row));
+  const left_out = leftOutFor(order.id, not_met);
   const judge = async () => {
     if (!found.orders) {
       const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', round, ['source_object', 'source_record'], { source_object: { $in: [...FOR_ORDERS] }, quantity: { $lt: 0 }, reverses: null });
@@ -98,6 +103,23 @@ export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making, not_m
     const orders = seen.length ? await judge() : null;
     found.others = seen.map(({ work_order }) => work_order).filter((id) => orders!.could(id));
   }
-  if (later.size && left_out.size) carrying.early.add(order.id);
-  return { turnings: later.size ? (await judge()).turnings(order.id, left_out) : [], others: found.others };
+  const turnings = later.size ? (await judge()).turnings(order.id, left_out) : [];
+  if (later.size && left_out.size) carrying.early.set(order.id, { product: order.product, judge: found, turnings });
+  return { turnings, others: found.others };
+};
+const keyOf = (round: Set<string>) => [...round].sort().join(' ');
+const leftOutFor = (order: string, not_met: Unsettled[]) => new Set(not_met.filter((some) => !some.reversed && some.order !== order).map(({ row }) => row));
+const same = (some: Turning[], others: Turning[]) => some.length === others.length && some.every(({ day, keeps }, i) => day === others[i].day && keeps === others[i].keeps);
+
+/** The orders that were judged early and of which the answer is another one now that the job has met more reports. It reads nothing. When all are met, every one of them. */
+export const judgedAnew = (carrying: Carrying, not_met: Unsettled[]): string[] => {
+  const keys = new Map<string, string>();
+  const keyFor = (product: string) => keys.get(product) ?? keys.set(product, keyOf(goesRound(carrying, product))).get(product)!;
+  const anew = [...carrying.early].filter(([id, { product, judge, turnings }]) => {
+    if (!not_met.length || carrying.judges.get(keyFor(product)) !== judge || !judge.orders) return true;
+    // More reports only let it hold for longer: what is as it will be with all of them stays.
+    return !same(turnings, judge.orders.turnings(id)) && !same(turnings, judge.orders.turnings(id, leftOutFor(id, not_met)));
+  }).map(([id]) => id);
+  for (const id of anew) carrying.early.delete(id);
+  return anew;
 };

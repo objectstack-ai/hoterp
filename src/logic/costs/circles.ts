@@ -190,8 +190,8 @@ const turningsOf = (id: string, from: string, orders: Making[]): Turning[] => {
   const bring = ({ id, product, made, used }: Making, on: string) => {
     const state = {
       id, product, first: made.filter((some) => counts(some, on)).map(({ day }) => day).sort()[0],
-      // What was brought back whole counts as if it had never been there.
-      uses: byBatch(used.filter((some) => counts(some, on))).filter((some) => sum(some.map(({ quantity }) => quantity)) !== 0n)
+      // What was brought back whole counts as if it had never been there, also where more came back than had left by then.
+      uses: byBatch(used.filter((some) => counts(some, on))).filter((some) => sum(some.map(({ quantity }) => quantity)) < 0n)
         .flatMap((some) => [...new Set(some.filter(({ quantity }) => quantity < 0n).map(({ day }) => day))].filter((day) => usedOn(some, day, on).size).map((day) => ({ item: some[0].item, day }))),
     };
     states.set(id, state);

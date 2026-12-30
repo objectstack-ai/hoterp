@@ -632,8 +632,25 @@ describe('What a product costs', () => {
       await end(a, made);
     });
 
+    // When the third has its turn, all reports of those before it are met: the first used what it had made, its DESK is worth 10.00 again, and a DESK costs 55.00.
+    it('and is settled anew before the third has its turn', async () => {
+      const [a, b, c] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK'), await makes('TOP', 'DESK')];
+      const made = await post(a, day(-5));
+      await uses(b, 'DESK', 1, day(-4));
+      await post(b, day(-4));
+      await uses(a, 'TOP', 2, day(-3));
+      await finish(a);
+      await room.run();
+      expect([await expectedFor(b), await expectedFor(c)]).toEqual([60, 55]);
+      await end(a, made);
+      await room.run();
+      expect(await expectedFor(c)).toBe(55);
+      await end(a, made);
+    });
+
+    // The last one was made of LEG and used a DESK all the same. Its report is not met yet when the one before it has its turn.
     it('when the other needs nothing of the circle and used some', async () => {
-      const [a, b, next] = [await makes('DESK', 'TOP'), await makes('TOP', 'LEG'), await makes('TOP', 'DESK')];
+      const [a, next, b] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK'), await makes('TOP', 'LEG')];
       await post(a, day(-5));
       await uses(b, 'DESK', 1, day(-4));
       await post(b, day(-4));
@@ -643,6 +660,65 @@ describe('What a product costs', () => {
       await room.run();
       expect(await expectedFor(next)).toBe(60);
     });
+  });
+
+  it.each(['works', 'fails', 'stops'])('an order that was judged before all reports were met is judged once more, also when the run %s before that (rule 131)', async (how) => {
+    const post = async (work_order: string, report_date: string) => {
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      return id as string;
+    };
+    const later = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 });
+    await room.receive(day(-6), 'TOP', 5, 10);
+    await room.receive(day(-6), 'DESK', 1, 0);
+    // The job remembers that TOP was made of DESK once.
+    const once = await makes('TOP', 'DESK');
+    const [issue, report] = [await room.issued(once, [{ item: 'DESK', quantity: 1 }], { date: T }), await post(once, T)];
+    await room.run();
+    await room.undo(report);
+    expect(await room.press('erp_material_issue', 'erp_reverse_material_issue', issue, 'manager')).toMatchObject({ ok: true });
+    // What the first uses has its value before it reports, and keeps it: a TOP costs 10.00 all the time.
+    const a = await makes('DESK', 'TOP');
+    await room.issued(a, [{ item: 'TOP', quantity: 2 }], { date: day(-3) });
+    await room.run();
+    later();
+    await room.run();
+    const made = await post(a, day(-5));
+    const b = await makes('TOP', 'DESK');
+    await room.issued(b, [{ item: 'DESK', quantity: 1 }], { date: day(-4) });
+    const other = await post(b, day(-4));
+    await room.good(room.press('erp_work_order', 'erp_finish_work_order', a, 'production', { finish_anyway: true }));
+    later();
+    const engine = room.stack.kernel.getService<any>('objectql');
+    let [met, gone] = [false, false];
+    const spies = ['insert', 'update', 'find'].map((name) => {
+      const real = engine[name];
+      return vi.spyOn(engine, name).mockImplementation(async (...given: any[]) => {
+        const values = (of: string) => name === 'insert' && given[0] === 'erp_value_ledger' && [given[1]].flat().some(({ source_record, kind }) => source_record === of && kind === 'material');
+        if (gone) throw new Error('the server is gone');
+        if (how === 'fails' && met && values(made)) throw new Error('the disk is full');
+        met ||= values(other);
+        const answer = await real.apply(engine, given);
+        // The other has had its turn, and the job has written down that it looked at it.
+        gone = how === 'stops' && met && name === 'update' && given[0] === 'erp_work_order_cost' && 'looked_at' in given[1];
+        return answer;
+      });
+    });
+    try {
+      const failed = await room.failing();
+      if (how === 'works') expect(failed).toBeUndefined();
+      else expect(failed).toContain(how === 'fails' ? 'the disk is full' : 'the server is gone');
+    } finally {
+      gone = false;
+      for (const spy of spies) spy.mockRestore();
+    }
+    if (how !== 'works') {
+      expect(await room.valued(made)).toEqual({ material: [10, 10], work: [0, 0] });
+      later();
+      await room.run();
+    }
+    expect(await room.valued(made)).toEqual({ material: [10, 0], work: [0, 0] });
+    expect(await room.lostOn(a)).toEqual([[day(0), 'used_again', 10]]);
   });
 
   it('what a material costs on a day on which nothing moves is what is there at what it is worth (rule 130)', async () => {

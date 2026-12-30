@@ -18,7 +18,7 @@ export const openCosting = async (app: { data?: unknown[] } = {}) => {
     /** Runs it once, and answers what it failed with. */
     async run(name: CostingJob = 'erp_work_out_costs') {
       await job.trigger(name).catch(() => undefined);
-      const [last] = (await job.getExecutions(name)).sort((a: any, b: any) => Number(new Date(b.startedAt)) - Number(new Date(a.startedAt)));
+      const last = (await job.getExecutions(name)).at(-1); // not by the time of its start: a test can have moved the clock
       return last.error as string | undefined;
     },
     /** As if everything had been posted, and whatever is valued been valued, so many minutes ago. */

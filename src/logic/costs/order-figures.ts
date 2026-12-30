@@ -29,7 +29,7 @@ export interface WorkedOut {
   others: Map<string, string[]>;
 }
 
-/** Rule 130, for an order of a circle: the items of circles, and what was made by reports that have no cost yet, or one that is still to be taken back: its own and those of the orders after it. */
+/** Rule 130: the items of circles, and what was made by reports that have no cost yet, or one that is still to be taken back. */
 export interface Round {
   items: Set<string>;
   not_met: Unsettled[];
