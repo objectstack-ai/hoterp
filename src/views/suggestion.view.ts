@@ -18,6 +18,8 @@ const columns = [
   { field: 'item_code' },
   { field: 'warehouse' },
 ];
+const toOrder = [once('erp_order_suggestions', 'Order', 'shopping-cart'), once('erp_request_suggestions', 'Request', 'hand-helping')];
+const toMake = [once('erp_make_suggestions', 'Make', 'factory')];
 const nothing = { title: 'Nothing suggested', message: 'What an item needs is here when it is planned by need and the plan has been calculated.' };
 const mostUrgentFirst = { field: 'urgency', order: 'desc' as const };
 const byDay = [{ field: 'start_on', order: 'asc' as const }, { field: 'item_code', order: 'asc' as const }];
@@ -32,6 +34,7 @@ export const SuggestionViews = defineView({
     sort: [mostUrgentFirst, ...byDay],
     userActions: { editInline: false },
     emptyState: nothing,
+    bulkActionDefs: [...toOrder, ...toMake],
   },
   listViews: {
     to_order: {
@@ -44,7 +47,7 @@ export const SuggestionViews = defineView({
       sort: [mostUrgentFirst, { field: 'supplier_name', order: 'asc' }, ...byDay],
       userActions: { editInline: false },
       emptyState: nothing,
-      bulkActionDefs: [once('erp_order_suggestions', 'Order', 'shopping-cart'), once('erp_request_suggestions', 'Request', 'hand-helping')],
+      bulkActionDefs: toOrder,
     },
     to_make: {
       label: 'To Make',
@@ -56,7 +59,7 @@ export const SuggestionViews = defineView({
       sort: [mostUrgentFirst, ...byDay],
       userActions: { editInline: false },
       emptyState: nothing,
-      bulkActionDefs: [once('erp_make_suggestions', 'Make', 'factory')],
+      bulkActionDefs: toMake,
     },
   },
 });

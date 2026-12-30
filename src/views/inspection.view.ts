@@ -36,6 +36,7 @@ export const InspectionViews = defineView({
     userFilters: filters('status', 'kind', 'item', 'warehouse', 'supplier'),
     sort: [{ field: 'inspection_number', order: 'desc' }],
     userActions: { editInline: false },
+    bulkActionDefs: [accept],
   },
   listViews: {
     to_inspect: {

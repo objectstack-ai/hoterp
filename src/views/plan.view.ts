@@ -35,7 +35,7 @@ export const PlanningRunViews = defineView({
 });
 
 export const PlanMessageViews = defineView({
-  list: { ...grid('erp_plan_message'), label: 'All Messages', columns: [...messages, { field: 'seen_by' }, { field: 'seen_at' }], userFilters: filters('kind', 'item', 'warehouse'), sort: byDay, emptyState: noMessages },
+  list: { ...grid('erp_plan_message'), label: 'All Messages', columns: [...messages, { field: 'seen_by' }, { field: 'seen_at' }], userFilters: filters('kind', 'item', 'warehouse'), sort: byDay, emptyState: noMessages, bulkActionDefs: [SEEN] },
   listViews: {
     to_see: {
       ...grid('erp_plan_message'),

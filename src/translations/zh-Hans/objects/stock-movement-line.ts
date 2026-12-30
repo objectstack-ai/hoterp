@@ -3,10 +3,13 @@ import { BillBoughtLines, BillSoldLines, CreditBoughtLines, SettleBoughtLines, S
 import { ENTER_BILLS, ENTER_CREDITS, MAKE_BILLS, NOT_HERE, notHere, SETTLE, SETTLE_BOUGHT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { holdOfLine } from '../quality-words.js';
-import { atMostFiveDecimals } from '../words.js';
+import { atMostFiveDecimals, DELETE_TICKED } from '../words.js';
 
 const enterBill = { label: '录入供应商账单' };
 const billCustomer = { label: '向客户开账单' };
+const sold = { erp_bill_sold_lines: billCustomer, erp_settle_sold_lines: { label: SETTLE.label } };
+const bought = { erp_bill_bought_lines: enterBill, erp_settle_bought_lines: { label: SETTLE.label } };
+const notHereYet = { erp_credit_bought_lines: { label: ENTER_CREDITS.label } };
 
 export const erp_stock_movement_line: ObjectTranslationData = {
   label: '出入库明细',
@@ -42,10 +45,10 @@ export const erp_stock_movement_line: ObjectTranslationData = {
   },
   _validations: { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量'), erp_unit_cost_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：单位成本') },
   _views: {
-    default: { label: '全部明细' },
-    sold_to_bill: { label: '无订单的销售', bulkActions: { erp_bill_sold_lines: billCustomer, erp_settle_sold_lines: { label: SETTLE.label } } },
-    bought_to_bill: { label: '无订单的采购', bulkActions: { erp_bill_bought_lines: enterBill, erp_settle_bought_lines: { label: SETTLE.label } } },
-    bought_not_here: { ...NOT_HERE, bulkActions: { erp_credit_bought_lines: { label: ENTER_CREDITS.label } } },
+    default: { label: '全部明细', bulkActions: { ...sold, ...bought, ...notHereYet, ...DELETE_TICKED } },
+    sold_to_bill: { label: '无订单的销售', bulkActions: sold },
+    bought_to_bill: { label: '无订单的采购', bulkActions: bought },
+    bought_not_here: { ...NOT_HERE, bulkActions: notHereYet },
   },
   _relatedLists: { erp_sales_bill_line: { label: '客户账单' }, erp_purchase_bill_line: { label: '供应商账单' } },
 };

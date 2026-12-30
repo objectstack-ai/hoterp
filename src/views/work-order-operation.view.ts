@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { DELETE_TICKED } from './delete-ticked.js';
 
 const data = { provider: 'object' as const, object: 'erp_work_order_operation' };
 
@@ -18,6 +19,8 @@ const outside = (label: string, columns: string[], filter: { field: string; oper
   userActions: { editInline: false },
 });
 
+const bulkActionDefs = [{ name: 'erp_order_outside_work', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Order Outside Work', icon: 'shopping-cart' }];
+
 /** *To Do*: what can be done now, the earliest due date first and orders without one last. Both numbers are zero unless the order is released. Card 8 owns this file. */
 export const WorkOrderOperationViews = defineView({
   // No menu opens this one. The operations on an order's page take their order from it.
@@ -30,6 +33,7 @@ export const WorkOrderOperationViews = defineView({
       { field: 'to_inspect_quantity' }, { field: 'held_quantity' }, { field: 'ready_quantity' }, { field: 'left_to_do_quantity' },
     ],
     sort: [{ field: 'operation_number', order: 'asc' }],
+    bulkActionDefs: [...bulkActionDefs, DELETE_TICKED],
   },
   listViews: {
     to_do: {
@@ -53,7 +57,7 @@ export const WorkOrderOperationViews = defineView({
     },
     outside_to_order: {
       ...outside('Outside: To Order', ['to_order_quantity', 'left_to_do_quantity', 'on_order_quantity', 'due_on'], { field: 'to_order_quantity', operator: 'greater_than', value: 0 }),
-      bulkActionDefs: [{ name: 'erp_order_outside_work', operation: 'custom', execution: 'aggregate', label: 'Order Outside Work', icon: 'shopping-cart' }],
+      bulkActionDefs,
     },
     outside_to_send: outside('Outside: To Send', ['to_send_quantity', 'due_on', 'on_order_quantity'], { field: 'something_to_send', operator: 'equals', value: true }),
     outside_at_supplier: outside(
