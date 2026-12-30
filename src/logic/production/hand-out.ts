@@ -111,8 +111,8 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
     const left = free.get(place)! + ofOrder - kept - sum(given.filter(isHere));
     const onDrafts = Math.max(0, Math.min(left, tooMuch));
     const { waiting = 0, held = 0, blocked = 0 } = aside.get(place) || {};
-    // What is set aside helps this order only as far as others have not reserved it.
-    const setAside = Math.max(0, waiting + held + blocked + Math.min(0, free.get(place)! + ofOrder));
+    // What is set aside helps only as far as others have not reserved it and the drafts of this order do not count on it already.
+    const setAside = Math.max(0, waiting + held + blocked + Math.min(0, left));
     const quantity = sum([first, ...others]) - onDrafts - setAside;
     if (quantity > 0) missing.push({ ...first, quantity });
   }
