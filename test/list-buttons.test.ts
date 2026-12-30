@@ -9,5 +9,5 @@ test('a button for ticked rows asks for the same permissions as its action', () 
   const buttons = lists.flatMap((list) => list?.bulkActionDefs ?? []).filter(({ operation }) => operation === 'custom');
   const actions = new Map([...config.actions ?? [], ...(config.objects ?? []).flatMap(({ actions = [] }) => actions)].map(({ name, requiredPermissions }) => [name, requiredPermissions]));
   expect(buttons.length).toBeGreaterThan(0);
-  expect(Object.fromEntries(buttons.map(({ name, requiredPermissions }) => [name, requiredPermissions]))).toEqual(Object.fromEntries(buttons.map(({ name }) => [name, actions.get(name)])));
+  expect(buttons.map(({ name, requiredPermissions }) => [name, requiredPermissions])).toEqual(buttons.map(({ name }) => [name, actions.get(name)]));
 });
