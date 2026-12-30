@@ -55,8 +55,8 @@ A month begins on the day after the last closing before it that still counts. Th
 | Table | What is in it |
 |---|---|
 | **Stock Value** | What the stock was worth at the start, what changed it, and what it is worth at the end. Start and changes always come to the end |
-| **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; what was delivered and is not billed, at cost and at price; and what customers sent back and is still on a bill, at cost |
-| **Billed, without Tax** | What customers were billed and what suppliers billed, less credits. Below it the credits, of those what was for goods, what was open at the change to HotERP, and what the goods cost whose bills you entered as **Settled Outside** |
+| **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; what was delivered and is not billed, at cost and at price; what customers sent back and is still on a bill, at cost; and [outside work](./erp_making_costs.md#work-done-outside) that is back and not billed, or billed and not back |
+| **Billed, without Tax** | What customers were billed and what suppliers billed, less credits. Below it the credits, of those what was for goods, what was open at the change to HotERP, and what the goods and the outside work cost whose bills you entered as **Settled Outside** |
 | **Tax** | For each tax rate, less credits |
 | **Money** | What each money account received and paid, in its own currency. An account whose currency was changed has a row for each |
 | **Written Off** | For each reason and currency |

@@ -27,6 +27,8 @@ const texts = say({
   end: '期末库存价值',
   received_not_billed: '已收货未开账单',
   billed_not_here: '已开账单未到货',
+  outside_work_not_billed: '外协已收回未开账单',
+  outside_work_not_received: '外协已开账单未收回',
   delivered_not_billed_at_cost: '已发货未开账单，按成本',
   came_back_still_billed: '已退回未冲减，按成本',
   delivered_not_billed_at_price: '已发货未开账单，按价格',
@@ -34,7 +36,7 @@ const texts = say({
   credited: '贷项单',
   credited_for_goods: '其中货物的退账',
   opening: '期初账单',
-  settled_outside: '外部已结的货物成本',
+  settled_outside: '外部已结的货物和外协成本',
   ...WRITE_OFF_REASONS,
 } satisfies Record<keyof typeof MONTH_TEXTS, string>);
 const amounts = { what: '项目', amount: '金额' };

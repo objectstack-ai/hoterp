@@ -137,13 +137,28 @@ export const ACTS: Acts = {
   'switch item': ({ item, active }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { active }),
 };
 
+/** The names of the documents by their id. A report that a receipt of outside work makes is called after its line there: `G0007/1`. */
+export const namesOfDocuments = async (room: Stage['room'], documents: Stage['documents']) => {
+  const names = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const received = (await room.rows('erp_production_report')).filter(({ receipt_line }) => receipt_line);
+  if (!received.length) return names;
+  const lines = new Map((await room.rows('erp_purchase_receipt_line')).map((line) => [line.id, line]));
+  // The report that takes one back names the line of the first receipt too, and belongs to the receipt that took that one back.
+  const back = new Map((await room.rows('erp_purchase_receipt')).filter(({ reverses }) => reverses).map(({ id, reverses }) => [reverses, id]));
+  for (const { id, receipt_line, reverses } of received) {
+    const { purchase_receipt, line_number } = lines.get(receipt_line)!;
+    names.set(id, `${names.get(reverses ? back.get(purchase_receipt) : purchase_receipt)}/${line_number}`);
+  }
+  return names;
+};
+
 /** The app and the second calculation hold the same balances and ledger rows, and in the app the two agree. */
 export const expectSameStock = async (room: Stage['room'], model: Model, documents: Stage['documents']) => {
   const placeOf = ({ item, batch, warehouse }: { item: string; batch: string | null; warehouse: string }) => [item, batch, warehouse].filter(Boolean).join(' ');
   const balances = model.balances().map((balance): [string, number] => [placeOf(balance), Number(balance.onHand)]);
   expect(await room.onHand()).toEqual(Object.fromEntries(balances));
 
-  const documentOf = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const documentOf = await namesOfDocuments(room, documents);
   const inOrder = (rows: Record<string, any>[]) => rows.map((row) => JSON.stringify(row)).sort();
   const inApp = await room.ledger();
   // A row that reverses another one is compared with what it reverses: document, line and place.

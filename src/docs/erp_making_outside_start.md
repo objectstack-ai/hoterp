@@ -14,6 +14,8 @@ piece. It stays an operation of the work order, between the ones before and afte
 Enter what you buy as an [item](./erp_setup_master_data.md) whose **Kind** is *Service*, such as *COATING*. Its base unit has to be that of the product: whoever counts frames in
 pieces buys the coating by the piece as well. If the supplier charges by weight or by the hour, work out the price for one piece.
 
+Give these services an item group of their own, so that your accountant can book them to the account for production: see [Outside Work in the Accounts](./erp_money_export.md#outside-work-in-the-accounts).
+
 Once an activated bill of materials or a work order names the service, its base unit, its decimals and its **Kind** cannot change any more. For another unit enter a new item.
 
 ## On a Bill of Materials

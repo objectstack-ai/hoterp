@@ -22,12 +22,13 @@ const COSTS: Record<string, string[]> = {
   erp_purchase_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_work_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_production_loss: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
+  erp_outside_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_cost_entry: ['erp_accounts', 'erp_accounts_manager', 'erp_stock_manager'],
   erp_sales_margin: ['erp_accounts_manager'],
   erp_export_row: ['erp_accounts', 'erp_accounts_manager'],
   erp_export_invoice_row: ['erp_accounts', 'erp_accounts_manager'],
 };
-const FOR_WHO_SEES_COSTS = ['erp_value_ledger', 'erp_purchase_order_cost', 'erp_work_order_cost', 'erp_production_loss'];
+const FOR_WHO_SEES_COSTS = ['erp_value_ledger', 'erp_purchase_order_cost', 'erp_work_order_cost', 'erp_production_loss', 'erp_outside_cost'];
 /** Worked out for whoever asked, who is the only one that sees it: test/money/credit/who-owes.test.ts. */
 const STATEMENT = /^erp_statement/;
 /** Their side: who sees the prices of its orders reads its bills. */

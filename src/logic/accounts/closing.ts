@@ -100,7 +100,7 @@ const postedThrough = async (ctx: Ctx, day: string, organization: Organization) 
   const until = { $lte: day };
   const counts: number[] = [];
   for (const [object, where] of [
-    ['erp_stock_ledger', { ledger_date: until }], ['erp_value_ledger', { value_date: until }], ['erp_receivable_entry', { entry_date: until }], ['erp_payable_entry', { entry_date: until }],
+    ['erp_stock_ledger', { ledger_date: until }], ['erp_value_ledger', { value_date: until }], ['erp_outside_cost', { value_date: until }], ['erp_receivable_entry', { entry_date: until }], ['erp_payable_entry', { entry_date: until }],
     ['erp_sales_bill', { bill_date: until, status: { $ne: 'draft' } }], ['erp_purchase_bill', { bill_date: until, status: { $ne: 'draft' } }],
   ] as const) counts.push(await rowsOf(ctx, object).count({ where: { ...own, ...where } }));
   return counts.join();

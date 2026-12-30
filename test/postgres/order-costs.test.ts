@@ -35,21 +35,22 @@ describe('What products cost, at the same moment', () => {
   const query = <T,>(sql: string) => room.app.database.query<T>(sql);
   const runs = () => query<Row>(`select id, status, error, started_at, completed_at from sys_job_run where job_name = 'erp_work_out_costs' order by started_at`);
   /**
-   * Waits until two runs that began after this moment are done, the second wrote nothing, and no item waits for its orders. While the runs of the two servers overlap, each finds that the other has valued an item since, and
-   * leaves its *Work Orders From* to the next run. That ends when nothing is new any more, two minutes after the last posting.
+   * Waits until two runs that had the turn after this moment are done, the second wrote nothing, and no item waits for its orders. A run that found another one at work did nothing, so it does not count.
    */
   const settled = async () => {
     const written = async () => (await query<Row>(`select (select count(*) from erp_value_ledger) + (select count(*) from erp_production_loss) as n, (select count(*) from erp_item_cost where orders_from is not null) as waiting`))[0];
     const until = Date.now() + 240_000;
     let last = '';
     for (let quiet = 0; quiet < 2 || (JSON.parse(last).waiting !== '0' && Date.now() < until);) {
-      const now = new Date();
-      await vi.waitFor(async () => expect((await runs()).filter(({ started_at, status }) => new Date(started_at) > now && status === 'success').length).toBeGreaterThan(0), { timeout: 100_000, interval: 300 });
+      const now = new Date().toISOString();
+      await vi.waitFor(async () => expect(await query(`select id from erp_job_turn where taken_at > '${now}' and holder is null`)).toHaveLength(1), { timeout: 100_000, interval: 100 });
       const next = JSON.stringify(await written());
       quiet = next === last ? quiet + 1 : 0;
       last = next;
     }
     expect(JSON.parse(last).waiting).toBe('0');
+    // A busy machine may keep a server from saying that it is at work. Nothing else may end a run.
+    expect(await query(`select error from sys_job_run where job_name = 'erp_work_out_costs' and status not in ('success', 'running') and coalesce(error, '') not like '%Another server has taken this job over%'`)).toEqual([]);
   };
   const sums = () => query<Row>(`select stock_ledger, value_date::text as day, kind, sum(amount) as amount, sum(quantity) as quantity from erp_value_ledger group by 1, 2, 3 having sum(amount) <> 0 or sum(quantity) <> 0 order by 1, 2, 3`);
   const losses = () => query<Row>(`select kind, source_record, stock_ledger, sum(amount) as amount, max(quantity) as quantity from erp_production_loss group by 1, 2, 3 having sum(amount) <> 0 or kind = 'at_no_cost' order by 1, 2, 3`);
@@ -110,7 +111,7 @@ describe('What products cost, at the same moment', () => {
   }, 600_000);
 
   it('a server that ends in the middle of the job leaves nothing half: the other one finishes it', async () => {
-    let ended = 0;
+    let [ended, held] = [0, 0];
     for (let round = 0; round < 6; round++) {
       const posted = await everybody(round);
       const url = await room.app.startAnother();
@@ -119,9 +120,12 @@ describe('What products cost, at the same moment', () => {
       await new Promise((resolve) => setTimeout(resolve, 3_000 + round * 450));
       ended += Number((await query<Row>(`select count(*) as n from sys_job_run where job_name = 'erp_work_out_costs' and completed_at is null`))[0].n);
       await room.app.kill(url);
+      // As if it had not been heard of for three minutes. Where the other server is at work, the turn is taken from that one: then its run writes nothing more, and the next one goes on.
+      held += (await query<Row>(`update erp_job_turn set held_until = now() - interval '1 second' where holder is not null returning id`)).length;
       await back;
     }
     expect(ended).toBeGreaterThan(0);
+    expect(held).toBeGreaterThan(0);
     await asWorkedOutAfresh();
   }, 600_000);
 

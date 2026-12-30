@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCosts } from '../../costs/costs-office';
+import { timedRun } from './timed-run';
 
 const ORDERS = 400;
 /**
@@ -40,30 +41,17 @@ describe('400 work orders in one circle', () => {
       ${ledger} select 'again', ${stamp}, current_date - 5, 'c0', (select id from erp_warehouse limit 1), -1, 'H87', 'used_in_making', 'erp_production_report', 'r1', 'wm1-1', 1, 'R1', '${person}', now();
       ${ledger} select 'l' || o, ${stamp}, made, product, warehouse, 10, 'H87', 'made', 'erp_production_report', 'r' || o, 'r' || o, 0, 'R' || o, '${person}', made from ${orders};
       analyze`);
-    const job = async (what: string, ready: () => Promise<boolean>) => {
-      const since = (await query<{ now: string }>('select now()::text as now'))[0]!.now;
-      const url = await room.app.startAnother('test/costs/objectstack.config.ts');
-      const runs = await vi.waitFor(async () => {
-        const runs = await query<{ status: string; error: string | null; took: string }>(
-          `select status, error, extract(epoch from completed_at - started_at)::int as took from sys_job_run where job_name = 'erp_work_out_costs' and completed_at is not null and started_at > '${since}' order by started_at`);
-        expect(runs.length > 0 && (await ready())).toBe(true);
-        return runs;
-      }, { timeout: 3_000_000, interval: 1000 });
-      await room.app.kill(url);
-      console.log(what, JSON.stringify(runs));
-      expect(runs.filter(({ error }) => error)).toEqual([]); // the clock starts a run beside a long one
-      return runs;
-    };
+    const job = (what: string, ready: () => Promise<boolean>) => timedRun(room, what, ready);
     const count = async (sql: string) => Number((await query<{ count: string }>(`select count(*) from ${sql}`))[0]!.count);
     const all = async () => (await count("erp_value_ledger where kind = 'material'")) >= ORDERS && (await count('erp_item_cost where valued_through is null or orders_from is not null')) === 0;
-    const [first] = await job('first', all);
+    const first = await job('first', all);
     expect(await count('erp_work_order_cost where used_later')).toBe(ORDERS);
     expect(await count("erp_production_loss where kind = 'used_again'")).toBeGreaterThan(0);
-    expect(Number(first!.took)).toBeLessThan(360); // a run has 480 seconds
+    expect(first).toBeLessThan(360); // a run has 480 seconds
     await query(`
       ${ledger} select 'late', ${stamp}, current_date - 200, 'c0', (select id from erp_warehouse limit 1), -1, 'H87', 'sale', 'erp_stock_movement', 'sold', 'late', 1, 'SOLD', '${person}', now();
       analyze erp_stock_ledger`);
-    const [again] = await job('one more document', async () => (await count("erp_value_ledger where source_record = 'sold'")) > 0 && (await all()));
-    expect(Number(again!.took)).toBeLessThan(60);
+    const again = await job('one more document', async () => (await count("erp_value_ledger where source_record = 'sold'")) > 0 && (await all()));
+    expect(again).toBeLessThan(60);
   }, 3_600_000);
 });

@@ -28,7 +28,8 @@ export const WorkOrder = ObjectSchema.create({
     { list: 'erp_production_report', columns: ['report_number', 'operation', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
     ...PIECES_LISTS,
     // Only for who holds *Sees Costs*.
-    { list: 'erp_work_order_cost', label: 'Cost', columns: ['total', 'material', 'work', 'made_value', 'in_progress', 'expected_material', 'expected_work', 'expected_quantity', 'cost_missing'] },
+    { list: 'erp_work_order_cost', label: 'Cost', columns: ['total', 'material', 'work', 'outside', 'made_value', 'in_progress', 'expected_material', 'expected_work', 'expected_outside', 'expected_quantity', 'cost_missing', 'outside_missing'] },
+    { list: 'erp_outside_cost', columns: ['value_date', 'item', 'amount', 'expected', 'quantity', 'source_document_number'] },
     { list: 'erp_production_loss', columns: ['loss_date', 'kind', 'amount', 'item', 'quantity', 'source_document_number'] },
   ],
   fieldGroups: [
@@ -78,6 +79,8 @@ export const WorkOrder = ObjectSchema.create({
   fields: {
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'WO-{000000}' },
     revision: { type: 'number', label: 'Revision', scale: 0, readonly: true, defaultValue: 0, inlineHelpText: 'How often the order was released.' },
+    // Rule 292 of docs/stages/05/design.md: how often a purchase order for its outside work was confirmed or cancelled, or a line of one deleted. The costing job works out what that work is expected to cost anew then.
+    outside_revision: { type: 'number', label: 'Outside Work Revision', scale: 0, readonly: true, hidden: true },
     first_released_at: { type: 'datetime', label: 'First Released', readonly: true },
     status: {
       type: 'select',

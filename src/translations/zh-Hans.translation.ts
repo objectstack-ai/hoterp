@@ -69,6 +69,7 @@ export const zhHans: TranslationData = {
         nav_materials_used: { label: '用料对比' },
         nav_minutes_used: { label: '工时对比' },
         nav_work_in_progress: { label: '在制品' },
+        nav_outside_costs: { label: '外协成本' },
         nav_production_losses: { label: '生产损失' },
         planning: { label: '计划' },
         nav_plan: { label: '现有计划' },

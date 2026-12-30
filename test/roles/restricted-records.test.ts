@@ -23,7 +23,8 @@ const NOT_ENTERED = ['erp_item.inspect_when_received', 'erp_item.inspect_when_re
  * Ids of documents of any kind, which are kept as text: the costs say where they come from as the stock ledger does, and whoever reads that may know it. Not looked at here: requests of others, which most
  * people may not open though they read their own, and the other ids that are kept as text (`source_record` of the stock ledger, open items, inspections and held goods, `document_record` of the decisions on them).
  */
-const AS_TEXT: Record<string, string> = { 'erp_value_ledger.source_record': 'erp_stock_ledger', 'erp_value_ledger.source_line': 'erp_stock_ledger', 'erp_goods_without_cost.source_record': 'erp_stock_ledger', 'erp_production_loss.source_record': 'erp_work_order' };
+const AS_TEXT: Record<string, string> = { 'erp_value_ledger.source_record': 'erp_stock_ledger', 'erp_value_ledger.source_line': 'erp_stock_ledger', 'erp_goods_without_cost.source_record': 'erp_stock_ledger', 'erp_production_loss.source_record': 'erp_work_order',
+  'erp_outside_cost.source_record': 'erp_purchase_receipt', 'erp_outside_cost.source_line': 'erp_purchase_receipt' };
 /** With those that no screen shows: whoever reads the object over the API gets them too. */
 const references = (config.objects as Row[]).flatMap(({ name: object, fields }) =>
   Object.entries(fields as Record<string, Row>).map(([field, one]) => [field, { ...one, reference: one.reference ?? AS_TEXT[`${object}.${field}`] }] as [string, Row]).filter(([, one]) => one.reference)
@@ -32,7 +33,7 @@ const references = (config.objects as Row[]).flatMap(({ name: object, fields }) 
 const OPENS = [
   ['erp_inspection_plan'], ['erp_bill_of_materials_operation', 'erp_bill_of_materials'], ['erp_sales_order', 'erp_sales_order_line', 'erp_purchase_order', 'erp_purchase_order_line'], ['erp_supplier'], ['erp_hold'], ['erp_production_report'],
   ['erp_work_order', 'erp_work_order_material', 'erp_work_order_operation'], ['erp_stock_movement_line'], ['erp_stock_ledger'], ['erp_stock_count_line', 'erp_stock_count'], ['erp_customer'], ['erp_work_center'],
-  ['erp_purchase_receipt_line'], ['erp_purchase_bill_line'],
+  ['erp_purchase_receipt', 'erp_purchase_receipt_line'], ['erp_purchase_bill_line'],
 ];
 /** What somebody who holds these sets may do with each of these fields. Of the sets that name a field, the one that allows the most decides, and those that say nothing of it do not count. */
 const seenWith = (held: Row[]) => {
@@ -73,8 +74,8 @@ describe('Fields that name a record which not everybody may open', () => {
 
   it('take no button away where they are hidden, but where that is meant', () => {
     expect([...HIDDEN].filter(takesAway)).toEqual(TAKEN_ON_PURPOSE);
-    // The forty-six of `NAMES_A_RECORD` and the four of NOT_ENTERED. Whoever hides another one says so in the manual, on the page *Who May Do What*: a company's own sets have to name it.
-    expect(HIDDEN.size).toBe(50);
+    // The fifty-one of `NAMES_A_RECORD` and the four of NOT_ENTERED. Whoever hides another one says so in the manual, on the page *Who May Do What*: a company's own sets have to name it.
+    expect(HIDDEN.size).toBe(55);
   });
 
   // The platform drops a rule that names a field which the reader may not see, and then what it hides is always there (#894). A field that shows only while it has a value itself is hidden with it.
@@ -138,14 +139,14 @@ describe('Fields that name a record which not everybody may open', () => {
       const missing = references.filter(({ object, field, reference }) => HIDDEN.has(`${object}.${field}`) && !said(`${object}.${field}`, rows[OPENS.findIndex((records) => records.includes(reference))] ?? ''));
       expect(missing, page).toEqual([]);
       // Two or three objects have a field with the same name, and each is said.
-      for (const [path, times] of [['erp_purchase_order_cost.purchase_order_line', 2], ['erp_production_report_cost.report', 2], ['erp_work_order_cost.work_order', 2], ['erp_value_ledger.source_record', 3], ['erp_production_loss.stock_ledger', page.includes('zh-Hans') ? 2 : 3]] as [string, number][]) expect(said(path, rows.join()), `${path} on ${page}`).toBe(times);
+      for (const [path, times] of [['erp_purchase_order_cost.purchase_order_line', 2], ['erp_production_report_cost.report', 2], ['erp_work_order_cost.work_order', 3], ['erp_value_ledger.source_record', 4], ['erp_production_loss.stock_ledger', page.includes('zh-Hans') ? 2 : 3]] as [string, number][]) expect(said(path, rows.join()), `${path} on ${page}`).toBe(times);
       // *Ledger Row* is the name of three fields in English. In Chinese that of the value ledger has another.
       expect(said('erp_value_ledger.stock_ledger', rows.join()), page).toBe(page.includes('zh-Hans') ? 1 : 3);
     }
   });
 
   it('leave no line with the technical name of the object behind, where the id is kept as text', () => {
-    for (const name of ['erp_value_ledger', 'erp_goods_without_cost', 'erp_production_loss']) expect((config.objects as Row[]).find((object) => object.name === name)!.fields.source_object, name).toMatchObject({ hidden: true });
+    for (const name of ['erp_value_ledger', 'erp_goods_without_cost', 'erp_production_loss', 'erp_outside_cost']) expect((config.objects as Row[]).find((object) => object.name === name)!.fields.source_object, name).toMatchObject({ hidden: true });
   });
 
   describe('over REST', () => {

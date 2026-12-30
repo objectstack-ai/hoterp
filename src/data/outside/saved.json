@@ -250,6 +250,7 @@
    "id": "maple_lane_wo_000017",
    "order_number": "WO-000017",
    "revision": 1,
+   "outside_revision": 1,
    "first_released_at": "15 08:30:00",
    "status": "released",
    "product": "FRM-120",
@@ -274,6 +275,7 @@
    "id": "maple_lane_wo_000018",
    "order_number": "WO-000018",
    "revision": 1,
+   "outside_revision": 1,
    "first_released_at": "12 08:40:00",
    "status": "released",
    "product": "FRM-120",
@@ -298,6 +300,7 @@
    "id": "maple_lane_wo_000019",
    "order_number": "WO-000019",
    "revision": 1,
+   "outside_revision": 1,
    "first_released_at": "5 08:30:00",
    "status": "released",
    "product": "FRM-120",
@@ -322,6 +325,7 @@
    "id": "maple_lane_wo_000020",
    "order_number": "WO-000020",
    "revision": 1,
+   "outside_revision": 1,
    "first_released_at": "4 09:00:00",
    "status": "released",
    "product": "DRW-450",
@@ -469,6 +473,30 @@
    "hourly_rate": 44,
    "created_at": "2 15:40:00",
    "created_by": "Tom Alder"
+  }
+ ],
+ "erp_outside_cost": [
+  {
+   "id": "maple_lane_outside_cost_1",
+   "value_date": 6,
+   "item": "SRV-PWD",
+   "order_number": "WO-000017",
+   "work_order": "maple_lane_wo_000017",
+   "work_order_operation": "maple_lane_wo_000017-op-20",
+   "receipt_line": "maple_lane_pr_000014_1",
+   "quantity": 8,
+   "unit": "H87",
+   "amount": 116,
+   "expected": true,
+   "source_object": "erp_purchase_receipt",
+   "source_record": "maple_lane_pr_000014",
+   "source_line": "maple_lane_pr_000014_1",
+   "source_line_number": 1,
+   "source_document_number": "PR-000014",
+   "posted_by": "Marcus Reyes",
+   "posted_at": "6 10:40:00",
+   "created_at": "6 10:40:00",
+   "created_by": "Marcus Reyes"
   }
  ],
  "erp_purchase_order_line": [

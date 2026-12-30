@@ -52,8 +52,9 @@ export const keepMadeFrom = async (ctx: Ctx, { into }: Carrying, orders: Making[
 export const readInto = async (ctx: Ctx, into: Carrying['into'], from: Set<string>) => {
   for (let items = from; items.size;) {
     const asked = [...items].filter((item) => !into.has(item));
-    for (const item of asked) into.set(item, new Set());
-    for (const { item, product } of await rowsBy(ctx, 'erp_item_made_from', 'item', asked, ['item', 'product'])) into.get(item)!.add(product);
+    const rows = await rowsBy(ctx, 'erp_item_made_from', 'item', asked, ['item', 'product']);
+    for (const item of asked) into.set(item, new Set()); // ⛔ Only now: a read that fails is tried again
+    for (const { item, product } of rows) into.get(item)!.add(product);
     items = new Set(asked.flatMap((item) => [...into.get(item)!].filter((product) => !into.has(product))));
   }
 };

@@ -6,6 +6,8 @@ import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 
 const T = day();
+/** What the run says whose connection the last test ends. */
+const ENDED = 'terminating connection due to administrator command';
 /** What costs come to when several people post, and two servers work them out, at the same moment. */
 describe('Costs at the same moment', () => {
   let room: Awaited<ReturnType<typeof runCosts>>;
@@ -27,7 +29,7 @@ describe('Costs at the same moment', () => {
   const valued = async (...codes: string[]) => {
     const now = new Date();
     await vi.waitFor(async () => {
-      expect(await room.app.database.query(`select error from sys_job_run where job_name = 'erp_work_out_costs' and status not in ('success', 'running')`)).toEqual([]);
+      expect(await room.app.database.query(`select error from sys_job_run where job_name = 'erp_work_out_costs' and status not in ('success', 'running') and error not like '%${ENDED}%'`)).toEqual([]);
       const rows = await room.rows('erp_item_cost');
       for (const code of codes) expect(Number(new Date(rows.find(({ item }) => item === room.idOf(code))?.valued_through ?? 0)), code).toBeGreaterThan(Number(now));
     }, { timeout: 40_000, interval: 300 });
@@ -194,31 +196,25 @@ describe('Costs at the same moment', () => {
     await room.valuesAddUp();
     await asWorkedOutAfresh('DESK', 'SCREW');
 
-    // Both servers are about to write the rows of an item, and are kept from it. Then one is no more. Each goes through the items in an order of its own: where both begin with the same one, one of them only waits for
-    // the other, and it is tried again. With ten items that is one time in ten; with two it was every other time, and now and then six times in a row.
+    // A server is about to write the rows of an item, and is kept from it. The other one leaves the work to it, until it is no more.
     const ten = ['DESK', 'SCREW', ...Array.from({ length: 8 }, (_, i) => `PART${i}`)];
     for (const code of ten.slice(2)) room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: 'H87', kind: 'stock' })).id);
     await room.receive('MAIN', ten.slice(2).map((item) => ({ item, quantity: 100, unit_cost: 3 })), { date: day(-4) });
     await valued(...ten);
-    const bothAreWriting = async () => {
-      await room.issue('MAIN', ten.map((item) => ({ item, quantity: 1 })), { date: day(-4) });
-      const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(11); commit`);
-      const both = await vi.waitFor(async () => {
-        const [{ waiting }] = await room.app.database.query<{ waiting: string }>(`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
-        expect(Number(waiting)).toBe(2);
-      }, { timeout: 6_000, interval: 100 }).then(() => true, () => false);
-      // Read now: while the two wait, nobody can write. The lock itself waits for a server that is in the middle of an item, so what is read before it can be out of date.
-      if (both) return { before: await averages(), kept };
-      await kept;
-      await valued(...ten);
-      return null;
-    };
-    let writing: Awaited<ReturnType<typeof bothAreWriting>> = null;
-    for (let tries = 0; !writing && tries < 6; tries++) writing = await bothAreWriting();
-    expect(writing, 'both servers at work on an item').not.toBeNull();
+    await room.issue('MAIN', ten.map((item) => ({ item, quantity: 1 })), { date: day(-4) });
+    const waiting = async () => Number((await room.app.database.query<{ n: string }>(`select count(*) as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`))[0].n);
+    const ended = async () => Number((await room.app.database.query<{ n: string }>(`select count(*) as n from sys_job_run where job_name = 'erp_work_out_costs' and completed_at is not null`))[0].n);
+    const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(20); commit`);
+    await vi.waitFor(async () => expect(await waiting()).toBe(1), { timeout: 10_000, interval: 100 });
+    const [before, runs] = [await averages(), await ended()];
+    await vi.waitFor(async () => expect(await ended()).toBeGreaterThan(runs + 1), { timeout: 9_000, interval: 100 });
+    expect(await waiting()).toBe(1);
+    // Whichever of the two it is, its transaction ends with its connection, and nothing of it is there.
+    await room.app.database.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
     await room.app.kill(another);
-    expect(await averages()).toEqual(writing!.before);
-    await writing!.kept;
+    expect(await averages()).toEqual(before);
+    await kept;
+    await room.app.database.query(`update erp_job_turn set held_until = now() - interval '1 second' where holder is not null`); // as if three minutes had passed
     await asWorkedOutAfresh(...ten);
     await room.valuesAddUp();
   });
