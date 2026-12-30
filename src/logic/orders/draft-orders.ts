@@ -27,7 +27,7 @@ import { supplierCodes } from './supplier-codes.js';
 type Supplier = AppRecord<'erp_supplier'>;
 /** A line of a draft order, as whoever asks for it gives it. `base_units_per_unit` is for its price. */
 export type LineToOrder = Pick<AppRecord<'erp_purchase_order_line'>, 'item' | 'quantity'> & { unit: string; base_unit: string; warehouse: string | null; base_units_per_unit: number } &
-  Partial<Pick<AppRecord<'erp_purchase_order_line'>, 'purchase_request_line' | 'sales_order_line' | 'work_order_material' | 'work_order_operation' | 'work_to_do' | 'expected_on'>>;
+  Partial<Pick<AppRecord<'erp_purchase_order_line'>, 'purchase_request_line' | 'sales_order_line' | 'work_order_material' | 'work_order_operation' | 'outside_work' | 'work_to_do' | 'expected_on'>>;
 
 export const chosenSupplier = async (ctx: Ctx, id: string | null | undefined, organization_id: string | null, refusal: 'NOTHING_TO_ORDER' | 'SUGGESTIONS_NOT_ACCEPTED' = 'NOTHING_TO_ORDER') => {
   if (!id) return null;
