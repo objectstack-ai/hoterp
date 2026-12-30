@@ -74,7 +74,10 @@ describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', (
     const lines = await read(`/data/erp_purchase_order_line?filter=${filter({ purchase_order: b.id })}`);
     const history = await read(`/data/sys_activity?limit=500&filter=${filter({ record_id: b.id })}`);
     expect(history).toContain('confirmed_anyway_at'); // it is the history of that Confirm
-    for (const said of [order, lines, history]) expect(said).not.toContain(request.number);
+    const ofLines = await read(`/data/sys_activity?limit=500&filter=${filter({ record_id: { $in: b.lines } })}`);
+    const linked = await read('/data/erp_purchase_order_line?expand=purchase_request_line');
+    for (const said of [order, lines, history, ofLines, linked]) expect(said).not.toContain(request.number);
+    expect((await room.call(by, 'GET', `/search?q=${request.number}`)).data).toMatchObject({ hits: [] });
     for (const field of ['ordered_already', 'drafts_asking_too']) {
       const { data } = await room.call(by, 'GET', `/data/erp_purchase_order?filter=${filter({ [field]: { $contains: request.number } })}`);
       expect(data.records, field).toEqual([]);
@@ -83,12 +86,16 @@ describe('EX-02-156 confirmed anyway: what the order keeps, and who reads it', (
     expect((data.records as Row[]).map(({ id }) => id)).toEqual([b.id]);
   });
 
-  it('row 4: nor in the export of the stock manager', async () => {
-    const response = await room.stack.apiAs(room.tokens.manager, 'GET', '/data/erp_purchase_order/export?format=csv');
-    expect(response.status).toBe(200);
-    const file = await response.text();
-    expect(file).toContain(`1, 3 · DESK: ${a.number}: 10`);
-    expect(file).not.toContain(request.number);
+  it('row 4: nor in the exports of the stock manager', async () => {
+    const exported = async (object: string) => {
+      const response = await room.stack.apiAs(room.tokens.manager, 'GET', `/data/${object}/export?format=csv`);
+      expect(response.status).toBe(200);
+      return response.text();
+    };
+    const [orders, lines] = [await exported('erp_purchase_order'), await exported('erp_purchase_order_line')];
+    expect(orders).toContain(`1, 3 · DESK: ${a.number}: 10`);
+    expect(lines).toContain('DESK');
+    for (const file of [orders, lines]) expect(file).not.toContain(request.number);
   });
 
   it('several orders stand behind one another, and each line of a request on a line of its own', async () => {
