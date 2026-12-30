@@ -195,5 +195,21 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       await closeMessages(page);
       expect(await room.decide(hold, 'good')).toMatchObject({ ok: true });
     });
+
+    // An inspection and a hold are no children of a count, and the menu entry that opens is another module's.
+    test('a count opened by its address lists what is held in its warehouse', async ({ page }) => {
+      const receipt = await room.receipt('PANEL', 10);
+      const { hold } = await room.finishedOf(receipt.lines[0], 4);
+      const { hold_number } = await room.heldAs(hold);
+      const count = await room.call('clerk', 'POST', '/data/erp_stock_count', { warehouse: room.idOf('MAIN') });
+      const [{ id }] = await room.rows('erp_stock_count', {}).then((counts) => counts.slice(-1));
+      expect(count).toMatchObject({ ok: true });
+      await openAs(page, room.app, room.users.manager, `erp_stock_count/record/${id}`);
+      const main = page.getByRole('main');
+      await expect(main.getByText('Held Goods').first()).toBeVisible();
+      await expect(main.getByText(hold_number).first()).toBeVisible();
+      await shot(page, 'count-with-held');
+      expect(await room.decide(hold, 'good')).toMatchObject({ ok: true });
+    });
   });
 }

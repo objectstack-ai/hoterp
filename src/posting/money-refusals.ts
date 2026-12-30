@@ -414,11 +414,11 @@ export const MONEY_REFUSALS = {
   CREDIT_NOT_APPROVED: { message: 'Nobody has approved the credit of {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
+    message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
     status: 409,
-    params: ['document', 'customer', 'orders'],
+    params: ['document', 'customer_name', 'orders'],
     reasons: {
-      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
+      no_order: { message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off.' },
     },
   },
   // 61a: goods wait for the deposit. Without an amount: whoever posts deliveries may not see prices

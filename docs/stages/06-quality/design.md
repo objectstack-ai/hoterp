@@ -517,7 +517,6 @@ changes above.
 | A pass of the audit sealer that reads nothing when nothing is left to seal ([#46043](https://github.com/objectstack-ai/objectstack/issues/46043)) | a receipt of 20 inspected lines has two exceptions to its target |
 | A picture in the grid of lines: once it is sent, the grid puts every line back as it was when the picture was chosen, and a save while it is being sent loses it ([#45351](https://github.com/objectstack-ai/objectstack/issues/45351), [#45230](https://github.com/objectstack-ai/objectstack/issues/45230)) | the table of rows has no picture; it is taken on the page of a row |
 | One list on a dashboard over two objects | scrap of the last 30 days on *Production Overview* is two lists: what reports scrapped, and what decisions scrapped |
-| Hiding a field without taking the buttons whose handler reads it ([#46075](https://github.com/objectstack-ai/objectstack/issues/46075)) | whoever may open a record, but not the one that a field of it names, sees *Restricted record* in that field, gets its id and cannot open it. *Sales* and *Fetches Materials* see it as the plan of an operation and of an inspection, *Shop Floor* as the supplier of an inspection |
 | A size for the pictures that `record:details` prints: they come out 9 mm wide | card 6 waits for it, or says how the complaint prints them large |
 
 **Tried in the skeleton PR** ([#253](https://github.com/objectstack-ai/hoterp/pull/253)), which brings its answers into
