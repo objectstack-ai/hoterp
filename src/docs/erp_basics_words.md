@@ -59,6 +59,7 @@ The tables follow the chapters of this manual. The first one holds what every pa
 | Release | To tell the workshop that it may begin. Before that nothing can be issued or reported. |
 | Report | How many pieces are good, how many are scrap, and how long it took. See [Reporting What Was Made](./erp_making_reporting.md). |
 | Work center | Where operations are done: a machine, a bench or a group of people. |
+| Work in progress | What unfinished work orders have cost so far, less what the pieces they made are valued at. See [What a Work Order Costs](./erp_making_costs.md#work-in-progress). |
 | Work order | What is to be made, how many, and of what. See [Work Orders](./erp_making_work_orders.md). |
 
 ## Bills and Payments
