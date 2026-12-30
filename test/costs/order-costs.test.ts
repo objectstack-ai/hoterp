@@ -1163,6 +1163,20 @@ describe('What a product costs', () => {
     expect([await expectedFor(last), await expectedFor(first)]).toEqual([25, 25]);
   });
 
+  it('an order of which nothing but its cost so far is worked out makes no circle of the others (rule 130)', async () => {
+    await room.receive(day(-6), 'TOP', 4, 10);
+    const first = await makes('DESK', 'TOP');
+    const rework = await makes('TOP', 'TOP');
+    await makes('TOP', 'DESK');
+    await room.run();
+    await room.receive(day(-2), 'TOP', 4, 40);
+    for (const action of ['erp_reopen_work_order', 'erp_release_work_order']) await room.good(room.press('erp_work_order', action, first, 'production'));
+    // The run values this report and works out the first order. The third has neither, so what the second made comes before what is made of it.
+    await room.did(rework, 10, 1, null, { report_date: day(-1) });
+    expect(await room.inStock('TOP')).toEqual([9, 210]);
+    expect(await expectedFor(first)).toBe(23.33); // 210.00 / 9, and not 200.00 / 8
+  });
+
   it('EX-04-165: an issue of a circle is reversed later, dated its day', async () => {
     const [x, y, on] = ['DESK', 'TOP', day(-3)];
     await room.receive(day(-4), x, 2, 100);

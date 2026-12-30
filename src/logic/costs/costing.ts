@@ -211,7 +211,8 @@ const valueAll = async (run: Run) => {
   const { first, circles, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
   for (const item of first) at(0).items.add(item);
   // Those of a circle wait until everything else of their level is done, and take turns. One that is finished and has had its turn is settled anew before the next one has its own, when a material of it has changed or a report is met that decides whether it is settled (rule 130). One that is not finished waits for all the others: what it has in progress is nothing to them.
-  const turns = newTurns(circles);
+  const unmet = new Set(not_met.map(({ order }) => order));
+  const turns = newTurns(circles, unmet);
   const had = new Set<string>();
   const unmet_now = () => not_met.filter(({ order }) => turns.has(order) && !had.has(order));
   /** The items that were valued without something. */
@@ -225,9 +226,8 @@ const valueAll = async (run: Run) => {
       return leftOut(left);
     },
   };
-  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : !had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6)).orders.add(id);
+  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (turns.has(id) ? (!had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6) : turns.waits(id) ? 0.6 : 0)).orders.add(id);
   // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
-  const unmet = new Set(not_met.map(({ order }) => order));
   await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
   for (const id of orders.keys()) toWork(id);
 
@@ -266,7 +266,7 @@ const valueAll = async (run: Run) => {
     if (Date.now() > until) return;
     const { orders: these, items } = work.get(level)!;
     if (these.size) {
-      const by_turns = level % 1 > 0.45;
+      const by_turns = level % 1 === 0.5;
       const taken = (by_turns ? [turns.first(these)] : [...these].slice(0, 50)).map((id) => orders.get(id)!);
       for (const { id } of taken) these.delete(id);
       const some = await withoutBroken(run, taken);
