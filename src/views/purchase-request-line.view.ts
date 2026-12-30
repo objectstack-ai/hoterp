@@ -12,7 +12,7 @@ const columns = [
   { field: 'description' },
 ];
 
-const bulkActionDefs = [{ name: 'erp_order_requested', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Order', icon: 'shopping-cart' }];
+const bulkActionDefs = [{ name: 'erp_order_requested', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_purchase_orders'], label: 'Order', icon: 'shopping-cart' }];
 
 /** *To Order*: what is open on submitted requests, what is needed first on top and lines without a date last. *Order* runs once for all ticked lines. */
 export const PurchaseRequestLineViews = defineView({

@@ -23,7 +23,7 @@ const columns = [
 ];
 const filters = (...fields: string[]) => ({ element: 'dropdown' as const, fields: fields.map((field) => ({ field })) });
 const accept = {
-  name: 'erp_accept_inspections', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Accept', icon: 'check-check',
+  name: 'erp_accept_inspections', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_inspect_goods'], label: 'Accept', icon: 'check-check',
   confirmText: 'Accept {{ count }} inspections, with nothing rejected? This cannot be undone. An inspection with checks to fill in is left alone.',
 };
 

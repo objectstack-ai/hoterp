@@ -15,10 +15,10 @@ const columns = [
   { field: 'warehouse' },
 ];
 const filters = [{ field: 'customer' }, { field: 'item' }, { field: 'warehouse' }, { field: 'promised_on', type: 'date-range' as const }];
-const release = { name: 'erp_release_lines', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Release', icon: 'lock-open' };
+const release = { name: 'erp_release_lines', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_reserve_stock'], label: 'Release', icon: 'lock-open' };
 const ofLines = [
-  { name: 'erp_deliver_lines', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Deliver', icon: 'truck' },
-  { name: 'erp_change_sales_dates', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Change Dates', icon: 'calendar' },
+  { name: 'erp_deliver_lines', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_deliveries'], label: 'Deliver', icon: 'truck' },
+  { name: 'erp_change_sales_dates', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_sales_orders'], label: 'Change Dates', icon: 'calendar' },
   release,
 ];
 const toBill = orderLineLists('sales');

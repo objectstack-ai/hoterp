@@ -14,8 +14,8 @@ const columns = [
 ];
 
 const ofLines = [
-  { name: 'erp_receive_lines', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Receive', icon: 'package-check' },
-  { name: 'erp_change_purchase_dates', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Change Dates', icon: 'calendar' },
+  { name: 'erp_receive_lines', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_receipts'], label: 'Receive', icon: 'package-check' },
+  { name: 'erp_change_purchase_dates', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_purchase_orders'], label: 'Change Dates', icon: 'calendar' },
 ];
 const toBill = orderLineLists('purchase');
 

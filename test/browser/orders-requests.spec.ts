@@ -229,6 +229,10 @@ test('in a list of all lines several stay ticked, and whoever may press the butt
   await dialog.getByRole('button', { name: /^(Delete|Run|Continue|Confirm)$/ }).last().click();
   for (const number of orders.purchase) await expect(page.getByRole('row').filter({ hasText: number })).toHaveCount(0);
 
+  // Purchasing may not settle what customers owe. The platform tells them nothing of that button, so the list itself has to know.
+  await tick('erp_sales_order_line', orders.sales);
+  await expect(bar.getByRole('button', { name: 'Settled Outside', exact: true })).toHaveCount(0);
+
   // Accounts may delete none of these lines, and bills them once they were delivered.
   await page.context().clearCookies();
   await page.evaluate(() => localStorage.clear());

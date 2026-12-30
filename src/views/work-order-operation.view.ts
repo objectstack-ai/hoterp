@@ -19,7 +19,7 @@ const outside = (label: string, columns: string[], filter: { field: string; oper
   userActions: { editInline: false },
 });
 
-const bulkActionDefs = [{ name: 'erp_order_outside_work', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Order Outside Work', icon: 'shopping-cart' }];
+const bulkActionDefs = [{ name: 'erp_order_outside_work', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_purchase_orders'], label: 'Order Outside Work', icon: 'shopping-cart' }];
 
 /** *To Do*: what can be done now, the earliest due date first and orders without one last. Both numbers are zero unless the order is released. Card 8 owns this file. */
 export const WorkOrderOperationViews = defineView({
