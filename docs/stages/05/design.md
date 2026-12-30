@@ -30,10 +30,10 @@ The whole stage is agreed once and built in three parts, each of which can be in
 - 5A is not released on ObjectStack 19.0.0: its job needs a job that does not stop the others and transactions inside a job, both of
   which were added after that version ([#44155](https://github.com/objectstack-ai/objectstack/issues/44155),
   [#44521](https://github.com/objectstack-ai/objectstack/issues/44521)).
-- 5B before 5C: outside work is in no cost of a work order, and its bill stands like that of any service on the account of the
-service's item group, else under *cost of goods*. Where that group names the account of production, nothing stands against the bill
-there until 5C is installed. 5C counts
-  it also for orders that were not finished before.
+- 5B before 5C: outside work is in no cost of a work order, and its bill stands like that of any service on the account for purchases
+  of the service's item group, or of the nearest group above that has one; where none has, its cell in the export is empty (rule 91 of
+  stage 3). Where that is the account of production, nothing stands against the bill there until 5C is installed. 5C counts it also for
+  orders that were not finished before.
 
 The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94, EX-05-106 to EX-05-111, EX-05-113,
 EX-05-117 and EX-05-129, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116,
@@ -456,9 +456,11 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
      received. Closing accounts (rule 88) waits for outside work as it does for an item: while a posting that changes what it costs by rule
      291, dated on or before the day closed, was posted after its cost was last worked out, it is refused and names the service. Such
      postings are a receipt for it, a bill, a credit or a *settled outside* document that names its line, the reversal of any of these, and
-     a Confirm of its order line. It waits for a service only once something of it was received. When something was billed, nothing was
+     a Confirm of its order line. It waits for an order line only once something of that line was received. When something was billed,
+     nothing was
      received, and credits take everything back at another amount, what is left is *Credited short* (rule 74 of stage 3): it is on no value
-     row and not *billed, not received*, and it stays on the account of production. A service of
+     row, not *billed, not received*, nor in the line of the cost journal for what is left on bill lines (rule 91 of stage 3), and it stays
+     on the account of production. A service of
      that group that is bought without an operation stays there too, so the group is for outside work only.
 
 ## Who may do what
@@ -472,7 +474,7 @@ No set is added.
 | *Order*, *Request* on suggestions | yes | *Request* | | | |
 | *Make* on suggestions | | yes | | | |
 | *Planned by* and the fields beside it | write | write | | | |
-| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings, the two amounts of rule 95 and the switch of rule 61a are the accounts manager's (stage 3) | | | | |
+| How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings, the two amounts of rule 95, the switch of rule 61a and *their own documents too* of stage 7 are the accounts manager's (stage 3) | | | | |
 | *Outside work*; on order, sent, at the supplier, to order, to send, not needed, expected on | read | read | read | read | read |
 | *Order Outside Work* | yes | | | | |
 | *Send*, issues with pieces | | create drafts | read, create, post | the same, reverse | |
@@ -569,7 +571,8 @@ None of it changes a number in the examples of stages 1 to 4: every item there i
 changes it. An item that is set back to *by level* keeps its suggestions until the next run, and they cannot be accepted. With 5C the
 receipts for outside work since 5B get their cost, dated the first open day where their own is closed; an order that was finished before
 is settled again. The manual tells the accountant to give the services' item group the account of production on that day, and that
-bills booked before stay in *cost of goods*, where the accountant sets their amount against the account of production once.
+bills booked before stay on the account they were exported with; where that is not the account of production, the accountant sets their
+amount against it once.
 
 ## Left out of this stage
 

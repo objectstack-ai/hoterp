@@ -1902,7 +1902,8 @@ On T−6 5 TOP are received at 10.00 and 1 DESK at 100.00. Order A makes 1 DESK 
 take their material by hand, have no minutes, and are released on T−6 in this order. A reports 1 on T−5. B is issued 1 DESK and reports 1 on
 T−4. A is issued 2 TOP on T−3 and is finished. Only then the job runs, once.
 
-**Answer.** *Material* of B is 60.00 and that of C 55.00, and not 60.00. A is not settled: its report stays at 10.00.
+**Answer.** *Material* of B is 60.00 and that of C 55.00, and not 60.00. A is not settled: its report stays at 10.00, and 26.67 are listed
+beside the losses.
 
 Rules 130, 131, 133.
 
@@ -1925,12 +1926,14 @@ As EX-04-171 with every date a day earlier, up to the return to the supplier: on
 30 worth 600.00. An order is issued 2 LEG on T−1. 1 comes back by a return dated T−1, which is reversed on T. Then a return of 2 is posted,
 dated T−1.
 
-**Answer.** The return of 2 is worth 45.00 through T−1 and 50.00 from T on.
+**Answer.** The return of 2 is worth 44.76 through T−1 and 49.52 from T on.
 
 Rule 133; 78 of stage 3.
 
-*Worked:* through T−1 one of the 2 comes back at 25.00 like the one before it, and one is more than had left: it comes in at 20.00. From T
-on the first return counts no more, and both come back at 25.00.
+*Worked:* through T−1 one of the 2 comes back like the one before it, and one is more than had left: it comes in at 20.00, the average with
+what goes back. With it 21 LEG worth 520.00 are there, so everything else leaves at 24.7619…, and the first of the 2 is worth 24.76. From T
+on the first return is reversed: it is worth 20.00 on T−1 (rule 78 of stage 3), so 21 LEG are again worth 520.00, and both of the 2 come
+back at 24.7619….
 
 ### EX-04-178 Issue is pressed once more
 

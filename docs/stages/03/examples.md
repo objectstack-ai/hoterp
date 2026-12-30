@@ -3072,12 +3072,14 @@ Rules 75, 78.
 ### EX-03-280 Freight on goods that all went back
 
 DESK is new. On T−3 10 are received for an order at 12.50, and a cost entry of that day adds 20.00 for freight to the line. On
-T−2 all 10 go back to the supplier. On T a count finds 3.
+T−2 all 10 go back to the supplier. On T a count finds 3. In a second case 5 DESK are bought at 10.00 on T−4, the 10 and their
+freight come on T−3, 4 are issued on T−2, and the 10 go back on T−1.
 
 **Answer.** The 3 come in at 0.00, and not at 6.00, and DESK is listed under *Costs missing*. The 20.00 are taken off, dated
-T−2, and the cost entry stands under *Added to goods that are gone*.
+T−2, and the cost entry stands under *Added to goods that are gone*. In the second case the issue is 52.00 through T−2, and
+40.00 from T−1 on. The 10 go back at 100.00, and 1 DESK worth 10.00 is left.
 
-Rules 76, 77, 78.
+Rules 73, 76, 77, 78.
 
 ### EX-03-281 What comes back of goods that tell no cost
 

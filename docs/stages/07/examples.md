@@ -1068,8 +1068,8 @@ Rules 345, 350.
 BEN writes an order for 2,000.00 and presses Confirm; it asks BOSS. BEN is away. SAM of Sales looks for *Stop Asking*, then ANNA presses it,
 lowers the order to 900.00 and presses Confirm.
 
-**Answer.** SAM may not press it, because SAM may not change the order. ANNA may, and the order is a draft again. It is confirmed, and
-nobody is asked.
+**Answer.** SAM may not press it, because SAM may not change the order. ANNA may, and the order no longer waits. It is confirmed, and nobody
+is asked.
 
 Rules 342, 344.
 
@@ -2212,10 +2212,11 @@ Rule 408.
 
 ### EX-07-290 Correct on a receipt of which goods have left
 
-As EX-07-277, with 10 at 100.00 and 5 at 60.00. The date that is proposed is taken. The draft is posted as it is. In a second case it is
-given the date T−3 first.
+As EX-07-277, with 10 at 100.00 and 5 at 60.00. The date that is proposed is taken. The draft is posted with its 10. In a second case it is
+given the date T−3 first. In a third stock is closed through T−3 before *Correct*.
 
 **Answer.** *Correct* goes through and is not refused. Its answer names DESK and T−3 and says to give the draft that date. Posted as it is,
-the 3 that were delivered cost 0.00. With the date T−3 they cost 300.00, as before.
+the 3 that were delivered cost 0.00. With the date T−3 they cost 300.00, as before. In the third case *Correct* is refused, and nothing is
+reversed.
 
 Rules 408, 409; 77, 78 of stage 3.

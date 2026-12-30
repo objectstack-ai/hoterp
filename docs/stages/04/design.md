@@ -252,7 +252,7 @@ stage 1. A reversal cannot be reversed.
      the answer names its draft. A line whose quantity rules 1 and 2 refuse, such as 2.5 pieces, has no base quantity and counts for nothing.
      Drafts for a finished or cancelled order count nowhere. Lines are in the base unit. Nothing left, no draft: the user is told which
      materials are missing, or which drafts hold them. What a draft could not cover is named too, and so it is when *Issue* is pressed
-     again: the answer names the draft that is there and what is still missing beyond it. Two people who press at once on one order
+     again: the answer names the drafts that are there and what is still missing beyond them. Two people who press at once on one order
      are served one after the other; on two orders both can be offered the same stock, and posting stops the second. **Fill in Batches** (rule
      17) works on such a draft.
 113. **Return** on a released order makes a draft return for the order's warehouse for materials, with a line for each material and batch
@@ -467,8 +467,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      brought: a return to a supplier that names its receipt, and the reversal of a receipt, of a conversion or of a report, take of the
      others; but the reversal of a report that has no value yet, or of a conversion whose goods are left out, takes nothing of them; the
      reversal of a return takes as many of them as that return had brought. Where its day has fewer of the others than that, it takes those
-     and the rest is of these reports; for these amounts the line that had brought it keeps that rest. What it takes beyond that is left out
-     too. What a Finish settles
+     and the rest is of these reports; for these amounts the line that had brought it keeps that rest. What it takes beyond what that line
+     had brought is left out too. What a Finish settles
      in this way is
      settled again by the documents alone as soon as the run has valued those reports, also where the order is then not settled
      (rule 131); whether the first of the two is written and taken back in the run or never written makes no difference, because

@@ -256,8 +256,9 @@ unit, never by the database's collation.
     line comes back only to a draft that may still be changed. A line that was counted is refused when its count has another
     warehouse by now than the one it was counted in, and when it does not say which that was, because it was counted before the
     app kept it. A line that takes goods from a hold comes back with its document as it was, also when its unit holds more by
-    now: Post works the quantity out anew and takes no more than is left on the hold; restored by itself such a line is refused.
-    A line whose document is deleted in the same moment is refused. A counted line that comes back keeps the moment at which it
+    now: Post works the quantity out anew and is refused where that is more than is left on the hold. Restored by itself, a line
+    from a hold whose unit holds more by now is refused. A line whose document is deleted in the same moment is refused or is
+    deleted with it. A counted line that comes back keeps the moment at which it
     was counted, and rule 22 has it counted again where that is
     needed. That a line comes back only to a draft that may still be changed is held by the platform, with its own sentence,
     wherever the platform closes the document.
