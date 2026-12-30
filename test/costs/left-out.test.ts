@@ -34,6 +34,13 @@ describe('What moved of an item, without some goods that came in', () => {
   it('is all that goes back of the goods that are left out', () => {
     expect(left([{ quantity: -5n, reverses: 'left out' }, { quantity: -10n }])).toEqual({ 1: -10 });
     expect(left([{ quantity: -4n }, { quantity: -5n, reverses: 'left out' }])).toEqual({ 0: -4 });
+    // Where fewer of them are there, the rest stays with the line: 3 of the 5 had left.
+    expect(left([{ quantity: -13n }, { day: '2', quantity: 10n }, { day: '2', quantity: -5n, reverses: 'left out' }])).toEqual({ 0: -10, 1: 10, 2: -3 });
+    // None are there any more: what a customer had brought back of them left again, and the return is reversed.
+    const none = [
+      { quantity: -15n }, { day: '2', quantity: 15n, returns: '0' }, { day: '3', quantity: -15n }, { day: '4', quantity: 20n }, { day: '4', quantity: -15n, reverses: '1' }, { day: '5', quantity: -5n, reverses: 'left out' },
+    ];
+    expect(left(none)['5']).toBe(-5);
   });
   it('goes away again with a return that is reversed, and comes back with the next', () => {
     const lines = [{ quantity: -12n }, { day: '2', quantity: 12n, returns: '0' }, { day: '3', quantity: -12n, reverses: '1' }, { day: '4', quantity: 11n, returns: '0' }];

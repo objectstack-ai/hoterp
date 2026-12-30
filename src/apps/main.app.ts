@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
+import { SOURCE_CODE } from './source-code';
 
 // The one app of this package, and its menu, as docs/stages/01/design.md, *Screens*, says for every stage. A stage adds its module here: overview, whom it deals with, documents
 // in the order of the work, then Reports, Ledgers and Settings, each a group. An object has one entry in a module, and its other lists are views above that list.
@@ -42,6 +43,7 @@ const HOME: Entry[] = [
   { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
   { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
   { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
+  { id: 'nav_source_code', type: 'url', url: SOURCE_CODE, target: '_blank', label: 'Source Code', icon: 'code' },
 ];
 const SALES: Entry[] = [
   { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },

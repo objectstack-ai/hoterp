@@ -67,7 +67,7 @@ export const withoutThese = (rows: Moved[], absent: LeftOut[], first: string, st
       return some;
     };
     // What takes back goods that are left out themselves takes nothing of the others.
-    for (const line of today) if (line.quantity < 0n && line.reverses && !ids.has(line.reverses)) cut(line, there);
+    for (const line of today) if (line.quantity < 0n && line.reverses && !ids.has(line.reverses)) cut(line, most(there, 0n));
     let beyond = most(least(-(stock + sum(today.map(now))), there), 0n);
     const lines = today.filter(({ quantity }) => quantity < 0n).reverse();
     for (const line of [...lines.filter((one) => !goesBack(one)), ...lines.filter(goesBack)]) beyond -= cut(line, beyond);
