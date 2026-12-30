@@ -149,7 +149,7 @@ Bills from suppliers carry the supplier's number, which Post asks for.
 | Step | Who | What | Answer |
 |---|---|---|---|
 | CT-49 | Accounts manager | *Close Accounts* through 31 March, before stock is closed | refused: stock is not closed |
-| CT-50 | Stock manager, then accounts manager | Stock is closed through 31 March, then accounts | the month in figures, below |
+| CT-50 | Stock manager, then accounts manager | *Check Now*, which finds no difference. Stock is closed through 31 March, then accounts | the month in figures, below |
 | CT-51 | Stock manager | Post of a receipt of 10 SCREW dated 30 March, reason *found* | refused: the period is closed |
 | CT-52 | Accounts | *Make Export* through 31 March | what is in it, below |
 | CT-53 | Accounts | METALCO bills the 2 boxes at 12.00: 24.00 + 2.40 = 26.40. *Bill* on SO-3: 15.00 + 1.50 = 16.50. Both dated 1 April | nothing is left to bill; no number of March changes |

@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { CloseAccounts, DeliveredNotBilledAtClosing, ShowClosedMonth, ShowRunningMonth } from '../../../actions/index.js';
 import type { MONTH_TEXTS } from '../../../money/closing.js';
+import { CLOSED_ANYWAY, PASSED_OVER } from '../check-words.js';
 import { WRITE_OFF_REASONS } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { DELIVERED } from './value-ledger.js';
@@ -56,6 +57,7 @@ export const erp_accounts_closing: ObjectTranslationData = {
     closed_through: { label: '关账截止日', help: '日期在这一天及以前的单据不能过账。' },
     from_day: { label: '数字起始日', help: '月度数字的第一天。从第一张单据算起时为空；重新打开时没有月度数字，也为空。' },
     reopens: { label: '重新打开', help: '这条记录重新打开了之后的日期，没有月度数字。' },
+    ...PASSED_OVER,
     turn: { label: '顺序' },
     note: { label: '备注' },
     figures: { label: '月度数字' },
@@ -65,7 +67,7 @@ export const erp_accounts_closing: ObjectTranslationData = {
       label: '财务关账',
       description: '日期在这一天及以前的账单、收付款和成本不能再过账，当月的数字保持不变。要重新打开，就填写更早的日期。',
       submitText: '关账',
-      params: { closed_through: { label: '关账截止日', helpText: '早于今天，并且库存也已关账到这一天。' }, note: { label: '备注' } },
+      params: { closed_through: { label: '关账截止日', helpText: '早于今天，并且库存也已关账到这一天。' }, close_anyway: { label: '仍然关账', helpText: CLOSED_ANYWAY }, note: { label: '备注' } },
       resultDialog: {
         title: '财务关账',
         description: '日期在已关账期间的草稿，要改成更晚的日期才能过账。',

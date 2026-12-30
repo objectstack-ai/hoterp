@@ -5,7 +5,7 @@ import { OFTEN } from './often';
 const missing = OFTEN.filter((name) => !hoterp.jobs!.some((job) => job.name === name));
 if (missing.length) throw new Error(`The app has no such job any more: ${missing.join(', ')}`);
 
-/** The app as it is published, with eight jobs that look every three seconds (docs/company-test/design.md, *Jobs*). */
+/** The app as it is published, with jobs that look every three seconds (docs/company-test/design.md, *Jobs*). */
 export default defineStack({
   ...hoterp,
   // `defineStack` has already put each action on its object, and refuses to find it in both places.

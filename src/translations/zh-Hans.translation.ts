@@ -37,6 +37,8 @@ export const zhHans: TranslationData = {
         nav_ledger: { label: '库存台账' },
         nav_past_date: { label: '历史库存' },
         nav_expiring: { label: '即将到期的批次' },
+        nav_differences: { label: '差异' },
+        nav_checks: { label: '核对记录' },
         nav_closing: { label: '库存关账' },
         sales: { label: '销售' },
         nav_sales_home: { label: '概览' },
@@ -105,6 +107,8 @@ export const zhHans: TranslationData = {
         nav_goods_without_order: { label: '无订单的货物' },
         nav_goods_without_order_not_here: { label: '无订单的货物' },
         nav_money_ledgers: { label: '台账' },
+        nav_money_differences: { label: '差异' },
+        nav_money_checks: { label: '核对记录' },
         nav_money_settings: { label: '设置' },
         nav_payment_terms: { label: '付款条件' },
         nav_tax_rates: { label: '税率' },
@@ -185,6 +189,8 @@ export const zhHans: TranslationData = {
       description: '需要开账单的内容、逾期的款项、等待处理的草稿、需要批准的草稿、剩余的定金，以及需要留意的成本。',
       widgets: {
         sales_lines_to_bill: { title: '已发货待开账单的订单行' },
+        differences_of_money: { title: '与台账的差异' },
+        accounts_not_closed: { title: '财务长期未关账', emptyState: { title: '已按时关账' } },
         receivables_overdue: { title: '客户逾期未付' },
         sales_bills_drafts: { title: '客户账单草稿' },
         customer_payments_drafts: { title: '收款单草稿' },
@@ -220,6 +226,8 @@ export const zhHans: TranslationData = {
       description: '今天库存中需要处理的事项。',
       widgets: {
         running_low: { title: '低库存' },
+        differences_of_stock: { title: '与台账的差异' },
+        stock_not_closed: { title: '库存长期未关账', emptyState: { title: '已按时关账' } },
         draft_movements: { title: '草稿出入库单' },
         expiring_batches: { title: '30 天内到期的批次' },
         draft_counts: { title: '待过账的盘点单' },
@@ -484,6 +492,10 @@ export const zhHans: TranslationData = {
           },
         },
       },
+    },
+    erp_check_notice: {
+      label: '核对通知',
+      nodes: { start: { label: '有内容需要通知' }, which: { label: '是否发现差异？' }, tell_differences: { label: '通知差异' }, tell_check: { label: '通知核对情况' }, mark_told: { label: '标记为已发送' }, end: { label: '结束' } },
     },
     erp_low_stock_notice: {
       label: '低库存通知',

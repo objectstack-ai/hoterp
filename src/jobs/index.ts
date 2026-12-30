@@ -11,3 +11,5 @@ export { WorkPlanningRun } from './work-planning-run.job.js';
 export { WorkOnExports } from './work-on-exports.job.js';
 export { ClearExports } from './clear-exports.job.js';
 export { WorkOutCosts, WorkOutCostsAgain } from './work-out-costs.job.js';
+export { AskForCheckAtNight, WorkOnChecks } from './check-what-is-kept.job.js';
+export { LookHowLongOpen } from './look-how-long-open.job.js';

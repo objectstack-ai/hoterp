@@ -3,7 +3,7 @@ import { countroom } from '../counts/countroom';
 import { openCosts } from './costs-office';
 
 /** What the clock starts. */
-export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again';
+export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | 'erp_ask_for_check_at_night' | 'erp_work_on_checks' | 'erp_look_how_long_open';
 
 /** The room of costs with its jobs, in this process. Only the test starts one: the clock would do it a second time. */
 export const openCosting = async (app: { data?: unknown[] } = {}) => {

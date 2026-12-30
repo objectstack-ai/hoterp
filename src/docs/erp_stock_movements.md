@@ -115,5 +115,9 @@ When a month is checked, a stock manager closes it, so that nobody changes it by
 2. Enter the last day of the period in **Closed Through** and press **Create**. Close through yesterday at the latest, not through today:
    after closing today, nothing more can be posted until tomorrow. Post the counts of the period first.
 
+If it says that what is kept was not compared with the ledgers, press **Check Now** on the same list and close in some minutes: see [Before a Closing](./erp_stock_checks.md#before-a-closing).
+
 From then on nothing dated on that day or before is posted, reversed or counted. The newest entry is the one in force. To reopen a
 period, add another entry with an earlier day. Entries are never changed or deleted, so you can see who closed and reopened, and when.
+
+When stock was not closed for more than 45 days, **Home** says to the stock manager since when. A master data keeper changes the days in **HotERP Settings**, or empties them for no reminder.

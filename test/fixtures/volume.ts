@@ -448,3 +448,48 @@ export const loadGoodsToBill = async ({ database }: Loaded) => {
     select 'volume-pb' || p || '-' || n, ${stamp}, 'volume-pb' || p, n, 'volume-pl' || p || '-' || n, item, 10, 'H87', 10, 100, 100, 1, 10, 'H87' from ${bought} where billed`);
   await database.query('analyze');
 };
+
+/**
+ * On top of all of the above, what is still missing for every number to be what its source gives: a delivery for each line of an order that says it was delivered, a bill for each that says it was billed, a movement with its line
+ * for each row of the ledger that `loadVolume` wrote, 1,000,000 of them, and a receipt long ago of whatever a place is short of. A check of what is kept then finds nothing. Written past the app, like the volume.
+ */
+export const loadPapers = async ({ database }: Loaded) => {
+  await database.query(`
+    create unlogged table volume_left as select line.*, (row_number() over (order by id))::int as n from erp_sales_order_line line where delivered_quantity > 0 and id like 'volume-%' and not exists (select from erp_delivery_line d where d.order_line = line.id)`);
+  await database.query(`
+    insert into erp_delivery (id, organization_id, created_by, updated_by, delivery_number, customer, warehouse, delivery_date, status, posted_at, last_line_number)
+      select distinct on (n / 20, warehouse) 'volume-y' || n / 20 || warehouse, organization_id, created_by, created_by, 'VY' || n / 20 || warehouse, 'volume-c', warehouse, current_date - 40, 'posted', current_date - 40, 20 from volume_left`);
+  await database.query(`
+    insert into erp_delivery_line (id, organization_id, created_by, updated_by, delivery, line_number, order_line, item, quantity, unit, base_quantity, base_units_per_unit, base_unit)
+      select 'volume-yl' || n, organization_id, created_by, created_by, 'volume-y' || n / 20 || warehouse, n % 20 + 1, id, item, delivered_quantity, base_unit, delivered_quantity, 1, base_unit from volume_left`);
+  await database.query(`
+    insert into erp_stock_ledger (id, organization_id, created_by, updated_by, ledger_date, item, warehouse, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at, created_at, __search)
+      select 'volume-yr' || n, organization_id, created_by, created_by, current_date - 40, item, warehouse, -delivered_quantity, base_unit, 'sale', 'erp_delivery', 'volume-y' || n / 20 || warehouse, 'volume-yl' || n, n % 20 + 1, 'VY' || n / 20 || warehouse, created_by, current_date - 40, current_date - 40, '' from volume_left`);
+  await database.query(`
+    update erp_sales_bill_line b set order_line = o.id, base_quantity = o.billed_quantity
+      from (select line.*, row_number() over (order by id) as n from erp_sales_order_line line where billed_quantity > 0 and not exists (select from erp_sales_bill_line x where x.order_line = line.id)) o,
+        (select id, row_number() over (order by id) as n from erp_sales_bill_line where order_line is null and id like 'volume-%') free where free.n = o.n and b.id = free.id`);
+  await database.query(`
+    insert into erp_stock_movement (id, organization_id, created_by, updated_by, movement_number, status, movement_type, reason, movement_date, from_warehouse, to_warehouse, posted_at, last_line_number)
+      select source_record, min(organization_id), min(created_by), min(created_by), min(source_document_number), 'posted', case when min(quantity) > 0 then 'receipt' else 'issue' end, min(reason), min(ledger_date), case when min(quantity) < 0 then min(warehouse) end, case when min(quantity) > 0 then min(warehouse) end, min(posted_at), 100
+      from erp_stock_ledger where id like 'volume-l%' group by source_record`);
+  await database.query(`
+    insert into erp_stock_movement_line (id, organization_id, created_by, updated_by, stock_movement, line_number, item, quantity, unit, base_units_per_unit, base_quantity, billed_quantity, to_bill_quantity, not_here_quantity)
+      select source_line, organization_id, created_by, created_by, source_record, source_line_number, item, abs(quantity), unit, 1, abs(quantity), 0, 0, 0 from erp_stock_ledger where id like 'volume-l%'`);
+  await database.query(`
+    insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, item, stock_ledger, ledger_date, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+      select 'volume-v' || id, organization_id, created_by, created_by, ledger_date, item, id, ledger_date, quantity, unit, quantity * 10, 'average', false, source_object, source_record, source_line, source_line_number, source_document_number, posted_at from erp_stock_ledger where id like 'volume-yr%'`);
+  // `loadMoney` gives a delivery one warehouse and its rows of the ledger several.
+  await database.query(`update erp_stock_ledger set warehouse = 'volume-w1' where id like 'volume-dr%' and warehouse <> 'volume-w1'`);
+  await database.query(`
+    insert into erp_stock_ledger (id, organization_id, created_by, updated_by, ledger_date, item, warehouse, batch, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at, created_at, __search)
+      select 'volume-x' || b.id, b.organization_id, b.created_by, b.created_by, current_date - 300, b.item, b.warehouse, b.batch, b.on_hand - coalesce(l.total, 0), b.unit, 'found', 'erp_stock_movement', 'volume-x', 'volume-x' || b.id, 1, 'VX', b.created_by, current_date - 300, current_date - 300, ''
+      from erp_stock_balance b left join (select item, warehouse, sum(quantity) as total from erp_stock_ledger group by 1, 2) l using (item, warehouse) where b.id like 'volume-%' and b.on_hand <> coalesce(l.total, 0)`);
+  await database.query(`
+    insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, item, stock_ledger, ledger_date, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+      select 'volume-v' || id, organization_id, created_by, created_by, ledger_date, item, id, ledger_date, quantity, unit, quantity * 10, 'price', false, source_object, source_record, source_line, source_line_number, source_document_number, posted_at from erp_stock_ledger where id like 'volume-x%'`);
+  await database.query(`
+    update erp_item_cost c set quantity = v.quantity, value = v.amount from (select item, sum(quantity) as quantity, sum(amount) as amount from erp_value_ledger group by 1) v where v.item = c.item and c.id like 'volume-%'`);
+  await database.query(`drop table volume_left`);
+  await database.query('analyze');
+};

@@ -392,6 +392,15 @@ export const tell = async (artifact: string, today: string, steps: AnyStep[], { 
     for (const [i, step] of steps.entries())
       await does(step, i).catch((error) => { throw new WentApart(i, since, step, error); });
 
+    // And the check that the app makes of itself finds nothing (rule 401 of docs/stages/07/design.md).
+    const nothingDiffers = async () => {
+      expect(await call('manager', 'POST', '/actions/erp_check/erp_check_now', { params: {} })).toMatchObject({ ok: true });
+      await run('erp_work_on_checks');
+      expect((await rows('erp_check', { why: 'button' })).map(({ status, error }) => [status, error])).toEqual([['done', null]]);
+      expect((await rows('erp_difference')).map(({ kind, record_name, kept, worked_out }) => ({ kind, record_name, kept, worked_out }))).toEqual([]);
+    };
+    await nothingDiffers().catch((error) => { throw new WentApart(steps.length - 1, since, steps.at(-1)!, error); });
+
     const names = new Map([...documentsTold()].map(([name, id]) => [id, name]));
     await compareWhoOwes(room as never, model, ['sales', 'purchase'], today, (id) => names.get(id))
       .catch((error) => { throw new WentApart(steps.length - 1, since, steps.at(-1)!, error); });

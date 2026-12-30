@@ -7,7 +7,8 @@ export type Row = Record<string, any>;
 type Values = Record<string, unknown>;
 
 /** What only jobs write, or write too. They run beside whoever is refused, so they say nothing about what a refusal has changed. */
-const WRITTEN_BY_JOBS = ['erp_plan', 'erp_plan_item', 'erp_plan_late_line', 'erp_plan_message', 'erp_planning_run', 'erp_suggestion', 'erp_item_cost', 'erp_goods_without_cost', 'erp_value_ledger', 'erp_sales_margin'];
+const WRITTEN_BY_JOBS = ['erp_plan', 'erp_plan_item', 'erp_plan_late_line', 'erp_plan_message', 'erp_planning_run', 'erp_suggestion', 'erp_item_cost', 'erp_goods_without_cost', 'erp_value_ledger', 'erp_sales_margin',
+  'erp_check', 'erp_difference', 'erp_check_notice', 'erp_stock_open', 'erp_accounts_open'];
 const FIELDS_OF_JOBS = ['updated_at', 'reserved_quantity'];
 /**
  * What says that somebody lacks the right: the platform's word where the whole button is not theirs, and the app's where the button is, but not for a delivery with goods.
@@ -79,6 +80,17 @@ export const month = (company: Company<Person>) => {
       });
     },
     costsAreWorkedOut: () => theMonth.jobsHaveRun('erp_work_out_costs'),
+    /** *Check Now*, which has to be done before stock is closed: nothing that is kept differs from the ledgers. `press` is how it is pressed, and answers the number of the check. */
+    async nothingDiffers(press = async () => (await theMonth.press('stockManager', 'erp_stock_closing', 'erp_check_before_closing')).check as string) {
+      const check_number = await press();
+      const check = await theMonth.soon(`${check_number} is done`, async () => {
+        const row = await theMonth.only('stockManager', 'erp_check', { check_number });
+        expect(row.status).toBe('done');
+        return row;
+      });
+      expect(check.looked, 'numbers looked at').toBeGreaterThan(100);
+      expect(await company.database.query('select kind, record_name, kept, worked_out from erp_difference'), 'differences that a check found in the whole month').toEqual([]);
+    },
 
     /** Presses a button, and answers what Post, Finish and the others answered. */
     tried: (by: Person, object: string, action: string, name?: string, params: Values = {}): Promise<Answer> => theMonth.day.people[by].action(object, action, params, name === undefined ? undefined : ids[name] ?? name),

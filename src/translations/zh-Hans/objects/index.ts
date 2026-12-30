@@ -100,3 +100,7 @@ export { erp_work_order_material } from './work-order-material.js';
 export { erp_work_order_operation } from './work-order-operation.js';
 export { erp_statement } from './statement.js';
 export { erp_statement_line } from './statement-line.js';
+export { erp_check } from './check.js';
+export { erp_check_notice } from './check-notice.js';
+export { erp_difference } from './difference.js';
+export { erp_accounts_open, erp_stock_open } from './open-since.js';
