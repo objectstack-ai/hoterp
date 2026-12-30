@@ -176,7 +176,7 @@ describe('Purchase requests with several people at once', () => {
       });
       expect(outcomes(answers)).toEqual({ ok: 1, ORDERED_TWICE: 1 });
       const refused = answers.findIndex(({ ok }) => !ok);
-      expect(answers[refused].message).toContain(`Ordered already: ${orders[1 - refused].number}: 10. This order asks for 10.`);
+      expect(answers[refused].message).toContain(`Ordered already: ${orders[1 - refused].number}: 10. This order asks for 10 (its lines: 1).`);
       expect(await room.stillAsked(line)).toEqual([10, 0]);
     }
   });
