@@ -77,7 +77,7 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
         // Only the last operation has a day of its own: the day on which the order is due.
         const due = work.due_on && operation.operation_number === last.get(work.id) ? dayText(work.due_on) : null;
         bySupplier.set(operation.supplier, [...(bySupplier.get(operation.supplier) ?? []), {
-          work_order_operation: operation.id, item: operation.service, quantity: fromWhole(quantity), unit: work.base_unit!, base_unit: work.base_unit!, base_units_per_unit: 1,
+          work_order_operation: operation.id, outside_work: true, item: operation.service, quantity: fromWhole(quantity), unit: work.base_unit!, base_unit: work.base_unit!, base_units_per_unit: 1,
           warehouse: work.product_warehouse ?? null, work_to_do: workToDo(work, operation, products.get(work.product)!), expected_on: due && due < today ? today : due,
         }]);
       }

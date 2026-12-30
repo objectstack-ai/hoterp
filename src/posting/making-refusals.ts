@@ -311,7 +311,7 @@ export const MAKING_REFUSALS = {
     params: ['document', 'items', 'drafts', 'inspections', 'holds', 'batches'],
     reasons: {
       nothing_needed: { message: '{{document}} needs nothing more that is issued by hand.' },
-      // items: 'GLUE, OIL'
+      // items: 'GLUE 2 (MAIN), OIL 0.5 (MAIN)'
       missing: { message: 'These materials are not in the stock, or are reserved for other orders: {{items}}.' },
       drafts: { message: 'These drafts already hold what is there: {{drafts}}.' },
       // Rule 274 of docs/stages/05/design.md. items: 'HANGER (20 Coat)'
