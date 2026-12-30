@@ -33,7 +33,7 @@ const expectOwed = async (office: Office, side: 'receivable' | 'payable', wanted
   await accounts.open('money', `nav_${side}s`);
   const [object, action] = [`erp_${side}`, `erp_ageing_of_${side}s`];
   await accounts.shows(object, action, {}, () => accounts.pressInList(object, action));
-  const rows = (await accounts.shownRows(object, action, 'rows')).filter(({ party }) => party && party !== accounts.words.companyText(object, action, 'total'));
+  const rows = (await accounts.shownRows(object, action, 'rows')).filter(({ party }) => party && party !== 'Σ');
   expect(rows.map(({ party, currency, total }) => [party, currency, total])).toEqual(Object.entries(wanted).map(([party, amount]) => [party, 'USD', amount.toFixed(2)]));
   await accounts.closeWindows();
 };
