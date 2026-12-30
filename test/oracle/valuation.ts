@@ -53,7 +53,7 @@ export interface RowValue {
   /** How much of the row has no cost of its own, and whether only an exchange rate is missing. */
   costlessQuantity: bigint;
   wantsRate: boolean;
-  /** It came in at zero because there was neither stock nor a last known cost. */
+  /** It came in at zero because there was neither stock nor a last known cost, or only one that tells no cost. */
   hadNoAverage: boolean;
   /** Rule 77, of a row that takes back what came in before: what that came in at. */
   cameInAt?: bigint;
@@ -74,7 +74,11 @@ export interface MadeOn {
   /** Rule 131: those that are settled carry what their orders cost, which is worked out from the values. */
   settled: { rows: number[]; costOf: (rows: Map<number, RowValue>) => Made }[];
 }
-interface Average { value: bigint; quantity: bigint }
+/**
+ * `isBlank`: it tells no cost (rule 78), because it is worked out from nothing but goods that undid a movement and came in at zero, with neither
+ * stock nor a last known cost, or at an average that is blank itself.
+ */
+interface Average { value: bigint; quantity: bigint; isBlank?: boolean }
 export interface ItemState extends Average {
   /** The average of the last day on which there was any. */
   known: Average | null;
@@ -522,6 +526,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
   // ---- An item on a day ----
 
   interface Course extends ItemState {
+    /** What is there now tells no cost. */
+    isBlank: boolean;
     shares: Map<number, Map<number, bigint>>;
     /** Rule 79: what is still out with work orders of what left for them on earlier days, and what that had left at. Below zero when more came back. */
     outWith: Map<string, Average>;
@@ -677,17 +683,20 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
 
     /** The day of the average that is known of an item. */
     const averageOf = new Map<Course, Day>();
+    /** Only an average of zero can tell no cost. */
+    const tellsNone = ({ isBlank, value }: Course) => isBlank && value === 0n;
     const setAverage = (state: Course, { value, quantity }: { value: bigint; quantity: bigint } = state) => {
-      state.known = { value, quantity };
+      state.known = { value, quantity, isBlank: tellsNone(state) };
       averageOf.set(state, date);
     };
     const comeIn = (state: Course, parts: Part[]) => {
-      const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity } : state.known;
+      const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity, isBlank: tellsNone(state) } : state.known;
+      if (parts.length > 0 && state.quantity <= 0n) state.isBlank = at?.isBlank ?? true;
       for (const part of parts) {
         const { value, as, quantity } = part;
         part.amount = at ? divide(quantity * at.value, at.quantity, step) : 0n;
         value[as] += part.amount;
-        value.hadNoAverage ||= at === null;
+        value.hadNoAverage ||= at === null || at.isBlank === true;
         state.value += part.amount;
         state.quantity += quantity;
       }
@@ -695,9 +704,11 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
 
     /** The day of an item up to the first step of rule 78. `ofRing`: rows that its ring brings, which are not looked at. */
     const begin = (item: string, date: Day, today: number[], ofRing: Set<number>): Morning => {
-      const state: Course = courses.get(item) ?? { quantity: 0n, value: 0n, known: null, shares: new Map(), outWith: new Map() };
+      const state: Course = courses.get(item) ?? { quantity: 0n, value: 0n, known: null, isBlank: false, shares: new Map(), outWith: new Map() };
       courses.set(item, state);
       const { shares, outWith } = state;
+      /** Whether all that is there so far tells no cost. Goods that come back on a later day tell one (rule 79). */
+      let isBlank = state.quantity > 0n ? tellsNone(state) : true;
       /** Rule 78, its two steps: what stays without a cost of its own, then what undoes a movement. */
       const costless: Part[] = [];
       const undone: Part[] = [];
@@ -725,6 +736,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           }
           if (!shares.has(original)) shares.set(original, broughtBack(original, values, day));
           value.average = shares.get(original)!.get(index)!;
+          isBlank = false;
           state.value += value.average;
           state.quantity += quantity;
           continue;
@@ -745,6 +757,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           if (ofEarlier > 0n) {
             value.average = divide((earlier.value < 0n ? 0n : earlier.value) * ofEarlier, earlier.quantity, step);
             outWith.set(key, { value: earlier.value - value.average, quantity: earlier.quantity - ofEarlier });
+            isBlank = false;
             state.value += value.average;
             state.quantity += ofEarlier;
           }
@@ -782,8 +795,11 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         } else state.value += value.added;
         state.value += value.final + value.expected + value.converted + madeAt(value);
         state.quantity += quantity - gone - value.costlessQuantity;
+        if (quantity - gone > value.costlessQuantity) isBlank = false;
       }
+      state.isBlank = isBlank && state.quantity > 0n;
       comeIn(state, costless);
+      if (costless.length > 0) state.isBlank = false;
       state.value += later;
       // Rule 370: as if they had not been there or, when nothing else was, at what they were worth before their reversal.
       if (state.quantity > 0n) undone.push(...reversedLater.map((index): Part => ({ value: values.get(index)!, as: 'converted', quantity: partOf(index), cancels: 0n })));
@@ -793,6 +809,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           values.get(index)!.converted = converted;
           state.value += converted;
           state.quantity += partOf(index);
+          state.isBlank = false;
         }
       }
       return { state, undone, out: today.filter((index) => ledger[index].quantity < 0n), usedToday, backToday };
@@ -991,6 +1008,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           values.get(index)!.converted = fromRing.get(index)!;
           state.value += fromRing.get(index)!;
           state.quantity += quantityOf(index);
+          state.isBlank = false;
         }
         // What is in the books counts, as for every item, and not the exact average of the equations. What came in and went back on this very day is
         // off, also where it shares with what leaves at the average; where nothing is left beside it, everything counts.
@@ -1020,7 +1038,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const undone = new Map<string, Undoing[]>();
       const out: [Course, string, bigint, bigint][] = [];
       for (const item of knot) {
-        const state = courses.get(item) ?? { quantity: 0n, value: 0n, known: null, shares: new Map(), outWith: new Map() };
+        const state = courses.get(item) ?? { quantity: 0n, value: 0n, known: null, isBlank: false, shares: new Map(), outWith: new Map() };
         courses.set(item, state);
         undone.set(item, undoings(date, rowsOf(item), day).filter(({ of }) => isCircle || isUsed(ledger[of[0].index])));
         for (const { index, of } of undone.get(item)!) {
@@ -1106,7 +1124,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const items = new Map([...courses].map(([item, state]) => {
       const { quantity, value, known: last } = state;
       /** Rule 77: the average of a day that is not before the last movement. Without a movement it is that of what the day begins with. */
-      const averageOn = (on: Day) => (quantity > 0n && (averageOf.get(state) ?? '') < on ? { value, quantity } : last);
+      const averageOn = (on: Day) => (quantity > 0n && (averageOf.get(state) ?? '') < on ? { value, quantity, isBlank: tellsNone(state) } : last);
       return [item, { quantity, value, known: last, averageOn }] as const;
     }));
     return { rows: values, items, billedNotHere, creditedShort, costNotKnown };

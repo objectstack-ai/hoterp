@@ -506,6 +506,8 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   account of an added cost by the one that its bill line was exported with, or that of its category or item now. What an earlier journal booked stays on its account.
 - `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
+- Whether a last known cost tells a cost (rule 78) shows only in `missing()` and in `withoutValue` below.
+  Only goods that undid a movement tell none. Goods that come back on a later day (rule 79) and what a conversion or a work order makes tell one, whatever they left at.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 - `leftWithout(document)` is what the answer of *Reverse* says of a receipt that was reversed (rule 77): the items that have left since although nothing else of them was there on its day, with that day.
   The answer of `reverse` and `reverseDocument` does not have it. What left and was reversed since has not left.
@@ -537,7 +539,7 @@ for (const id of model.making.orders()) expect(yours(id)).toEqual(model.costs.ma
   conversions in every third one and closings of the accounts in every fourth or so. It tells only what is accepted. `story({ …, trade: true, costs: true, making: true, productCosts: true })` with `world(today, true, true, true)` is the long one, with
   everything else. The short ones also try a closing that is refused because an order is not settled yet (rule 88), but do not tell it. Both have the step `value`, and `play` plays them.
 - `making.cost(order, day)` is what it has cost, `output(order, day)` what its reports are valued at, `report(id, day)` the same of one report, `expected(order)` the newest amounts of
-  rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, or never valued). Each has `material`, `work`, `outside` and `together`. `outside` is zero without part 5C, see *Checking work done outside*.
+  rule 130 with the materials that the order names as without a value (`withoutValue`: under *Costs missing*, never valued, or with a last known cost that tells none). Each has `material`, `work`, `outside` and `together`. `outside` is zero without part 5C, see *Checking work done outside*.
 - `rows(order)` gives the rows of these kinds on what was made, as the runs wrote them, with the pieces that each is for: all of them on *material*, none on *work* and none on what a Finish adds.
   They say `expected` where rule 130 does, and `valueRows` does too.
   The model writes the rows of a Finish anew in each run. So compare sums by day, not row by row.

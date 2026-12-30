@@ -100,6 +100,14 @@ describe('rule 130: what it is expected to cost', () => {
     run();
     expect(costs().expected('A')).toMatchObject({ material: '8', withoutValue: ['TOP'] });
   });
+  it('one whose last known cost tells none is named, for its only receipt was sent back', () => {
+    bought('P', [['LEG', 10, { price: 2 }]]);
+    done(receive([['P', 1, 10]], { id: 'R', date: T(-3) }));
+    done(sendBack('R', [[1, 10]], { date: T(-2) }));
+    without('A', 'DESK', 4, byHand('LEG'));
+    run();
+    expect(costs().expected('A')).toMatchObject({ material: '0', withoutValue: ['LEG'] });
+  });
   it('one that misses a cost is named too, also where it has the average of the rest', () => {
     received('R', [['LEG', 10, 2], ['BOARD', 10]], day(-3));
     received('R2', [['LEG', 10]], day(-2));

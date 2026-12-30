@@ -188,7 +188,7 @@ export function createMakingCosts(stock: Stock['inside'], making: Making['inside
     const material = sum(order.materials.map(({ item, required }) => {
       const average = valuation.items.get(item)?.averageOn(today);
       // One of which nothing is needed misses nothing.
-      if (required > 0n && (!average || missing.has(item))) withoutValue.push(item);
+      if (required > 0n && (!average || average.isBlank || missing.has(item))) withoutValue.push(item);
       return average ? divide(required * average.value, average.quantity, step) : 0n;
     }));
     const work = sum(making.reportedOf(order.operations).map((operation) => divide(BigInt(making.plannedMinutes(order, operation)) * making.rateOf(operation), 60n, step)));
