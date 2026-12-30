@@ -226,7 +226,7 @@ export const zhHans: TranslationData = {
       description: '今天库存中需要处理的事项。',
       widgets: {
         running_low: { title: '低库存' },
-        differences_of_stock: { title: '与台账的差异' },
+        differences_of_stock: { title: '与台账的差异', emptyState: { title: '没有差异' } },
         stock_not_closed: { title: '库存长期未关账', emptyState: { title: '已按时关账' } },
         draft_movements: { title: '草稿出入库单' },
         expiring_batches: { title: '30 天内到期的批次' },

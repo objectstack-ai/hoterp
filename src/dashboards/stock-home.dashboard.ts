@@ -49,17 +49,6 @@ export const StockHome: Dashboard = {
       layout: { x: 9, y: 0, w: 3, h: 2 },
     },
     {
-      id: 'differences_of_stock',
-      type: 'metric',
-      title: 'Differences from the Ledger',
-      dataset: 'erp_difference',
-      values: ['differences'],
-      filter: { status: 'open', whose: 'stock' },
-      colorVariant: 'danger',
-      layout: { x: 0, y: 2, w: 3, h: 2 },
-    },
-    notClosed('stock', { x: 3, y: 2, w: 6, h: 2 }),
-    {
       // Rule 22a: each of them with the count that a movement has overtaken, those at zero on hand too. Its number is read from the count, so
       // who may not see counts does not get this list.
       id: 'count_again',
@@ -73,7 +62,21 @@ export const StockHome: Dashboard = {
       filter: { count_again_since: { $ne: null } },
       // With a limit the table has no line of totals, which would be the latest of these moments.
       options: { sortBy: 'last_counted', sortOrder: 'desc', limit: 500 },
-      layout: { x: 0, y: 4, w: 12, h: 4 },
+      // The page places what is here in this order. On a phone this list stays within the first screen.
+      layout: { x: 0, y: 2, w: 8, h: 4 },
     },
+    {
+      id: 'differences_of_stock',
+      // A table and not a number: a phone puts all numbers first, and a fifth would push the list above off its first screen.
+      type: 'table',
+      title: 'Differences from the Ledger',
+      emptyState: { title: 'No differences' },
+      dataset: 'erp_difference',
+      dimensions: ['kind'],
+      values: ['differences'],
+      filter: { status: 'open', whose: 'stock' },
+      layout: { x: 8, y: 2, w: 4, h: 2 },
+    },
+    notClosed('stock', { x: 8, y: 4, w: 4, h: 2 }),
   ],
 };

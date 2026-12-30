@@ -4,7 +4,7 @@ import { openAs, openModule } from './sign-in';
 
 // The menu of docs/stages/01/design.md, *Screens*, and the line *Menu* of each stage, for who holds a position.
 const REPORTS = {
-  stock: ['Ledger', 'Stock on a Past Date', 'Batches Expiring Soon'],
+  stock: ['Ledger', 'Stock on a Past Date', 'Differences', 'Checks', 'Batches Expiring Soon'],
   maintenance: ['Standstills by Month', 'Work Done by Machine', 'Cost of Outside Work', 'Parts Taken', 'Parts Brought Back', 'Parts Taken by Job', 'Parts Brought Back by Job'],
 };
 /** Installed HotERP and holds no position. */
@@ -66,7 +66,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
     groups: {
       Money: [
         'Overview', 'To Bill', 'Bills to Customers', 'Payments Received', 'Receivables', 'Received, Not Billed', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order', 'Closings', 'Exports',
-        'Ledgers: Receivable Entries, Payable Entries', 'Settings: Payment Terms, Tax Rates, Bill Categories, Money Accounts, Exchange Rates',
+        'Ledgers: Receivable Entries, Payable Entries, Differences, Checks', 'Settings: Payment Terms, Tax Rates, Bill Categories, Money Accounts, Exchange Rates',
       ],
       Costs: [
         'Item Costs', 'Cost Entries', 'Added to Goods That Are Gone', 'Credited Short', 'Margins',
