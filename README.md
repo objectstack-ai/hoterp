@@ -12,7 +12,7 @@
 You host it yourself, on PostgreSQL. The whole application is readable definitions, so you, or your AI agent, can change it.
 
 [![CI](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
 [![Built on ObjectStack](https://img.shields.io/badge/built%20on-ObjectStack-orange.svg)](https://github.com/objectstack-ai/objectstack)
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
@@ -334,6 +334,6 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
 
 HotERP is licensed under [AGPL-3.0 only](LICENSE), with the [HotERP Exception](LICENSE-EXCEPTION.md). Copyright (C) 2026 ObjectStack AI LLC.
 [What that means for your company, for a partner and for a reseller](LICENSING.md) ([中文](LICENSING.zh-Hans.md)) stands in plain words, and where to ask for a
-commercial licence.
+commercial licence. HotERP comes without any warranty, to the extent the law permits (sections 15 and 16).
 
 HotERP 0.3.0 and earlier stay available under Apache-2.0. So do the skills in `.claude/skills/`, which come from [ObjectStack](https://github.com/objectstack-ai/objectstack).
