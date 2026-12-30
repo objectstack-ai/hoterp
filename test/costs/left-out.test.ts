@@ -24,15 +24,16 @@ describe('What moved of an item, without some goods that came in', () => {
     expect(left([{ quantity: -12n }, { day: '2', quantity: 12n, reverses: '0' }, { day: '3', quantity: -11n }])).toEqual({ 0: -10, 1: 10, 2: -10 });
     expect(left([{ quantity: -12n, made_for: 'A' }, { day: '2', quantity: 9n, made_for: 'A' }, { day: '3', quantity: 3n, made_for: 'A' }])).toEqual({ 0: -10, 1: 9, 2: 1 });
   });
-  it('is not of what goes back, on the day on which it came or later, up to what its line had brought', () => {
+  it('is not of what goes back, on the day on which it came or later', () => {
     expect(left([{ quantity: 2n }, { quantity: -13n }, { quantity: -1n, returns: '0' }])).toEqual({ 0: 2, 1: -11, 2: -1 });
     expect(left([{ quantity: 7n }, { day: '2', quantity: -17n }, { day: '2', quantity: -1n, returns: '0' }])).toEqual({ 0: 7, 1: -16, 2: -1 });
     expect(left([{ quantity: 7n }, { day: '2', quantity: -12n }, { day: '2', quantity: -7n, reverses: '0' }])).toEqual({ 0: 7, 1: -10, 2: -7 });
     // Where fewer are there, it has those.
     expect(left([{ quantity: 10n }, { quantity: -12n }, { day: '2', quantity: -10n, returns: '0' }])).toEqual({ 0: 10, 1: -12, 2: -8 });
   });
-  it('is first of all what goes back of the goods that are left out', () => {
+  it('is all that goes back of the goods that are left out', () => {
     expect(left([{ quantity: -5n, reverses: 'left out' }, { quantity: -10n }])).toEqual({ 1: -10 });
+    expect(left([{ quantity: -4n }, { quantity: -5n, reverses: 'left out' }])).toEqual({ 0: -4 });
   });
   it('goes away again with a return that is reversed, and comes back with the next', () => {
     const lines = [{ quantity: -12n }, { day: '2', quantity: 12n, returns: '0' }, { day: '3', quantity: -12n, reverses: '1' }, { day: '4', quantity: 11n, returns: '0' }];
