@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
-import { openCosting, type CostingJob, type Costingroom } from './costing-room';
+import { IN_PARTS, openCosting, type CostingJob, type Costingroom } from './costing-room';
 
 /** When the costing job values an item: rule 80 and *How it is posted* of docs/stages/03/design.md. What it works out is in average.test.ts. */
 describe('The costing job', () => {
@@ -370,6 +370,51 @@ describe('The costing job', () => {
     expect(await averages()).toEqual([-10]);
     expect(await room.run()).toBeUndefined();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ item: desk, quantity: 6, value: 30 });
+  });
+
+  it('an item at which two runs ended keeps no other from its cost, the run says which one it is, and the run of the night tries it again', async () => {
+    const both = [{ item: 'DESK', quantity: 10, unit_cost: 5 }, { item: 'SCREW', quantity: 100, unit_cost: 1 }];
+    await room.receive('MAIN', both, { date: day(-5) });
+    await run();
+    await room.earlier(10);
+    await room.receive('MAIN', both, { date: day(-4) });
+    const ended = async (runs_ended: number) => room.write('erp_item_cost', { id: (await room.itemCosts()).get('DESK')!.id, runs_ended });
+    const values = async () => { const costs = await room.itemCosts(); return ['DESK', 'SCREW'].map((item) => Number(costs.get(item)!.value)); };
+    await ended(2);
+    for (let i = 0; i < 2; i++) {
+      expect(await room.run()).toContain('The cost of DESK was not worked out');
+      expect(await values()).toEqual([50, 200]);
+    }
+    await run('erp_work_out_costs_again');
+    expect(await values()).toEqual([100, 200]);
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ runs_ended: null });
+    // After one it is tried by the next run.
+    await room.earlier(10);
+    await room.receive('MAIN', both, { date: day(-3) });
+    await ended(1);
+    await run();
+    expect(await values()).toEqual([150, 300]);
+  });
+
+  it('counts a run for an item with very many rows before it values it, and not when it could go on after a failure', async () => {
+    for (const date of [day(-5), day(-4), day(-3)]) await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }], { date });
+    await room.receive('MAIN', [{ item: 'SCREW', quantity: 100, unit_cost: 1 }]);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { update } = engine;
+    const counted: unknown[] = [];
+    const broken = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_item_cost' && given[1]?.runs_ended != null) counted.push(given[1].runs_ended);
+      if (given[0] === 'erp_item_cost' && given[1]?.valued_through && given[1].quantity === 30) throw new Error('the disk is full');
+      return update.apply(engine, given);
+    });
+    try {
+      expect(await room.run(IN_PARTS)).toContain('The cost of DESK was not worked out: the disk is full');
+    } finally {
+      broken.mockRestore();
+    }
+    expect(counted).toEqual([1, 0]);
+    expect(await room.run(IN_PARTS)).toBeUndefined();
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 30, value: 150, runs_ended: null });
   });
 });
 

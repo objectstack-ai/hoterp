@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { ProductionLossViews, WorkOrderCostViews } from '../../src/views/costs.view';
+import { IN_PARTS } from './costing-room';
 import { openOrderCosts } from './order-costs-room';
 
 /** Rules 129 to 133 of docs/stages/04/design.md, in the app. The job runs after every posting, as *Cost (part 4C)* of the examples says. */
@@ -21,9 +22,11 @@ describe('What a product costs', () => {
     await room.earlier(10);
     await room.run();
     expect(await room.everything()).toEqual(before); // another run changes nothing
-    await room.forget();
-    await room.run();
-    expect(await room.everything()).toEqual(before); // and neither does one that works everything out at once
+    for (const job of [undefined, IN_PARTS] as const) {
+      await room.forget();
+      await room.run(job);
+      expect(await room.everything()).toEqual(before); // and neither does one that works everything out at once, or in parts of a few rows
+    }
     vi.useRealTimers();
   });
   const tomorrow = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 86_400_000 });

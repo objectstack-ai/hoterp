@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
-import { openCosting, type Costingroom } from './costing-room';
+import { IN_PARTS, openCosting, type Costingroom } from './costing-room';
 
 /** Rules 77 to 81 of docs/stages/03/design.md in the app: what the costing job reads and writes. How the average is worked out is in average-days.test.ts, with more of the examples. */
 describe('What an item costs on average', () => {
@@ -21,14 +21,23 @@ describe('What an item costs on average', () => {
     await room.addsUp();
     await room.valuesAddUp();
     if (closed) return;
-    // Everything is still the same when all of it is worked out at once, however often the job ran before.
+    // Everything is still the same when all of it is worked out at once, or in parts of a few rows, however often the job ran before.
     const rows = await averages();
-    await room.remove('erp_value_ledger', { kind: 'average' });
-    await room.remove('erp_item_cost');
-    await run();
-    expect(await averages()).toEqual(rows);
+    for (const job of [undefined, IN_PARTS] as const) {
+      const cost = await costs();
+      await room.remove('erp_value_ledger', { kind: 'average' });
+      await room.remove('erp_item_cost');
+      expect(await room.run(job)).toBeUndefined();
+      expect(await averages()).toEqual(rows);
+      if (job) expect(await costs()).toEqual(cost);
+    }
   });
   const run = async () => expect(await room.run()).toBeUndefined();
+  /** What is kept about each item, and which goods are listed without a cost. */
+  const costs = async () => [
+    (await room.rows('erp_item_cost')).map(({ item, quantity, value, last_value, last_quantity, last_tells_cost, cost_missing, missing_since }) => ({ item, quantity, value, last_value, last_quantity, last_tells_cost, cost_missing, missing_since })).sort((a, b) => (a.item < b.item ? -1 : 1)),
+    (await room.rows('erp_goods_without_cost')).map(({ stock_ledger, quantity }) => `${stock_ledger} ${quantity}`).sort(),
+  ];
   const desk = async () => {
     const cost = (await room.itemCosts()).get('DESK')!;
     return [Number(cost.quantity), Number(cost.value), cost.cost_missing];

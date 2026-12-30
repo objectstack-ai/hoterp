@@ -4,7 +4,7 @@ import { day } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
 import { jobsIn } from '../making/work-orders/jobs';
 import { workshop, type BillOf } from '../making/workshop';
-import { openCosting } from './costing-room';
+import { openCosting, type CostingJob } from './costing-room';
 
 type Row = Record<string, any>;
 const cents = (amount: number) => Math.round(amount * 100) / 100 + 0;
@@ -35,7 +35,7 @@ export const openOrderCosts = async () => {
     expect(ok, `${code} ${message}`).toBe(true);
     return data?.result ?? data;
   };
-  const run = async () => expect(await costs.run()).toBeUndefined();
+  const run = async (job?: CostingJob) => expect(await costs.run(job)).toBeUndefined();
   const rates = async (rates: Record<string, number>) => {
     for (const [code, hourly_rate] of Object.entries(rates)) await costs.write('erp_work_center', { id: await room.workCenter(code), hourly_rate });
   };
