@@ -182,6 +182,27 @@ describe('rule 52: only what was delivered', () => {
     expect(model.reverseDocument(first, 'never sent', { date: T(-1) })).toEqual(OK);
     expect(notBilled(-10, -9, -5, -3, -1)).toEqual(['40', '20', '20', '40', '0']);
   });
+  it('what is delivered and not billed is worth what Bill would ask, also where the unit of the order holds something else by now', () => {
+    const cans = (baseUnits: string) => expect(model.saveUnit('OIL', 'can', baseUnits)).toEqual(OK);
+    cans('1.0005');
+    holds([['OIL', 10]], { date: T(-20) });
+    soldAndDelivered('A', [['OIL', '2.2', { unit: 'can', price: '501.88151' }]], { deliveredOn: T(-10) });
+    const notBilled = () => model.money.monthOfMoney(T(-30), T()).deliveredNotBilled;
+    // 2.2 cans are 2.201 litres, rounded to what a litre is counted in.
+    expect([notBilled(), model.money.exposure('NORTH')]).toEqual(['1104.14', '1104.14']);
+    cans('2.12345');
+    // Per litre 501.88151 / 1.0005 = 501.63069, and 2.201 times that.
+    expect([notBilled(), model.money.exposure('NORTH')]).toEqual(['1104.09', '1104.09']);
+    expect(amountsOf(billed('A'))).toEqual([['2.201', '501.63069', '1104.09']]);
+  });
+  it('what is open on an order counts against the limit as Bill would ask it later, in the unit of then (rule 85)', () => {
+    expect(model.saveUnit('OIL', 'can', '1.0005')).toEqual(OK);
+    sold('A', [['OIL', '5.4', { unit: 'can', price: '938.87963' }]]);
+    expect(model.money.exposure('NORTH')).toBe('5069.95');
+    expect(model.saveUnit('OIL', 'can', '2.12345')).toEqual(OK);
+    // 5.403 litres at 938.87963 / 1.0005 = 938.41042.
+    expect(model.money.exposure('NORTH')).toBe('5070.23');
+  });
   it('goods that were delivered then and are delivered now can be billed for then', () => {
     delivered(4);
     expect(takeBack(model.documents()[0])).toEqual(OK);
