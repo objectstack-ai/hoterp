@@ -68,7 +68,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
         'Overview', 'To Bill', 'Bills to Customers', 'Payments Received', 'Receivables', 'Received, Not Billed', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order', 'Closings', 'Exports',
         'Ledgers: Receivable Entries, Payable Entries', 'Settings: Payment Terms, Tax Rates, Bill Categories, Money Accounts, Exchange Rates',
       ],
-      Production: ['Reports: Work in Progress, Losses in Production'],
+      Production: ['Reports: Work in Progress, Costs of Outside Work, Losses in Production'],
       Costs: [
         'Item Costs', 'Cost Entries', 'Added to Goods That Are Gone', 'Credited Short', 'Margins',
         'Reports: Stock Value on a Day, Received, Not Billed on a Day, Billed, Not Here on a Day, Delivered, Not Billed on a Day, Margins by Customer, Margins by Item, Margins by Month', 'Ledgers: Value Ledger',
