@@ -32,7 +32,8 @@ a test, opening a PR or bumping `@objectstack/*`. Its last section names the ski
 
 HotERP is AGPL-3.0-only with the HotERP Exception ([`LICENSING.md`](LICENSING.md)), and ObjectStack AI LLC also sells it under a commercial licence (Jack,
 `os-zhuang`, 2026-12-30: 「四条规则同意」, #937). It can sell only what it has the rights to: whatever is copied or translated from a product under the GPL or the LGPL,
-code, texts, data or layouts, could not go under that licence, and the HotERP Exception could not cover it, not even where the AGPL would allow the copy. For the same reason ⛔ no contribution from outside is merged before its author has signed [`CLA.md`](CLA.md). The skills in `.claude/skills/` come from
+code, texts, data or layouts, could not go under that licence, and the HotERP Exception could not cover it, not even where the AGPL would allow the copy. For the same reason ⛔ no contribution from outside is merged before its author has signed [`CLA.md`](CLA.md). Outside is
+whoever is not employed by ObjectStack AI LLC and has no contract that gives it the rights. A robot that only raises the number of a version signs nothing. The skills in `.claude/skills/` come from
 ObjectStack and stay Apache-2.0.
 
 Other products are studied for how the business works, and only those with many users all over the world (product
@@ -246,6 +247,7 @@ their own words, quoted in the PR.
   it is then reviewed again, with the same exceptions. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
   draft. GitHub refuses auto-merge when every check is green already: take in `main` (`pr_update_branch`), and arm it while they run. With the newest
   `main` in it already, wait until the next PR is merged and do the same.
+- ⛔ **Nothing from outside is merged or taken over**, from a pull request, an issue, a comment or a fork, before its author has signed `CLA.md` (*Reference products and their licences*).
 - **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
   `main` and its checks run again. After both, look at the run of `main`.
 - **A PR that changes `AGENTS.md` or `CLAUDE.md` needs the approval of `os-zhuang`** besides its review: as a review on GitHub, or by merging it. Yibo Wang

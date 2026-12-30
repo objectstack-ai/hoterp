@@ -1,13 +1,12 @@
-# Individual Contributor License Agreement ("Agreement")
+# HotERP Individual Contributor License Agreement ("Agreement"), version 1.0
 
-Based on the Apache Software Foundation Individual Contributor License Agreement, V2.2.
+Based on the Apache Software Foundation Individual Contributor License Agreement, V2.2, with changes. The Apache Software Foundation is not a party to it.
 
 Thank you for your interest in ObjectStack AI LLC (the "Company"). To clarify the intellectual property license granted with Contributions from any person or entity, the Company must have on file a signed Contributor License Agreement ("CLA") from each Contributor, indicating agreement with the license terms below. This agreement is for your protection as a Contributor as well as the protection of the Company and its users. It does not change your rights to use your own Contributions for any other purpose.
 
-- Full name: ____________________
-- GitHub user name: ____________________
-- E-mail: ____________________
-- Country: ____________________
+You sign this Agreement by writing this comment on your own pull request for HotERP, from your own GitHub account. It is public, and GitHub keeps your account and the date with it:
+
+> I have read the HotERP Individual Contributor License Agreement, version 1.0, and I agree to it. Full name: ____________________ Country: ____________________
 
 You accept and agree to the following terms and conditions for Your Contributions (present and future) that you submit to the Company. In return, the Company agrees that every Contribution it includes in a published version of the Work will also be made available by it under the GNU Affero General Public License, version 3, or another license approved by the Open Source Initiative. Except for the license granted herein to the Company and recipients of software distributed by the Company, You reserve all right, title, and interest in and to Your Contributions.
 
@@ -15,7 +14,7 @@ You accept and agree to the following terms and conditions for Your Contribution
 
 "You" (or "Your") shall mean the copyright owner or legal entity authorized by the copyright owner that is making this Agreement with the Company. For legal entities, the entity making a Contribution and all other entities that control, are controlled by, or are under common control with that entity are considered to be a single Contributor. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
 
-"Contribution" shall mean any original work of authorship, including any modifications or additions to an existing work, that is intentionally submitted by You to the Company for inclusion in, or documentation of, HotERP or any other product owned or managed by the Company (the "Work"). For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Company or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Company for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by You as "Not a Contribution."
+"Contribution" shall mean any original work of authorship, including any modifications or additions to an existing work, that is intentionally submitted by You to the Company for inclusion in, or documentation of, HotERP (the "Work"). For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Company or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Company for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by You as "Not a Contribution."
 
 2. Grant of Copyright License. Subject to the terms and conditions of this Agreement, You hereby grant to the Company and to recipients of software distributed by the Company a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, and distribute Your Contributions and such derivative works. The Company may license Your Contributions and such derivative works to others under any license terms, including commercial or proprietary terms, together with the Work or apart from it.
 
@@ -30,7 +29,3 @@ You accept and agree to the following terms and conditions for Your Contribution
 7. Should You wish to submit work that is not Your original creation, You may submit it to the Company separately from any Contribution, identifying the complete details of its source and of any license or other restriction (including, but not limited to, related patents, trademarks, and license agreements) of which you are personally aware, and conspicuously marking the work as "Submitted on behalf of a third-party: [named here]".
 
 8. You agree to notify the Company of any facts or circumstances of which you become aware that would make these representations inaccurate in any respect.
-
-Please sign: ____________________ Date: ____________________
-
-This is a legal contract containing Personally Identifiable Information.
