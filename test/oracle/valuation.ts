@@ -681,8 +681,6 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     /** What the in lines of a conversion get of what its out lines left at. */
     const bringIn = (conversion: Conversion, worth = -sum(conversion.out.map((index) => worthOf(values.get(index))))) => share(worth, conversion.weights, step);
 
-    /** Rule 78: rows that left when what was there told no cost. */
-    const leftBlank = new Set<number>();
     /** The day of the average that is known of an item. */
     const averageOf = new Map<Course, Day>();
     /** Only an average of zero can tell no cost. */
@@ -709,7 +707,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const state: Course = courses.get(item) ?? { quantity: 0n, value: 0n, known: null, isBlank: false, shares: new Map(), outWith: new Map() };
       courses.set(item, state);
       const { shares, outWith } = state;
-      /** Whether all that is there so far tells no cost. Goods that come back tell one when they did as they left. */
+      /** Whether all that is there so far tells no cost. Goods that come back on a later day tell one (rule 79). */
       let isBlank = state.quantity > 0n ? tellsNone(state) : true;
       /** Rule 78, its two steps: what stays without a cost of its own, then what undoes a movement. */
       const costless: Part[] = [];
@@ -738,7 +736,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           }
           if (!shares.has(original)) shares.set(original, broughtBack(original, values, day));
           value.average = shares.get(original)!.get(index)!;
-          isBlank &&= leftBlank.has(original);
+          isBlank = false;
           state.value += value.average;
           state.quantity += quantity;
           continue;
@@ -758,8 +756,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           const ofEarlier = smaller(quantity - ofToday, earlier.quantity > 0n ? earlier.quantity : 0n);
           if (ofEarlier > 0n) {
             value.average = divide((earlier.value < 0n ? 0n : earlier.value) * ofEarlier, earlier.quantity, step);
-            outWith.set(key, { ...earlier, value: earlier.value - value.average, quantity: earlier.quantity - ofEarlier });
-            isBlank &&= earlier.isBlank === true;
+            outWith.set(key, { value: earlier.value - value.average, quantity: earlier.quantity - ofEarlier });
+            isBlank = false;
             state.value += value.average;
             state.quantity += ofEarlier;
           }
@@ -819,7 +817,6 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
 
     const leave = (state: Course, index: number, amount: bigint) => {
       values.set(index, { ...NOTHING, average: -amount });
-      if (tellsNone(state)) leftBlank.add(index);
       state.value -= amount;
       state.quantity += partOf(index);
     };
@@ -830,19 +827,18 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     });
 
     /** The rest of the day: `out` shares the value of the day with what stays. */
-    const staysOut = (state: Course, key: string, value: bigint, quantity: bigint, isBlank: boolean) => {
+    const staysOut = (state: Course, key: string, value: bigint, quantity: bigint) => {
       const before = state.outWith.get(key) ?? { value: 0n, quantity: 0n };
-      state.outWith.set(key, { value: before.value + value, quantity: before.quantity + quantity, isBlank: isBlank && (before.quantity <= 0n || before.isBlank === true) });
+      state.outWith.set(key, { value: before.value + value, quantity: before.quantity + quantity });
     };
     const end = ({ state, usedToday, backToday }: Morning, out: number[]) => {
-      const isBlank = tellsNone(state);
       const taken = out.map((index) => -partOf(index));
       const rest = state.quantity - sum(taken);
       if (rest < 0n) throw new Error(`Below zero after rows ${out.join(', ')}`);
       share(state.value, [...taken, rest], step).slice(0, out.length).forEach((amount, at) => leave(state, out[at], amount));
 
-      for (const index of usedToday) staysOut(state, usedBy(ledger[index]), -worthOf(values.get(index)), -partOf(index), isBlank);
-      for (const { key, part } of backToday) staysOut(state, key, -part.amount!, -part.quantity, isBlank);
+      for (const index of usedToday) staysOut(state, usedBy(ledger[index]), -worthOf(values.get(index)), -partOf(index));
+      for (const { key, part } of backToday) staysOut(state, key, -part.amount!, -part.quantity);
     };
 
     /** Rules 77 and 78 for an item that is in no ring. `turned`: what the work orders of a circle have used of it. */
@@ -1040,7 +1036,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const setApart = (index: number, quantity: bigint) => apart.set(index, (apart.get(index) ?? 0n) + quantity);
       const turned = new Map<string, number[]>();
       const undone = new Map<string, Undoing[]>();
-      const out: [Course, string, bigint, bigint, boolean][] = [];
+      const out: [Course, string, bigint, bigint][] = [];
       for (const item of knot) {
         const state = courses.get(item) ?? { quantity: 0n, value: 0n, known: null, isBlank: false, shares: new Map(), outWith: new Map() };
         courses.set(item, state);
@@ -1061,12 +1057,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           return part;
         });
         const amounts = share(state.quantity === 0n ? 0n : divide(within * state.value, state.quantity, step), parts, step);
-        const isBlank = tellsNone(state);
         lines.forEach((index, at) => {
-          if (isBlank) leftBlank.add(index);
           values.set(index, { ...NOTHING, average: -amounts[at], beyond: wanted[at] - parts[at] });
           setApart(index, wanted[at]);
-          if (!isReversed(index, day)) out.push([state, usedBy(ledger[index]), amounts[at], wanted[at], isBlank]);
+          if (!isReversed(index, day)) out.push([state, usedBy(ledger[index]), amounts[at], wanted[at]]);
         });
         state.value -= sum(amounts);
         state.quantity -= all;

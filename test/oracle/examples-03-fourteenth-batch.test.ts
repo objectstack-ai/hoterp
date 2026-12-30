@@ -66,22 +66,14 @@ describe('what tells a cost (rule 78)', () => {
     expect(left('LAMP')).toEqual({ quantity: '2', value: '0' });
     expect(missing()).toEqual(['LAMP']);
   });
-  it('goods that came back on a later day tell none when they told none as they left', () => {
+  it('goods that came back on a later day tell one, whatever they left at', () => {
     come('R', -5);
     sold('S', [['LAMP', 3, { price: 20 }]]);
     expect(deliver([['S', 1, 3]], { id: 'D', ...day(-4) })).toEqual(OK);
     expect(sendBack('D', [[1, 3]], day(-3))).toEqual(OK);
     reversed('R', -2);
     found();
-    expect(missing()).toEqual(['LAMP']);
-  });
-  it('and so does an issue that was reversed on a later day', () => {
-    come('R', -5);
-    issued('X', [['LAMP', 3]], day(-4));
-    expect(model.reverse('X', 'X reversed', day(-3))).toMatchObject(OK);
-    reversed('R', -2);
-    found();
-    expect(missing()).toEqual(['LAMP']);
+    expect(missing()).toEqual([]);
   });
   it('a cost that was added to goods that are gone tells none of those that are found', () => {
     come('R', -3);

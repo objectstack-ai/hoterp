@@ -507,8 +507,8 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   account of an added cost by the one that its bill line was exported with, or that of its category or item now. What an earlier journal booked stays on its account.
 - `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
-- Whether a last known cost tells a cost (rule 78) shows only in `missing()` and in `withoutValue` below. The words of rule 78 say it of goods that undid a movement; here goods that come back on a later day (rule 79)
-  tell none either when they told none as they left, as the fifteenth batch of the design has it. What a conversion or a work order makes of such goods tells one until that batch is built.
+- Whether a last known cost tells a cost (rule 78) shows only in `missing()` and in `withoutValue` below.
+  Only goods that undid a movement tell none. Goods that come back on a later day (rule 79) and what a conversion or a work order makes tell one, whatever they left at.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 - `leftWithout(document)` is what the answer of *Reverse* says of a receipt that was reversed (rule 77): the items that have left since although nothing else of them was there on its day, with that day.
   The answer of `reverse` and `reverseDocument` does not have it. What left and was reversed since has not left.
