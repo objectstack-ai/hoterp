@@ -1,8 +1,17 @@
-import { F, P } from '@objectstack/spec';
-import { ObjectSchema } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
+import { CURRENCY_FRACTION_DIGITS, ObjectSchema } from '@objectstack/spec/data';
 import { companyAmount } from './costs.js';
 import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { billLineFields, billLineGroups, billLineValidations, billedBy } from './money.js';
+
+/** An amount as text with the decimals of the currency: "45.50 USD", "46 JPY", "0.300 KWD". A number written as text has no zeros at its end. */
+const withDecimals = (amount: string, currency: string) => {
+  const of = (digits: number) => `${currency} in [${Object.entries(CURRENCY_FRACTION_DIGITS).filter(([, one]) => one === digits).map(([code]) => `'${code}'`).join(', ')}]`;
+  const text = `string(${amount})`;
+  const twoAtLeast = `(${text}.matches('[.][0-9]$') ? '0' : ${text}.contains('.') ? '' : '.00')`;
+  const third = `(${of(3)} && !${text}.matches('[.][0-9][0-9][0-9]$') ? '0' : '')`;
+  return `${text} + (${of(0)} ? '' : ${twoAtLeast} + ${third}) + ' ' + ${currency}`;
+};
 
 export const PurchaseBillLine = ObjectSchema.create({
   name: 'erp_purchase_bill_line',
@@ -30,12 +39,15 @@ export const PurchaseBillLine = ObjectSchema.create({
       inlineHelpText: 'All goods of this line were credited, and this part of what they cost was not. A credit of the price only takes it away.',
     }),
     /**
-     * Under the name in the list of a cost entry: "45 USD · Freight". An amount alone would stand there without its currency. It is no column of the whole table (*Browse all records*), which offers to sort by
+     * Under the name in the list of a cost entry: "45.00 USD · Freight". An amount alone would stand there without its currency. It is no column of the whole table (*Browse all records*), which offers to sort by
      * every column and gets an error for a formula. In a group only because `pnpm lint` does not see that the list reads it: a page leaves out what is hidden.
      */
     amount_and_what_for: {
       type: 'formula', label: 'Amount and What For', returnType: 'text', hidden: true,
-      expression: F`(record.amount == null ? '' : string(record.amount) + ' ' + record.purchase_bill.?currency.orValue('') + ' · ') + record.category.?name.orValue(record.item.?name.orValue(''))`,
+      expression: {
+        dialect: 'cel',
+        source: `(record.amount == null ? '' : ${withDecimals('record.amount', "record.purchase_bill.?currency.orValue('')")} + ' · ') + record.category.?name.orValue(record.item.?name.orValue(''))`,
+      },
     },
     // Rule 69: the amount was typed over to match the paper, and stays.
     amount_typed: { type: 'boolean', label: 'Amount Typed Over', defaultValue: false, readonly: true },

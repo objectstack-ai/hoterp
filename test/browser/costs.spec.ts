@@ -87,7 +87,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       await expect(line(2)).toBeVisible();
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${screen}-picker.png` });
       await expect(line(2)).toContainText(`Freight on a ${screen}`);
-      await expect(line(2)).toContainText('45 USD');
+      await expect(line(2)).toContainText('45.00 USD');
       await expect(line(1)).toContainText('Desk');
 
       // The whole table can be sorted by each of its columns.
