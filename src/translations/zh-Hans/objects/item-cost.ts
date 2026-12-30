@@ -26,6 +26,7 @@ export const erp_item_cost: ObjectTranslationData = {
     looked_at: { label: '上次查看时间' },
     orders_counted: { label: '已按工单计价' },
     returns_counted: { label: '已按退货计价' },
+    runs_ended: { label: '计算中断次数' },
   },
   _actions: {
     erp_what_it_costs: {
