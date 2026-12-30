@@ -49,6 +49,14 @@ describe('Outside work in the accounts', () => {
     tomorrow();
     expect(await month(-1)).toEqual([0, 0, 120]);
   });
+  it('closed late, a day says what was not billed at its end, whatever was billed since (rule 293)', async () => {
+    const line = await made();
+    tomorrow();
+    await room.billed(line, 6);
+    await room.run();
+    await room.closedThrough(day(-1));
+    expect((await room.months()).at(-1)).toMatchObject({ outside_work_not_billed: '120.00' });
+  });
   it('EX-05-133 settled outside, and the accounts wait until the job has seen it', async () => {
     await room.settled(await made(), 6);
     tomorrow();

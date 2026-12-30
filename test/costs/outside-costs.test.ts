@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { day } from '../fixtures/stock-company';
+import { day, UNITS } from '../fixtures/stock-company';
 import { holding } from '../quality/held-room';
 import { openOutsideCosts, type OutsideCosts } from './outside-costs-room';
 
@@ -206,6 +206,14 @@ describe('What outside work costs', () => {
     await room.run();
     expect(await room.costs(work)).toMatchObject({ expected_outside: 125 });
     expect(await room.says(work)).toBe(false);
+  });
+  it('what a supplier asks for another unit says nothing about the unit in which the work is ordered (rule 292)', async () => {
+    const [asked] = (await room.rows('erp_supplier_item')).filter(({ item }) => item === room.idOf('COATING'));
+    await room.write('erp_supplier_item', { id: asked!.id, unit: UNITS.box });
+    const work = await room.welded();
+    await room.run();
+    expect(await room.costs(work)).toMatchObject({ expected_outside: 0 });
+    expect(await room.says(work)).toBe(true);
   });
   it('pieces that a decision scrapped cost nothing, and cost it again when the decision is taken back (rule 213)', async () => {
     const held = holding(room as never);

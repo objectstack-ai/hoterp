@@ -10,7 +10,7 @@ export const erp_outside_cost: ObjectTranslationData = {
     order_number: { label: '生产工单号' },
     work_order: { label: '生产工单' },
     work_order_operation: { label: '工序' },
-    receipt_line: { label: '收货行' },
+    receipt_line: { label: '收货明细' },
     quantity: { label: '数量', help: '金额对应多少件。只是成本变动时为零。' },
     unit: { label: '单位' },
     amount: { label: '金额', help: '按公司本位币。' },
