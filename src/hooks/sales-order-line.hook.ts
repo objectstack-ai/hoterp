@@ -1,5 +1,6 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { salesOrderLineSaved } from '../logic/orders/orders-as-saved.js';
+import { salesOrderLineGone, salesOrderLineSaved } from '../logic/orders/orders-as-saved.js';
 import { KEPT_AT_CONFIRM, orderLineWrittenByHand } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -18,5 +19,18 @@ export const KeepSalesOrderLineWithDraft = defineHook({
   handler: salesOrderLineSaved,
   capabilities: ['api.read', 'api.write'],
   // Somebody may be saving a hundred lines of the same order, for which this one waits.
+  timeoutMs: 30_000,
+});
+
+/** What the order says of how far it is delivered and billed goes by the lines that are left. A line that was never confirmed changes neither, and the script is not entered for it. */
+export const CountWithoutSalesOrderLine = defineHook({
+  name: 'erp_sales_order_line_gone',
+  label: 'A deleted line no longer counts for how far its order is',
+  object: 'erp_sales_order_line',
+  events: ['afterDelete'],
+  condition: P`previous.ordered_quantity != null && previous.ordered_quantity > 0`,
+  runAs: 'system',
+  handler: salesOrderLineGone,
+  capabilities: ['api.read', 'api.write'],
   timeoutMs: 30_000,
 });

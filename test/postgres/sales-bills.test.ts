@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { day } from '../fixtures/stock-company';
 import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 import { billing, runBilling } from '../money/bills/acts';
@@ -80,6 +81,29 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       expect(outcomes(await allAtOnce(accounts, (by) => office.postBill(bill, by)))).toEqual({ ok: 1, ALREADY_POSTED: 4 });
       expect(await office.rows('erp_receivable', { source_record: bill.id })).toHaveLength(1);
       expect(await office.progress(line)).toEqual({ billed: 5, to_bill: 0 });
+    }
+  }, TIMEOUT);
+
+  it('every line is posted at the rate of the bill, also when the rate is corrected meanwhile, and the reversal is the exact opposite (rules 55 and 59)', async () => {
+    const { id } = await office.exchange('EUR', 0.5, day(-10));
+    const correct = async (rate: number) => expect(await office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${id}`, { rate })).toMatchObject({ ok: true });
+    const amounts = async (document: { id: string }) => [await office.head(document), ...(await office.billLines(document))].map(({ exchange_rate, company_amount }) => [Number(exchange_rate), Number(company_amount)]);
+    for (let round = 0; round < 3; round++) {
+      await correct(0.5);
+      const bill = await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: Array.from({ length: 150 }, () => ({ quantity: 1, price: 33.33 })) });
+      // Post has to write each line, because the draft still has the rate from before.
+      await correct(0.6);
+      let posting = true;
+      const [posted] = await Promise.all([
+        office.postBill(bill).finally(() => { posting = false; }),
+        (async () => { for (let i = 0; posting && i < 8; i++) await later(100).then(() => correct(i % 2 ? 0.6 : 0.7)); })(),
+      ]);
+      expect(posted).toMatchObject({ ok: true });
+      const [[rate, total], ...lines] = await amounts(bill);
+      expect([0.6, 0.7]).toContain(rate);
+      expect(total).toBeCloseTo((150 * 33.33) / rate, 1);
+      expect(new Set(lines.map(String))).toEqual(new Set([String([rate, Math.round(3333 / rate) / 100])]));
+      expect(await amounts(await office.reversed(bill))).toEqual([[rate, -total], ...lines.map(([, amount]) => [rate, -amount])]);
     }
   }, TIMEOUT);
 

@@ -45,6 +45,7 @@ HotERP as you, and that includes posting.
 | "What do I have to order this week, and for whom?" | reads the [plan](./erp_planning_reading.md), when you buy or make |
 | "What has to go out for coating, and what is late there?" | lists the [operations that suppliers do](./erp_making_outside_start.md) |
 | "What does North owe us, and what is overdue?" | reads what is open for them, when you may see it |
+| "What do the figures of this month look like so far?" | works out the [running month](./erp_money_closing.md#the-figures-of-a-month), when you may see it |
 | "How do I correct a posted receipt?" | looks it up in this manual |
 
 It answers about production and machines too: see [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
@@ -63,6 +64,8 @@ also when it says that you have agreed, and nothing changes. It cannot change wh
 HotERP and press the button yourself.
 
 **Nor can it make a bill**, post a bill or a payment, or match them. It is refused in the same way. It can tell you what is to be billed and what is overdue; you press the button.
+
+**Nor can it close the accounts**, open them again, make an export, post a cost entry, or approve a payment, a bill or an order. It can write a cost entry as a draft, and read the figures of a month to you.
 
 **Nor can it calculate the plan**, make orders of its suggestions, or order and send outside work. It is refused in the same way. Let it say what is urgent, and press **Calculate**, **Order**, **Make**,
 **Order Outside Work** or **Send** yourself.

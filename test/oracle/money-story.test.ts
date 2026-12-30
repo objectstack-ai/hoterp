@@ -126,6 +126,9 @@ describe('random stories with bills and payments', () => {
           // Rule 59: every figure is the opposite of the original's, and the rate is the same.
           const [bill, back] = [step.bill, step.as].map((id) => now.money.showBill(id));
           expect([back.rate, Number(back.company) + Number(bill.company)]).toEqual([bill.rate, 0]);
+          const figures = ({ net, total, taxes, lines }: typeof bill, sign: number) =>
+            [net, total, ...taxes.map(({ tax }) => tax), ...lines.flatMap(({ amount, tax, company }) => [amount, tax, company])].map((one) => sign * Number(one ?? 0) + 0);
+          expect(figures(back, -1)).toEqual(figures(bill, 1));
           const { currency, rate } = bill;
           if (currency !== 'USD' && now.money.exchangeRates().every((one) => one.currency !== currency || Number(one.buys) !== Number(rate))) accepted.add('reversed though no day has its rate any more');
         }
