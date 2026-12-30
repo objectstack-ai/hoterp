@@ -434,7 +434,7 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
   if (found.length) refuseAll('BILL_NOT_REVERSED', found, { document });
 
   // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. The platform takes the rate of what `reverses` and
-  // `reversed_line` name, whatever is in the list of rates by now, so the company amounts are the opposite too (rule 59).
+  // `reversed_bill` name, whatever is in the list of rates by now, so the company amounts are the opposite too (rule 59).
   const books = await booksOfDocument(ctx, of.item, { source_object: of.object, source_record: id }, startAgain);
   const reversal = (await Bill.insert({
     ...taken(original, [...COPIED, 'rate_date', of.party, ...of.kept]), status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
@@ -442,7 +442,7 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
   })) as Row;
   await BillLine.update({ document_status: 'reversed' }, { multi: true, where: { [of.field]: id } });
   for (const some of inChunks(lines, 100))
-    await BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', reversed_line: line.id, amount: minus(line.amount), tax: minus(line.tax) })));
+    await BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', reversed_bill: id, amount: minus(line.amount), tax: minus(line.tax) })));
   for (const row of (await Tax.find({ where: { [of.field]: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 })) as Row[])
     await Tax.insert({ ...taken(row, ['tax_rate', 'percentage', ...of.kept_on_tax]), [of.field]: reversal.id, taxed_amount: minus(row.taxed_amount), tax: minus(row.tax) });
 
