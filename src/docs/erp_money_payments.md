@@ -134,7 +134,7 @@ The message names every line that has to change. The most frequent ones:
 | **… has been reversed** | Delete the line. |
 | **… has not been confirmed, or is cancelled** | No money is taken in advance for such an order. Post it without the line, or confirm the order. |
 | **… The accounts manager can press Approve on it** | The message says why: the payment is large, or it pays more in advance than the order has left, for example. Correct it, or ask an accounts manager to press **Approve**. |
-| **… has changed since this page was opened** | You pressed **Approve**, and somebody has saved the draft meanwhile. Reload the page, read the draft again, and then press **Approve**. |
+| **… has changed since this page was opened** | You pressed **Approve**, and the draft has been saved meanwhile, by somebody or by a button you pressed on it yourself. Reload the page, read the draft again, and then press **Approve**. |
 | **Payments to … are on hold** | There is a dispute with this supplier, and the message gives the reason. Ask an accounts manager to take the hold off or to press **Approve**: see [Hold Payments to a Supplier](#hold-payments-to-a-supplier). |
 | **The approval is older than the hold …** | The same: the payment was approved before payments were put on hold. |
 | **Enter the amount in …** | The money account has another currency. Enter what the bank shows. |

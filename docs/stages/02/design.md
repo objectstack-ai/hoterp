@@ -387,8 +387,8 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
 - Export of orders is for Sales and Purchasing, each for its own side. The stock manager exports everything they can read, as in
   stage 1, without the prices they do not see.
-- The body of an action that a clerk or a stock manager may press never contains the words of a price field of its own object, or
-  the button is gone for them (see *Measured*). The build searches the bodies for them.
+- The window of an action that a clerk or a stock manager may press names no price field of its own object, or the button is gone for
+  them (see *Measured*). What it answers is looked at by `test/roles/orders-prices.test.ts`.
 - The writer of a request gets a notice when it is rejected, with the reason.
 - Whoever may read a purchase order but not the request that a line of it is for sees *Restricted record* in that field and gets
   its id; it says nothing about the request and opens nothing. The field is not hidden from them, because it would then be hidden
@@ -517,7 +517,7 @@ Details and conditions are in [`trials.md`](trials.md).
 | Post a stock movement of 500 lines with the check of rule 42 | 4.2 to 5.4 s | stage 1's target is raised to 6 s |
 | Two employees, their own purchase requests; a buyer | each sees their own, the buyer all | declared: private object, buyer's set reads all |
 | Price fields for a clerk without the capability | gone from what is read, refused on write | declared on the field |
-| An action body that mentions a hidden field **of its own object** | the caller gets 404 for the action | buttons for clerks never name a price of their own object; the review of a card checks it |
+| An action that names a hidden field **of its own object** outside its code, such as in its window | the caller gets 404 for the action | on purpose or not at all; `test/roles/restricted-records.test.ts` looks for it. Until 28 December 2026 the platform looked at the code too ([#46075](https://github.com/objectstack-ai/objectstack/issues/46075)) |
 | 1 × 1.005 rounded to 2 decimals in floating point | 1.00, should be 1.01 | rule 27 is computed in whole numbers |
 
 **Order of writes**, extending stage 1's. Inside one transaction:

@@ -36,7 +36,7 @@ export const plainToBill = (line: Omit<Row, 'id'>, movement: Omit<Row, 'id'>) =>
  * A line that was confirmed before HotERP had bills has nothing kept. It is as it says, and `holds` is null when it got another unit since. A line that was never confirmed has no price, whatever its unit
  * (rule 51), and `holds` is null when that is not the base unit: Confirm writes what a unit holds. ⛔ So whoever reads lines for this reads `confirmed` too.
  *
- * ⛔ Not in a function that moves goods: who may not see prices is not even shown a button whose code names one.
+ * ⛔ Not in a function that moves goods: a clerk's button has no use for a price, and may answer none.
  */
 export const lastConfirmed = <Line extends Row>(line: Line): Line & { holds: number | null } => {
   const kept = line.confirmed_quantity != null;

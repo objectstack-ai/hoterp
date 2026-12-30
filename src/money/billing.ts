@@ -28,7 +28,7 @@ export const draftBills = (side: Side) => ({
     {
       path: 'drafts', format: 'table' as const,
       columns: [
-        { path: 'number', label: 'Bill' }, { path: 'party', label: WORDS[side].Party }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' },
+        { path: 'number', label: 'Bill', recordLink: { object: side === 'sales' ? 'erp_sales_bill' : 'erp_purchase_bill', recordId: 'id' } }, { path: 'party', label: WORDS[side].Party }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' },
       ],
     },
     // Rule 218 of docs/stages/06-quality/design.md

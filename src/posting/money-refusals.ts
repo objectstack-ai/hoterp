@@ -125,6 +125,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} are here or still to come.' },
       higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
+      higher_price_unseen: { message: 'Line {{line}}: {{price}} for {{goods}} is more than it was ordered at.' },
       no_price: { message: 'Line {{line}}: {{goods}} has no price to compare with: none was confirmed on its order, or it came without an order and has neither a cost in the currency of this bill nor a price from this supplier.' },
       amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },
       tax_typed: { message: 'The tax {{amount}} is too far from {{expected}}, which the lines come to.' },
@@ -413,11 +414,11 @@ export const MONEY_REFUSALS = {
   CREDIT_NOT_APPROVED: { message: 'Nobody has approved the credit of {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
+    message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
     status: 409,
-    params: ['document', 'customer', 'orders'],
+    params: ['document', 'customer_name', 'orders'],
     reasons: {
-      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
+      no_order: { message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off.' },
     },
   },
   // 61a: goods wait for the deposit. Without an amount: whoever posts deliveries may not see prices

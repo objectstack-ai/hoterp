@@ -293,7 +293,7 @@ describe('Purchase requests, the worked examples', () => {
       expect(others).toEqual([]);
       expect(made).toMatchObject({ supplier: 'MILL', lines: [['DESK', 'MAIN', 10, piece], ['SCREW', 'SHOP', 500, piece], ['ASSEMBLY', null, 1, UNITS.hour]] });
       expect(await room.placesOf(lines)).toEqual(['MAIN', 'SHOP', null, null]);
-      expect(answer.data).toEqual({ made: [{ order: made.number, supplier: expect.any(String), lines: '3' }], on_drafts: [{ line: `${number} · 4 OIL`, drafts: draft }] });
+      expect(answer.data).toEqual({ made: [{ id: expect.any(String), order: made.number, supplier: expect.any(String), lines: '3' }], on_drafts: [{ line: `${number} · 4 OIL`, drafts: draft }] });
 
       expect(await room.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${made.links[0].id}`, { quantity: 6 })).toMatchObject({ ok: true });
       await room.did('purchase', 'confirm', made);
@@ -348,7 +348,7 @@ describe('Purchase requests, the worked examples', () => {
     const [draft, ...others] = await room.purchaseOrders();
     expect(others).toEqual([]);
     expect(draft).toMatchObject({ supplier: 'MILL', lines: [['SCREW', 'MAIN', 5, piece]] });
-    expect(answer.data).toEqual({ made: [{ order: draft.number, supplier: expect.any(String), lines: '1' }], item_inactive: `${number} · 1 BOLT` });
+    expect(answer.data).toEqual({ made: [{ id: expect.any(String), order: draft.number, supplier: expect.any(String), lines: '1' }], item_inactive: `${number} · 1 BOLT` });
     expect(await room.stillAsked(lines[0])).toEqual([0, 10]);
     await room.did('purchase', 'confirm', draft);
 

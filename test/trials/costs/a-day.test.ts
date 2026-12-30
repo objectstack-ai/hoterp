@@ -22,8 +22,9 @@ describe('a run of the costing job after a day', () => {
     await loadMovements(room.app);
     // The other items were valued long ago.
     await query(`
-      insert into erp_item_cost (id, organization_id, created_by, updated_by, item, unit, quantity, value, cost_missing, valued_through)
-        select 'volume-c' || id, organization_id, created_by, updated_by, id, base_unit, 500, 1000, false, now() - interval '1 hour' from erp_item where id like 'volume-i%' and substr(id, 9)::int not between ${FIRST} and ${LAST}`);
+      insert into erp_item_cost (id, organization_id, created_by, updated_by, item, unit, quantity, value, cost_missing, orders_counted, returns_counted, valued_through)
+        select 'volume-c' || id, organization_id, created_by, updated_by, id, base_unit, 500, 1000, false, true, true, now() - interval '1 hour' from erp_item where id like 'volume-i%' and substr(id, 9)::int not between ${FIRST} and ${LAST}
+        on conflict (organization_id, item) do nothing`); // the job may have begun
   }, 900_000);
   afterAll(() => room?.close());
 
