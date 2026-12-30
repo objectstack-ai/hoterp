@@ -127,14 +127,22 @@ describe('rule 292: when it is worked out again', () => {
     expect(costs().expected('W')).toMatchObject({ outside: '160' });
   });
   it("at the supplier's price where the newest line has none, also while it is reopened for more", () => {
+    /** Of the supplier. A line without a price takes it when it is saved, so it has none at that moment. */
+    const offer = (price?: number) => done(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, unit: 'piece', currency: 'USD', ...(price === undefined ? {} : { price }) }));
+    const withoutPrice = (id: string) => {
+      offer();
+      coating(id, 5, { price: null });
+      expect(model.order(id).lines[0].price).toBeNull();
+    };
     started({ price: 7 });
-    coating('Q', 5, { price: null });
+    withoutPrice('Q');
+    offer(6);
     run();
     expect(costs().expected('W')).toMatchObject({ outside: '120', withoutPrice: [] });
-    done(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: 8, unit: 'piece', currency: 'USD' }));
     done(model.making.reopen('W'));
     done(model.making.save({ id: 'W', product: 'FRAME', from: 'MAIN', to: 'MAIN', quantity: 30 }));
-    coating('S', 5, { price: null });
+    withoutPrice('S');
+    offer(8);
     run();
     // Still for the 20 of the last Release.
     expect(costs().expected('W')).toMatchObject({ toMake: '20', outside: '160' });

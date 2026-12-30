@@ -76,7 +76,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
   };
   const isStocked = ({ goods, item }: PostedBillLine) => goods !== null && stock.itemOf(item!).kind !== 'service';
 
-  /** At price: after discount, without tax, at the price that was last confirmed and the rate of the day. */
+  /** At price: after discount, without tax, in the unit and at the price that *Bill* gives it (rule 51), and the rate of the day. */
   const deliveredNotBilled = (through: Day) => {
     const goods: Goods[] = [
       ...trade.allLines('sales').map(({ order, line }) => ({ order: order.id, line: line.line })),
@@ -88,7 +88,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
       if (left <= 0n) return all;
       const partner = bills.partnerOn(one)!;
       const currency = 'order' in one ? trade.orderOf(one.order).currency : trade.partnerOf('sales', partner).currency ?? homeCurrency;
-      const amount = 'order' in one ? bills.amountOfPart(bills.agreedOn(one), left, currency) ?? 0n : bills.amountOfPlain(one, left, { partner, currency });
+      const amount = 'order' in one ? bills.amountToBill(one, left, currency) : bills.amountOfPlain(one, left, { partner, currency });
       const rate = data.exchangeOn(currency, through) ?? refuse(55, `There is no exchange rate for ${currency} on ${through}`);
       return all + data.toCompany(amount, rate);
     }, 0n);
