@@ -52,6 +52,8 @@ What concerns customers comes first, what concerns suppliers after it, and last 
 | **Received, Not Billed**, view **Billed, Not Here** | Goods that a supplier has billed and you have not received. |
 | **Payables** | What you owe. Tick what is due and press **Pay**. |
 | **Goods Without an Order** | Goods that went out or came with a stock movement alone. The view **Sold Without an Order** is there to bill them, **Bought Without an Order** to enter the supplier's bill, and **Billed, Not Here** shows what was billed and has not come. |
+| **Closings** | Close a month, and see its figures. See [Closing the Accounts](./erp_money_closing.md). |
+| **Exports** | Make the files for your accounting software, and download them. See [To Your Accounting Software](./erp_money_export.md). |
 
 Sales sees the bills, payments and open amounts of customers, and Purchasing those of suppliers. Neither changes them. Nobody else sees an amount here.
 

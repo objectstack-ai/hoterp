@@ -251,7 +251,7 @@ export const orderTotal = (capability: string) => ({
 });
 
 /**
- * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
+ * How far an order is delivered. Confirm, Post, Reverse and the hook of a deleted line write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
  * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is `billedOf` there: Close and Reopen write it too.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({

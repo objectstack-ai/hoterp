@@ -192,6 +192,7 @@ describe('Opening bills, due dates and reversals of bills to customers, refused 
         expect(await inCompanyCurrency(reversal)).toEqual([-166.66, -125, -41.66]);
         // With the date of that rate, on the lines too: it is the day of the bill, not of the reversal.
         for (const row of [await office.head(reversal), ...(await office.billLines(reversal))]) expect([Number(row.exchange_rate), String(row.rate_date).slice(0, 10)]).toEqual([0.8, day(-5)]);
+        expect((await office.billLines(reversal)).map(({ reversed_bill }) => reversed_bill)).toEqual([bill.id, bill.id]);
         expect(await inCompanyCurrency(bill)).toEqual([166.66, 125, 41.66]);
       });
 
