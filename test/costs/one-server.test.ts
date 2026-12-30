@@ -125,19 +125,35 @@ describe('The costing job on two servers', () => {
 
   it('what the run of the night was kept from, the next run does', async () => {
     later(120); // after everything that the tests before have valued
-    await room.receive(day(-6), 'SCREW', 5, 10);
-    await room.receive(day(-6), 'LEG', 1, 20);
+    for (const item of ['SCREW', 'LEG']) await room.receive(day(-6), item, 5, 10);
+    const bought = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'OIL', quantity: 5, price: 10 }] });
+    await room.received({ with: 'MILL', date: day(-6), lines: [{ for: bought.lines[0]!, quantity: 5 }] });
     await room.run();
     later();
+    /** As if a server that hung had posted everything about an item so long ago. */
+    const posted = async (item: string, hours: number) => {
+      const posted_at = new Date(Date.now() - hours * 60 * 60_000).toISOString();
+      for (const object of ['erp_stock_ledger', 'erp_value_ledger'] as const)
+        for (const { id } of await room.rows(object, { item: room.idOf(item) })) await room.write(object, { id, posted_at });
+    };
+    const cost = async (item: string) => (await room.itemCosts()).get(item)!;
+    const known = async () => [Number((await cost('SCREW')).quantity), Boolean((await cost('OIL')).cost_missing)];
+    // SCREW was posted before it was valued last: too old for the job of every ten minutes, not for that of the night. OIL is older than a day and misses a cost,
+    // because nothing says what its purchase order costs: only the job of the night looks for that again.
+    const { quantity } = await cost('SCREW');
+    await room.receive(day(0), 'SCREW', 5, 10);
+    await posted('SCREW', 1);
+    await posted('OIL', 72);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    for (const [object, where] of [['erp_purchase_order_cost', { purchase_order_line: bought.lines[0] }], ['erp_value_ledger', { item: room.idOf('OIL') }]] as const)
+      expect(await engine.delete(object, { where, multi: true, context: { isSystem: true } })).toBeTruthy();
+    await room.write('erp_item_cost', { id: (await cost('OIL')).id, cost_missing: true });
     await room.receive(day(0), 'LEG', 1, 20);
     expect(await whileItWorks('LEG', () => other())).toBeUndefined();
     expect(Boolean((await turn()).asked_again)).toBe(true);
-    // A server that hung posted this an hour before the item was valued: too old for the job of every ten minutes, not for that of the night.
-    const { quantity } = (await room.itemCosts()).get('SCREW')!;
-    await room.receive(day(0), 'SCREW', 5, 10);
-    for (const row of await room.rows('erp_stock_ledger', { item: room.idOf('SCREW') })) await room.write('erp_stock_ledger', { id: row.id, posted_at: new Date(Date.now() - 60 * 60_000).toISOString() });
+    expect(await known()).toEqual([Number(quantity), true]);
     await room.run();
-    expect(Number((await room.itemCosts()).get('SCREW')!.quantity)).toBe(Number(quantity) + 5);
+    expect(await known()).toEqual([Number(quantity) + 5, false]);
     expect(Boolean((await turn()).asked_again)).toBe(false);
   });
 });
@@ -164,6 +180,14 @@ describe('The turn of a job', () => {
     turns.push({ key: 'costs' });
     await Promise.all(['one', 'other'].map((by) => onOneServer(ctx, 'costs', false, writes(by))));
     expect(written).toEqual(['one']);
+  });
+
+  it.each([[2, []], [-1, ['next']], [24 * 60, ['next']]])('that is held for another %i minutes: the next run writes %j', async (minutes, wanted) => {
+    const { ctx, turns, written } = database();
+    // Nobody holds it for a day: that server's clock was wrong, and it is gone.
+    turns.push({ key: 'costs', holder: 'another server', held_until: new Date(Date.now() + minutes * 60_000).toISOString() });
+    await onOneServer(ctx, 'costs', false, writes('next'));
+    expect(written).toEqual(wanted);
   });
 
   it('is asked for also before a single write, outside every transaction of the job', async () => {

@@ -50,7 +50,7 @@ describe('What products cost, at the same moment', () => {
     }
     expect(JSON.parse(last).waiting).toBe('0');
     // A busy machine may keep a server from saying that it is at work. Nothing else may end a run.
-    expect(await query(`select error from sys_job_run where job_name = 'erp_work_out_costs' and status not in ('success', 'running') and error not like '%Another server has taken this job over%'`)).toEqual([]);
+    expect(await query(`select error from sys_job_run where job_name = 'erp_work_out_costs' and status not in ('success', 'running') and coalesce(error, '') not like '%Another server has taken this job over%'`)).toEqual([]);
   };
   const sums = () => query<Row>(`select stock_ledger, value_date::text as day, kind, sum(amount) as amount, sum(quantity) as quantity from erp_value_ledger group by 1, 2, 3 having sum(amount) <> 0 or sum(quantity) <> 0 order by 1, 2, 3`);
   const losses = () => query<Row>(`select kind, source_record, stock_ledger, sum(amount) as amount, max(quantity) as quantity from erp_production_loss group by 1, 2, 3 having sum(amount) <> 0 or kind = 'at_no_cost' order by 1, 2, 3`);
