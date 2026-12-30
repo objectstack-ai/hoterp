@@ -50,10 +50,10 @@ const expectMargin = async (manager: Desk, [margin_date, sales_bill_line]: reado
   if (!manager.isPhone) return manager.rowReads('erp_sales_margin', sales_bill_line, said);
   await manager.open('costs', 'nav_margins');
   await expect(manager.row(1)).toBeVisible();
-  // A card has the day and the amount, and only its record says of which line it is.
-  await manager.openCard(margin_date, `${manager.words.field('erp_sales_margin', 'amount')} ${manager.money(amount)}`);
+  // A card is called after the line of the bill.
+  await manager.openCard(sales_bill_line);
   await manager.isAt('erp_sales_margin');
-  await manager.reads('erp_sales_margin', said);
+  await manager.reads('erp_sales_margin', { margin_date, ...said });
 };
 /** *What was earned*: each line, and together. */
 const expectMarginsOfMarch = async (office: Office) => {

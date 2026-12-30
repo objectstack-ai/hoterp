@@ -376,6 +376,17 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     if (Object.entries(written).some(([field, value]) => Number(line[field] ?? NaN) !== value) || Number(line.exchange_rate ?? 0) !== Number(exchange_rate ?? 0))
       await BillLine.update({ id: line.id, ...written });
   }
+  // Rule 55: every line has the rate of the bill. A rate that somebody corrects while the lines are written reaches only some of them. So they are read again, and if one has another rate,
+  // the bill takes the rate that is in force by now and the lines take that one.
+  for (let tries = 0, rate = Number(exchange_rate ?? 0); ; tries++) {
+    const stored = (await BillLine.find({ where: { [of.field]: id }, fields: ['id', 'amount', 'exchange_rate'], limit: 501 })) as Row[];
+    const late = () => stored.filter((line) => line.amount != null && Number(line.exchange_rate ?? 0) !== rate);
+    if (!late().length) break;
+    if (tries === 3) throw { code: 'MONEY_BUSY', params: { document } };
+    await converted(() => Bill.update({ id, total: taxes.totals.total }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
+    rate = Number((await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] }))!.exchange_rate ?? 0);
+    for (const line of late()) await BillLine.update({ id: line.id, amount: line.amount });
+  }
   await BillLine.update({ document_status: 'posted' }, { multi: true, where: { [of.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
   if (books) await books.writeEntries(source);
   // ⛔ The last write: with it the hooks of src/hooks/costs.hook.ts work out what the goods cost, from the lines as they are now.

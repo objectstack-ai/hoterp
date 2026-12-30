@@ -126,6 +126,21 @@ describe('A draft bill', () => {
     expect(await said(draft.id)).toEqual([200, 200]);
   });
 
+  it('takes no bill to reverse from a person, so no rate of another bill', async () => {
+    await office.exchange('EUR', 0.8, day(-10));
+    const { id: other } = await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: [{ price: 100 }] });
+    await office.exchange('EUR', 0.5, day(-3));
+    // EUR 100.00 at 0.50 of its own day are 200.00, and at the 0.80 of the other bill they would be 125.00.
+    const draft = await office.draftSalesBill({ currency: 'EUR', bill_date: day(-1), reverses: other, lines: [{ price: 100, reversed_bill: other }] });
+    for (const by of ['accounts', 'accountsManager'] as const) {
+      expect(await office.call(by, 'PATCH', `/data/erp_sales_bill/${draft.id}`, { reverses: other })).toMatchObject({ ok: true });
+      expect(await office.call(by, 'PATCH', `/data/erp_sales_bill_line/${draft.lines[0]}`, { reversed_bill: other })).toMatchObject({ ok: true });
+      const [line] = await office.rows('erp_sales_bill_line', { id: draft.lines[0] });
+      const bill = await billOn(draft.id);
+      expect([bill.reverses ?? null, line.reversed_bill ?? null, Number(bill.company_amount), Number(line.company_amount)]).toEqual([null, null, 200, 200]);
+    }
+  });
+
   it('is converted for its reversal at the rate of the original, not at that of the day', async () => {
     await office.exchange('EUR', 0.8, day(-10));
     await office.exchange('EUR', 0.4, day(-2));

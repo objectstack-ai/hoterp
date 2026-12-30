@@ -19,12 +19,25 @@ Ask your accountant for the names or numbers of their accounts, and enter them. 
 |---|---|---|
 | Sales | **Account for Sales** of the item group | Accounts manager |
 | Services that you buy | **Account for Purchases** of the item group | Accounts manager |
-| Goods for stock that you buy | **Account for Cost of Goods** in **HotERP Settings** | Accounts manager |
-| Goods that customers have and that you have not billed yet | **Account for Delivered, Not Billed** in **HotERP Settings**: see [below](#when-goods-become-a-cost) | Accounts manager |
-| What else happens to goods | the other accounts in **HotERP Settings**: stock, scrap, own use and so on | Accounts manager |
+| Goods for stock, and what becomes of them | the twelve accounts in **HotERP Settings**, listed below | Accounts manager |
 | Freight, rent and the like | the bill category | Accounts manager |
 | Bank and till | the money account | Accounts manager |
 | Tax | **Code in the Accounting Software** of the tax rate | Accounts manager |
+
+These are the accounts in **HotERP Settings**, under **Accounts in the Accounting Software**. The [cost journal](#the-cost-journal) uses them:
+
+| Account for | What stands on it |
+|---|---|
+| **Stock** | what the goods in your warehouses are worth |
+| **Received, Not Billed** | goods that came and that no supplier has billed yet |
+| **Billed, Not Here** | goods that a supplier has billed and that have not come yet |
+| **Delivered, Not Billed** | goods that customers have and that you have not billed yet: see [below](#when-goods-become-a-cost) |
+| **Cost of Goods** | goods that customers were billed for. Suppliers' bills for goods for stock go here first |
+| **Own Use**, **Samples**, **Scrap** | goods that left for this reason |
+| **Count Differences** | what counts found and missed |
+| **Brought Back** | goods that came back from own use. Leave it empty to use the account for own use |
+| **Opening Stock** | the stock that you entered at the start, and what goods cost that came from a supplier and that you entered as [Settled Outside](./erp_money_suppliers.md) |
+| **Production** | what was used in making, less what was made |
 
 An item group without an account takes the one of the group above. An account that is missing does not stop an export: its cell is empty, and the accountant fills it in.
 
