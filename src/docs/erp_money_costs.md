@@ -84,10 +84,12 @@ What it cost to bring goods here is part of what they cost. Accounts and the acc
 
 1. Press **New** under **Costs › Cost Entries** and choose the kind **Added Cost**.
 2. Enter the **Amount** in the currency of your company. Or choose the line of the carrier's posted bill under **Line of a Supplier's Bill** and leave the amount empty: then it is what that line costs.
-   A line can be used once.
+   A line can be used once, and only whole.
 3. Choose how it is **spread**: by value or by quantity.
 4. Add a line for each receipt line or movement line that the freight was for.
 5. Save and press **Post**. Each line then shows its share.
+
+**A line that is only partly for these goods.** Enter it on the carrier's bill as two lines, one for these goods and one for the rest, and choose the first here. Another amount than the line costs is refused.
 
 An example: freight of 50.00 for 10 desks that cost 1,000.00. The desks cost 105.00 each from then on.
 
@@ -95,6 +97,24 @@ The date may be earlier than the day on which the goods came, as the bill of a c
 
 **When the goods go back.** The freight is taken off again as soon as none of the goods of that line is left with you. You find it under **Costs › Added to Goods That Are Gone**. Nobody has
 paid the freight back, so decide what becomes of it: ask the carrier or the supplier for the money, or have it posted as an expense.
+
+## When a Cost Entry Is Not Posted
+
+The message names each line that has to be corrected. Often it is one of these:
+
+| It says | What to do |
+|---|---|
+| … has a price on … | The price of the purchase order counts. Reopen the order, correct the price and confirm it |
+| … these goods are on line … already | Delete one of the two lines |
+| … is not posted yet | Post the receipt or the movement first |
+| … is a reversal … | Choose the line with which the goods came in at first |
+| … were sent back or reversed. Delete the line | Nothing of these goods is left to carry a cost. Delete the line |
+| … was found in a count … | Freight cannot be added to it. Enter a **Set Cost** instead |
+| … has been added to goods already … | The line of the supplier's bill is used in another cost entry. Reverse that one first, or choose another line |
+| … whose cost is on its receipt already … | That line of the bill is for goods. Choose one for freight, duty or a service |
+| … costs …, and here it says … | Leave the amount empty. If only a part of the line is for these goods, enter it as two lines on the bill |
+| Nothing is left of line … | The supplier has credited it. Choose another line |
+| … is dated … | The cost entry is dated before the supplier's bill. Use the day of the bill or a later one |
 
 ## Correct a Cost Entry
 
