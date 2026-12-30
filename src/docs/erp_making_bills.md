@@ -14,6 +14,7 @@ You find them under **Production**, **Bills of Materials**. Whoever holds *Produ
 
 1. If your operations are done at certain places, enter those first under **Work Centers**: a machine, a bench or a group of people, each with a code and a name. The
    **Hourly Rate** is seen and entered only by those who see costs. You can leave work centers out altogether.
+   Without a work center, or without a rate, the time of an operation counts as zero in the [cost of the product](./erp_making_costs.md). A rate counts for what is reported after it was entered.
 2. Press **New** in **Bills of Materials** and choose the **Product**. A product is an item like any other, so it has to be there already. An item with a bill of
    materials can still be bought.
 3. **Makes** is the quantity of the product that the materials and the minutes are for. Leave 1, or write the quantity that comes out of one piece of material.
@@ -88,7 +89,7 @@ described in [Importing From a Spreadsheet](./erp_setup_import.md): name the col
 
 ⚠ **Write decimals with a point: `1.250`, not `1,250`.** In an import `1,250` is saved as 1250, without a warning.
 
-**1. Work centers**, in the list **Work Centers**. A code that is there already is changed. Leave out **Hourly Rate** if you do not see costs. **Supplier** is the
+**1. Work centers**, in the list **Work Centers**. A code that is there already is changed. Leave out **Hourly Rate** if you do not see costs; somebody who does enters it before work is reported there. **Supplier** is the
 code of the supplier who does the work there, and stays empty where you do it yourself.
 
 ```csv
