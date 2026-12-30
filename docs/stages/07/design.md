@@ -531,12 +531,11 @@ The states of the four documents stay. Beside them:
      on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
      is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
      answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
-     the organization, who can also decide any request, and hand on one that they were not asked about, so that it does not lie while
-     somebody is away; whether the answer of whoever gets it counts is read as for everybody. Not so when they wrote the document or asked
-     for it, which the app looks at itself: when one of those two handed the request on, unless the row says *their own documents too* for
-     them, as administrator or because it had reached them,
-     for example as a substitute, no answer counts, and the next press says so and asks anew, as when a request reached one of the two. An
-     administrator's own answer
+     the organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote the
+     document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two, so when
+     they handed it on as administrator no answer counts: the next press says so and asks anew, as when a request reached one of
+     the two; whether the answer of whoever gets it
+     counts is read as for everybody. An administrator's own answer
      counts without the position
      *Approver*, but not on a document that they
      wrote. That is a role of the platform and not the position *HotERP Administrator*.

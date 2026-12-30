@@ -1037,17 +1037,6 @@ In the third the answer of CHIEF does not count, and BOSS is asked again.
 
 Rule 345.
 
-### EX-07-246 Whoever wrote it hands it on
-
-BEN presses Confirm on an order for 2,000.00 that ANNA wrote. BOSS is away and has named ANNA as substitute, so the request reaches ANNA.
-ANNA hands it on to CHIEF, who approves. BEN presses Confirm. In a second case the row names BOSS and ANNA and says *their own documents
-too*.
-
-**Answer.** CHIEF's answer does not count, because whoever wrote the order chose who decides. The press says so and asks anew. In the second
-case CHIEF's answer counts, and the order is confirmed with the name of CHIEF as approver.
-
-Rule 345.
-
 ## Part 7D: converting an item
 
 Further items: EMPTY (an empty bottle, piece), GLUEB (glue in a bottle, piece, batches, a kilogram = 2 pieces), SECOND (a desk of second quality,
