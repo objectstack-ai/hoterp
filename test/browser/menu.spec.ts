@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import release from '../../package.json' with { type: 'json' };
 import { startApp, type RunningApp, type User } from '../kit/app';
 import { openAs, openModule } from './sign-in';
 
@@ -158,7 +159,7 @@ for (const { who, positions, groups, without = [] } of MENUS)
     await openAs(page, app, people[who], positions.length ? 'dashboard/erp_stock_home' : '');
     await expect(menuOf(page).getByRole('link', { name: 'User Manual' })).toBeVisible();
     // Tasks and Notes are the platform's, and show their names a moment after the rest.
-    await expect.poll(() => readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual']);
+    await expect.poll(() => readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual', 'Source Code']);
     const modules = await modulesOf(page);
     expect(modules[0]).toBe('Home');
     expect(modules).toEqual(MODULES.filter((name) => modules.includes(name)));
@@ -175,6 +176,13 @@ for (const { who, positions, groups, without = [] } of MENUS)
     // One place for each person, wherever two were possible.
     for (const name of ['To Do', 'Inspections', 'Outside Work', 'Late for Customers', 'Goods Without an Order']) expect(all.filter((entry) => entry === name).length).toBeLessThan(2);
   });
+
+test('the source of the running version opens in a tab of its own', async ({ page }) => {
+  await openAs(page, app, people['somebody without a position'], 'dashboard/erp_stock_home');
+  const entry = menuOf(page).getByRole('link', { name: 'Source Code' });
+  await expect(entry).toHaveAttribute('href', `https://github.com/objectstack-ai/hoterp/tree/v${release.version}`);
+  await expect(entry).toHaveAttribute('target', '_blank');
+});
 
 test('a page brings its module, and the group in which it stands opens by itself', async ({ page }) => {
   await openAs(page, app, people['a quality manager'], 'erp_hold/view/open');

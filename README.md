@@ -298,6 +298,9 @@ installation, an administrator adds a field in **Studio**. After the first such 
 too, [connected by signing in](src/docs/erp_basics_agents.md), and a person publishes them in Studio. Changes made this way are kept apart
 from HotERP's own files, so an update leaves them in place.
 
+**Home › Source Code** in the menu leads everybody to the source of the version they use. If you hand on or host a HotERP that you changed, put the address of your own source into
+[`src/apps/source-code.ts`](src/apps/source-code.ts).
+
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …
 src/actions/       Post, Reverse, Fill in Batches, Load Stock …
