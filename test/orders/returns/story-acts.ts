@@ -25,9 +25,10 @@ export const returnActs: Acts = {
     know(stage, as, side, answer.data.id);
     // The app writes what comes out in the unit of the original line in that unit, the second calculation all of it in the base unit, and the design leaves it open.
     const line = `${DOCUMENTS[side].object}_line`;
-    for (const { id, unit, base_unit, quantity, base_units_per_unit } of await stage.room.rows(line, { [DOCUMENTS[side].field]: answer.data.id })) {
+    for (const { id, unit, base_unit, base_quantity } of await stage.room.rows(line, { [DOCUMENTS[side].field]: answer.data.id })) {
       if (unit === base_unit) continue;
-      const values = { quantity: Number((quantity * base_units_per_unit).toFixed(5)), unit: base_unit };
+      // Not the quantity times what the unit holds: 0.2 rolls of 30.455 m are 6.09 m, because metres have two decimals.
+      const values = { quantity: base_quantity, unit: base_unit };
       expect(await stage.room.call(by as 'clerk', 'PATCH', `/data/${line}/${id}`, values)).toMatchObject({ ok: true });
     }
     return answer;
