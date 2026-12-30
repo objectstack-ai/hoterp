@@ -5,9 +5,9 @@ When a version may be released stands in [`AGENTS.md`](../AGENTS.md), *How a sta
 
 ## The code is frozen
 
-The code of a version is frozen when everything that belongs to it is merged. The seat names the frozen commit, and the acceptance runs on it.
+What belongs to a version stands in the [roadmap](ROADMAP.md) before its code is begun. The code is frozen when all of that is merged. The seat names the frozen commit, and the acceptance runs on it.
 
-From then until the release, `main` takes only documents and what the version still needs. ⛔ No code of the next version, because the tag takes all of `main`. When what the app is
+From then until the release, `main` takes only documents outside `src`, tests, and what the version still needs. ⛔ No code of the next version, because the tag takes all of `main`. When what the app is
 built from changes after all, the commit that brings it is the frozen one from then on, and what it touches is tried again. The code of the next version may be written meanwhile, and is
 merged after the release.
 
@@ -21,8 +21,9 @@ to be right before.
    that a user can meet, and what to do then. The section of a preview begins with `**A preview`: by that the page under Releases is marked as one.
 3. **The changesets are deleted**, and one new empty one is added. It must not resemble a deleted one, or git takes it for a renamed file and the check *Changeset* fails.
 4. **The Chinese of the section** goes into `apps/site/content/release-notes.zh-Hans.md`. Without it the website is not built.
-5. **Sentences that wait for this version** are brought up to date, in both languages: `git grep -niE 'next version|下一版' -- README.md docs/ROADMAP.md apps/site CHANGELOG.md`. The list
-   in `apps/site/corrections.json` may be emptied.
+5. **Sentences that wait for this version** are brought up to date, in both languages:
+   `git grep -niE 'next version|version after|下一版|之后的那一版' -- README.md docs/ROADMAP.md apps/site CHANGELOG.md`. So is *Where it stands* in the roadmap. The sections of earlier
+   versions in the changelog stay as they are. The list in `apps/site/corrections.json` may be emptied.
 6. **The title**, and the first commit, begin with `chore: release `.
 
 It is reviewed like any other. When the last merge of `main` reports conflicts in what the branch already had from another pull request, settle them for the branch, look that no deleted
@@ -32,4 +33,6 @@ changeset came back, and compare `git rev-parse HEAD^{tree}` with the tree that 
 
 1. See that the workflow *Release* made the tag and the page, and that *CI* is green on this commit.
 2. Publish the website: [`apps/site/README.md`](../apps/site/README.md), *Publishing*. Until then it shows the version before.
-3. The drafts of the next version are merged one after another. Each takes in `main` first.
+3. **The update test** begins on the new version now. In a pull request of its own, take out what stood for the version before: `test/company/old-version.ts`, its calls in
+   `update.test.ts`, and the entries marked `new:` in `kept.ts`.
+4. The drafts of the next version are merged one after another. Each takes in `main` first.

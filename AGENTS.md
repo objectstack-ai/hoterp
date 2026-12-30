@@ -187,7 +187,7 @@ The product owner is Yibo Wang, who has decided the designs alone since the sixt
 ([why](https://github.com/objectstack-ai/hoterp/pull/471#issuecomment-8089581084)). What was decided before stands. They are
 asked for designs only: once per stage, for each batch of additions, and for a later change that is hard to undo and that no agreed design
 settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23: 「我只确认设计文档」).
-⛔ Nothing else waits for them: no merge, acceptance or release. ⛔ A sentence marked as the product owner's decision or rule changes only on
+⛔ Nothing else waits for them, no merge, acceptance or release, but for a pull request that changes this file (*Changes and review*). ⛔ A sentence marked as the product owner's decision or rule changes only on
 their own words, quoted in the PR.
 
 ## Changes and review
@@ -237,11 +237,12 @@ their own words, quoted in the PR.
   `main` are green: *Changeset*, *Worked examples*, *Verify*, *On PostgreSQL* and *In a browser*. None of them stops a push that came
   after the review. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
   it is then reviewed again, with the same exceptions. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
-  draft. GitHub refuses auto-merge when every check is green already: take in `main` (`pr_update_branch`), and arm it while they run.
+  draft. GitHub refuses auto-merge when every check is green already: take in `main` (`pr_update_branch`), and arm it while they run. With the newest
+  `main` in it already, wait until the next PR is merged and do the same.
 - **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
   `main` and its checks run again. After both, look at the run of `main`.
 - **A PR that changes `AGENTS.md` or `CLAUDE.md` needs the approval of `os-zhuang`** besides its review: as a review on GitHub, or by merging it. Yibo Wang
-  may also say of a named PR that it is approved (2026-12-27: 「管理者直接合并也可以的」, 「以后我通知你批准也是可以的」). Where GitHub or the relay still
+  may also say of a named PR that it is approved (2026-12-27: 「管理者直接合并也可以的」, 「以后我通知你批准也是可以的」). Their words are quoted on the pull request, with the date. Where GitHub or the relay still
   refuses the merge, ask Yibo Wang. ⛔ No way around it.
 - **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
   (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
