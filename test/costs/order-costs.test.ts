@@ -646,6 +646,25 @@ describe('What a product costs', () => {
     expect((await room.rows('erp_work_order_cost', { work_order: a })).map((cost) => [Number(cost.expected_material), cost.cost_missing])).toEqual([[10, false]]);
   });
 
+  it.each([[false], [true]])('an order that takes its own product, and more of it than others had made, is expected to cost what theirs does (rule 130), a run between: %s', async (between) => {
+    await room.receive(T, 'DESK', 5, 2);
+    await room.receive(T, 'LEG', 4, 50);
+    const post = async (work_order: string, good_quantity: number) => {
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity, report_date: T });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      return id as string;
+    };
+    const wrong = await post(await makes('DESK', 'LEG', 4), 4);
+    if (between) await room.run();
+    const order = await rework(6);
+    await post(order, 6);
+    await room.issued(order, [{ item: 'DESK', quantity: 7 }]);
+    await room.good(room.press('erp_production_report', 'erp_reverse_production_report', wrong, 'production', { report_date: T }));
+    await room.run();
+    // Without its own report 5 DESK of 10.00 are there. The other 2 that it took change no average.
+    expect(await expectedFor(order)).toBe(12);
+  });
+
   describe('what a Finish settles knows nothing of a report that has not had its turn, also when such orders were seen before (rule 130)', () => {
     const post = async (work_order: string, report_date: string) => {
       const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date });
