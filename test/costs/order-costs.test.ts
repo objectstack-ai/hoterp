@@ -309,6 +309,23 @@ describe('What a product costs', () => {
     expect([await expected(a.id), await expected(b.id)]).toEqual([80, 80]);
   });
 
+  it('a material whose last known cost is 0.00 misses a value only when nothing told it (rule 130; 78 of stage 3)', async () => {
+    const missing = async (item: string) => {
+      const { id } = await room.released('DESK', 2, { lines: [{ item, base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] });
+      await room.run();
+      const [cost] = await room.rows('erp_work_order_cost', { work_order: id });
+      return [Number(cost.expected_material), cost.cost_missing];
+    };
+    // The only receipt of BOARD was reversed. LEG came free of charge and is gone.
+    const board = await room.receive(day(-3), 'BOARD', 10, 8);
+    await room.run();
+    await room.good(room.press('erp_stock_movement', 'erp_reverse_movement', board.id, 'manager', { movement_date: day(-2) }));
+    await room.receive(day(-3), 'LEG', 10, 0);
+    await room.leave(day(-2), 'LEG', 10);
+    expect(await missing('BOARD')).toEqual([0, true]);
+    expect(await missing('LEG')).toEqual([0, false]);
+  });
+
   it('goods that had a value are now of a report that has none yet, down to the last piece', async () => {
     await room.receive(day(-3), 'DESK', 4, 100);
     const first = await room.issued(await rework(1), [{ item: 'DESK', quantity: 4 }], { date: T });
