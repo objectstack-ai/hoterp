@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { FOR_WHO_SEES_COSTS, WRITTEN_BY_POSTING, baseUnit, companyAmount, inBaseUnit, itemCode, itemOf } from './costs.js';
+import { FOR_WHO_SEES_COSTS, WRITTEN_BY_POSTING, baseUnit, companyAmount, inBaseUnit, itemOf } from './costs.js';
 
 /**
  * What a supplier's work on the pieces of a work order cost: rule 291 of docs/stages/05/design.md. All rows of a receipt line that are dated through a day add up to its cost on that day, as in the value ledger. An object
@@ -20,7 +20,6 @@ export const OutsideCost = ObjectSchema.create({
   fields: {
     value_date: { type: 'date', label: 'Date', required: true, inlineHelpText: 'From this day on the amount counts.' },
     item: itemOf({ label: 'Service', relatedList: false }),
-    item_code: itemCode,
     // Kept here too: who sees costs may not read work orders, as Accounts.
     order_number: { type: 'text', label: 'Work Order Number', required: true, maxLength: 100 },
     work_order: { type: 'lookup', label: 'Work Order', reference: 'erp_work_order', required: true, deleteBehavior: 'restrict' },

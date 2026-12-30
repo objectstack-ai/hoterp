@@ -245,7 +245,8 @@ Then open `/_console/` at your address, for example <http://localhost:4002/_cons
 - **Back it up from the first day on.** [Back Up and Restore](https://hoterp.ai/docs/run/backup) sets up a backup for every night.
 - **A new version** comes with an [update](https://hoterp.ai/docs/run/update). The [changelog](CHANGELOG.md) says what it asks of you.
 - **Several servers.** More than one can work on the same database. Keep their clocks within 60 seconds of each other, best with NTP on each of them: what goods
-  cost is worked out from the moments at which something was posted.
+  cost is worked out from the moments at which something was posted. One of them at a time works that out; when it
+  stops, another one goes on a few minutes later.
 
 ### 5. Before anything is posted
 

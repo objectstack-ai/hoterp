@@ -36,6 +36,7 @@ const CHANGED_WITH: Record<string, string> = { 'erp_purchase_order_line.updated_
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
   erp_repair: 'new: how far the repair of what 0.3.0 wrote over has come (#768)',
+  erp_job_turn: 'new: which server is at the costing job (#925)',
   erp_work_order_cost: 'new: the costing job works out what each work order cost (rule 129)',
   erp_item_made_from: 'new: the costing job keeps which items were made from which (rule 131)',
   erp_production_loss: 'new: the costing job lists what work orders cost and no goods carry (rule 132)',

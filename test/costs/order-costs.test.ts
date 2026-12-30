@@ -899,6 +899,53 @@ describe('What a product costs', () => {
     expect(await room.lostOn(a)).toEqual([[day(0), 'used_again', 10]]);
   });
 
+  it.each(['is released and takes material', 'is changed and released again'])('an order that %s while the job is at work is expected to cost what its materials are worth after that run (rules 130 and 133)', async (how) => {
+    const later = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 });
+    await room.forgetMadeFrom();
+    await room.receive(day(-6), 'LEG', 5, 10);
+    const board = await makes('BOARD', 'LEG');
+    await room.issued(board, [{ item: 'LEG', quantity: 1 }], { date: day(-3) });
+    const { id } = await room.create('shopFloor', 'erp_production_report', { work_order: board, operation: (await room.operation(board, 10)).id, good_quantity: 1, report_date: day(-3) });
+    await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+    await room.good(room.press('erp_work_order', 'erp_finish_work_order', board, 'production', { finish_anyway: true }));
+    for (let i = 0; i < 3; i++) {
+      await room.run();
+      later();
+    }
+    await room.receive(day(-5), 'LEG', 5, 30); // a LEG costs 20.00 from the first day on, and so does the BOARD
+    const both = { lines: ['BOARD', 'LEG'].map((item) => ({ item, base_quantity: 1, how_taken: 'by_hand' })), steps: [{ operation_number: 10, name: 'Make', reported: true }] };
+    let order = how.startsWith('is changed') ? await makes('SCREW', 'LEG') : '';
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { find } = engine;
+    let begun = false;
+    const spy = vi.spyOn(engine, 'find').mockImplementation(async (...given: any[]) => {
+      const answer = await find.apply(engine, given);
+      // The run has read which orders are new, and values nothing yet.
+      if (!begun && given[0] === 'erp_item_cost' && given[1]?.where && 'orders_from' in given[1].where) {
+        begun = true;
+        if (order) {
+          await room.good(room.press('erp_work_order', 'erp_reopen_work_order', order, 'production'));
+          await room.create('production', 'erp_work_order_material', { work_order: order, item: room.idOf('BOARD'), base_quantity: 1, how_taken: 'by_hand' });
+          await room.good(room.press('erp_work_order', 'erp_release_work_order', order, 'production'));
+        } else order = (await room.released('SCREW', 1, both)).id;
+        await room.issued(order, [{ item: 'LEG', quantity: 1 }], { date: day(-1) });
+      }
+      return answer;
+    });
+    try {
+      await room.run();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(begun).toBe(true);
+    for (let i = 0; i < 2; i++) {
+      expect(await expectedFor(order)).toBe(40);
+      later();
+      await room.run();
+    }
+    expect(Math.max(...(await room.rows('erp_work_order_cost', { item: room.idOf('SCREW') })).map(({ making_level }) => making_level))).toBe(2);
+  });
+
   it('a product with more orders than the platform takes in one write gets its higher level with all of them (rule 133)', async () => {
     const posted = async (product: string, item: string, date: string) => {
       const order = await makes(product, item);
@@ -916,9 +963,9 @@ describe('What a product costs', () => {
     const { knex } = room.stack.kernel.getService<any>('objectql').getDriverForObject('erp_work_order_cost');
     const { id: _, ...row } = await knex('erp_work_order_cost').where({ work_order: old }).first();
     const more = () => knex('erp_work_order_cost').where('work_order', 'like', 'more-%');
-    for (let i = 0; i < 10_001; i += 20)
-      await knex('erp_work_order_cost').insert(Array.from({ length: Math.min(20, 10_001 - i) }, (_, n) => ({ ...row, id: `more-${i + n}`, work_order: `more-${i + n}`, making_level: 1 })));
     try {
+      for (let i = 0; i < 10_001; i += 20)
+        await knex('erp_work_order_cost').insert(Array.from({ length: Math.min(20, 10_001 - i) }, (_, n) => ({ ...row, id: `more-${i + n}`, work_order: `more-${i + n}`, making_level: 1 })));
       await posted('BOARD', 'LEG', day(-2));
       await room.run();
       expect(await more().select('making_level').count('* as n').groupBy('making_level')).toEqual([{ making_level: 2, n: 10_001 }]);
@@ -927,7 +974,7 @@ describe('What a product costs', () => {
     }
   }, 180_000);
 
-  it.each(['goes on', 'stops there'])('an order that has nothing new comes before a new one above it, also when what it used is made in more steps by now and the run that wrote that %s (rules 130 and 133)', async (how) => {
+  it.each(['goes on', 'stops there', 'stops after the first order'])('an order that has nothing new comes before a new one above it, also when what it used is made in more steps by now and the run that wrote that %s (rules 130 and 133)', async (how) => {
     const later = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 });
     const posted = async (product: string, item: string, date: string) => {
       const order = await makes(product, item);
@@ -954,14 +1001,15 @@ describe('What a product costs', () => {
     await posted('TOP', 'LEG', day(-2));
     await quiet();
     await posted('BOARD', 'TOP', day(-1)); // two steps now
-    if (how === 'stops there') {
+    if (how === 'stops after the first order') later(); // so that this order is not new for the next run
+    if (how !== 'goes on') {
       const engine = room.stack.kernel.getService<any>('objectql');
       let gone = false;
       const spies = ['find', 'insert', 'update'].map((name) => {
         const real = engine[name];
         return vi.spyOn(engine, name).mockImplementation(async (...given: any[]) => {
           if (gone && given[0].startsWith('erp_')) throw new Error('the server is gone'); // that the run failed can be written down
-          const written = name === 'update' && given[0] === 'erp_work_order_cost' && Object.keys(given[1]).join() === 'making_level' && given[1].making_level === 3;
+          const written = name === 'update' && given[0] === 'erp_work_order_cost' && (how === 'stops there' ? Object.keys(given[1]).join() === 'making_level' && given[1].making_level === 3 : Object.keys(given[1]).join() === 'looked_at');
           const answer = await real.apply(engine, given);
           gone ||= written;
           return answer;

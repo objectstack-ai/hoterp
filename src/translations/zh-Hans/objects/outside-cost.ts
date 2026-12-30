@@ -7,7 +7,6 @@ export const erp_outside_cost: ObjectTranslationData = {
   fields: {
     value_date: { label: '日期', help: '从这一天起计入。' },
     item: { label: '服务' },
-    item_code: { label: '物料编码' },
     order_number: { label: '生产工单号' },
     work_order: { label: '生产工单' },
     work_order_operation: { label: '工序' },

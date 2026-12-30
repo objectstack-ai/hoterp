@@ -3,6 +3,7 @@ import type { JobContext } from '@objectstack/spec/system';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
+import { onOneServer } from '../one-server.js';
 import { inPages, mixed } from '../pages.js';
 import { valueItem, type LeftOut, type ValueItem } from './average.js';
 import { fillInCreditedShort } from './credited-short.js';
@@ -22,7 +23,7 @@ import { firstBack, firstGone, isDue, lastPosted, lastRate, NOT_BY_THE_AVERAGE, 
  * The costing job: rule 80 and *How it is posted* of docs/stages/03/design.md.
  *
  * - One item in one transaction, so that a run that is stopped half way has valued some items, and none by half. First its row of `erp_item_cost` is taken, on condition that nobody has valued the item since it
- *   was looked at: so several servers may run at once, and each goes through the items in an order of its own.
+ *   was looked at. One server works at a time (src/logic/one-server.ts): what one has read, the other would not know that it is out of date.
  * - An item is due when something about it was posted after its *Valued Through* less two minutes: a posting says when it was made and can be seen only when it is done. Valuing an item twice changes nothing.
  * - What came in for an order in another currency has no cost while there is no exchange rate for it. An item with such goods is worked out like any other and does not count as valued: its *Valued Through* stays
  *   empty. It is tried again when something about it is posted, by the next run after somebody entered or changed a rate, and every night.
@@ -62,10 +63,13 @@ export const workOutCosts = (ctx: JobContext) => workOutCostsWith(ctx, valueItem
 /**
  * Once a night, for what a server posted that hung for longer, or whose clock was wrong: every item that something was posted about since a day before it was valued. And every item under *Costs missing*.
  */
-export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, valueItem, { before: 24 * 60 * MINUTE, again: true });
+export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, valueItem, { again: true });
 
 /** With a calculation of their own for the tests of this file. */
-export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { before = STILL_NEW, again = false } = {}) => {
+export const workOutCostsWith = (ctx: JobContext, value: ValueItem, { again = false } = {}) =>
+  onOneServer(ctx, 'work_out_costs', again, (held, asked) => workOutAll(held, value, asked ? { before: 24 * 60 * MINUTE, again: true } : { before: STILL_NEW, again: false }));
+
+const workOutAll = async (ctx: JobContext, value: ValueItem, { before, again }: Pick<Run, 'before' | 'again'>) => {
   const until = Date.now() + 8 * MINUTE;
   // With very many credits it takes several runs, and leaves each of them time for the items.
   const filled = await fillInCreditedShort(ctx, Date.now() + 2 * MINUTE).then(() => undefined, (error) => {
@@ -77,6 +81,7 @@ export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { befo
   while (await valueAll(run)) {
     if (Date.now() > until || run.failure) break;
     run.carrying = newCarrying();
+    run.broken = new Set();
   }
   const { failure } = run;
   const other = await workOutMargins(ctx, until, before);
@@ -262,7 +267,8 @@ const valueAll = async (run: Run) => {
       // What its Finish settles comes after its reports have a cost, and before the next order's turn.
       const met = new Set(unmet_now().map(({ order }) => order));
       for (const { id, finished_on } of some) if (finished_on && met.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
-      for (const { id } of some) if (!answer.failed.has(id)) had.add(id);
+      for (const { id } of some) if (!answer.failed.has(id) && !answer.released.has(id)) had.add(id);
+      if (answer.released.size) all = false;
       const early = new Set(run.carrying.early.keys());
       if (unmet_now().length < left) for (const id of judgedAnew(run.carrying, unmet_now())) toWork(id);
       if (!unmet_now().length) for (const item of for_now) at(levels.get(item)!).items.add(item);
@@ -327,7 +333,7 @@ const changedSince = async (ctx: Ctx, { item, orders_from }: Pick<ItemCost, 'ite
 /** Works these orders out, in one transaction, or each by itself when one of them fails. */
 const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round: Round) => {
   const { ctx } = run;
-  const answer: WorkedOut & { failed: Set<string> } = { made: [], changed: new Set(), others: new Map(), failed: new Set() };
+  const answer: WorkedOut & { failed: Set<string> } = { made: [], changed: new Set(), others: new Map(), released: new Set(), failed: new Set() };
   const Costs = ctx.api.object('erp_work_order_cost');
   for (const own of grouped(orders, ({ organization_id }) => organization_id ?? '').values()) {
     const { organization_id } = own[0];
@@ -342,10 +348,12 @@ const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number
       // *Upgrading*: what was ordered of suppliers for them before costs were kept. When the time of the run is over, the next one does all of this.
       const old = (await outsideWithoutCost(ctx, some.map(({ id }) => id))).map((id) => ({ object: 'erp_purchase_order' as const, id }));
       if (old.length && !(await valueDocuments(ctx, old, organization_id, run.seen, await lastRate(ctx), run.until))) return;
-      const { made, changed, others: those } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)! }] : [])), organization_id, run.carrying, round), { require: true });
+      const { made, changed, others: those, released } = await ctx.api.transaction(() => workOutOrders(ctx, some.flatMap(({ id, product, revision }) => (costs.has(id) ? [{ cost: costs.get(id)!, making_level: levels.get(product)!, revision }] : [])), organization_id, run.carrying, round), { require: true });
       answer.made.push(...made);
       for (const item of changed) answer.changed.add(item);
       for (const [id, named] of those) answer.others.set(id, named);
+      // The next round, which reads it anew, works them out, and what is made of its product with it.
+      for (const { id, product } of some) if (released.has(id)) run.broken.add((answer.released.add(id), product));
     };
     try {
       await work(own);

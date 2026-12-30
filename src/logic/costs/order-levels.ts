@@ -12,6 +12,8 @@ import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 export const MOST_ORDERS = 20_000;
 export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'order_number' | 'organization_id' | 'first_released_at' | 'finished_on' | 'made_quantity'> & {
   due: boolean;
+  /** Its Release as this run read it at the beginning. Null for one that something else led the run to: of that it knows no level by its materials. */
+  revision: number | null;
   /** Whether it was released since its expected cost was worked out. */
   released: boolean;
   /** Whether the job has settled its Finish already, and nothing about the order itself is another one since. */
@@ -45,12 +47,12 @@ export const dueOrders = async (ctx: Ctx, before: number, rated: number, each: (
     for (const order of due) {
       found++;
       const { updated_at: _, revision, ...named } = order;
-      each({ ...named, due: true, released: costs.get(order.id)?.revision !== revision, settled: settled.has(order.id) });
+      each({ ...named, revision: revision ?? null, due: true, released: costs.get(order.id)?.revision !== revision, settled: settled.has(order.id) });
     }
   });
   return found >= MOST_ORDERS;
 };
-export const ordersById = async (ctx: Ctx, ids: string[]): Promise<DueOrder[]> => (await rowsBy(ctx, 'erp_work_order', 'id', ids, [...NAMED])).map((order) => ({ ...order, due: false, released: false, settled: false }));
+export const ordersById = async (ctx: Ctx, ids: string[]): Promise<DueOrder[]> => (await rowsBy(ctx, 'erp_work_order', 'id', ids, [...NAMED])).map((order) => ({ ...order, revision: null, due: false, released: false, settled: false }));
 export const lookedAt = async (ctx: Ctx, orders: string[], looked_at: string) => {
   for (const some of inParts(orders, 200)) await ctx.api.object('erp_work_order_cost').update({ looked_at }, { multi: true, where: { work_order: { $in: some } } });
 };
@@ -99,13 +101,14 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
       levels.set(item, level);
     }
   }
-  // In parts: an item can have more orders than the platform takes in one write. A run that is stopped in between finds the rest again, because what led it here is still new.
+  // In parts: an item can have more orders than the platform takes in one write. Where a run is stopped between two parts, the rest of an item stays lower: only the highest level of its rows counts.
   const Costs = ctx.api.object('erp_work_order_cost');
   for (const [making_level, items] of higher)
     for (const some of inParts(items, 200))
-      for (let lower = 1000; lower === 1000;) {
-        const rows = await Costs.find({ where: { item: { $in: some }, making_level: { $lt: making_level } }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
+      for (let [lower, last] = [1000, '']; lower === 1000;) {
+        const rows = await Costs.find({ where: { item: { $in: some }, making_level: { $lt: making_level }, id: { $gt: last } }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
         lower = rows.length;
+        last = rows.at(-1)?.id ?? '';
         if (lower) await Costs.update({ making_level }, { multi: true, where: { id: { $in: rows.map(({ id }) => id) }, making_level: { $lt: making_level } } });
       }
   const all = [...uses].map(([id, items]) => ({ order: of.get(id)!, items: [...items].filter((item) => circle.get(item) === circle.get(of.get(id)!.product)) })).filter(({ items }) => items.length);

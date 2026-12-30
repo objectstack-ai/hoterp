@@ -1,0 +1,142 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { day } from '../fixtures/stock-company';
+import type { CostingJob } from './costing-room';
+import { openOrderCosts } from './order-costs-room';
+
+/** Of several servers one works the costs out at a time (#925). The other one is played by the job of the night: it runs beside that of every ten minutes, as on a server of its own. */
+describe('The costing job on two servers', () => {
+  let room: Awaited<ReturnType<typeof openOrderCosts>>;
+  beforeAll(async () => {
+    room = await openOrderCosts();
+    await room.currency('USD');
+  });
+  afterAll(() => room?.close());
+  beforeEach(() => { vi.useRealTimers(); });
+
+  const later = (minutes = 10) => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + minutes * 60_000 });
+  const turn = async () => (await room.rows('erp_job_turn'))[0]!;
+  /** Runs the job, and does something as soon as it has written what an item is worth, between two of its transactions. Answers what the run failed with. */
+  const whileItWorks = async (item: string, then: () => Promise<void>) => {
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { update } = engine;
+    const driver = engine.getDriverForObject('erp_item_cost');
+    const end = driver.commit ? 'commit' : 'commitTransaction';
+    const commit = driver[end];
+    let [written, done] = [false, false];
+    const { id } = (await room.itemCosts()).get(item)!;
+    const spies = [
+      vi.spyOn(engine, 'update').mockImplementation(async (...given: any[]) => {
+        written ||= given[0] === 'erp_item_cost' && 'value' in given[1] && given[2]?.where?.id === id;
+        return update.apply(engine, given);
+      }),
+      vi.spyOn(driver, end).mockImplementation(async (...given: any[]) => {
+        const answer = await commit.apply(driver, given);
+        if (written && !done) {
+          done = true;
+          await then();
+        }
+        return answer;
+      }),
+    ];
+    try {
+      return await room.failing();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+      expect(done).toBe(true);
+    }
+  };
+  const other = async (name: CostingJob = 'erp_work_out_costs_again') => {
+    await room.stack.kernel.getService<any>('job').trigger(name);
+  };
+
+  const made = async (product: string, item: string, date: string) => {
+    const order = (await room.released(product, 1, { lines: [{ item, base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] })).id as string;
+    await room.issued(order, [{ item, quantity: 1 }], { date });
+    const { id } = await room.create('shopFloor', 'erp_production_report', { work_order: order, operation: (await room.operation(order, 10)).id, good_quantity: 1, report_date: date });
+    await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+    await room.good(room.press('erp_work_order', 'erp_finish_work_order', order, 'production', { finish_anyway: true }));
+  };
+  /** A BOARD was made of a LEG at 10.00 and has nothing new. By now a LEG costs 20.00, and a new order makes something of the BOARD. */
+  const told = async (leg: string, board: string, product: string) => {
+    await room.receive(day(-6), leg, 5, 10);
+    await made(board, leg, day(-3));
+    for (let i = 0; i < 3; i++) {
+      await room.run();
+      later();
+    }
+    await room.receive(day(-5), leg, 5, 30);
+    return (await room.released(product, 1, { lines: [{ item: board, base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] })).id as string;
+  };
+  const expected = async (work_order: string) => Number((await room.rows('erp_work_order_cost', { work_order }))[0]?.expected_material);
+
+  it('a new order is expected to cost what it costs with one server: the other one does nothing while one works', async () => {
+    const above = await told('LEG', 'BOARD', 'SCREW');
+    // The one has read which items changed the orders that use them, and none did. Now the other one would value the LEG and get no further, and nobody would tell the one of the BOARD.
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { find, update } = engine;
+    const { id } = (await room.itemCosts()).get('LEG')!;
+    let [begun, beside, valued] = [false, false, 0];
+    const spies = [
+      vi.spyOn(engine, 'find').mockImplementation(async (...given: any[]) => {
+        if (beside && valued && given[0].startsWith('erp_')) throw new Error('the server is gone');
+        const answer = await find.apply(engine, given);
+        if (!begun && given[0] === 'erp_item_cost' && given[1]?.where && 'orders_from' in given[1].where) {
+          begun = beside = true;
+          await other().catch(() => undefined);
+          beside = false;
+        }
+        return answer;
+      }),
+      vi.spyOn(engine, 'update').mockImplementation(async (...given: any[]) => {
+        const values = beside && given[0] === 'erp_item_cost' && 'value' in given[1] && given[2]?.where?.id === id;
+        const answer = await update.apply(engine, given);
+        if (values) valued++;
+        return answer;
+      }),
+    ];
+    try {
+      await room.run();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    expect(begun).toBe(true);
+    expect(await expected(above)).toBe(20);
+    expect(valued).toBe(0);
+    expect(await turn()).toMatchObject({ holder: null, held_until: null });
+  });
+
+  it('one that slept for longer than three minutes is taken for gone. When it wakes up it writes nothing any more, and its run has failed', async () => {
+    const above = await told('TOP', 'DESK', 'BOARD');
+    let [after, rows]: unknown[] = [];
+    const all = async () => [await room.rows('erp_item_cost'), await room.rows('erp_work_order_cost'), await room.rows('erp_value_ledger'), await room.rows('erp_production_loss')];
+    expect(await whileItWorks('TOP', async () => {
+      later(2);
+      await other();
+      expect(await expected(above)).toBeNaN(); // two minutes are not enough
+      later(2);
+      await other();
+      [after, rows] = [await expected(above), await all()];
+    })).toContain('Another server has taken this job over');
+    expect(after).toBe(20);
+    expect(await all()).toEqual(rows);
+    expect(await turn()).toMatchObject({ holder: null });
+  });
+
+  it('what the run of the night was kept from, the next run does', async () => {
+    later(120); // after everything that the tests before have valued
+    await room.receive(day(-6), 'SCREW', 5, 10);
+    await room.receive(day(-6), 'LEG', 1, 20);
+    await room.run();
+    later();
+    await room.receive(day(0), 'LEG', 1, 20);
+    expect(await whileItWorks('LEG', () => other())).toBeUndefined();
+    expect(Boolean((await turn()).asked_again)).toBe(true);
+    // A server that hung posted this an hour before the item was valued: too old for the job of every ten minutes, not for that of the night.
+    const { quantity } = (await room.itemCosts()).get('SCREW')!;
+    await room.receive(day(0), 'SCREW', 5, 10);
+    for (const row of await room.rows('erp_stock_ledger', { item: room.idOf('SCREW') })) await room.write('erp_stock_ledger', { id: row.id, posted_at: new Date(Date.now() - 60 * 60_000).toISOString() });
+    await room.run();
+    expect(Number((await room.itemCosts()).get('SCREW')!.quantity)).toBe(Number(quantity) + 5);
+    expect(Boolean((await turn()).asked_again)).toBe(false);
+  });
+});

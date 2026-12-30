@@ -21,6 +21,8 @@ type Loss = AppRecordWrite<'erp_production_loss'>;
 export interface ToWorkOut {
   cost: Pick<OrderCost, 'id' | 'work_order'>;
   making_level: number;
+  /** The Release for which its expected cost may be worked out now. */
+  revision: number | null;
 }
 export interface WorkedOut {
   made: Made[];
@@ -28,6 +30,8 @@ export interface WorkedOut {
   changed: Set<string>;
   /** By order, the others that may be settled or not because of it (rule 131). */
   others: Map<string, string[]>;
+  /** Those that were released while the run was under way: nothing is worked out of them. */
+  released: Set<string>;
 }
 
 /** Rule 130: the items of circles, and what was made by reports that have no cost yet, or one that is still to be taken back. */
@@ -38,7 +42,7 @@ export interface Round {
 
 export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round: Round): Promise<WorkedOut> => {
   const Costs = ctx.api.object('erp_work_order_cost');
-  const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
+  const answer: WorkedOut = { made: [], changed: new Set(), others: new Map(), released: new Set() };
   // ⛔ In the order of the database, as a write of several rows takes them (order-levels.ts). A database that sorts by a language has another one than a sort here, and two runs would wait for each other.
   const by_cost = new Map(orders.map((order) => [order.cost.id, order]));
   const taken = (await rowsBy(ctx, 'erp_work_order_cost', 'id', by_cost.keys(), [])).map(({ id }) => by_cost.get(id)!);
@@ -50,6 +54,13 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
   const ids = orders.map(({ cost }) => cost.work_order);
   const made = await makingsOf(ctx, ids, ['order_number', 'revision', 'reopened_at', 'to_make_quantity', 'bill_makes', 'base_unit', 'outside_revision']);
   const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', ids, ['work_order', 'revision', 'expected_material', 'expected_work', 'expected_outside', 'expected_quantity', 'cost_missing', 'outside_revision', 'outside_expected_missing'])).map((cost) => [cost.work_order, cost]));
+  // ⛔ What an order is expected to cost is worked out once for each Release, after everything that it uses. The run knows what that is only of a Release that it has read at the beginning.
+  const read = new Map(orders.map(({ cost, revision }) => [cost.work_order, revision]));
+  for (const { order } of [...made.values()])
+    if (costs.get(order.id)!.revision !== order.revision && read.get(order.id) !== order.revision) {
+      answer.released.add(order.id);
+      made.delete(order.id);
+    }
   const work = await workOf(ctx, ids, decimalsOf(currency));
   const outside = await outsideOf(ctx, ids, force);
   const values = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', [...made.values()].flatMap(({ ledger }) => [...ledger.keys()]), ['stock_ledger', 'value_date', 'kind', 'expected', 'quantity', 'amount']), (row) => row.stock_ledger);

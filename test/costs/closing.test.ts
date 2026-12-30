@@ -740,7 +740,7 @@ describe('Closing the accounts', () => {
     const { data } = await show(false);
     expect(data).toMatchObject({
       period: `From the first document through ${day(-4)}, in USD`,
-      goods: [{ what: 'Received, not billed', amount: '400.00' }, { what: 'Billed, not here', amount: '0.00' }, { what: 'Delivered, not billed, at cost', amount: '424.00' }, { what: 'Came back, still billed, at cost', amount: '0.00' }, { what: 'Delivered, not billed, at price', amount: '720.00' }],
+      goods: [{ what: 'Received, not billed', amount: '400.00' }, { what: 'Billed, not here', amount: '0.00' }, { what: 'Outside work received, not billed', amount: '0.00' }, { what: 'Outside work billed, not received', amount: '0.00' }, { what: 'Delivered, not billed, at cost', amount: '424.00' }, { what: 'Came back, still billed, at cost', amount: '0.00' }, { what: 'Delivered, not billed, at price', amount: '720.00' }],
       billed: [{ what: 'Billed, less credits', customers: '0.00', suppliers: '660.00' }],
     });
     expect(data.stock.map(({ what }: { what: string }) => what)).toEqual(['Stock at the start', 'Bought', 'Sold, less what came back', 'Scrap', 'Stock at the end']);

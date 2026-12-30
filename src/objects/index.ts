@@ -14,6 +14,7 @@ export { EquipmentStandstill } from './equipment-standstill.object.js';
 export { Item } from './item.object.js';
 export { ItemGroup } from './item-group.object.js';
 export { ItemUnit } from './item-unit.object.js';
+export { JobTurn } from './job-turn.object.js';
 export { LowStockNotice } from './low-stock-notice.object.js';
 export { MaintenanceJob } from './maintenance-job.object.js';
 export { MaintenanceJobPart } from './maintenance-job-part.object.js';
