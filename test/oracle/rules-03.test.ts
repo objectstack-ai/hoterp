@@ -203,6 +203,22 @@ describe('rule 52: only what was delivered', () => {
     // 5.403 litres at 938.87963 / 1.0005 = 938.41042.
     expect(model.money.exposure('NORTH')).toBe('5070.23');
   });
+  it('a part that does not come out in the unit of the order is worth what Bill would ask in the base unit', () => {
+    expect(model.saveUnit('OIL', 'can', 3)).toEqual(OK);
+    holds([['OIL', 3000]], { date: T(-20) });
+    sold('A', [['OIL', 1000, { unit: 'can', price: 10 }]]);
+    expect(deliver([['A', 1, 2999, { unit: 'litre' }]])).toEqual(OK);
+    // 2,999 litres at 3.33333. Exactly it would be 9,996.67. The last litre is open, at 3.33.
+    expect(model.money.monthOfMoney(T(-30), T()).deliveredNotBilled).toBe('9996.66');
+    expect(model.money.exposure('NORTH')).toBe('9999.99');
+    expect(amountsOf(billed('A'))).toEqual([['2999', '3.33333', '9996.66']]);
+  });
+  it('an order that was never confirmed counts nothing against the limit, also when its unit is gone', () => {
+    expect(model.saveUnit('OIL', 'can', 3)).toEqual(OK);
+    sell('A', [['OIL', 2, { unit: 'can', price: 10 }]]);
+    expect(model.deleteUnit('OIL', 'can')).toEqual(OK);
+    expect(model.money.exposure('NORTH')).toBe('0');
+  });
   it('goods that were delivered then and are delivered now can be billed for then', () => {
     delivered(4);
     expect(takeBack(model.documents()[0])).toEqual(OK);
