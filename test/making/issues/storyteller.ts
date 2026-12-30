@@ -284,13 +284,31 @@ export const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { ans
   }
   // Nothing was left to hand out: the second calculation says so with no draft, and the app refuses. It names the drafts that hold the goods.
   const said = answer!.message!;
-  // The second calculation also names a draft of another order that asks for goods of which none are there. It holds nothing, so the app does not.
+  // Rule 112: a line without a material counts for the one it would be posted on, with the drafts of the order taken by their numbers.
+  const ofOrder = new Map<string, Set<number>>();
+  const { materials } = model.making.order(step.order);
+  const needed = new Map(materials.map(({ line, stillNeeded }) => [line, Number(stillNeeded)]));
+  const numbers = new Map(inApp.map(({ id, issue_number }) => [id, issue_number as string]));
+  const numberOf = (name: string) => numbers.get(documents.get(name)!.id)!;
+  const baseOf = new Map((await room.rows('erp_material_issue_line')).map((line) => [`${line.material_issue} ${line.line_number}`, Number(line.base_quantity ?? 0)]));
+  for (const name of drafts.filter((one) => model.making.issue(one).order === step.order).sort((a, b) => (numberOf(a) < numberOf(b) ? -1 : 1)))
+    ofOrder.set(name, new Set(model.making.issue(name).lines.flatMap(({ line, item, material }) => {
+      const own = materials.filter((one) => one.item === item);
+      const counts = material ?? (own.find((one) => needed.get(one.line)! > 0) ?? own[0])?.line;
+      if (counts === undefined) return [];
+      needed.set(counts, Number((needed.get(counts)! - baseOf.get(`${documents.get(name)!.id} ${line}`)!).toFixed(5)));
+      return [counts];
+    })));
+  const byHand = materials.filter(({ how, stillNeeded }) => how === 'by hand' && Number(stillNeeded) > 0).map(({ line }) => line);
+  // The second calculation names every draft that asks for these goods. The app names those for a material that this button hands out, and of the others, also of this order, only those that hold something:
+  // where none of the goods are there, they hold nothing.
   const holds = (name: string) => {
     const { order, warehouse, lines } = model.making.issue(name);
-    return order === step.order || lines.some(({ item }) => missing.some((one) => one.item === item && one.warehouse === warehouse) && Number(model.available(item, warehouse).free) > 0);
+    if (step.do === 'return materials' && order === step.order) return true;
+    return byHand.some((line) => ofOrder.get(name)?.has(line)) || lines.some(({ item }) => missing.some((one) => one.item === item && one.warehouse === warehouse) && Number(model.available(item, warehouse).free) > 0);
   };
   expect(inApp.map(({ issue_number }) => issue_number).filter((number) => said.includes(number)).sort(), said)
-    .toEqual(drafts.filter(holds).map((name) => inApp.find(({ id }) => id === documents.get(name)!.id)!.issue_number).sort());
+    .toEqual(drafts.filter(holds).map(numberOf).sort());
   // Goods that are there and all on drafts are not called missing.
   if (!drafts.some(holds)) for (const { item } of missing) expect(said).toContain(item);
 };
