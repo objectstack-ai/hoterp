@@ -3068,3 +3068,47 @@ is listed no more. In the third the 3 come in at 0.00 and nothing is listed, bec
 fourth is like the first.
 
 Rules 75, 78.
+
+### EX-03-280 Freight on goods that all went back
+
+DESK is new. On T−3 10 are received for an order at 12.50, and a cost entry of that day adds 20.00 for freight to the line. On
+T−2 all 10 go back to the supplier. On T a count finds 3.
+
+**Answer.** The 3 come in at 0.00, and not at 6.00, and DESK is listed under *Costs missing*. The 20.00 are taken off, dated
+T−2, and the cost entry stands under *Added to goods that are gone*.
+
+Rules 76, 77, 78.
+
+### EX-03-281 What comes back of goods that tell no cost
+
+DESK is new. On T−4 10 are received for an order at 12.50, on T−3 3 are delivered, and on T−2 the customer brings the 3 back by
+a return that names the delivery. The receipt is reversed on T−1. On T a count finds 3 more. In a second case DESK and NEW are
+new. On T−4 10 DESK are received for an order at 12.50, and on T−3 10 DESK → 10 NEW. On T−2 20 other DESK are received at 14.00,
+and the first receipt is reversed. On T a count finds 3 NEW.
+
+**Answer.** In the first case the 3 come in at 0.00, and DESK is listed under *Costs missing*. In the second the 3 NEW come in
+at 0.00, and NEW is listed.
+
+Rules 78, 79; 365 of stage 7.
+
+### EX-03-282 Accept Difference shows what it accepts
+
+PO 1 has 10 DESK at 100.00, received. A supplier's bill for them has the price 110.00. Somebody whose set posts suppliers' bills
+and does not give *Sees costs* presses Post, then the bookkeeper. Purchasing presses *Accept Difference*. While the window is
+open the bookkeeper sets the price to 120.00; then Purchasing confirms the window, opens it anew and confirms it.
+
+**Answer.** Both presses of Post are refused. The first message names the line and PO 1 and no price of the order; the
+bookkeeper's also has 100.00 and 110.00. The window names the line, PO 1, 100.00 and 110.00. Confirmed after the change it is
+refused as *just changed*, and nothing is accepted. The new one shows 100.00 and 120.00, and accepts that.
+
+Rule 71.
+
+### EX-03-283 Let through as it was read
+
+*Deliver only after the deposit* is on. An order of 1,000.00 with a deposit of 30 percent is confirmed, and nothing is
+collected. The accounts manager opens it. Then Sales reopens it, sets the deposit to 50 percent and confirms it again. The
+manager presses *Deliver without Deposit* on the page that is still open, then reads the order again and presses.
+
+**Answer.** The first press is refused as *just changed*. The second lets it through and keeps 500.00 as the deposit asked for.
+
+Rule 61a.

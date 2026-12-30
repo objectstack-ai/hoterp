@@ -1379,3 +1379,13 @@ first time is not posted.
 **Answer.** The first draft has all 5 that are usable, and the answer names LEG. The second press makes no draft and names LEG again.
 
 Rules 112, 218.
+
+### EX-06-218 A line from a hold, and a box that holds more by now
+
+PANEL has a unit crate = 5. 12 PANEL are held. A draft of *Scrap* on the hold takes 2 crates. The draft is deleted, crate is set to 6, and
+the owner restores the draft. Post. In a second case crate is set to 7. In a third only the line is deleted, and restored by itself.
+
+**Answer.** The draft comes back with 2 crates. In the first case Post takes 12, and nothing is left on the hold. In the second Post is
+refused, because 14 are more than the 12 that are held. In the third the line is refused.
+
+Rules 25a, 213, 214.

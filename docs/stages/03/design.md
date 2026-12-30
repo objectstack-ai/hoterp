@@ -268,12 +268,15 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     order that asks for a deposit, while the switch is on, is for the accounts manager: it keeps who let it through, when, and
     the deposit asked for at that moment, and holds
     until a later Confirm asks for a higher one; that Confirm takes it off. On an order whose deposit is in, it says so and
-    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order. Both
-    write only while the order is as it was read. Copy does not take it, and
+    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order. Both write only while the order is
+    as it was read: when its *last changed* is not the one that the page had, the press is refused as *just changed*, writes
+    nothing, and asks to read the order again, as *Approve* does (rule 95). Copy does not take it, and
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
     whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
     the deposit is in, how much is missing, or who let it through, worked out when the page is opened, on a reopened order from
-    the deposit that the page shows: the percentage as it is saved, of the total of the last Confirm (rule 61). Who let it
+    the deposit that the page shows: the percentage as it is saved, of the total of the last Confirm (rule 61). The page of a
+    closed order says it in the same way. What Post of a delivery asks for is always the deposit of the last Confirm, also after
+    a Reopen or a Close. Who let it
     through is said until a Confirm takes that off; everybody else sees only
     the message.
 
@@ -497,7 +500,13 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the price *Bill* would give, in the unit of the line, without a price, typed over. Changing the bill afterwards takes
     the acceptance away. Post compares again: a line that differs by no more needs nobody, and one that differs by more or
     in another way, for example because another bill was posted meanwhile, is refused and named, and needs *Accept
-    difference* once more. A lower price on the line needs nobody.
+    difference* once more. A lower price on the line needs nobody. When Post refuses a line for its price, whoever holds *Sees
+    costs* reads the order's price and the bill's; everybody else reads the line and the order, and no price of the order.
+    **Accept Difference** first shows, in its window, each line that it would accept: the line, the order, by how much too many,
+    the order's price and the bill's, or that the amount or the tax was typed over; nothing is accepted before that window is
+    confirmed. It asks for *Sees costs* beside its own right, so nothing in it is left out. When the bill was changed after the
+    window
+    was opened, the press is refused as *just changed*.
 72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of
     the bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53.
     Its date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods
@@ -573,7 +582,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     names that line; the cost entry is reversed first, and none of the three is dated before that reversal. An added cost stays
     in full with what its receipt line keeps. When the line keeps nothing any more, the added cost is taken off again, dated as
     the return or reversal that emptied the line, and the cost entry is listed for Accounts under *Added to goods that are
-    gone*. It is put back, dated as that reversal, when the return is reversed. In rules 89 and 91 what is taken off counts
+    gone*. It is put back, dated as that reversal, when the return is reversed. What is taken off leaves with the goods it was
+    added to: it is in no average of that day, also not in that of everything (rule 77), and in no last known cost that comes
+    from that day on. In rules 89 and 91 what is taken off counts
     under *added cost* as minus, so it stays on the account of the bill line it names.
 
     The reversal of a cost entry, of either kind, is an entry of its own with the status *reversal* and the kind, amount,
@@ -625,7 +636,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     gives the order line a price. Goods that the second step brings in at zero tell no cost when nothing else was there that day
     and there was no last known cost, as when the only receipt of an item was sent back or reversed. An average that is worked
     out from nothing but such goods tells no cost either, and neither does a last known cost that is taken from such an average;
-    what the second step brings in at one of them is such goods too. Goods found, or returned or brought back by a stock
+    what the second step brings in at one of them is such goods too; and so is what a conversion or a work order makes of
+    nothing but such goods, and what comes back of them on a later day (rule 79), where it comes in at zero. Goods found, or
+    returned or brought back by a stock
     movement, that come in at zero by such an average or such a last known cost are listed as if there had been neither stock
     nor a last known cost. No amount changes by this. The list has the items, and an item opens on the receipts and lines
     that miss a cost. The line
@@ -915,7 +928,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     supplier, sent for such a document through the API or an import, is answered as saved and is not taken, so that an import or
     a program that sends both goes on; the answer shows the currency that was kept. Any other currency is refused while it
     cannot
-    be changed. The form keeps the currency of such a document too when another customer or supplier is chosen. A document saved
+    be changed. The form keeps the currency of such a document too when another customer or supplier is chosen, and it offers no
+    other one any more, also after the deleted lines are gone from the recycle bin, when an import or the API may set it again:
+    somebody at the form makes a new draft. A document saved
     for the first time takes the currency the form shows,
     that of the customer or supplier chosen last. Copy, Credit and Reverse take the currency of the document they start from. A
     bill for order lines has the currency of its orders (rules 52 and 69).
@@ -931,7 +946,9 @@ Whoever enters suppliers' bills sees purchase prices: creating or changing a sup
 one of its lines, asks for *Sees costs* beside the right on the document, and without it the save is refused and says
 which right is missing. It is asked of whoever saves one, through a form, an import or the API, and of whoever presses
 *Bill*, *Credit*, Copy or *Correct*, which make one. What the app writes on one by itself, at a Post, by a job or when
-the demo company is loaded, asks nothing; nor does a restore from the recycle bin. The sets of HotERP that enter them
+the demo company is loaded, asks nothing; nor does a restore from the recycle bin. Deleting a line asks nothing either, because
+it shows no price and enters none, and *Reverse* asks for its own right only, because it enters nothing. The sets of HotERP that
+enter them
 hold it, and so does Purchasing, which
 accepts a difference. *Bill* and *Credit* on purchase orders and receipts work for everybody who may enter a bill.
 
@@ -1212,9 +1229,10 @@ matching) are functions in `src/logic/money`, which the build puts into every bo
 and of the running month are worked out when the page is opened; those of a statement are worked out when **Statement** is
 pressed, and kept.
 
-A hook does not get the capabilities of whoever saves (stage 2, *Who may do what*). The save of a supplier's bill that
-asks for *Sees costs* therefore reads the sets that this person holds and whether one of them gives *Sees costs*; that is to be
-tried before it is built.
+A hook does not get the capabilities of whoever saves (stage 2, *Who may do what*). The save of a supplier's bill that asks for
+*Sees costs* therefore asks the platform, as the person who saves, a question that names a field which only holders of *Sees
+costs* may name. That field is hidden and never filled. The platform refuses the question to everybody else, and the save is
+refused with it.
 
 | Missing in the platform | In stage 3 |
 |---|---|

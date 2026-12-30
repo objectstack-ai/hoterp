@@ -1473,3 +1473,13 @@ As the second case of EX-05-59, but the job does not run between the report of t
 **Answer.** The 4 are worth 52.00: the run that values them works out the amount first.
 
 Rules 130, 292.
+
+### EX-05-136 Billed, never received, and credited short
+
+A purchase order for the usual order has 20 COATING at 6.00. The bill of 120.00 comes, and nothing is received. A credit of all 20 takes
+back 110.00. The accounts are closed.
+
+**Answer.** They are closed without waiting for COATING. The line is listed under *Credited short* with 10.00. Nothing is *outside work
+billed, not received*, there is no value row, and the 10.00 stay on the account of production.
+
+Rules 88, 293; 74 of stage 3.

@@ -30,7 +30,9 @@ The whole stage is agreed once and built in three parts, each of which can be in
 - 5A is not released on ObjectStack 19.0.0: its job needs a job that does not stop the others and transactions inside a job, both of
   which were added after that version ([#44155](https://github.com/objectstack-ai/objectstack/issues/44155),
   [#44521](https://github.com/objectstack-ai/objectstack/issues/44521)).
-- 5B before 5C: outside work is in no cost of a work order, and its bill stands under *cost of goods* like that of any service. 5C counts
+- 5B before 5C: outside work is in no cost of a work order, and its bill stands like that of any service on the account of the
+service's item group, else under *cost of goods*. Where that group names the account of production, nothing stands against the bill
+there until 5C is installed. 5C counts
   it also for orders that were not finished before.
 
 The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94, EX-05-106 to EX-05-111, EX-05-113,
@@ -454,7 +456,9 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
      received. Closing accounts (rule 88) waits for outside work as it does for an item: while a posting that changes what it costs by rule
      291, dated on or before the day closed, was posted after its cost was last worked out, it is refused and names the service. Such
      postings are a receipt for it, a bill, a credit or a *settled outside* document that names its line, the reversal of any of these, and
-     a Confirm of its order line. A service of
+     a Confirm of its order line. It waits for a service only once something of it was received. When something was billed, nothing was
+     received, and credits take everything back at another amount, what is left is *Credited short* (rule 74 of stage 3): it is on no value
+     row and not *billed, not received*, and it stays on the account of production. A service of
      that group that is bought without an operation stays there too, so the group is for outside work only.
 
 ## Who may do what

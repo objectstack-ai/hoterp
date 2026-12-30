@@ -1895,3 +1895,48 @@ released, and the job runs.
 Rule 130; 365 of stage 7.
 
 *Worked:* a = b = 33.33…; the 2 DESK go into the ring at 66.67 and 1 comes back at 33.33, so 2 worth 66.66 are left.
+
+### EX-04-175 Settled again before the next one in the circle (4C)
+
+On T−6 5 TOP are received at 10.00 and 1 DESK at 100.00. Order A makes 1 DESK from 1 TOP; orders B and C make 1 TOP each from 1 DESK. All
+take their material by hand, have no minutes, and are released on T−6 in this order. A reports 1 on T−5. B is issued 1 DESK and reports 1 on
+T−4. A is issued 2 TOP on T−3 and is finished. Only then the job runs, once.
+
+**Answer.** *Material* of B is 60.00 and that of C 55.00, and not 60.00. A is not settled: its report stays at 10.00.
+
+Rules 130, 131, 133.
+
+### EX-04-176 A return that only the report makes possible (4C)
+
+On T−3 10 DESK are bought at 10.00, on T−2 10 are received for an order at 40.00, on T−1 12 are sold, and the job runs. On T an order for 10
+DESK, DESK 1 by hand, is released and reports 10. The 10 of the receipt go back to the supplier. Nothing has minutes. The job runs.
+
+**Answer.** *Material* is 150.00, and not 100.00.
+
+Rule 130; 77 of stage 3.
+
+*Worked:* 8 of the others are there, so 8 of what goes back are of them and 2 are of the report. For these amounts the receipt keeps 2 at
+40.00, and the other 8 came in at the average of T−2 without them, (100.00 + 80.00) ÷ 12 = 15.00. The 8 that are there are worth 120.00 and
+go back at that. Nothing is left, so the last known cost counts: 15.00 × 10.
+
+### EX-04-177 A return for goods that came back already (4C)
+
+As EX-04-171 with every date a day earlier, up to the return to the supplier: on T−1 20 LEG worth 500.00 are left, and with what goes back
+30 worth 600.00. An order is issued 2 LEG on T−1. 1 comes back by a return dated T−1, which is reversed on T. Then a return of 2 is posted,
+dated T−1.
+
+**Answer.** The return of 2 is worth 45.00 through T−1 and 50.00 from T on.
+
+Rule 133; 78 of stage 3.
+
+*Worked:* through T−1 one of the 2 comes back at 25.00 like the one before it, and one is more than had left: it comes in at 20.00. From T
+on the first return counts no more, and both come back at 25.00.
+
+### EX-04-178 Issue is pressed once more
+
+MAIN holds 10 LEG. A released order needs 12, by hand. *Issue* is pressed, the draft is not posted, and *Issue* is pressed again.
+
+**Answer.** The first press makes a draft of 10 and says that 2 LEG are missing. The second makes none, names the draft, and says again that
+2 are missing.
+
+Rule 112.
