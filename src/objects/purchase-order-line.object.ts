@@ -57,6 +57,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       label: 'For Request Line',
       reference: 'erp_purchase_request_line',
       deleteBehavior: 'set_null',
+      fieldHistory: false,
       // Only a line with an item on a submitted request has something open. ⛔ No `descriptionField`: see `orderLinesToPick`.
       lookupFilters: [{ field: 'open_quantity', operator: 'gt', value: 0 }],
       inlineHelpText: 'The purchase request this is ordered for.',

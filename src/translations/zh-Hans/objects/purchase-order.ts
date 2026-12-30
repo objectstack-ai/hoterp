@@ -25,8 +25,8 @@ export const erp_purchase_order: ObjectTranslationData = {
     deliver_to: { label: '送货至', help: '各明细行的仓库及其地址，以订单确认时为准。' },
     confirmed_anyway_by: { label: '仍然确认的人', help: '别的订单已经为同一张采购申请订购，此人仍然确认了这张订单。下次确认时重新记录。' },
     confirmed_anyway_at: { label: '仍然确认的时间' },
-    ordered_already: { label: '当时已订购', help: '按采购申请的每一行，列出当时别的订单已为它订购的数量，以物料的基本单位计。' },
-    drafts_asking_too: { label: '当时也要订购的草稿', help: '按采购申请的每一行，列出当时别的草稿要为它订购的数量，以物料的基本单位计。' },
+    ordered_already: { label: '当时已订购', help: '按这张订单的行列出：为同一采购申请行订购的行号和物料，以及当时别的订单已为它订购的数量，以物料的基本单位计。是哪张采购申请，见该行的“对应采购申请行”。' },
+    drafts_asking_too: { label: '当时也要订购的草稿', help: '按这张订单的行列出：为同一采购申请行订购的行号和物料，以及当时别的草稿要为它订购的数量，以物料的基本单位计。是哪张采购申请，见该行的“对应采购申请行”。' },
     has_outside_work: { label: '有外协加工', help: '确认订单时，其中有为工单订购的外协加工。' },
   },
   _actions: {
