@@ -40,6 +40,8 @@ export interface Written {
 export interface Pool {
   quantity: bigint;
   amount: bigint;
+  /** Rule 78: it is worked out from nothing but goods that undo a movement and came in at zero because nothing told a cost. So it tells none either. */
+  tells_none?: boolean;
 }
 export interface Known {
   /** In the order in which rule 77 shares: by day, and within one by the moment of posting, the document and the line. Those before `first` are here only because something that came back later names them. */
@@ -128,7 +130,7 @@ export interface Day {
 }
 
 const none = (): Pool => ({ quantity: 0n, amount: 0n });
-const same = (a: Pool | null, b: Pool | null) => a?.quantity === b?.quantity && a?.amount === b?.amount;
+const same = (a: Pool | null, b: Pool | null) => a?.quantity === b?.quantity && a?.amount === b?.amount && !a?.tells_none === !b?.tells_none;
 export const add = (to: Pool, { quantity, amount }: Pool, times = 1n) => {
   to.quantity += times * quantity;
   to.amount += times * amount;
@@ -245,7 +247,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   const holds = (row: Row) => row.day <= on && !(row.reversed && row.reversed <= on);
   const orders = circles?.of(day.day, on);
   const circle = orders?.size ? circles!.used(day, orders, holds) : null;
-  const start = circle ? { quantity: day.opening.quantity - sum(circle.map(({ used }) => used)), amount: day.opening.amount - sum(circle.map(({ amount }) => amount)) } : day.opening;
+  const start = circle ? { quantity: day.opening.quantity - sum(circle.map(({ used }) => used)), amount: day.opening.amount - sum(circle.map(({ amount }) => amount)) } : { quantity: day.opening.quantity, amount: day.opening.amount };
   const { known } = day;
   const own = { ...start }; // rule 78, first step: without anything that comes in at the average, and without what was added to a line that keeps goods without a cost
   const whole = { ...start };
@@ -272,6 +274,8 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     return left;
   };
   const undoneOn = (day_of: string | null, row: Row, quantity: bigint) => (circle && day_of === row.day ? at_once : undone).push({ row, quantity });
+  /** Whether anything is there, or came in, that tells a cost, if only that it is nothing: all but what the second step of rule 78 brings in without one. */
+  let tells = start.quantity > 0n && !day.opening.tells_none;
   const worth = new Map<Row, Pool>();
   const gone = new Map(day.rows.map((row) => [row, row.gone]));
   for (const row of day.rows) {
@@ -282,6 +286,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
       add(pool, row.price);
       pool.amount += row.added;
     }
+    tells ||= row.price.quantity > 0n;
     const left = all.get(goesBackTo(row) ?? '');
     const open = row.quantity - row.price.quantity;
     if (row.reversed && row.reversed <= on) undoneOn(row.reversed, row, open);
@@ -295,12 +300,14 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
       worth.set(row, back);
       add(own, back);
       add(whole, back);
+      tells ||= back.quantity > 0n;
       undoneOn(row.day, row, circle?.some((line) => line.row.made_for === row.made_for) ? open - back.quantity : undoes(row, open - back.quantity));
     } else if (left) {
       const back = { quantity: open, amount: backAt(left, row, holds) };
       worth.set(row, back);
       add(own, back);
       add(whole, back);
+      tells ||= back.quantity > 0n;
     } else {
       const sent_back = row.back.filter(holds);
       const sent = sum(sent_back.map(({ quantity }) => -quantity));
@@ -323,9 +330,12 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     return at ? amounts : null;
   };
   const amounts_in = comeIn(kept, own, known);
+  /** Whether what they came in at, when that is nothing, is what goods cost. */
+  const told = own.quantity > 0n ? tells : known !== null && !known.tells_none;
+  tells ||= kept.some(({ quantity }) => quantity > 0n);
   for (const { row } of [...undone, ...at_once, ...returned]) row.missing = none();
   kept.forEach(({ row, quantity }, i) => {
-    row.missing = row.listed === 'always' || !amounts_in ? { quantity, amount: amounts_in?.[i] ?? 0n } : none();
+    row.missing = row.listed === 'always' || !amounts_in || (row.listed === 'when_nothing_there' && !told && amounts_in[i] === 0n) ? { quantity, amount: amounts_in?.[i] ?? 0n } : none();
   });
   const before_undone = { ...whole };
   const comeBack = (some: typeof undone, average: Pool, known: Pool | null) => {
@@ -334,6 +344,8 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     return amounts;
   };
   comeBack(undone, before_undone, known);
+  // Where nothing else was there, what they came in at was the last known cost.
+  if (before_undone.quantity <= 0n && known && !known.tells_none) tells ||= undone.some(({ quantity }) => quantity > 0n);
   /** The same line by line: each part is rounded by itself, so that its line leaves at what comes back of it. */
   const by_row = new Map<Row, Undone[]>();
   for (const of of (circle ?? []).flatMap(({ undone_by }) => undone_by)) by_row.set(of.row, [...(by_row.get(of.row) ?? []), of]);
@@ -368,8 +380,8 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
     parts.forEach(({ amount }, i) => { worth.get(lines[i].row)!.amount -= amount; });
   }
   const average = around ?? rest;
-  day.whole = average.quantity > 0n ? average : circle ? none() : whole;
-  day.closing = { quantity: in_all.quantity + sum(out.map((row) => row.quantity)), amount: in_all.amount + sum(out.map((row) => worth.get(row)!.amount)) };
+  day.whole = { ...(average.quantity > 0n ? average : circle ? none() : whole), ...(!tells && { tells_none: true }) };
+  day.closing = { quantity: in_all.quantity + sum(out.map((row) => row.quantity)), amount: in_all.amount + sum(out.map((row) => worth.get(row)!.amount)), ...(!tells && { tells_none: true }) };
 
   // A return that is reversed leaves its share to the others, even where another one of the same quantity takes its place on that day and what is gone is the same.
   const changed = [...worth].filter(([row, value]) => !same(row.average, value) || !same(row.gone, gone.get(row)!) || row.reversed === on || row.back.some((back) => back.reversed === on)).map(([row]) => row);

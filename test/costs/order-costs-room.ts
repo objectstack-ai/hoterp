@@ -40,6 +40,7 @@ export const openOrderCosts = async () => {
     for (const [code, hourly_rate] of Object.entries(rates)) await costs.write('erp_work_center', { id: await room.workCenter(code), hourly_rate });
   };
   const receive = (date: string, item: string, quantity: number, unit_cost: number) => costs.receive('MAIN', [{ item, quantity, unit_cost }], { date });
+  const leave = (date: string, item: string, quantity: number) => costs.issue('MAIN', [{ item, quantity }], { date });
   /** What was written about what a report made: `[kind, expected, quantity, amount]` for each kind, up to a day. */
   const rowsOf = async (report: string, on = day(0)) => {
     const ledger = (await costs.rows('erp_stock_ledger', { source_record: report, reason: 'made' })).map(({ id }) => id);
@@ -56,7 +57,7 @@ export const openOrderCosts = async () => {
     return [...lines.values()].filter(({ amount, kind }) => amount || kind === 'at_no_cost');
   };
   return {
-    ...room, good, run, rates, receive, rowsOf,
+    ...room, good, run, rates, receive, leave, rowsOf,
     /** Whoever holds no *See and enter costs* gets the rows of these objects as Accounts does, in the order of their default views, and no amount in them. */
     async amountsAreHidden(objects: [name: string, views: { list?: unknown }][]) {
       const email = 'own_accounts@example.com';

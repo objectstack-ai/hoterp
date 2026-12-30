@@ -201,6 +201,34 @@ describe('What material costs that comes back from a work order', () => {
     expect(await value('LEG')).toEqual([20, 60, false]);
   });
 
+  /** On a day that ends at nothing: 3 LEG for 10.00, of which an order gets 1 that comes back on that day, and then all 3. */
+  it.each([
+    ['its issue is reversed', 'reverse', 'afterwards'], ['its issue is reversed', 'reverse', 'at once'],
+    ['it is returned', 'return', 'afterwards'], ['it is returned', 'return', 'at once'],
+  ] as const)('the last known cost is the average of the day without what an order used and gave back on it: %s (%s), the next receipt valued %s', async (_how, way, when) => {
+    const order = await released();
+    const that_day = { date: day(-2) };
+    await receive(day(-2), 'LEG', 2, 3.33);
+    await receive(day(-2), 'LEG', 1, 3.34);
+    const first = await room.issued(order, [{ item: 'LEG', quantity: 1 }], that_day);
+    if (way === 'reverse') expect(await room.reverse(first, 'manager', { issue_date: day(-2) })).not.toHaveProperty('code');
+    else await room.returned(order, [{ item: 'LEG', quantity: 1 }], that_day);
+    await room.issued(order, [{ item: 'LEG', quantity: 3 }], that_day);
+    const last_known = async () => {
+      const { last_value, last_quantity } = (await room.itemCosts()).get('LEG')!;
+      return [Number(last_value), Number(last_quantity)];
+    };
+    if (when === 'afterwards') {
+      await ran();
+      expect(await last_known()).toEqual([10, 3]);
+    }
+    const receipt = await room.receive('MAIN', [{ item: 'LEG', quantity: 100 }], { date: day(-1) });
+    await run();
+    // 100 × 10.00 ÷ 3, and not 100 × 13.33 ÷ 4.
+    expect(await room.worth(receipt.id, T)).toBe(333.33);
+    expect(await value('LEG')).toEqual([100, 333.33, true]);
+  });
+
   it('what a report made of the same item had not left for the order, and did not come back from it', async () => {
     await receive(day(-6), 'LEG', 10, 2);
     await receive(day(-6), 'DESK', 10, 5);
