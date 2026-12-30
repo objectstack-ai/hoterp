@@ -276,7 +276,7 @@ const valueAll = async (run: Run) => {
         await turns.take(ctx, woken);
         await levelsOf(ctx, woken.map(({ product }) => product), levels);
         for (const { id } of woken) toWork(id);
-        // So does an order that is judged once more later: a run that is stopped before leaves it new.
+        // An order that is judged once more later stays new until the end of the run: a run that is stopped before leaves it to the next one.
         if (round.items.length || others.length || early.has(making.id)) looked.set(making.id, looked_at);
         else plain.push(making.id);
       }

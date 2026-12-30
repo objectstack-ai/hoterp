@@ -648,6 +648,23 @@ describe('What a product costs', () => {
       await end(a, made);
     });
 
+    // What the first used costs 10.00 before and after: 12 DESK of 120.00 make the TOP of the second worth that too. Only the report itself leads the job to the first again, also while that of the third is not met yet, and then 12 DESK are worth 110.00.
+    it('and is settled anew before the third has its turn, also when what it used costs the same', async () => {
+      await room.receive(day(-6), 'DESK', 10, 0);
+      const [a, b, c] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK'), await makes('TOP', 'DESK')];
+      const made = await post(a, day(-5));
+      await uses(b, 'DESK', 1, day(-4));
+      await post(b, day(-4));
+      await uses(a, 'TOP', 2, day(-3));
+      await finish(a);
+      await post(c, day(-2));
+      await room.run();
+      expect([await expectedFor(b), await expectedFor(c)]).toEqual([10, 9.17]);
+      expect(await room.valued(made)).toEqual({ material: [10, 0], work: [0, 0] });
+      expect(await room.lostOn(a)).toEqual([[T, 'used_again', 10]]);
+      expect(await room.inStock('TOP')).toEqual([5, 49.17]);
+    });
+
     // The last one was made of LEG and used a DESK all the same. Its report is not met yet when the one before it has its turn.
     it('when the other needs nothing of the circle and used some', async () => {
       const [a, next, b] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK'), await makes('TOP', 'LEG')];
