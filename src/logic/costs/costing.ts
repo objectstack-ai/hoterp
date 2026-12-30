@@ -49,7 +49,7 @@ interface Run {
   /** When an exchange rate was entered last. */
   rated: number;
   carrying: Carrying;
-  /** The items that were not valued, and those of which an order was not worked out. */
+  /** The items that were not valued, and those of which an order was not worked out or waits for the next run. */
   broken: Set<string>;
   /** Why the first of what was not worked out was not. */
   failure: any;
@@ -173,7 +173,8 @@ const failed = (run: Run, what: string, error: any) => {
  * of that item.
  *
  * ⛔ In a circle everything rests on what came before. When one of its orders is not worked out, or one of its items is not valued, no order of this circle has a turn any more in this run: what it would be expected to cost
- * would stay wrong for good. The next run finds them as after one that was stopped there. Everything else goes on, so that an order that fails every time keeps nothing from it but its own circle.
+ * would stay wrong for good. The same holds for every order that uses something of it, or anything else that is broken, and so on upwards. The next run finds them as after one that was stopped there. Everything else goes
+ * on, so that an order that fails every time keeps nothing from it but what rests on it.
  */
 const valueAll = async (run: Run) => {
   const { ctx, before, until } = run;
@@ -212,7 +213,10 @@ const valueAll = async (run: Run) => {
   const waits = (id: string) => turns.has(id) && closed.has(orders.get(id)!.product);
   const closeBroken = () => {
     const broken = circles.filter((items) => !closed.has(items[0]) && items.some((item) => run.broken.has(item)));
-    for (const item of broken.flat()) closed.add(item);
+    for (const item of broken.flat()) {
+      closed.add(item);
+      run.broken.add(item);
+    }
     if (broken.length) for (const some of work.values()) for (const id of some.orders) if (waits(id)) some.orders.delete(id);
   };
   const toWork = (id: string) => !waits(id) && at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : !had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6)).orders.add(id);
@@ -256,8 +260,10 @@ const valueAll = async (run: Run) => {
     const { orders: these, items } = work.get(level)!;
     if (these.size) {
       const by_turns = level % 1 > 0.45;
-      const some = (by_turns ? [turns.first(these)] : [...these].slice(0, 50)).map((id) => orders.get(id)!);
-      for (const { id } of some) these.delete(id);
+      const taken = (by_turns ? [turns.first(these)] : [...these].slice(0, 50)).map((id) => orders.get(id)!);
+      for (const { id } of taken) these.delete(id);
+      const some = await withoutBroken(run, taken);
+      if (!some.length) continue;
       const looked_at = new Date().toISOString();
       const left = unmet_now().length;
       const answer = await workSome(run, some, levels, { items: first, not_met: unmet_now() });
@@ -306,6 +312,18 @@ const valueAll = async (run: Run) => {
   if (!run.failure) for (const [id, looked_at] of looked) await lookedAt(ctx, [id], looked_at);
   if (all && !run.failure) for (const [id, looked_at] of kept) await ctx.api.object('erp_item_cost').update({ orders_from: null }, { multi: true, where: { id, looked_at } });
   return done && (more || !all);
+};
+
+/**
+ * Those of these orders that use nothing that is broken. Each of the others waits for the next run, and what is made of its product with it: worked out now, it would be expected to cost what such an item is worth without
+ * what failed, and that would stay.
+ */
+const withoutBroken = async ({ ctx, broken }: Run, orders: DueOrder[]) => {
+  if (!broken.size) return orders;
+  const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', orders.map(({ id }) => id), ['work_order', 'item']);
+  const waiting = new Set(materials.filter(({ item }) => broken.has(item)).map(({ work_order }) => work_order));
+  for (const { id, product } of orders) if (waiting.has(id)) broken.add(product);
+  return orders.filter(({ id }) => !waiting.has(id));
 };
 
 /** What the item was worth to work orders and has changed since the moment that it keeps. */
