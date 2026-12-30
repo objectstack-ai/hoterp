@@ -25,7 +25,7 @@ The dialog then says through which day the accounts are closed, and lists the bi
 | Accounts are closed through yesterday at the latest | Choose an earlier day |
 | Stock is closed only through an earlier day, or not at all | Ask the stock manager to close it |
 | The costs through an earlier day were exported, and that day is open again | Close the accounts through the day that the message names, then through the later one. Months that were exported are closed again one after the other |
-| The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing |
+| The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing. The message can also name a service, such as coating: what a supplier did for a work order is not in its cost yet |
 | Something was posted while the figures were worked out | It has a date on or before that day, so the figures would not be whole. Press **Close Accounts** again |
 | Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
 | There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Settings › Exchange Rates**. The cost of the items is worked out within ten minutes |
