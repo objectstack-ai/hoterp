@@ -12,7 +12,7 @@
 You host it yourself, on PostgreSQL. The whole application is readable definitions, so you, or your AI agent, can change it.
 
 [![CI](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Built on ObjectStack](https://img.shields.io/badge/built%20on-ObjectStack-orange.svg)](https://github.com/objectstack-ai/objectstack)
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
@@ -324,11 +324,16 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
 - **Tell us how your company works.** Open an [issue](https://github.com/objectstack-ai/hoterp/issues) when something is wrong, missing or
   hard to understand. A real example with numbers helps most.
 - **Send a change.** Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike. For anything larger than a
-  repair, open an issue before you write it.
+  repair, open an issue before you write it. Before we merge a change from outside, its author signs the [contributor agreement](CLA.md): you
+  keep your copyright, and ObjectStack AI LLC may offer your change under its commercial licence too.
 - **Write the manual in both languages.** Each page of it stands in English and in Simplified Chinese, and a change changes both.
   The Chinese terms are in [`words.ts`](src/translations/zh-Hans/words.ts).
 - ⚠️ **Do not copy from other ERP products**, neither code nor texts nor table layouts. `AGENTS.md` says what may be read, and by whom.
 
 ## License
 
-[Apache-2.0](LICENSE)
+HotERP is licensed under [AGPL-3.0 only](LICENSE), with the [HotERP Exception](LICENSE-EXCEPTION.md). Copyright (C) 2026 ObjectStack AI LLC.
+[What that means for your company, for a partner and for a reseller](LICENSING.md) ([中文](LICENSING.zh-Hans.md)) stands in plain words, and where to ask for a
+commercial licence.
+
+HotERP 0.3.0 and earlier stay available under Apache-2.0. So do the skills in `.claude/skills/`, which come from [ObjectStack](https://github.com/objectstack-ai/objectstack).
