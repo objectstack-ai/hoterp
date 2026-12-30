@@ -201,7 +201,7 @@ export const billGroups = (side: Side, more: string[], paper: string[] = []) => 
   return [
     { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'open_amount', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
     {
-      key: 'lines', label: 'Lines', relatedList: `${bill}_line`,
+      key: 'lines', label: 'Lines', relatedList: `${bill}_line.${own(bill)}`,
       // What a line without goods needs comes first: goods are put on the bill by the button. Narrow enough for a phone.
       formColumns: [
         { name: 'category', width: 130, autofill: false },
@@ -262,8 +262,9 @@ export const billLineFields = (side: Side) => {
     category: {
       ...lookup('Category', 'erp_bill_category'), relatedList: false as const, lookupFilters: ACTIVE, inlineHelpText: 'What a line without goods is for, such as freight.',
     },
-    // Of a reversal: the line that it takes back, for the exchange rate. Older reversals name none.
-    reversed_line: { ...lookup('Reversed Line', `${bill}_line`), relatedList: false as const, readonly: true, visibleWhen: P`has(record.reversed_line) && record.reversed_line != null` },
+    // Of a reversal: the bill that it takes back, for the exchange rate. ⛔ Not its line: a line that others take a rate from makes the platform look into the
+    // recycle bin for every line of a draft whose rate changes. Older reversals name none.
+    reversed_bill: { ...lookup('Reversed Bill', bill), relatedList: false as const, readonly: true, visibleWhen: P`has(record.reversed_bill) && record.reversed_bill != null` },
     // From the order line or the movement line. The line hook writes it.
     item: { ...lookup('Item', 'erp_item'), readonly: true, descriptionField: 'code' },
     item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.?code.orValue('')` },
@@ -279,7 +280,7 @@ export const billLineFields = (side: Side) => {
     discount: { type: 'percent' as const, label: 'Discount', precision: 5, scale: 2, min: 0, max: 100, defaultValue: 0, percentDisplay: 'plain' as const },
     amount: {
       type: 'currency' as const, label: 'Amount', readonly: side === 'sales', inlineHelpText: side === 'sales' ? 'Without tax.' : 'Without tax. It can be typed over by a few cents to match the paper.',
-      currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency`, homeAmount: homeAmount('reversed_line.amount') },
+      currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency`, homeAmount: homeAmount('reversed_bill.total') },
     },
     tax_rate: { ...lookup('Tax Rate', 'erp_tax_rate'), relatedList: false as const, descriptionField: 'percentage', lookupFilters: ACTIVE },
     // Rule 57: what a credit has left of the tax of a line cannot be told from the tax by rate of the credits.
@@ -296,7 +297,7 @@ export const billLineGroups = (side: Side, more: string[] = []) => [
   {
     key: 'line', label: 'Line',
     fields: [
-      own(SIDES[side].bill), 'line_number', 'order_line', own(SIDES[side].order), 'movement_line', 'credited_line', 'reversed_line', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
+      own(SIDES[side].bill), 'line_number', 'order_line', own(SIDES[side].order), 'movement_line', 'credited_line', 'reversed_bill', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
       'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
     ],
   },

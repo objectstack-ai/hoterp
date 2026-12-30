@@ -16,7 +16,7 @@ describe('A bill of many lines, on PostgreSQL', () => {
   }, 300_000);
   afterAll(() => office?.close());
 
-  const many = async (by: 'masterData' | 'clerk' | 'sales', object: string, rows: Record<string, unknown>[]) => {
+  const many = async (by: 'masterData' | 'clerk' | 'sales' | 'accountsManager', object: string, rows: Record<string, unknown>[]) => {
     const ids: string[] = [];
     for (let i = 0; i < rows.length; i += 100) {
       const answer = await office.call(by, 'POST', '/batch', { operations: rows.slice(i, i + 100).map((data) => ({ object, action: 'create', data })), atomic: true });
@@ -54,6 +54,12 @@ describe('A bill of many lines, on PostgreSQL', () => {
       // Rule 55: the draft and its lines take a rate that was corrected.
       const corrected = count === 500 ? 0.5 : 0.8;
       expect(await office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${rate}`, { rate: corrected })).toMatchObject({ ok: true });
+      // A long bill is saved as fast when much was deleted: nothing on it may make the platform look through the recycle bin for each line.
+      if (count === 500) {
+        const gone = await many('accountsManager', 'erp_bill_category', Array.from({ length: 2_000 }, (_, i) => ({ name: `Gone ${i}` })));
+        for (let i = 0; i < gone.length; i += 100)
+          expect(await office.call('accountsManager', 'POST', '/batch', { operations: gone.slice(i, i + 100).map((id) => ({ object: 'erp_bill_category', action: 'delete', id })), atomic: true })).toMatchObject({ ok: true });
+      }
       const save = await timed(() => office.editBill(draft, { note: 'Saved once more' }));
       expect(new Set((await office.billLines(draft)).map((line) => Number(line.company_amount)))).toEqual(new Set([6 / corrected]));
       const post = await timed(() => office.postBill(draft));
@@ -81,5 +87,5 @@ describe('A bill of many lines, on PostgreSQL', () => {
     expect(measured['five hundred: change a line of a credit']).toBeLessThan(2_000);
     for (const what of ['bill', 'save with another rate', 'post', 'credit', 'post the credit', 'reverse the credit', 'reverse', 'delete a draft']) expect(measured[`five hundred: ${what}`], what).toBeLessThan(15_000);
     await office.billsAddUp();
-  }, 300_000);
+  }, 420_000);
 });
