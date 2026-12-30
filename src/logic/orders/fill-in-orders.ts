@@ -13,7 +13,7 @@ const LINES = [
  * The tabs of an order show its receipts, deliveries and bills by what stands on their lines: the order, and the status of the document (`orderOfLine` and `ofDocument` in src/objects/order-lines.ts). Lines from before those
  * fields have neither, because the platform adds a new column empty. This job finds them after an upgrade and writes both.
  *
- * It takes no locks, and needs none. An order line stays on its order, so whoever writes the order writes the same one; a draft may be given another order line meanwhile, and then the line is passed over. The status is written on
+ * It holds no document while it reads and writes, though the database holds the lines of one write until that write is done. An order line stays on its order, so whoever writes the order writes the same one; a draft may be given another order line meanwhile, and then the line is passed over. The status is written on
  * condition that there is none yet: whoever posts or reverses the document meanwhile has written the newer one, and that stays.
  *
  * It also marks the lines of purchase orders and then of receipts that are for outside work (`outside_work`), on condition that there is no mark yet.
