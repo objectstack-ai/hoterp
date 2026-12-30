@@ -1,6 +1,6 @@
 import { defineView } from '@objectstack/spec';
-import { buttonsOf, orderLineLists } from '../money/to-bill-lists.js';
-import { DELETE_TICKED } from './delete-ticked.js';
+import { orderLineLists } from '../money/to-bill-lists.js';
+import { buttonsOf, DELETE_TICKED } from './buttons-of-all.js';
 
 const data = { provider: 'object' as const, object: 'erp_sales_order_line' };
 // The order, whose it is and the item first: a phone shows those.

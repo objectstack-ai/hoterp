@@ -1,5 +1,5 @@
 import { defineView } from '@objectstack/spec';
-import { DELETE_TICKED } from './delete-ticked.js';
+import { DELETE_TICKED } from './buttons-of-all.js';
 
 const data = { provider: 'object' as const, object: 'erp_purchase_request_line' };
 // The request, the item and how much first: a phone shows those.

@@ -1,6 +1,6 @@
 import { defineView } from '@objectstack/spec';
-import { buttonsOf, movementLineLists } from '../money/to-bill-lists.js';
-import { DELETE_TICKED } from './delete-ticked.js';
+import { movementLineLists } from '../money/to-bill-lists.js';
+import { buttonsOf, DELETE_TICKED } from './buttons-of-all.js';
 
 /** No menu opens the first. The lines on a movement's page take their order from it. */
 export const StockMovementLineViews = defineView({

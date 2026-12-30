@@ -20,9 +20,6 @@ const list = (object: LineObject, label: string, names: string[], filters: strin
   bulkActionDefs: buttons.map((button) => ({ ...button, operation: 'custom' as const, execution: 'aggregate' as const })),
 });
 
-/** The buttons of all these lists, for the list of all lines: without any, a second tick there takes the first away without a word. */
-export const buttonsOf = <Button>(lists: Record<string, { bulkActionDefs?: Button[] }>) => Object.values(lists).flatMap(({ bulkActionDefs = [] }) => bulkActionDefs);
-
 const bill = (name: string, label = 'Bill') => ({ name, label, icon: 'receipt' });
 /** For the accounts manager: what was billed in the old system, or is given away (rule 60). */
 const outside = (name: string) => ({ name, label: 'Settled Outside', icon: 'archive' });
