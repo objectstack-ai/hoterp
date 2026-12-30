@@ -48,8 +48,8 @@ tracking issue, which lists them; today those are [stage 2's](https://github.com
 
 The website shows the column *In short*.
 
-A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
-is merged once that one is released, so that no full version holds half of the next stage. The first version departs from this, see below.
+A stage may be designed while the version before it is still being built. Its code is begun when the code of that version is frozen
+([`AGENTS.md`](../AGENTS.md), *How a stage is built*), and is merged once that one is released, so that no full version holds half of the next stage. The first version departs from this, see below.
 
 ### What the first version holds
 
@@ -110,7 +110,7 @@ what the app is built from. The release PR stands on a later commit of `main` th
 and the sentences of the README, this page and the website that said that no version is published yet.
 
 **The installation with Docker is no part of 0.3.0** and no condition of its release (Yibo Wang, 2026-12-27: 「docker 也不考虑」). It is tried once in a
-later version. **Before the last acceptance**, and not before 0.3.0, a way to install HotERP for a company, to back it up and to update it is written
+later version, when everything is developed, and holds up no acceptance before (Yibo Wang, 2026-12-26: 「Docker 安装 先不考虑，所有都开发完再说」). **Before the last acceptance**, and not before 0.3.0, a way to install HotERP for a company, to back it up and to update it is written
 down and followed once from beginning to end. Until then no customer works with it (Yibo Wang, 2026-12-27: 「最终验收前，不会有客户用。」).
 
 ## Whose design each stage follows
