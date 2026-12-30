@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCosts } from '../../costs/costs-office';
+import { timedRun } from './timed-run';
 
 const [ORDERS, PRODUCTS, MATERIALS, PER_ORDER] = [10_000, 500, 2_000, 5];
 /**
@@ -40,20 +41,7 @@ describe('10,000 finished work orders', () => {
       ${ledger} select 'l' || o || '-' || n, ${stamp}, made, ${material}, warehouse, -10, 'H87', 'used_in_making', 'erp_production_report', 'r' || o, 'wm' || o || '-' || n, n, 'R' || o, '${person}', made from ${orders}, generate_series(1, ${PER_ORDER}) n;
       ${ledger} select 'l' || o, ${stamp}, made, product, warehouse, 10, 'H87', 'made', 'erp_production_report', 'r' || o, 'r' || o, 0, 'R' || o, '${person}', made from ${orders};
       analyze`);
-    const job = async (what: string, ready: () => Promise<boolean>) => {
-      const since = (await query<{ now: string }>('select now()::text as now'))[0]!.now;
-      const url = await room.app.startAnother('test/costs/objectstack.config.ts');
-      const runs = await vi.waitFor(async () => {
-        const runs = await query<{ status: string; error: string | null; took: string }>(
-          `select status, error, extract(epoch from completed_at - started_at)::int as took from sys_job_run where job_name = 'erp_work_out_costs' and completed_at is not null and started_at > '${since}' order by started_at`);
-        expect(runs.length > 0 && (await ready())).toBe(true);
-        return runs;
-      }, { timeout: 3_000_000, interval: 1000 });
-      await room.app.kill(url);
-      console.log(what, JSON.stringify(runs));
-      expect(runs.filter(({ error }) => error)).toEqual([]); // the clock starts a run beside a long one
-      return runs;
-    };
+    const job = (what: string, ready: () => Promise<boolean>) => timedRun(room, what, ready);
     const count = async (sql: string) => Number((await query<{ count: string }>(`select count(*) from ${sql}`))[0]!.count);
     await job('first', async () => (await count('erp_item_cost where valued_through is not null and value is not null')) >= PRODUCTS + MATERIALS && (await count('erp_value_ledger where kind in (\'material\', \'work\')')) >= 2 * ORDERS);
     // Every order is worked out: 50 of material at its price, 100 minutes at 36.00 an hour.
@@ -62,7 +50,7 @@ describe('10,000 finished work orders', () => {
     await query(`
       ${ledger} select 's' || i || '-' || n, ${stamp}, current_date - 1, 'p' || i, (select id from erp_warehouse limit 1), -1, 'H87', 'sale', 'erp_stock_movement', 'sold', 's' || i || '-' || n, n, 'SOLD' || i, '${person}', now() from generate_series(0, ${PRODUCTS} - 1) i, generate_series(1, 10) n;
       analyze erp_stock_ledger`);
-    const [run] = await job('5,000 new rows of 500 items', async () => (await count("erp_value_ledger where source_record = 'sold'")) === 10 * PRODUCTS);
-    expect(Number(run!.took)).toBeLessThan(60);
+    const took = await job('5,000 new rows of 500 items', async () => (await count("erp_value_ledger where source_record = 'sold'")) === 10 * PRODUCTS);
+    expect(took).toBeLessThan(60);
   }, 3_600_000);
 });

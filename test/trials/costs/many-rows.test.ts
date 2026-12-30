@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCosts } from '../../costs/costs-office';
+import { timedRun } from './timed-run';
 
 /** One item that moves very often: the job reads all its rows at once when it values it for the first time. Written past the app, like the volume. */
 describe('an item with very many rows', () => {
@@ -22,15 +23,7 @@ describe('an item with very many rows', () => {
         select 'v-' || id, organization_id, created_by, updated_by, ledger_date, ledger_date, item, id, quantity, unit, quantity * (3 + source_line_number / 10 % 5), 'price', false, source_object, source_record, source_line, source_line_number, source_document_number, posted_at
         from erp_stock_ledger where item = '${item}' and quantity > 0;
       analyze`);
-    const url = await room.app.startAnother('test/costs/objectstack.config.ts');
-    const run = await vi.waitFor(async () => {
-      const [last] = await query<{ status: string; error: string | null; took: string }>(`select status, error, extract(epoch from completed_at - started_at) as took from sys_job_run where job_name = 'erp_work_out_costs' and completed_at is not null order by started_at desc limit 1`);
-      expect(await query(`select id from erp_item_cost where item = '${item}' and valued_through is not null`)).toHaveLength(1);
-      expect(last).toBeDefined();
-      return last;
-    }, { timeout: 200_000, interval: 100 });
-    await room.app.kill(url);
-    console.log(rows, 'rows:', JSON.stringify(run));
+    await timedRun(room, `${rows} rows:`, async () => (await query(`select id from erp_item_cost where item = '${item}' and valued_through is not null`)).length === 1, 200_000);
     const [{ value, quantity, sum }] = await query<{ value: string; quantity: string; sum: string }>(`select c.value, c.quantity, (select sum(amount) from erp_value_ledger v where v.item = c.item) as sum from erp_item_cost c where item = '${item}'`);
     expect([Number(value), Number(quantity)]).toEqual([Number(sum), rows]);
   }, 300_000);
