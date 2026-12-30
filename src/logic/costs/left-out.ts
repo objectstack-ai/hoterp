@@ -6,7 +6,7 @@ type LeftOut = { day: string; quantity: bigint };
 
 /**
  * Rule 130 of docs/stages/04/design.md: what moved of an item, as if some goods that came in were not there. Where on a day more leaves than there is without them, the rest left of them. It is taken from the line of that day
- * that was posted last, and what was undone on the day is no such line. What comes back of a line is first what is not of them. `rows` in order, `first` and `start` as in `Known`.
+ * that was posted last, and what was undone on the day is no such line. What goes back takes first. What comes back of a line is first what is not of them. `rows` in order, `first` and `start` as in `Known`.
  */
 export const withoutThese = (rows: Moved[], absent: LeftOut[], first: string, start: bigint): Moved[] => {
   if (!absent.length) return rows;
@@ -29,6 +29,8 @@ export const withoutThese = (rows: Moved[], absent: LeftOut[], first: string, st
     there += times * sum(some.map(({ beyond }) => beyond));
   };
   const still = (line: Moved) => most(-now(line) - of(line).taken, 0n);
+  /** Whether something goes back (rule 77 of docs/stages/03/design.md): it is never more than what its own line had brought. */
+  const goesBack = (row: Moved) => row.quantity < 0n && (ids.get(row.returns ?? row.reverses ?? '')?.quantity ?? 0n) > 0n;
   let stock = start;
   /** How much of them is there. */
   let there = 0n;
@@ -58,15 +60,17 @@ export const withoutThese = (rows: Moved[], absent: LeftOut[], first: string, st
       brought.set(row.id, some);
       quantities.set(row.id, row.quantity - sum(some.map(({ beyond }) => beyond)));
     }
-    let beyond = least(-(stock + sum(today.map(now))), there);
-    for (const line of [...today].reverse()) {
-      if (beyond <= 0n) break;
-      if (line.quantity >= 0n) continue;
-      const cut = least(beyond, still(line));
-      quantities.set(line.id, now(line) + cut);
-      beyond -= cut;
-      there -= cut;
-    }
+    const cut = (line: Moved, up_to: bigint) => {
+      const some = least(still(line), up_to);
+      quantities.set(line.id, now(line) + some);
+      there -= some;
+      return some;
+    };
+    // What takes back goods that are left out themselves takes nothing of the others.
+    for (const line of today) if (line.quantity < 0n && line.reverses && !ids.has(line.reverses)) cut(line, there);
+    let beyond = most(least(-(stock + sum(today.map(now))), there), 0n);
+    const lines = today.filter(({ quantity }) => quantity < 0n).reverse();
+    for (const line of [...lines.filter((one) => !goesBack(one)), ...lines.filter(goesBack)]) beyond -= cut(line, beyond);
     stock += sum(today.map(now));
   }
   return rows.filter((row) => now(row) !== 0n).map((row) => ({ ...row, quantity: now(row) }));
