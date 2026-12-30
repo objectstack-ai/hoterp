@@ -38,10 +38,11 @@ export const documentAndParty = async (ctx: LineHook, before: any, kind: 'custom
  * document that has lines, and is not stopped for it. The form keeps the currency by itself: `CURRENCY_STAYS` in src/objects/order-lines.ts. Its lines keep their prices, so it keeps its currency. Any other currency is left as it is, and is refused from the
  * first line on, also when that was deleted again: of a bill in `billSaved`, of an order and a payment by the platform.
  *
- * `document`, for an order and a payment: there a deleted line counts only until it is gone from the recycle bin. A bill has none given, and keeps its currency for good.
+ * `document`, for an order and a payment: there a deleted line counts only until it is gone from the recycle bin. An order that was confirmed once keeps its currency for good (`keptOnOrder`), and so does a bill,
+ * which has none given.
  */
 export const currencyStaysWithLines = async (ctx: LineHook, before: any, next: any, party: Row | null, document?: string) => {
-  if (before && before.last_line_number > 0 && party && next.currency !== before.currency && (next.currency || null) === (party.currency || null) && (!document || (await hasLineOrDeleted(ctx, before, document))))
+  if (before && before.last_line_number > 0 && party && next.currency !== before.currency && (next.currency || null) === (party.currency || null) && (!document || before.first_confirmed_at || (await hasLineOrDeleted(ctx, before, document))))
     ctx.input.currency = next.currency = before.currency;
 };
 /** `last_line_number` never falls, so it cannot say this. ⛔ Only for a change of the currency, which is rare: of the recycle bin every line that was deleted since the document was made is read, as the platform does before it lets a currency change. */

@@ -129,6 +129,9 @@ describe('The currency that a form fills in, when a customer or supplier is chos
     expect(await now()).toBe('JPY');
     expect(await save('EUR')).toMatchObject({ ok: false, status: 400 });
     await room.stack.kernel.getService<any>('objectql').empty(`erp_${side}_order_line`, { context: { isSystem: true } });
+    // What was deleted from another order does not count.
+    const other = await room.draftOrder(side, { with: `OWN-${side}`, currency: 'JPY', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+    expect(await room.call(by, 'DELETE', `/data/erp_${side}_order_line/${other.lines[0]}`)).toMatchObject({ ok: true });
     expect(await save('USD')).toMatchObject({ ok: true });
     expect(await now()).toBe('USD');
     expect(await save('EUR')).toMatchObject({ ok: true });
@@ -155,6 +158,11 @@ describe('The currency that a form fills in, when a customer or supplier is chos
       for (const values of [{ [party]: other, currency: 'EUR' }, { [party]: other }, { [party]: chosen, currency: 'JPY' }, { currency: 'JPY' }])
         expect([values, await save(values)]).toEqual([values, expect.objectContaining({ status: 409, message: expect.stringContaining('its currency stay') })]);
       expect(await now()).toEqual([chosen, 'EUR', 'Call first']);
+      // Also when its line is gone, and not in the recycle bin either.
+      expect(await room.call(by, 'DELETE', `/data/erp_${side}_order_line/${order.lines[0]}`)).toMatchObject({ ok: true });
+      await room.stack.kernel.getService<any>('objectql').empty(`erp_${side}_order_line`, { context: { isSystem: true } });
+      expect(await save({ [party]: chosen, currency: own, note: 'No lines' })).toMatchObject({ ok: true });
+      expect(await now()).toEqual([chosen, 'EUR', 'No lines']);
     }
   });
 });
