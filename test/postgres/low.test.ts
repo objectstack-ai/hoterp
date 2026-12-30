@@ -40,7 +40,7 @@ describe('The check of reorder levels, by itself on two servers', () => {
     }, { timeout: 50_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
-  /** Makes a change that the checks of both servers find together: neither gets on with its notices until both have come to them. */
+  /** Makes a change that the checks of both servers find together: each check begins by writing to the notices, and neither gets past that until both have come to it. */
   const foundByBoth = async (change: () => Promise<void>) => {
     const holder = new Client({ connectionString: app.database.url });
     await holder.connect();
