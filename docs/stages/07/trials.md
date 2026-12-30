@@ -42,7 +42,8 @@ With `0.0.0-next-20261227041111`, asked over the API of the app with the demo co
 
 ## Part 7B: blanket orders
 
-Nothing has been measured yet. What the skeleton PR has to try is listed in the [design](design.md#part-7b-blanket-orders).
+Nothing has been measured yet; one thing was tried, below. What the skeleton PR has to try is listed in the
+[design](design.md#part-7b-blanket-orders).
 
 Tried on 2026-12-29 in PR [#785](https://github.com/objectstack-ai/hoterp/pull/785) with the platform's import, which creates and updates lines
 by order and line number: 100 DESK are left on BA, and the saved line 1 asks for all of them.
@@ -52,6 +53,8 @@ by order and line number: 100 DESK are left on BA, and the saved line 1 asks for
 | brings only the new line | names no blanket order line, 120.00 |
 | turns line 1 into SCREW, then brings the new line | names BA, 90.00 |
 | brings the new line, then turns line 1 into SCREW | names BA, 90.00 |
+| brings the new line in row 1, 199 lines of other items, and turns line 1 into SCREW in row 201 | names no blanket order line, 120.00 |
+| brings a new line of 100 DESK in row 1, which names BA, 199 lines of other items, and the new line of 5 in row 201; nothing else asks for DESK | names no blanket order line, 120.00 |
 
 The platform saves the lines that an import changes before it runs the hooks of the new ones, within each 200 rows (rule 324).
 

@@ -3039,3 +3039,32 @@ to 1,900.00. The manager presses *Approve* on the page that is still open, then 
 **Answer.** The first press is refused and nothing is approved. The second approves 1,900.00.
 
 Rule 95.
+
+### EX-03-278 Who does not see costs
+
+10 DESK are ordered at 100.00, confirmed and received. The costing job runs. A set of the customer's own opens *Expected Cost*, item costs
+and the value ledger for reading and does not give *Sees costs*. Somebody who holds this set alone opens the three lists, then presses
+*Where and at Which Cost*. Then the set gives *Sees costs* too.
+
+In a second case another set opens cost entries for reading and entering, and exports with their files and rows, and gives the right to make one,
+but not *Sees costs*. There is an export with a cost journal. Its holder saves a cost entry with an amount, opens the rows of the cost journal,
+downloads *Suppliers' Bills* and looks for the same on *Cost Journal*, and presses *Make Export*.
+
+**Answer.** Each list shows its row of DESK, *ordered* 10 and quantity 10, and no amount. The button is refused. Afterwards the amounts are
+there, 1,000.00 in each of the three, and the button answers. In the second case the cost entry is refused; the rows of the journal show no
+debit and no credit; *Suppliers' Bills* is downloaded as before, and *Cost Journal* offers no download; *Make Export* is refused.
+
+*Who may do what*.
+
+### EX-03-279 Found after everything was sent back
+
+DESK is new. On T−3 10 are received for an order at 12.50, and on T−2 all 10 go back to the supplier. On T a count finds 3. Then *Set cost*
+gives the count line 12.50. In a second case the receipt is reversed on T−2 and not sent back. In a third the 10 were bought at 0.00, as goods
+that are supplied free of charge, and delivered to a customer on T−2. In a fourth 10 are received again on T−1 and go back again on the
+same day.
+
+**Answer.** In the first two cases the 3 come in at 0.00 and DESK is listed under *Costs missing*; after *Set cost* they are worth 37.50, and it
+is listed no more. In the third the 3 come in at 0.00 and nothing is listed, because 0.00 is what they cost. The
+fourth is like the first.
+
+Rules 75, 78.
