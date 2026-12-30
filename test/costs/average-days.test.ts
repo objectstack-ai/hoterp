@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { counted, fromCounted, sum } from '../../src/logic/amounts';
 import { valueDays, type Moved, type Pool, type Written } from '../../src/logic/costs/average-days';
+import { close, used } from '../../src/logic/costs/circle-days';
+import { withoutThese } from '../../src/logic/costs/left-out';
 
 /** Rules 77 to 79 of docs/stages/03/design.md on plain data. Days are T−20 to T, written as the examples write them. */
 const day = (offset: number) => new Date(Date.UTC(2026, 5, 30 + offset)).toISOString().slice(0, 10);
@@ -24,11 +26,12 @@ const books = () => {
     docs, moved, price,
     receive: (at: number, quantity: number, amount: number | null, others: Partial<Moved> = {}) => moved(at, quantity, others, amount === null ? [] : [priced(quantity, amount)]),
     issue: (at: number, quantity: number, others: Partial<Moved> = {}) => moved(at, -quantity, others),
-    /** The job, over the documents that there are, from the day of the first new one. */
-    run(from: string | null = null, all = docs) {
+    /** The job, over the documents that there are, from the day of the first new one. `around`: the order that takes the item round in a circle on every day. */
+    run(from: string | null = null, all = docs, absent: { day: string; quantity: bigint }[] = [], around?: string) {
       const valued = valueDays({
-        rows: order(all), written: [...all.flatMap(({ written }) => written), ...said.map((row) => ({ ...row, kind: 'average' as const }))],
+        rows: withoutThese(order(all), absent, '', 0n), written: [...all.flatMap(({ written }) => written), ...said.map((row) => ({ ...row, kind: 'average' as const }))],
         first: '', opening: { quantity: 0n, amount: 0n }, last_known: null, from: from ?? '', open: '',
+        ...(around && { circles: { of: () => new Set([around]), changes: [], used, close } }),
       });
       said.push(...valued.added);
       return valued;
@@ -49,6 +52,17 @@ describe('The average of an item', () => {
     const issue = b.issue(-3, 5);
     expect(left(b.run().closing)).toEqual([15, 1725]);
     expect(b.worth(issue)).toBe(-575);
+  });
+
+  it('what left of goods that are left out changes no average, whichever line took it (rule 130 of stage 4)', () => {
+    for (const lines of [[11, 1], [1, 11]]) {
+      const b = books();
+      b.receive(-2, 11, 11);
+      for (const quantity of lines) b.issue(-2, quantity, { made_for: 'B', for_order: true });
+      b.receive(-1, 1, 5);
+      b.moved(0, 3, { made_for: 'B' });
+      expect(left(b.run(null, b.docs, [{ day: day(-2), quantity: counted(1) }]).last_known!)).toEqual([4, 8]);
+    }
   });
 
   it('EX-03-48: whatever the time of day', () => {
@@ -517,6 +531,31 @@ describe('What comes back from a work order', () => {
       expect(left(b.run().closing)).toEqual([34, 102]);
       expect([b.worth(today), ...back.map((row) => b.worth(row))]).toEqual([-12, ...(returns.length === 1 ? [18] : [14, 4])]);
     }
+  });
+
+  it('leaves and comes back at the average of the day where nothing is left beside what goes back (rule 133)', () => {
+    const b = books();
+    b.receive(-1, 12, 80.66);
+    b.issue(-1, 12);
+    const found = b.receive(0, 7, null); // 7 × 80.66 ÷ 12 = 47.05
+    b.moved(0, -7, { reverses: found });
+    const issue = b.issue(0, 3, { ...W, for_order: true });
+    const back = b.moved(0, 3, W); // 3 × 47.05 ÷ 7, and not 3 × 80.66 ÷ 12 = 20.17
+    expect(left(b.run().closing)).toEqual([0, 0]);
+    expect([b.worth(issue), b.worth(back)]).toEqual([-20.16, 20.16]);
+  });
+
+  it('is one amount for each line on a day with a circle too, and what is reversed there takes no share (rule 133)', () => {
+    const b = books();
+    b.issue(0, 23, { made_for: 'round', for_order: true });
+    b.receive(0, 30, 88.88); // 7 for 88.88 are left
+    const own_use = b.issue(0, 4);
+    const undone = b.issue(0, 2);
+    const reversal = b.moved(0, 2, { reverses: undone });
+    const lines = [b.issue(0, 1, { ...W, for_order: true }), b.issue(0, 1, { ...W, for_order: true })];
+    const back = b.moved(0, 2, W);
+    expect(left(b.run(null, b.docs, [], 'round').closing)).toEqual([3, 38.09]);
+    expect([own_use, undone, reversal, ...lines, back].map((row) => b.worth(row))).toEqual([-50.79, -25.39, 25.39, -12.7, -12.7, 25.4]); // 12.697 each
   });
 
   it('takes its share of all that left on earlier days and is still out, and another order has none of it', () => {

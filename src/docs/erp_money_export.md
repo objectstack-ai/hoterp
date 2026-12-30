@@ -111,6 +111,16 @@ still on a bill counts there with a minus, until you credit it or deliver it aga
 
 **Costs › Reports › Delivered, Not Billed on a Day** lists the goods behind the amount.
 
+### What Stays on Production
+
+What work orders use leaves the stock, and what they make comes in with its [work](./erp_making_costs.md). The difference between the two is booked to the account that you entered for **Production**. What stands on it is:
+
+- the materials and minutes of orders that are still [in progress](./erp_making_costs.md#work-in-progress),
+- the [losses in production](./erp_making_costs.md#losses-in-production), and
+- with a minus, the work of all reports, also of orders in progress and in the losses. No supplier bills that work, so your accountant sets it against wages.
+
+### Where Each Line Goes
+
 **For** says what a line is about. Most lines have the account that you entered in the settings. These have none, and your accountant decides where they go. Most leave them in cost of goods:
 
 | For | What it is |

@@ -199,5 +199,6 @@ export const erp_work_order: ObjectTranslationData = {
   _views: {
     default: { label: '全部工单' }, released: { label: '已下达' }, drafts: { label: '草稿' }, reopened: { label: '修改中' }, ready_to_finish: { label: '可以完工' },
   },
+  _relatedLists: { erp_work_order_cost: { label: '成本' } },
   _sections: { order: { label: '工单' }, progress: { label: '进度' }, operations: { label: '工序' }, materials: { label: '用料' }, more: { label: '其他' } },
 };

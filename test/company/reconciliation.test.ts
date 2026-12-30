@@ -240,6 +240,9 @@ describe('8. value', () => each([
   // The first two tops that went back to MILL.
   ['a cent of what went back', [['erp_value_ledger', `kind = 'average' and quantity = -2 and stock_ledger = (select id from erp_stock_ledger where item = ${of('erp_item', 'code', 'TOP')} and quantity = -2 and source_object = 'erp_purchase_receipt' order by posted_at limit 1)`,
     { amount: (was) => String(Number(was) - 0.01) }]], ['Value: TOP on PR-000004 line 1: went back at 40.63, and it had come in at 40.62', 'Value: TOP: its stock is worth 155.07, and its value rows add up to 155.06']],
+  // Rule 132: what an order cost is on what it made, in progress or lost. Of 40 metres worth 124 it took 37.8 and gave 1.8 back, and nobody entered a rate for its minutes: 93 + 24.18 - 5.58.
+  ['what a work order cost', [['erp_work_order_cost', `order_number = 'WO-000001'`, { material: (was) => String(Number(was) + 1) }]], ['Value: WO-000001: it cost 112.6, and 111.6 is on what it made, in progress or lost']],
+  ['what a work order made', [['erp_work_order_cost', `order_number = 'WO-000001'`, { made_value: (was) => String(Number(was) - 1), in_progress: 1 }]], ['Value: WO-000001: what it made is said to be worth 110.6, and its value rows add up to 111.6']],
 ], { costsAreWorkedOut: true }));
 
 const exported = (made: string, sheet: string, rest: string) => `export_file in (select id from erp_export_file where sheet = '${sheet}' and accounting_export = ${of('erp_accounting_export', 'export_number', made)}) and ${rest}`;

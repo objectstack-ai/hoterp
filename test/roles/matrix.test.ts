@@ -114,6 +114,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_item_cost: COSTS,
   erp_goods_without_cost: COSTS,
   erp_purchase_order_cost: COSTS,
+  erp_work_order_cost: COSTS,
+  erp_production_loss: COSTS,
   erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_sales_margin: { ...NOBODY, accounts: '', accountsManager: 'r' },
@@ -270,6 +272,15 @@ describe('Who may do what, before posting is built', () => {
       }
       case 'erp_production_report_cost':
         return [{ report: await parent('erp_production_report'), hourly_rate: 36 }, { hourly_rate: 40 }];
+      case 'erp_work_order_cost': {
+        const work_order = await released();
+        return [{ work_order, order_number: 'WO-1', item: items.DESK, unit: 'H87' }, { total: 6 }];
+      }
+      case 'erp_production_loss':
+        return [
+          { loss_date: day(), kind: 'nothing_made', work_order: await released(), order_number: 'WO-1', amount: 5, source_object: 'erp_work_order', source_record: 'x', source_document_number: 'WO-1' },
+          { amount: 6 },
+        ];
       case 'erp_equipment':
         return [{ ...named[0], responsible: keeper }, named[1]];
       case 'erp_equipment_group':
