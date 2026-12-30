@@ -5,6 +5,9 @@ import { forMaterial, namesOneOfThem } from './making.js';
 import { billedBy } from './money.js';
 import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
 
+/** Confirm keeps the work to do, and Accounts, who does not read the operation, knows by that whether scrapped pieces are paid. */
+const FOR_OUTSIDE_WORK = P`(has(record.work_order_operation) && record.work_order_operation != null) || (has(record.work_to_do) && record.work_to_do != null)`;
+
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
   label: 'Purchase Order Line',
@@ -86,7 +89,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       type: 'boolean',
       label: 'Scrapped Pieces Are Paid',
       defaultValue: false,
-      visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
+      visibleWhen: FOR_OUTSIDE_WORK,
       inlineHelpText: 'Agreed with the supplier: pieces that come back scrapped count as received.',
     },
     work_to_do: {
@@ -94,7 +97,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       label: 'Work to Do',
       readonly: true,
       maxLength: 12000, // the instructions of an operation have 10000
-      visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
+      visibleWhen: FOR_OUTSIDE_WORK,
       inlineHelpText: 'The work order, the operation, the product and the instructions. Confirm takes them as they are then. Printed for the supplier.',
     },
     ...orderQuantities('Received'),

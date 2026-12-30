@@ -129,6 +129,56 @@ describe("Who enters suppliers' bills sees costs", () => {
     expect((await office.rows(BILL)).map(({ status }) => status).sort()).toEqual(['draft', 'reversal', 'reversed']);
   });
 
+  it('Post of a bill above its order names the price of the order only to whoever sees costs', async () => {
+    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 730 }] });
+    await bills.came(order.lines[0], 1);
+    const [draft] = await bills.made(bills.bill(order));
+    const [line] = await office.rows(`${BILL}_line`, { purchase_bill: draft.id });
+    expect(await bills.editBillLine(line.id as string, { price: 800 })).toMatchObject({ ok: true });
+    await bills.withPaper(draft);
+    const refused = { ok: false, status: 409, code: 'DIFFERENCE_NOT_ACCEPTED' };
+    expect(await bills.postBill(draft, both)).toMatchObject({ ...refused, message: expect.stringContaining('Line 1: 800 for DESK is more than the 730 it was ordered at.') });
+    for (const by of [without, manager]) {
+      const unseen = await bills.postBill(draft, by);
+      expect(unseen).toMatchObject({ ...refused, message: expect.stringContaining('Line 1: 800 for DESK is more than it was ordered at.') });
+      expect(JSON.stringify(unseen)).not.toContain('730');
+    }
+    // What was accepted holds for whoever posts.
+    expect(await bills.accept(draft)).toMatchObject({ ok: true });
+    const read = async (by: Role) => (await ask(by, 'GET', `${BILL}/${draft.id}`)).data.record;
+    expect(await read(both)).toHaveProperty('accepted_differences', { 'price 1': '70000000000' });
+    expect(await read(without)).not.toHaveProperty('accepted_differences');
+    expect(await read(without)).toHaveProperty('difference_accepted_by');
+    expect(await bills.postBill(draft, without)).toMatchObject({ ok: true });
+  });
+
+  it('Post of a bill with two lines above their order names neither price of the order to who does not see costs, in both languages', async () => {
+    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 731.25 }, { item: 'LEG', quantity: 4, price: 17.5 }] });
+    await bills.came(order.lines[0], 1);
+    await bills.came(order.lines[1], 4);
+    const [draft] = await bills.made(bills.bill(order));
+    const [desk, leg] = (await office.rows(`${BILL}_line`, { purchase_bill: draft.id })).sort((a, b) => a.line_number - b.line_number);
+    expect(await bills.editBillLine(desk.id as string, { price: 800 })).toMatchObject({ ok: true });
+    expect(await bills.editBillLine(leg.id as string, { price: 19 })).toMatchObject({ ok: true });
+    await bills.withPaper(draft);
+    const refusal = async (by: Role, language: string) => {
+      const answer = await office.stack.raw(`/api/v1/actions/${BILL}/erp_post_purchase_bill/${draft.id}`, {
+        method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${office.tokens[by]}`, 'accept-language': language }, body: JSON.stringify({ params: {} }),
+      });
+      expect(answer.status).toBe(409);
+      return answer.text();
+    };
+    for (const [language, seen, unseen] of [
+      ['en', ['800 for DESK is more than the 731.25 it was ordered at.', '19 for LEG is more than the 17.5 it was ordered at.'], ['800 for DESK is more than it was ordered at.', '19 for LEG is more than it was ordered at.']],
+      ['zh-Hans', ['DESK 的价格 800 高于订购时的 731.25。', 'LEG 的价格 19 高于订购时的 17.5。'], ['DESK 的价格 800 高于订购时的价格。', 'LEG 的价格 19 高于订购时的价格。']],
+    ] as const) {
+      const [toHolder, toOther] = [await refusal(both, language), await refusal(without, language)];
+      for (const words of seen) expect(toHolder).toContain(words);
+      for (const words of unseen) expect(toOther).toContain(words);
+      for (const hidden of ['731.25', '17.5']) expect(toOther).not.toContain(hidden);
+    }
+  });
+
   it('every set of HotERP that enters them holds it, and so does whoever accepts a difference', () => {
     const holders = config.permissions!.filter(({ objects, systemPermissions }) => {
       const { allowCreate, allowEdit } = (objects as Record<string, { allowCreate?: boolean; allowEdit?: boolean }>)[BILL] ?? {};

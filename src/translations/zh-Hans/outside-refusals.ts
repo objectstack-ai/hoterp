@@ -90,9 +90,9 @@ export const OUTSIDE_REFUSALS = {
     },
   },
   MORE_THAN_AT_SUPPLIER: {
-    message: '不能退回 {{pieces}} 件，因为 {{operation}} 只有 {{there}} 件在 {{supplier}} 处。',
+    message: '不能退回 {{pieces}} 件，因为 {{operation}} 只有 {{there}} 件在 {{supplier_name}} 处。',
     reasons: {
-      reversing: { message: '{{document}} 不能冲销：它带走了 {{pieces}} 件，而 {{operation}} 只剩 {{there}} 件在 {{supplier}} 处。请先冲销把它们收回来的单据。' },
+      reversing: { message: '{{document}} 不能冲销：它带走了 {{pieces}} 件，而 {{operation}} 只剩 {{there}} 件在 {{supplier_name}} 处。请先冲销把它们收回来的单据。' },
       in_house: { message: '{{document}} 不能冲销：它为 {{operation}} 带走了 {{pieces}} 件，这道工序现在已改为自己做，这些工件也已收回。请先冲销把它们收回来的单据；如果那是退料单，冲销前要先为这道工序重新指定服务。' },
     },
   },
@@ -111,7 +111,7 @@ export const OUTSIDE_REFUSALS = {
   },
 
   REPORTED_BY_RECEIPT: {
-    message: '{{order}} 的 {{operation}} 由 {{supplier}} 完成，收货时自动报工。请改为对采购订单收货。',
+    message: '{{order}} 的 {{operation}} 由 {{supplier_name}} 完成，收货时自动报工。请改为对采购订单收货。',
     reasons: { reversing: { message: '{{document}} 由 {{receipt}} 生成。请冲销那张收货单。' } },
   },
   OUTSIDE_WORK_NOT_RETURNED: {

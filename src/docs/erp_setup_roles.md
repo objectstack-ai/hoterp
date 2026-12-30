@@ -79,18 +79,22 @@ has to name the fields, otherwise they stay hidden:
 
 | Your set opens | Name these fields |
 |---|---|
-| Inspection plans | On the item: **Inspect When Received**, **Inspect When a Customer Returns It** and **Inspect When Made**. For reading. If the set is also for choosing the plans of items, for editing: without that, saving a plan on an item is refused |
-| Bills of materials | On the operation of a work order: **Copied From**. For reading |
-| Orders | On the lines of receipts and deliveries: **Order** and **Order Line**. For editing if the set enters receipts or deliveries: without that, a line of theirs cannot be entered. On an expected cost: **Order Line**, for reading |
-| Suppliers | On a machine and a work center: **Supplier**. On a maintenance job: **Outside Firm**. For editing if the set keeps these |
+| Inspection plans | On the item: **Inspect When Received**, **Inspect When a Customer Returns It** and **Inspect When Made**. For reading. If the set is also for choosing the plans of items, for editing: without that, saving a plan on an item is refused. On an inspection: **Plan**. On the operation of a work order: **Inspection Plan**, for editing if the set enters work orders |
+| Bills of materials | On the operation of a work order: **Copied From**, for reading. On a work order: **Bill of Materials**, for editing if the set enters work orders |
+| Orders | On the lines of receipts and deliveries: **Order** and **Order Line**. For editing if the set enters receipts or deliveries: without that, a line of theirs cannot be entered. On an expected cost: **Order Line**, for reading. On a work order and on the line of a purchase request: **For Sales Order Line**, for editing if the set enters these |
+| Suppliers | On a machine and a work center: **Supplier**. On a maintenance job: **Outside Firm**. On an item: **Preferred Supplier**. On the operation of a work order: **Supplier**. For editing if the set keeps these. On an inspection and on held goods: **Supplier**, for reading |
 | Held goods | On the lines of receipts and stock movements: **Held Goods**. For editing if the set enters these |
 | Production reports | On the line of a receipt: **Production Report**. For editing if the set enters receipts. On the cost of a report: **Production Report**, for reading |
-| Work orders | On the line of a purchase order: **For Material of Work Order**. For editing if the set enters purchase orders |
+| Work orders | On the lines of purchase orders and purchase requests: **For Material of Work Order**. On the line of a purchase order: **For Operation**. For editing if the set enters these |
 | Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills. No screen shows **Line of the Movement** of a job part, but a program that reads it over the API needs it named too, for reading |
-| Stock ledger | On goods without a cost: **Ledger Row** and **Source Record**. On a row of the value ledger: **Ledger Row**, **Source Record** and **Source Line**. For reading |
-| Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
+| Stock ledger | On goods without a cost: **Ledger Row** and **Source Record**. On a row of the value ledger: **Ledger Row**, **Source Record** and **Source Line**. On an inspection and on the decision about held goods: **Came into Stock With**. For reading |
+| Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs. On what is on hand: **Last Count**, for reading |
+| Customers | On stock movements and their lines: **Customer**. For editing if the set enters these. On an inspection: **Customer**, for reading |
+| Work centers | On the operation of a work order: **Work Center**. For editing if the set enters work orders |
+| Receipts | On a production report: **Receipt Line**. For reading |
+| Suppliers' bills | On a cost entry: **Line of a Supplier's Bill**. For editing if the set enters costs |
 
-This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
+This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. A button that names a hidden field is not there for them either, as **Order Outside Work** for somebody with a copy of *Purchasing* and the position *Shop Floor*. The inspection plans and the preferred supplier of items, the last count of goods on hand, what the line of a purchase request is for, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
 **Received, Not Billed on a Day**, **Billed, Not Here on a Day** and **Delivered, Not Billed on a Day** need the capability **See and enter costs** beside **Post bills and payments**. **See and enter costs** is needed too for **Where and at Which Cost** on an item cost, the amounts of item costs, expected costs and the value ledger, the report **Stock Value on a Day**, and **Close Accounts**, **Month in Figures**, **Running Month** and **Delivered, Not Billed** of the closings: a set of your own that opens these lists without it shows the rows and the quantities only.
 
@@ -102,7 +106,7 @@ A set of your own cannot hide one of these fields from somebody who also holds a
 
 Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it, and sees no amount that needs **See and enter costs**. The position *HotERP Administrator* is enough for that.
 
-A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it.
+A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it. Whoever administers the installation and holds no position cannot enter or change these bills either, until they give themselves a position that holds the capability.
 
 A set of your own that reverses documents should let its holders read **Proposed Corrections** too. The window of [Correct](./erp_basics_correcting.md) takes the proposed date from there.
 

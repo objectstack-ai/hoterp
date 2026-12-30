@@ -155,7 +155,7 @@ export const billFields = (side: Side) => {
     [party]: {
       ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupFilters: ACTIVE,
       // Rule 94: the form shows the currency before it is saved, also over another one. That of the company is not known to it, so it stays empty then, and is filled in as the bill is saved.
-      // ⚠ PLATFORM-GAP, card #360: the form does the same when lines were entered already. On a saved bill the hook keeps the currency; on a new one nobody can tell.
+      // ⚠ On a new bill that has lines already the form does so too, and nobody can tell. On a saved bill the currency stays, card #360.
       lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }],
     },
     bill_date: { type: 'date' as const, label: 'Bill Date', required: true, defaultValue: cel`today()`, inlineHelpText: NOT_LATER },

@@ -37,8 +37,6 @@ export const documentAndParty = async (ctx: LineHook, before: any, kind: 'custom
  * Rule 94 of docs/stages/03/design.md, for orders, bills and payments, before an empty currency is filled in: a form fills in the currency of the customer or supplier that is chosen, also on a
  * document that has lines, and also when the one that was there is chosen again. Its lines keep their prices, so it keeps its currency. Any other currency is left as it is, and is refused from the
  * first line on, also when that was deleted again: of a bill in `billSaved`, of an order and a payment by the platform.
- *
- * PLATFORM-GAP objectstack-ai/objectstack#45719: `lookupAutofill` has no condition, so the form shows the other currency until the document is saved.
  */
 export const currencyStaysWithLines = (ctx: LineHook, before: any, next: any, party: Row | null) => {
   if (before && before.last_line_number > 0 && party && next.currency !== before.currency && (next.currency || null) === (party.currency || null))

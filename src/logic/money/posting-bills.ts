@@ -18,7 +18,7 @@ import { approvalAtPost, sayNeeded } from './approval-at-post.js';
 import { askedOfBill } from './approval-of-bills.js';
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
-import { differencesOn, notAccepted } from './differences.js';
+import { differencesOn, notAccepted, withoutOrderPrice } from './differences.js';
 import { booksOfDocument, depositsFor, openBooks, settle, type Books, type Item, type Undone } from './matching.js';
 import { taxesOn, typedTaxes, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
@@ -349,7 +349,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     if (side === 'purchase' && kind === 'bill') {
       refuse(await paperWrong(ctx, bill, taxes.totals.total));
       const differences = notAccepted(bill, await differencesOn(ctx, bill, lines, { amounts, taxes }, goods, items));
-      if (differences.length) refuseAll('DIFFERENCE_NOT_ACCEPTED', differences, { document }, null);
+      if (differences.length) refuseAll('DIFFERENCE_NOT_ACCEPTED', callerMay(ctx, 'erp_see_costs') ? differences : differences.map(withoutOrderPrice), { document }, null);
     }
   }
 

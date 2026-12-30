@@ -47,7 +47,7 @@ more than it may: see *More than ordered* below. When both stay within the order
 Open **Receipts** and press **New**, on a phone the round **+**:
 
 1. Choose the **Supplier** and the **Warehouse**. The date is today unless you enter an earlier day. Another warehouse than the one on the order is allowed.
-2. Press **Add line** and choose the **Order Line**. The item comes from there. Lines of several orders can go on one receipt, as long as they are orders of the same supplier.
+2. Press **Add line** and choose the **Order Line**. The item comes from there, and is saved as it is there whatever you type in **Item**. Lines of several orders can go on one receipt, as long as they are orders of the same supplier.
 3. Enter the **Quantity**. The **Unit** need not be the unit of the order.
 4. Press **Create**.
 
