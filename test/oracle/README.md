@@ -413,7 +413,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
 - `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
   what is billed above *net delivered* is taken off for each line up to what is open on it. Both count in the unit and at the price that *Bill* would
-  give them today (rule 51), and so does *delivered, not billed, at price* (rule 89). A part that does not come out in the order's unit is one in the base unit too: 2,999 litres of cans of 3 at 10.00 are 2,999 × 3.33333. **Where the design does not say:** rule 51 names what is *to bill*, and what is open
+  give them today (rule 51), and so does *delivered, not billed, at price* (rule 89). A part that does not come out in the order's unit is counted in the base unit, also when the unit was never changed: 2,999 litres of cans of 3 at 10.00 are 2,999 × 3.33333. **Where the design does not say:** rule 51 names what is *to bill*, and what is open
   is taken in the same way, because it is what a bill will ask later.
 - An approval of the credit goes when an order is saved with another customer or in another currency, and with `takeApprovalBack(order)`. A story with `credit
   limits` presses that too, as the step `take approval back`.
@@ -451,7 +451,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `pay` on ticked payables names in `passedSuppliers` for whom it made no draft because of a hold, only those who would have got one; `payBill` is *Pay* on a bill, and is refused.
 - `story({ …, money: { 'payment holds': true } })` sets holds, changes their reasons and takes them off, also between *Approve* and Post. `HOLD_STEP` is its step. It goes with and without
   `approvals`; without either, a story is as before.
-- *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
+- *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71). **Where the design does not say:** pressed on a draft without a difference
+  it answers OK here and changes nothing that counts, while the app says that there is none. So no story presses it there.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out that entering a supplier's bill asks for *Sees costs*, the lines of an order that an early version had confirmed (rule 95), the organization of a closing (rule 87),
