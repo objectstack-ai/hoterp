@@ -20,6 +20,8 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_supplier.payments_on_hold': 'new: whether payments to the supplier are on hold, which is no for every supplier from before (rule 95a)',
   'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
   'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
+  'erp_purchase_order_line.outside_work': 'new: whether the line is for outside work, which the job marks on every line that names an operation (rule 272)',
+  'erp_purchase_receipt_line.outside_work': 'new: the same on the lines of receipts, from their order line',
 };
 /** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */
 const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];

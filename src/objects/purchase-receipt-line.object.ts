@@ -36,13 +36,9 @@ export const PurchaseReceiptLine = ObjectSchema.create({
     purchase_order: orderOfLine('erp_purchase_order'),
     ...ofDocument('purchase_receipt', 'receipt_date'),
     hold: holdOfLine,
-    outside_work: {
-      type: 'formula',
-      label: 'Outside Work',
-      returnType: 'boolean',
-      hidden: true, // only for the fields below
-      expression: F`record.order_line.?work_order_operation.orValue(null) != null`,
-    },
+    // Whether the order line is for outside work, for the fields below. Whatever writes `order_line` writes it too. ⛔ Not a formula: quality reads receipts and not the order line, and a rule over a formula that
+    // names a field which the reader may not see is dropped, so its fields would always show. Empty or no on lines of goods. ⛔ No default, as on the order line.
+    outside_work: { type: 'boolean', label: 'Outside Work', readonly: true, hidden: true, fieldHistory: false },
     // Stage 5B, rule 276 of docs/stages/05/design.md: for a line of outside work, whose quantity is the good pieces. Posting makes the report from them.
     scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled. In the base unit.'), min: 0, defaultValue: 0, visibleWhen: OUTSIDE_WORK },
     scrap_reason: { type: 'select', label: 'Reason for the Scrap', options: scrapReasons, visibleWhen: OUTSIDE_WORK, inlineHelpText: 'Only when pieces were scrapped.' },
