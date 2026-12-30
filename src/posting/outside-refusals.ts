@@ -99,7 +99,7 @@ export const OUTSIDE_REFUSALS = {
       in_the_house: { message: '{{operation}} of {{document}} names no service, so it is done in the house.' },
       nothing_ready: { message: 'No pieces are ready for {{operation}}: {{before}} has passed on none that are not sent yet.' },
       nothing_needed: { message: '{{operation}} needs no more materials.' },
-      // items: 'HANGER, GLUE'
+      // items: 'HANGER 5 (MAIN), GLUE 2 (MAIN)'
       missing: { message: 'These materials are not in the stock, or are reserved: {{items}}.' },
       drafts: { message: 'These drafts already hold what can go: {{drafts}}.' },
       // Rule 218 of docs/stages/06-quality/design.md, as in NOTHING_TO_ISSUE

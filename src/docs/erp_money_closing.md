@@ -74,6 +74,18 @@ An example:
 | Scrap | −106.00 |
 | Stock at the end | 530.00 |
 
+**What changed the value of the stock.** These need a word:
+
+| Row | What counts |
+|---|---|
+| **Sent back to suppliers** | what went back, at what it was worth in your stock. The supplier may credit another amount, so do not compare this row with the credits: goods leave at what they were worth when they came in, or at the average, and not at the price |
+| **Sold, less what came back** | what was delivered or issued as sold, billed or not, so it is not the cost of what you billed in the month |
+| **Brought back** | what came in by a stock movement with the reason *brought back*. Material that a work order gave back is not here |
+| **Found and missing in counts** | what counts found, less what they missed, and receipts with the reason *found* |
+| **Made, less what was used in making** | what production reports brought in, less the materials that work orders took. What these gave back is taken off the materials. Stock movements with the reasons *made* and *used in making* count too. A minus says that more was used than has been made so far |
+| **Freight, duty and other cost added** | the cost entries of the kind **Added Cost**. A cost that was set counts in the row of the goods it is for |
+| **Other** | what left or came with the reason *other* |
+
 **When the start has changed.** Something that was posted at the very moment of the closing can still be dated before it. Then the start of the next month is not the end that was kept, and the dialog shows both
 amounts.
 

@@ -45,7 +45,7 @@ describe('Sending', () => {
       expect([outcome, missing]).toEqual(['partly', 'HANGER 30 (MAIN)']);
       expect((await shop.issues.issue(draft)).pieces_quantity).toBe(12);
       await shop.issues.post(draft);
-      expect((await shop.send(id)).message).toContain('These materials are not in the stock, or are reserved: HANGER.');
+      expect((await shop.send(id)).message).toContain('These materials are not in the stock, or are reserved: HANGER 30 (MAIN).');
     });
 
     it('two people press it, and get one set of drafts', async () => {
