@@ -141,7 +141,10 @@ const refuseAgreedOtherwise = async (ctx: LineHook, { line, before, id }: LineOf
   const receipts = [...(await byId(ctx, 'erp_purchase_receipt', lines.map(({ purchase_receipt }) => purchase_receipt), ['receipt_number', 'status'])).values()].filter(({ status }) => status === 'posted');
   if (receipts.length) await refuse({ receipts: named(receipts.map(({ receipt_number }) => receipt_number)) }, 'scrap');
 };
-/** Whether a line that comes back from the recycle bin is for outside work: one that was deleted before an update has no mark, and one whose operation is gone by now is not for outside work any more. */
+/**
+ * Whether a line that comes back from the recycle bin is for outside work: one that was deleted before an update has no mark. The platform gives back the operation that the line named, also when that is deleted by now, and
+ * then the line stays marked.
+ */
 export const markRestored = async (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>): Promise<void> => {
   const { id, work_order_operation } = ctx.result;
   await ctx.api.object('erp_purchase_order_line').update({ id, outside_work: Boolean(work_order_operation) });

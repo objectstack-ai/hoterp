@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UNITS } from '../fixtures/stock-company';
 import { ownerOf } from '../restored/bin';
 import { ordering } from './ordering';
 import { receiving } from './receiving';
@@ -95,12 +96,23 @@ describe('A line for outside work is marked', () => {
     const gone = await room.usualOrder();
     const cancelled = await acts.confirmedPurchase('Bright Coating', [{ for: [gone.id], quantity: 20 }]);
     await room.good(acts.cancelOrder(cancelled.id));
+    // Two reopened orders, for services that are counted in pieces and in kilograms: of all lines that the job writes at once, none may get the unit of another one (#768).
+    const kilograms = { base_unit: UNITS.kilogram, decimals: 3, batch_tracked: false };
+    for (const [code, values] of Object.entries({ POWDER: kilograms, MILLING: { kind: 'service', ...kilograms } })) room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, ...values })).id);
+    const milling = { operation_number: 10, name: 'Mill', service: room.idOf('MILLING'), work_center: room.idOf('JOINER') };
+    await room.good(room.activate((await room.bill('POWDER', [milling], [['TUBE', 1, 'by_hand', 10]])).id));
+    const powder = await room.draftWorkOrder({ product: 'POWDER', quantity: 6 });
+    await room.good(room.release(powder.id));
+    const pieces = await acts.confirmedPurchase('Bright Coating', [{ for: [(await room.usualOrder()).id], quantity: 8 }]);
+    const milled = await acts.confirmedPurchase('Oak Works', [{ for: [powder.id, 10], quantity: 5 }]);
+    for (const { id } of [pieces, milled]) await room.good(acts.reopenOrder(id));
+    expect(await Promise.all([pieces, milled].map(async ({ lines }) => (await room.rows(ORDER, { id: lines[0]! }))[0]!.unit))).toEqual([UNITS.piece, UNITS.kilogram]);
     const engine = room.stack.kernel.getService<any>('objectql');
     await engine.update(ORDER, { id: cancelled.lines[0]!, work_order_operation: null }, { context: { isSystem: true } });
 
     const now = async () => (await Promise.all([ORDER, RECEIPT].map((object) => room.rows(object)))).flat().map(({ updated_at: _at, updated_by: _by, ...line }) => line).sort((a, b) => (a.id < b.id ? -1 : 1));
     const before = await now();
-    expect(before.filter(({ outside_work }) => outside_work)).toHaveLength(7);
+    expect(before.filter(({ outside_work }) => outside_work)).toHaveLength(9);
     for (const object of [ORDER, RECEIPT]) await engine.update(object, { outside_work: null }, { multi: true, where: { outside_work: true }, context: { isSystem: true } });
     const job = async () => {
       await room.stack.kernel.getService<any>('job').trigger('erp_fill_in_orders');
