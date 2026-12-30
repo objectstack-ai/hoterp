@@ -86,4 +86,23 @@ describe('A last known cost of nothing', () => {
     await run();
     expect([await desk(), await missing()]).toEqual([{ quantity: 3, value: 37.5, listed: false, tells: true }, []]);
   });
+
+  it.each([[12.5, 'after each step'], [12.5, 'once'], [0, 'after each step'], [0, 'once']])('goods found on the day on which the only receipt, at %s, was reversed stay listed when more comes in, the job runs %s', async (price, how) => {
+    const between = async () => {
+      if (how === 'once') return;
+      await room.earlier(10);
+      await run();
+      await room.earlier(10);
+    };
+    const receipt = await received(-9, price);
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { date: day(-7) });
+    await between();
+    await found(-6, 10);
+    expect(await room.press('erp_purchase_receipt', 'erp_reverse_receipt', receipt.id, 'manager', { receipt_date: day(-6) })).toMatchObject({ ok: true });
+    await between();
+    if (how !== 'once') expect(await missing()).toEqual([['found', day(-6), 10]]);
+    await found(-3, 3);
+    await run();
+    expect([await desk(), await missing()]).toEqual([{ quantity: 3, value: 0, listed: true, tells: true }, [['found', day(-6), 10]]]);
+  });
 });

@@ -398,12 +398,12 @@ const leftWithReturns = ({ went, made, given_back }: StockBefore) => {
 };
 
 /**
- * Rule 78: the day that knows whether what there was before `first`, or what left last, tells a cost. Only what is worth nothing can tell none, and only where it was undone: goods in stock from which something goes back
- * on the days worked out that had come in before, or a day at the end of which nothing was there and on which something went back or came back. Null when it tells one, or when that is not asked.
+ * Rule 78: the day that knows whether what there was before `first`, or what left last, tells a cost. Only what is worth nothing can tell none, and only where it was undone: goods that had come in before and go back on the
+ * days worked out, whether or not any were left until then, or a day at the end of which nothing was there and on which something went back or came back. Null when it tells one, or when that is not asked.
  */
 const toldNothing = async (ctx: Ctx, item: string, first: string, from: string, before: StockBefore, returns: Map<string, string>, ledger: Map<string, LedgerRow>, coins: (amount: unknown) => bigint, through?: string) => {
-  const { quantity, went, undone } = before;
-  const came = quantity > 0n ? [...ledger.values()].filter((row) => Number(row.quantity) < 0 && dayText(row.ledger_date) >= first).flatMap((row) => ledger.get(returns.get(row.id) ?? row.reverses ?? '') ?? []).filter((row) => Number(row.quantity) > 0 && dayText(row.ledger_date) < first) : [];
+  const { went, undone } = before;
+  const came = [...ledger.values()].filter((row) => Number(row.quantity) < 0 && dayText(row.ledger_date) >= first).flatMap((row) => ledger.get(returns.get(row.id) ?? row.reverses ?? '') ?? []).filter((row) => Number(row.quantity) > 0 && dayText(row.ledger_date) < first);
   if (!came.length && !(undone && went.length)) return null;
   const { opening, last_known } = await standing(ctx, item, first, from, before, coins, through);
   if ((last_known ?? opening).amount !== 0n) return null;
