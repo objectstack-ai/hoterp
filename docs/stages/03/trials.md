@@ -149,6 +149,8 @@ item in parts of about 5,000 rows, by their days, and writes one part before it 
 | 100,000 rows | 73 s, the same |
 | Then a cost of today that is added to the first receipt of all, so that every row since is worth something else: 5,000 and 20,000 rows | 1 and 3 s |
 
+The trial works out every row by hand too, by rule 77 and without the app's code, and compares all of them: none differs, in all six cases.
+
 ⚠ **What one document changes is still worked out at once.** With 30,000 later rows of the same item the last case ends the run. A bill that comes a month late changes the rows of that month. When two runs have ended at an item, the
 next ones leave it out, value all others and fail with *The cost of … was not worked out*, and the run of the night tries it once more after everything else.
 
