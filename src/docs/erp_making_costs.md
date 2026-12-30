@@ -33,7 +33,7 @@ What Finish adds goes to the desks in stock, and to the cost of the desks that h
 
 - **When the expected cost is worked out.** Soon after **Release Order**, from the materials and minutes on the order and from what they cost at that time. Reopen the order, change it and release it again, and it is worked out anew.
 - **When an order costs something else later.** A supplier bills another price for a material, or you reverse a report: the products of a finished order follow, dated the day of the change.
-- **Cost Missing** on the order says that a material had no cost when the expected cost was worked out, or that some of it had none. It counts at zero there. See to it under [Costs Missing](./erp_money_costs.md#costs-missing):
+- **Cost Missing** on the order says that a material had no cost when the expected cost was worked out, or that some of it had none. What has no cost at all counts at zero there. See to it under [Costs Missing](./erp_money_costs.md#costs-missing):
   what the order really used is put right by itself.
 
 ⚠️ So finish your orders. Until then their products stay at the expected cost.

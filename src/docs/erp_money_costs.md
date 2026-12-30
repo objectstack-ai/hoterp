@@ -22,7 +22,7 @@ Settings › Language & Region**.
 | For a purchase order | their share of the price on the order line, at the exchange rate of the day the order was confirmed. Tax is part of it when its tax rate **counts as cost** |
 | From a work order | what the order was [expected to cost](./erp_making_costs.md), and what it did cost once it is finished |
 | Without an order | the quantity times the **Unit Cost** on the line of the movement |
-| Without a price or a unit cost | the average of that day, and you find the item under **Costs › Item Costs**, in the view **Costs Missing** |
+| Without a price or a unit cost | the average of that day, or the [last known cost](#the-average) when there is none, and you find the item under **Costs › Item Costs**, in the view **Costs Missing** |
 
 This cost is **expected** as long as the supplier has not billed the goods. Once a bill is posted for them, they cost what was billed.
 
@@ -41,8 +41,9 @@ the warehouse and the batch.
 | Wednesday | 5 desks are delivered at the average of 115.00 | 15 | 1,725.00 |
 
 - A **transfer** changes nothing.
-- What a **count** finds, and what a customer brings back without a delivery that says so, comes in at the average of the day. If there is none, it comes in at the last
-  average that is known.
+- What a **count** finds, and what a customer brings back without a delivery that says so, comes in at the average of the day. If there is none, it comes in at the **last known cost**.
+- The **last known cost** is the average of the last day on which there was any of the item. What a work order used and gave back on that day does not count. Goods that went back to their supplier on it, or whose receipt was
+  reversed, count only when nothing else was there. **Last Known Cost** on the item cost shows it. When there is none either, goods come in at 0.00.
 - What a customer **returns**, or what comes back because a delivery or an issue is **reversed**, is worth what it was worth when it left.
 - What you **return to a supplier**, and a receipt that you **reverse**, leaves at what those goods had cost when they came in. The rest keeps what it had cost. For example, 10 desks came in at 100.00
   and 10 at 200.00, and 2 of the first go back: 200.00 leaves, and 2,800.00 stays for 18. Only when goods would be left without a value, or a value without goods, does it leave at the average.
@@ -65,7 +66,8 @@ The view **Costs Missing** of **Costs › Item Costs** lists the items of which 
 - For every other receipt, and for what a count found: set the cost, as below.
 - For an order in another currency from before costs were kept: enter the exchange rate. HotERP takes it into account the next time it works out costs.
 
-This also holds when everything that ever told a cost went back to the supplier or was reversed, and then some of the item is found or brought back. It comes in at 0.00 and stands in the list until you set a cost. Goods that you bought at 0.00 do not: that is their cost.
+**Goods that come in at 0.00.** What a count finds, and what a stock movement brings back, is listed when nothing tells what it cost: nothing of the item was there before, or all that had a cost went back to the supplier or was reversed. Set the cost, as
+below. Goods that you bought at 0.00 are not listed: that is their cost.
 
 ## Set a Cost
 
