@@ -31,6 +31,8 @@ describe('What an order is expected to cost, and what comes back to it', () => {
     await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
     return id as string;
   };
+  /** PANEL by batch, three days ago, at 0.33333. */
+  const receiveBatches = (batches: Record<string, number>) => room.moved({ type: 'receipt', to: 'MAIN', date: day(-3), lines: Object.entries(batches).map(([batch, quantity]) => ({ item: 'PANEL', batch, quantity, unit_cost: 0.33333 })) });
   const expected = async (work_order: string) => Number((await room.rows('erp_work_order_cost', { work_order }))[0].expected_material);
   const out = (item: string, quantity: number, date: string) => room.moved({ type: 'issue', from: 'MAIN', reason: 'own_use', date, lines: [{ item, quantity }] });
   const bought = async (date: string, quantity: number, price: number, item = 'DESK') => {
@@ -99,6 +101,25 @@ describe('What an order is expected to cost, and what comes back to it', () => {
     await room.reverse(one, 'manager', { issue_date: day(-1) });
     const four = await room.returned(a, [{ item: 'LEG', quantity: 4 }], { date: day(-2) });
     await room.run();
+    expect([await room.worth(four, day(-2)), await room.worth(four, day(-1)), await room.worth(four, T)]).toEqual([1.34, 1.33, 1.33]);
+  });
+  // The day of a circle has figures of its own. The order is in one only for the other batch: of L1 more came back on that day than had left.
+  it('EX-04-172 of two batches, for an order that takes the item round that day', async () => {
+    for (const batch of ['L1', 'L2']) await room.batch('PANEL', batch);
+    await receiveBatches({ L1: 8, L2: 1 });
+    const a = await makes('PANEL', 'PANEL', 10);
+    await room.run();
+    await room.issued(a, [{ item: 'PANEL', quantity: 1, batch: 'L1' }], { date: day(-2) });
+    await room.issued(a, [{ item: 'PANEL', quantity: 3, batch: 'L1' }], { date: day(-2) });
+    await room.issued(a, [{ item: 'PANEL', quantity: 1, batch: 'L2' }], { date: day(-2) });
+    await post(a, 1, day(-2));
+    for (const { id, batch_number } of await room.rows('erp_batch', { item: room.idOf('PANEL') })) room.know(batch_number, id);
+    // It is expected to cost 0.33, so a PANEL is worth 3.00 ÷ 9 the whole day
+    const one = await room.returned(a, [{ item: 'PANEL', quantity: 1, batch: 'L1' }], { date: day(-2) });
+    await room.reverse(one, 'manager', { issue_date: day(-1) });
+    const four = await room.returned(a, [{ item: 'PANEL', quantity: 4, batch: 'L1' }], { date: day(-2) });
+    await room.run();
+    // Through the day 0.67 for 2 of the 3, and 0.67 for the first one with the one beyond. Later 1.00 for the 3, and 0.33.
     expect([await room.worth(four, day(-2)), await room.worth(four, day(-1)), await room.worth(four, T)]).toEqual([1.34, 1.33, 1.33]);
   });
   it('EX-04-173: what goes back beside a report without a value', async () => {

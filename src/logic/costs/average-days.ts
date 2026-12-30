@@ -338,7 +338,8 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   const by_row = new Map<Row, Undone[]>();
   for (const of of (circle ?? []).flatMap(({ undone_by }) => undone_by)) by_row.set(of.row, [...(by_row.get(of.row) ?? []), of]);
   const parts: { row: Row; quantity: bigint; of?: Undone }[] = at_once.flatMap(({ row, quantity }) => {
-    const lines = (by_row.get(row) ?? []).map((of) => ({ row, quantity: of.quantity, of }));
+    // In the order in which it takes them, the line posted last first: what is beyond them comes after the one that it took last.
+    const lines = (by_row.get(row) ?? []).map((of) => ({ row, quantity: of.quantity, of })).reverse();
     const rest = quantity - sum(lines.map((line) => line.quantity));
     return rest > 0n ? [...lines, { row, quantity: rest }] : lines;
   });
