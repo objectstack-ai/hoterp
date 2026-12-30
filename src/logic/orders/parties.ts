@@ -19,7 +19,7 @@ export const isEmpty = (value: unknown) => value == null || (typeof value === 's
 export const partyOnOrder = async (ctx: LineHook, before: any, { object }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
   if (!takesFromParty(ctx)) return undefined;
   const { next, party } = await documentAndParty(ctx, before, object === 'erp_sales_order' ? 'customer' : 'supplier');
-  currencyStaysWithLines(ctx, before, next, party);
+  await currencyStaysWithLines(ctx, before, next, party, object);
   if (party && isEmpty(next.currency)) next.currency = ctx.input.currency = await currencyOf(ctx, party);
   return party && { before, next, party };
 };
@@ -37,10 +37,24 @@ export const documentAndParty = async (ctx: LineHook, before: any, kind: 'custom
  * Rule 94 of docs/stages/03/design.md, for orders, bills and payments, before an empty currency is filled in: an import or a program may send the currency of the customer or supplier along, also for a
  * document that has lines, and is not stopped for it. The form keeps the currency by itself: `CURRENCY_STAYS` in src/objects/order-lines.ts. Its lines keep their prices, so it keeps its currency. Any other currency is left as it is, and is refused from the
  * first line on, also when that was deleted again: of a bill in `billSaved`, of an order and a payment by the platform.
+ *
+ * `document`, for an order and a payment: there a deleted line counts only until it is gone from the recycle bin. An order that was confirmed once keeps its currency for good (`keptOnOrder`), and so does a bill,
+ * which has none given.
  */
-export const currencyStaysWithLines = (ctx: LineHook, before: any, next: any, party: Row | null) => {
-  if (before && before.last_line_number > 0 && party && next.currency !== before.currency && (next.currency || null) === (party.currency || null))
+export const currencyStaysWithLines = async (ctx: LineHook, before: any, next: any, party: Row | null, document?: string) => {
+  if (before && before.last_line_number > 0 && party && next.currency !== before.currency && (next.currency || null) === (party.currency || null) && (!document || before.first_confirmed_at || (await hasLineOrDeleted(ctx, before, document))))
     ctx.input.currency = next.currency = before.currency;
+};
+/** `last_line_number` never falls, so it cannot say this. ⛔ Only for a change of the currency, which is rare: of the recycle bin every line that was deleted since the document was made is read, as the platform does before it lets a currency change. */
+const hasLineOrDeleted = async (ctx: LineHook, { id, created_at }: Row, document: string) => {
+  const [line, link] = [`${document}_line`, document.slice('erp_'.length)];
+  if (await rowsOf(ctx, line).findOne({ where: { [link]: id }, fields: ['id'] })) return true;
+  for (let last = ''; ; ) {
+    const deleted = await ctx.api.object('sys_recycle_bin').find({ where: { object_name: line, deleted_at: { $gte: created_at }, id: { $gt: last } }, fields: ['id', 'snapshot'], orderBy: [{ field: 'id', order: 'asc' }], limit: 500 });
+    if (deleted.some(({ snapshot }) => (typeof snapshot === 'string' ? JSON.parse(snapshot) : snapshot).rows.some(({ object, values }: { object: string; values: Record<string, unknown> }) => object === line && values[link] === id))) return true;
+    if (deleted.length < 500) return false;
+    last = deleted[deleted.length - 1].id;
+  }
 };
 
 const currencyOf = async (ctx: LineHook, party: Row) => {

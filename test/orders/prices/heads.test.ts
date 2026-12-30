@@ -116,6 +116,28 @@ describe('The currency that a form fills in, when a customer or supplier is chos
     expect((await room.rows(`erp_${side}_order`, { id: bare }))[0].currency).toBe('JPY');
   });
 
+  it.each([['sales', 'erp_customer'], ['purchase', 'erp_supplier']] as const)('stays on an order of %s while a deleted line is in the recycle bin, and is taken once that is empty', async (side, master) => {
+    const own = await room.create('masterData', master, { code: `OWN-${side}`, name: 'Own', currency: 'USD' });
+    room.know(`OWN-${side}`, own.id);
+    const order = await room.draftOrder(side, { with: `OWN-${side}`, currency: 'JPY', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+    const by = side === 'sales' ? 'sales' : 'purchasing';
+    const save = (currency: string) => room.call(by, 'PATCH', `/data/erp_${side}_order/${order.id}`, { currency });
+    const now = async () => (await room.rows(`erp_${side}_order`, { id: order.id }))[0].currency;
+    expect(await room.call(by, 'DELETE', `/data/erp_${side}_order_line/${order.lines[0]}`)).toMatchObject({ ok: true });
+    // The one of its customer or supplier is answered as saved, any other is refused.
+    expect(await save('USD')).toMatchObject({ ok: true });
+    expect(await now()).toBe('JPY');
+    expect(await save('EUR')).toMatchObject({ ok: false, status: 400 });
+    await room.stack.kernel.getService<any>('objectql').empty(`erp_${side}_order_line`, { context: { isSystem: true } });
+    // What was deleted from another order does not count.
+    const other = await room.draftOrder(side, { with: `OWN-${side}`, currency: 'JPY', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+    expect(await room.call(by, 'DELETE', `/data/erp_${side}_order_line/${other.lines[0]}`)).toMatchObject({ ok: true });
+    expect(await save('USD')).toMatchObject({ ok: true });
+    expect(await now()).toBe('USD');
+    expect(await save('EUR')).toMatchObject({ ok: true });
+    expect(await now()).toBe('EUR');
+  });
+
   it.each([['sales', 'customer', 'erp_customer'], ['purchase', 'supplier', 'erp_supplier']] as const)('is put back on a reopened order of %s when its own is chosen again, and another one is refused', async (side, party, master) => {
     const by = side === 'sales' ? 'sales' : 'purchasing';
     const acts = confirming(room);
@@ -136,6 +158,11 @@ describe('The currency that a form fills in, when a customer or supplier is chos
       for (const values of [{ [party]: other, currency: 'EUR' }, { [party]: other }, { [party]: chosen, currency: 'JPY' }, { currency: 'JPY' }])
         expect([values, await save(values)]).toEqual([values, expect.objectContaining({ status: 409, message: expect.stringContaining('its currency stay') })]);
       expect(await now()).toEqual([chosen, 'EUR', 'Call first']);
+      // Also when its line is gone, and not in the recycle bin either.
+      expect(await room.call(by, 'DELETE', `/data/erp_${side}_order_line/${order.lines[0]}`)).toMatchObject({ ok: true });
+      await room.stack.kernel.getService<any>('objectql').empty(`erp_${side}_order_line`, { context: { isSystem: true } });
+      expect(await save({ [party]: chosen, currency: own, note: 'No lines' })).toMatchObject({ ok: true });
+      expect(await now()).toEqual([chosen, 'EUR', 'No lines']);
     }
   });
 });

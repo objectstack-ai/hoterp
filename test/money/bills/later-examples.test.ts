@@ -248,6 +248,17 @@ describe('Bills to customers, agreed later', () => {
       expect(await office.editBill(bill, { currency: 'CHF' })).toMatchObject(stays);
     });
 
+    it('stays for good once there was a line, also when that is gone from the recycle bin', async () => {
+      const bill = await office.draftSalesBill({ with: 'SOUTH' });
+      await delivery(bill);
+      const [line] = await office.rows('erp_sales_bill_line', { sales_bill: bill.id });
+      await well(office.call('accounts', 'DELETE', `/data/erp_sales_bill_line/${line.id}`));
+      await office.stack.kernel.getService<any>('objectql').empty('erp_sales_bill_line', { context: { isSystem: true } });
+      await well(office.editBill(bill, { customer: office.idOf('NORTH'), currency: 'USD' }));
+      expect((await office.head(bill)).currency).toBe('JPY');
+      expect(await office.editBill(bill, { currency: 'CHF' })).toMatchObject({ ok: false, status: 400 });
+    });
+
     it('goes with the customer while there is no line, also when a form empties it', async () => {
       const bill = await office.draftSalesBill({ with: 'SOUTH' });
       await office.write('erp_customer', { id: office.idOf('NORTH'), currency: null });
