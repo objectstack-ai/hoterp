@@ -6,6 +6,8 @@ import { QUANTITY } from './quantity.js';
  * currency field without a `currencyConfig`.
  */
 export const companyAmount = (label: string, more: Record<string, unknown> = {}) => ({ type: 'currency' as const, label, ...more });
+/** Whoever may read the rows without the capability sees the quantities only. */
+export const FOR_WHO_SEES_COSTS = { requiredPermissions: ['erp_see_costs'] };
 export const inBaseUnit = (label: string, more: Record<string, unknown> = {}) =>
   ({ ...QUANTITY, label, unitConfig: { unitMode: 'record' as const, unitField: 'unit' }, ...more });
 /** The item's base unit, for the quantities of the row. */

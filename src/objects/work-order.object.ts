@@ -27,6 +27,9 @@ export const WorkOrder = ObjectSchema.create({
     { list: 'erp_material_issue', columns: ['issue_number', 'kind', 'status', 'issue_date', 'warehouse'] },
     { list: 'erp_production_report', columns: ['report_number', 'operation', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
     ...PIECES_LISTS,
+    // Only for who holds *Sees Costs*.
+    { list: 'erp_work_order_cost', label: 'Cost', columns: ['total', 'material', 'work', 'made_value', 'in_progress', 'expected_material', 'expected_work', 'expected_quantity', 'cost_missing'] },
+    { list: 'erp_production_loss', columns: ['loss_date', 'kind', 'amount', 'item', 'quantity', 'source_document_number'] },
   ],
   fieldGroups: [
     {
