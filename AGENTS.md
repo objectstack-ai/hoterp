@@ -1,7 +1,8 @@
 # AGENTS.md — HotERP
 
 Single source of truth for every AI coding agent working on **HotERP**. Tool-specific files (`CLAUDE.md`,
-`.github/copilot-instructions.md`) only point here and restate nothing.
+`.github/copilot-instructions.md`) only point here and restate nothing. A new working rule is written here first, or in a document that this
+file points to, by a pull request (Yibo Wang, 2026-12-30: 「都应该写入项目」).
 
 Project kind: product
 
@@ -152,7 +153,7 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    **An addition to an agreed design is a design too** (product owner's rule, 2026-12-26: 「你的补充设计更需要fable 审核啊」). Answers that a
    card or a review needs are collected in one list. Fable reads them at `xhigh`, a second calculation works out their examples, and the
    product owner agrees to the whole batch at once, from a page in Chinese. Code that rests on one may be written before, and is merged
-   after.
+   after. How a design or a question is brought to them: [`docs/agreeing-on-a-design.md`](docs/agreeing-on-a-design.md).
 4. **A skeleton PR** creates every file, export line, menu entry and permission set of the stage, so that the shared files are written
    once. ⛔ Later cards do not touch them.
 5. **Vertical cards**, a few in parallel: one document type each, complete with screens, demo data, manual and tests.
@@ -164,21 +165,31 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version is built on exactly
    the version of the platform that `package.json` names, which may be the platform's `next` (Yibo Wang, 2026-12-27:
    「暂时不发正式版，你就用 next 版开发」, 「可以,用 next 版发布」), and its release notes name it. What has to pass on it is in the
-   [roadmap](docs/ROADMAP.md).
-   One exception, for 0.3.0 alone, which is a preview: a target of speed may be missed, where everybody is answered, every number is
+   [roadmap](docs/ROADMAP.md), and how a version is frozen and released in [`docs/releasing.md`](docs/releasing.md).
+   One exception, for 0.3.0 and the version after it alone, which are previews: a target of speed may be missed, where everybody is answered, every number is
    right and only the time is too long. The record lists each such target as not met, the release notes name it with the time that was
-   measured, and a card holds it, which has to be closed before the last acceptance. (Yibo Wang, 2026-12-27: 「同意,只限 0.3.0」)
+   measured, and a card holds it, which has to be closed before the last acceptance. (Yibo Wang, 2026-12-27, for 0.3.0:
+   「同意,只限 0.3.0」; 2026-12-30, for the version after it: 「如果有速度没达标，能照样发布。」) For a later version they are asked again.
    The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
    commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
    is sure to get one.
+
+**Code is written for one version at a time, and the design may be one version ahead** (Yibo Wang, 2026-12-30, to this proposal: 「规则立卡」, #901).
+Until the code of the current version is frozen, nobody begins code of the next one: whoever is free reviews, tests and repairs the current one. A
+version holds one or two large parts. A change in the platform may be made ahead, because HotERP can use it only after the platform has
+published it.
+Pull requests of the next version that are written already stay drafts until the code of the current version is frozen: until then they get nothing
+new, take in no `main` and are not reviewed. They are merged one after another after its release, as [`docs/releasing.md`](docs/releasing.md) says.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
 (`scripts/check-examples.sh`).
 
-The product owner is asked for designs only: once per stage, for each batch of additions, and for a later change that is hard to undo and
-that no agreed design settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23: 「我只确认设计文档」).
-⛔ Nothing else waits for them: no merge, acceptance or release. ⛔ A sentence marked as the product owner's decision or rule changes only on
+The product owner is Yibo Wang, who has decided the designs alone since the sixth batch of additions
+([why](https://github.com/objectstack-ai/hoterp/pull/471#issuecomment-8089581084)). What was decided before stands. They are
+asked for designs only: once per stage, for each batch of additions, and for a later change that is hard to undo and that no agreed design
+settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23: 「我只确认设计文档」).
+⛔ Nothing else waits for them, no merge, acceptance or release, but for a pull request that changes this file (*Changes and review*). ⛔ A sentence marked as the product owner's decision or rule changes only on
 their own words, quoted in the PR.
 
 ## Changes and review
@@ -190,6 +201,7 @@ their own words, quoted in the PR.
   output that the PR names.
 - **The author does not review their own work.** A session started for this PR and this reading alone reviews it, without reading the
   author's conclusion first. It lists every assertion the PR removed or loosened.
+- **A reviewer begins only with a PR that the seat has named to them**, and tells the seat so first. Otherwise two read the same one.
 - **A review is asked for once, on a commit whose required checks are green.** Until the verdict the author pushes nothing but a merge of `main`. A
   verdict that asks only for other words gives the words.
 - **A fresh Fable session that wrote none of it reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`,
@@ -227,7 +239,13 @@ their own words, quoted in the PR.
   `main` are green: *Changeset*, *Worked examples*, *Verify*, *On PostgreSQL* and *In a browser*. None of them stops a push that came
   after the review. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
   it is then reviewed again, with the same exceptions. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
-  draft.
+  draft. GitHub refuses auto-merge when every check is green already: take in `main` (`pr_update_branch`), and arm it while they run. With the newest
+  `main` in it already, wait until the next PR is merged and do the same.
+- **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
+  `main` and its checks run again. After both, look at the run of `main`.
+- **A PR that changes `AGENTS.md` or `CLAUDE.md` needs the approval of `os-zhuang`** besides its review: as a review on GitHub, or by merging it. Yibo Wang
+  may also say of a named PR that it is approved (2026-12-27: 「管理者直接合并也可以的」, 「以后我通知你批准也是可以的」). Their words are quoted on the pull request, with the date. Where GitHub or the relay still
+  refuses the merge, ask Yibo Wang. ⛔ No way around it.
 - **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
   (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
   `node scripts/pm/fleet-write/dispatch.mjs --repo objectstack-ai/hoterp --actions-file <file>`. The file is a list of operations:
@@ -238,6 +256,7 @@ their own words, quoted in the PR.
   the session's GitHub login, `<session>` its full `session_…` id. A pull request's body ends with it, as `<!-- signed: … -->`,
   and nothing follows that line. ⛔ The dry run does not check this line on a new issue or pull request.
 - ⛔ No comment that only reports progress. One file carries one card's writes; the relay refuses more than 20 operations.
+- **The seat only dispatches**, and each card gets a session of its own (Yibo Wang, 2026-12-26: 「座位应该只是负责总调度吧」).
 - Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch` as it stands. ⛔ Not restated here. Where this
   file asks the owner less often, this file holds for this repository (product owner's decision, 2026-12-23).
 
