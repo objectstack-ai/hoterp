@@ -50,7 +50,7 @@ export const OrderSuggestions = defineAction({
     fields: [
       {
         path: 'made', format: 'table',
-        columns: [{ path: 'order', label: 'Order' }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'warehouse', label: 'Planned For' }],
+        columns: [{ path: 'order', label: 'Order', recordLink: { object: 'erp_purchase_order', recordId: 'id' } }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'warehouse', label: 'Planned For' }],
       },
       ...leftAlone({ no_supplier: 'Left Alone: No Active Preferred Supplier', to_make: 'Left Alone: to Be Made, Not to Be Ordered', ...FOR_ALL }),
     ],

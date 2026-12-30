@@ -623,6 +623,14 @@ An order of 10 DESK takes 10 of BA, is delivered and closed. All 10 come back fo
 
 Rule 325.
 
+### EX-07-188 One import, more than 200 rows
+
+As EX-07-185, but the import brings the new line in its first row, then 199 lines of other items, and turns line 1 into SCREW in row 201.
+
+**Answer.** The new line names no blanket order line and has the price 120.00.
+
+Rule 324.
+
 ## Part 7C: approval of documents
 
 Items, units, customers and suppliers are those of stage 2's examples. Nothing is taxed unless it is said, and orders are in USD. BOSS and CHIEF
@@ -1522,6 +1530,44 @@ second case *expires on* is T+20.
 
 Rules 118, 366.
 
+### EX-07-235 What is left of a ring goes back to the supplier
+
+On T−3 10 DESK are bought at 100.00, and on T−2 10 more are received for an order at 100.00. On T 20 DESK → 20 NEW, then 20 NEW → 10 DESK. The
+10 DESK of the second receipt go back to the supplier, dated T.
+
+**Answer.** Each conversion is worth the same on both sides, 4,000.00, and the return leaves at 2,000.00. *Conversions* of the month is 0,
+nothing says *cost not known*, and neither DESK nor NEW is left, in quantity or value.
+
+Rules 365; 77 of stage 3.
+
+*Worked:* with the return taken off first at 1,000.00, 20a = 1,000 + 20b and 20b = 20a have no answer. With it left in, 30a = 2,000 + 20b and
+20b = 20a, so a = b = 200.00.
+
+### EX-07-236 Two items of a ring go back to their suppliers
+
+On T−3 10 DESK are bought at 100.00 and 10 NEW at 50.00, and on T−2 10 more of each are received for two orders at the same prices. On T−1
+10 of each are sold. On T 5 DESK → 5 NEW, then 10 NEW → 5 DESK. The 10 DESK of their order go back to the supplier, and 5 of the NEW of
+theirs. In a second case 17 DESK and no NEW are sold on T−1. On T 2 DESK → 2 NEW, then 20 NEW → 9 DESK, and the 10 DESK of their order go
+back to the supplier.
+
+**Answer.** The DESK go back at 1,250.00 and the NEW at 250.00. The conversions are worth 625.00 and 875.00, each the same on both sides.
+Nothing is left of either item, in quantity or value. In the second case the DESK go back at 1,187.50, and not at 1,000.00. The conversions
+are worth 237.50 and 1,125.00; no DESK is left, and 2 NEW worth 112.50 are.
+
+Rules 365; 77 of stage 3.
+
+*Worked:* without what goes back DESK has only what the ring brings, so its return stays in; that of NEW is taken off. 15a = 1,000 + 10b and
+10b = 250 + 5a, so a = 125.00 and b = 87.50. In the second case DESK has 3 and 10 go back: without them it has less than nothing but what
+the ring brings, so the return stays in. 12a = 300 + 20b and 22b = 1,000 + 2a, so a = 118.75 and b = 56.25.
+
+### EX-07-237 What came and went on the day of a ring
+
+As EX-07-233, and on T 1 more DESK is received at 50.00 and that receipt is reversed at once.
+
+**Answer.** The 30 still come in at 1,999.95, and not at 2,000.00: what came and went back that day is taken off.
+
+Rules 78, 365.
+
 ## Part 7E: shelves in a warehouse
 
 MAIN has the shelves A with A1 and A2 in it, and B with B1 in it; the walking order is A, A1, A2, B, B1. SHOP has none. "10 DESK on A1" means
@@ -2073,5 +2119,25 @@ stock manager closes stock through T−1,
 then the accounts manager accounts, each without and then with *Close anyway*.
 
 **Answer.** Both are refused without the tick and name the draft. With it both go through and keep who ticked it, and 1 correction.
+
+Rule 403.
+
+### EX-07-282 A check that never gets to its end
+
+*Check Now*. The server stops while the check runs, and so it does each time the check is begun again. After the third time ten minutes pass
+without a sign of life, and *Check Now* is pressed once more. In a second case it is pressed two minutes after the last sign of life.
+
+**Answer.** After the third time the check has failed and is not begun again, and those who are told of a check that fails are told once.
+The last press gets a new check. In the second case the check does not count as stopped yet: the press gets that check, it has not failed,
+and nobody is told.
+
+Rules 402, 405.
+
+### EX-07-283 A newer check has failed
+
+A check has ended three hours ago without a difference, and a newer one has failed. The stock manager closes stock through T−1 without
+*Close anyway*.
+
+**Answer.** It goes through, because a check has ended *done* within 24 hours.
 
 Rule 403.

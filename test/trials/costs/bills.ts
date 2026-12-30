@@ -38,8 +38,9 @@ export const loadBills = async ({ database }: RunningApp) => {
       select 'volume-v' || step || '-' || l.id, ${stamp}, ledger_date, ledger_date, item, l.id, sign * quantity, unit, sign * quantity * 2, case when quantity < 0 then 'average' else 'price' end, quantity > 0 and step < 3,
           source_object, source_record, source_line, source_line_number, source_document_number, posted_at, ''
         from ${rows}, (values (1, 1), (2, -1), (3, 1)) s (step, sign) where step = 1 or (quantity > 0 and not (n = 19 and i <= 500));
-    insert into erp_item_cost (id, ${stamp}, item, unit, quantity, value, last_value, last_quantity, cost_missing, valued_through)
-      select 'volume-c' || id, ${stamp}, id, base_unit, 500, 1000, 1000, 500, false, now() - interval '10 minutes' from erp_item where id like 'volume-i%';
+    -- With the marks of an item that this version has valued before, or the job begins with what it does once after an update.
+    insert into erp_item_cost (id, ${stamp}, item, unit, quantity, value, last_value, last_quantity, cost_missing, orders_counted, returns_counted, valued_through)
+      select 'volume-c' || id, ${stamp}, id, base_unit, 500, 1000, 1000, 500, false, true, true, now() - interval '10 minutes' from erp_item where id like 'volume-i%';
     insert into erp_sales_margin (id, ${stamp}, margin_date, sales_bill_line, customer, item, quantity, unit, amount, cost, margin, cost_missing, posted_at)
       select 'volume-g' || l.id, l.organization_id, l.created_by, l.updated_by, b.bill_date, l.id, b.customer, l.item, l.quantity, l.unit, 30, 20, 10, false, b.posted_at
         from erp_sales_bill_line l join erp_sales_bill b on b.id = l.sales_bill where not (b.id like 'volume-b20-%' and split_part(b.id, '-', 4)::int < 100)`);

@@ -126,7 +126,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_export_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
 };
-/** Whoever deletes a bill has the right to delete its tax rows, which go with it. By themselves nobody deletes them: the API has no such operation. */
+/** The program writes the tax rows of a bill. Whoever deletes a bill has the right to delete them, for they go with it. The API makes and deletes none by themselves, and changes those of suppliers only. */
 const WITH_THEIR_BILL = ['erp_sales_bill_tax', 'erp_purchase_bill_tax'];
 const MONEY = Object.keys(TABLE).slice(Object.keys(TABLE).indexOf('erp_payment_terms'));
 const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance|meter)/.test(object));
@@ -442,6 +442,12 @@ describe('Who may do what, before posting is built', () => {
     expect(may(object)).toEqual(['erp_accounts', 'erp_accounts_manager']);
     expect(may(object.replace('_tax', ''))).toEqual(may(object));
   });
+  it('nobody has the right to make a tax row, and the two sets that enter suppliers\' bills have the right to change theirs', () => {
+    const may = (name: string, right: 'allowCreate' | 'allowEdit') => config.permissions!.filter(({ objects }) => objects?.[name]?.[right]).map(({ name: set }) => set).sort();
+    for (const object of WITH_THEIR_BILL) expect(may(object, 'allowCreate')).toEqual([]);
+    expect(may('erp_sales_bill_tax', 'allowEdit')).toEqual([]);
+    expect(may('erp_purchase_bill_tax', 'allowEdit')).toEqual(['erp_accounts', 'erp_accounts_manager']);
+  });
 
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {
     for (const role of ROLES) {
@@ -469,9 +475,9 @@ describe('Who may do what, before posting is built', () => {
       expect({ ...statuses, editsOwn, deletesOwn }).toEqual({
         list: rights.includes('r') ? 200 : 403,
         open: rights.includes('r') ? 200 : 403,
-        edit: rights.includes('e') ? 200 : 403,
+        edit: object === 'erp_sales_bill_tax' ? 405 : rights.includes('e') ? 200 : 403,
         delete: WITH_THEIR_BILL.includes(object) ? 405 : rights.includes('d') ? 200 : 403,
-        create: rights.includes('c') ? 201 : 403,
+        create: WITH_THEIR_BILL.includes(object) ? 405 : rights.includes('c') ? 201 : 403,
         editsOwn: rights.includes('c') && /[ew]/.test(rights),
         deletesOwn: /[do]/.test(rights),
       });

@@ -8,6 +8,7 @@ export const StockValueOnADay = defineReport({
   type: 'summary',
   dataset: 'erp_value_ledger',
   rows: ['item', 'item_code'],
+  hideSubtotals: true, // the code only describes the item
   values: ['value'],
   // What had all left by that day was worth nothing.
   hideZeroRows: true,

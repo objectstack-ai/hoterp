@@ -36,18 +36,6 @@ const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('er
 
 type Module = NonNullable<UI.App['areas']>[number];
 type Entry = Module['navigation'][number];
-/**
- * Objects that the page of another record lists without being children of it: a stock count shows what is held in its warehouse, a bill what is open of it. The platform draws such a list only when it has
- * read the object, and in a menu of modules it reads the objects of the open module and those that an entry of any module requires. test/menu-and-pages.test.ts finds one that is missing here.
- * PLATFORM-GAP objectstack-ai/objectstack#46443: when the page asks for them itself, this list goes.
- */
-const LISTED_ON_OTHER_PAGES = ['erp_stock_movement', 'erp_inspection', 'erp_hold', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry'];
-const withWhatPagesRead = (entries: Entry[]): Entry[] =>
-  entries.map((entry) => {
-    if (entry.type === 'object' && LISTED_ON_OTHER_PAGES.includes(entry.objectName!)) return { ...entry, requiresObject: entry.objectName };
-    return 'children' in entry && entry.children ? { ...entry, children: withWhatPagesRead(entry.children) } : entry;
-  });
-
 const HOME: Entry[] = [
   { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
   // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
@@ -154,12 +142,14 @@ const PRODUCTION: Entry[] = [
         requiredPermissions: ['erp_see_short_materials'],
       },
       {
+        // It totals by work center, and whoever only fetches materials is not told that.
         id: 'nav_minutes_used',
         type: 'report',
         reportName: 'erp_minutes_used_against_planned',
         label: 'Minutes Used',
         icon: 'chart-column',
         requiredPermissions: ['erp_see_short_materials'],
+        visible: "current_user.can('erp_work_center', 'read')",
       },
       { id: 'nav_work_in_progress', type: 'object', objectName: 'erp_work_order_cost', viewName: 'in_progress', label: 'Work in Progress', icon: 'coins', requiredPermissions: ['erp_see_costs'] },
       { id: 'nav_production_losses', type: 'object', objectName: 'erp_production_loss', label: 'Losses in Production', icon: 'flame' },
@@ -310,7 +300,8 @@ const QUALITY: Entry[] = [
     icon: 'chart-column',
     expanded: false,
     children: [
-      { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: readsInspections },
+      // It totals by supplier, whom not everybody who reads inspections is told.
+      { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: `${readsInspections} && current_user.can('erp_supplier', 'read')` },
       { id: 'nav_workshop_quality', type: 'report', reportName: 'erp_workshop_quality', label: 'Workshop Quality', icon: 'chart-column', visible: readsInspections },
       { id: 'nav_hold_reasons', type: 'report', reportName: 'erp_hold_reasons', label: 'Reasons', icon: 'chart-column', visible: readsInspections },
     ],
@@ -324,7 +315,7 @@ const MASTER_DATA: Entry[] = [
 ];
 
 /** The platform calls a module an area. It has no right of its own: somebody who is shown none of its entries is not offered it. */
-const module = (id: string, label: string, icon: string, entries: Entry[]): Module => ({ id, label, icon, navigation: withWhatPagesRead(entries) });
+const module = (id: string, label: string, icon: string, entries: Entry[]): Module => ({ id, label, icon, navigation: entries });
 
 const mainApp: UI.App = {
   name: 'erp_app',

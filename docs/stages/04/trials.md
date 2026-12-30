@@ -95,14 +95,15 @@ with orders in circles:
 | 400 orders that rework one product among each other, all of them new | 29 s | |
 | The same after one more report among them | 20 s | |
 | 1,200 such orders | 63 s, and 46 s after one more | |
-| 400 orders in a circle of two items, each of which used on a later day what the others had made (`test/trials/costs/orders-in-circles.test.ts`) | 218 s, and 15 s after one more document | |
+| 400 orders in a circle of two items, 399 that make one of them and one that makes the other, each of which used some on a later day (`test/trials/costs/orders-in-circles.test.ts`) | 222 s, and 15 s after one more document | |
 
 - Two runs may be under way at once, as when the clock starts one beside a long first run. They took the rows of the same orders in different
   orders and one was stopped by the database; it had lost nothing, and since then both take them in the same one.
-- An order in a circle is judged by what it and the orders that used its product did, and each such list is read once in a run. Before, each
+- An order in a circle is judged by what it and the orders that used its product did, and the documents of each circle are read once in a run; what follows from them is worked out anew as the run meets more reports. Before, each
   order read all others: 439 s for the 400.
 - In a circle of two items the days are gone through for each order, and on each day only what is dated on it is looked at. 100 such orders take 29 s
-  and 200 take 75 s.
+  and 200 take 75 s. The orders before are settled anew before each turn: of the first item 228 orders and of the other 12 take 121 s. Each of them in a transaction
+  of its own made 100 orders take 229 s, so whether an order is settled is asked in memory, and those that change are written together.
 
 ### Other questions
 

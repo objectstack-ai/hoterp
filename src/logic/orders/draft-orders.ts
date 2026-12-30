@@ -95,5 +95,5 @@ export const draftOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[
 /** What the button answers: the drafts, for people, and `left`, what it left out. A draft that is alone opens. */
 export const makeOrders = async <Left extends object>(ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>, left: Left) => {
   const orders = await draftOrders(ctx, bySupplier, suppliers);
-  return openTheOnly('erp_purchase_order', orders, { made: orders.map(({ id: _, ...order }) => order), ...left }, 'made');
+  return openTheOnly('erp_purchase_order', orders, { made: orders, ...left }, 'made');
 };
