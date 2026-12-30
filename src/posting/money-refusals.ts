@@ -207,7 +207,6 @@ export const MONEY_REFUSALS = {
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
       order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
-      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate.' },
       more: MORE,
     },
   },
