@@ -10,6 +10,7 @@ export const erp_purchase_bill_line: ObjectTranslationData = {
     ...billLineFields('purchase'),
     for_goods_sent_back: { label: '对应退回的货物', help: '用于贷项单：货物是用出入库单退回的，而不是用收货单的退货。这种贷项单不改变成本。' },
     credited_short: { label: '贷记不足', help: '这一行的货物已全部贷记，但其成本中有这一部分没有贷记。只调价格的贷项单会把它消去。' },
+    amount_and_what_for: { label: '金额和用途' },
     amount_typed: { label: '金额已改动' },
   },
   _validations: billLineValidations,

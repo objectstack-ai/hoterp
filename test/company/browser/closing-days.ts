@@ -83,7 +83,7 @@ const expectAgeing = async (office: Office, side: 'receivable' | 'payable', day:
   await accounts.open('money', `nav_${side}s`);
   await accounts.shows(object, action, { day }, () => accounts.pressInList(object, action));
   const row = { party, currency: 'USD', total: '0.00', not_due: '0.00', to_30: '0.00', to_60: '0.00', to_90: '0.00', more: '0.00', not_used: '0.00', ...amounts };
-  expect(await accounts.shownRows(object, action, 'rows'), `${side}s on ${day}`).toEqual([row, { ...row, party: accounts.words.companyText(object, action, 'total') }]);
+  expect(await accounts.shownRows(object, action, 'rows'), `${side}s on ${day}`).toEqual([row, { ...row, party: 'Σ' }]);
   await accounts.closeWindows();
 };
 
