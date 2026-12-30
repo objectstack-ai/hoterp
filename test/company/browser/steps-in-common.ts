@@ -40,8 +40,8 @@ export const expectWorth = async (office: Office, ...days: string[]) => {
   await accounts.open('costs', 'nav_stock_value_on_a_day', 'nav_cost_reports');
   for (const day of days) {
     await accounts.main.getByLabel(accounts.platform('report.dateRange.to'), { exact: true }).fill(day);
-    // Each item has a sum of its own. What is no longer there has no value, whether it is left out or stands there at zero.
-    const read = async () => (await accounts.reportRows()).filter((row) => /\d$/.test(row) && !row.startsWith(accounts.platform('report.subtotal')) && !row.endsWith(` ${accounts.money(0)}`));
+    // Each item has a row with its name, its code and its value. What is no longer there has no value, whether it is left out or stands there at zero.
+    const read = async () => (await accounts.reportTexts()).filter((row) => /\d$/.test(row)).map((row) => row.split(' ').slice(-2).join(' ')).filter((row) => !row.endsWith(` ${accounts.money(0)}`));
     const { All: all, ...items } = FIGURES.worth[day];
     const wanted = [...Object.entries(items).filter(([, amount]) => amount).map(([code, amount]) => `${code} ${accounts.money(amount)}`).sort(), `${accounts.platform('report.total')} ${accounts.money(all!)}`];
     await expect.poll(read, `what the goods are worth on ${day}`).toEqual(wanted);
