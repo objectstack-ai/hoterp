@@ -1188,6 +1188,41 @@ describe('What a product costs', () => {
     expect([await expectedFor(last), await expectedFor(first)]).toEqual([25, 25]);
   });
 
+  it('an order of which nothing but its cost so far is worked out makes no circle of the others (rule 130)', async () => {
+    await room.receive(day(-6), 'TOP', 4, 10);
+    const first = await makes('DESK', 'TOP');
+    const rework = await makes('TOP', 'TOP');
+    await makes('TOP', 'DESK');
+    await room.run();
+    await room.receive(day(-2), 'TOP', 4, 40);
+    for (const action of ['erp_reopen_work_order', 'erp_release_work_order']) await room.good(room.press('erp_work_order', action, first, 'production'));
+    // The run values this report and works out the first order. The third has neither, so what the second made comes before what is made of it.
+    await room.did(rework, 10, 1, null, { report_date: day(-1) });
+    expect(await room.inStock('TOP')).toEqual([9, 210]);
+    expect(await expectedFor(first)).toBe(23.33); // 210.00 / 9, and not 200.00 / 8
+  });
+
+  it('an order that takes no turn is worked out before those that do: its issue can make items go round on an earlier day (rules 130 and 133)', async () => {
+    await room.receive(day(-6), 'TOP', 10, 10);
+    await room.receive(day(-6), 'DESK', 10, 100);
+    const [desk, top] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK')];
+    await room.run();
+    await room.receive(day(-3), 'DESK', 10, 200);
+    await room.issued(top, [{ item: 'DESK', quantity: 2 }], { date: day(-3) });
+    await room.did(top, 10, 1, null, { report_date: day(-3) });
+    await room.did(desk, 10, 1, null, { report_date: day(-3) });
+    for (let i = 0; i < 2; i++) {
+      await room.earlier(10);
+      await room.run();
+    }
+    // From now on both go round on that day, and the 2 DESK leave at the 100.00 of the day before.
+    await room.issued(desk, [{ item: 'TOP', quantity: 1 }], { date: day(-3) });
+    const last = await makes('TOP', 'DESK');
+    await room.run();
+    expect(await room.inStock('DESK')).toEqual([19, 2810]);
+    expect(await expectedFor(last)).toBe(147.89); // 2,810.00 / 19
+  });
+
   it('EX-04-165: an issue of a circle is reversed later, dated its day', async () => {
     const [x, y, on] = ['DESK', 'TOP', day(-3)];
     await room.receive(day(-4), x, 2, 100);

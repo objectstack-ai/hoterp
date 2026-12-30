@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { turnsOf } from '../../src/logic/costs/order-levels';
+import { newTurns, turnsOf } from '../../src/logic/costs/order-levels';
 
 /** Orders in the order of their first Release: `X<Y` makes X of Y. */
 const turns = (...orders: string[]) => turnsOf(orders.map((order) => {
@@ -18,5 +18,8 @@ describe('the turns of orders that go round in a circle (rule 130)', () => {
   it('an order outside the circle comes before what uses its product', () => {
     expect(turns('C<A', 'A<B1', 'B<A', 'A<B2')).toEqual(['A<B1', 'B<A', 'A<B2', 'C<A']);
     expect(turns('A<A', 'A<X')).toEqual(['A<X', 'A<A']);
+  });
+  it('an order that was not let in is a mistake, and is not looked for without end', () => {
+    expect(() => newTurns([['A']], new Set()).first(new Set(['A<A']))).toThrow('None of these orders takes a turn: A<A');
   });
 });
