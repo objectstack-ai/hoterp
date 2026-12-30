@@ -164,14 +164,15 @@ describe('The turn of a job', () => {
   const database = () => {
     const turns: Row[] = [];
     const written: unknown[] = [];
+    const warned: string[] = [];
     const like = (where: Row) => turns.filter((row) => Object.entries(where).every(([field, value]) => (row[field] ?? null) === (value ?? null)));
     const object = (name: string) => (name === 'erp_job_turn' ? {
       findOne: async ({ where }: { where: Row }) => (like(where)[0] ? { ...like(where)[0] } : null),
       insert: async (row: Row) => { turns.push({ ...row }); return { ...row }; },
       update: async (values: Row, { where }: { where: Row }) => like(where).map((row) => Object.assign(row, values)).length,
     } : { insert: async (row: Row) => { written.push(row.by); } });
-    const ctx = { api: { object, transaction: (work: () => Promise<unknown>) => work() }, log: { error: () => undefined } } as unknown as Parameters<typeof onOneServer>[0];
-    return { ctx, turns, written };
+    const ctx = { api: { object, transaction: (work: () => Promise<unknown>) => work() }, log: { error: () => undefined, warn: (text: string) => void warned.push(text) } } as unknown as Parameters<typeof onOneServer>[0];
+    return { ctx, turns, written, warned };
   };
   const writes = (by: string) => async ({ api }: Parameters<typeof onOneServer>[0]) => { await api.object('erp_item').insert({ by } as never); };
 
@@ -182,12 +183,13 @@ describe('The turn of a job', () => {
     expect(written).toEqual(['one']);
   });
 
-  it.each([[2, []], [-1, ['next']], [24 * 60, ['next']]])('that is held for another %i minutes: the next run writes %j', async (minutes, wanted) => {
-    const { ctx, turns, written } = database();
-    // Nobody holds it for a day: that server's clock was wrong, and it is gone.
+  it.each([[2, []], [5, []], [-1, ['next']], [24 * 60, ['next']]])('that is held for another %i minutes: the next run writes %j', async (minutes, wanted) => {
+    const { ctx, turns, written, warned } = database();
+    // Five minutes: the clock of a server at work is two ahead. Nobody holds it for a day: that server's clock was wrong, and it is gone.
     turns.push({ key: 'costs', holder: 'another server', held_until: new Date(Date.now() + minutes * 60_000).toISOString() });
     await onOneServer(ctx, 'costs', false, writes('next'));
     expect(written).toEqual(wanted);
+    expect(warned).toHaveLength(minutes === 24 * 60 ? 1 : 0);
   });
 
   it('is asked for also before a single write, outside every transaction of the job', async () => {

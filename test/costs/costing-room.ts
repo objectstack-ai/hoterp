@@ -1,14 +1,23 @@
+import assert from 'node:assert/strict';
 import config from '../fixtures/config';
 import { countroom } from '../counts/countroom';
 import { openCosts } from './costs-office';
 
 /** What the clock starts. */
-export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again';
+export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | typeof IN_PARTS;
+/** The first of them, which works an item out in parts as soon as it has three rows: otherwise only one with thousands is (src/logic/costs/average.ts). */
+export const IN_PARTS = 'costs_in_parts';
+const inParts = () => {
+  const { body, ...job } = config.jobs!.find(({ name }) => name === 'erp_work_out_costs')! as { body?: { source: string } };
+  const source = body!.source.replace(/ROWS_AT_ONCE = 5e3;/, 'ROWS_AT_ONCE = 2;');
+  assert.notEqual(source, body!.source);
+  return { ...job, name: IN_PARTS, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
+};
 
 /** The room of costs with its jobs, in this process. Only the test starts one: the clock would do it a second time. */
 export const openCosting = async (app: { data?: unknown[] } = {}) => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
-  const jobs = config.jobs!.map((job) => ({ ...job, schedule: { type: 'cron', expression: '0 0 29 2 *' } }));
+  const jobs = [...config.jobs!, inParts()].map((job) => ({ ...job, schedule: { type: 'cron', expression: '0 0 29 2 *' } }));
   const costs = await openCosts({ ...config, ...app, jobs } as typeof config);
   const room = { ...costs, ...countroom(costs), addMovementLine: costs.addLine }; // `addLine` is that of a count
   const job = costs.stack.kernel.getService<any>('job');

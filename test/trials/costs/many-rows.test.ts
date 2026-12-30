@@ -9,7 +9,7 @@ describe('an item with very many rows', () => {
   beforeAll(async () => { room = await runCosts(); }, 300_000);
   afterAll(() => room?.close());
 
-  it.each([5_000, 20_000, 50_000])('%i of them', async (rows) => {
+  it.each([5_000, 20_000, 50_000, 100_000])('%i of them', async (rows) => {
     const [{ organization, person }] = await query<{ organization: string; person: string }>('select organization_id as organization, keeper as person from erp_warehouse limit 1');
     const [item, stamp] = [`many-${rows}`, `'${organization}', '${person}', '${person}'`];
     // In every ten 100 come in, at 3 to 7 each, and 10 go out nine times.
@@ -26,5 +26,19 @@ describe('an item with very many rows', () => {
     await timedRun(room, `${rows} rows:`, async () => (await query(`select id from erp_item_cost where item = '${item}' and valued_through is not null`)).length === 1, 200_000);
     const [{ value, quantity, sum }] = await query<{ value: string; quantity: string; sum: string }>(`select c.value, c.quantity, (select sum(amount) from erp_value_ledger v where v.item = c.item) as sum from erp_item_cost c where item = '${item}'`);
     expect([Number(value), Number(quantity)]).toEqual([Number(sum), rows]);
+
+    // docs/stages/04/trials.md says what happens with more.
+    if (rows > 20_000) return;
+    // Then a cost of today that is added to the first receipt of all changes every day since.
+    await query(`
+      update erp_stock_ledger set posted_at = posted_at - interval '1 hour' where item = '${item}';
+      update erp_value_ledger set posted_at = now() - interval '1 hour' where item = '${item}';
+      update erp_item_cost set valued_through = now() - interval '30 minutes' where item = '${item}';
+      insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+        select 'late-' || id, organization_id, created_by, updated_by, current_date, ledger_date, item, id, 0, unit, 1000, 'added', false, source_object, source_record, source_line, source_line_number, source_document_number, now() - interval '10 minutes'
+        from erp_stock_ledger where id = '${item}-1'`);
+    await timedRun(room, `${rows} rows, a late cost:`, async () => (await query(`select id from erp_item_cost where item = '${item}' and valued_through > now() - interval '15 minutes'`)).length === 1, 200_000);
+    const [then] = await query<{ value: string; sum: string }>(`select c.value, (select sum(amount) from erp_value_ledger v where v.item = c.item) as sum from erp_item_cost c where item = '${item}'`);
+    expect(Number(then!.value)).toBe(Number(then!.sum));
   }, 300_000);
 });

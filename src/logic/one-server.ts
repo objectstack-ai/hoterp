@@ -32,12 +32,14 @@ export const onOneServer = async (ctx: JobContext, key: string, again: boolean, 
   const holder = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
   const ends = held_until ? new Date(held_until as string).getTime() : 0;
   // Further ahead than any run writes it: by a server whose clock is wrong, and nobody waits for that.
-  const free = !before || ends < Date.now() || ends > Date.now() + 2 * HELD;
+  const ahead = ends > Date.now() + 2 * HELD;
+  const free = !before || ends < Date.now() || ahead;
   // As it was read, or somebody has taken it or moved it on since.
   if (!free || (await Turns.update({ holder, held_until: until(), taken_at: new Date().toISOString() }, { multi: true, where: { key, holder: before, held_until } })) !== 1) {
     if (again) await Turns.update({ asked_again: true }, { multi: true, where: { key } });
     return;
   }
+  if (before && ahead) ctx.log.warn(`The job was held until ${held_until}, further ahead than any run holds it, so this one has taken it. Do the clocks of the servers agree?`);
 
   let moved = Date.now();
   let inside = false;

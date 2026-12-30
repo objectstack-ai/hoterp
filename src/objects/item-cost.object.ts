@@ -49,6 +49,8 @@ export const ItemCost = ObjectSchema.create({
     orders_counted: { type: 'boolean', label: 'Work Orders Counted', hidden: true },
     // The same for rule 77 of docs/stages/03/design.md, *What goes back*: before, everything left at the average.
     returns_counted: { type: 'boolean', label: 'Returns Counted', hidden: true },
+    // How many runs of the job ended while they were at this item, without a word. Only counted for an item with very many rows, and empty once it is valued.
+    runs_ended: { type: 'number', label: 'Runs Ended at It', scale: 0, hidden: true },
     // Since when what the item was worth to work orders has changed, and not all of them are worked out again. Empty when they are.
     orders_from: { type: 'datetime', label: 'Work Orders From', hidden: true },
     // Since when what was posted about the item is not in its margins yet. Empty when all of it is.
