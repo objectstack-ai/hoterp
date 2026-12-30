@@ -25,6 +25,8 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
 };
 /** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */
 const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];
+/** Rows on which a job writes a field of the list above are changed then, and only on these *last changed* moves: the platform writes it with every change. ⛔ On no other row of the table. */
+const CHANGED_WITH: Record<string, string> = { 'erp_purchase_order_line.updated_at': 'outside_work', 'erp_purchase_receipt_line.updated_at': 'outside_work' };
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
@@ -76,6 +78,8 @@ export const whatTheUpdateChanged = (before: Kept, after: Kept): string[] => {
       }
       for (const field of new Set([...Object.keys(row), ...Object.keys(is)])) {
         const [was, value] = [row[field] ?? '', is[field] ?? ''];
+        const filled = CHANGED_WITH[`${table}.${field}`];
+        if (filled && !row[filled] && is[filled]) continue;
         if (field in row && !(field in is)) found.push(`${name}: its ${field} is gone, which was ${was || 'empty'}`);
         else if (was !== value && !(was === '' && `${table}.${field}` in MAY_BE_FILLED_IN) && !MOVES_ON.includes(`${table}.${field}`)) found.push(`${name}: its ${field} was ${was || 'empty'} and is ${value || 'empty'}`);
       }
