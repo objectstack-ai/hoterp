@@ -8,13 +8,14 @@ import { refusals } from '../posting/refusals.js';
  * Rule 8 for the lines of a purchase order, their numbers, the base unit they are kept in, the warehouse of a line that names none, what the supplier
  * calls its item, and the note that a confirmed line got another unit. A line that is for another request line than before changes what is ordered for both
  * (rule 46). The base quantity is not written here: Confirm computes it (rule 26).
+ * ⛔ The job that marks lines from before an update as outside work writes many of them at once, and what this hook adds to one would go to all (#768): so the mark is in the condition.
  */
 export const KeepPurchaseOrderLineWithDraft = defineHook({
   name: 'erp_purchase_order_line_of_draft',
   label: 'A line changes only while its purchase order is a draft',
   object: 'erp_purchase_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', 'not_here_quantity', 'rate_found', 'supplier_code', 'reopened', ...KEPT_AT_CONFIRM),
+  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', 'not_here_quantity', 'rate_found', 'supplier_code', 'reopened', 'outside_work', ...KEPT_AT_CONFIRM),
   refusals: refusals(
     'ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE',
     'REQUEST_NOT_OPEN', ...ORDERED_LINE_REFUSALS,

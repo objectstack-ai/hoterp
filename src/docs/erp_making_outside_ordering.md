@@ -36,7 +36,7 @@ Once a line was confirmed, it stays for its operation. To order another one, add
 - **Off:** a spoiled piece does not count as received. The supplier still owes you a good one, and the line stays open for it.
 - **On:** a spoiled piece counts as received. **Outside: To Order** then shows one more to order.
 
-It cannot be changed once a posted receipt was counted by it.
+It cannot be changed once a posted receipt was counted by it. In the window of a single line it shows once the line is saved with its operation.
 
 ## The Printed Order
 

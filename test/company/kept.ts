@@ -20,9 +20,13 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_supplier.payments_on_hold': 'new: whether payments to the supplier are on hold, which is no for every supplier from before (rule 95a)',
   'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
   'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
+  'erp_purchase_order_line.outside_work': 'new: whether the line is for outside work, which the job marks on every line that names an operation (rule 272)',
+  'erp_purchase_receipt_line.outside_work': 'new: the same on the lines of receipts, from their order line',
 };
 /** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */
 const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];
+/** Rows on which a job writes a field of the list above are changed then, and only on these *last changed* moves: the platform writes it with every change. ⛔ On no other row of the table. */
+const CHANGED_WITH: Record<string, string> = { 'erp_purchase_order_line.updated_at': 'outside_work', 'erp_purchase_receipt_line.updated_at': 'outside_work' };
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
@@ -74,6 +78,8 @@ export const whatTheUpdateChanged = (before: Kept, after: Kept): string[] => {
       }
       for (const field of new Set([...Object.keys(row), ...Object.keys(is)])) {
         const [was, value] = [row[field] ?? '', is[field] ?? ''];
+        const filled = CHANGED_WITH[`${table}.${field}`];
+        if (filled && !row[filled] && is[filled]) continue;
         if (field in row && !(field in is)) found.push(`${name}: its ${field} is gone, which was ${was || 'empty'}`);
         else if (was !== value && !(was === '' && `${table}.${field}` in MAY_BE_FILLED_IN) && !MOVES_ON.includes(`${table}.${field}`)) found.push(`${name}: its ${field} was ${was || 'empty'} and is ${value || 'empty'}`);
       }
