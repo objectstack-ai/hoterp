@@ -19,7 +19,7 @@ export interface ToValue {
   without?: LeftOut;
 }
 /** What the item costs in the end, for its row of `erp_item_cost`. The job writes `valued_through` itself. */
-export type Figures = Pick<AppRecordWrite<'erp_item_cost'>, 'quantity' | 'unit' | 'value' | 'last_value' | 'last_quantity' | 'cost_missing' | 'missing_since'>;
+export type Figures = Pick<AppRecordWrite<'erp_item_cost'>, 'quantity' | 'unit' | 'value' | 'last_value' | 'last_quantity' | 'last_tells_cost' | 'cost_missing' | 'missing_since'>;
 /** `orders`: the documents of work orders of which the value has changed, so that their orders are worked out again. */
 export type ValueItem = (ctx: Ctx, item: ToValue) => Promise<Figures & { orders?: Pick<LedgerRow, 'source_object' | 'source_record'>[] }>;
 
@@ -43,7 +43,7 @@ const every = async <O extends 'erp_stock_ledger' | 'erp_value_ledger'>(ctx: Ctx
  */
 export const valueItem: ValueItem = async (ctx, { item, from, organization_id, without }) => {
   const force = (await inForce(ctx, organization_id))!; // the job looks before
-  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'last_value', 'last_quantity', 'missing_since', 'organization_id'] }))!;
+  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'last_value', 'last_quantity', 'last_tells_cost', 'missing_since', 'organization_id'] }))!;
   const { ledger, rows, first, valued, made_for } = await workOutItem(ctx, item, from, force, undefined, aroundItem, without);
 
   const posted_at = new Date().toISOString();
@@ -64,8 +64,8 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id, w
   const { closing, last_known } = valued;
   // Goods that only changed their place are news on a day on which nothing has a value: what was known stays.
   const known = !rows.some((row) => first === null || dayText(row.ledger_date) >= first)
-    ? { last_value: cost.last_value, last_quantity: cost.last_quantity }
-    : { last_value: last_known && fromCoins(last_known.amount, force.currency), last_quantity: last_known && fromCounted(last_known.quantity) };
+    ? { last_value: cost.last_value, last_quantity: cost.last_quantity, last_tells_cost: cost.last_tells_cost ?? true }
+    : { last_value: last_known && fromCoins(last_known.amount, force.currency), last_quantity: last_known && fromCounted(last_known.quantity), last_tells_cost: !last_known?.tells_none };
   return {
     quantity: fromCounted(closing.quantity), unit: rows.at(-1)?.unit ?? cost.unit, value: fromCoins(closing.amount, force.currency),
     ...known, cost_missing: missing_since !== null, missing_since, orders: valued.added.map(({ row }) => ledger.get(row)!).filter(isForOrder),
@@ -131,7 +131,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
       for (const row of taken) for (const other of orders.rows) if (orders.of.get(other.id) === orders.of.get(row.id) && cameBack(other) && dayText(other.ledger_date) >= dayText(row.ledger_date)) reaches(other.ledger_date);
     }
     // Each step begins earlier than the one before.
-    for (let since = from, earlier: string | null = first; earlier; earlier = (await goneWithoutCost(ctx, first!, returns, ledger, through)) ?? leftWithReturns(before!)) {
+    for (let since = from, earlier: string | null = first; earlier; earlier = (await goneWithoutCost(ctx, first!, returns, ledger, through)) ?? leftWithReturns(before!) ?? (await toldNothing(ctx, item, first!, from, before!, returns, ledger, coins, through))) {
       reaches(earlier);
       if (first! < since) await nameReturns(ctx, read(await between(first, since)), returns, ledger);
       since = first!;
@@ -366,6 +366,8 @@ interface StockBefore {
   made?: boolean;
   /** Whether work orders gave some of it back on that day, of what they had used on it. */
   given_back?: boolean;
+  /** Whether something went back or came back on it. */
+  undone?: boolean;
 }
 /** The last day before that one on which something moved. */
 const lastMoved = async (ctx: Ctx, item: string, before: string) => {
@@ -383,7 +385,7 @@ const stockBefore = async (ctx: Ctx, item: string, first: string): Promise<Stock
   const that_day = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['ledger_date', 'quantity', 'reason', 'reverses', 'source_object'], { ledger_date: day, ...NOT_MOVED_WITHIN });
   const went = that_day.filter((row) => Number(row.quantity) < 0);
   const used = new Set(went.filter(isForOrder).map(({ id }) => id));
-  return { quantity, went, made: that_day.some(isMade), given_back: used.size > 0 && that_day.some((row) => cameBack(row) || used.has(row.reverses ?? '')) };
+  return { quantity, went, made: that_day.some(isMade), given_back: used.size > 0 && that_day.some((row) => cameBack(row) || used.has(row.reverses ?? '')), undone: that_day.some((row) => row.reverses || row.reason === 'returned_to_supplier' || row.reason === 'returned_by_customer') };
 };
 /**
  * The day of what left last, when some of it went back and some did not: its average is that of the rest (rule 77), and only that day itself knows it. The same where work orders may have taken it round, or gave back on
@@ -393,6 +395,19 @@ const leftWithReturns = ({ went, made, given_back }: StockBefore) => {
   if (given_back || (made && went.some(isForOrder))) return dayText(went[0].ledger_date);
   const back = went.filter(({ reason, reverses }) => reverses || reason === 'returned_to_supplier').length;
   return back && back < went.length ? dayText(went[0].ledger_date) : null;
+};
+
+/**
+ * Rule 78: the day that knows whether what there was before `first`, or what left last, tells a cost. Only what is worth nothing can tell none, and only where it was undone: goods in stock from which something goes back
+ * on the days worked out that had come in before, or a day at the end of which nothing was there and on which something went back or came back. Null when it tells one, or when that is not asked.
+ */
+const toldNothing = async (ctx: Ctx, item: string, first: string, from: string, before: StockBefore, returns: Map<string, string>, ledger: Map<string, LedgerRow>, coins: (amount: unknown) => bigint, through?: string) => {
+  const { quantity, went, undone } = before;
+  const came = quantity > 0n ? [...ledger.values()].filter((row) => Number(row.quantity) < 0 && dayText(row.ledger_date) >= first).flatMap((row) => ledger.get(returns.get(row.id) ?? row.reverses ?? '') ?? []).filter((row) => Number(row.quantity) > 0 && dayText(row.ledger_date) < first) : [];
+  if (!came.length && !(undone && went.length)) return null;
+  const { opening, last_known } = await standing(ctx, item, first, from, before, coins, through);
+  if ((last_known ?? opening).amount !== 0n) return null;
+  return came.length ? came.map((row) => dayText(row.ledger_date)).sort()[0] : dayText(went[0].ledger_date);
 };
 
 /**
