@@ -30,7 +30,7 @@ a test, opening a PR or bumping `@objectstack/*`. Its last section names the ski
 
 ## Reference products and their licences
 
-HotERP is AGPL-3.0-only with the HotERP Exception ([`LICENSING.md`](LICENSING.md)), and ObjectStack AI LLC also sells it under a commercial licence
+HotERP is AGPL-3.0-only ([`LICENSE`](LICENSE)) with the [HotERP Exception](LICENSE-EXCEPTION.md), and ObjectStack AI LLC also sells it under a commercial licence
 (Jack, `os-zhuang`, 2026-12-30: 「四条规则同意」, #937). It can sell only what it has the rights to: whatever is copied or translated from a product under the
 GPL or the LGPL, code, texts, data or layouts, could not go under that licence, and the HotERP Exception could not cover it, not even where the AGPL
 would allow the copy. For the same reason ⛔ no contribution from outside is merged before its author has signed [`CLA.md`](CLA.md). Outside is whoever

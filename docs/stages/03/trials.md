@@ -148,11 +148,30 @@ item in parts of about 5,000 rows, by their days, and writes one part before it 
 | **50,000 rows** | **38 s**, and the value rows add up to the item's value |
 | 100,000 rows | 73 s, the same |
 | Then a cost of today that is added to the first receipt of all, so that every row since is worth something else: 5,000 and 20,000 rows | 1 and 3 s |
+| **The same with 50,000 rows** (card [#947](https://github.com/objectstack-ai/hoterp/issues/947)): the days since are worked out in stretches of about 5,000 rows, each from what the one before left | **10 s** |
+| One receipt of long ago and a sale of its own document in every other row, 20,000 and 50,000 rows: valued for the first time | 16 and 36 s |
+| Then a cost of today that is added to that receipt, so that every single row gets a new value row | 17 and 44 s |
+| Then its reversal: the item is worth what it was before | 23 and 46 s |
+| 22,000 rows of the same kind, and a bill for that receipt at another price than the order | 18 s |
 
-The trial works out every row by hand too, by rule 77 and without the app's code, and compares all of them: none differs, in all six cases.
+The trial works out every row by hand too, by rule 77 and without the app's code, and compares all of them: none differs, in any of these cases.
 
-⚠ **What one document changes is still worked out at once.** With 30,000 later rows of the same item the last case ends the run. A bill that comes a month late changes the rows of that month. When two runs have ended at an item, the
-next ones leave it out, value all others and fail with *The cost of … was not worked out*, and the run of the night tries it once more after everything else.
+**All of them billed, too** (card [#957](https://github.com/objectstack-ai/hoterp/issues/957)): 100,000 rows from one receipt, each sale with its bill line. The margins are brought up to date in parts of about 2,000 new rows, the oldest first. Each part is done for good, so a run whose time is over leaves the rest to the next one.
+
+| Tried: 100,000 rows from one receipt, all billed | The item and all its margins |
+|---|---|
+| Valued for the first time | 456 s |
+| Then a cost of today that is added to that receipt, so that every row and every margin changes | 420 s |
+| Then its reversal | 457 s |
+| Then a bill for it at another price than the order | 430 s |
+
+After each step every row is compared by hand as above, and every margin with what its delivery is worth (rule 82): none differs. The month in figures of such an item, *Received, Not Billed* on a day and *Close Accounts* answer in 13 to 18 s.
+
+When two runs have ended at an item, the next ones leave it out, value all others and fail with *The cost of … was not worked out*, and the run of the night tries it once more after everything else.
+
+⚠ **One day is never divided.** An item with tens of thousands of rows on a single day was not tried.
+
+⚠ **Very many reversals.** An item of which very many movements were reversed may not be worked out. No amount is wrong then: the runs and *Close Accounts* name the item.
 
 ### What went back, worked out again after an update
 

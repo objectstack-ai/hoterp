@@ -737,6 +737,60 @@ const value = ({ tables, byId, item, currency, decimalsOf }: Company, say: Say) 
     if (quantities(averaged) !== -quantities(back)) return -worth(row);
     return shared(amounts(averaged), back.map((one) => -number(one.quantity)), decimalsOf(currency))[back.indexOf(row)];
   };
+  // For which work order goods left or came back.
+  const workOf = new Map([...tables.erp_material_issue, ...tables.erp_production_report].map((one) => [one.id, one.work_order]));
+  /**
+   * What left for a work order and was undone on the same day (the end of rule 133, docs/stages/04/design.md): it leaves and comes in at one amount, the average at which everything else leaves, worked out without either.
+   * `parts` are what each row that undoes something takes, of the lines of its order, item and batch the one posted last first; `beyond` is what it brings back that had not left on this day: it had left earlier, or never. Its amount is the app's, so a cent between the two parts is not seen here.
+   */
+  const undoneIn = (day: Row[]) => {
+    const work = (row: Row) => [workOf.get(row.source_record) ?? '', row.batch].join(' ');
+    const lines = byPosting(day.filter((one) => number(one.quantity) < 0n && !one.reverses && workOf.get(one.source_record)));
+    const stays = new Map(lines.map((one) => [one, -number(one.quantity)]));
+    const parts = new Map<Row, { line: Row; quantity: bigint }[]>();
+    const beyond = new Map<Row, bigint>();
+    // The published version has no such rule, and no costs of work orders.
+    if (!tables.erp_work_order_cost.length) return { stays: new Map<Row, bigint>(), parts, beyond };
+    for (const row of day) {
+      const line = row.reverses ? lines.find((one) => one.id === row.reverses) : undefined;
+      if (!line) continue;
+      parts.set(row, [{ line, quantity: number(row.quantity) }]);
+      stays.set(line, 0n);
+    }
+    // A return that is reversed counts for nothing (rule 129).
+    for (const row of byPosting(day.filter((one) => number(one.quantity) > 0n && one.reason === 'brought_back' && !one.reverses && !reversed.has(one.id) && workOf.get(one.source_record)))) {
+      let left = number(row.quantity);
+      const taken = [...lines].reverse().filter((one) => work(one) === work(row)).flatMap((line) => {
+        const quantity = least(left, stays.get(line)!);
+        [left] = [left - quantity, stays.set(line, stays.get(line)! - quantity)];
+        return quantity ? [{ line, quantity }] : [];
+      });
+      if (!taken.length) continue;
+      parts.set(row, taken);
+      if (left) beyond.set(row, left);
+    }
+    return { stays, parts, beyond };
+  };
+  const undoneOn = new Map([...grouped(tables.erp_stock_ledger.filter((one) => one.reason !== 'transfer'), (one) => `${one.ledger_date}|${one.item}`).entries()].map(([key, day]) => [key, undoneIn(day)] as const));
+  // Items that go round in a circle on one day (rule 133). An order takes what it used on a day to its product when pieces of it came into stock on that day, by a report that is not reversed: those that wait or are held are not made yet (rule 211).
+  // Finish needs no look of its own. An order in a circle with nothing made on that day used what its earlier pieces went into, so it is not settled (rule 131) and takes nothing round.
+  const madeOn = new Set(tables.erp_stock_ledger.filter((one) => one.reason === 'made' && !one.reverses && !reversed.has(one.id)).map((one) => `${workOf.get(one.source_record)}|${one.ledger_date}`));
+  const orders = byId(tables.erp_work_order);
+  /** By day, from each item that an order used to its product, with the lines that used it. What was undone on the day was not used. */
+  const rounds = grouped([...undoneOn].flatMap(([key, { stays }]) => [...stays].flatMap(([line, quantity]) => {
+    const [day, from] = key.split('|');
+    const order = orders(workOf.get(line.source_record)!)!;
+    return quantity && madeOn.has(`${order.id}|${day}`) ? [{ day, from, to: order.product, line, quantity }] : [];
+  })), (one) => one.day);
+  /** The lines of an item that belong to a circle on a day: from the product a way leads back to the item. */
+  const inCircle = (id: string, day: string) => {
+    const reached = (start: string) => {
+      const all = new Set([start]);
+      for (const at of all) for (const { from, to } of rounds.of(day)) if (from === at) all.add(to);
+      return all;
+    };
+    return rounds.of(day).filter(({ from, to }) => from === id && reached(to).has(id));
+  };
   // A transfer has no value of its own (rule 73).
   for (const [id, ledger] of grouped(tables.erp_stock_ledger.filter((one) => one.reason !== 'transfer'), (one) => one.item).entries()) {
     const [name, own, [cost]] = [item(id), values.of(id), costs.of(id)];
@@ -755,23 +809,60 @@ const value = ({ tables, byId, item, currency, decimalsOf }: Company, say: Say) 
       valueOnDay += amounts(valuedOn.of(day));
       if (!onDay && valueOnDay) say(`${name}: nothing in stock at the end of ${day}, and that is worth ${shown(valueOnDay)}`);
       // Rule 77, with all that is known of the day by now: what goes back leaves at what it came in at and is taken off first, and the rest shares what is left.
-      const inside = movedOn.of(day).filter((one) => number(one.quantity) > 0n);
-      let [has, hasValue] = [start + quantities(inside), startValue + sum(inside, worth)];
-      const out = movedOn.of(day).filter((one) => number(one.quantity) < 0n);
-      const back = new Map(out.flatMap((row) => { const at = cameInAt(row); return at === null ? [] : [[row, at] as const]; }));
-      const [left, leftValue] = [has + sum([...back.keys()], (one) => number(one.quantity)), hasValue - sum([...back.values()], (at) => at)];
-      // Unless goods would stay without a value, or a value without goods: then it leaves like everything else.
-      if (left > 0n ? leftValue <= 0n : left < 0n || leftValue !== 0n) back.clear();
+      const undone = undoneOn.get(`${day}|${id}`) ?? undoneIn([]);
+      // What a circle used is valued first, at the average of the end of the day before and for no more than there was; what it used beyond that goes out at zero.
+      const circle = inOrder(inCircle(id, day), ({ line }) => line.posted_at, ({ line }) => line.source_document_number, ({ line }) => number(line.source_line_number), ({ line }) => line.id);
+      let there = most(start, 0n);
+      const within = circle.map(({ quantity }) => { const some = least(quantity, there); there -= some; return some; });
+      const taken = sum(within, (one) => one);
+      const firstOut = new Map(shared(taken ? rounded(taken * startValue, start, decimalsOf(currency)) : 0n, within, decimalsOf(currency)).map((amount, i) => [circle[i].line, amount]));
+      const [begins, beginsValue] = [start - sum(circle, ({ quantity }) => quantity), startValue - sum([...firstOut.values()], (one) => one)];
+      const inside = movedOn.of(day).filter((one) => number(one.quantity) > 0n && !undone.parts.has(one));
+      const out = movedOn.of(day).filter((one) => number(one.quantity) < 0n && !firstOut.has(one));
+      /** What there is without what was undone on its day, and what of it goes back. `amount` is what the returns are worth for what they brought back beyond it. */
+      const without = (amount: bigint) => {
+        let [has, hasValue] = [begins + quantities(inside) + sum([...undone.beyond.values()], (one) => one), beginsValue + sum(inside, worth) + amount];
+        const back = new Map(out.flatMap((row) => { const at = cameInAt(row); return at === null ? [] : [[row, at] as const]; }));
+        const [left, leftValue] = [has + sum([...back.keys()], (one) => number(one.quantity)), hasValue - sum([...back.values()], (at) => at)];
+        // Unless goods would stay without a value, or a value without goods: then it leaves like everything else.
+        if (left > 0n ? leftValue <= 0n : left < 0n || leftValue !== 0n) back.clear();
+        if (back.size) [has, hasValue] = [left, leftValue];
+        const at = (quantity: bigint) => (has > 0n ? rounded(quantity * hasValue, has, decimalsOf(currency)) : 0n);
+        return { has, hasValue, back, at };
+      };
+      const undoneWorth = ({ at }: { at: (quantity: bigint) => bigint }, row: Row) => sum(undone.parts.get(row)!, ({ quantity }) => at(quantity));
+      // What a return brought back beyond is worth the rest of it, and that rest is part of the average at which the other part comes back.
+      const beyond = [...undone.beyond.keys()];
+      let rest = sum(beyond, (row) => rounded(worth(row) * undone.beyond.get(row)!, number(row.quantity), decimalsOf(currency)));
+      for (let i = 0; i < 20 && beyond.length; i++) {
+        const now = without(rest);
+        rest = sum(beyond, (row) => worth(row) - undoneWorth(now, row));
+      }
+      const pool = without(rest);
+      const { back } = pool;
+      let { has, hasValue } = pool;
       for (const [row, at] of back) if (at !== -worth(row)) say(`${name} on ${row.source_document_number} line ${shown(number(row.source_line_number))}: went back at ${shown(-worth(row))}, and it had come in at ${shown(at)}`);
-      if (back.size) [has, hasValue] = [left, leftValue];
+      const undoneAt = new Map<Row, bigint>();
+      for (const [row, parts] of undone.parts) {
+        for (const { line, quantity } of parts) undoneAt.set(line, (undoneAt.get(line) ?? 0n) + pool.at(quantity));
+        if (!undone.beyond.has(row) && undoneWorth(pool, row) !== worth(row)) say(`${name} on ${row.source_document_number} line ${shown(number(row.source_line_number))}: came back at ${shown(worth(row))}, and what had left on ${day} gives ${shown(undoneWorth(pool, row))}`);
+      }
+      for (const [line, amount] of firstOut) {
+        const [expected, left] = [amount + (undoneAt.get(line) ?? 0n), -amounts(rowsOf.of(line.id).filter((one) => one.kind !== 'taken_off'))];
+        if (left !== expected) say(`${name} on ${line.source_document_number} line ${shown(number(line.source_line_number))}: left at ${shown(left)}, and the average before ${day}, on which it went round in a circle, gives ${shown(expected)}`);
+      }
+      // Where the circle took the last of the item, what is left of its value is taken off.
+      const [off, lost] = [-amounts(movedOn.of(day).flatMap((one) => rowsOf.of(one.id)).filter((one) => one.kind === 'taken_off')), firstOut.size && !has ? hasValue : 0n];
+      if (off !== lost) say(`${name}: ${shown(off)} is taken off on ${day}, and a circle that took the last of it leaves ${shown(lost)}`);
       let leaving = byPosting(out.filter((one) => !back.has(one)));
       while (leaving.length) {
-        const share = (row: Row) => (has ? rounded(-number(row.quantity) * hasValue, has, decimalsOf(currency)) : 0n);
+        const leaves = (row: Row) => undone.stays.get(row) ?? -number(row.quantity);
+        const share = (row: Row) => (has > 0n ? rounded(leaves(row) * hasValue, has, decimalsOf(currency)) : 0n) + (undoneAt.get(row) ?? 0n);
         // The reversal of a report has one line for all the rows that brought its pieces into stock (rule 211), and the rule does not say which of them is first.
         const first = leaving.filter((one) => one.source_record === leaving[0].source_record && one.source_line_number === leaving[0].source_line_number);
         const row = first.find((one) => share(one) === -worth(one)) ?? first[0];
         if (share(row) !== -worth(row)) say(`${name} on ${row.source_document_number} line ${shown(number(row.source_line_number))}: left at ${shown(-worth(row))}, and the average of ${day} gives ${shown(share(row))}`);
-        [has, hasValue] = [has + number(row.quantity), hasValue - share(row)];
+        [has, hasValue] = [has - leaves(row), hasValue - share(row) + (undoneAt.get(row) ?? 0n)];
         leaving = leaving.filter((one) => one !== row);
       }
       start += quantities(movedOn.of(day));

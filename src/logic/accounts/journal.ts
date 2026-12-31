@@ -50,9 +50,9 @@ const isIn = (bill: BilledGoods, day: string) => bill.day <= day && !(bill.rever
 const addedFromBills = async (ctx: Ctx, on: OnDay, made: Export, accounts: AccountsOf) => {
   const own = on.organization ? { organization_id: on.organization } : {};
   const added = new Map<string, Line>();
-  for await (const page of pagesOf(ctx, 'erp_cost_entry', { ...own, kind: 'added_cost', status: { $in: ['posted', 'reversed'] }, entry_date: { $lte: on.day }, purchase_bill_line: { $ne: null } }, ['purchase_bill_line'])) {
-    const gone = new Set((await rowsBy(ctx, 'erp_cost_entry', 'reverses', page.map(({ id }) => id), ['reverses'], { entry_date: { $lte: on.day } })).map(({ reverses }) => reverses));
-    const entries = new Map(page.filter(({ id }) => !gone.has(id)).map((entry) => [entry.id, entry.purchase_bill_line!]));
+  for await (const page of pagesOf(ctx, 'erp_cost_entry', { ...own, kind: 'added_cost', status: { $in: ['posted', 'reversed'] }, entry_date: { $lte: on.day }, purchase_bill_line: { $ne: null } }, ['purchase_bill_line'])) for (const some of inChunks(page, 200)) {
+    const gone = new Set((await rowsBy(ctx, 'erp_cost_entry', 'reverses', some.map(({ id }) => id), ['reverses'], { entry_date: { $lte: on.day } })).map(({ reverses }) => reverses));
+    const entries = new Map(some.filter(({ id }) => !gone.has(id)).map((entry) => [entry.id, entry.purchase_bill_line!]));
     const billed = await rowsById(ctx, 'erp_purchase_bill_line', [...entries.values()], ['purchase_bill', 'line_number', 'credited_line', 'category', 'item']);
     const [{ accountOf }, exported] = [await accounts('purchase', [...billed.values()]), await exportedAccounts(ctx, made, accounts, 'purchase', [...billed.values()])];
     const lines = await rowsBy(ctx, 'erp_cost_entry_line', 'cost_entry', entries.keys(), ['cost_entry', 'share', ...Object.values(NAMES)]);

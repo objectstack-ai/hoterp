@@ -4,20 +4,28 @@ import { countroom } from '../counts/countroom';
 import { openCosts } from './costs-office';
 
 /** What the clock starts. */
-export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | typeof IN_PARTS;
-/** The first of them, which works an item out in parts as soon as it has three rows: otherwise only one with thousands is (src/logic/costs/average.ts). */
+export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | typeof IN_PARTS | typeof NO_TIME;
+/** The first of them, which works an item and its margins out in parts as soon as it has three rows: otherwise only one with thousands is (src/logic/costs/average.ts and margins.ts). */
 export const IN_PARTS = 'costs_in_parts';
 const inParts = () => {
   const { body, ...job } = config.jobs!.find(({ name }) => name === 'erp_work_out_costs')! as { body?: { source: string } };
-  const source = body!.source.replace(/ROWS_AT_ONCE = 5e3;/, 'ROWS_AT_ONCE = 2;');
-  assert.notEqual(source, body!.source);
+  const source = body!.source.replace(/ROWS_AT_ONCE = 5e3;/, 'ROWS_AT_ONCE = 2;').replace(/NEW_AT_ONCE = 2e3;/, 'NEW_AT_ONCE = 2;');
+  assert.equal(source.length, body!.source.length - 4);
   return { ...job, name: IN_PARTS, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
+};
+/** The run of the night, with no time left when it begins. */
+export const NO_TIME = 'costs_of_a_full_night';
+const withoutTime = () => {
+  const { body, ...job } = config.jobs!.find(({ name }) => name === 'erp_work_out_costs_again')! as { body?: { source: string } };
+  const source = body!.source.replace(/until = Date\.now\(\) \+ 8 \* MINUTE\d*;/, 'until = Date.now() - 1;');
+  assert.notEqual(source, body!.source);
+  return { ...job, name: NO_TIME, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
 };
 
 /** The room of costs with its jobs, in this process. Only the test starts one: the clock would do it a second time. */
 export const openCosting = async (app: { data?: unknown[] } = {}) => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
-  const jobs = [...config.jobs!, inParts()].map((job) => ({ ...job, schedule: { type: 'cron', expression: '0 0 29 2 *' } }));
+  const jobs = [...config.jobs!, inParts(), withoutTime()].map((job) => ({ ...job, schedule: { type: 'cron', expression: '0 0 29 2 *' } }));
   const costs = await openCosts({ ...config, ...app, jobs } as typeof config);
   const room = { ...costs, ...countroom(costs), addMovementLine: costs.addLine }; // `addLine` is that of a count
   const job = costs.stack.kernel.getService<any>('job');
@@ -32,7 +40,7 @@ export const openCosting = async (app: { data?: unknown[] } = {}) => {
     },
     /** As if everything had been posted, and whatever is valued been valued, so many minutes ago. */
     async earlier(minutes: number) {
-      for (const [object, field] of [['erp_stock_ledger', 'posted_at'], ['erp_value_ledger', 'posted_at'], ['erp_item_cost', 'valued_through'], ['erp_item_cost', 'looked_at'], ['erp_item_cost', 'orders_from'], ['erp_work_order_cost', 'looked_at'],
+      for (const [object, field] of [['erp_stock_ledger', 'posted_at'], ['erp_value_ledger', 'posted_at'], ['erp_item_cost', 'valued_through'], ['erp_item_cost', 'looked_at'], ['erp_item_cost', 'orders_from'], ['erp_item_cost', 'margins_from'], ['erp_work_order_cost', 'looked_at'],
         ['erp_production_report', 'posted_at'], ['erp_material_issue', 'posted_at']] as const)
         for (const row of await room.rows(object)) if (row[field]) await room.write(object, { id: row.id, [field]: new Date(Number(new Date(row[field])) - minutes * 60_000).toISOString() });
     },

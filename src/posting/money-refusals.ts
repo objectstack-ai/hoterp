@@ -456,6 +456,7 @@ export const MONEY_REFUSALS = {
       exported: { message: 'The costs through {{exported}} were exported, and that day is open again. Close the accounts through {{exported}} first, then through {{closed_through}}.' },
       waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
       no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate, and try again ten minutes later.' },
+      left_out: { message: 'The cost of these items could not be worked out: {{items}}. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.' },
       meanwhile: { message: 'Something with a date through {{closed_through}} was posted while the figures were worked out. Try again.' },
       job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
       more: MORE,

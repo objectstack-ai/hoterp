@@ -18,6 +18,8 @@ const MINUTE = 60_000;
 /** Everything about an item is new. */
 export const ALL = new Date(0).toISOString();
 const AT_ONCE = 500;
+/** So many new rows of a ledger are looked at at once, with all that were posted at the moment of the last of them. test/costs/costing-room.ts makes it 2. */
+const NEW_AT_ONCE = 2_000;
 type Margin = AppRecord<'erp_sales_margin'>;
 
 /** `again`: the run of the night, which looks a day back. Answers why the first of what was not worked out was not, or undefined. */
@@ -44,18 +46,25 @@ export const workOutMargins = async (ctx: JobContext, until: number, before = 2 
 const addLines = async (ctx: Ctx, until: number, before: number, currencyOf: (organization: Organization) => Promise<string | null>) => {
   const [newest] = await ctx.api.object('erp_sales_margin').find({ orderBy: [{ field: 'posted_at', order: 'desc' }], fields: ['id', 'posted_at'], limit: 1 });
   let from = newest ? new Date(moment(newest.posted_at) - before).toISOString() : ALL;
-  const seen = new Set<string>();
+  /** Those of the moment `from` that have their rows. */
+  let seen = new Set<string>();
   while (Date.now() <= until) {
     const bills = await ctx.api.object('erp_sales_bill').find({
       where: { posted_at: { $gte: from }, status: { $ne: 'draft' }, kind: { $ne: 'opening' } }, orderBy: [{ field: 'posted_at', order: 'asc' }],
-      fields: ['id', 'posted_at', 'kind', 'status', 'bill_date', 'customer', 'organization_id'], limit: 100,
+      fields: ['id', 'posted_at', 'kind', 'status', 'bill_date', 'customer', 'organization_id', 'last_line_number'], limit: 100,
     });
     const fresh = bills.filter(({ id }) => !seen.has(id));
-    for (const { id } of fresh) seen.add(id);
-    if (fresh.length) await addRows(ctx, fresh, currencyOf);
+    // ⛔ A bill can have thousands of lines, and then not all of these bills at once.
+    for (let next = 0; next < fresh.length;) {
+      const first = next;
+      for (let lines = 0; lines < NEW_AT_ONCE && next < fresh.length; next++) lines += Number(fresh[next].last_line_number ?? 0);
+      await addRows(ctx, fresh.slice(first, next), currencyOf);
+    }
     if (bills.length < 100) return;
     // All of them at one moment: what is left of that moment comes tonight.
-    from = fresh.length ? new Date(moment(bills.at(-1)!.posted_at)).toISOString() : new Date(moment(from) + 1).toISOString();
+    const last = fresh.length ? moment(bills.at(-1)!.posted_at) : moment(from) + 1;
+    seen = new Set([...(last === moment(from) ? seen : []), ...bills.filter(({ posted_at }) => moment(posted_at) === last).map(({ id }) => id)]);
+    from = new Date(last).toISOString();
   }
 };
 
@@ -108,9 +117,6 @@ const costsOf = async (ctx: JobContext, item: string, currency: string | null, u
   // Goods that never moved have no row and cost nothing. Those that are not valued yet are, in one of the next runs.
   if (!currency || (!cost && (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })))) return;
   if (cost && !cost.valued_through && !cost.cost_missing) return;
-  const margins_from = cost?.margins_from ?? null;
-  const changed = margins_from && moment(margins_from) > 0 ? await linesChanged(ctx, item, new Date(margins_from).toISOString()) : null;
-
   const work = async (rows: Margin[]) => {
     for (const some of inParts(rows, AT_ONCE)) {
       if (Date.now() > until) return false;
@@ -131,19 +137,45 @@ const costsOf = async (ctx: JobContext, item: string, currency: string | null, u
       if (!(await work(rows))) return false;
     }
   };
+  let margins_from = cost?.margins_from ?? null;
   if (margins_from === null) return void (await every(WAITS));
-  if (!(changed ? (await work(await rowsBy(ctx, 'erp_sales_margin', 'sales_bill_line', changed, MARGIN))) && (await every(WAITS)) : await every({}))) return;
-  // Unless the item was valued again meanwhile.
-  await Costs.update({ margins_from: null }, { multi: true, where: { id: cost!.id, margins_from, valued_through: cost!.valued_through ?? null } });
+  // Unless the item was valued again meanwhile: then what that changed is new too.
+  const getOn = async (next: string | null) => {
+    const own = await Costs.update({ margins_from: next }, { multi: true, where: { id: cost!.id, margins_from, valued_through: cost!.valued_through ?? null } });
+    margins_from = next;
+    return own === 1;
+  };
+  if (moment(margins_from) <= 0) return void ((await every({})) && (await getOn(null)));
+  // ⛔ In parts, the oldest first, and each is done for good: a cost that is entered late can change very many rows, and then the next run goes on where this one was stopped.
+  for (let from = moment(margins_from); ;) {
+    const to = await partEnds(ctx, item, from);
+    for (const lines of inParts(await linesChanged(ctx, item, from, to), AT_ONCE)) if (!(await work(await rowsBy(ctx, 'erp_sales_margin', 'sales_bill_line', lines, MARGIN)))) return;
+    if (to === undefined) break;
+    from = to + 1;
+    if (!(await getOn(new Date(from).toISOString()))) return;
+  }
+  if (await every(WAITS)) await getOn(null);
 };
 const MARGIN: (keyof Margin & string)[] = ['id', 'sales_bill_line', 'quantity', 'amount', 'cost', 'margin', 'cost_missing'];
 
-/** The lines of bills whose goods left, came back or were valued since: by the rows of both ledgers that are new. */
-const linesChanged = async (ctx: Ctx, item: string, posted: string) => {
+/** What the job writes when it values an item. Of the other rows of value nothing changes a margin before it did. */
+const VALUED = { kind: 'average' as const };
+/** The moment at which a part of what is new ends that begins at that one, or nothing when it has all that is left. */
+const partEnds = async (ctx: Ctx, item: string, from: number) => {
+  const posted_at = { $gte: new Date(from).toISOString() };
+  const query = { orderBy: [{ field: 'posted_at' as const, order: 'asc' as const }], fields: ['posted_at' as const], limit: 1, offset: NEW_AT_ONCE };
+  const [moved] = await ctx.api.object('erp_stock_ledger').find({ where: { item, posted_at }, ...query });
+  const [valued] = await ctx.api.object('erp_value_ledger').find({ where: { item, posted_at, ...VALUED }, ...query });
+  const ends = [moved, valued].flatMap((row) => (row ? [moment(row.posted_at)] : []));
+  return ends.length ? Math.min(...ends) : undefined;
+};
+/** The lines of bills whose goods left, came back or were valued from that moment through the other: by the rows of both ledgers that are new. */
+const linesChanged = async (ctx: Ctx, item: string, from: number, to: number | undefined) => {
   const LINE = ['source_object', 'source_line', 'reverses'] as const;
-  const since = { posted_at: { $gt: posted } };
-  const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], [...LINE], since);
-  const valued = await rowsBy(ctx, 'erp_value_ledger', 'item', [item], ['stock_ledger'], { ...since, kind: 'average' });
+  // A database can keep more of a moment than its milliseconds.
+  const during = { posted_at: { $gte: new Date(from).toISOString(), ...(to !== undefined && { $lt: new Date(to + 1).toISOString() }) } };
+  const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], [...LINE], during);
+  const valued = await rowsBy(ctx, 'erp_value_ledger', 'item', [item], ['stock_ledger'], { ...during, ...VALUED });
   rows.push(...(await rowsBy(ctx, 'erp_stock_ledger', 'id', valued.map(({ stock_ledger }) => stock_ledger), [...LINE])));
   rows.push(...(await rowsBy(ctx, 'erp_stock_ledger', 'id', rows.flatMap(({ reverses }) => reverses ?? []), [...LINE])));
   const of = (object: string) => rows.filter((row) => row.source_object === object).map((row) => row.source_line);

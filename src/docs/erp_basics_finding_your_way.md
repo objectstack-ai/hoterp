@@ -12,7 +12,7 @@ HotERP is divided into modules, such as **Sales**, **Stock** and **Money**. The 
 You see only what your position lets you open, so a colleague may have more modules than you.
 
 The menu on the left has the pages of the module that is open. What is under **Reports**, **Ledgers** or **Settings** shows when you press that name. The module **Home** shows what needs attention today, and has your tasks,
-your notes, this manual, **About HotERP** with its licence, and **Source Code**, which opens the source of the HotERP you are using in a new tab. Items, groups and warehouses are in **Master Data**, customers in **Sales**, suppliers in **Purchasing**.
+your notes, this manual, **About HotERP** with its licence, and **Source Code**, which opens the source of the released version you are using in a new tab. Items, groups and warehouses are in **Master Data**, customers in **Sales**, suppliers in **Purchasing**.
 
 Where this manual says **Money › Settings › Tax Rates**, choose the module **Money**, open **Settings** in its menu, and press **Tax Rates**.
 

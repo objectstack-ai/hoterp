@@ -66,6 +66,25 @@ describe('Outside work in the accounts', () => {
     expect(refused.message).toContain('COATING');
     expect(await month(-1)).toEqual([0, -120, 0]);
   });
+  it('says of the service of an order that no run of the day helps it, while a material of that order is left out', async () => {
+    const work = await room.welded();
+    const { lines: [line] } = await room.ordered(work);
+    await room.receiveWork([{ for: line!, good: 20 }]);
+    await room.packed(work, 20);
+    await room.finish(work);
+    await room.run();
+    await room.settled(line!, 6);
+    tomorrow();
+    await room.closeThrough(day(-1));
+    const [{ item }] = await room.rows('erp_work_order_material');
+    const cost = (await room.rows('erp_item_cost')).find((cost) => cost.item === item)!;
+    await room.write('erp_item_cost', { id: cost.id, valued_through: null, runs_ended: 2 });
+    await room.run().catch(() => undefined);
+    await room.write('erp_item_cost', { id: cost.id, runs_ended: 2 });
+    const refused = (await room.closeAccounts(day(-1))).message!;
+    expect(refused).not.toContain('Try again in');
+    expect(refused).toMatch(/could not be worked out: COATING, FRAME, TUBE\. It is tried again every night\./);
+  });
   it('EX-05-60 billed before it is there', async () => {
     const work = await room.welded();
     const { lines: [line] } = await room.ordered(work);
