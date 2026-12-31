@@ -12,7 +12,7 @@ export const POSTINGS = 150;
 /** The company of a story, with everything that its steps may be about. */
 export const worldOf = (today: string): World => world(today, true, true, true, true);
 /** The second calculation of such a company, on the clock `now`. */
-export const secondCalculation = (now: () => number): Model => createModel({ now, billing: true, costs: true, workOrderReservations: true });
+export const secondCalculation = (now: () => number): Model => createModel({ now, billing: true, costs: true, workOrderCosts: true, outsideWorkCosts: true, workOrderReservations: true });
 
 /**
  * The story of a seed on a day: orders, requests, work orders, inspections, holds, bills, payments and costs at once, as far as its 150th posting. Left out are counts, which the design does not ask for; new versions of a bill of materials and released work orders that are reopened and changed, which test/making tells;
