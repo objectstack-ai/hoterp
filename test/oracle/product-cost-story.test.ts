@@ -102,6 +102,15 @@ describe('the same with work done outside', () => {
       if (orders.some((id) => making.output(id).outside !== '0')) told.onMade++;
     });
   });
+  // In 4009 a bill has no difference, and is refused because its day is closed.
+  it('press Accept Difference only where Post asks for it (rule 71)', () => {
+    const pressed = [...seeds(60), 4009].flatMap((seed) => {
+      const steps = productCostStory({ seed, today: TODAY, conversions: false, outside: true });
+      return steps.flatMap((step, at) => (step.do === 'accept difference' ? [[step.bill, steps[at + 1]] as const] : []));
+    });
+    expect(pressed.length).toBeGreaterThan(30);
+    for (const [bill, next] of pressed) expect(next).toMatchObject({ do: 'post money bill', bill });
+  });
   it('come to all that they are for', () => {
     for (const [what, count] of Object.entries(told)) expect(count, what).toBeGreaterThan(80);
   });

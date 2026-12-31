@@ -4,6 +4,7 @@ import { callerMay, mustSeeCosts, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { inPages } from '../pages.js';
+import { outsideLinesOf, receivedOutside } from './outside-costs.js';
 import { withoutCostOn } from './average.js';
 import { billedLines, layBills, type BilledGoods } from './billed.js';
 import { grouped, inParts, inWords, rowsBy, sortedBy } from './reading.js';
@@ -52,6 +53,16 @@ export const receivedNotBilledInAll = async (ctx: Ctx, day: string, organization
   });
   const without = (await boughtWithoutCost(ctx, day, organization)).filter(({ to_bill }) => to_bill);
   return inCoins(expected?.total ?? 0, force.currency) + sum(without.map(({ amount }) => amount));
+};
+
+/** *Outside work received, not billed*: rule 293 of docs/stages/05/design.md. */
+export const outsideWorkNotBilled = async (ctx: Ctx, day: string, organization: Organization): Promise<bigint> => {
+  const force = await inForce(ctx, organization);
+  if (!force) return 0n;
+  const [expected] = await ctx.api.object('erp_outside_cost').aggregate({
+    where: { value_date: { $lte: day }, expected: true, ...OF_ORGANIZATION(organization) }, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }],
+  });
+  return inCoins(expected?.total ?? 0, force.currency);
 };
 
 /** What receipts for orders and with the reason purchase keep of which nobody knows a cost, and the average at which it came in. */
@@ -108,21 +119,25 @@ export interface NotHere {
  * ⛔ Never all lines that were ever billed: that grows from year to year. More can have been away on that day than now only when it came since, or was credited or reversed since. So these lines are looked at, and those of
  * which something is not here now.
  */
-export const billedNotHere = async (ctx: Ctx, day: string, organization: Organization): Promise<NotHere[]> => {
+export const billedNotHere = (ctx: Ctx, day: string, organization: Organization) => billedAway(ctx, day, organization, false);
+/** *Outside work billed, not received*: rule 293 of docs/stages/05/design.md. */
+export const outsideWorkNotReceived = (ctx: Ctx, day: string, organization: Organization) => billedAway(ctx, day, organization, true);
+const billedAway = async (ctx: Ctx, day: string, organization: Organization, outside: boolean): Promise<NotHere[]> => {
   const force = await inForce(ctx, organization);
   if (!force) return [];
   const own = OF_ORGANIZATION(organization);
   const [orderLines, movementLines] = [new Set<string>(), new Set<string>()];
-  await inPages(ctx, 'erp_purchase_order_line', { not_here_quantity: { $gt: 0 }, ...own }, [], async (rows) => rows.forEach(({ id }) => orderLines.add(id)));
-  await inPages(ctx, 'erp_stock_movement_line', { not_here_quantity: { $gt: 0 }, ...own }, [], async (rows) => rows.forEach(({ id }) => movementLines.add(id)));
+  const mine = outside ? { work_order_operation: { $ne: null } } : {};
+  await inPages(ctx, 'erp_purchase_order_line', { not_here_quantity: { $gt: 0 }, ...mine, ...own }, [], async (rows) => rows.forEach(({ id }) => orderLines.add(id)));
+  if (!outside) await inPages(ctx, 'erp_stock_movement_line', { not_here_quantity: { $gt: 0 }, ...own }, [], async (rows) => rows.forEach(({ id }) => movementLines.add(id)));
   const later = { $gt: day };
   // What came later than its bill. ⛔ Only what was billed by then: nearly everything that came later was billed later too, and that is far too much to be worked out.
   const billedByThen = { credited_line: null, purchase_bill: { bill_date: { $lte: day }, status: { $in: ['posted' as const, 'reversed' as const] } } };
-  await inPages(ctx, 'erp_purchase_receipt_line', { purchase_receipt: { receipt_date: later, status: { $ne: 'draft' } }, order_line: { billed_quantity: { $gt: 0 } }, ...own }, ['order_line'], async (rows) => {
+  await inPages(ctx, 'erp_purchase_receipt_line', { purchase_receipt: { receipt_date: later, status: { $ne: 'draft' } }, order_line: { billed_quantity: { $gt: 0 }, ...mine }, ...own }, ['order_line'], async (rows) => {
     for (const { order_line } of await rowsBy(ctx, 'erp_purchase_bill_line', 'order_line', rows.map((row) => row.order_line!), ['order_line'], billedByThen)) orderLines.add(order_line!);
   });
   // The same of goods without an order, found from the bill.
-  await inPages(ctx, 'erp_purchase_bill_line', {
+  if (!outside) await inPages(ctx, 'erp_purchase_bill_line', {
     ...billedByThen, movement_line: { stock_movement: { movement_date: later, reason: 'purchase', status: { $in: ['posted', 'reversed'] } } }, ...own,
   }, ['movement_line'], async (rows) => rows.forEach(({ movement_line }) => { if (movement_line) movementLines.add(movement_line); }));
   await inPages(ctx, 'erp_purchase_bill', { bill_date: later, $or: [{ kind: 'credit', status: { $ne: 'draft' } }, { status: 'reversal' }], ...own }, ['reverses'], async (rows) => {
@@ -132,13 +147,26 @@ export const billedNotHere = async (ctx: Ctx, day: string, organization: Organiz
     }
   });
 
+  // Good pieces that a decision had scrapped by then, and that were taken back since.
+  if (outside) await inPages(ctx, 'erp_hold_decision', { decision: 'scrap', taken_back: true, decided_on: { $lte: day }, ...own }, ['hold'], async (rows) => {
+    const reports = (await rowsBy(ctx, 'erp_hold', 'id', rows.map(({ hold }) => hold), ['source_record'])).flatMap(({ source_record }) => source_record ?? []);
+    for (const { order_line } of await rowsBy(ctx, 'erp_purchase_receipt_line', 'production_report', reports, ['order_line'])) orderLines.add(order_line!);
+  });
+
   const found: NotHere[] = [];
   const add = (object: NotHere['object'], goods: string, bills: BilledGoods[], kept: bigint[]) => {
     const { away } = layBills(bills, kept, day);
     if (away.quantity !== 0n || away.amount !== 0n) found.push({ object, goods, ...away });
   };
   for (const some of inParts([...orderLines], 500)) {
-    // A service is billed and never comes.
+    if (outside) {
+      const lines = await outsideLinesOf(ctx, some);
+      const bills = await billedLines(ctx, 'order_line', lines.keys(), force.currency);
+      const received = grouped(await receivedOutside(ctx, new Map([...lines].filter(([id]) => bills.has(id)))), (receipt) => receipt.goods);
+      for (const [line, billed] of bills) add('erp_purchase_order_line', line, billed, (received.get(line) ?? []).map((receipt) => keeps(receipt, day)));
+      continue;
+    }
+    // Any other service is billed and never comes.
     const lines = await rowsBy(ctx, 'erp_purchase_order_line', 'id', some, ['item']);
     const services = new Set((await rowsBy(ctx, 'erp_item', 'id', lines.map(({ item }) => item), [], { kind: 'service' })).map(({ id }) => id));
     const goods = lines.filter(({ item }) => !services.has(item)).map(({ id }) => id);

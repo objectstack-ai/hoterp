@@ -82,7 +82,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
 
     test('the page of a work order has its cost for who sees costs', async ({ page }) => {
       await openAs(page, room.app, people.erp_stock_manager!, `erp_work_order/record/${working}`);
-      await openTab(page, 'Cost');
+      await openTab(page, /^Cost( \d+)?$/); // not that of outside work beside it
       const main = page.getByRole('main');
       await expect(main.getByText('246').first()).toBeVisible();
       await shot(page, 'order');

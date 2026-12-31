@@ -115,9 +115,22 @@ still on a bill counts there with a minus, until you credit it or deliver it aga
 
 What work orders use leaves the stock, and what they make comes in with its [work](./erp_making_costs.md). The difference between the two is booked to the account that you entered for **Production**. What stands on it is:
 
-- the materials and minutes of orders that are still [in progress](./erp_making_costs.md#work-in-progress),
+- the materials, minutes and outside work of orders that are still [in progress](./erp_making_costs.md#work-in-progress),
 - the [losses in production](./erp_making_costs.md#losses-in-production), and
 - with a minus, the work of all reports, also of orders in progress and in the losses. No supplier bills that work, so your accountant sets it against wages.
+
+### Outside Work in the Accounts
+
+What a supplier charges for [work done outside](./erp_making_costs.md#work-done-outside) is a cost of production. Its bill has to be on the account for production too, or that account never comes out even.
+
+1. Give the services of outside operations, such as *COATING*, an [item group](./erp_setup_master_data.md) of their own.
+2. Enter your account for production as the **Account for Purchases** of that group.
+3. Open **HotERP Settings** and press **Accounts of Outside Work**. It lists every service of an outside operation that is still booked to another account.
+
+Work that is back and not billed yet stands on *received, not billed* at the end of the month, beside the goods. Work that was billed before it is back stays on production until it comes.
+**Month in Figures** on a closing shows both amounts.
+
+⚠️ If you used outside work before HotERP worked out what it costs, the older bills are in cost of goods. Your accountant moves their amount to production once.
 
 ### Where Each Line Goes
 

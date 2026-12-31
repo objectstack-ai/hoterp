@@ -43,7 +43,7 @@ export const ValueLedgerViews = defineView({
 
 const orderCosts = { provider: 'object' as const, object: 'erp_work_order_cost' };
 const orderCostColumns = [
-  { field: 'order_number', link: true }, { field: 'item' }, { field: 'total' }, { field: 'made_value' }, { field: 'in_progress' }, { field: 'material' }, { field: 'work' }, { field: 'cost_missing' }, { field: 'item_code' },
+  { field: 'order_number', link: true }, { field: 'item' }, { field: 'total' }, { field: 'made_value' }, { field: 'in_progress' }, { field: 'material' }, { field: 'work' }, { field: 'outside' }, { field: 'cost_missing' }, { field: 'item_code' },
 ];
 export const WorkOrderCostViews = defineView({
   list: {
@@ -57,6 +57,15 @@ export const WorkOrderCostViews = defineView({
       filter: [{ field: 'in_progress', operator: 'is_not_null' }, { field: 'in_progress', operator: 'not_equals', value: 0 }],
       emptyState: { title: 'Nothing is in progress', message: 'Work orders that are not finished and have used something are listed here, with what of it is not in what they made.' },
     },
+  },
+});
+
+export const OutsideCostViews = defineView({
+  list: {
+    label: 'All Outside Work', type: 'grid', data: { provider: 'object', object: 'erp_outside_cost' }, sort: [{ field: 'posted_at', order: 'desc' }],
+    columns: [{ field: 'value_date' }, { field: 'order_number', link: true }, { field: 'item' }, { field: 'amount' }, { field: 'expected' }, { field: 'quantity' }, { field: 'source_document_number' }],
+    userFilters: { element: 'dropdown', fields: [{ field: 'item' }, { field: 'expected' }, { field: 'value_date', type: 'date-range' }] },
+    emptyState: { title: 'No costs yet', message: 'What the work of suppliers cost is listed here, once pieces came back from them.' },
   },
 });
 

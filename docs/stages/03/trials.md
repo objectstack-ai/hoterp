@@ -131,11 +131,36 @@ A run of the job ends after 8 minutes and the next one goes on where it stopped,
 | 500 items of the volume valued for the first time, with their documents: 50,000 ledger rows, nobody posting | 73 s, 690 value rows a second |
 | Then a receipt entered late for each of them, 31 days ago, which changes the average of 5,000 later rows. The stock ledger has 1,000,000 rows | **22 s**. The target is 60 s |
 | What was posted less than two minutes before a run is worked out once more by the next one | 20 s for the same 500 items, nothing written |
-| One item with 5,000, 20,000 and 50,000 rows, one in ten of them a receipt, valued for the first time | 5, 15 and 32 s, and the value rows add up to the item's value |
+| One item with 5,000, 20,000 and 50,000 rows, one in ten of them a receipt, valued for the first time, before it was read in parts (below) | 5, 15 and 32 s, and the value rows add up to the item's value |
 
 ⚠ **After very many rows the platform calls a run failed that has done all its work.** With 20,000 rows of one item and more the value rows are stored and the item is valued, and then the run ends as *failed* with
 `Aborted(Assertion failed: list_empty(&rt->gc_obj_list) … JS_FreeRuntime)`: the script engine stops while it is put away (objectstack-ai/objectstack#45453). The next run finds nothing to do. It repeats without HotERP, with `QuickJSScriptRunner` and a script that keeps 75,000
 records of twelve fields at once; with 70,000 it does not, and `memoryMb` makes no difference. A script that reads 1,000,000 records and keeps 1,000 at a time ends well, so a long run over many items is not concerned.
+
+### An item with very many rows, read in parts
+
+2026-12-30, card [#942](https://github.com/objectstack-ai/hoterp/issues/942) (`test/trials/costs/many-rows.test.ts`): on the platform of 29 December an item with 50,000 ledger rows was not valued the first time. Now the job reads an
+item in parts of about 5,000 rows, by their days, and writes one part before it reads the next. All of it is still one transaction.
+
+| Tried: one item, one in ten of its rows a receipt | Answer |
+|---|---|
+| 5,000 and 20,000 rows, valued for the first time | 7 and 16 s |
+| **50,000 rows** | **38 s**, and the value rows add up to the item's value |
+| 100,000 rows | 73 s, the same |
+| Then a cost of today that is added to the first receipt of all, so that every row since is worth something else: 5,000 and 20,000 rows | 1 and 3 s |
+| **The same with 50,000 rows** (card [#947](https://github.com/objectstack-ai/hoterp/issues/947)): the days since are worked out in stretches of about 5,000 rows, each from what the one before left | **10 s** |
+| One receipt of long ago and a sale of its own document in every other row, 20,000 and 50,000 rows: valued for the first time | 16 and 36 s |
+| Then a cost of today that is added to that receipt, so that every single row gets a new value row | 17 and 44 s |
+| Then its reversal: the item is worth what it was before | 23 and 46 s |
+| 22,000 rows of the same kind, and a bill for that receipt at another price than the order | 18 s |
+
+The trial works out every row by hand too, by rule 77 and without the app's code, and compares all of them: none differs, in any of these cases.
+
+When two runs have ended at an item, the next ones leave it out, value all others and fail with *The cost of … was not worked out*, and the run of the night tries it once more after everything else.
+
+⚠ **One day is never divided.** An item with tens of thousands of rows on a single day was not tried.
+
+⚠ **Very many reversals.** An item of which very many movements were reversed may not be worked out. No amount is wrong then: the runs and *Close Accounts* name the item.
 
 ### What went back, worked out again after an update
 

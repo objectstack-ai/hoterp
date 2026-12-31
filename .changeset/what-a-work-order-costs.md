@@ -12,5 +12,4 @@
 - ⛔ The first run after the update works out every work order that was ever released, at what its materials did cost and at the hourly rates that were kept with its reports. So the value of your stock, your margins and the month in figures
   change. It starts by itself and you can work meanwhile; *Close Accounts* waits for it. Months that are closed for accounts keep their figures, and the difference is dated on the first open day.
 - Your accountant sees more on the account of **Production** in the cost journal: the work of all reports stands there with a minus, and is set against wages.
-- What a supplier charges for work done outside is not part of the cost of an order yet.
 - ⚠️ If you made permission sets of your own that open costs, look at the page *Who May Do What*: four fields of the two new lists name records that not everybody may open.

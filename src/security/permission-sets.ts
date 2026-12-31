@@ -116,7 +116,7 @@ const behindMoney = {
   sys_exchange_rate: read,
 };
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
-const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read, erp_work_order_cost: read, erp_production_loss: read };
+const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read, erp_work_order_cost: read, erp_production_loss: read, erp_outside_cost: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
 const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
@@ -244,6 +244,8 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_production_report_cost: { report: 'erp_production_report' },
   erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
   erp_work_order_cost: { work_order: 'erp_work_order' },
+  // The number of the document is told to them, as that of a value row is.
+  erp_outside_cost: { work_order: 'erp_work_order', work_order_operation: 'erp_work_order_operation', receipt_line: 'erp_purchase_receipt_line', source_record: 'erp_purchase_receipt', source_line: 'erp_purchase_receipt' },
   // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
   // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },

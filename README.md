@@ -245,7 +245,8 @@ Then open `/_console/` at your address, for example <http://localhost:4002/_cons
 - **Back it up from the first day on.** [Back Up and Restore](https://hoterp.ai/docs/run/backup) sets up a backup for every night.
 - **A new version** comes with an [update](https://hoterp.ai/docs/run/update). The [changelog](CHANGELOG.md) says what it asks of you.
 - **Several servers.** More than one can work on the same database. Keep their clocks within 60 seconds of each other, best with NTP on each of them: what goods
-  cost is worked out from the moments at which something was posted.
+  cost is worked out from the moments at which something was posted. One of them at a time works that out; when it
+  stops, another one goes on, within a quarter of an hour.
 
 ### 5. Before anything is posted
 
@@ -296,6 +297,9 @@ field to a file, and it is in all three.
 installation, an administrator adds a field in **Studio**. After the first such change, the administrator's assistant can draft further ones
 too, [connected by signing in](src/docs/erp_basics_agents.md), and a person publishes them in Studio. Changes made this way are kept apart
 from HotERP's own files, so an update leaves them in place.
+
+**Home › Source Code** in the menu leads everybody to the source of the version they use. If you hand on or host a HotERP that you changed, put the address of your own source into
+[`src/apps/source-code.ts`](src/apps/source-code.ts).
 
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …

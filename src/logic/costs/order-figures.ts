@@ -8,11 +8,12 @@ import { averageToday, averageWithout, NOT_MOVED_WITHIN } from './average.js';
 import { judgeOf, keepMadeFrom, usedLater, type Carrying } from './carrying.js';
 import { makingsOf, type LedgerRow, type Made, type Unsettled } from './order-making.js';
 import { grouped, inParts, rowsBy } from './reading.js';
+import { expectedOutside, outsideOf } from './outside-expected.js';
 import { costOn, KINDS, lost, settle, type Kind, type Lost, type MadeValue } from './settling.js';
 import { inForce, todayOf } from './value-rows.js';
 
 /**
- * Works out work orders: rules 129 to 132 of docs/stages/04/design.md. It writes the value rows of what they made, what they cost so far and the losses that they leave. It runs inside a transaction that takes the rows of
+ * Works out work orders: rules 129 to 132 of docs/stages/04/design.md, and rule 292 of docs/stages/05/design.md. It writes the value rows of what they made, what they cost so far and the losses that they leave. It runs inside a transaction that takes the rows of
  * `erp_work_order_cost` first, one after the other by id, so that two servers never add the same. ⛔ It takes no row of `erp_item_cost`: whoever values an item holds that one, and never waits for an order.
  */
 export type OrderCost = AppRecord<'erp_work_order_cost'>;
@@ -20,6 +21,8 @@ type Loss = AppRecordWrite<'erp_production_loss'>;
 export interface ToWorkOut {
   cost: Pick<OrderCost, 'id' | 'work_order'>;
   making_level: number;
+  /** The Release for which its expected cost may be worked out now. */
+  revision: number | null;
 }
 export interface WorkedOut {
   made: Made[];
@@ -27,6 +30,8 @@ export interface WorkedOut {
   changed: Set<string>;
   /** By order, the others that may be settled or not because of it (rule 131). */
   others: Map<string, string[]>;
+  /** Those that were released while the run was under way: nothing is worked out of them. */
+  released: Set<string>;
 }
 
 /** Rule 130: the items of circles, and what was made by reports that have no cost yet, or one that is still to be taken back. */
@@ -37,7 +42,7 @@ export interface Round {
 
 export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round: Round): Promise<WorkedOut> => {
   const Costs = ctx.api.object('erp_work_order_cost');
-  const answer: WorkedOut = { made: [], changed: new Set(), others: new Map() };
+  const answer: WorkedOut = { made: [], changed: new Set(), others: new Map(), released: new Set() };
   // ⛔ In the order of the database, as a write of several rows takes them (order-levels.ts). A database that sorts by a language has another one than a sort here, and two runs would wait for each other.
   const by_cost = new Map(orders.map((order) => [order.cost.id, order]));
   const taken = (await rowsBy(ctx, 'erp_work_order_cost', 'id', by_cost.keys(), [])).map(({ id }) => by_cost.get(id)!);
@@ -47,11 +52,25 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
   const { currency } = force;
   const coins = (amount: unknown) => inCoins(amount, currency);
   const ids = orders.map(({ cost }) => cost.work_order);
-  const made = await makingsOf(ctx, ids, ['order_number', 'revision', 'reopened_at', 'to_make_quantity', 'bill_makes', 'base_unit']);
-  const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', ids, ['work_order', 'revision', 'expected_material', 'expected_work', 'expected_quantity', 'cost_missing'])).map((cost) => [cost.work_order, cost]));
+  const made = await makingsOf(ctx, ids, ['order_number', 'revision', 'reopened_at', 'to_make_quantity', 'bill_makes', 'base_unit', 'outside_revision']);
+  const costs = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', ids, ['work_order', 'revision', 'expected_material', 'expected_work', 'expected_outside', 'expected_quantity', 'cost_missing', 'outside_revision', 'outside_expected_missing'])).map((cost) => [cost.work_order, cost]));
+  // ⛔ What an order is expected to cost is worked out once for each Release, after everything that it uses. The run knows what that is only of a Release that it has read at the beginning.
+  const read = new Map(orders.map(({ cost, revision }) => [cost.work_order, revision]));
+  for (const { order } of [...made.values()])
+    if (costs.get(order.id)!.revision !== order.revision && read.get(order.id) !== order.revision) {
+      answer.released.add(order.id);
+      made.delete(order.id);
+    }
   const work = await workOf(ctx, ids, decimalsOf(currency));
+  const outside = await outsideOf(ctx, ids, force);
   const values = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', [...made.values()].flatMap(({ ledger }) => [...ledger.keys()]), ['stock_ledger', 'value_date', 'kind', 'expected', 'quantity', 'amount']), (row) => row.stock_ledger);
   const newest = await expectedOf(ctx, [...made.values()].filter(({ order }) => costs.get(order.id)!.revision !== order.revision).map(({ order }) => order), force, round);
+
+  // Rule 292 of docs/stages/05/design.md: outside work alone also after every Confirm of a purchase order for it.
+  const outsideAnew = await expectedOutside(ctx, [...made.values()].map(({ order }) => order).filter((order) => {
+    const cost = costs.get(order.id)!;
+    return cost.revision !== order.revision || cost.expected_outside == null || (cost.outside_revision ?? 0) !== (order.outside_revision ?? 0);
+  }), force, organization);
 
   await keepMadeFrom(ctx, carrying, [...made.values()].map(({ making }) => making), organization);
   const listed = grouped(await rowsBy(ctx, 'erp_production_loss', 'work_order', ids, ['work_order', 'kind', 'loss_date', 'amount'], { source_object: 'erp_work_order' }), (row) => row.work_order);
@@ -65,16 +84,19 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     const { making, order, ledger } = own;
     const worth = (row: string) => (values.get(row) ?? []).filter(({ kind }) => kind !== 'taken_off').map((value) => ({ day: dayText(value.value_date), amount: coins(value.amount) }));
     const before = costs.get(work_order)!;
-    const expected = newest.get(work_order) ?? {
-      material: coins(before.expected_material ?? 0), work: coins(before.expected_work ?? 0), pieces: counted(before.expected_quantity ?? 0), missing: Boolean(before.cost_missing),
+    const from_suppliers = outsideAnew.get(work_order) ?? { amount: coins(before.expected_outside ?? 0), missing: Boolean(before.outside_expected_missing) };
+    const expected = {
+      ...(newest.get(work_order) ?? { material: coins(before.expected_material ?? 0), work: coins(before.expected_work ?? 0), pieces: counted(before.expected_quantity ?? 0), missing: Boolean(before.cost_missing) }),
+      outside: from_suppliers.amount,
     };
+    const { rows: done_outside, without_price } = outside(work_order);
     const written = making.made.flatMap(({ row }) => (values.get(row) ?? []).filter(({ kind }) => KINDS.includes(kind as Kind)).map((value): MadeValue => ({
       row, day: dayText(value.value_date), kind: value.kind as Kind, expected: Boolean(value.expected), quantity: counted(value.quantity), amount: coins(value.amount),
     })));
     const { turnings, others } = await judgeOf(ctx, carrying, making, round.not_met);
     answer.others.set(work_order, others);
     const all = {
-      order: making, values: new Map(making.used.map(({ row }) => [row, worth(row)])), work: work.get(work_order) ?? [], written, expected, open: force.open,
+      order: making, values: new Map(making.used.map(({ row }) => [row, worth(row)])), work: work.get(work_order) ?? [], outside: done_outside, written, expected, open: force.open,
       turnings,
     };
     const rows = settle(all);
@@ -88,22 +110,25 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     }
     answer.made.push(own);
 
-    const [material, minutes] = KINDS.map((kind) => costOn(all, kind));
+    const [material, minutes, by_suppliers] = KINDS.map((kind) => costOn(all, kind));
     const made_value = sum([...written, ...rows].map(({ amount }) => amount));
-    const left = material + minutes - made_value;
+    const total = material + minutes + by_suppliers;
+    const left = total - made_value;
     const finished = making.finished_on;
     const lines = (listed.get(work_order) ?? []).map((row): Lost => ({ day: dayText(row.loss_date), kind: row.kind as Lost['kind'], amount: coins(row.amount) }));
     for (const { day, kind, amount } of lost(all, [...written, ...rows], lines, dayOf(ctx, order.reopened_at ?? new Date())))
       losses.push({ loss_date: day, kind, work_order, order_number: order.order_number!, amount: fromCoins(amount, currency), source_object: 'erp_work_order', source_record: work_order, source_document_number: order.order_number! });
     losses.push(...leftByReversals(work_order, ledger, (row) => [...worth(row), ...rows.filter((some) => some.row === row)]).map(({ amount, ...loss }) => ({ ...loss, order_number: order.order_number!, amount: fromCoins(amount, currency) })));
     await Costs.update({
-      item: order.product, material: fromCoins(material, currency), work: fromCoins(minutes, currency), total: fromCoins(material + minutes, currency), made_value: fromCoins(made_value, currency),
-      in_progress: finished ? null : fromCoins(left, currency), revision: order.revision, expected_material: fromCoins(expected.material, currency), expected_work: fromCoins(expected.work, currency),
-      expected_quantity: fromCounted(expected.pieces), unit: order.base_unit, cost_missing: expected.missing, making_level, used_later: usedLater(making).size > 0,
+      item: order.product, material: fromCoins(material, currency), work: fromCoins(minutes, currency), outside: fromCoins(by_suppliers, currency), total: fromCoins(total, currency), made_value: fromCoins(made_value, currency),
+      in_progress: finished ? null : fromCoins(left, currency), revision: order.revision, expected_material: fromCoins(expected.material, currency), expected_work: fromCoins(expected.work, currency), expected_outside: fromCoins(expected.outside, currency),
+      expected_quantity: fromCounted(expected.pieces), unit: order.base_unit, cost_missing: expected.missing, outside_missing: without_price || (!finished && from_suppliers.missing), outside_expected_missing: from_suppliers.missing, outside_revision: order.outside_revision ?? 0,
+      making_level, used_later: usedLater(making).size > 0,
     }, { multi: true, where: { id } });
   }
   for (const some of inParts(added, 100)) await ctx.api.object('erp_value_ledger').insert(some);
-  await listLosses(ctx, ids, losses);
+  // ⛔ Only of those that were worked out: one that was released meanwhile keeps its lines, or those of a closed month would go.
+  await listLosses(ctx, [...made.keys()], losses);
   return answer;
 };
 
@@ -125,7 +150,7 @@ export const leftOut = (not_met: Unsettled[]) => {
   return { rows: rowsOf(false), costs: rowsOf(true) };
 };
 
-type Expected = Record<Kind, bigint> & { pieces: bigint; missing: boolean };
+type Expected = Record<Exclude<Kind, 'outside'>, bigint> & { pieces: bigint; missing: boolean };
 /** Rule 130: what these orders are expected to cost, at what the items cost now and at the rates of now. In a circle without what the reports made that the job has not met yet. */
 const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: string; open: string }, round: Round) => {
   const { currency } = force;
@@ -133,14 +158,14 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
   const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', ids, ['work_order', 'item', 'required_quantity']);
   const today = todayOf(ctx);
   const needed = [...new Set(materials.filter(({ required_quantity }) => Number(required_quantity)).map(({ item }) => item))];
-  const items = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', needed, ['item', 'value', 'quantity', 'last_value', 'last_quantity', 'cost_missing'])).map((cost) => [cost.item, cost]));
+  const items = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', needed, ['item', 'value', 'quantity', 'last_value', 'last_quantity', 'last_tells_cost', 'cost_missing'])).map((cost) => [cost.item, cost]));
   const moved_today = new Set<string>();
   for (const some of inParts(needed, 200))
     for (const { item } of await ctx.api.object('erp_stock_ledger').aggregate({ where: { item: { $in: some }, ledger_date: { $gte: today }, ...NOT_MOVED_WITHIN }, groupBy: ['item'], aggregations: [{ function: 'count', alias: 'moved' }] })) moved_today.add(item);
   const pool = (value: unknown, quantity: unknown) => ({ amount: inCoins(value ?? 0, currency), quantity: counted((quantity as number | null) ?? 0) });
   const averages = new Map(needed.map((item) => {
     const cost = items.get(item);
-    return [item, { average: averageToday({ closing: pool(cost?.value, cost?.quantity), last_known: pool(cost?.last_value, cost?.last_quantity), moved_today: moved_today.has(item) }), missing: Boolean(cost?.cost_missing) }];
+    return [item, { average: averageToday({ closing: pool(cost?.value, cost?.quantity), last_known: pool(cost?.last_value, cost?.last_quantity), moved_today: moved_today.has(item) }), missing: Boolean(cost?.cost_missing) || cost?.last_tells_cost === false }];
   }));
   if (round.not_met.length) {
     for (const item of needed) if (round.items.has(item)) averages.set(item, await averageWithout(ctx, item, leftOut(round.not_met), round.not_met.map(({ day }) => day).sort()[0], today, force));
@@ -155,7 +180,7 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
     const { amount, quantity } = average ?? { amount: 0n, quantity: 0n };
     const order = found.get(work_order)!;
     if (quantity > 0n) order.material += divided(required * amount, quantity);
-    if (quantity <= 0n || missing) order.missing = true;
+    if (quantity <= 0n || missing || average?.tells_none) order.missing = true;
   }
   const of = new Map(orders.map((order) => [order.id, order]));
   for (const { work_order, work_center, setup_minutes, minutes } of operations) {

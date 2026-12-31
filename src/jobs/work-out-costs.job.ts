@@ -1,7 +1,7 @@
 import { defineJob } from '@objectstack/spec';
 import { workOutCosts, workOutCostsAgain } from '../logic/costs/costing.js';
 
-/** Rule 80 of docs/stages/03/design.md. Both may run at once, and on several servers: src/logic/costs/costing.ts. */
+/** Rule 80 of docs/stages/03/design.md. Both may be started at once, and on several servers: one of them works, src/logic/one-server.ts. */
 const costs = { handler: workOutCosts, capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const, 'log' as const], timeoutMs: 600_000 };
 
 export const WorkOutCosts = defineJob({

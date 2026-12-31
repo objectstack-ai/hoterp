@@ -263,6 +263,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** Rule 75. */
   const costToSet = (line: SetCost['lines'][number], date: Day) => {
     const index = receiptRow(line, 75);
+    // As it is when the entry is posted, whatever the date of the entry.
+    if (keeps(index, LAST_DAY) === 0n) refuse(75, `Line ${line.line} of ${line.document} keeps nothing`);
     const { item } = ledger[index];
     if (line.item !== undefined && line.item !== item) refuse(75, `The cost of line ${line.line} of ${line.document} was typed for ${line.item}, and it is ${item} now`);
     const document = documents.get(line.document);

@@ -3,10 +3,10 @@ import { ACCOUNTS, FREIGHT_ACCOUNT } from './company-data';
 /**
  * The figures of docs/company-test/story.md that depend on what work and outside work cost, in the three sets that the story has. ⛔ They were worked out by hand. None is ever taken from what the program answers.
  *
- * ⚠ The pull request that builds part 5C puts `with 4C and 5C` here. For the days that update.test.ts tells on a published version without these parts, old-version.ts keeps the set `until 4C and 5C`.
+ * For the days that update.test.ts tells on a published version without these parts, old-version.ts keeps the set `until 4C and 5C`.
  */
 type Set = 'until 4C and 5C' | 'with 4C alone' | 'with 4C and 5C';
-const SET: Set = 'with 4C alone';
+const SET: Set = 'with 4C and 5C';
 
 /** Of an item what it is worth at the end of a day. Without stock it is not there. */
 export type Worth = Partial<Record<'SCREW' | 'TUBE' | 'TOP' | 'FRAME' | 'DESK' | 'All', number>>;

@@ -7,7 +7,7 @@ import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
 import { billLine, namesOfBills } from '../money/storyteller';
-import { refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
+import { namesOfDocuments, refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
 import { inApp, inModel } from './months';
 
@@ -79,7 +79,7 @@ export const costActs: Acts = {
     expect(await roomOf(stage).run()).toBeUndefined();
     // What reports are valued at is written by the job itself and counts as new for its next run, so a closing waits for that one. It finds nothing left to do.
     const written = await stage.room.rows('erp_value_ledger');
-    if (written.some(({ kind, posted_at }) => ['material', 'work'].includes(kind) && Number(new Date(posted_at)) >= before)) {
+    if (written.some(({ kind, posted_at }) => ['material', 'work', 'outside'].includes(kind) && Number(new Date(posted_at)) >= before)) {
       vi.setSystemTime(Date.now() + 3 * 60_000);
       expect(await roomOf(stage).run()).toBeUndefined();
       expect((await stage.room.rows('erp_value_ledger')).length).toBe(written.length);
@@ -90,7 +90,7 @@ export const costActs: Acts = {
 
 /** What each ledger row of the app is in the second calculation, by the place it has there. */
 const places = async ({ room, documents }: Stage, model: Model) => {
-  const names = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const names = await namesOfDocuments(room, documents);
   const inModel = new Map(model.ledger().map((row) => [[row.document, row.line, row.item, row.batch, row.warehouse].join(' '), row]));
   return new Map((await room.ledger()).map((row) => {
     const key = [names.get(row.source_record), row.source_line_number, row.item, row.batch, row.warehouse].join(' ');

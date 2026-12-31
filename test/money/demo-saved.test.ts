@@ -88,6 +88,7 @@ describe('The closed month of Maple Lane Furniture', () => {
     expect(made).toMatchObject({ ok: true, data: { status: 'made' } });
     vi.useRealTimers(); // some documents have a field that says which day it is
     const after = await allRows(company);
+    after.set('erp_job_turn', new Map()); // whose turn at the job it is belongs to the installation, not to its data
     // The job takes the items in another order each time, and a second or two for them. ⛔ No seconds, or the file would never be the same twice.
     for (const [object, rows] of after)
       for (const [id, row] of rows)

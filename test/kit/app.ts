@@ -208,11 +208,15 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
 };
 
 export const healthy = async (origin: string, server: ChildProcess, log: () => string) => {
+  // Its last words may come after its end.
+  const closed = new Promise((done) => server.once('close', done));
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
-    if (server.exitCode !== null) break;
+    if (server.exitCode !== null || server.signalCode) break;
     if (await fetch(`${origin}/api/v1/health`).then((response) => response.ok, () => false)) return;
     await new Promise((done) => setTimeout(done, 200));
   }
-  throw new Error(`The app did not start:\n${log()}`);
+  const ended = server.exitCode ?? server.signalCode;
+  if (ended !== null) await Promise.race([closed, new Promise((done) => setTimeout(done, 2_000))]);
+  throw new Error(`The app did not start: ${ended === null ? 'it does not answer' : `it ended with ${ended}`}\n${log()}`);
 };

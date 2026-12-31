@@ -3068,3 +3068,13 @@ is listed no more. In the third the 3 come in at 0.00 and nothing is listed, bec
 fourth is like the first.
 
 Rules 75, 78.
+
+### EX-03-280 A cost set for goods that all went back
+
+10 DESK are in stock at 5.00. A receipt for an order line without a price brings 10 more, and all 10 go back by a return that names that
+receipt. *Set cost* names the receipt line with 50.00. Then the return is reversed, and the same is posted again.
+
+**Answer.** The first is refused, because all DESK of the receipt went back. After the reversal it is accepted, and the 20 DESK in stock are
+worth 550.00.
+
+Rule 75.

@@ -48,6 +48,11 @@ describe('Closing the accounts', () => {
     expect(await room.closeAccounts(day(-3))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Stock is closed only through ${day(-5)}. Ask a stock manager to close it through ${day(-3)} first.` });
     await room.run(); // at the very moment of the posting: what may still be on its way counts as new
     expect(await room.closeAccounts(day(-5))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/^The cost of these items is still being worked out: DESK\. Try again in \d+ minutes\.$/) });
+    // An item that the runs of the day leave out is not there in some minutes.
+    const { id } = (await room.itemCosts()).get('DESK')!;
+    await room.write('erp_item_cost', { id, runs_ended: 2 });
+    expect(await room.closeAccounts(day(-5))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: 'The cost of these items could not be worked out: DESK. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.' });
+    await room.write('erp_item_cost', { id, runs_ended: null });
     await room.valued();
     expect(await room.closeAccounts(day(-5))).toMatchObject({ ok: true, data: { closed: day(-5) } });
     expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-8) })).toMatchObject({ ok: false, message: `Accounts are closed through ${day(-5)}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.` });
@@ -740,7 +745,7 @@ describe('Closing the accounts', () => {
     const { data } = await show(false);
     expect(data).toMatchObject({
       period: `From the first document through ${day(-4)}, in USD`,
-      goods: [{ what: 'Received, not billed', amount: '400.00' }, { what: 'Billed, not here', amount: '0.00' }, { what: 'Delivered, not billed, at cost', amount: '424.00' }, { what: 'Came back, still billed, at cost', amount: '0.00' }, { what: 'Delivered, not billed, at price', amount: '720.00' }],
+      goods: [{ what: 'Received, not billed', amount: '400.00' }, { what: 'Billed, not here', amount: '0.00' }, { what: 'Outside work received, not billed', amount: '0.00' }, { what: 'Outside work billed, not received', amount: '0.00' }, { what: 'Delivered, not billed, at cost', amount: '424.00' }, { what: 'Came back, still billed, at cost', amount: '0.00' }, { what: 'Delivered, not billed, at price', amount: '720.00' }],
       billed: [{ what: 'Billed, less credits', customers: '0.00', suppliers: '660.00' }],
     });
     expect(data.stock.map(({ what }: { what: string }) => what)).toEqual(['Stock at the start', 'Bought', 'Sold, less what came back', 'Scrap', 'Stock at the end']);

@@ -2,12 +2,12 @@ import { divided, shared, sum } from '../amounts.js';
 import { counts, type Making, type Turning } from './circles.js';
 
 /**
- * What the goods are worth that a work order made: rules 129 to 131 of docs/stages/04/design.md. It works with what orders.ts has read, and reads nothing itself.
+ * What the goods are worth that a work order made: rules 129 to 131 of docs/stages/04/design.md, and rule 292 of docs/stages/05/design.md. It works with what orders.ts has read, and reads nothing itself.
  *
  * As the average of an item, it is worked out for every day from which something counts, with what is dated through that day and nothing later. The expected cost stands from the day of the report on. Finish settles it, on its
  * own day and on every later one on which the cost of the order changes.
  */
-export const KINDS = ['material', 'work'] as const;
+export const KINDS = ['material', 'work', 'outside'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** A value row of what the order made. `expected` on those that were written when the job first met the goods. */
@@ -25,6 +25,8 @@ export interface Settling {
   values: Map<string, { day: string; amount: bigint }[]>;
   /** What the reported minutes cost, by report. */
   work: { day: string; reversed: string | null; amount: bigint }[];
+  /** What suppliers did for it, by the day from which it counts. */
+  outside: { day: string; amount: bigint }[];
   written: MadeValue[];
   /** For the whole order, and for how many pieces that is. Null while it is not worked out. */
   expected: (Record<Kind, bigint> & { pieces: bigint }) | null;
@@ -36,19 +38,19 @@ export interface Settling {
 
 const ALWAYS = '9999-12-31';
 /** What the order cost, with everything that is dated through a day. */
-export const costOn = ({ order, values, work }: Pick<Settling, 'order' | 'values' | 'work'>, kind: Kind, on = ALWAYS) =>
-  kind === 'work'
-    ? sum(work.filter((some) => counts(some, on)).map(({ amount }) => amount))
-    : -sum(order.used.filter((some) => counts(some, on)).flatMap(({ row }) => (values.get(row) ?? []).filter(({ day }) => day <= on).map(({ amount }) => amount)));
+export const costOn = ({ order, values, work, outside }: Pick<Settling, 'order' | 'values' | 'work' | 'outside'>, kind: Kind, on = ALWAYS) =>
+  kind === 'outside' ? sum(outside.filter(({ day }) => day <= on).map(({ amount }) => amount))
+  : kind === 'work' ? sum(work.filter((some) => counts(some, on)).map(({ amount }) => amount))
+  : -sum(order.used.filter((some) => counts(some, on)).flatMap(({ row }) => (values.get(row) ?? []).filter(({ day }) => day <= on).map(({ amount }) => amount)));
 
 /** Once the order is finished, the days on which something about it can change: the day of Finish and later ones. */
-const changesOf = ({ order, values, work, open, turnings }: Settling, rows: MadeValue[]) => {
+const changesOf = ({ order, values, work, outside, open, turnings }: Settling, rows: MadeValue[]) => {
   const later = (day: string) => (day < open ? open : day);
   const finished = order.finished_on && later(order.finished_on);
   if (!finished) return [];
   const changes = [
     finished, ...order.made.flatMap(({ day, reversed }) => [day, reversed]), ...work.flatMap(({ day, reversed }) => [day, reversed]),
-    ...order.used.flatMap(({ row, day, reversed }) => [day, reversed, ...(values.get(row) ?? []).map((value) => value.day)]), ...rows.map(({ day }) => day), ...turnings.map(({ day }) => day),
+    ...order.used.flatMap(({ row, day, reversed }) => [day, reversed, ...(values.get(row) ?? []).map((value) => value.day)]), ...outside.map(({ day }) => day), ...rows.map(({ day }) => day), ...turnings.map(({ day }) => day),
   ];
   return [...new Set(changes.flatMap((day) => (day && later(day) >= finished ? [later(day)] : [])))].sort();
 };

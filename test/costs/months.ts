@@ -20,6 +20,7 @@ export const inApp = (month: MonthInFigures, name = (id: string) => id) => {
   return {
     from: month.from, through: month.through, start: Number(month.stock.start), changes: numbers(month.stock.changes, (cause) => CAUSES[cause as keyof typeof CAUSES]), end: Number(month.stock.end),
     receivedNotBilled: Number(month.received_not_billed), billedNotHere: Number(month.billed_not_here),
+    outsideNotBilled: Number(month.outside_work_not_billed), outsideNotReceived: Number(month.outside_work_not_received),
     deliveredNotBilled: { atCost: Number(month.delivered_not_billed.at_cost), cameBack: Number(month.delivered_not_billed.came_back), atPrice: Number(month.delivered_not_billed.at_price) },
     settledOutside: Number(month.suppliers.settled_outside), creditedForGoods: Number(month.suppliers.credited_for_goods),
     received: numbers(Object.fromEntries(month.money.map(({ money_account, received }) => [name(money_account), received]))),
@@ -39,6 +40,7 @@ export const inModel = (model: Model, from: string | null, through: string, stoc
   return {
     from: stock.from, through: stock.through, start: Number(stock.start), changes: numbers(stock.changes), end: Number(stock.end),
     receivedNotBilled: Number(stock.receivedNotBilled), billedNotHere: Number(stock.billedNotHere),
+    outsideNotBilled: Number(stock.outsideWorkNotBilled ?? 0), outsideNotReceived: Number(stock.outsideWorkNotReceived ?? 0),
     deliveredNotBilled: { atCost: Number(stock.deliveredNotBilledAtCost), cameBack: Number(stock.cameBackStillBilledAtCost), atPrice: Number(money.deliveredNotBilled) },
     settledOutside: Number(stock.settledOutside), creditedForGoods: Number(money.purchase.creditedForGoods),
     received: numbers(money.received), paid: numbers(money.paid), sales: side('sales'), purchase: side('purchase'),
