@@ -109,6 +109,20 @@ describe('Making what is missing', () => {
       expect(await shop.makeFor(order.id)).toMatchObject({ ok: false, code: 'ORDER_IS_CANCELLED' });
     });
 
+    it.each([['make', 'erp_make_missing', 'production'], ['request', 'erp_request_missing', 'sales']] as const)('%s is refused on a sales order that is closed, cancelled or was never confirmed (rules 49 and 128)', async (_, button, by) => {
+      const press = (order: { id: string }) => shop.press('erp_sales_order', button, order.id, by);
+      const [closed, cancelled, reopened] = [await sold([{ item: 'DESK', quantity: 2 }]), await sold([{ item: 'DESK', quantity: 2 }]), await sold([{ item: 'DESK', quantity: 2 }])];
+      await shop.orders.did('sales', 'close', closed);
+      await shop.orders.did('sales', 'cancel', cancelled);
+      await shop.orders.did('sales', 'reopen', reopened);
+      const draft = await shop.orders.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2 }] });
+      expect(await press(closed)).toMatchObject({ ok: false, status: 409, code: 'ORDER_IS_CLOSED' });
+      expect(await press(cancelled)).toMatchObject({ ok: false, status: 409, code: 'ORDER_IS_CANCELLED' });
+      expect(await press(draft)).toMatchObject({ ok: false, status: 409, code: 'ORDER_IS_DRAFT' });
+      expect([await made(), await asked()]).toEqual([[], []]);
+      await shop.good(press(reopened));
+    });
+
     it.each(['make', 'request'])('EX-04-130 half a desk by hand: %s asks for 8 desks beside a draft for 2.5', async (how) => {
       const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
       await shop.draft('DESK', 2.5, { sales_order_line: line });
