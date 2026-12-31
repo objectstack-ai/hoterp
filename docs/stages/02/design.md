@@ -194,11 +194,11 @@ a line that breaks rule 1 or 2 counts for nothing.
 32. Close sets *open* to zero and releases the reservations. On a reopened order the changes not yet confirmed stay on the lines and
     count at the next Confirm. Cancel does the same as Close, for good, and is refused when any line has something delivered;
     reversed deliveries do not count. Drafts of receipts and deliveries that name such an order stay and cannot be posted. A
-    cancelled order is not edited or deleted, and no button of the order or of its lines changes it; one that takes several
-    orders or lines passes it over (rule 36, and rules 51 and 69 of stage 3). Copy stays, and so do the buttons that only
-    read. Money that names the order is still reversed, written off or paid back (rules 30 and 67 of stage 3): that changes
-    the money, not the order. A rule that lets a button change a cancelled order says so by name; the only one is *Ask for
-    the Deposit Again* (rule 61a of stage 3).
+    cancelled order is not edited or deleted, and no button of the order or of its lines changes it. *Deliver*, *Receive*,
+    *Bill* and *Credit* pass it over when they take several (rule 36, and rules 51 and 69 of stage 3); every other one is
+    refused. Copy stays, and so do the buttons that only read. Money that names the order is still reversed, written off or
+    paid back (rules 62, 64 and 68 of stage 3): that changes the money, not the order. A rule that lets a button change a
+    cancelled order says so by name; the only one is *Ask for the Deposit Again* (rule 61a of stage 3).
 
 **Receiving and delivering**
 
