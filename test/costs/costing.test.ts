@@ -369,6 +369,20 @@ describe('The costing job', () => {
     }
   });
 
+  it('an item with very many rows that still has no exchange rate is not counted as one at which runs ended', async () => {
+    await waiting();
+    await room.exchange('KWD', 0.3, day(-300));
+    // Each time a rate of another currency has changed, so it is looked at once more. After two runs that ended at it, the third would leave it out and name it.
+    for (let i = 0; i < 3; i++) {
+      await room.earlier(60);
+      await touched('sys_exchange_rate', ago(0), { currency: 'KWD' });
+      const last = (await room.itemCosts()).get('DESK')!.looked_at;
+      await run(IN_PARTS);
+      const now = (await room.itemCosts()).get('DESK')!;
+      expect([Number(now.runs_ended ?? 0), now.valued_through, now.looked_at === last]).toEqual([0, null, false]);
+    }
+  });
+
   it('what is posted while an item is being valued waits for the next run', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }]);
     const { id } = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 7 }]);

@@ -160,8 +160,7 @@ When two runs have ended at an item, the next ones leave it out, value all other
 
 ⚠ **One day is never divided.** An item with tens of thousands of rows on a single day was not tried.
 
-⚠ **What takes something back is read for all days at once.** With one receipt, 50,000 rows and 12,500 of its sales reversed a day later, a late cost was worked out in 64 s. With 25,000 of them reversed the item was not worked
-out, and was left out after two runs.
+⚠ **Very many reversals.** An item of which very many movements were reversed may not be worked out. No amount is wrong then: the runs and *Close Accounts* name the item.
 
 ### What went back, worked out again after an update
 
