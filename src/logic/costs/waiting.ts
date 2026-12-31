@@ -65,6 +65,10 @@ export const firstGone = async (ctx: Ctx, items: string[], through?: string) => 
   return first;
 };
 
+/** After so many runs that ended while they were at an item, the others leave it out: it would keep everything after it from its cost every time. Only the run of the night tries it. */
+export const RUNS = 2;
+export const isLeftOut = (cost: { runs_ended?: unknown } | undefined) => Number(cost?.runs_ended ?? 0) >= RUNS;
+
 type Valued = Pick<AppRecord<'erp_item_cost'>, 'valued_through' | 'cost_missing' | 'looked_at'>;
 /** Whether something was posted about it that is not in its cost. */
 export const isBehind = (cost: Valued | undefined, last: number, before = STILL_NEW) => !(cost?.valued_through && moment(cost.valued_through) - before >= last);
@@ -101,13 +105,15 @@ export interface Waiting {
   item: string;
   /** In how many minutes the job will have been at it, when it runs. */
   minutes: number;
+  /** The runs of the day leave it out. */
+  left_out: boolean;
   /** It waits for an exchange rate, and the job alone does not help. */
   rate: boolean;
 }
 /** What a closing through that day waits for. What is dated later changes nothing through it (rule 73), and nobody waits for that. */
 export const waitingItems = async (ctx: Ctx, organization: Organization, through: string): Promise<Waiting[]> => {
   const own = organization ? { organization_id: organization } : {};
-  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'orders_counted', 'returns_counted', 'orders_from', 'looked_at'])).map((cost) => [cost.item, cost]));
+  const costs = new Map((await allOf(ctx, 'erp_item_cost', own, ['item', 'valued_through', 'cost_missing', 'orders_counted', 'returns_counted', 'orders_from', 'looked_at', 'runs_ended'])).map((cost) => [cost.item, cost]));
   const [now, rated] = [Date.now(), await lastRate(ctx)];
   const back = await firstBack(ctx, own, through);
   const gone = await firstGone(ctx, [...costs.values()].filter((cost) => !cost.returns_counted).map(({ item }) => item), through);
@@ -119,7 +125,7 @@ export const waitingItems = async (ctx: Ctx, organization: Organization, through
   for (const item of [...orders.keys(), ...costs.keys()]) if (again(item)) posted.set(item, Math.max(posted.get(item) ?? 0, orders.get(item) ?? 0));
   return [...posted].filter(([item, last]) => isBehind(costs.get(item), last) || again(item)).map(([item, last]) => {
     const run = Math.floor(Math.max(now, last + STILL_NEW) / EVERY) * EVERY + EVERY;
-    return { item, minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !again(item) && !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
+    return { item, left_out: isLeftOut(costs.get(item)), minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !again(item) && !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
   });
 };
 

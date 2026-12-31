@@ -69,8 +69,6 @@ describe('an item with very many rows', () => {
     expect([Number(value), Number(quantity)]).toEqual([Number(sum), rows]);
     await agrees(item);
 
-    // docs/stages/03/trials.md says what happens with more.
-    if (rows > 20_000) return;
     // Then a cost of today that is added to the first receipt of all changes every day since.
     await query(`
       update erp_stock_ledger set posted_at = posted_at - interval '1 hour' where item = '${item}';
@@ -84,4 +82,45 @@ describe('an item with very many rows', () => {
     expect(Number(then!.value)).toBe(Number(then!.sum));
     await agrees(item);
   }, 300_000);
+
+  // One receipt of long ago and a sale in every other row, each with a document of its own: a cost that is added to it changes every single row, and so does its reversal.
+  // A bill at another price than the order does the same: what was expected goes and the price of the bill comes.
+  type Value = [kind: string, expected: boolean, quantity: number, amount: number];
+  const added = (amount: number): Value[] => [['added', false, 0, amount]];
+  it.each<[number, string, Record<string, Value[]>, number]>([
+    [20_000, 'a late cost and its reversal', { 'a late cost': added(1000), 'its reversal': added(-1000) }, 0],
+    [50_000, 'a late cost and its reversal', { 'a late cost': added(1000), 'its reversal': added(-1000) }, 0],
+    [22_000, 'a bill at another price', { 'its bill': [['price', true, -66_000, -90_420], ['price', false, 66_000, 91_080]] }, 660],
+  ])('%i of them from one receipt, with %s', async (rows, _what, steps, more) => {
+    const [{ organization, person }] = await query<{ organization: string; person: string }>('select organization_id as organization, keeper as person from erp_warehouse limit 1');
+    const [item, stamp] = [`once-${rows}`, `'${organization}', '${person}', '${person}'`];
+    await query(`
+      insert into erp_item (id, organization_id, created_by, updated_by, code, name, base_unit, decimals, batch_tracked, active) values ('${item}', ${stamp}, 'ONCE-${rows}', 'Once', 'H87', 0, false, true);
+      insert into erp_stock_ledger (id, organization_id, created_by, updated_by, ledger_date, item, warehouse, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at, created_at)
+        select '${item}-' || i, ${stamp}, day, '${item}', (select id from erp_warehouse limit 1), case when i = 0 then ${rows * 3} else -(1 + i % 3) end, 'H87', case when i = 0 then 'purchase' else 'sale' end,
+          'erp_stock_movement', '${item}-m' || i, '${item}-ml' || i, 1, 'ONCE' || i, '${person}', now() - interval '5 hours', now()
+        from generate_series(0, ${rows - 1}) i, lateral (select current_date - 300 + (i::bigint * 290 / ${rows})::int as day) d;
+      insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+        select 'v-' || id, organization_id, created_by, updated_by, ledger_date, ledger_date, item, id, quantity, unit, quantity * 1.37, 'price', true, source_object, source_record, source_line, source_line_number, source_document_number, posted_at
+        from erp_stock_ledger where item = '${item}' and quantity > 0;
+      analyze`);
+    const isValued = (since: string) => async () => (await query(`select id from erp_item_cost where item = '${item}' and valued_through > ${since}`)).length === 1;
+    await timedRun(room, `${rows} rows from one receipt:`, isValued(`now() - interval '1 hour'`), 200_000);
+    await agrees(item);
+    const worth = async () => Number((await query<{ value: string }>(`select value from erp_item_cost where item = '${item}'`))[0]!.value);
+    const before = await worth();
+    for (const [what, values] of Object.entries(steps)) {
+      await query(`
+        update erp_value_ledger set posted_at = now() - interval '1 hour' where item = '${item}';
+        update erp_item_cost set valued_through = now() - interval '30 minutes' where item = '${item}';
+        insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+          select '${what} ' || v.expected || l.id, organization_id, created_by, updated_by, current_date, ledger_date, item, id, v.quantity, unit, v.amount, v.kind, v.expected, source_object, source_record, source_line, source_line_number, source_document_number, now() - interval '10 minutes'
+          from erp_stock_ledger l, (values ${values.map(([kind, expected, quantity, amount]) => `('${kind}', ${expected}, ${quantity}, ${amount})`).join(', ')}) v (kind, expected, quantity, amount) where l.id = '${item}-0'`);
+      await timedRun(room, `${rows} rows from one receipt, ${what}:`, isValued(`now() - interval '15 minutes'`), 200_000);
+      await agrees(item);
+    }
+    const [{ sum }] = await query<{ sum: string }>(`select sum(amount) as sum from erp_value_ledger where item = '${item}' and stock_ledger = '${item}-0' and kind in ('price', 'added')`);
+    expect(Number(sum)).toBeCloseTo(rows * 3 * 1.37 + more, 2);
+    if (!more) expect(await worth()).toBe(before);
+  }, 600_000);
 });
