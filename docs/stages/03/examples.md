@@ -3068,3 +3068,66 @@ is listed no more. In the third the 3 come in at 0.00 and nothing is listed, bec
 fourth is like the first.
 
 Rules 75, 78.
+
+### EX-03-280 A cost set for goods that all went back
+
+10 DESK are in stock at 5.00 since T−9. On T−5 a receipt for an order line without a price brings 10 more, and on T−3 all 10 go back by a
+return that names that receipt. A *Set cost* of 50.00, dated T, names the receipt line. Then the return is reversed, dated T−2, and the same
+cost entry is posted again.
+
+**Answer.** The first is refused, because the line keeps nothing from T−3 on. After the reversal it is accepted, and the 20 DESK in stock are
+worth 550.00.
+
+Rule 75.
+
+### EX-03-284 An approval on an order that is over
+
+NORTH has no limit. The credit of two confirmed orders, A and B, is approved. A is cancelled and B is closed. On both *Take Approval Back* is
+pressed, and then *Approve credit*.
+
+**Answer.**
+
+| Order | *Take Approval Back* | *Approve credit* |
+|---|---|---|
+| A, cancelled | refused: A is cancelled, and it keeps its approval | refused: A is cancelled |
+| B, closed | done, B has no approval any more | refused: B is closed, reopen it first |
+
+Rule 85.
+
+### EX-03-285 A cost set before the goods went back
+
+10 DESK are in stock at 5.00 since T−9. On T−8 a receipt for an order line without a price brings 10 more, and a *Set cost* of 50.00 for them is
+posted, dated T−8. 4 DESK are issued on T−6. All 10 of the receipt go back on T−4 by a return that names it, and on T−1 that return is reversed.
+
+**Answer.**
+
+| At the end of | DESK in stock | Worth |
+|---|---|---|
+| T−5 | 16 | 440.00 |
+| T−4 to T−2 | 6 | 30.00 |
+| T−1 | 16 | 440.00 |
+
+While the line keeps nothing, the cost that was set for it gives none, and the 4 count at 5.00 from T−4 on. From the reversal on it holds again.
+
+Rules 75, 77, 78, 79.
+
+### EX-03-286 A cost set after the goods went back, for the days before
+
+10 DESK are in stock at 5.00 since T−20, as opening stock, for which no bill comes. On T−10 a receipt for an order line without a price brings 10
+more, 8 are issued on T−7, and on T−5 all 10 of the receipt go back by a return that names it. Afterwards *Set cost* names the receipt line with
+50.00, in three entries: dated T−5, dated T, and dated T−8. Then the return is reversed, dated T−3.
+
+**Answer.** Without an entry the receipt is worth 50.00, the issue −40.00 and the return −50.00, and nothing is under *Costs missing*. The entries
+dated T−5 and T are refused: the line keeps nothing from T−5 on. The one dated T−8 is posted, holds from T−8 to T−6, and the
+answer of Post says so.
+
+| At the end of | DESK in stock | Worth | Received, not billed | Receipt | Issue | Return | Its reversal |
+|---|---|---|---|---|---|---|---|
+| T−6, before the entry | 12 | 60.00 | 50.00 | 50.00 | −40.00 | | |
+| T−6 | 12 | 330.00 | 500.00 | 500.00 | −220.00 | | |
+| T−5, before the entry and after it | 2 | 10.00 | 0.00 | 50.00 | −40.00 | −50.00 | |
+| T−3, the return is reversed | 12 | 330.00 | 500.00 | 500.00 | −220.00 | −275.00 | 275.00 |
+
+What the entry changed is taken back dated T−5: −450.00 on the receipt and 180.00 on the issue. From T−3 on the set cost holds again.
+
+Rules 73, 75, 77, 78, 79.
