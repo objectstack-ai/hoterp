@@ -286,6 +286,19 @@ describe('bought without an order', () => {
     expect([-7, -6, -5, -4, 0].map((day) => left('DESK', T(day)).value)).toEqual(['100', '550', '550', '50', '50']);
     done(model.costs.reverse('B', { date: T(-5) }));
     expect([-6, -5, -4].map((day) => left('DESK', T(day)).value)).toEqual(['550', '100', '50']);
+    // Dated before the goods came, and with a later set cost that takes over on a day before they went: the day is the same.
+    expect(setCost('C', 'R', 20, { date: T(-7) })).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-5) }] });
+    expect(setCost('D', 'R', 50, { date: T(-12) })).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-5) }] });
+    expect([-8, -7, -5, -4].map((day) => left('DESK', T(day)).value)).toEqual(['550', '250', '250', '50']);
+  });
+  it('rules 75 and 76: the shares that freight took by value while a set cost held stay when the goods go back', () => {
+    bought('P', [['DESK', 10, { price: null }]]);
+    done(receive([['P', 1, 10]], { id: 'R', date: T(-10) }));
+    received('S', [['SCREW', 10, 10]], { date: T(-10) });
+    done(setCost('E', 'R', 50, { date: T(-10) }));
+    done(addCost('F', ['R', 'S'], { amount: '60', date: T(-10) }));
+    done(sendBack('R', [[1, 10]], { id: 'back', date: T(-5) }));
+    expect([left('SCREW'), left('DESK')]).toEqual([stock(10, 110), stock(0, 0)]);
   });
   it('rule 75: of an entry with several lines only those that keep nothing any more are named, and one of them is enough to refuse it', () => {
     received('S', [['DESK', 10], ['SCREW', 10]], { date: T(-8) });

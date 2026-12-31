@@ -59,7 +59,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
 | `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines, and on each line for an order by how much it was above what was left to pay in advance, and the moment of the hold it was given under (rule 95a) |
 | `erp_cost_entry` | number, kind (added cost, set cost; none is preset, whoever makes the entry chooses), date, the supplier bill line it comes from (optional), amount, how it is spread (by value, by quantity), note, status, the document it reverses |
-| `erp_cost_entry_line` | a line of a receipt of stage 1 or 2, which has to be posted when the entry is; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
+| `erp_cost_entry_line` | a line of a receipt of stage 1 or 2 that was posted when the entry is, also one reversed since; not of a draft; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
 | `erp_accounts_closing` | closed through (a date), note, and the *month in figures* as they were at that moment (rule 89). Only added to; the newest row is in force |
 | `erp_accounting_export` | number, through (a date), note, status (being made, made, being taken back, taken back), which closings its cost journals took |
 | `erp_export_file`, `erp_export_row` | the files of an export and their rows, stored when it is made, so that a file says the same whenever it is downloaded |
@@ -555,13 +555,16 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the price came is
     possible, and holds for those days. A set cost gives no cost on a day on which the line keeps nothing, because all of its
     goods went back by returns that name it or the receipt is reversed: what went back comes in and leaves as rules 77 and 78
-    say, whatever was set. So it changes nothing that any goods are worth at the end of such a day. What it changed on the
-    days before is taken back dated the day on which the goods went (rule 73), and it holds again from the date on which a
-    return is reversed. A set cost for a line that keeps nothing on the date of the entry and on no later day, as the
-    documents stand when it is posted, is refused, and the message names the day from which on the line keeps nothing. One
-    dated on a day on which the line still kept goods is possible, also when it is posted after they went; when the line
-    keeps nothing any more, the answer of Post says so and names the last day on which the cost can hold. The reversal of a set
-    cost is posted whatever the line keeps. Goods found in a count always stay with their line: a count is not reversed.
+    say, whatever was set. So at the end of such a day no goods are worth more or less by it, except through what was fixed
+    while it held: the shares that an added cost gave by value (rule 76) and the expected cost of a work order (rule 80).
+    What else it changed on the days before is taken back dated the day on which the goods went (rule 73), and it holds again
+    from the date of the reversal of a return. A set cost for a line that keeps nothing on the date of the entry and on no
+    later day (before its receipt a line keeps nothing), as the documents stand when it is posted, is refused, and the
+    message names the line and the day from which on it keeps nothing. No other one is refused for this, also when it is
+    posted after the goods went; when a line of it keeps nothing any more, the answer of Post says so for that line and names
+    the last day on which the cost can hold: the day before the one from which on the line keeps nothing, also where a price
+    on the order line or a set cost with a later date holds from an earlier day. The reversal of a set cost is posted
+    whatever the line keeps. Goods found in a count always stay with their line: a count is not reversed.
     Of several set costs for one line the one with the latest date holds, and of one day the
     one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
     that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
@@ -578,9 +581,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     another amount is refused; a carrier's line that is only partly for these goods is entered as two lines on the bill. A line
     is used once: a second entry can name it only after the first is reversed, and is not dated before that reversal. The entry
     is not dated before that bill. It can be dated before its goods came, and counts from the day they came (rule 73): until
-    then the freight stays on its own account. A receipt line that keeps nothing, or one for a service, cannot be named. A
-    supplier's bill is not reversed, its line not credited, and a credit of that line not reversed, while a posted cost entry
-    names that line; the cost entry is reversed first, and none of the three is dated before that reversal. An added cost stays
+    then the freight stays on its own account. An added cost cannot name a receipt line that keeps nothing when it is posted,
+    or one for a service. A supplier's bill is not reversed, its line not credited, and a credit of that line not reversed,
+    while a posted cost entry names that line; the cost entry is reversed first, and none of the three is dated before that reversal. An added cost stays
     in full with what its receipt line keeps. When the line keeps nothing any more, the added cost is taken off again, dated as
     the return or reversal that emptied the line, and the cost entry is listed for Accounts under *Added to goods that are
     gone*. It is put back, dated as that reversal, when the return is reversed. In rules 89 and 91 what is taken off counts
