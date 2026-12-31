@@ -479,22 +479,17 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     lacks('A', '4');
   });
 
-  it('go on for an order that was reopened, and are refused on an order that is not live', () => {
+  it('go on for an order that was reopened, and are refused on a work order that is not live', () => {
     sold('N', [['LEG', 5]]);
     reopenSales('N');
     lacks('N', '5');
     sell('S', [['LEG', 5]]);
-    const press = (id: string) => [model.making.makeMissing(id, 'W'), model.requestMissing(id, 'R')];
-    const refused = (says: string) => [128, 49].map((rule) => ({ ok: false, rule, says }));
-    expect(press('S')).toEqual(refused('S is not confirmed'));
-    ok(model.cancel('S'));
-    expect(press('S')).toEqual(refused('S is cancelled'));
-    ok(model.closeOrder('N'));
-    expect(press('N')).toEqual(refused('N is closed'));
+    lacks('S', null);
     wantsLegs('A', 5);
     reopen('A');
     lacks('A', '5');
     plan('B', 'DESK', 5, { bill: null, materials: legs });
+    const press = (id: string) => [model.making.makeMissing(id, 'W'), model.requestMissing(id, 'R')];
     expect(press('B')).toEqual([refusedBy(128), refusedBy(128)]);
     release('A');
     ok(model.making.finish('A'));

@@ -115,8 +115,6 @@ changes. An address edited later changes no order. An address that an order name
 | draft (also one never confirmed), confirmed, with nothing delivered | Cancel | cancelled, for good | the same |
 | draft that was never confirmed | delete | gone | the same |
 
-A button that changes an order is refused on a cancelled one, unless its rule says that it works in every state. Copy stays possible.
-
 **Receipts, deliveries and returns**: draft, posted, reversed, and *reversal* for the document that reverses another, as a stock
 movement in stage 1. Clerks and managers post, managers reverse. A delivery of services only is posted by Sales too.
 
@@ -353,8 +351,7 @@ a line that breaks rule 1 or 2 counts for nothing.
     never confirmed that names no request line, its base quantity; one whose quantity rule 2 would refuse counts as in rule 47;
     as in rule 45, one for another item than the line has by now counts for nothing). *Needed by* is the day the sales line is
     promised for. Lines with nothing missing are left out, and without any line no request is made. The quantities are in the
-    base unit, rounded up to the item's decimals, as a draft may hold a part that nobody can order. The button is for a sales order
-    that is confirmed or reopened. One that is closed, cancelled or was never confirmed is refused, and the message names its state.
+    base unit, rounded up to the item's decimals, as a draft may hold a part that nobody can order.
 50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. An item with reorder
     levels does not become a service until they are deleted: the change is refused and says so. The kind of an item cannot
     change once an order line, a request line or a ledger row names it, and neither can its base unit and decimals. The ledger

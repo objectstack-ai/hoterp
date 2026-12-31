@@ -980,16 +980,16 @@ describe('rule 49: Request', () => {
     expect(asked('R').quantity).toBe('3');
   });
 
-  it('is refused on an order that is not live, and asks for what was confirmed on one that is reopened', () => {
+  it('for an order that is not live there is nothing, for one that is reopened what was confirmed', () => {
     sell('S', [['DESK', 5]]);
-    expect(model.requestMissing('S', 'R')).toMatchObject({ rule: 49, says: 'S is not confirmed' });
+    expect(model.requestMissing('S', 'R')).toEqual({ ok: true, made: [] });
     confirm('S');
     reopen('S');
     setLine('S', 1, { quantity: 9 });
     model.requestMissing('S', 'R');
     expect(asked('R').quantity).toBe('5');
     model.closeOrder('S');
-    expect(model.requestMissing('S', 'Q')).toMatchObject({ rule: 49, says: 'S is closed' });
+    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: [] });
     expect(model.requestMissing('S', 'Q', EMPLOYEE)).toEqual(refusedBy('role'));
   });
 

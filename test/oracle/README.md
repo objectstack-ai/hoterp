@@ -452,8 +452,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `story({ …, money: { 'payment holds': true } })` sets holds, changes their reasons and takes them off, also between *Approve* and Post. `HOLD_STEP` is its step. It goes with and without
   `approvals`; without either, a story is as before.
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71). **Where the design does not say:** pressed on a draft without a difference
-  it answers OK here and only marks the draft as accepted; Post asks for the same as before. The app
-  says that there is none. So no story presses it there.
+  it answers OK here and changes nothing that counts, while the app says that there is none. So no story presses it there.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out that entering a supplier's bill asks for *Sees costs*, the lines of an order that an early version had confirmed (rule 95), the organization of a closing (rule 87),

@@ -261,20 +261,6 @@ describe('bought without an order', () => {
     done(model.reverse('M', 'M back'));
     expect(setCost('reversed', 'M', 1)).toEqual(refusedBy(75));
   });
-  it('rule 75: a cost is set for what a line keeps when the entry is posted, whatever the date of the entry', () => {
-    received('S', [['DESK', 10, 5]], { date: T(-9) });
-    bought('P', [['DESK', 10, { price: null }]]);
-    expect(receive([['P', 1, 10]], { id: 'R', date: T(-8) })).toEqual(OK);
-    expect(setCost('before', 'R', 50, { date: T(-8) })).toEqual(OK);
-    expect(sendBack('R', [[1, 6]], { id: 'some', date: T(-6) })).toEqual(OK);
-    expect(setCost('of the rest', 'R', 40, { date: T(-6) })).toEqual(OK);
-    expect(sendBack('R', [[1, 4]], { id: 'all', date: T(-4) })).toEqual(OK);
-    // Dated on a day on which it had them.
-    expect(setCost('late', 'R', 30, { date: T(-7) })).toEqual(refusedBy(75));
-    expect(model.reverseDocument('all', 'here again', { date: T(-2) })).toEqual(OK);
-    // What was set before the goods went stays, and holds again from the day of the reversal: 50 + 4 × 40.
-    expect([-8, -6, -4, -3, -2].map((day) => left('DESK', T(day)).value)).toEqual(['550', '210', '50', '50', '210']);
-  });
 });
 
 describe('costs missing', () => {

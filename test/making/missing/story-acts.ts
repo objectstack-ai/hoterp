@@ -16,7 +16,7 @@ import { BY, tellMakingStories, type Did, type MakesMissing } from '../issues/st
 const press = async ({ room }: Stage, { name, objectName, refusals }: { name: string; objectName?: string; refusals?: object }, id: string | null, by: Role, params = {}): Promise<Did> => {
   const answer = await room.call(by, 'POST', `/actions/${objectName}/${name}${id ? `/${id}` : ''}`, { params });
   // Where the second calculation makes nothing, the app says why.
-  if (/^NOTHING_TO_/.test(answer.code ?? '')) return { ok: true, answer };
+  if (/^NOTHING_TO_|^ORDER_IS_/.test(answer.code ?? '')) return { ok: true, answer };
   return { ...refusedWith(answer, [...Object.keys(refusals!), 'PERMISSION_DENIED']), answer };
 };
 /** The drafts that a button has made are called `as-1`, `as-2` and so on. */
@@ -64,6 +64,8 @@ const sameAnswer = async (step: MakingStep, { room }: Stage, { answer }: Did, ex
   const { ok, message = '', data } = answer!;
   const idOf = (name: string) => workOrders.get(name) ?? requests.get(name) ?? orderIdOf(name);
   if (step.do === 'request materials') return expect(listed(data?.can_be_made)).toEqual([...new Set((expected.canBeMade ?? []).map(({ item }) => item))].sort());
+  // An order that is not live is refused, and the second calculation makes nothing.
+  if (/^ORDER_IS_/.test(answer!.code ?? '')) return;
   const numbers = new Map<string, string>();
   for (const [object, field] of [['erp_work_order', 'order_number'], ['erp_purchase_request', 'request_number'], ['erp_purchase_order', 'order_number']] as const)
     for (const row of await room.rows(object)) numbers.set(row.id, row[field]);

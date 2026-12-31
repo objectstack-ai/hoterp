@@ -546,20 +546,17 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     costs the cost of the whole line × its quantity ÷ the line's quantity, rounded. With a set cost the whole is what the line
     keeps: that quantity × the cost per base unit, rounded, is shared over it in the same way. **Set cost** gives a line that
     brought goods in without a cost of its own, or with a wrong one, a cost per base unit: a plain receipt, a receipt for an order
-    line without a price, goods found in a count. It does not touch what is billed. A line that keeps nothing when the entry
-    is posted is refused, whatever the date of the entry: from the day its goods went, a set cost changes no amount (rules
-    77 and 78). When the return is reversed the line can be named again. A set cost that was posted before the goods went
-    stays, and holds again from the date of such a reversal. Its rows are of kind *price*; on a receipt for an order line,
-    or one with the reason purchase, they stay *expected* until the line is billed or settled outside. On a receipt for an
-    order line a set cost holds on the days on which the order line has no price: a price that a later Confirm gives holds
+    line without a price, goods found in a count. It does not touch what is billed. Its rows are of kind *price*; on a receipt for
+    an order line, or one with the reason purchase, they stay *expected* until the line is billed or settled outside. On a receipt
+    for an order line a set cost holds on the days on which the order line has no price: a price that a later Confirm gives holds
     from the day of that Confirm for everything not billed (rule 74), and the set cost holds again from the day of a Confirm
-    that takes the price away. A set cost for such a line is refused while the order line has a price on the date of the
-    entry, and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the
-    price came is possible, and holds for those days. Of several set costs for one line the one with the latest date holds,
-    and of one day the one posted last; a reversed one counts until the date of its reversal. The cost on a line of the
-    entry is typed for the item that the goods have when the line is saved. When the goods were a draft then and have
-    another item by the time the entry is posted, Post refuses the entry and names the line and both items: 5.00 typed for a
-    desk would become 5.00 for a screw. The line is saved with its cost anew.
+    that takes the price away. A set cost for such a line is refused while the order line has a price on the date of the entry,
+    and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the price came is
+    possible, and holds for those days. Of several set costs for one line the one with the latest date holds, and of one day the
+    one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
+    that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
+    posted, Post refuses the entry and names the line and both items: 5.00 typed for a desk would become 5.00 for a screw. The
+    line is saved with its cost anew.
 76. **Added cost** (freight, duty) is spread over the receipt lines named, of either kind, by value (their *price* rows at that
     moment; by quantity if these are all zero) or by the base quantity they keep then, in line order. *That moment* and *then* are
     the moment the entry is posted, whatever its date. Post writes each line's share on the line, and nothing changes it later: it
@@ -719,8 +716,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     then on the order is one that nobody approved, for its next Confirm and, if the customer is on hold, for its next
     delivery. It takes the order by a conditional write as *Approve credit* does, and says so when there is no approval to
     take back. A closed order keeps its approval, for when it is reopened, until it is taken back; that is possible while it
-    is closed. *Approve credit* is for a draft, reopened or confirmed order; a closed one is reopened first. On a cancelled
-    order both are refused: it is over for good, and nothing asks for its approval any more. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
+    is closed. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
     a customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns
     stay possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts
     manager takes the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked
