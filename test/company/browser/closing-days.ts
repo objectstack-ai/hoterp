@@ -30,6 +30,7 @@ const expectMonthInFigures = async (office: Office) => {
   // SO-3 is delivered and not billed. What SO-2 brought back was credited, so nothing that came back is still billed (docs/stages/03/design.md, rule 89).
   expect(await rows('goods')).toEqual([
     [text('received_not_billed'), '24.00'], [text('billed_not_here'), '0.00'],
+    [text('outside_work_not_billed'), '0.00'], [text('outside_work_not_received'), '0.00'],
     [text('delivered_not_billed_at_cost'), '10.74'], [text('came_back_still_billed'), '0.00'], [text('delivered_not_billed_at_price'), '15.00'],
   ]);
   expect(await rows('billed')).toEqual([[text('billed'), '3,977.00', '488.00'], [text('credited'), '304.00', '0.00']]);

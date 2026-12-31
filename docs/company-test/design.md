@@ -124,6 +124,8 @@ nothing of `src/`. All four layers call it.
    taken as typed, within rule 69 or with *Accept difference* (rule 71). A credit's tax is what rule 57 takes from its bill line. An *opening* document has only its amount.
 8. **Value.** The value rows of each item add up to its stock value on each day; without stock it is zero; what came in, less what went out, is what is
    left. From 4C on, each work order's cost is on what it made, is work in progress, or is a loss in production (rule 132).
+   What leaves does so at the average of its day (rule 77), what a circle of work orders used at that of the day before, and what an order used and gave
+   back on one day at one amount (rule 133).
 9. **The books.** Start + causes = end in the month in figures. The cost journal balances. The export holds once each document, match and write-off that rule
    90 gives it, and none that rule 90 leaves out; its sums are those of the documents.
 10. **Nothing posted changes.** Each posted row is as it was when it was first seen, but for a list of fields that a later document may change, each with that
