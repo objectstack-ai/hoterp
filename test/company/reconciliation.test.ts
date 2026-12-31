@@ -242,7 +242,7 @@ describe('8. value', () => each([
   ['a cent of what went back', [['erp_value_ledger', `kind = 'average' and quantity = -2 and stock_ledger = (select id from erp_stock_ledger where item = ${of('erp_item', 'code', 'TOP')} and quantity = -2 and source_object = 'erp_purchase_receipt' order by posted_at limit 1)`,
     { amount: (was) => String(Number(was) - 0.01) }]], ['Value: TOP on PR-000004 line 1: went back at 40.63, and it had come in at 40.62', 'Value: TOP: its stock is worth 155.07, and its value rows add up to 155.06']],
   // The screw that went to the desks for rework and came back on the same day.
-  ['a cent of what came back on the day it left', [['erp_value_ledger', `id = (select max(id) from erp_value_ledger where ${valued('MI-000005', 1, '2027-04-01')})`, { amount: (was) => String(Number(was) + 0.01) }]],
+  ['a cent of what came back on the day it left', [['erp_value_ledger', `quantity = 1 and ${valued('MI-000005', 1, '2027-04-01')}`, { amount: 0.06 }]],
     ['Value: SCREW on MI-000005 line 1: came back at 0.06, and what had left on 2027-04-01 gives 0.05', 'Value: SCREW: its stock is worth 49.43, and its value rows add up to 49.44']],
   // Rule 133: an order that made screws of 16 screws takes them round. They leave at the average of the day before and not at that of the day, 0.86.
   ['what went round in a circle', [['erp_work_order', `order_number = 'WO-000003'`, { product: '(SCREW)' }]],
