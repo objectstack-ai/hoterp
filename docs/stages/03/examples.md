@@ -3072,7 +3072,8 @@ Rules 75, 78.
 ### EX-03-280 A cost set for goods that all went back
 
 10 DESK are in stock at 5.00. A receipt for an order line without a price brings 10 more, and all 10 go back by a return that names that
-receipt. *Set cost* names the receipt line with 50.00. Then the return is reversed, and the same is posted again.
+receipt. *Set cost* names the receipt line with 50.00. Then the return is reversed, and the same cost entry is
+posted again.
 
 **Answer.** The first is refused, because all DESK of the receipt went back. After the reversal it is accepted, and the 20 DESK in stock are
 worth 550.00.
@@ -3092,3 +3093,20 @@ pressed, and then *Approve credit*.
 | B, closed | done, B has no approval any more | refused: B is closed, reopen it first |
 
 Rule 85.
+
+### EX-03-285 A cost set before the goods went back
+
+10 DESK are in stock at 5.00 since T−9. On T−8 a receipt for an order line without a price brings 10 more, and a *Set cost* of 50.00 for them is
+posted, dated T−8. 4 DESK are issued on T−6. All 10 of the receipt go back on T−4 by a return that names it, and on T−1 that return is reversed.
+
+**Answer.**
+
+| At the end of | DESK in stock | Worth |
+|---|---|---|
+| T−5 | 16 | 440.00 |
+| T−4 to T−2 | 6 | 30.00 |
+| T−1 | 16 | 440.00 |
+
+While the line keeps nothing, the cost that was set for it gives none, and the 4 count at 5.00 from T−4 on. From the reversal on it holds again.
+
+Rules 75, 77.
