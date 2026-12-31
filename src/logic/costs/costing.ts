@@ -303,9 +303,11 @@ const valueAll = async (run: Run) => {
     await valueSome(run, items.filter(({ id }) => !levels.get(id)), due, changes);
   });
 
-  // ⛔ The next run begins with the first turn again. Where one run has no time for all of them none ever has, so for these items it counts as one that ended at them.
+  /** Whether a report got its cost. */
+  let got_on = false;
+  // The next run goes on after the orders that have their cost. ⛔ Where not even one had time for its turn none ever has, so for these items that counts as a run that ended at them.
   const timeIsUp = async () => {
-    for (const { id, runs_ended } of await rowsBy(ctx, 'erp_item_cost', 'item', due.for_now.keys(), ['runs_ended'])) await ctx.api.object('erp_item_cost').update({ runs_ended: Number(runs_ended ?? 0) + 1 }, { multi: true, where: { id } });
+    for (const { id, runs_ended } of await rowsBy(ctx, 'erp_item_cost', 'item', due.for_now.keys(), ['runs_ended'])) await ctx.api.object('erp_item_cost').update({ runs_ended: got_on ? null : Number(runs_ended ?? 0) + 1 }, { multi: true, where: { id } });
   };
   let spread = 0;
   for (;;) {
@@ -331,7 +333,10 @@ const valueAll = async (run: Run) => {
       for (const { id } of some) if (!answer.failed.has(id) && !answer.released.has(id)) had.add(id);
       if (answer.released.size) all = false;
       const early = new Set(run.carrying.early.keys());
-      if (unmet_now().length < left) for (const id of judgedAnew(run.carrying, unmet_now())) toWork(id);
+      if (unmet_now().length < left) {
+        got_on = true;
+        for (const id of judgedAnew(run.carrying, unmet_now())) toWork(id);
+      }
       if (!unmet_now().length) for (const item of due.for_now.keys()) at(levels.get(item)!).items.add(item);
       for (const product of answer.changed) at(levels.get(product)!).items.add(product);
       done ||= answer.made.length > 0;

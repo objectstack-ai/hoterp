@@ -344,9 +344,10 @@ const workOutDays = async (ctx: Ctx, { item, from, force, through, round, withou
  * can be sold very often, and only what is made of it or comes back needs its own line. Answers how much left on each line, by the id of the first of them. Each still gets its own share, so no amount changes by it.
  */
 const together = async (ctx: Ctx, item: string, first: string | null, { ledger, returns, read, between, links }: Pick<Begun, 'ledger' | 'returns' | 'read' | 'between' | 'links'>) => {
+  // ⛔ Before anything is read: what is posted from now on, a return of one of these sales too, makes the next turn read it all anew.
+  const count = await ctx.api.object('erp_stock_ledger').count({ where: { item } });
   await nameReturns(ctx, read(await links(first, null)), returns, ledger);
   await rowsOfLedger(ctx, [...ledger.values()].map(({ reverses }) => reverses), ledger);
-  const count = await ctx.api.object('erp_stock_ledger').count({ where: { item } });
   let known = readBefore.get(item);
   if (known?.count !== count || (known.first ?? '') > (first ?? '')) {
     known = { first, count, rows: [], each: new Map() };

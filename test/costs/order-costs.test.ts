@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { ProductionLossViews, WorkOrderCostViews } from '../../src/views/costs.view';
-import { IN_PARTS, ONE_TURN } from './costing-room';
+import { IN_PARTS, NO_TURN, ONE_TURN } from './costing-room';
 import { openOrderCosts } from './order-costs-room';
 
 /** Rules 129 to 133 of docs/stages/04/design.md, in the app. The job runs after every posting, as *Cost (part 4C)* of the examples says. */
@@ -243,27 +243,47 @@ describe('What a product costs', () => {
     expect(await room.inStock('DESK')).toEqual([4, 61.9]);
   });
 
-  it('an item of which no run has time for all turns is left out after two, and tried at night', async () => {
-    await room.receive(day(-3), 'DESK', 2, 10);
+  /** So many orders, each of which used 1 DESK and made 1 of it the day before yesterday. The job has met none of them. */
+  const reworked = async (number: number) => {
+    await room.receive(day(-3), 'DESK', number, 10);
     await room.run();
-    const orders = [await rework(1), await rework(1)];
+    const orders = [];
+    for (let i = 0; i < number; i++) orders.push(await rework(1));
     for (const work_order of orders) {
       await room.issued(work_order, [{ item: 'DESK', quantity: 1 }], { date: day(-2) });
       // ⛔ Not `did`: that lets the job run.
       const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date: day(-2) });
       await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
     }
-    const ended = async () => Number((await room.itemCosts()).get('DESK')!.runs_ended ?? 0);
-    await room.run(ONE_TURN);
-    expect(await ended()).toBe(1);
-    await room.run(ONE_TURN);
-    expect(await ended()).toBe(2);
+    return orders;
+  };
+  const runsEnded = async () => Number((await room.itemCosts()).get('DESK')!.runs_ended ?? 0);
+
+  it('an item of which no run has time for even one turn is left out after two, and tried at night', async () => {
+    const orders = await reworked(2);
+    await room.run(NO_TURN);
+    expect(await runsEnded()).toBe(1);
+    await room.run(NO_TURN);
+    expect(await runsEnded()).toBe(2);
     expect(await room.failing()).toContain('The cost of DESK was not worked out: 2 runs ended while they were at it');
     await room.run('erp_work_out_costs_again');
     await room.run();
-    expect(await ended()).toBe(0);
+    expect(await runsEnded()).toBe(0);
     for (const order of orders) expect(await expectedFor(order)).toBe(10);
     expect(await room.inStock('DESK')).toEqual([2, 20]);
+  });
+
+  it('an item is not left out while each run has time for one more turn, also after one that had none', async () => {
+    const orders = await reworked(4);
+    const made = async () => (await room.rows('erp_value_ledger', { source_object: 'erp_production_report' })).length;
+    await room.run(NO_TURN);
+    for (const turns of [1, 2, 3]) {
+      await room.run(ONE_TURN);
+      expect([await made(), await runsEnded()]).toEqual([turns, 0]);
+    }
+    await room.run();
+    for (const order of orders) expect(await expectedFor(order)).toBe(10);
+    expect(await room.inStock('DESK')).toEqual([4, 40]);
   });
 
   it('EX-04-151: rework that uses more than there was', async () => {
