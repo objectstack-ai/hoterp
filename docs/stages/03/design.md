@@ -59,7 +59,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
 | `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines, and on each line for an order by how much it was above what was left to pay in advance, and the moment of the hold it was given under (rule 95a) |
 | `erp_cost_entry` | number, kind (added cost, set cost; none is preset, whoever makes the entry chooses), date, the supplier bill line it comes from (optional), amount, how it is spread (by value, by quantity), note, status, the document it reverses |
-| `erp_cost_entry_line` | a line of a receipt of stage 1 or 2, which has to be posted when the entry is; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
+| `erp_cost_entry_line` | a line of a receipt of stage 1 or 2 that was posted when the entry is, also one reversed since; not of a draft; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
 | `erp_accounts_closing` | closed through (a date), note, and the *month in figures* as they were at that moment (rule 89). Only added to; the newest row is in force |
 | `erp_accounting_export` | number, through (a date), note, status (being made, made, being taken back, taken back), which closings its cost journals took |
 | `erp_export_file`, `erp_export_row` | the files of an export and their rows, stored when it is made, so that a file says the same whenever it is downloaded |
@@ -268,7 +268,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     order that asks for a deposit, while the switch is on, is for the accounts manager: it keeps who let it through, when, and
     the deposit asked for at that moment, and holds
     until a later Confirm asks for a higher one; that Confirm takes it off. On an order whose deposit is in, it says so and
-    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order. Both
+    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order, a cancelled one too (rule 32
+    of stage 2). Both
     write only while the order is as it was read. Copy does not take it, and
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
     whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
@@ -552,7 +553,20 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     from the day of that Confirm for everything not billed (rule 74), and the set cost holds again from the day of a Confirm
     that takes the price away. A set cost for such a line is refused while the order line has a price on the date of the entry,
     and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the price came is
-    possible, and holds for those days. Of several set costs for one line the one with the latest date holds, and of one day the
+    possible, and holds for those days. A set cost gives no cost on a day on which the line keeps nothing, because all of its
+    goods went back by returns that name it or the receipt is reversed: what went back comes in and leaves as rules 77 and 78
+    say, whatever was set. So at the end of such a day no goods are worth more or less by it, except through what was fixed
+    while it held: the shares that an added cost gave by value (rule 76) and the expected cost of a work order (rule 80).
+    What else it changed on the days before is taken back dated the day on which the goods went (rule 73), and it holds again
+    from the date of the reversal of a return. A set cost for a line that keeps nothing on the date of the entry and on no
+    later day (before its receipt a line keeps nothing), as the documents stand when it is posted, is refused, and the
+    message names the line and the day from which on it keeps nothing. No other one is refused for this, also when it is
+    posted after the goods went; when a line of it keeps nothing any more, the answer of Post says so for that line and names
+    the last day on which the cost can hold: the day before the one from which on the line keeps nothing, also where a price
+    on the order line or a set cost with a later date holds from an earlier day, and says that from the next day on nothing
+    is worth more or less by it, also not what was used or sold meanwhile. The reversal of a set cost is posted whatever the
+    line keeps. Goods found in a count always stay with their line: a count is not reversed.
+    Of several set costs for one line the one with the latest date holds, and of one day the
     one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
     that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
     posted, Post refuses the entry and names the line and both items: 5.00 typed for a desk would become 5.00 for a screw. The
@@ -568,9 +582,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     another amount is refused; a carrier's line that is only partly for these goods is entered as two lines on the bill. A line
     is used once: a second entry can name it only after the first is reversed, and is not dated before that reversal. The entry
     is not dated before that bill. It can be dated before its goods came, and counts from the day they came (rule 73): until
-    then the freight stays on its own account. A receipt line that keeps nothing, or one for a service, cannot be named. A
-    supplier's bill is not reversed, its line not credited, and a credit of that line not reversed, while a posted cost entry
-    names that line; the cost entry is reversed first, and none of the three is dated before that reversal. An added cost stays
+    then the freight stays on its own account. An added cost cannot name a receipt line that keeps nothing when it is posted,
+    or one for a service. A supplier's bill is not reversed, its line not credited, and a credit of that line not reversed,
+    while a posted cost entry names that line; the cost entry is reversed first, and none of the three is dated before that reversal. An added cost stays
     in full with what its receipt line keeps. When the line keeps nothing any more, the added cost is taken off again, dated as
     the return or reversal that emptied the line, and the cost entry is listed for Accounts under *Added to goods that are
     gone*. It is put back, dated as that reversal, when the return is reversed. In rules 89 and 91 what is taken off counts
@@ -716,7 +730,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     then on the order is one that nobody approved, for its next Confirm and, if the customer is on hold, for its next
     delivery. It takes the order by a conditional write as *Approve credit* does, and says so when there is no approval to
     take back. A closed order keeps its approval, for when it is reopened, until it is taken back; that is possible while it
-    is closed. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
+    is closed. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold.
+    *Approve credit* is for a draft, also a reopened one, and for a confirmed order; a closed one is reopened first. A
+    cancelled order keeps its approval for good, as the record of who approved it: both buttons are refused on it. For
     a customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns
     stay possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts
     manager takes the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked

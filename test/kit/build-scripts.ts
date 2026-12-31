@@ -11,15 +11,19 @@ const CLI = join(ROOT, 'node_modules/.bin/objectstack');
 const KEPT = join(ROOT, 'node_modules/.cache/hoterp-scripts');
 const TYPES = join(ROOT, 'src/types/objectstack.d.ts');
 
-/** What the build makes of the functions that hooks, actions and jobs name as their `handler`: the `body` of each, by its name. */
-export type Scripts = Record<'hooks' | 'actions' | 'jobs', Record<string, unknown>>;
+/**
+ * What the build makes of the functions that hooks, actions and jobs name as their `handler`: the `body` of each, by its name. And of the pages of the manual,
+ * which it reads from `src/docs`.
+ */
+export type Scripts = Record<'hooks' | 'actions' | 'jobs', Record<string, unknown>> & { docs: unknown[] };
 
-/** Of everything the build reads. The types of the objects are not part of it: they only check. */
+/** Of everything the build reads, and of this file, which says what is kept of it. The types of the objects are not part of it: they only check. */
 const version = () => {
   const inFolder = (folder: string, recursive: boolean) => readdirSync(join(ROOT, folder), { recursive, withFileTypes: true })
     .filter((entry) => entry.isFile() && !entry.parentPath.endsWith(join('src', 'types'))).map(({ parentPath, name }) => join(parentPath, name));
   const hash = createHash('sha256');
   for (const file of [...inFolder('src', true), ...inFolder('.', false).filter((file) => /\.(ts|json|yaml)$/.test(file))].sort()) hash.update(file).update(readFileSync(file));
+  hash.update(readFileSync(join(ROOT, 'test/kit/build-scripts.ts')));
   return hash.digest('hex').slice(0, 16);
 };
 
@@ -36,7 +40,7 @@ const build = async () => {
       });
       const built = JSON.parse(await readFile(artifact, 'utf8'));
       const bodies = (kind: string) => Object.fromEntries((built[kind] as { name: string; body?: unknown }[]).filter(({ body }) => body).map(({ name, body }) => [name, body]));
-      const scripts: Scripts = { hooks: bodies('hooks'), actions: bodies('actions'), jobs: bodies('jobs') };
+      const scripts: Scripts = { hooks: bodies('hooks'), actions: bodies('actions'), jobs: bodies('jobs'), docs: built.docs };
       // Two test runs at once each move a whole file here.
       await mkdir(KEPT, { recursive: true });
       const whole = join(KEPT, `${process.pid}.part`);

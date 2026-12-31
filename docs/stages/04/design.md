@@ -214,6 +214,10 @@ stage 1. A reversal cannot be reversed.
      A change against this is refused when it is saved, and Release checks it again. Release also refuses an order whose operations, in
      their new order and with the new quantity, break rule 115 as it says there, or whose operations with reports no longer are reported
      ones.
+
+     A cancelled order is not edited or deleted either, and nothing reopens it: no button of the order, of a material or of an operation
+     changes it. Copy stays, and nothing that only reads, such as *Check Materials*, is refused. What purchase orders for outside work
+     write on its operations is written all the same (rule 278 of stage 5).
 108. **Finish** sets what is open, still needed and owed to zero. It is refused, naming them, while a material is owed (and then names the
      operation: a report for it, which needs no pieces, takes the material), and when pieces were made and nothing at all was used of a
      material that is issued by hand and has something required. Production ticks *Finish anyway* if that is right, which passes over
@@ -393,7 +397,8 @@ stage 1. A reversal cannot be reversed.
      Whoever presses it is the writer of the request and can change, submit, withdraw and delete it, with *Production* alone too. For both
      buttons, on both kinds of order, free stock is shared as in rule 36, and draft issues hold it beside draft deliveries, counted as in rule
      112. What a line keeps from the lines after it is what its own drafts hold beyond its reservation or the free stock it was given here,
-     whichever is more, and not both together. Both buttons are refused on a work order that is not live. *Request What Is Missing* subtracts,
+     whichever is more, and not both together. Both buttons are refused on a work order that is not live, and on a sales order that is not
+     live (rule 49 of stage 2). *Request What Is Missing* subtracts,
      for each line, open on live work orders for it and the quantity of those never released. On a reorder level *Order* and *Request*
      subtract the quantity of work orders never released for that item and warehouse; live ones are in *projected* already. So nothing is made
      and bought at once.

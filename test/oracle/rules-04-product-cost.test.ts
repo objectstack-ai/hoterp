@@ -70,6 +70,23 @@ describe('rule 130: what it is expected to cost', () => {
     run();
     expect([report('P1'), report('P2')]).toEqual(['2', '3']);
   });
+  it('stays also when the goods that a set cost was for go back, until Finish (rule 75 of stage 3)', () => {
+    received('S', [['LEG', 10, 5]], day(-5));
+    bought('P', [['LEG', 10, { price: null }]]);
+    done(receive([['P', 1, 10]], { id: 'R', ...day(-5) }));
+    done(setCost('E', 'R', 50, day(-5)));
+    without('A', 'DESK', 1, byHand('LEG'));
+    issue('I', 'LEG', 1, -3);
+    make('P1', 1, -3);
+    run();
+    expect([report('P1'), worth('I')]).toEqual(['27.5', ['-27.5']]);
+    done(sendBack('R', [[1, 10]], { id: 'back', ...day(-1) }));
+    run();
+    expect([report('P1'), worth('I')]).toEqual(['27.5', ['-5']]);
+    finish();
+    run();
+    expect([report('P1'), report('P1', -1)]).toEqual(['5', '27.5']);
+  });
   it('a run that meets a new Release values with its amounts what no run has met, also what was posted before it, and nothing else', () => {
     received('R1', [['LEG', 10, 2]], day(-3));
     without('A', 'DESK', 4, byHand('LEG'));
