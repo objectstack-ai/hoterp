@@ -35,7 +35,7 @@ export default defineStack({
   manifest: {
     id: 'app.objectstack.hoterp',
     namespace: 'erp',
-    version: '0.3.0',
+    version: '0.4.0',
     type: 'app',
     name: 'HotERP',
     // Protocol compatibility range: the metadata-protocol major this app is
