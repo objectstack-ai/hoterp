@@ -972,7 +972,7 @@ describe('what the second calculation asked', () => {
     done(receive([['P', 1, 10]], { id: 'R', date: T(-5) }));
     done(sendBack('R', [[1, 10]], { id: 'back', date: T(-3) }));
     expect(setCost('E', 'R', 50)).toEqual(refusedBy(75));
-    done(model.reverseDocument('back', 'back again'));
+    done(model.reverseDocument('back', 'back again', { date: T(-2) }));
     done(setCost('E', 'R', 50));
     expect(left()).toEqual(stock(20, 550));
   });
