@@ -62,7 +62,7 @@ Mind:
 
 ## Contributing
 
-Outside contributors keep their copyright and agree to a contributor agreement, by a comment on their own pull request or issue, that lets ObjectStack AI LLC also license the contribution commercially. See [`CLA.md`](./CLA.md).
+Outside contributors keep their copyright and agree to a contributor agreement, by a comment on their own pull request or issue, that lets ObjectStack AI LLC also license the contribution commercially. See [`CLA.md`](./CLA.md). Who has no write access signs in an issue, before their first pull request: [how](.github/CONTRIBUTING.md).
 
 ## Questions
 

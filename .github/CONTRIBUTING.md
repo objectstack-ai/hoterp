@@ -16,12 +16,12 @@ Then follow [`AGENTS.md`](../AGENTS.md), and copy nothing from other ERP product
 
 # 参与 HotERP
 
-**任何人都可以提[问题](https://github.com/objectstack-ai/hoterp/issues)：** 报告故障、提出需求，或者告诉我们你的公司是怎么做业务的。
+**任何人都可以提 [issue](https://github.com/objectstack-ai/hoterp/issues)：** 报告故障、提出需求，或者告诉我们你的公司是怎么做业务的。
 
 **只有[名单](VOUCHED.td)上的人和有写权限的人可以提 PR。** 其他人提的 PR 会被自动关闭。进名单的步骤：
 
-1. 自己提一个问题；先提一个好问题，是最好的开始。再请一位有写权限、信任你的人，在这个问题里为你担保。
-2. 在这个问题里留言同意[贡献者协议](../CLA.md)。只签一次，目前只接受个人签署，不接受公司签署。
+1. 提一个 issue，一个好的 issue 是最好的开始。有写权限、信任你的人会在这个 issue 里为你担保。
+2. 在这个 issue 里留言同意[贡献者协议](../CLA.md)。只签一次；目前只接受个人签署，不接受公司签署。
 3. 我们把你加进名单。
 
-之后请遵守 [`AGENTS.md`](../AGENTS.md)，不要从其他 ERP 产品抄任何内容。比小修大的改动，先提问题，等我们答复后再写代码。
+之后请遵守 [`AGENTS.md`](../AGENTS.md)，不要从其他 ERP 产品抄任何内容。比小修补更大的改动，先提 issue，等我们答复后再写代码。

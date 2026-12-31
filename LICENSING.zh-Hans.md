@@ -62,7 +62,7 @@
 
 ## 贡献代码
 
-外部贡献者保留自己的版权，并在自己的 pull request 或 issue 里留言同意贡献者协议，允许 ObjectStack AI LLC 同时以商业许可提供其贡献。见 [`CLA.md`](./CLA.md)（英文）。
+外部贡献者保留自己的版权，并在自己的 pull request 或 issue 里留言同意贡献者协议，允许 ObjectStack AI LLC 同时以商业许可提供其贡献。见 [`CLA.md`](./CLA.md)（英文）。没有写权限的人，在提第一个 pull request 之前先在 issue 里签署：[步骤](.github/CONTRIBUTING.md#参与-hoterp)。
 
 ## 有疑问
 

@@ -13,18 +13,21 @@ beforeEach(() => {
     join(dir, 'list'),
     [
       '# 70 outsider CLA-1.0 is only named in this comment',
-      '#commented 71 CLA-1.0',
+      '#commented 71 inside',
+      '  # indented 70 inside',
+      'zero 099 inside',
       '',
       'ada 1 inside',
       'grace 2 CLA-1.0 2027-01-05 https://github.com/o/r/issues/72#issuecomment-73',
       'barbara 3 CLA-1.0 2027-01-05 https://github.com/o/r/issues/8#issuecomment-9\r',
+      'margaret 4 inside\r',
       'linus 74 removed 2027-02-01 CLA-1.0 2027-01-05',
       'ken 75 CLA-1.0 2027-01-05 https://github.com/o/r/issues/8#issuecomment-10',
       'ken 75 removed',
       'dennis 76',
-      'brian 77 vouched',
+      'brian 77 vouched 2027-01-05 https://github.com/o/r/issues/8#issuecomment-12',
       'niklaus 78 CLA-1.0 2027-01-05',
-      'alan 79 CLA-1.0 https://github.com/o/r/issues/8#issuecomment-11',
+      'alan 79 CLA-1.0 soon https://github.com/o/r/issues/8#issuecomment-11',
     ].join('\n'),
   );
   writeFileSync(
@@ -86,6 +89,7 @@ describe('whose pull request stays open', () => {
     ['is inside', 1],
     ['has signed', 2],
     ['has signed, on a line that ends as on Windows', 3],
+    ['is inside, on a line that ends as on Windows', 4],
   ])('that of somebody on the list who %s, whatever their name is by now', (_, id) => {
     expect(look([fork('renamed', 7, id)], 'read')).toEqual(staysOpen);
   });
@@ -130,10 +134,26 @@ describe('when GitHub does not answer', () => {
   it.each(['fails', '', 'something new'])('nothing is closed and the run fails, when it does not say who somebody is (%s)', (access) => {
     expect(look([fork('outsider')], access)).toEqual({ status: 1, closed: [], told: [] });
   });
+  it('nothing is closed and the run fails when the list cannot be read', () => {
+    rmSync(join(dir, 'list'));
+    expect(look([fork('outsider')], 'read')).toEqual({ status: 1, closed: [], told: [] });
+  });
   it('the run fails when the pull requests cannot be read', () => {
     expect(look('fails', 'read')).toEqual({ status: 1, closed: [], told: [] });
   });
   it('nobody is told that theirs is closed when it could not be, and the others are still looked at', () => {
     expect(look([fork('outsider', 1), fork('stranger', 2)], 'read', 'fails')).toEqual({ status: 1, closed: [1, 2], told: [] });
+  });
+});
+
+describe('the list itself', () => {
+  it('holds only lines that the script understands, in alphabetical order', () => {
+    const lines = readFileSync('.github/VOUCHED.td', 'utf8')
+      .split('\n')
+      .filter((line) => line !== '' && !line.startsWith('#'));
+    const signature = String.raw`CLA-\d+\.\d+ 20\d\d-\d\d-\d\d https://github\.com/objectstack-ai/hoterp/(issues|pull)/\d+#issuecomment-\d+`;
+    for (const line of lines) expect(line).toMatch(new RegExp(`^[A-Za-z0-9-]+ [1-9]\\d* (inside|${signature}|removed 20\\d\\d-\\d\\d-\\d\\d \\S.*)$`));
+    const names = lines.map((line) => line.split(' ')[0].toLowerCase());
+    expect(names).toEqual([...names].sort());
   });
 });

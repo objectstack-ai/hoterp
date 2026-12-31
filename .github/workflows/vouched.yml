@@ -1,6 +1,7 @@
 # Closes the open pull requests from forks whose authors are neither on the list, .github/VOUCHED.td, nor have write access.
+# One that is opened again is closed again, whoever opened it: the way to keep it open is the list.
 # It looks every quarter of an hour, and when somebody starts it by hand. It does not run on the pull request itself: the token of `pull_request`
-# cannot close one from a fork, and GitHub blocks `pull_request_target` in public repositories since December 2026.
+# cannot close one from a fork, and GitHub blocks `pull_request_target` in public repositories by default since 2 December 2026.
 # ⛔ Nothing of a pull request is checked out or run here: the script and the list come from `main`.
 name: Vouched
 
@@ -20,6 +21,7 @@ concurrency:
 jobs:
   vouched:
     name: Vouched
+    if: ${{ !github.event.repository.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
