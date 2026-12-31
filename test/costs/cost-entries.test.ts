@@ -34,6 +34,9 @@ describe('A cost entry', () => {
   const of = async (movement: { id: string }, n = 0) => ({ movement_line: (await room.rows('erp_stock_movement_line', { stock_movement: movement.id })).sort((a, b) => a.line_number - b.line_number)[n].id as string });
 
   /** What Post answers to a set cost for goods that were gone on its date. */
+  const goneForGood = (number: string, on: number) => ({
+    ok: false, code: 'COST_ENTRY_NOT_POSTED', message: `Line 1: the last DESK of ${number} were sent back or reversed on ${day(on)}, and there is no earlier date on which a cost can count. Delete the line.`,
+  });
   const goneBy = (number: string, on: number, line = 1) => ({
     ok: false, code: 'COST_ENTRY_NOT_POSTED', message: `Line ${line}: the last DESK of ${number} were sent back or reversed on ${day(on)}, and a cost counts only before that day. Use an earlier date, or delete the line.`,
   });
@@ -158,7 +161,18 @@ describe('A cost entry', () => {
       await plain(day(-20), 10, 5);
       const receipt = await received(await bought(10, null), day(-5), 10);
       await room.cameBack('purchase', receipt, { ...room.some(receipt, 10), date: day(-5) });
-      for (const on of [-6, -5, 0]) expect(await setCost({ receipt_line: receipt.lines[0] }, day(on))).toMatchObject(goneBy(receipt.number, -5));
+      for (const on of [-6, -5, 0]) expect(await setCost({ receipt_line: receipt.lines[0] }, day(on))).toMatchObject(goneForGood(receipt.number, -5));
+    });
+
+    it('offers no earlier date when the accounts are closed through the last day on which they were here', async () => {
+      await plain(day(-20), 10, 5);
+      const receipt = await received(await bought(10, null), day(-10), 10);
+      await room.cameBack('purchase', receipt, { ...room.some(receipt, 10), date: day(-5) });
+      const line = { receipt_line: receipt.lines[0] };
+      await room.stack.seed('erp_accounts_closing', [{ closed_through: day(-7) }]);
+      expect(await setCost(line, day(-5))).toMatchObject(goneBy(receipt.number, -5));
+      await room.stack.seed('erp_accounts_closing', [{ closed_through: day(-6) }]);
+      expect(await setCost(line, day(-5))).toMatchObject(goneForGood(receipt.number, -5));
     });
   });
 

@@ -19,6 +19,7 @@ export const COST_REFUSALS = {
       of_reversal: { message: 'Line {{line}}: {{receipt}} is a reversal, and what it brings back costs what it did before. Choose the line with which the goods came in.' },
       goods_gone: { message: 'Line {{line}}: all {{goods}} of {{receipt}} were sent back or reversed. Delete the line.' },
       gone_by_then: { message: 'Line {{line}}: the last {{goods}} of {{receipt}} were sent back or reversed on {{date}}, and a cost counts only before that day. Use an earlier date, or delete the line.' },
+      gone_for_good: { message: 'Line {{line}}: the last {{goods}} of {{receipt}} were sent back or reversed on {{date}}, and there is no earlier date on which a cost can count. Delete the line.' },
       found: { message: 'Line {{line}}: {{goods}} was found in a count. Nothing is added to its cost. Set it instead.' },
       cost_missing: { message: 'Line {{line}}: enter the cost per base unit. Zero is a cost too.' },
       cost_typed: { message: 'Line {{line}}: an added cost has no cost per base unit. Remove it, or choose the kind Set Cost.' },

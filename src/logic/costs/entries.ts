@@ -1,6 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
-import { refuseClosedAccounts } from '../accounts/closed.js';
+import { accountsClosedThrough, refuseClosedAccounts } from '../accounts/closed.js';
 import { counted, fromCoins, inCoins, scaled, shared, sum } from '../amounts.js';
 import { decimalsOf } from '../currencies.js';
 import { mustSeeCosts, rowsOf, type Ctx } from '../context.js';
@@ -108,6 +108,7 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
   const costs = set ? await costsOfLines(ctx, named.flatMap(({ order_line }) => (order_line ? [order_line] : []))) : new Map();
   const orders = new Map((await rowsBy(ctx, 'erp_purchase_order_line', 'id', costs.keys(), ['purchase_order'])).map((line) => [line.id, line.purchase_order]));
   const numbers = new Map((await rowsBy(ctx, 'erp_purchase_order', 'id', orders.values(), ['order_number'])).map((order) => [order.id, order.order_number!]));
+  const closed = set ? await accountsClosedThrough(ctx, entry.organization_id) : null;
   const first = new Map<string, Line>();
   return lines.flatMap((line): Finding[] => {
     const found = (reason: string, params: Record<string, string> = {}) => [{ reason, params: { line: String(line.line_number), ...params } }];
@@ -126,7 +127,9 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
     // An added cost is shared by what the lines keep when it is posted (rule 76). A set cost holds on each day on which its line keeps something (rule 75), so it is refused only when that is no day from its date on.
     const gone = goneOn(some);
     if (gone && !set) return found('goods_gone', about);
-    if (gone && (date >= gone.day || !gone.were_here)) return found('gone_by_then', { ...about, date: gone.day });
+    // Goods that came and went on one day were here at the end of no day, and in closed accounts no entry is dated: then no other date helps.
+    const no_date = gone && (!gone.were_here || (closed && closed >= later(gone.day, -1)));
+    if (gone && (no_date || date >= gone.day)) return found(no_date ? 'gone_for_good' : 'gone_by_then', { ...about, date: gone.day });
     if (!set) return line.unit_cost == null ? [] : found('cost_typed');
     if (line.unit_cost == null) return found('cost_missing');
     // The cost was typed for the item that the line said. ⛔ Not when that is the item that came in, or what the goods still say: then a receipt line names a wrong item (#768), and to save the line again would change nothing.

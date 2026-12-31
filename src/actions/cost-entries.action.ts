@@ -18,7 +18,7 @@ export const PostCostEntry = defineAction({
   confirmText: 'Post {{ record.entry_number }}? A posted entry can no longer be changed, only reversed.',
   successMessage: '{{ record.entry_number }} is posted.',
   // Rule 75 of docs/stages/03/design.md: a set cost for goods that went back meanwhile.
-  outcomeMessages: { until_they_went: '{{ record.entry_number }} is posted. All goods of these lines have gone back or were reversed since, so the cost counts only through the day given, and today nothing changes for them:\n{{ result.until }}' },
+  outcomeMessages: { until_they_went: '{{ record.entry_number }} is posted. All goods of these lines have gone back or were reversed since, so the cost counts at most through the day given. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile:\n{{ result.until }}' },
   outcomeSeverity: { until_they_went: 'warning' },
   refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NO_LINES', 'TOO_MANY_LINES', 'DATE_IN_FUTURE', 'ACCOUNTS_CLOSED', 'DOCUMENT_BUSY', 'COST_ENTRY_NOT_POSTED'),
