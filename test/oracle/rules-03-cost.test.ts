@@ -287,6 +287,17 @@ describe('bought without an order', () => {
     done(model.costs.reverse('B', { date: T(-5) }));
     expect([-6, -5, -4].map((day) => left('DESK', T(day)).value)).toEqual(['550', '100', '50']);
   });
+  it('rule 75: of an entry with several lines only those that keep nothing any more are named, and one of them is enough to refuse it', () => {
+    received('S', [['DESK', 10], ['SCREW', 10]], { date: T(-8) });
+    bought('P', [['DESK', 10, { price: null }], ['SCREW', 10, { price: null }]]);
+    done(receive([['P', 1, 10], ['P', 2, 10]], { id: 'R', date: T(-8) }));
+    done(sendBack('R', [[1, 10]], { id: 'back', date: T(-5) }));
+    const both = (id: string, day: number) => model.costs.post({ id, kind: 'set cost', date: T(day), lines: [{ document: 'R', line: 2, cost: '3' }, { document: 'R', line: 1, cost: '5' }] });
+    expect(both('A', -5)).toEqual(refusedBy(75));
+    expect(model.costs.entries()).toEqual([]);
+    expect(both('B', -6)).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-6) }] });
+    expect([worth('R', T(-6)), worth('R')]).toEqual([['50', '30'], ['0', '30']]);
+  });
   it('rule 75: goods that went, came back and went again count until they went the last time, and those that went on the day they came never', () => {
     received('S', [['DESK', 10, 5]], { date: T(-9) });
     bought('P', [['DESK', 20, { price: null }]]);

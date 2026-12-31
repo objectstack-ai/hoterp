@@ -205,14 +205,16 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (date > today()) refuse(86, `${date} is later than today`);
     if (date <= stock.accountsClosedThrough()) refuse(86, `The accounts are closed through ${stock.accountsClosedThrough()}`);
   };
-  /** The stock ledger row of a line that brought goods in and is in force. */
+  /** What brought goods in that a cost can be set for. */
+  const isReceipt = (index: number) => {
+    const { document, line, quantity } = ledger[index];
+    return quantity > 0n && rowOf(document, line) === index && !conversionOf(document) && documents.get(document)?.kind !== 'return' && workOrderOf(document) === undefined;
+  };
+  /** The stock ledger row of a line that brought goods in, reversed or not. */
   const receiptRow = ({ document, line }: CostLine, rule: number) => {
     if (conversionOf(document)) refuse(rule, `${document} is a conversion: its cost comes from what went out`);
     const index = rowOf(document, line);
-    if (index === undefined || ledger[index].quantity < 0n || documents.get(document)?.kind === 'return' || workOrderOf(document) !== undefined) {
-      return refuse(rule, `Line ${line} of ${document} received no goods`);
-    }
-    return index;
+    return index !== undefined && isReceipt(index) ? index : refuse(rule, `Line ${line} of ${document} received no goods`);
   };
   const inForce = () => entries.filter(({ reversedOn }) => reversedOn === undefined);
   /** Rule 76: whether an entry that is in force after `day` names the line of a bill. */
@@ -727,6 +729,11 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     leftWithout,
     /** *Costs missing*, by line. */
     missing: () => costsMissing(through(LAST_DAY)).map(({ item, document, line }) => ({ item, document, line })),
+    /** Rule 75: the receipt lines that keep nothing any more and did so once, each with the first and the last day for a *set cost* that is posted now. */
+    emptied: () => ledger.flatMap((row, index) => {
+      const gone = isReceipt(index) ? goneOn(index) : undefined;
+      return gone === undefined || gone === row.date ? [] : [{ document: row.document, line: row.line, from: row.date, to: addDays(gone, -1) }];
+    }),
     /** *Added to goods that are gone*: the cost entries that name a line which keeps nothing any more. */
     addedToGone: () => inForce().filter(({ kind, lines }) => kind === 'added cost' && lines.some((one) => keeps(rowOf(one.document, one.line)!, LAST_DAY) === 0n)).map(({ id }) => id),
     /** *Credited short*: lines of suppliers' bills whose goods are all credited, but not all the money. */

@@ -560,7 +560,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     return is reversed. A set cost for a line that keeps nothing on the date of the entry and on no later day, as the
     documents stand when it is posted, is refused, and the message names the day from which on the line keeps nothing. One
     dated on a day on which the line still kept goods is possible, also when it is posted after they went; when the line
-    keeps nothing any more, the answer of Post says so and names the last day on which the cost holds. The reversal of a set
+    keeps nothing any more, the answer of Post says so and names the last day on which the cost can hold. The reversal of a set
     cost is posted whatever the line keeps. Goods found in a count always stay with their line: a count is not reversed.
     Of several set costs for one line the one with the latest date holds, and of one day the
     one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item

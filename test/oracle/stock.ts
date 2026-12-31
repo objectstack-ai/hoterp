@@ -185,7 +185,7 @@ export type Answer =
       notRebuilt?: { difference: number; why: string }[];
       /** Rule 408: what *Correct* made. */
       corrected?: Corrected;
-      /** Rule 75: the lines of a *set cost* that keep nothing any more, each with the last day on which the cost holds. */
+      /** Rule 75: the lines of a *set cost* that keep nothing any more, each with the last day on which the cost can hold: another cost or a price may come before it. */
       setUntil?: { document: string; line: number; day: Day }[];
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
