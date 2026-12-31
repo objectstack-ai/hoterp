@@ -262,7 +262,9 @@ their own words, quoted in the PR.
   only the company can read it, not in this repository or in the PR. A person with write access says on the PR that adds the line, from their own account, that
   the company has the copy. The session that marks that PR ready links this comment and looks for the copy nowhere; without the comment the PR stays a draft.
   It reads the comment that signs through the API: its author has the number of the line, and its text is the sentence of `CLA.md` with the version of the line.
+  It reads the vouch in the same way: its author is a `User`, not a `Bot`, and has `admin` or `write` access.
   ⛔ An agent vouches for nobody. ⛔ No line is ever deleted: who may no longer open one is marked `removed`, and the record of the signature stays.
+  Who comes back gets the old line back in its place: that changes a line and deletes none.
   A PR that changes the list needs the approval of `os-zhuang`, in the same way as one that changes this file. Opus 5.6 reads it and compares each line with its signature.
 - **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
   `main` and its checks run again. After both, look at the run of `main`.

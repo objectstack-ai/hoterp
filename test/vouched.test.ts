@@ -14,7 +14,7 @@ beforeEach(() => {
     [
       '# 70 outsider CLA-1.0 is only named in this comment',
       '#commented 71 inside',
-      '  # indented 70 inside',
+      '  #indented 70 inside',
       'zero 099 inside',
       '',
       'ada 1 inside',
