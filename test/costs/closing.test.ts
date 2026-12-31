@@ -516,6 +516,33 @@ describe('Closing the accounts', () => {
     }
   });
 
+  it('says of a product and of its other materials that no run of the day helps them, while an item that it is made from is left out', async () => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    try {
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble' });
+      for (const item of ['SCREW', 'LEG']) await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf(item), base_quantity: 1 });
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      for (const item of ['SCREW', 'LEG', 'TOP']) await room.receive('MAIN', [{ item, quantity: 20, unit_cost: 2 }], { date: day(-12) });
+      await making.issued(order.id, [{ item: 'SCREW', quantity: 10 }, { item: 'LEG', quantity: 10 }], { date: day(-11) });
+      await room.valued();
+      await room.closeThrough(day(-6));
+      // Both materials have another value since, the job has valued LEG and not yet been at the order, and TOP has nothing to do with it.
+      const costs = await room.itemCosts();
+      const [cost] = await room.rows('erp_work_order_cost');
+      await room.write('erp_work_order_cost', { id: cost.id, looked_at: null });
+      await room.write('erp_item_cost', { id: costs.get('SCREW')!.id, valued_through: null });
+      await room.write('erp_item_cost', { id: costs.get('LEG')!.id, orders_from: new Date().toISOString() });
+      await room.write('erp_item_cost', { id: costs.get('TOP')!.id, valued_through: null });
+      const refused = async () => (await room.closeAccounts(day(-6))).message!.replace(/in \d+ minutes/, 'in some minutes');
+      expect(await refused()).toBe('The cost of these items is still being worked out: DESK, LEG, SCREW, TOP. Try again in some minutes.');
+      await room.write('erp_item_cost', { id: costs.get('SCREW')!.id, runs_ended: 2 });
+      expect(await refused()).toMatch(/being worked out: TOP\. Try again in some minutes\.[^]*could not be worked out: DESK, LEG, SCREW\. It is tried again every night\./);
+    } finally {
+      for (const object of ['erp_material_issue_line', 'erp_material_issue', 'erp_work_order_cost', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
   it('waits for a work order that work was reported for in the period, though nothing moved, and not for work of the next month', async () => {
     const MAIN = room.idOf('MAIN');
     try {

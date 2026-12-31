@@ -37,11 +37,10 @@ const every = async <O extends 'erp_stock_ledger' | 'erp_value_ledger'>(ctx: Ctx
 const ROWS_AT_ONCE = 5_000;
 type Force = { currency: string; open: string };
 type ItemCost = AppRecord<'erp_item_cost'>;
-type Named = Pick<LedgerRow, 'source_object' | 'source_record'>;
 
 /**
  * Brings the value rows of the kind *average* of one item to the state of rules 77 to 79 of docs/stages/03/design.md. It runs inside the transaction of that item, which holds its row of `erp_item_cost`. It also answers
- * `orders`: the documents of work orders of which the value has changed, so that their orders are worked out again.
+ * `orders`: the work orders of whose documents the value has changed, so that they are worked out again.
  *
  * What is posted while it reads may be here by half: a movement without its prices, for example. Nothing is refused for that, because the next run values the item again and brings the rows to where they belong.
  *
@@ -49,10 +48,10 @@ type Named = Pick<LedgerRow, 'source_object' | 'source_record'>;
  * day. Whatever changes an earlier day brings that day into its part again, so the parts give the rows that all of it at once would give. Where that are very many days, `valuePart` goes through them in stretches. ⛔ Not `without`
  * something: what is left of that is not handed on.
  */
-export const valueItem = async (ctx: Ctx, { item, from, organization_id, without }: ToValue): Promise<Figures & { orders: Named[] }> => {
+export const valueItem = async (ctx: Ctx, { item, from, organization_id, without }: ToValue): Promise<Figures & { orders: string[] }> => {
   const force = (await inForce(ctx, organization_id))!; // the job looks before
   let cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'last_value', 'last_quantity', 'last_tells_cost', 'missing_since', 'organization_id'] }))!;
-  const orders = new Map<string, Named>();
+  const orders = new Set<string>();
   /** By a day that is still to come, the first day of which the circles are others from then on. */
   let turns = new Map<string, string>();
   for (let since = from; ;) {
@@ -63,7 +62,7 @@ export const valueItem = async (ctx: Ctx, { item, from, organization_id, without
     if (through) turns = new Map([...turns].filter(([on]) => on > through));
     // ⛔ Not simply the next day: goods that went back on the last day bring that day into every part, so a part of a day with nothing new could follow another one without end.
     const next = through && [...turns.keys(), ...(await firstDated(ctx, item, later(through, 1)))].sort()[0];
-    if (!next) return { ...figures, orders: [...orders.values()] };
+    if (!next) return { ...figures, orders: [...orders] };
     cost = { ...cost, ...figures } as ItemCost;
     since = next;
   }
@@ -96,7 +95,7 @@ type Worked = { figures: Figures; changes: Circles['changes']; through: string |
  * Works a part out and writes it. A cost that is entered late can change every day since its goods came. When these have too many rows, the part ends with the first day on which anything is dated. Then each of the days before
  * is worked out for that one day only, and they are taken in stretches, one after the other: each begins with what was there at the end of the one before, and at what cost.
  */
-const valuePart = async (ctx: Ctx, part: Part, orders: Map<string, Named>): Promise<Worked> => {
+const valuePart = async (ctx: Ctx, part: Part, orders: Set<string>): Promise<Worked> => {
   const { item, from, force, through, without } = part;
   const begun = await begin(ctx, part);
   const { first } = begun;
@@ -109,27 +108,36 @@ const valuePart = async (ctx: Ctx, part: Part, orders: Map<string, Named>): Prom
     return { ...(await write(ctx, part, worked, orders)), through };
   }
   if (through !== on) return valuePart(ctx, { ...part, through: on }, orders);
+  let { cost } = part;
+  const changes: Circles['changes'] = [];
+  let written!: Awaited<ReturnType<typeof write>>;
+  const earlier = await inStretches(ctx, part, begun, last, on, async (worked) => {
+    written = await write(ctx, { ...part, cost }, worked, orders);
+    changes.push(...written.changes);
+    cost = { ...cost, ...written.figures } as ItemCost;
+  });
+  return earlier ? valuePart(ctx, { ...part, reach: earlier }, orders) : { ...written, changes, through };
+};
+/** Works these days out one stretch after the other, the first of them through `last` and the last through `on`, or says from which earlier day on it has to be. */
+const inStretches = async (ctx: Ctx, how: How, begun: Begun, last: string, on: string, take: (worked: WorkedOut) => unknown): Promise<string | undefined> => {
+  const { first } = begun;
   // What takes something back or brings it back, of all these days: how much of a row is undone counts on its own day.
   await nameReturns(ctx, begun.read(await begun.links(first, null)), begun.returns, begun.ledger);
   // And what a reversal takes back, wherever that came in: it goes back at what it came in at (rule 77). ⛔ Not left to `begin`, which looks for it only where something is new: a first valuation has no such day.
   await rowsOfLedger(ctx, [...begun.ledger.values()].filter((row) => Number(row.quantity) < 0).map(({ reverses }) => reverses), begun.ledger);
-  let { cost } = part;
-  const changes: Circles['changes'] = [];
   for (let days: Days = { first, last }; ;) {
-    const worked = await workOutDays(ctx, part, copyOf(begun, ctx, part), days);
-    if ('earlier' in worked) return valuePart(ctx, { ...part, reach: worked.earlier }, orders);
-    const written = await write(ctx, { ...part, cost }, worked, orders);
-    changes.push(...written.changes);
-    if (days.last === on) return { ...written, changes, through };
-    cost = { ...cost, ...written.figures } as ItemCost;
+    const worked = await workOutDays(ctx, how, copyOf(begun, ctx, how), days);
+    if ('earlier' in worked) return worked.earlier;
+    await take(worked);
+    if (days.last === on) return;
     const next = later(days.last!, 1);
-    const ends = await dayAt(ctx, item, next, ROWS_AT_ONCE);
+    const ends = await dayAt(ctx, how.item, next, ROWS_AT_ONCE);
     const { closing, last_known, gone } = worked.valued;
     days = { first: next, last: ends && ends < on ? ends : on, before: { opening: closing, last_known, gone: new Map([...(days.before?.gone ?? []), ...gone]) } };
   }
 };
-/** Writes what was worked out, and adds the documents of work orders of which the value has changed to `orders`. */
-const write = async (ctx: Ctx, { item, cost, force, through }: Part, { ledger, rows, first, last, valued, made_for, changes }: WorkedOut, orders: Map<string, Named>) => {
+/** Writes what was worked out, and adds the work orders of whose documents the value has changed to `orders`. */
+const write = async (ctx: Ctx, { item, cost, force, through }: Part, { ledger, rows, first, last, valued, made_for, changes }: WorkedOut, orders: Set<string>) => {
   const days = dated(first, last ?? through);
   const posted_at = new Date().toISOString();
   for (const some of inParts(valued.added, 100))
@@ -152,7 +160,7 @@ const write = async (ctx: Ctx, { item, cost, force, through }: Part, { ledger, r
     ? { last_value: cost.last_value, last_quantity: cost.last_quantity, last_tells_cost: cost.last_tells_cost ?? true }
     : { last_value: last_known && fromCoins(last_known.amount, force.currency), last_quantity: last_known && fromCounted(last_known.quantity), last_tells_cost: !last_known?.tells_none };
   const figures: Figures = { quantity: fromCounted(closing.quantity), unit: rows.at(-1)?.unit ?? cost.unit, value: fromCoins(closing.amount, force.currency), ...known, cost_missing: missing_since !== null, missing_since };
-  for (const { source_object, source_record } of valued.added.map(({ row }) => ledger.get(row)!).filter(isForOrder)) orders.set(source_record, { source_object, source_record });
+  for (const order of (await ordersBehind(ctx, valued.added.map(({ row }) => ledger.get(row)!).filter(isForOrder))).values()) orders.add(order);
   return { figures, changes };
 };
 /** The first day on which anything can be dated that is worked out from that day on (rule 73). */
@@ -336,10 +344,20 @@ export const averageWithout = async (ctx: Ctx, item: string, left_out: LeftOut, 
 /** Rule 77 on a day on which nothing moves too: what there is, at what it is worth. The average of a day on which something moved is the last known one by then. */
 export const averageToday = ({ closing, last_known, moved_today }: { closing: Pool; last_known: Pool | null; moved_today: boolean }) => (!moved_today && closing.quantity > 0n ? closing : last_known);
 
-/** What of these receipts had no cost on a day, and at how much it came in: rule 89 has it under *received, not billed*. By the row of the stock ledger. */
+/**
+ * What of these receipts had no cost on a day, and at how much it came in: rule 89 has it under *received, not billed*. By the row of the stock ledger. `from`: the first day on which one of them came. The days from there on are
+ * worked out in stretches, each as it was at the end of that day: an item can have moved very often since.
+ */
 export const withoutCostOn = async (ctx: Ctx, item: string, from: string, through: string, force: Force) => {
-  const { valued } = await workOutItem(ctx, { item, from, force, through });
-  return new Map(valued.missing.map((some) => [some.row, some]));
+  for (let reach = from; ;) {
+    const how: How = { item, from: through, force, through, reach };
+    const begun = await begin(ctx, how);
+    const ends = await dayAt(ctx, item, begun.first, ROWS_AT_ONCE);
+    const missing = new Map<string, Valued['missing'][number]>();
+    const earlier = await inStretches(ctx, how, begun, ends && ends < through ? ends : through, through, ({ valued }) => { for (const some of valued.missing) missing.set(some.row, some); });
+    if (!earlier) return missing;
+    reach = earlier;
+  }
 };
 
 /** Rule 133 of docs/stages/04/design.md: the orders that can take the item round on a day on which some of it was made and some used for work orders. */

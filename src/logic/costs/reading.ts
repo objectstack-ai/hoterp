@@ -10,14 +10,14 @@ export const rowsBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field
   await pagesBy(ctx, object, field, values, fields, where, (rows) => { found.push(...rows); });
   return found;
 };
-/** The same, page by page: for what is added up and not kept. */
-export const pagesBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: Iterable<string>, fields: AppFieldName<O>[], where: object, take: (rows: AppRecord<O>[]) => void) => {
+/** The same, page by page: for what is added up and not kept. ⛔ So whatever is asked of one item: that can have very many rows. */
+export const pagesBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: Iterable<string>, fields: AppFieldName<O>[], where: object, take: (rows: AppRecord<O>[]) => unknown) => {
   for (const some of inParts([...new Set(values)], 200))
     for (let last = ''; ;) {
       const rows = await rowsOf(ctx, object).find({
         where: { ...where, id: { $gt: last }, [field]: { $in: some, ...(field === 'id' && { $gt: last }) } }, fields: ['id', ...fields], orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
       });
-      take(rows);
+      await take(rows);
       if (rows.length < PAGE) break;
       last = rows[rows.length - 1].id;
     }
