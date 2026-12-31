@@ -976,4 +976,27 @@ describe('what the second calculation asked', () => {
     done(setCost('E', 'R', 50));
     expect(left()).toEqual(stock(20, 550));
   });
+  it('EX-03-286 a cost set for the days before all of it went back', () => {
+    received('S', [['DESK', 10, 5]], { date: T(-20), reason: 'opening stock' });
+    bought('P', [['DESK', 10, { price: null }]]);
+    done(receive([['P', 1, 10]], { id: 'R', date: T(-10) }));
+    issued('I', [['DESK', 8]], { date: T(-7) });
+    done(sendBack('R', [[1, 10]], { id: 'back', date: T(-5) }));
+    const at = (day: number) => [...['R', 'I', 'back'].flatMap((id) => worth(id, T(day))), left('DESK', T(day))];
+    const notBilled = (day: number) => model.costs.figures(null, T(day)).receivedNotBilled;
+    const without = ['50', '-40', '-50', stock(2, 10)];
+    expect(at(0)).toEqual(without);
+    expect([notBilled(-6), notBilled(-5), missing()]).toEqual(['50', '0', []]);
+    for (const day of [-5, 0]) expect(setCost('E', 'R', 50, { date: T(day) })).toMatchObject({ rule: 75, says: expect.stringContaining(T(-5)) });
+    expect(setCost('E', 'R', 50, { date: T(-8) })).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-6) }] });
+    expect(at(-6)).toEqual(['500', '-220', stock(12, 330)]);
+    expect([notBilled(-6), notBilled(-5)]).toEqual(['500', '0']);
+    expect([at(-5), at(0)]).toEqual([without, without]);
+    // What the entry changed is dated from T-8 on, and is taken back dated T-5.
+    const changed = (id: string, day: number) => String(valueRows(id).filter(([date]) => date === T(day)).reduce((sum, [, , amount]) => sum + Number(amount), 0));
+    expect([changed('R', -8), changed('R', -5), changed('I', -7), changed('I', -5)]).toEqual(['450', '-450', '-220', '180']);
+    done(model.reverseDocument('back', 'here again', { date: T(-3) }));
+    expect([...['R', 'I', 'back', 'here again'].flatMap((id) => worth(id)), left()]).toEqual(['500', '-220', '-275', '275', stock(12, 330)]);
+    expect(at(-4)).toEqual(without);
+  });
 });

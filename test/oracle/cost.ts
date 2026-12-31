@@ -11,7 +11,7 @@ import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
-import { compare, keyOf, isTransfer, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
+import { compare, keyOf, isTransfer, refuse, type Day, type Decimal, type Done, type Goods, type Stock } from './stock';
 import type { LineRef, Trade } from './trade';
 import { createValuation, goodsKey, MADE_KINDS, worthOf, type ConvertedLines, type MadeKind, type Made, type MadeOn, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
 
@@ -212,7 +212,6 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (index === undefined || ledger[index].quantity < 0n || documents.get(document)?.kind === 'return' || workOrderOf(document) !== undefined) {
       return refuse(rule, `Line ${line} of ${document} received no goods`);
     }
-    if (isReversed(index, LAST_DAY)) refuse(rule, `${document} is reversed`);
     return index;
   };
   const inForce = () => entries.filter(({ reversedOn }) => reversedOn === undefined);
@@ -227,6 +226,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (line.cost !== undefined) refuse(76, `A cost is typed on line ${line.line} of ${line.document}: that is what *Set cost* is for`);
       const index = receiptRow(line, 76);
       if (stock.counts.has(line.document)) refuse(76, 'Costs are added to receipts only');
+      if (isReversed(index, LAST_DAY)) refuse(76, `${line.document} is reversed`);
       if (keeps(index, LAST_DAY) === 0n) refuse(76, `Line ${line.line} of ${line.document} keeps nothing`);
       return index;
     });
@@ -260,11 +260,19 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (whole <= 0n || whole % step !== 0n) refuse(76, `Not an amount to add: ${amount ?? formatDecimal(whole)}`);
     return whole;
   };
+  /** Rule 75: the day from which a receipt line keeps nothing any more, as the documents stand now. */
+  const goneOn = (index: number) => {
+    if (keeps(index, LAST_DAY) > 0n) return undefined;
+    const days = [...new Set(ledger.map((row) => row.date))].filter((day) => day >= ledger[index].date).sort();
+    return days.find((_, at) => days.slice(at).every((day) => keeps(index, day) === 0n))!;
+  };
   /** Rule 75. */
   const costToSet = (line: SetCost['lines'][number], date: Day) => {
     const index = receiptRow(line, 75);
-    // As it is when the entry is posted, whatever the date of the entry.
-    if (keeps(index, LAST_DAY) === 0n) refuse(75, `Line ${line.line} of ${line.document} keeps nothing`);
+    const gone = goneOn(index);
+    if (gone !== undefined && date >= gone) refuse(75, `The last goods of line ${line.line} of ${line.document} went on ${gone}`);
+    // All of it went on the day on which it came: there is no day on which it kept anything.
+    if (gone === ledger[index].date) refuse(75, `The goods of line ${line.line} of ${line.document} went on ${gone}, the day on which they came`);
     const { item } = ledger[index];
     if (line.item !== undefined && line.item !== item) refuse(75, `The cost of line ${line.line} of ${line.document} was typed for ${line.item}, and it is ${item} now`);
     const document = documents.get(line.document);
@@ -276,7 +284,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     const cost = parseDecimal(line.cost);
     return cost === null || cost < 0n ? refuse(75, `Not a cost per unit: ${line.cost}`) : cost;
   };
-  const post = (entry: AddedCost | SetCost, by: PermissionSet[]) => {
+  const post = (entry: AddedCost | SetCost, by: PermissionSet[]): Done | void => {
     allow(by, entry.kind === 'set cost' ? 'set a cost' : 'add a cost');
     const { id, kind, date = today(), lines = [] } = entry;
     if (entries.some((one) => one.id === id)) throw new Error(`${id} is taken`);
@@ -292,6 +300,12 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       id, kind, date, ...(entry.kind === 'added cost' && entry.bill ? { bill: entry.bill } : {}),
       lines: lines.map(({ document, line }, at) => ({ document, line, amount: amounts[at] })),
     });
+    if (entry.kind !== 'set cost') return;
+    const setUntil = lines.flatMap(({ document, line }) => {
+      const gone = goneOn(rowOf(document, line)!);
+      return gone === undefined ? [] : [{ document, line, day: addDays(gone, -1) }];
+    });
+    if (setUntil.length > 0) return { setUntil };
   };
   const reverse = (id: string, date: Day, by: PermissionSet[]) => {
     allow(by, 'reverse a cost entry');

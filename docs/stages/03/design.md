@@ -547,19 +547,23 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     costs the cost of the whole line × its quantity ÷ the line's quantity, rounded. With a set cost the whole is what the line
     keeps: that quantity × the cost per base unit, rounded, is shared over it in the same way. **Set cost** gives a line that
     brought goods in without a cost of its own, or with a wrong one, a cost per base unit: a plain receipt, a receipt for an order
-    line without a price, goods found in a count. It does not touch what is billed. A line that keeps nothing when the entry
-    is posted is refused, whatever the date of the entry. It would change nothing that any goods are worth at the end of a
-    day on which the line keeps nothing (rules 73, 77 and 78). What it would change on the days on which the line still kept
-    goods is given up; where the return can be reversed, whoever needs it reverses the return, sets the cost and enters the
-    return again. The reversal of a set cost is not refused for this. A set cost that was posted before the goods went
-    stays, gives no cost while the line keeps nothing, and holds again from the date on which the return is reversed.
-    Its rows are of kind *price*; on a receipt for
+    line without a price, goods found in a count. It does not touch what is billed. Its rows are of kind *price*; on a receipt for
     an order line, or one with the reason purchase, they stay *expected* until the line is billed or settled outside. On a receipt
     for an order line a set cost holds on the days on which the order line has no price: a price that a later Confirm gives holds
     from the day of that Confirm for everything not billed (rule 74), and the set cost holds again from the day of a Confirm
     that takes the price away. A set cost for such a line is refused while the order line has a price on the date of the entry,
     and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the price came is
-    possible, and holds for those days. Of several set costs for one line the one with the latest date holds, and of one day the
+    possible, and holds for those days. A set cost is for the goods that the line keeps. On a day on which the line keeps
+    nothing, because all of them went back by returns that name it or the receipt is reversed, it gives no cost: what went
+    back comes in and leaves as rules 77 and 78 say, whatever was set. So a set cost changes nothing that any goods are
+    worth at the end of the day on which the last of them went, or of a later day. What it changed on the days before is
+    taken back dated that day (rule 73), and it holds again from the date of a reversal of the return. A set cost for a line
+    that keeps nothing on the date of the entry and on no later day, as the documents stand when it is posted, is refused,
+    and the message names the day on which the last of the goods went. One dated on a day on which the line still kept goods
+    is possible, also when it is posted after they went, and holds from its date to the day before they went; the answer of
+    Post says so and names that day. The reversal of a set cost is posted whatever the line keeps. Goods found in a count
+    always stay with their line: a count is not reversed.
+    Of several set costs for one line the one with the latest date holds, and of one day the
     one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
     that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
     posted, Post refuses the entry and names the line and both items: 5.00 typed for a desk would become 5.00 for a screw. The
