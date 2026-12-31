@@ -4,7 +4,7 @@ import { countroom } from '../counts/countroom';
 import { openCosts } from './costs-office';
 
 /** What the clock starts. */
-export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | typeof IN_PARTS | typeof NO_TIME;
+export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | 'erp_fill_in_to_bill' | typeof IN_PARTS | typeof NO_TIME | typeof ONE_TURN;
 /** The first of them, which works an item and its margins out in parts as soon as it has three rows: otherwise only one with thousands is (src/logic/costs/average.ts and margins.ts). */
 export const IN_PARTS = 'costs_in_parts';
 const inParts = () => {
@@ -21,11 +21,19 @@ const withoutTime = () => {
   assert.notEqual(source, body!.source);
   return { ...job, name: NO_TIME, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
 };
+/** The run of every ten minutes, whose time is over as soon as the first item was valued for the turns of its orders. */
+export const ONE_TURN = 'costs_with_too_many_turns';
+const tooManyTurns = () => {
+  const { body, ...job } = config.jobs!.find(({ name }) => name === 'erp_work_out_costs')! as { body?: { source: string } };
+  const source = body!.source.replace(/Date\.now\(\) > until(\) return timeIsUp\(\))/, 'due.for_now.size$1');
+  assert.notEqual(source, body!.source);
+  return { ...job, name: ONE_TURN, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
+};
 
 /** The room of costs with its jobs, in this process. Only the test starts one: the clock would do it a second time. */
 export const openCosting = async (app: { data?: unknown[] } = {}) => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
-  const jobs = [...config.jobs!, inParts(), withoutTime()].map((job) => ({ ...job, schedule: { type: 'cron', expression: '0 0 29 2 *' } }));
+  const jobs = [...config.jobs!, inParts(), withoutTime(), tooManyTurns()].map((job) => ({ ...job, schedule: { type: 'cron', expression: '0 0 29 2 *' } }));
   const costs = await openCosts({ ...config, ...app, jobs } as typeof config);
   const room = { ...costs, ...countroom(costs), addMovementLine: costs.addLine }; // `addLine` is that of a count
   const job = costs.stack.kernel.getService<any>('job');

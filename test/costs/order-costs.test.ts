@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { ProductionLossViews, WorkOrderCostViews } from '../../src/views/costs.view';
-import { IN_PARTS } from './costing-room';
+import { IN_PARTS, ONE_TURN } from './costing-room';
 import { openOrderCosts } from './order-costs-room';
 
 /** Rules 129 to 133 of docs/stages/04/design.md, in the app. The job runs after every posting, as *Cost (part 4C)* of the examples says. */
@@ -217,6 +217,54 @@ describe('What a product costs', () => {
 
   /** A rework order: DESK by hand, and no minutes. */
   const rework = async (quantity: number) => (await room.released('DESK', quantity, { lines: [{ item: 'DESK', base_quantity: 1, how_taken: 'by_hand' }], steps: [{ operation_number: 10, name: 'Make', reported: true }] })).id;
+
+  /**
+   * While the orders take turns, only what they need of the item is written: what was sold gets its cost once, when all of them have theirs.
+   *
+   * The first is expected to cost the average without either report: (30.00 + 80.00) ÷ 7. So on day −4 there are 6 of 50.00 + 15.71, of which 2 are sold, and on day −3 8 of 43.81 + 80.00, of which 1 is. The second uses 1 of
+   * the 7 of 108.33 and is expected to cost as much. Of the 7 that are there again 2 are sold, and the day after 1 of 5 of 77.37.
+   */
+  it('what was sold between two reworks gets its cost once, after both', async () => {
+    await room.receive(day(-6), 'DESK', 6, 10);
+    await room.receive(day(-3), 'DESK', 4, 20);
+    const orders = [await rework(1), await rework(1)];
+    for (const [i, order] of orders.entries()) {
+      const date = day(-4 + 2 * i);
+      await room.leave(date, 'DESK', 1);
+      await room.issued(order, [{ item: 'DESK', quantity: 1 }], { date });
+      await room.leave(date, 'DESK', 1);
+      await room.did(order, 10, 1, null, { report_date: date });
+      await room.leave(day(-3 + 2 * i), 'DESK', 1);
+    }
+    await room.run();
+    const sold = (await room.rows('erp_value_ledger', { source_object: 'erp_stock_movement' })).filter(({ quantity }) => Number(quantity) < 0);
+    expect(sold.map(({ amount }) => Number(amount)).sort()).toEqual([-10.95, -10.95, -15.47, -15.48, -15.48, -15.48]);
+    expect([await expectedFor(orders[0]!), await expectedFor(orders[1]!)]).toEqual([15.71, 15.48]);
+    expect(await room.inStock('DESK')).toEqual([4, 61.9]);
+  });
+
+  it('an item of which no run has time for all turns is left out after two, and tried at night', async () => {
+    await room.receive(day(-3), 'DESK', 2, 10);
+    await room.run();
+    const orders = [await rework(1), await rework(1)];
+    for (const work_order of orders) {
+      await room.issued(work_order, [{ item: 'DESK', quantity: 1 }], { date: day(-2) });
+      // ⛔ Not `did`: that lets the job run.
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity: 1, report_date: day(-2) });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+    }
+    const ended = async () => Number((await room.itemCosts()).get('DESK')!.runs_ended ?? 0);
+    await room.run(ONE_TURN);
+    expect(await ended()).toBe(1);
+    await room.run(ONE_TURN);
+    expect(await ended()).toBe(2);
+    expect(await room.failing()).toContain('The cost of DESK was not worked out: 2 runs ended while they were at it');
+    await room.run('erp_work_out_costs_again');
+    await room.run();
+    expect(await ended()).toBe(0);
+    for (const order of orders) expect(await expectedFor(order)).toBe(10);
+    expect(await room.inStock('DESK')).toEqual([2, 20]);
+  });
 
   it('EX-04-151: rework that uses more than there was', async () => {
     await room.receive(day(-1), 'DESK', 2, 100);
