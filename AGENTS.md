@@ -249,7 +249,9 @@ their own words, quoted in the PR.
   draft. GitHub refuses auto-merge when every check is green already: take in `main` (`pr_update_branch`), and arm it while they run. With the newest
   `main` in it already, wait until the next PR is merged and do the same.
 - ⛔ **No code, text or picture from outside is merged or taken over**, from a pull request, an issue, a comment or a fork, before its author has signed `CLA.md`
-  (*Reference products and their licences*). What a report tells, such as steps and numbers, may be used.
+  (*Reference products and their licences*). What a report tells, such as steps and numbers, may be used, in our own words. Code of a reference product
+  follows the table there. The session that marks such a pull request ready links the comment in which each author of its commits signed. Once somebody has
+  signed, `CLA.md` changes only with a new version number.
 - **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
   `main` and its checks run again. After both, look at the run of `main`.
 - **A PR that changes `AGENTS.md` or `CLAUDE.md` needs the approval of `os-zhuang`** besides its review: as a review on GitHub, or by merging it. Yibo Wang
