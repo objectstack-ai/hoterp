@@ -151,6 +151,7 @@ export const zhHans: TranslationData = {
         nav_suppliers: { label: '供应商' },
         nav_settings: { label: 'HotERP 设置' },
         nav_manual: { label: '用户手册' },
+        nav_about: { label: '关于 HotERP' },
         nav_source_code: { label: '源代码' },
       },
     },
