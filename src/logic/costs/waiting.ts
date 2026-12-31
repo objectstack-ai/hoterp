@@ -6,7 +6,7 @@ import { inPages } from '../pages.js';
 import { allOf } from '../records.js';
 import { nameReturns } from './average.js';
 import { isOrderDue } from './order-levels.js';
-import { moment, rowsBy } from './reading.js';
+import { moment, pagesBy, rowsBy } from './reading.js';
 
 /** Which items the costing job has not caught up with: rules 80 and 88 of docs/stages/03/design.md. The job and *Close Accounts* ask here, so that accounts are never closed while the job still has something to do. */
 
@@ -52,16 +52,17 @@ export const firstBack = async (ctx: Ctx, which: object, through?: string) => {
  */
 export const firstGone = async (ctx: Ctx, items: string[], through?: string) => {
   const FIELDS = ['item', 'ledger_date', 'quantity', 'reverses', 'source_object', 'source_line'] as const;
-  const back = await rowsBy(ctx, 'erp_stock_ledger', 'item', items, [...FIELDS], {
-    quantity: { $lt: 0 }, reason: { $ne: 'transfer' }, $or: [{ reverses: { $ne: null } }, { source_object: 'erp_purchase_receipt' }], ...(through && { ledger_date: { $lte: through } }),
-  });
-  const [returns, came] = [new Map<string, string>(), new Map((await rowsBy(ctx, 'erp_stock_ledger', 'id', back.flatMap(({ reverses }) => reverses ?? []), ['ledger_date'])).map((row) => [row.id, row]))];
-  await nameReturns(ctx, back, returns, came);
   const first = new Map<string, string>();
-  for (const { id, item, reverses } of back) {
-    const origin = came.get(returns.get(id) ?? reverses ?? '');
-    if (origin && !(first.get(item)! <= dayText(origin.ledger_date))) first.set(item, dayText(origin.ledger_date));
-  }
+  await pagesBy(ctx, 'erp_stock_ledger', 'item', items, [...FIELDS], {
+    quantity: { $lt: 0 }, reason: { $ne: 'transfer' }, $or: [{ reverses: { $ne: null } }, { source_object: 'erp_purchase_receipt' }], ...(through && { ledger_date: { $lte: through } }),
+  }, async (back) => {
+    const [returns, came] = [new Map<string, string>(), new Map((await rowsBy(ctx, 'erp_stock_ledger', 'id', back.flatMap(({ reverses }) => reverses ?? []), ['ledger_date'])).map((row) => [row.id, row]))];
+    await nameReturns(ctx, back, returns, came);
+    for (const { id, item, reverses } of back) {
+      const origin = came.get(returns.get(id) ?? reverses ?? '');
+      if (origin && !(first.get(item)! <= dayText(origin.ledger_date))) first.set(item, dayText(origin.ledger_date));
+    }
+  });
   return first;
 };
 
@@ -77,10 +78,11 @@ export const isDue = (cost: Valued | undefined, last: number, before: number) =>
 
 /**
  * The products of the work orders that the job has not worked out since something was posted for them that is dated through that day, or since they were finished on one: rule 88 as docs/stages/04/design.md changes it. By the
- * product: when the order changed last. An order that only goes on in the next month holds up nothing. And the services of outside work of which something changed the cost since, as rule 293 of docs/stages/05/design.md has it.
+ * product: when the order changed last. `ids`: these orders, each with its product. An order that only goes on in the next month holds up nothing. And the services of outside work of which something changed the cost since, as rule 293 of docs/stages/05/design.md has it.
  */
 const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
   const waiting = new Map<string, number>();
+  const ids = new Map<string, string>();
   await inPages(ctx, 'erp_work_order', { ...own, revision: { $gt: 0 } }, ['product', 'finished_on', 'updated_at'], async (orders) => {
     const looked = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'in_progress'])).map((cost) => [cost.work_order, cost]));
     const due = orders.filter((order) => isOrderDue(order, looked.get(order.id), STILL_NEW));
@@ -96,16 +98,41 @@ const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
       const at = looked.get(work_order)?.looked_at;
       if (!at || moment(posted_at) > moment(at) - STILL_NEW) waiting.set(item, Math.max(waiting.get(item) ?? 0, moment(posted_at)));
     }
-    for (const { id, product, updated_at } of due) if (counts.has(id)) waiting.set(product, Math.max(waiting.get(product) ?? 0, moment(updated_at)));
+    for (const { id, product, updated_at } of due) if (counts.has(id)) {
+      ids.set(id, product);
+      waiting.set(product, Math.max(waiting.get(product) ?? 0, moment(updated_at)));
+    }
   });
-  return waiting;
+  return { waiting, ids };
+};
+
+/**
+ * Those of these orders' products and of the items `used` whose work orders wait for one of the items that the runs leave out: the job works out no order that uses such an item, or something that was ever made from one, and so
+ * no run of the day helps them either.
+ */
+const waitingFor = async (ctx: Ctx, out: string[], orders: Map<string, string>, used: string[]) => {
+  const stuck = new Set<string>();
+  if (!out.length) return stuck;
+  const into = async (items: Iterable<string>) => rowsBy(ctx, 'erp_item_made_from', 'item', items, ['item', 'product']);
+  const all = new Set(out);
+  const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', orders.keys(), ['work_order', 'item']);
+  for (let more = out; more.length;) {
+    const made = (await into(more)).map(({ product }) => product);
+    const waits = materials.filter(({ item }) => more.includes(item)).map(({ work_order }) => orders.get(work_order)!);
+    for (const product of waits) stuck.add(product);
+    more = [...new Set([...made, ...waits])].filter((item) => !all.has(item));
+    for (const item of more) all.add(item);
+  }
+  const of_used = [...(await into(used)), ...materials.filter(({ item }) => used.includes(item)).map(({ item, work_order }) => ({ item, product: orders.get(work_order)! }))];
+  for (const { item, product } of of_used) if (all.has(product)) stuck.add(item);
+  return stuck;
 };
 
 export interface Waiting {
   item: string;
   /** In how many minutes the job will have been at it, when it runs. */
   minutes: number;
-  /** The runs of the day leave it out. */
+  /** The runs of the day leave it out, or what its work orders are made from. */
   left_out: boolean;
   /** It waits for an exchange rate, and the job alone does not help. */
   rate: boolean;
@@ -118,14 +145,16 @@ export const waitingItems = async (ctx: Ctx, organization: Organization, through
   const back = await firstBack(ctx, own, through);
   const gone = await firstGone(ctx, [...costs.values()].filter((cost) => !cost.returns_counted).map(({ item }) => item), through);
   const old = (item: string) => (back.has(item) && !costs.get(item)?.orders_counted) || gone.has(item);
-  const orders = await waitingOrders(ctx, own, through);
+  const { waiting: orders, ids } = await waitingOrders(ctx, own, through);
+  const all = [...costs.values()];
+  const stuck = await waitingFor(ctx, all.filter(isLeftOut).map(({ item }) => item), ids, all.filter(({ orders_from }) => orders_from != null).map(({ item }) => item));
   // The job has valued these, and not yet the work orders that used them.
   const again = (item: string) => old(item) || orders.has(item) || costs.get(item)?.orders_from != null;
   const posted = await lastPosted(ctx, own, through);
   for (const item of [...orders.keys(), ...costs.keys()]) if (again(item)) posted.set(item, Math.max(posted.get(item) ?? 0, orders.get(item) ?? 0));
   return [...posted].filter(([item, last]) => isBehind(costs.get(item), last) || again(item)).map(([item, last]) => {
     const run = Math.floor(Math.max(now, last + STILL_NEW) / EVERY) * EVERY + EVERY;
-    return { item, left_out: isLeftOut(costs.get(item)), minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !again(item) && !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
+    return { item, left_out: isLeftOut(costs.get(item)) || stuck.has(item), minutes: Math.ceil((run - now) / MINUTE) + 1, rate: !again(item) && !isDue(costs.get(item), Math.max(last, rated), STILL_NEW) };
   });
 };
 

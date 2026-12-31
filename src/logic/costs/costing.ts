@@ -9,7 +9,7 @@ import { hasMany, NOT_MOVED_WITHIN, valueItem, type LeftOut } from './average.js
 import { fillInCreditedShort } from './credited-short.js';
 import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
-import { grouped, inParts, moment, rowsBy } from './reading.js';
+import { grouped, inParts, moment, pagesBy, rowsBy } from './reading.js';
 import { outsideWithoutCost } from './outside-expected.js';
 import { valueOutsideLines } from './outside-costs.js';
 import { valueMovementLines, valueOrderLines, type Source } from './value-rows.js';
@@ -37,9 +37,10 @@ import { firstBack, firstGone, isDue, isLeftOut, lastPosted, lastRate, NOT_BY_TH
  * ⚠ The moments are those of the servers that post and of the one that runs the job: a body cannot ask the database for the time. Their clocks have to agree within 60 seconds, which README.md tells whoever installs it.
  */
 const MINUTE = 60_000;
+/** Orders that have more reports and issues together than this are not worked out at once. */
+const DOCUMENTS_AT_ONCE = 200;
 type ItemCost = AppRecord<'erp_item_cost'>;
 type ItemRow = Pick<AppRecord<'erp_item'>, 'id' | 'code' | 'base_unit' | 'organization_id'>;
-type Named = Pick<AppRecord<'erp_stock_ledger'>, 'source_object' | 'source_record'>;
 interface Run {
   ctx: JobContext;
   /** By how much what was posted before an item was valued counts as new, in milliseconds. */
@@ -151,7 +152,8 @@ interface Due {
    */
   without(item: string): LeftOut | undefined;
 }
-type Valued = { item: string; orders: Named[]; cost: { id: string; looked_at: string } };
+/** `orders`: the work orders that used the item and to which it is worth something else now. */
+type Valued = { item: string; orders: string[]; cost: { id: string; looked_at: string } };
 
 /** Values those of these items that are due, each in a transaction of its own. Answers false when the time of the run is over. */
 const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, done: (valued: Valued) => Promise<unknown>) => {
@@ -278,10 +280,9 @@ const valueAll = async (run: Run) => {
   for (const id of orders.keys()) toWork(id);
 
   /** The orders of which a material has another value now. */
-  const changes = async ({ orders: named, cost }: Pick<Valued, 'orders' | 'cost'>) => {
+  const changes = async ({ orders: users, cost }: Pick<Valued, 'orders' | 'cost'>) => {
     // Valued once more in this run, and no order cares.
-    if (!named.length) return void (kept.has(cost.id) && kept.set(cost.id, cost.looked_at));
-    const users = [...new Set((await ordersBehind(ctx, named)).values())];
+    if (!users.length) return void (kept.has(cost.id) && kept.set(cost.id, cost.looked_at));
     const others = users.filter((id) => !orders.has(id));
     // The next run finds the rest.
     if (orders.size + others.length > MOST_ORDERS) return void (all = false);
@@ -314,7 +315,7 @@ const valueAll = async (run: Run) => {
     const { orders: these, items } = work.get(level)!;
     if (these.size) {
       const by_turns = level % 1 === 0.5;
-      const taken = (by_turns ? [turns.first(these)] : [...these].slice(0, 50)).map((id) => orders.get(id)!);
+      const taken = (by_turns ? [turns.first(these)] : await atOnce(ctx, [...these].slice(0, 50))).map((id) => orders.get(id)!);
       for (const { id } of taken) these.delete(id);
       const some = await withoutBroken(run, taken);
       for (const order of taken) if (!some.includes(order)) put_off.add(order.id);
@@ -387,10 +388,23 @@ const withoutBroken = async ({ ctx, broken }: Run, orders: DueOrder[]) => {
   return orders.filter(({ id }) => !waiting.has(id));
 };
 
-/** What the item was worth to work orders and has changed since the moment that it keeps. */
+/** The work orders to which the item is worth something else since the moment that it keeps. */
 const changedSince = async (ctx: Ctx, { item, orders_from }: Pick<ItemCost, 'item' | 'orders_from'>) => {
-  const rows = await rowsBy(ctx, 'erp_value_ledger', 'item', [item], ['stock_ledger'], { kind: 'average', posted_at: { $gte: orders_from }, source_object: { $in: [...FOR_ORDERS] } });
-  return rowsBy(ctx, 'erp_stock_ledger', 'id', rows.map((row) => row.stock_ledger), ['source_object', 'source_record']);
+  const orders = new Set<string>();
+  await pagesBy(ctx, 'erp_value_ledger', 'item', [item], ['stock_ledger'], { kind: 'average', posted_at: { $gte: orders_from }, source_object: { $in: [...FOR_ORDERS] } }, async (rows) => {
+    const moved = await rowsBy(ctx, 'erp_stock_ledger', 'id', rows.map((row) => row.stock_ledger), ['source_object', 'source_record']);
+    for (const order of (await ordersBehind(ctx, moved)).values()) orders.add(order);
+  });
+  return [...orders];
+};
+
+/** The first of these orders, as many as have so many documents together, and one at least: an order that goes on for a year can have hundreds. */
+const atOnce = async (ctx: Ctx, ids: string[]) => {
+  let all = 0;
+  const documents = new Map(ids.map((id) => [id, 0]));
+  for (const object of FOR_ORDERS)
+    for (const { work_order, count } of await ctx.api.object(object).aggregate({ where: { work_order: { $in: ids } }, groupBy: ['work_order'], aggregations: [{ function: 'count', alias: 'count' }] })) documents.set(work_order, documents.get(work_order)! + Number(count));
+  return ids.filter((id, i) => (all += documents.get(id)!) <= DOCUMENTS_AT_ONCE || !i);
 };
 
 /** Works these orders out, in one transaction, or each by itself when one of them fails. */
@@ -443,10 +457,12 @@ const valueOne = async (ctx: Ctx, { id, item, valued_through }: ItemCost, { befo
   const news = since ? await firstNewDay(ctx, item, since) : null;
   const from = since && old && !(news && news < old) ? old : news;
   const { orders, ...figures } = await valueItem(ctx, { item, from, organization_id, ...(without && { without }) });
-  const waits = figures.cost_missing && (await ordersWithoutCost(ctx, await cameWithoutPrice(ctx, item))).length > 0;
+  let waits = false;
+  if (figures.cost_missing) await cameWithoutPrice(ctx, item, async (came) => !(waits = (await ordersWithoutCost(ctx, came)).length > 0));
   // What is new for the margins of the item. All of it, when it is valued for the first time and when its cost was missing or is now: then they say so.
+  // ⛔ Never later than `since`: the margins may have gone on with an earlier change to a moment after it, and what was posted before that moment may be seen only now.
   const all = !since || Boolean(cost_missing) !== figures.cost_missing;
-  await Costs.update({ ...figures, orders_counted: true, returns_counted: true, runs_ended: null, ...(!without && { looked_at, valued_through: waits ? null : now }), margins_from: all ? ALL : margins_from ?? since, orders_from: orders_from ?? (orders.length ? now : null) }, { multi: true, where: { id } });
+  await Costs.update({ ...figures, orders_counted: true, returns_counted: true, runs_ended: null, ...(!without && { looked_at, valued_through: waits ? null : now }), margins_from: all ? ALL : margins_from && moment(margins_from) < moment(since) ? margins_from : since, orders_from: orders_from ?? (orders.length ? now : null) }, { multi: true, where: { id } });
   return orders;
 };
 
@@ -470,15 +486,17 @@ const firstNewDay = async (ctx: Ctx, item: string, after: string) => {
  * A receipt for an order stays without a row when there is no exchange rate for it, neither of the day the order was first confirmed nor of a later one. `valued`: the item was valued before, and only such orders are left.
  */
 const valueOldDocuments = async (ctx: Ctx, item: string, valued: boolean, organization: string | null | undefined, seen: Map<string, number>, until: number) => {
-  const came = await cameWithoutPrice(ctx, item);
-  const documents = [
-    ...(await (valued ? ordersWithoutCost : ordersOf)(ctx, came)).map((id) => ({ object: 'erp_purchase_order' as const, id })),
-    ...(valued ? [] : came.filter((row) => row.source_object === 'erp_stock_movement').map((row) => ({ object: 'erp_stock_movement' as const, id: row.source_record }))),
-  ];
-  if (!documents.length) return true;
-  // ⛔ Not only whether it was done: a rate that was entered since would be missed, and by the next runs too, because this item is looked at after it.
-  const rated = await lastRate(ctx);
-  return valueDocuments(ctx, documents, organization, seen, rated, until);
+  let done = true;
+  await cameWithoutPrice(ctx, item, async (came) => {
+    const documents = [
+      ...(await (valued ? ordersWithoutCost : ordersOf)(ctx, came)).map((id) => ({ object: 'erp_purchase_order' as const, id })),
+      ...(valued ? [] : came.filter((row) => row.source_object === 'erp_stock_movement').map((row) => ({ object: 'erp_stock_movement' as const, id: row.source_record }))),
+    ];
+    // ⛔ Not only whether it was done: a rate that was entered since would be missed, and by the next runs too, because this item is looked at after it.
+    if (documents.length) done = await valueDocuments(ctx, documents, organization, seen, await lastRate(ctx), until);
+    return done;
+  });
+  return done;
 };
 const valueDocuments = async (ctx: Ctx, documents: { object: 'erp_purchase_order' | 'erp_stock_movement'; id: string }[], organization: string | null | undefined, seen: Map<string, number>, rated: number, until: number) => {
   for (const { object, id } of documents) {
@@ -490,12 +508,17 @@ const valueDocuments = async (ctx: Ctx, documents: { object: 'erp_purchase_order
   return true;
 };
 
-/** What came in of the item and has no price, or none yet. */
-const cameWithoutPrice = async (ctx: Ctx, item: string) => {
-  const priced = new Set((await rowsBy(ctx, 'erp_value_ledger', 'item', [item], ['stock_ledger'], { kind: 'price' })).map((row) => row.stock_ledger));
-  return (await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['source_object', 'source_record', 'source_line'], { reverses: null, quantity: { $gt: 0 }, reason: { $ne: 'transfer' } })).filter(({ id }) => !priced.has(id));
+type Came = AppRecord<'erp_stock_ledger'>[];
+/** What came in of the item and has no price, or none yet: a part at a time, until `take` answers false. */
+const cameWithoutPrice = async (ctx: Ctx, item: string, take: (came: Came) => Promise<boolean>) => {
+  let goes_on = true;
+  await inPages(ctx, 'erp_stock_ledger', { item, reverses: null, quantity: { $gt: 0 }, reason: { $ne: 'transfer' } }, ['source_object', 'source_record', 'source_line'], async (rows) => {
+    if (!goes_on) return;
+    const priced = new Set((await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', rows.map(({ id }) => id), ['stock_ledger'], { kind: 'price' })).map((row) => row.stock_ledger));
+    const came = rows.filter(({ id }) => !priced.has(id));
+    if (came.length) goes_on = await take(came);
+  });
 };
-type Came = Awaited<ReturnType<typeof cameWithoutPrice>>;
 const orderLinesOf = async (ctx: Ctx, came: Came) => {
   const received = came.filter((row) => row.source_object === 'erp_purchase_receipt').map((row) => row.source_line);
   return rowsBy(ctx, 'erp_purchase_order_line', 'id', (await rowsBy(ctx, 'erp_purchase_receipt_line', 'id', received, ['order_line'])).map((line) => line.order_line!), ['purchase_order']);
