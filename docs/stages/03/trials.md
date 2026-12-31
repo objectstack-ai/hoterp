@@ -161,6 +161,9 @@ The trial works out every row by hand too, by rule 77 and without the app's code
 | Tried: 100,000 rows from one receipt, all billed | The item and all its margins |
 |---|---|
 | Valued for the first time | 456 s |
+| Then a cost of today that is added to that receipt, so that every row and every margin changes | 420 s |
+| Then its reversal | 457 s |
+| Then a bill for it at another price than the order | 430 s |
 
 After each step every row is compared by hand as above, and every margin with what its delivery is worth (rule 82): none differs. The month in figures of such an item, *Received, Not Billed* on a day and *Close Accounts* answer in 13 to 18 s.
 
