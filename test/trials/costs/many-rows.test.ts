@@ -2,6 +2,34 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCosts } from '../../costs/costs-office';
 import { timedRun } from './timed-run';
 
+type Moved = { id: string; day: string; document: string; line: number; quantity: number; came: number | null; written: number };
+/**
+ * Rule 77 by hand, for goods that only come in at a price and leave, in cents: on each day everything that is there or comes in is one amount, and what leaves takes its share in the order of posting (*Sharing an amount*), the
+ * rest stays. ⛔ Without anything from src/logic, which it checks. Answers by the row what it is worth.
+ */
+const byHand = (rows: Moved[]) => {
+  const order = (a: Moved, b: Moved) => (a.day !== b.day ? (a.day < b.day ? -1 : 1) : a.document !== b.document ? (a.document < b.document ? -1 : 1) : a.line - b.line);
+  const days = new Map<string, Moved[]>();
+  for (const row of [...rows].sort(order)) days.set(row.day, [...(days.get(row.day) ?? []), row]);
+  const worth: Record<string, number> = {};
+  let [quantity, amount] = [0n, 0n];
+  for (const day of days.values()) {
+    for (const row of day.filter(({ came }) => came !== null)) {
+      worth[row.id] = row.came!;
+      quantity += BigInt(row.quantity);
+      amount += BigInt(row.came!);
+    }
+    for (const row of day.filter(({ came }) => came === null)) {
+      const out = BigInt(-row.quantity);
+      const part = (2n * amount * out + quantity) / (2n * quantity);
+      worth[row.id] = -Number(part);
+      quantity -= out;
+      amount -= part;
+    }
+  }
+  return worth;
+};
+
 /** One item that moves very often: the job reads all its rows at once when it values it for the first time. Written past the app, like the volume. */
 describe('an item with very many rows', () => {
   let room: Awaited<ReturnType<typeof runCosts>>;
@@ -9,7 +37,20 @@ describe('an item with very many rows', () => {
   beforeAll(async () => { room = await runCosts(); }, 300_000);
   afterAll(() => room?.close());
 
-  it.each([5_000, 20_000, 50_000])('%i of them', async (rows) => {
+  /** Every row is worth in the app what it is by hand. */
+  const agrees = async (item: string) => {
+    const rows = (await query<Record<keyof Moved, string | null>>(`
+      select l.id, l.ledger_date::text as day, l.source_document_number as document, l.source_line_number as line, l.quantity,
+        (select round(sum(v.amount) * 100) from erp_value_ledger v where v.stock_ledger = l.id and v.kind in ('price', 'added')) as came,
+        (select round(sum(v.amount) * 100) from erp_value_ledger v where v.stock_ledger = l.id) as written
+      from erp_stock_ledger l where l.item = '${item}'`)).map((row) => ({ ...row, line: Number(row.line), quantity: Number(row.quantity), came: row.came === null ? null : Number(row.came), written: Number(row.written) }) as Moved);
+    const worth = byHand(rows);
+    const others = rows.filter(({ id, written }) => written !== worth[id]);
+    console.log(item, `${rows.length} rows compared, ${others.length} differ`);
+    expect(others.slice(0, 5).map((row) => ({ ...row, by_hand: worth[row.id] }))).toEqual([]);
+  };
+
+  it.each([5_000, 20_000, 50_000, 100_000])('%i of them', async (rows) => {
     const [{ organization, person }] = await query<{ organization: string; person: string }>('select organization_id as organization, keeper as person from erp_warehouse limit 1');
     const [item, stamp] = [`many-${rows}`, `'${organization}', '${person}', '${person}'`];
     // In every ten 100 come in, at 3 to 7 each, and 10 go out nine times.
@@ -26,5 +67,21 @@ describe('an item with very many rows', () => {
     await timedRun(room, `${rows} rows:`, async () => (await query(`select id from erp_item_cost where item = '${item}' and valued_through is not null`)).length === 1, 200_000);
     const [{ value, quantity, sum }] = await query<{ value: string; quantity: string; sum: string }>(`select c.value, c.quantity, (select sum(amount) from erp_value_ledger v where v.item = c.item) as sum from erp_item_cost c where item = '${item}'`);
     expect([Number(value), Number(quantity)]).toEqual([Number(sum), rows]);
+    await agrees(item);
+
+    // docs/stages/03/trials.md says what happens with more.
+    if (rows > 20_000) return;
+    // Then a cost of today that is added to the first receipt of all changes every day since.
+    await query(`
+      update erp_stock_ledger set posted_at = posted_at - interval '1 hour' where item = '${item}';
+      update erp_value_ledger set posted_at = now() - interval '1 hour' where item = '${item}';
+      update erp_item_cost set valued_through = now() - interval '30 minutes' where item = '${item}';
+      insert into erp_value_ledger (id, organization_id, created_by, updated_by, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+        select 'late-' || id, organization_id, created_by, updated_by, current_date, ledger_date, item, id, 0, unit, 1000, 'added', false, source_object, source_record, source_line, source_line_number, source_document_number, now() - interval '10 minutes'
+        from erp_stock_ledger where id = '${item}-1'`);
+    await timedRun(room, `${rows} rows, a late cost:`, async () => (await query(`select id from erp_item_cost where item = '${item}' and valued_through > now() - interval '15 minutes'`)).length === 1, 200_000);
+    const [then] = await query<{ value: string; sum: string }>(`select c.value, (select sum(amount) from erp_value_ledger v where v.item = c.item) as sum from erp_item_cost c where item = '${item}'`);
+    expect(Number(then!.value)).toBe(Number(then!.sum));
+    await agrees(item);
   }, 300_000);
 });

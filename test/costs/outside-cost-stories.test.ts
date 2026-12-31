@@ -27,6 +27,7 @@ tellMakingStories('What outside work costs, billed, credited, settled outside an
   outsideCosts: true,
   tale: { steps: ({ seed, today }) => productCostStory({ seed, today, conversions: false, outside: true }), world: workshopWithSuppliers },
   // Bills, credits and differences of outside work with receipts that are reversed (6, 9, 101, 106), orders that are opened again (9, 101, 103), and closed accounts (9, 103).
-  seeds: [6, 9, 101, 103, 106],
+  // 4007: an order uses more of its own product than others had made, on a day on which a report of theirs is reversed.
+  seeds: [6, 9, 101, 103, 106, 4007],
   length: 0,
 });

@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { day } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
 import { workshop } from '../making/workshop';
-import { openCosting } from './costing-room';
+import { IN_PARTS, openCosting } from './costing-room';
 
 /** Rule 129 of docs/stages/04/design.md in the app: what comes back from a work order comes in at what it had left at. How that is shared is in average-days.test.ts, with more cases. */
 describe('What material costs that comes back from a work order', () => {
@@ -22,12 +22,14 @@ describe('What material costs that comes back from a work order', () => {
   afterEach(async () => {
     await room.addsUp();
     await room.workAddsUp();
-    // Everything is still the same when all of it is worked out at once, however often the job ran before.
+    // Everything is still the same when all of it is worked out at once, or in parts of a few rows, however often the job ran before.
     const rows = await averages();
-    await room.remove('erp_value_ledger', { kind: 'average' });
-    await room.remove('erp_item_cost');
-    await run();
-    expect(await averages()).toEqual(rows);
+    for (const job of [undefined, IN_PARTS] as const) {
+      await room.remove('erp_value_ledger', { kind: 'average' });
+      await room.remove('erp_item_cost');
+      expect(await room.run(job)).toBeUndefined();
+      expect(await averages()).toEqual(rows);
+    }
   });
   const run = async () => expect(await room.run()).toBeUndefined();
   /** The next run finds only what is posted from now on. */

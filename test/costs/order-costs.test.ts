@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { ProductionLossViews, WorkOrderCostViews } from '../../src/views/costs.view';
+import { IN_PARTS } from './costing-room';
 import { openOrderCosts } from './order-costs-room';
 
 /** Rules 129 to 133 of docs/stages/04/design.md, in the app. The job runs after every posting, as *Cost (part 4C)* of the examples says. */
@@ -21,9 +22,11 @@ describe('What a product costs', () => {
     await room.earlier(10);
     await room.run();
     expect(await room.everything()).toEqual(before); // another run changes nothing
-    await room.forget();
-    await room.run();
-    expect(await room.everything()).toEqual(before); // and neither does one that works everything out at once
+    for (const job of [undefined, IN_PARTS] as const) {
+      await room.forget();
+      await room.run(job);
+      expect(await room.everything()).toEqual(before); // and neither does one that works everything out at once, or in parts of a few rows
+    }
     vi.useRealTimers();
   });
   const tomorrow = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 86_400_000 });
@@ -628,22 +631,42 @@ describe('What a product costs', () => {
     expect(await expected(b)).toEqual([[83.33, false]]);
   });
 
-  it.each([['on that day', -4], ['on the next day', -5]])('a part that goes back to the supplier %s is of what had come, and not of a report that has no value yet (rule 130)', async (_when, came) => {
+  it.each([['on that day', -4, 0, 10], ['on the next day', -5, 0, 10], ['on the next day, beside 3 at 40.00', -5, 3, 32.5]])('a part that goes back to the supplier %s is of what had come, and not of a report that has no value yet (rule 130)', async (_when, came, others, material) => {
     await room.receive(day(-6), 'DESK', 5, 100);
     const [a, b] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK', 2)];
     const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'TOP', quantity: 2, price: 10 }] });
     const receipt = await room.received({ with: 'MILL', date: day(came), lines: [{ for: order.lines[0], quantity: 2 }] });
+    if (others) await room.receive(day(-4), 'TOP', others, 40);
     const post = async (work_order: string, good_quantity: number, report_date: string) => {
       const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity, report_date });
       await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
     };
     await room.issued(b, [{ item: 'DESK', quantity: 2 }], { date: day(-4) });
     await post(b, 2, day(-4));
-    await room.issued(a, [{ item: 'TOP', quantity: 2 }], { date: day(-4) });
+    await room.issued(a, [{ item: 'TOP', quantity: 2 + others }], { date: day(-4) });
     await room.cameBack('purchase', receipt, { ...room.some(receipt, 1, false), date: day(-4) });
     await room.run();
-    // Without what `b` reported 1 went back and 1 was used: nothing is without a cost.
-    expect((await room.rows('erp_work_order_cost', { work_order: a })).map((cost) => [Number(cost.expected_material), cost.cost_missing])).toEqual([[10, false]]);
+    // Without what `b` reported 1 went back at its 10.00, and `a` used what was left: nothing is without a cost.
+    expect((await room.rows('erp_work_order_cost', { work_order: a })).map((cost) => [Number(cost.expected_material), cost.cost_missing])).toEqual([[material, false]]);
+  });
+
+  it.each([[false], [true]])('an order that takes its own product, and more of it than others had made, is expected to cost what theirs does (rule 130), a run between: %s', async (between) => {
+    await room.receive(T, 'DESK', 5, 2);
+    await room.receive(T, 'LEG', 4, 50);
+    const post = async (work_order: string, good_quantity: number) => {
+      const { id } = await room.create('shopFloor', 'erp_production_report', { work_order, operation: (await room.operation(work_order, 10)).id, good_quantity, report_date: T });
+      await room.good(room.press('erp_production_report', 'erp_post_production_report', id, 'shopFloor'));
+      return id as string;
+    };
+    const wrong = await post(await makes('DESK', 'LEG', 4), 4);
+    if (between) await room.run();
+    const order = await rework(6);
+    await post(order, 6);
+    await room.issued(order, [{ item: 'DESK', quantity: 7 }]);
+    await room.good(room.press('erp_production_report', 'erp_reverse_production_report', wrong, 'production', { report_date: T }));
+    await room.run();
+    // Without its own report 5 DESK of 10.00 are there. The other 2 that it took change no average.
+    expect(await expectedFor(order)).toBe(12);
   });
 
   describe('what a Finish settles knows nothing of a report that has not had its turn, also when such orders were seen before (rule 130)', () => {
@@ -1141,6 +1164,41 @@ describe('What a product costs', () => {
     // The Finish is less than two minutes old, so the job looks at that order again. LEG then has the 25.00 of the TOP, for the order that needs it and was released first.
     await room.run();
     expect([await expectedFor(last), await expectedFor(first)]).toEqual([25, 25]);
+  });
+
+  it('an order of which nothing but its cost so far is worked out makes no circle of the others (rule 130)', async () => {
+    await room.receive(day(-6), 'TOP', 4, 10);
+    const first = await makes('DESK', 'TOP');
+    const rework = await makes('TOP', 'TOP');
+    await makes('TOP', 'DESK');
+    await room.run();
+    await room.receive(day(-2), 'TOP', 4, 40);
+    for (const action of ['erp_reopen_work_order', 'erp_release_work_order']) await room.good(room.press('erp_work_order', action, first, 'production'));
+    // The run values this report and works out the first order. The third has neither, so what the second made comes before what is made of it.
+    await room.did(rework, 10, 1, null, { report_date: day(-1) });
+    expect(await room.inStock('TOP')).toEqual([9, 210]);
+    expect(await expectedFor(first)).toBe(23.33); // 210.00 / 9, and not 200.00 / 8
+  });
+
+  it('an order that takes no turn is worked out before those that do: its issue can make items go round on an earlier day (rules 130 and 133)', async () => {
+    await room.receive(day(-6), 'TOP', 10, 10);
+    await room.receive(day(-6), 'DESK', 10, 100);
+    const [desk, top] = [await makes('DESK', 'TOP'), await makes('TOP', 'DESK')];
+    await room.run();
+    await room.receive(day(-3), 'DESK', 10, 200);
+    await room.issued(top, [{ item: 'DESK', quantity: 2 }], { date: day(-3) });
+    await room.did(top, 10, 1, null, { report_date: day(-3) });
+    await room.did(desk, 10, 1, null, { report_date: day(-3) });
+    for (let i = 0; i < 2; i++) {
+      await room.earlier(10);
+      await room.run();
+    }
+    // From now on both go round on that day, and the 2 DESK leave at the 100.00 of the day before.
+    await room.issued(desk, [{ item: 'TOP', quantity: 1 }], { date: day(-3) });
+    const last = await makes('TOP', 'DESK');
+    await room.run();
+    expect(await room.inStock('DESK')).toEqual([19, 2810]);
+    expect(await expectedFor(last)).toBe(147.89); // 2,810.00 / 19
   });
 
   it('EX-04-165: an issue of a circle is reversed later, dated its day', async () => {

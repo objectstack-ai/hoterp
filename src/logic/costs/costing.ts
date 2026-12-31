@@ -5,7 +5,7 @@ import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { onOneServer } from '../one-server.js';
 import { inPages, mixed } from '../pages.js';
-import { NOT_MOVED_WITHIN, valueItem, type LeftOut, type ValueItem } from './average.js';
+import { hasMany, NOT_MOVED_WITHIN, valueItem, type LeftOut } from './average.js';
 import { fillInCreditedShort } from './credited-short.js';
 import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
@@ -31,6 +31,8 @@ import { firstBack, firstGone, isDue, lastPosted, lastRate, NOT_BY_THE_AVERAGE, 
  * - An item that a version before rule 129 of docs/stages/04/design.md valued is worked out once more from the first day on which some of it came back from a work order. The same with goods that went back, which left
  *   at the average before *What goes back* of rule 77: from the first day on which such goods had come in. An item whose last known cost is nothing is worked out once more from its first day, to know whether that tells a cost.
  * - A run stops after eight of its ten minutes, and the next one goes on. An item that cannot be valued does not keep the others from it: it is in the log, and the run has failed in the end.
+ * - A run can also be ended from outside while it is at an item, and then it can say nothing. So an item with very many rows is counted before it is valued (`runs_ended`). When two runs ended at it, the others leave it out
+ *   and fail with its name, and the run of the night tries it once more after everything else.
  *
  * ⚠ The moments are those of the servers that post and of the one that runs the job: a body cannot ask the database for the time. Their clocks have to agree within 60 seconds, which README.md tells whoever installs it.
  */
@@ -40,7 +42,6 @@ type ItemRow = Pick<AppRecord<'erp_item'>, 'id' | 'code' | 'base_unit' | 'organi
 type Named = Pick<AppRecord<'erp_stock_ledger'>, 'source_object' | 'source_record'>;
 interface Run {
   ctx: JobContext;
-  value: ValueItem;
   /** By how much what was posted before an item was valued counts as new, in milliseconds. */
   before: number;
   /** Whether it looks for an exchange rate that was missing. */
@@ -54,37 +55,42 @@ interface Run {
   carrying: Carrying;
   /** The items that were not valued, those of which an order was not worked out or waits for the next run, and everything that was ever made from them. */
   broken: Set<string>;
+  /** The items at which runs ended. Null once it is their turn: the run of the night tries them after everything else. */
+  put_last: Map<string, ItemRow> | null;
   /** Why the first of what was not worked out was not. */
   failure: any;
 }
 
 /** Every ten minutes. */
-export const workOutCosts = (ctx: JobContext) => workOutCostsWith(ctx, valueItem);
+export const workOutCosts = (ctx: JobContext) => workOutCostsWith(ctx, false);
 /**
  * Once a night, for what a server posted that hung for longer, or whose clock was wrong: every item that something was posted about since a day before it was valued. And every item under *Costs missing*.
  */
-export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, valueItem, { again: true });
+export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, true);
 
-/** With a calculation of their own for the tests of this file. */
-export const workOutCostsWith = (ctx: JobContext, value: ValueItem, { again = false } = {}) =>
-  onOneServer(ctx, 'work_out_costs', again, (held, asked) => workOutAll(held, value, asked ? { before: 24 * 60 * MINUTE, again: true } : { before: STILL_NEW, again: false }));
+const workOutCostsWith = (ctx: JobContext, again: boolean) =>
+  onOneServer(ctx, 'work_out_costs', again, (held, asked) => workOutAll(held, asked ? { before: 24 * 60 * MINUTE, again: true } : { before: STILL_NEW, again: false }));
 
-const workOutAll = async (ctx: JobContext, value: ValueItem, { before, again }: Pick<Run, 'before' | 'again'>) => {
+const workOutAll = async (ctx: JobContext, { before, again }: Pick<Run, 'before' | 'again'>) => {
   const until = Date.now() + 8 * MINUTE;
   // With very many credits it takes several runs, and leaves each of them time for the items.
   const filled = await fillInCreditedShort(ctx, Date.now() + 2 * MINUTE).then(() => undefined, (error) => {
     ctx.log.error(`What was credited short before this version was not worked out: ${error?.message ?? error?.code ?? error}`);
     return error;
   });
-  const run: Run = { ctx, value, before, again, until, currencies: new Map(), seen: new Map(), rated: await lastRate(ctx), carrying: newCarrying(), broken: new Set(), failure: undefined };
+  const run: Run = { ctx, before, again, until, currencies: new Map(), seen: new Map(), rated: await lastRate(ctx), carrying: newCarrying(), broken: new Set(), put_last: new Map(), failure: undefined };
   // What did not fit into one round is found by the next one.
   while (await valueAll(run)) {
     if (Date.now() > until || run.failure) break;
     run.carrying = newCarrying();
     run.broken = new Set();
   }
-  const { failure } = run;
   const other = await workOutMargins(ctx, until, before);
+  const last = [...run.put_last!.values()];
+  run.put_last = null;
+  // ⛔ After everything else, because the run may end here. The next one finds what else is new by it.
+  if (again && last.length) await valueSome(run, last, { from: new Map(), without: () => undefined }, async () => undefined);
+  const { failure } = run;
   if (failure ?? other ?? filled) throw failure ?? other ?? filled;
 };
 
@@ -136,18 +142,27 @@ type Valued = { item: string; orders: Named[]; cost: { id: string; looked_at: st
 
 /** Values those of these items that are due, each in a transaction of its own. Answers false when the time of the run is over. */
 const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, done: (valued: Valued) => Promise<unknown>) => {
-  const { ctx, value, before, again, until, currencies, seen, rated } = run;
+  const { ctx, before, again, until, currencies, seen, rated } = run;
   const Costs = ctx.api.object('erp_item_cost');
   const newest = await lastPosted(ctx, { item: { $in: items.map(({ id }) => id) } });
-  const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'returns_counted', 'last_value', 'last_quantity', 'last_tells_cost', 'looked_at'])).map((cost) => [cost.item, cost]));
+  const costs = new Map((await rowsBy(ctx, 'erp_item_cost', 'item', newest.keys(), ['item', 'valued_through', 'cost_missing', 'missing_since', 'orders_counted', 'returns_counted', 'last_value', 'last_quantity', 'last_tells_cost', 'looked_at', 'runs_ended'])).map((cost) => [cost.item, cost]));
   // From an earlier version: each from the first day that this one works out in another way.
   const old = await notListed(ctx, [...costs.values()]);
   for (const [item, day] of [...(await cameBackBefore(ctx, [...costs.values()])), ...items.flatMap(({ id }) => (from.has(id) ? [[id, from.get(id)!] as const] : []))]) if (!(old.get(item)! <= day)) old.set(item, day);
   const isNew = (item: string, last: number) => isDue(costs.get(item), last, before);
   const waitsForRate = (item: string) => costs.get(item)?.cost_missing && !costs.get(item)!.valued_through && isNew(item, rated);
   const due = items.filter(({ id }) => newest.has(id) && (isNew(id, newest.get(id)!) || old.has(id) || waitsForRate(id) || (again && costs.get(id)?.cost_missing)));
-  for (const { id, code, base_unit, organization_id } of mixed(due)) {
+  for (const row of mixed(due)) {
+    const { id, code, base_unit, organization_id } = row;
     if (Date.now() > until) return false;
+    const runs_ended = Number(costs.get(id)?.runs_ended ?? 0);
+    if (runs_ended >= RUNS && run.put_last) {
+      run.put_last.set(id, row);
+      if (!again) failed(run, notWorkedOut(code), new Error(`${RUNS} runs ended while they were at it, so it is tried once a night only.`));
+      run.broken.add(id);
+      continue;
+    }
+    let marked: string | undefined;
     // Nothing has a cost, and no item counts as valued, until the company has chosen its currency.
     if (!currencies.has(organization_id)) currencies.set(organization_id, await companyCurrency(ctx, organization_id));
     if (!currencies.get(organization_id)) continue;
@@ -165,21 +180,33 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
           continue;
         }
       }
+      // Before the transaction, which would take it back: a run that ends in the middle of an item says nothing any more.
+      if (await hasMany(ctx, id)) {
+        await Costs.update({ runs_ended: runs_ended + 1 }, { multi: true, where: { id: cost.id } });
+        marked = cost.id;
+      }
       const for_now = without(id);
-      const orders = await ctx.api.transaction(() => valueOne(ctx, value, cost, { before, looked_at, old: old.get(id), without: for_now }), { require: true });
+      const orders = await ctx.api.transaction(() => valueOne(ctx, cost, { before, looked_at, old: old.get(id), without: for_now }), { require: true });
       if (!for_now) from.delete(id);
       if (orders) await done({ item: id, orders, cost: { id: cost.id, looked_at } });
     } catch (error: any) {
-      failed(run, `The cost of ${code} was not worked out`, error);
+      failed(run, notWorkedOut(code), error);
       run.broken.add(id);
+      // It failed, and the run goes on.
+      if (marked) await Costs.update({ runs_ended }, { multi: true, where: { id: marked } }).catch(() => undefined);
     }
   }
   return true;
 };
+/** After so many runs that ended while they were at an item, the others leave it out: it would keep everything after it from its cost every time. */
+const RUNS = 2;
+const notWorkedOut = (code: string) => `The cost of ${code} was not worked out`;
 const unlessThere = (error: any) => { if (error?.code !== 'DUPLICATE_RECORD') throw error; };
 const failed = (run: Run, what: string, error: any) => {
-  run.ctx.log.error(`${what}: ${error?.message ?? error?.code ?? error}`);
-  run.failure ??= error ?? new Error(what);
+  const text = `${what}: ${error?.message ?? error?.code ?? error}`;
+  run.ctx.log.error(text);
+  // The list of runs has this text alone, so it says which item or order it was.
+  run.failure ??= new Error(text);
 };
 
 /**
@@ -210,8 +237,9 @@ const valueAll = async (run: Run) => {
   const more = await dueOrders(ctx, before, run.rated, (found) => orders.set(found.id, found));
   const { first, circles, not_met } = await readLevels(ctx, [...orders.values()], levels, run.carrying);
   for (const item of first) at(0).items.add(item);
-  // Those of a circle wait until everything else of their level is done, and take turns. One that is finished and has had its turn is settled anew before the next one has its own, when a material of it has changed or a report is met that decides whether it is settled (rule 130). One that is not finished waits for all the others: what it has in progress is nothing to them.
-  const turns = newTurns(circles);
+  // Those of a circle wait until everything else of their level is done, and take turns. One that is finished and has had its turn is settled anew before the next one has its own, when a material of it has changed or a report is met that decides whether it is settled (rule 130). One that is not finished waits after its turn for all the others: only its cost so far can still change, and that is nothing to them.
+  const unmet = new Set(not_met.map(({ order }) => order));
+  const turns = newTurns(circles, unmet);
   const had = new Set<string>();
   const unmet_now = () => not_met.filter(({ order }) => turns.has(order) && !had.has(order));
   /** The items that were valued without something. */
@@ -225,9 +253,9 @@ const valueAll = async (run: Run) => {
       return leftOut(left);
     },
   };
-  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!turns.has(id) ? 0 : !had.has(id) ? 0.5 : orders.get(id)!.finished_on ? 0.4 : 0.6)).orders.add(id);
+  // ⛔ One that takes no turn is worked out before all that do: a document of it can make items go round on an earlier day, and then they are valued anew. After that it waits like those in progress.
+  const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!had.has(id) ? (turns.has(id) ? 0.5 : 0) : turns.has(id) && orders.get(id)!.finished_on ? 0.4 : turns.has(id) || turns.waits(id) ? 0.6 : 0)).orders.add(id);
   // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
-  const unmet = new Set(not_met.map(({ order }) => order));
   await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
   for (const id of orders.keys()) toWork(id);
 
@@ -266,7 +294,7 @@ const valueAll = async (run: Run) => {
     if (Date.now() > until) return;
     const { orders: these, items } = work.get(level)!;
     if (these.size) {
-      const by_turns = level % 1 > 0.45;
+      const by_turns = level % 1 === 0.5;
       const taken = (by_turns ? [turns.first(these)] : [...these].slice(0, 50)).map((id) => orders.get(id)!);
       for (const { id } of taken) these.delete(id);
       const some = await withoutBroken(run, taken);
@@ -379,7 +407,7 @@ const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number
   return answer;
 };
 
-const valueOne = async (ctx: Ctx, value: ValueItem, { id, item, valued_through }: ItemCost, { before, looked_at, old, without }: { before: number; looked_at: string; old?: string; without?: LeftOut }) => {
+const valueOne = async (ctx: Ctx, { id, item, valued_through }: ItemCost, { before, looked_at, old, without }: { before: number; looked_at: string; old?: string; without?: LeftOut }) => {
   const Costs = ctx.api.object('erp_item_cost');
   // Whoever writes this row first values the item, and the other one waits here and then finds that it is done.
   if ((await Costs.update({ item }, { multi: true, where: { id, valued_through: valued_through ?? null } })) !== 1) return;
@@ -389,11 +417,11 @@ const valueOne = async (ctx: Ctx, value: ValueItem, { id, item, valued_through }
   const since = valued_through ? new Date(moment(valued_through) - before).toISOString() : null;
   const news = since ? await firstNewDay(ctx, item, since) : null;
   const from = since && old && !(news && news < old) ? old : news;
-  const { orders = [], ...figures } = await value(ctx, { item, from, organization_id, ...(without && { without }) });
+  const { orders, ...figures } = await valueItem(ctx, { item, from, organization_id, ...(without && { without }) });
   const waits = figures.cost_missing && (await ordersWithoutCost(ctx, await cameWithoutPrice(ctx, item))).length > 0;
   // What is new for the margins of the item. All of it, when it is valued for the first time and when its cost was missing or is now: then they say so.
   const all = !since || Boolean(cost_missing) !== figures.cost_missing;
-  await Costs.update({ ...figures, orders_counted: true, returns_counted: true, ...(!without && { looked_at, valued_through: waits ? null : now }), margins_from: all ? ALL : margins_from ?? since, orders_from: orders_from ?? (orders.length ? now : null) }, { multi: true, where: { id } });
+  await Costs.update({ ...figures, orders_counted: true, returns_counted: true, runs_ended: null, ...(!without && { looked_at, valued_through: waits ? null : now }), margins_from: all ? ALL : margins_from ?? since, orders_from: orders_from ?? (orders.length ? now : null) }, { multi: true, where: { id } });
   return orders;
 };
 

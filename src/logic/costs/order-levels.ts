@@ -123,32 +123,49 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
 const needs = ({ finished_on, made_quantity }: DueOrder, { required_quantity, used_quantity }: { required_quantity?: unknown; used_quantity?: unknown }) =>
   Number(required_quantity) || (finished_on && Number(made_quantity) && Number(used_quantity));
 
-/** The turns that orders take in these circles (rule 130): in what order the job works them out when what one of them made is a material of another, directly or over others. */
-export const newTurns = (circles: string[][]) => {
+/**
+ * The turns that orders take in these circles (rule 130): in what order the job works them out when what one of them made is a material of another, directly or over others. `unmet`: the orders with a report that has no
+ * cost yet, or one that is still to be taken back.
+ */
+export const newTurns = (circles: string[][], unmet: Set<string>) => {
   const circle = new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
   const taken: (InCircle & { released: number; number: string })[] = [];
   const known = new Set<string>();
+  /** Those that need something of their circle and have only their cost so far to be worked out. ⛔ They take no turn: with them orders would go round in a circle that is none, and the one released first would come before what it is made from. */
+  const waiting = new Set<string>();
+  const hasTurn = ({ id, released, finished_on, made_quantity }: DueOrder) => released || unmet.has(id) || Boolean(finished_on && Number(made_quantity));
   let order: string[] | null = null;
   let next = 0;
   return {
     has: (id: string) => known.has(id),
-    /** Lets those of these orders in that need something of their circle, or are finished and used it. A Finish of an order that made nothing takes no turn. */
+    waits: (id: string) => waiting.has(id),
+    /**
+     * Lets those of these orders in that need something of their circle, or are finished and used it, and of which the run works out the expected cost, values a report or settles the Finish. A Finish of an order that made
+     * nothing takes no turn.
+     */
     async take(ctx: Ctx, orders: DueOrder[]) {
       const of = new Map(orders.filter(({ id, product }) => circle.has(product) && !known.has(id)).map((one) => [one.id, one]));
       const items = grouped((await rowsBy(ctx, 'erp_work_order_material', 'work_order', of.keys(), ['work_order', 'item', 'required_quantity', 'used_quantity']))
         .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && needs(of.get(work_order)!, { required_quantity, used_quantity })), ({ work_order }) => work_order);
       for (const [id, some] of items) {
         const { product, order_number, first_released_at } = of.get(id)!;
+        if (!hasTurn(of.get(id)!)) {
+          waiting.add(id);
+          continue;
+        }
         known.add(id);
         taken.push({ id, product, items: [...new Set(some.map(({ item }) => item))], released: first_released_at ? moment(first_released_at) : 0, number: order_number ?? '' });
         order = null;
       }
     },
-    /** The first of these orders. Every one of them has been let in. */
+    /** The first of these orders. Every one of them has been let in: another one would be looked for without end. */
     first(these: Set<string>): string {
       if (!order) [order, next] = [turnsOf(sortedBy(taken, ({ released }) => released, ({ number }) => number)), 0];
-      while (!these.has(order[next])) next = (next + 1) % order.length;
-      return order[next];
+      for (const _ of order) {
+        if (these.has(order[next])) return order[next];
+        next = (next + 1) % order.length;
+      }
+      throw new Error(`None of these orders takes a turn: ${[...these].slice(0, 5).join(', ')}`);
     },
   };
 };
