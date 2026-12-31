@@ -256,13 +256,14 @@ their own words, quoted in the PR.
   An author or co-author that cannot be tied to a number on the list counts as outside. An agent works for the account in the signature of the PR on a branch
   of this repository, and for the author of the PR on a fork. Once somebody has signed, `CLA.md` changes only with a new version number.
 - **Who has no write access opens a PR only when they stand in that list** (Yibo Wang, 2026-12-31: 「我们也改成 靠名单控制谁能改代码」):
-  `.github/workflows/vouched.yml` closes any other. A name is added after a person with write access vouched for them, in a comment from their own account, and
+  `.github/workflows/vouched.yml` closes any other. A name is added after a person with write access vouched for them, in a comment from their own account (⛔ never one of a bot, also when it quotes a person), and
   they signed `CLA.md`, both in an issue of theirs, which the PR that adds the line links. Before the line is merged, the company has a copy of the signature,
   word for word, with its link, its time and the number of the account: this is the copy that `CLA.md` promises. ⛔ It holds a full name, so it is kept where
   only the company can read it, not in this repository or in the PR. A person with write access says on the PR that adds the line, from their own account, that
   the company has the copy. The session that marks that PR ready links this comment and looks for the copy nowhere; without the comment the PR stays a draft.
   It reads the comment that signs through the API: its author has the number of the line, and its text is the sentence of `CLA.md` with the version of the line.
   ⛔ An agent vouches for nobody. ⛔ No line is ever deleted: who may no longer open one is marked `removed`, and the record of the signature stays.
+  A PR that changes the list needs the approval of `os-zhuang`, in the same way as one that changes this file. Opus 5.6 reads it and compares each line with its signature.
 - **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
   `main` and its checks run again. After both, look at the run of `main`.
 - **A PR that changes `AGENTS.md` or `CLAUDE.md` needs the approval of `os-zhuang`** besides its review: as a review on GitHub, or by merging it. Yibo Wang
