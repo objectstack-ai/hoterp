@@ -328,6 +328,47 @@ describe('The costing job', () => {
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 813.61, cost_missing: false, valued_through: expect.anything() });
   });
 
+  it.each(['reversed', 'sent back to its supplier'])('after an update: an item that waits for an exchange rate is worked out from its first day, and a receipt that was %s in a closed month still goes back at what it came in at (rules 77 and 78)', async (how) => {
+    // An order in another currency from before costs were kept: it has no cost, and there is no exchange rate for it.
+    await room.exchange('EUR', 0.8, day(-200));
+    const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 10, price: 80 }] });
+    for (const object of ['erp_purchase_order_cost', 'sys_exchange_rate']) await room.remove(object);
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 10 }], { date: day(-9) });
+    const others = () => room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 40 }], { date: day(-6) });
+    if (how === 'reversed') {
+      const wrong = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 20 }], { date: day(-8) });
+      await others();
+      expect(await room.press('erp_stock_movement', 'erp_reverse_movement', wrong.id, 'manager', { movement_date: day(-5) })).toMatchObject({ ok: true });
+    } else {
+      const bought = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 20 }] });
+      const wrong = await room.received({ with: 'MILL', date: day(-8), lines: [{ for: bought.lines[0], quantity: 10 }] });
+      await others();
+      await room.cameBack('purchase', wrong, { ...room.some(wrong, 10), date: day(-5) });
+    }
+    await room.earlier(10);
+    await run();
+    const desk = async () => { const cost = (await room.itemCosts()).get('DESK')!; return [Number(cost.quantity), Number(cost.value), cost.valued_through == null]; };
+    // What goes back came in at 10.00 apiece, the average without it, so 30 were worth 600.00, and it goes back at 100.00: 20 are worth 500.00.
+    expect(await desk()).toEqual([20, 500, false]);
+    await room.stack.seed('erp_accounts_closing', [{ closed_through: day(-4) }]);
+    try {
+      // The goods of the order come without a cost, at the average of 25.00, and the item does not count as valued.
+      await room.received({ with: 'HOLZ', date: day(-2), lines: [{ for: order.lines[0], quantity: 10 }] });
+      await room.earlier(10);
+      await run(IN_PARTS);
+      expect(await desk()).toEqual([30, 750, true]);
+      // So the next run begins with its first day, and takes the closed month in stretches. One piece leaves at 25.00.
+      await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }], { date: day(-1) });
+      await room.earlier(10);
+      await run(IN_PARTS);
+      expect(await desk()).toEqual([29, 725, true]);
+      // Nothing of the closed month has another value on the first open day.
+      expect((await room.rows('erp_value_ledger', { kind: 'average' })).filter((row) => new Date(row.value_date).toISOString().slice(0, 10) === day(-3))).toEqual([]);
+    } finally {
+      await room.remove('erp_accounts_closing');
+    }
+  });
+
   it('what is posted while an item is being valued waits for the next run', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }]);
     const { id } = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 7 }]);
@@ -394,6 +435,29 @@ describe('The costing job', () => {
     await ended(1);
     await run();
     expect(await values()).toEqual([150, 300]);
+  });
+
+  it('a try of the night that fails is counted too, so the item is not before the others every night', async () => {
+    const received = () => room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }]);
+    await received();
+    await run();
+    const { id } = (await room.itemCosts()).get('DESK')!;
+    await room.write('erp_item_cost', { id, runs_ended: 2 });
+    await received();
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { update } = engine;
+    const broken = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_item_cost' && given[1]?.valued_through) throw new Error('the disk is full');
+      return update.apply(engine, given);
+    });
+    try {
+      expect(await room.run('erp_work_out_costs_again')).toContain('The cost of DESK was not worked out: the disk is full');
+    } finally {
+      broken.mockRestore();
+    }
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 50, runs_ended: 3 });
+    await run('erp_work_out_costs_again');
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 100, runs_ended: null });
   });
 
   it('a run of the night whose time is over tries one item at which runs ended all the same, and names the others', async () => {

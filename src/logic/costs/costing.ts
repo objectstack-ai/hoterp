@@ -175,8 +175,8 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
       continue;
     }
     let marked: string | undefined;
-    /** The run goes on, so it did not end here. */
-    const unmark = async () => { if (marked) await Costs.update({ runs_ended }, { multi: true, where: { id: marked } }); };
+    /** The run goes on, so it did not end here. At night every try stays counted, or an item that fails each time would be before the others every night. */
+    const unmark = async () => { if (marked && !run.at_last) await Costs.update({ runs_ended }, { multi: true, where: { id: marked } }); };
     // Nothing has a cost, and no item counts as valued, until the company has chosen its currency.
     if (!currencies.has(organization_id)) currencies.set(organization_id, await companyCurrency(ctx, organization_id));
     if (!currencies.get(organization_id)) continue;
@@ -187,7 +187,7 @@ const valueSome = async (run: Run, items: ItemRow[], { from, without }: Due, don
       // ⛔ Before anything is read for it. A rate that is entered from now on may be missed, so it is new for the next run, whoever writes the row later.
       const looked_at = new Date().toISOString();
       // Before the transaction, which would take it back: a run that ends in the middle of an item says nothing any more.
-      if (await hasMany(ctx, id)) {
+      if (run.at_last || (await hasMany(ctx, id))) {
         await Costs.update({ runs_ended: runs_ended + 1 }, { multi: true, where: { id: cost.id } });
         marked = cost.id;
       }

@@ -160,6 +160,9 @@ When two runs have ended at an item, the next ones leave it out, value all other
 
 ⚠ **One day is never divided.** An item with tens of thousands of rows on a single day was not tried.
 
+⚠ **What takes something back is read for all days at once.** With one receipt, 50,000 rows and 12,500 of its sales reversed a day later, a late cost was worked out in 64 s. With 25,000 of them reversed the item was not worked
+out, and was left out after two runs.
+
 ### What went back, worked out again after an update
 
 2026-12-29, in the PR of card #796 (`test/trials/costs/upgraded.test.ts`). 1,000 items with 100 stock ledger rows each; of 500 of them, three receipts were entered and reversed ten days later.

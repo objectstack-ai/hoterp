@@ -111,6 +111,8 @@ const valuePart = async (ctx: Ctx, part: Part, orders: Map<string, Named>): Prom
   if (through !== on) return valuePart(ctx, { ...part, through: on }, orders);
   // What takes something back or brings it back, of all these days: how much of a row is undone counts on its own day.
   await nameReturns(ctx, begun.read(await begun.links(first, null)), begun.returns, begun.ledger);
+  // And what a reversal takes back, wherever that came in: it goes back at what it came in at (rule 77). ⛔ Not left to `begin`, which looks for it only where something is new: a first valuation has no such day.
+  await rowsOfLedger(ctx, [...begun.ledger.values()].filter((row) => Number(row.quantity) < 0).map(({ reverses }) => reverses), begun.ledger);
   let { cost } = part;
   const changes: Circles['changes'] = [];
   for (let days: Days = { first, last }; ;) {
