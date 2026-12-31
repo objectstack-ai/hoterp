@@ -43,6 +43,7 @@ const HOME: Entry[] = [
   { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
   { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
   { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
+  { id: 'nav_about', type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about', label: 'About HotERP', icon: 'info' },
   { id: 'nav_source_code', type: 'url', url: SOURCE_CODE, target: '_blank', label: 'Source Code', icon: 'code' },
 ];
 const SALES: Entry[] = [

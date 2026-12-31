@@ -24,6 +24,8 @@ to be right before.
 5. **Sentences that wait for this version** are brought up to date, in both languages:
    `git grep -niE 'next version|version after|下一版|之后的那一版' -- README.md docs/ROADMAP.md apps/site CHANGELOG.md`. So is *Where it stands* in the roadmap. The sections of earlier
    versions in the changelog stay as they are. The list in `apps/site/corrections.json` may be emptied.
+   ⚠️ Once, for the version after 0.3.0: the home page names the licence twice in each language, in the part *On your own server* and at the foot (`apps/site/lib/home/en.tsx`, `zh.tsx`).
+   *Apache-2.0* becomes *AGPL-3.0* there (#937), and this sentence goes.
 6. **The title**, and the first commit, begin with `chore: release `.
 
 It is reviewed like any other. When the last merge of `main` reports conflicts in what the branch already had from another pull request, settle them for the branch, look that no deleted
