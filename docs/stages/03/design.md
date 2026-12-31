@@ -268,7 +268,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     order that asks for a deposit, while the switch is on, is for the accounts manager: it keeps who let it through, when, and
     the deposit asked for at that moment, and holds
     until a later Confirm asks for a higher one; that Confirm takes it off. On an order whose deposit is in, it says so and
-    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order. Both
+    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order, a
+    cancelled one too; no other button changes a cancelled order (rule 32 of stage 2). Both
     write only while the order is as it was read. Copy does not take it, and
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
     whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
@@ -547,19 +548,21 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     keeps: that quantity × the cost per base unit, rounded, is shared over it in the same way. **Set cost** gives a line that
     brought goods in without a cost of its own, or with a wrong one, a cost per base unit: a plain receipt, a receipt for an order
     line without a price, goods found in a count. It does not touch what is billed. A line that keeps nothing when the entry
-    is posted is refused, whatever the date of the entry: from the day its goods went, a set cost changes no amount (rules
-    77 and 78). What it would change on the days before is given up; whoever needs it reverses the return, sets the cost and enters the
-    return again. When the return is reversed the line can be named again. A set cost that was posted before the goods went stays, and
-    holds again from the date of such a reversal. Its rows are of kind *price*; on a receipt for an order line, or one with the reason
-    purchase, they stay *expected* until the line is billed or settled outside. On a receipt for an order line a set cost holds on the
-    days on which the order line has no price: a price that a later Confirm gives holds from the day of that Confirm for everything not
-    billed (rule 74), and the set cost holds again from the day of a Confirm that takes the price away. A set cost for such a line is
-    refused while the order line has a price on the date of the entry, and the message names the way on: reopen the order, correct the
-    price, confirm. One dated on a day before the price came is possible, and holds for those days. Of several set costs for one line
-    the one with the latest date holds, and of one day the one posted last; a reversed one counts until the date of its reversal. The
-    cost on a line of the entry is typed for the item that the goods have when the line is saved. When the goods were a draft then and
-    have another item by the time the entry is posted, Post refuses the entry and names the line and both items: 5.00 typed for a desk
-    would become 5.00 for a screw. The line is saved with its cost anew.
+    is posted is refused, whatever the date of the entry. It would change nothing that any goods are worth at the end of the
+    day on which the last of its goods went, or of a later day (rules 73, 77 and 78). What it would change on the days
+    before is given up; where the return can be reversed, whoever needs it reverses the return, sets the cost and enters the
+    return again. A set cost that was posted before the goods went stays, gives no cost while the line keeps nothing, and
+    holds again from the date on which the return is reversed. Its rows are of kind *price*; on a receipt for
+    an order line, or one with the reason purchase, they stay *expected* until the line is billed or settled outside. On a receipt
+    for an order line a set cost holds on the days on which the order line has no price: a price that a later Confirm gives holds
+    from the day of that Confirm for everything not billed (rule 74), and the set cost holds again from the day of a Confirm
+    that takes the price away. A set cost for such a line is refused while the order line has a price on the date of the entry,
+    and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the price came is
+    possible, and holds for those days. Of several set costs for one line the one with the latest date holds, and of one day the
+    one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
+    that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
+    posted, Post refuses the entry and names the line and both items: 5.00 typed for a desk would become 5.00 for a screw. The
+    line is saved with its cost anew.
 76. **Added cost** (freight, duty) is spread over the receipt lines named, of either kind, by value (their *price* rows at that
     moment; by quantity if these are all zero) or by the base quantity they keep then, in line order. *That moment* and *then* are
     the moment the entry is posted, whatever its date. Post writes each line's share on the line, and nothing changes it later: it
@@ -719,19 +722,22 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     then on the order is one that nobody approved, for its next Confirm and, if the customer is on hold, for its next
     delivery. It takes the order by a conditional write as *Approve credit* does, and says so when there is no approval to
     take back. A closed order keeps its approval, for when it is reopened, until it is taken back; that is possible while it
-    is closed. *Approve credit* is for a draft, reopened or confirmed order; a closed one is reopened first. On a cancelled
-    order both are refused: it is over for good, and nothing asks for its approval any more. What was confirmed and delivered stays, and
-    so do drafts of deliveries, which Post refuses during a hold. For a customer on hold no delivery is posted either, except on an
-    approved order, and no issue with the reason sale; returns stay possible. Whoever is refused for a hold is told so: the message
-    names the customer and says that the accounts manager takes the hold off or approves the order. It names no amount, and it says
-    nothing of the limit, which is asked about when the hold is gone. A payment or a new limit needs nothing else. The job of rule 43
-    passes over the orders of a customer on hold that are not approved; *Reserve* by hand and goods bought for the order (rule 45) still
-    reserve. What they hold already stays until it is released, and the overviews of Accounts and of Sales list it. 85a. **Overdue at
-    Confirm.** Confirm of a sales order whose customer has overdue items goes through, and its answer says so: for each currency a line
-    of its own, with the sum of what is overdue and the days of the item that is overdue longest, as *Ageing* of today has them (rule
-    83). So a bill that is paid in part counts with what is open on it, and one that is due today does not count. What is *not used yet*
-    in that currency, such as a payment that nobody has matched or a deposit for another order, is not taken off; it stands on the same
-    line when there is any, because it can be that the customer has paid. The order's own currency makes no difference.
+    is closed. *Approve credit* is for a draft, also a reopened one, and for a confirmed order; a closed one is reopened
+    first. A cancelled order keeps its approval for good, as the record of who approved it: both buttons are refused on it.
+    What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
+    a customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns
+    stay possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts
+    manager takes the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked
+    about when the hold is gone. A payment or a new limit needs nothing else. The job of rule 43 passes over the orders of a
+    customer on hold that are not approved; *Reserve* by hand and goods bought for the order (rule 45) still reserve. What
+    they hold already stays until it is released, and the overviews of Accounts and of Sales list it.
+85a. **Overdue at Confirm.** Confirm of a sales order whose customer has overdue items goes through, and its answer says so: for
+    each currency a line of its own, with the sum of what is overdue and the days of the item that is overdue longest, as
+    *Ageing* of today has them (rule 83). So a bill that is paid in part counts with what is open on it, and one that is due
+    today does not count. What is *not used yet* in that currency, such as a payment that nobody has matched or a deposit for
+    another order, is not taken off;
+    it stands on the same line when there is any, because it can be that the customer has paid. The order's own currency makes
+    no difference.
 
     It is said with a credit limit and without one, at every Confirm of the order, also when *Approve credit* let it through and
     when Confirm asks somebody to approve the order first (stage 7). Nothing is ticked, nothing is kept and nobody is told
