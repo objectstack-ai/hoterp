@@ -16,9 +16,9 @@ When you are on the list:
 
 # 参与 HotERP
 
-**任何人都可以提[问题](https://github.com/objectstack-ai/hoterp/issues)：** 报告故障、提出需求，或者告诉我们您的公司是怎么做业务的。
+**任何人都可以提[问题](https://github.com/objectstack-ai/hoterp/issues)：** 报告故障、提出需求，或者告诉我们你的公司是怎么做业务的。
 
-**只有[名单](VOUCHED.td)上的人和有写权限的人可以提 PR。** 其他人提的 PR 会被自动关闭。想进名单，请找一位有写权限、信任您的人为您担保。先提一个好问题，是最好的开始。
+**只有[名单](VOUCHED.td)上的人和有写权限的人可以提 PR。** 其他人提的 PR 会被自动关闭。想进名单，请找一位有写权限、信任你的人为你担保。先提一个好问题，是最好的开始。
 
 进了名单以后：
 
