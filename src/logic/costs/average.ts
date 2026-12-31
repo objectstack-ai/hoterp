@@ -45,7 +45,7 @@ type ItemCost = AppRecord<'erp_item_cost'>;
  * day. Whatever changes an earlier day brings that day into its part again, so the parts give the rows that all of it at once would give. Where that are very many days, `valuePart` goes through them in stretches.
  *
  * ⛔ Not `without` something: what is left of that is not handed on. Then it is worked out once for every order that takes its turn, and only what the orders need of it is written: what else left is read a stretch at a time,
- * the lines of a day that nothing distinguishes are one row, and it keeps the value rows that it has (`together`). So the item has to be valued again from `first` on or from an earlier day, and until
+ * the lines of a day that nothing distinguishes are one row, and it keeps the value rows that it has (`together`). Only when the turns are over and an order still waits is what was `sold` written too. So the item has to be valued again from `first` on or from an earlier day, and until
  * then whoever asks what it was worth on a day has to begin there too.
  */
 export const valueItem = async (ctx: Ctx, { item, from, organization_id, without }: ToValue): Promise<Figures & { orders: string[]; first: string | null }> => {

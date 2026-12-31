@@ -379,6 +379,24 @@ describe('What a product costs', () => {
     expect(await room.inStock('DESK')).toEqual([18, 450]);
   });
 
+  it('a night that did not get to the end looks a day back, and the next ones no further: Close Accounts would wait for what is long valued', async () => {
+    const [order] = await reworked(1);
+    const looksFrom = [];
+    for (let night = 0; night < 3; night++) {
+      later();
+      await room.run(NIGHT_WITHOUT_TURN);
+      const { id, looked_at, valued_through } = (await room.itemCosts()).get('DESK')!;
+      looksFrom.push(Math.round((Number(new Date(looked_at)) - Number(new Date(valued_through))) / 3_600_000));
+      // An order that waits for something else does not count as a run that ended.
+      await room.write('erp_item_cost', { id, runs_ended: null });
+    }
+    expect(looksFrom).toEqual([24, 24, 24]);
+    later();
+    await room.run();
+    expect(await expectedFor(order!)).toBe(10);
+    expect(await room.inStock('DESK')).toEqual([1, 10]);
+  });
+
   it('an order is expected to cost what is right for everything that was sold before it, also what is written only after its turn', async () => {
     const { sold } = await soldTooCheap();
     const order = await rework(1);

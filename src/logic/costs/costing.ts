@@ -162,7 +162,9 @@ const valueSome = async (run: Run, items: ItemRow[], { from, for_now, without }:
   // From an earlier version: each from the first day that this one works out in another way.
   const old = await notListed(ctx, [...costs.values()]);
   for (const [item, day] of [...(await cameBackBefore(ctx, [...costs.values()])), ...items.flatMap(({ id }) => (from.has(id) ? [[id, from.get(id)!] as const] : []))]) if (!(old.get(item)! <= day)) old.set(item, day);
-  const isNew = (item: string, last: number) => isDue(costs.get(item), last, before);
+  // ⛔ From when it was looked at last: an item that was valued `without` something says it was valued earlier (valueOne), and must not go back one more day every night that an order of its circle waits.
+  const beforeOf = (cost?: ItemCost) => Math.max(STILL_NEW, before - (cost?.valued_through && cost.looked_at ? Math.max(0, moment(cost.looked_at) - moment(cost.valued_through)) : 0));
+  const isNew = (item: string, last: number) => isDue(costs.get(item), last, beforeOf(costs.get(item)));
   const waitsForRate = (item: string) => costs.get(item)?.cost_missing && !costs.get(item)!.valued_through && isNew(item, rated);
   const due = items.filter(({ id }) => newest.has(id) && (isNew(id, newest.get(id)!) || old.has(id) || waitsForRate(id) || (again && costs.get(id)?.cost_missing)));
   for (const row of mixed(due)) {
@@ -204,7 +206,7 @@ const valueSome = async (run: Run, items: ItemRow[], { from, for_now, without }:
         }
       }
       const left = without(id, marked !== undefined);
-      const valued = await ctx.api.transaction(() => valueOne(ctx, cost, { before: for_now.has(id) ? STILL_NEW : before, looked_at, old: old.get(id), without: left }), { require: true });
+      const valued = await ctx.api.transaction(() => valueOne(ctx, cost, { before: beforeOf(cost), looked_at, old: old.get(id), without: left }), { require: true });
       if (!left) from.delete(id), for_now.delete(id);
       if (!valued) continue;
       // ⛔ Then only a part of what is new was written (average.ts), so the next time it begins no later than now.
