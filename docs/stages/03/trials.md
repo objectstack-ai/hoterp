@@ -156,6 +156,17 @@ item in parts of about 5,000 rows, by their days, and writes one part before it 
 
 The trial works out every row by hand too, by rule 77 and without the app's code, and compares all of them: none differs, in any of these cases.
 
+**All of them billed, too** (card [#957](https://github.com/objectstack-ai/hoterp/issues/957)): 100,000 rows from one receipt, each sale with its bill line. The margins are brought up to date in parts of about 2,000 new rows, the oldest first. Each part is done for good, so a run whose time is over leaves the rest to the next one.
+
+| Tried: 100,000 rows from one receipt, all billed | The item and all its margins |
+|---|---|
+| Valued for the first time | 456 s |
+| Then a cost of today that is added to that receipt, so that every row and every margin changes | 420 s |
+| Then its reversal | 457 s |
+| Then a bill for it at another price than the order | 430 s |
+
+After each step every row is compared by hand as above, and every margin with what its delivery is worth (rule 82): none differs. The month in figures of such an item, *Received, Not Billed* on a day and *Close Accounts* answer in 13 to 18 s.
+
 When two runs have ended at an item, the next ones leave it out, value all others and fail with *The cost of … was not worked out*, and the run of the night tries it once more after everything else.
 
 ⚠ **One day is never divided.** An item with tens of thousands of rows on a single day was not tried.

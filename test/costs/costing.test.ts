@@ -213,8 +213,8 @@ describe('The costing job', () => {
     const find = engine.find;
     let entered = false;
     const long = vi.spyOn(engine, 'find').mockImplementation(async function (this: unknown, ...given: any[]) {
-      // The first look at what the later item still misses: the earlier one is done, and the order has been looked at for it.
-      if (!entered && given[0] === 'erp_value_ledger' && JSON.stringify(given[1]?.where ?? '').includes(room.idOf(late)) && (await room.itemCosts()).get(early)?.quantity != null) {
+      // The first look at what came in of the later item: the earlier one is done, and the order has been looked at for it.
+      if (!entered && given[0] === 'erp_stock_ledger' && JSON.stringify(given[1]?.where ?? '').includes(room.idOf(late)) && (await room.itemCosts()).get(early)?.quantity != null) {
         entered = true;
         await room.exchange('EUR', 0.784, T);
       }

@@ -1,10 +1,10 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
-import { refuseClosedAccounts } from '../accounts/closed.js';
+import { accountsClosedThrough, refuseClosedAccounts } from '../accounts/closed.js';
 import { counted, fromCoins, inCoins, scaled, shared, sum } from '../amounts.js';
 import { decimalsOf } from '../currencies.js';
 import { mustSeeCosts, rowsOf, type Ctx } from '../context.js';
-import { dayOf, dayText } from '../days.js';
+import { dayOf, dayText, later } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
 import { refuseAll, type Finding } from '../refusals.js';
@@ -15,7 +15,7 @@ import { entriesWith } from './entries-of-bills.js';
 import { holdBehind } from './holding.js';
 import { costsOfLines } from './order-costs.js';
 import { inParts, inWords, rowsBy, sortedBy } from './reading.js';
-import { costInForce, keeps, type CameIn } from './receipt-costs.js';
+import { costInForce, goneOn, keeps, type CameIn } from './receipt-costs.js';
 import { cameWith, valueCountLines, valueMovementLines, valueOrderLines, type Source } from './value-rows.js';
 
 /**
@@ -108,6 +108,7 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
   const costs = set ? await costsOfLines(ctx, named.flatMap(({ order_line }) => (order_line ? [order_line] : []))) : new Map();
   const orders = new Map((await rowsBy(ctx, 'erp_purchase_order_line', 'id', costs.keys(), ['purchase_order'])).map((line) => [line.id, line.purchase_order]));
   const numbers = new Map((await rowsBy(ctx, 'erp_purchase_order', 'id', orders.values(), ['order_number'])).map((order) => [order.id, order.order_number!]));
+  const closed = set ? await accountsClosedThrough(ctx, entry.organization_id) : null;
   const first = new Map<string, Line>();
   return lines.flatMap((line): Finding[] => {
     const found = (reason: string, params: Record<string, string> = {}) => [{ reason, params: { line: String(line.line_number), ...params } }];
@@ -123,7 +124,12 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
     if (document.status === 'reversal') return found('of_reversal', about);
     const some = came.get(id);
     if (!some) return found('nothing_in', about);
-    if (keeps(some, LATER) === 0n) return found('goods_gone', about);
+    // An added cost is shared by what the lines keep when it is posted (rule 76). A set cost holds on each day on which its line keeps something (rule 75), so it is refused only when that is no day from its date on.
+    const gone = goneOn(some);
+    if (gone && !set) return found('goods_gone', about);
+    // Goods that came and went on one day were here at the end of no day, and in closed accounts no entry is dated: then no other date helps.
+    const no_date = gone && (!gone.were_here || (closed && closed >= later(gone.day, -1)));
+    if (gone && (no_date || date >= gone.day)) return found(no_date ? 'gone_for_good' : 'gone_by_then', { ...about, date: gone.day });
     if (!set) return line.unit_cost == null ? [] : found('cost_typed');
     if (line.unit_cost == null) return found('cost_missing');
     // The cost was typed for the item that the line said. ⛔ Not when that is the item that came in, or what the goods still say: then a receipt line names a wrong item (#768), and to save the line again would change nothing.
@@ -222,8 +228,14 @@ export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cos
     // What only an added cost has is not shown on the other kind, and somebody may have entered it before they chose that.
     await ctx.api.object('erp_cost_entry').update({ id, posted_at, ...(amount !== null ? { amount: fromCoins(amount, currency!) } : { amount: null, purchase_bill_line: null, spread: null }) });
     await valueNamed(ctx, named, { id, entry_number: document, posted_at }, lines, organization_id);
-    return { id, entry_number: document };
+    const until = kind === 'set_cost' ? named.flatMap(({ id: goods, line }) => { const gone = goneOn(came.get(goods)!); return gone ? [{ line, until: later(gone.day, -1) }] : []; }) : [];
+    return { id, entry_number: document, ...(until.length && { outcome: 'until_they_went' as const, until: inLineOrder(until, codes) }) };
   }, { require: true });
+};
+/** The lines of which the goods are gone, each with the last day on which its cost counts: `2 · DESK: 2026-12-24`. */
+const inLineOrder = (gone: { line: Line; until: string }[], codes: Map<string, string>) => {
+  const rows = sortedBy(gone, ({ line }) => Number(line.line_number)).map(({ line, until }) => `${line.line_number} · ${codes.get(line.item!) ?? ''}: ${until}`);
+  return [...rows.slice(0, 20), ...(rows.length > 20 ? ['…'] : [])].join('\n');
 };
 
 export const reverseCostEntry = async ({ entry_date }: { entry_date?: string }, ctx: ActionContext<'erp_cost_entry', { entry_date?: string }>) => {
