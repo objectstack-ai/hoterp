@@ -965,4 +965,15 @@ describe('what the second calculation asked', () => {
     done(add('F2', -3));
     expect(worth('R')).toEqual(['1100']);
   });
+
+  it('EX-03-280 a cost set for goods that all went back', () => {
+    received('S', [['DESK', 10, 5]], { date: T(-9) });
+    bought('P', [['DESK', 10, { price: null }]]);
+    done(receive([['P', 1, 10]], { id: 'R', date: T(-5) }));
+    done(sendBack('R', [[1, 10]], { id: 'back', date: T(-3) }));
+    expect(setCost('E', 'R', 50)).toEqual(refusedBy(75));
+    done(model.reverseDocument('back', 'back again'));
+    done(setCost('E', 'R', 50));
+    expect(left()).toEqual(stock(20, 550));
+  });
 });
