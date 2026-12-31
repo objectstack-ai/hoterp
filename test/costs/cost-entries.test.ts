@@ -131,6 +131,29 @@ describe('A cost entry', () => {
       expect(goods('2026-01-02')).toEqual({ day: '2026-01-02', were_here: false });
     });
 
+    it('counts between two times that they went, also with a date on which they were gone, and is reversed whatever is left', async () => {
+      await plain(day(-20), 10, 5);
+      const receipt = await received(await bought(10, null), day(-10), 10);
+      const back = () => room.cameBack('purchase', receipt, { ...room.some(receipt, 10), date: day(-8) });
+      await room.reversed('purchase', await back(), { receipt_date: day(-6) });
+      await room.cameBack('purchase', receipt, { ...room.some(receipt, 10), date: day(-4) });
+      const line = { receipt_line: receipt.lines[0] };
+      const worth = async () => {
+        await run();
+        return Promise.all([-9, -8, -7, -6, -5, -4, 0].map((on) => room.worth(receipt.id, day(on))));
+      };
+      const without = [50, 50, 50, 50, 50, 50, 50];
+      expect(await worth()).toEqual(without);
+      expect(await setCost(line, day(-4))).toMatchObject(goneBy(receipt.number, -4));
+      // Nothing was there on that day, but later there was.
+      const entry = await room.entered({ kind: 'set_cost', entry_date: day(-7) }, [{ ...line, unit_cost: 50 }]);
+      expect(await room.postEntry(entry, 'accountsManager')).toMatchObject({ ok: true, data: { outcome: 'until_they_went', until: `1 · DESK: ${day(-5)}` } });
+      expect(await worth()).toEqual([50, 50, 50, 500, 500, 50, 50]);
+      expect(await desk()).toEqual([10, 50, false]);
+      expect(await room.reverseEntry(entry, day(-5))).toMatchObject({ ok: true });
+      expect(await worth()).toEqual([50, 50, 50, 500, 50, 50, 50]);
+    });
+
     it('is refused with any date when they went on the day they came', async () => {
       await plain(day(-20), 10, 5);
       const receipt = await received(await bought(10, null), day(-5), 10);
