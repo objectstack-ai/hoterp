@@ -6,8 +6,8 @@ import { dayOf, dayText } from '../days.js';
 import { plannedMinutesOf } from '../production/order-numbers.js';
 import { averageToday, averageWithout, NOT_MOVED_WITHIN } from './average.js';
 import { judgeOf, keepMadeFrom, usedLater, type Carrying } from './carrying.js';
-import { makingsOf, type LedgerRow, type Made, type Unsettled } from './order-making.js';
-import { grouped, inParts, rowsBy } from './reading.js';
+import { makingsOf, valueOf, type LedgerRow, type Made, type Unsettled } from './order-making.js';
+import { grouped, inParts, rowsBy, textOf } from './reading.js';
 import { expectedOutside, outsideOf } from './outside-expected.js';
 import { costOn, KINDS, lost, settle, type Kind, type Lost, type MadeValue } from './settling.js';
 import { inForce, todayOf } from './value-rows.js';
@@ -38,6 +38,8 @@ export interface WorkedOut {
 export interface Round {
   items: Set<string>;
   not_met: Unsettled[];
+  /** The items that were valued without that, each from its first day on: what it is worth is right again only when it is valued from there. */
+  valued: Map<string, string | null>;
 }
 
 export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization: string | null | undefined, carrying: Carrying, round: Round): Promise<WorkedOut> => {
@@ -75,7 +77,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
   await keepMadeFrom(ctx, carrying, [...made.values()].map(({ making }) => making), organization);
   const listed = grouped(await rowsBy(ctx, 'erp_production_loss', 'work_order', ids, ['work_order', 'kind', 'loss_date', 'amount'], { source_object: 'erp_work_order' }), (row) => row.work_order);
 
-  const posted_at = new Date().toISOString();
+  const posted_at = textOf();
   const added: AppRecordWrite<'erp_value_ledger'>[] = [];
   const losses: Loss[] = [];
   for (const { cost: { id, work_order }, making_level } of taken) {
@@ -101,13 +103,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
     };
     const rows = settle(all);
     if (rows.length) answer.changed.add(order.product);
-    for (const { row, day, kind, expected: is_expected, quantity, amount } of rows) {
-      const { item, unit, ledger_date, source_object, source_record, source_line, source_line_number, source_document_number } = ledger.get(row)!;
-      added.push({
-        value_date: day, item, stock_ledger: row, ledger_date: dayText(ledger_date), quantity: fromCounted(quantity), unit, amount: fromCoins(amount, currency), kind, expected: is_expected,
-        source_object, source_record, source_line, source_line_number, source_document_number, posted_at,
-      });
-    }
+    for (const { row, day, kind, expected, quantity, amount } of rows) added.push({ ...valueOf(ledger.get(row)!), value_date: day, quantity: fromCounted(quantity), amount: fromCoins(amount, currency), kind, expected, posted_at });
     answer.made.push(own);
 
     const [material, minutes, by_suppliers] = KINDS.map((kind) => costOn(all, kind));
@@ -168,7 +164,11 @@ const expectedOf = async (ctx: Ctx, orders: Made['order'][], force: { currency: 
     return [item, { average: averageToday({ closing: pool(cost?.value, cost?.quantity), last_known: pool(cost?.last_value, cost?.last_quantity), moved_today: moved_today.has(item) }), missing: Boolean(cost?.cost_missing) || cost?.last_tells_cost === false }];
   }));
   if (round.not_met.length) {
-    for (const item of needed) if (round.items.has(item)) averages.set(item, await averageWithout(ctx, item, leftOut(round.not_met), round.not_met.map(({ day }) => day).sort()[0], today, force));
+    const day = round.not_met.map((some) => some.day).sort()[0];
+    for (const item of needed) if (round.items.has(item)) {
+      const since = round.valued.has(item) ? round.valued.get(item)! : day;
+      averages.set(item, await averageWithout(ctx, item, leftOut(round.not_met), since === null || since < day ? since : day, today, force));
+    }
   }
   const operations = await rowsBy(ctx, 'erp_work_order_operation', 'work_order', ids, ['work_order', 'setup_minutes', 'minutes', 'work_center'], { reported: true, service: null });
   const rates = new Map((await rowsBy(ctx, 'erp_work_center', 'id', operations.flatMap(({ work_center }) => work_center ?? []), ['hourly_rate'])).map((center) => [center.id, center.hourly_rate]));

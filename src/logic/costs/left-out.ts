@@ -73,5 +73,11 @@ export const withoutThese = (rows: Moved[], absent: LeftOut[], first: string, st
     for (const line of [...lines.filter((one) => !goesBack(one)), ...lines.filter(goesBack)]) beyond -= cut(line, beyond);
     stock += sum(today.map(now));
   }
-  return rows.filter((row) => now(row) !== 0n).map((row) => ({ ...row, quantity: now(row) }));
+  return rows.filter((row) => now(row) !== 0n).map((row) => ({ ...row, quantity: now(row), ...(row.each && { each: firstOf(row.each, -now(row)) }) }));
 };
+/** Of several lines what is left when so much stays of all of them: the last ones lose theirs first. */
+const firstOf = (lines: bigint[], stays: bigint) => lines.map((line) => {
+  const some = least(line, stays);
+  stays -= some;
+  return some;
+});

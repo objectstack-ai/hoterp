@@ -1,12 +1,13 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { JobContext } from '@objectstack/spec/system';
 import { rowsOf, type Row } from '../context.js';
+import { fillInCreditedShort } from '../costs/credited-short.js';
 import { byId } from '../records.js';
 import { plainToBill, toBillOn } from './to-bill.js';
 
 /**
  * What moved before there were bills is *to bill* like everything after it (*Upgrading* in docs/stages/03/design.md), but nobody has written that on its line: the platform adds the new column empty. This job finds
- * those lines after an upgrade and works it out. Everything that moves goods or bills them writes it itself, so from the second run on it finds nothing and only asks.
+ * those lines after an upgrade and works it out, and then what suppliers credited short. Everything that moves goods or bills them writes it itself, so from the second run on it finds nothing and only asks.
  *
  * It takes no locks, and needs none. It writes a line on condition that it is still empty: whoever moves or bills the goods meanwhile has written the newer quantity, and that stays. So it is right too on a version of the
  * platform that gives a job no transaction (objectstack-ai/objectstack#44521), and when several servers run it at once.
@@ -33,4 +34,5 @@ export const fillInToBill = async (ctx: JobContext) => {
       const movements: Map<string, AppRecord<'erp_stock_movement'>> = await byId(ctx, 'erp_stock_movement', lines.map((line) => line.stock_movement));
       return (line) => plainToBill(line, movements.get(line.stock_movement)!);
     });
+  await fillInCreditedShort(ctx, started + 480_000);
 };

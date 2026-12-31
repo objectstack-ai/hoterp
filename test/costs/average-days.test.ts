@@ -61,6 +61,21 @@ type Books = ReturnType<typeof books>;
 const left = ({ quantity, amount }: Pool) => [fromCounted(quantity), Number(amount) / 100];
 
 describe('The average of an item', () => {
+  // Of 0.05 for 4 pieces 1 gets 0.01 (0.0125), the next one 0.01 (0.04 ÷ 3) and the last 2 what is left. A line of 2 pieces in place of the first two would get 0.03 (0.025).
+  it('several lines that one row stands for get together what each of them would get', () => {
+    const left = (...lines: { quantity: number; each?: number[] }[]) => {
+      const all = books();
+      all.receive(-3, 4, 0.05);
+      const rows = lines.map(({ quantity, each }) => all.issue(-2, quantity, each && { each: each.map(counted) }));
+      const { added } = all.run();
+      return rows.map((id) => Number(sum(added.filter(({ row }) => row === id).map(({ amount }) => amount))));
+    };
+    expect(left({ quantity: 1 }, { quantity: 1 }, { quantity: 2 })).toEqual([-1, -1, -3]);
+    expect(left({ quantity: 2, each: [1, 1] }, { quantity: 2 })).toEqual([-2, -3]);
+    expect(left({ quantity: 2 }, { quantity: 2 })).toEqual([-3, -2]);
+  });
+
+
   it('EX-03-47: of everything there is that day', () => {
     const b = books();
     b.receive(-10, 10, 1000);

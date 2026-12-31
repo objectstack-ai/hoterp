@@ -16,6 +16,10 @@ describe('What moved of an item, without some goods that came in', () => {
     // More than what is left out never is: that much was short.
     expect(left([{ quantity: -17n }])).toEqual({ 0: -12 });
   });
+  it('is less in the last of several lines that one row stands for', () => {
+    const [row] = withoutThese([{ id: 'sold', day: '1', quantity: -14n, each: [5n, 4n, 3n, 2n], reverses: null, returns: null, listed: 'never' }], [{ day: '1', quantity: 5n }], '1', 10n);
+    expect(row).toMatchObject({ quantity: -10n, each: [5n, 4n, 1n, 0n] });
+  });
   it('is not less in a line that was undone on its day', () => {
     expect(left([{ quantity: -12n }, { quantity: -3n }, { quantity: 3n, reverses: '1' }])).toEqual({ 0: -10, 1: -3, 2: 3 });
     expect(left([{ quantity: -12n, made_for: 'A' }, { quantity: -3n, made_for: 'A' }, { quantity: 2n, made_for: 'A' }])).toEqual({ 0: -10, 1: -2, 2: 2 });

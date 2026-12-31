@@ -130,7 +130,7 @@ export const openOrderCosts = async () => {
       return { rows: Object.fromEntries([...sums].filter(([, amount]) => amount).sort()), lost: (await losses()).map(({ kind, amount, source_record, item, quantity }) => [kind, Number(amount), source_record, item ?? null, quantity === null ? null : Number(quantity)].join(' ')).sort() };
     },
     /** Runs it once, and answers what it failed with. */
-    failing: () => costs.run(),
+    failing: (job?: CostingJob) => costs.run(job),
     /** What is worked out at once at the end of a test is dated its own day then. */
     forgetClosing: () => costs.remove('erp_accounts_closing'),
     /** What was ever made of what, by which the job knows what goes round and what rests on what. It stays from one test to the next. */

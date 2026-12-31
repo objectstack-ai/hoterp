@@ -3,7 +3,7 @@ import { counted, fromCoins, inCoins, scaled, taxOfLines } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { rateOn, type Organization } from '../exchange-rates.js';
-import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
+import { grouped, inParts, moment, rowsBy, sortedBy, textOf } from './reading.js';
 import type { OrderCost } from './receipt-costs.js';
 
 /**
@@ -91,7 +91,7 @@ export const keepFirstCosts = async (ctx: Ctx, without: string[], company: strin
     const key = `${currency} ${day}`;
     if (!known.has(key)) known.set(key, currency === company ? 1 : await rateOn(ctx, currency, day, organization, true));
     const own = lines.get(order.id)!;
-    if (known.get(key) != null) writing.push({ order, lines: own, of: own.filter(({ id }) => without.includes(id)), day, rate: known.get(key), confirmed_at: new Date(order.first_confirmed_at ?? Date.now()).toISOString() });
+    if (known.get(key) != null) writing.push({ order, lines: own, of: own.filter(({ id }) => without.includes(id)), day, rate: known.get(key), confirmed_at: textOf(order.first_confirmed_at ?? undefined) });
   }
   await writeCosts(ctx, writing, company, new Map());
 };

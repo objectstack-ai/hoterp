@@ -25,6 +25,8 @@ export interface Moved {
   made_for?: string;
   /** Whether it left for a work order. */
   for_order?: boolean;
+  /** Where one row stands for several lines that left one after the other: how much on each. Together they are `quantity`, and each has its share of an amount by itself. */
+  each?: bigint[];
   /** Whether it is listed under *Costs missing* whenever it has no cost of its own, or only when there was nothing to take a cost from. What a work order made never is. */
   listed: 'always' | 'when_nothing_there' | 'never';
 }
@@ -385,7 +387,7 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
   });
   const { back, rest } = goBack(out, whole, all, holds);
   const others = out.filter((row) => !back.has(row));
-  const amounts = rest.quantity > 0n ? shareOut(rest, others.map((row) => stays_out.get(row) ?? -row.quantity)) : others.map(() => 0n);
+  const amounts = shareOut(rest, others.map((row) => row.each ?? [stays_out.get(row) ?? -row.quantity]));
   for (const [row, at] of [...back, ...others.map((row, i) => [row, amounts[i]] as const)]) worth.set(row, { quantity: row.quantity, amount: -at });
   const in_all = { ...whole };
   // Where everything goes back that there is, the average is that of all of it (rule 77 of stage 3).
@@ -420,10 +422,13 @@ const goBack = (out: Row[], whole: Pool, all: Map<string, Row>, holds: (row: Row
   return { back, rest };
 };
 
-/** Rule 77: what leaves shares the value with what stays, so the last piece takes all that is left. */
-const shareOut = ({ quantity, amount }: Pool, out: bigint[]) => {
-  const stays = quantity - sum(out);
-  return shared(amount, stays > 0n ? [...out, stays] : out).slice(0, out.length);
+/** Rule 77: what leaves shares the value with what stays, so the last piece takes all that is left. Answers for each row what its lines have together. */
+const shareOut = ({ quantity, amount }: Pool, out: bigint[][]) => {
+  const lines = out.flat();
+  const stays = quantity - sum(lines);
+  const parts = quantity > 0n ? shared(amount, stays > 0n ? [...lines, stays] : lines) : [];
+  let next = 0;
+  return out.map((own) => sum(parts.slice(next, (next += own.length))));
 };
 
 /**

@@ -7,6 +7,7 @@ import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { billedLines, daysOfBill, type BilledGoods } from './billed.js';
 import { entriesAbout, type Goods, type OfEntries } from './cost-entries.js';
 import { costsOfLines, keepFirstCosts } from './order-costs.js';
+import { ledgerBy } from './order-making.js';
 import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 import { addedTo, keeps, missing, worthForOrder, worthOfFound, worthOfPlain, type CameIn, type Written } from './receipt-costs.js';
 
@@ -25,11 +26,10 @@ export interface Source {
   of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry' | 'erp_hold'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
 }
 type LedgerRow = AppRecord<'erp_stock_ledger'>;
-const LEDGER = ['item', 'unit', 'ledger_date', 'quantity', 'reason', 'source_line', 'source_line_number', 'source_document_number', 'posted_at', 'reverses'] as const;
 
 /** The ledger rows of these lines, in the order in which they were posted. A line has one, a service none. */
 const ledgerOf = async (ctx: Ctx, object: string, lines: string[]) =>
-  sortedBy(await rowsBy(ctx, 'erp_stock_ledger', 'source_line', lines, [...LEDGER], { source_object: object }), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number));
+  sortedBy(await ledgerBy(ctx, 'source_line', lines, { source_object: object }), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number));
 const cameIn = (row: LedgerRow, reversed: string | undefined, entries?: OfEntries): CameIn => ({
   ledger: row.id, line: row.source_line, item: row.item, day: dayText(row.ledger_date), quantity: counted(row.quantity), reversed: reversed ?? null, returns: [], ...(entries ?? { set: [], added: [] }),
 });

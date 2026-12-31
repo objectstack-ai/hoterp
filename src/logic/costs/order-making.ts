@@ -11,6 +11,11 @@ export type LedgerRow = AppRecord<'erp_stock_ledger'>;
 const LEDGER = ['item', 'unit', 'batch', 'ledger_date', 'quantity', 'reason', 'reverses', 'source_object', 'source_record', 'source_line', 'source_line_number', 'source_document_number', 'posted_at'] as const;
 /** What names a work order and moves goods for it. */
 export const FOR_ORDERS = ['erp_material_issue', 'erp_production_report'] as const;
+/** The rows of the stock ledger of which a field is one of these. */
+export const ledgerBy = (ctx: Ctx, field: 'id' | 'item' | 'reverses' | 'source_line' | 'source_record', values: Iterable<string>, where?: object): Promise<LedgerRow[]> => rowsBy(ctx, 'erp_stock_ledger', field, values, [...LEDGER], where);
+/** What a value row says of the row of the stock ledger that it is about. */
+export const valueOf = ({ id: stock_ledger, item, ledger_date, unit, source_object, source_record, source_line, source_line_number, source_document_number }: LedgerRow) =>
+  ({ item, stock_ledger, ledger_date: dayText(ledger_date), unit, source_object, source_record, source_line, source_line_number, source_document_number });
 type Named = Pick<LedgerRow, 'source_object' | 'source_record'>;
 const POSTED = { status: { $ne: 'draft' } };
 
@@ -36,7 +41,7 @@ export const makingsOf = async (ctx: Ctx, ids: Iterable<string>, more: AppFieldN
   for (const object of FOR_ORDERS) {
     const documents = await rowsBy(ctx, object, 'work_order', orders.map(({ id }) => id), ['work_order'], POSTED);
     for (const { id, work_order } of documents) of.set(id, work_order);
-    rows.push(...(await rowsBy(ctx, 'erp_stock_ledger', 'source_record', documents.map(({ id }) => id), [...LEDGER], { source_object: object })));
+    rows.push(...(await ledgerBy(ctx, 'source_record', documents.map(({ id }) => id), { source_object: object })));
   }
   const byOrder = grouped(sortedBy(rows, (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number), (row) => row.id), (row) => of.get(row.source_record)!);
   return new Map(orders.map((order) => {
