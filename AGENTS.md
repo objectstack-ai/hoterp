@@ -30,11 +30,12 @@ a test, opening a PR or bumping `@objectstack/*`. Its last section names the ski
 
 ## Reference products and their licences
 
-HotERP is AGPL-3.0-only with the HotERP Exception ([`LICENSING.md`](LICENSING.md)), and ObjectStack AI LLC also sells it under a commercial licence (Jack,
-`os-zhuang`, 2026-12-30: 「四条规则同意」, #937). It can sell only what it has the rights to: whatever is copied or translated from a product under the GPL or the LGPL,
-code, texts, data or layouts, could not go under that licence, and the HotERP Exception could not cover it, not even where the AGPL would allow the copy. For the same reason ⛔ no contribution from outside is merged before its author has signed [`CLA.md`](CLA.md). Outside is
-whoever is not employed by ObjectStack AI LLC and has no contract that gives it the rights. A robot that only raises the number of a version signs nothing. The skills in `.claude/skills/` come from
-ObjectStack and stay Apache-2.0.
+HotERP is AGPL-3.0-only with the HotERP Exception ([`LICENSING.md`](LICENSING.md)), and ObjectStack AI LLC also sells it under a commercial licence
+(Jack, `os-zhuang`, 2026-12-30: 「四条规则同意」, #937). It can sell only what it has the rights to: whatever is copied or translated from a product under the
+GPL or the LGPL, code, texts, data or layouts, could not go under that licence, and the HotERP Exception could not cover it, not even where the AGPL
+would allow the copy. For the same reason ⛔ no contribution from outside is merged before its author has signed [`CLA.md`](CLA.md). Outside is whoever
+is not employed by ObjectStack AI LLC and has no contract that gives it the rights. A robot that only raises the number of a version signs nothing.
+(Yibo Wang, 2026-12-31: 「四条都按建议」.) The skills in `.claude/skills/` come from ObjectStack and stay Apache-2.0.
 
 Other products are studied for how the business works, and only those with many users all over the world (product
 owner's rule, 2026-12-23: 「只需要参考用户量大的全球产品」), under these limits:
