@@ -43,6 +43,8 @@ export const sortedBy = <T>(rows: T[], ...keys: ((row: T) => string | number)[])
   });
 /** A moment as a number, whichever way the driver writes it. */
 export const moment = (at: unknown) => new Date(at as string).getTime();
+/** The other way round, or now. */
+export const textOf = (time: string | number = Date.now()) => new Date(time).toISOString();
 
 /** An amount for people to read, with the decimals of its currency. */
 export const inWords = (coins: bigint, currency: string | null) => fromCoins(coins, currency).toFixed(decimalsOf(currency));

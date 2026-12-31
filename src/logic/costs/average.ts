@@ -5,8 +5,8 @@ import { dayText, later } from '../days.js';
 import { valueDays, type Circles, type Moved, type Pool, type Valued, type Written } from './average-days.js';
 import { circlesOf } from './circles.js';
 import { withoutThese } from './left-out.js';
-import { FOR_ORDERS, ledgerBy, madeAround, ordersBehind } from './order-making.js';
-import { grouped, inParts, moment, pagesBy, rowsBy, sortedBy } from './reading.js';
+import { FOR_ORDERS, ledgerBy, madeAround, ordersBehind, valueOf } from './order-making.js';
+import { grouped, inParts, moment, pagesBy, rowsBy, sortedBy, textOf } from './reading.js';
 import { inForce } from './value-rows.js';
 
 /** An item that something new was posted about. */
@@ -25,9 +25,10 @@ type LedgerRow = AppRecord<'erp_stock_ledger'>;
 export const NOT_MOVED_WITHIN = { reason: { $ne: 'transfer' as const } };
 /** What a line of these names: the line with which the goods had come or gone. */
 const RETURNS = { erp_purchase_receipt: 'erp_purchase_receipt_line', erp_delivery: 'erp_delivery_line' } as const;
+/** Whether it went back to a supplier or came back from a customer, or is the reversal of a delivery or a receipt, which moves goods the same way. */
+const isReturn = ({ source_object, quantity }: LedgerRow) => source_object in RETURNS && Number(quantity) < 0 === (source_object === 'erp_purchase_receipt');
 /** Rule 78: goods with these reasons, and those that a count found, are listed only when they came in at zero because there was nothing to take a cost from. What nobody knows a cost of is listed always. */
 const TAKES_THE_AVERAGE = ['returned_by_customer', 'brought_back', 'found', 'count'];
-
 
 /** An item with more rows of the stock ledger than this is worked out in parts, each with the days on which about so many of them are. test/costs/costing-room.ts makes it 2. */
 const ROWS_AT_ONCE = 5_000;
@@ -140,15 +141,9 @@ const inStretches = async (ctx: Ctx, how: How, begun: Begun, last: string, on: s
 /** Writes what was worked out, and adds the work orders of whose documents the value has changed to `orders`. */
 const write = async (ctx: Ctx, { item, cost, force, through, without }: Part, { ledger, rows, first, last, valued, made_for, changes }: WorkedOut, orders: Set<string>) => {
   const days = dated(first, last ?? through);
-  const posted_at = new Date().toISOString();
+  const posted_at = textOf();
   for (const some of inParts(valued.added, 100))
-    await ctx.api.object('erp_value_ledger').insert(some.map(({ row, day, kind, quantity, amount }) => {
-      const { ledger_date, unit, source_object, source_record, source_line, source_line_number, source_document_number } = ledger.get(row)!;
-      return {
-        value_date: day, item, stock_ledger: row, ledger_date: dayText(ledger_date), quantity: fromCounted(quantity), unit, amount: fromCoins(amount, force.currency), kind, expected: false,
-        source_object, source_record, source_line, source_line_number, source_document_number, posted_at,
-      };
-    }));
+    await ctx.api.object('erp_value_ledger').insert(some.map(({ row, day, kind, quantity, amount }) => ({ ...valueOf(ledger.get(row)!), value_date: day, quantity: fromCounted(quantity), amount: fromCoins(amount, force.currency), kind, expected: false, posted_at })));
 
   // Nothing new changes what is missing on a day before those that were worked out.
   const still = cost.missing_since && first !== null && dayText(cost.missing_since) < first ? dayText(cost.missing_since) : null;
@@ -176,6 +171,8 @@ const dated = (from: string | null, through: string | undefined) => (from === nu
 export interface LeftOut {
   rows: Set<string>;
   costs: Set<string>;
+  /** Whether what was sold gets its value too: once in a run, when its orders have had their turns. */
+  sold?: boolean;
 }
 interface WorkedOut {
   ledger: Map<string, LedgerRow>;
@@ -296,8 +293,9 @@ const workOutDays = async (ctx: Ctx, { item, from, force, through, round, withou
   const coins = (amount: unknown) => inCoins(amount, force.currency);
   /** By the id of a ledger row, the work order and the batch, for orders from which something came back. */
   const made_for = new Map<string, string>();
-  const each = without ? await together(ctx, item, first, { ledger, returns, read, between, links }) : new Map<string, bigint[]>();
-  if (!without) await nameReturns(ctx, read(await between(first, last ? later(last, 1) : null)), returns, ledger);
+  const apart = without && !without.sold;
+  const each = apart ? await together(ctx, item, first, { ledger, returns, read, between, links }) : new Map<string, bigint[]>();
+  if (!apart) await nameReturns(ctx, read(await between(first, last ? later(last, 1) : null)), returns, ledger);
 
   // Goods that came back to where the days worked out begin after they had left: with them all that came back of the same.
   const inside = isIn(days);
@@ -314,7 +312,7 @@ const workOutDays = async (ctx: Ctx, { item, from, force, through, round, withou
   // What came back later than the day asked for was read with what came back before.
   if (through) for (const { id, ledger_date } of [...ledger.values()]) if (dayText(ledger_date) > through) ledger.delete(id);
   // ⛔ Only of what was read above: a posting that is done by now, and was not then, has value rows for goods that are not here.
-  const written = (await writtenOf(ctx, without ? null : item, days, through, firstCounted(from, force), [...ledger.values()].filter((row) => (without ? !each.has(row.id) : !inside(row))).map(({ id }) => id), coins)).filter(({ row }) => ledger.has(row))
+  const written = (await writtenOf(ctx, apart ? null : item, days, through, firstCounted(from, force), [...ledger.values()].filter((row) => (apart ? !each.has(row.id) : !inside(row))).map(({ id }) => id), coins)).filter(({ row }) => ledger.has(row))
     .filter(({ row, kind }) => !(without?.costs.has(row) && kind !== 'average' && kind !== 'taken_off'));
   const rows = inOrder([...ledger.values()]);
   let { opening, last_known } = days.before ?? (first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, before!, coins, through));
@@ -344,10 +342,10 @@ const workOutDays = async (ctx: Ctx, { item, from, force, through, round, withou
  * can be sold very often, and only what is made of it or comes back needs its own line. Answers how much left on each line, by the id of the first of them. Each still gets its own share, so no amount changes by it.
  */
 const together = async (ctx: Ctx, item: string, first: string | null, { ledger, returns, read, between, links }: Pick<Begun, 'ledger' | 'returns' | 'read' | 'between' | 'links'>) => {
-  // ⛔ Before anything is read: what is posted from now on, a return of one of these sales too, makes the next turn read it all anew.
-  const count = await ctx.api.object('erp_stock_ledger').count({ where: { item } });
   await nameReturns(ctx, read(await links(first, null)), returns, ledger);
   await rowsOfLedger(ctx, [...ledger.values()].map(({ reverses }) => reverses), ledger);
+  // ⛔ After what undoes something was read, or a return posted in between would be known and its sale still be in a row with others. And before the rest is read: what is posted from now on makes the next turn read it all anew.
+  const count = await ctx.api.object('erp_stock_ledger').count({ where: { item } });
   let known = readBefore.get(item);
   if (known?.count !== count || (known.first ?? '') > (first ?? '')) {
     known = { first, count, rows: [], each: new Map() };
@@ -356,6 +354,11 @@ const together = async (ctx: Ctx, item: string, first: string | null, { ledger, 
       let lines: bigint[] | undefined;
       let day: string | undefined;
       for (const row of inOrder(await between(since, ends ? later(ends, 1) : null))) {
+        // Posted since what undoes something was read. ⛔ Nobody knows what it brings back, so this turn is worked out as before it, and the next one reads it all anew.
+        if (!ledger.has(row.id) && (row.reverses || isReturn(row))) {
+          known.count = -1;
+          continue;
+        }
         const alone = Number(row.quantity) > 0 || ledger.has(row.id) || isForOrder(row);
         if (alone || !lines || day !== dayText(row.ledger_date)) {
           known.rows.push(row);
@@ -491,7 +494,7 @@ const rowsOfLedger = async (ctx: Ctx, ids: (string | null | undefined)[], ledger
 /** Finds the row that a return names: what a supplier gets back by a return, and what a customer brings back. */
 export const nameReturns = async (ctx: Ctx, rows: LedgerRow[], returns: Map<string, string>, ledger: Map<string, LedgerRow>) => {
   for (const [object, lines] of Object.entries(RETURNS)) {
-    const back = rows.filter((row) => row.source_object === object && !row.reverses && !returns.has(row.id) && Number(row.quantity) < 0 === (object === 'erp_purchase_receipt'));
+    const back = rows.filter((row) => row.source_object === object && !row.reverses && !returns.has(row.id) && isReturn(row));
     if (!back.length) continue;
     const named = new Map((await rowsBy(ctx, lines, 'id', back.map(({ source_line }) => source_line), ['returned_line'])).flatMap(({ id, returned_line }) => (returned_line ? [[id, returned_line] as const] : [])));
     const from = new Map((await ledgerBy(ctx, 'source_line', named.values(), { source_object: object, reverses: null })).map((row) => [row.source_line, row]));

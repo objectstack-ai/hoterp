@@ -5,7 +5,7 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { inPages, mixed } from '../pages.js';
-import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
+import { grouped, inParts, moment, rowsBy, sortedBy, textOf } from './reading.js';
 
 /**
  * What was earned on each line that customers were billed: rule 82 of docs/stages/03/design.md. The costing job calls it when the items are valued, and it stops when the job does.
@@ -16,7 +16,7 @@ import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
  */
 const MINUTE = 60_000;
 /** Everything about an item is new. */
-export const ALL = new Date(0).toISOString();
+export const ALL = textOf(0);
 const AT_ONCE = 500;
 /** So many new rows of a ledger are looked at at once, with all that were posted at the moment of the last of them. test/costs/costing-room.ts makes it 2. */
 const NEW_AT_ONCE = 2_000;
@@ -45,7 +45,7 @@ export const workOutMargins = async (ctx: JobContext, until: number, before = 2 
 /** Every line of what was posted since the newest row was made, less `before`: a posting says when it was made and can be seen only when it is done. */
 const addLines = async (ctx: Ctx, until: number, before: number, currencyOf: (organization: Organization) => Promise<string | null>) => {
   const [newest] = await ctx.api.object('erp_sales_margin').find({ orderBy: [{ field: 'posted_at', order: 'desc' }], fields: ['id', 'posted_at'], limit: 1 });
-  let from = newest ? new Date(moment(newest.posted_at) - before).toISOString() : ALL;
+  let from = newest ? textOf(moment(newest.posted_at) - before) : ALL;
   /** Those of the moment `from` that have their rows. */
   let seen = new Set<string>();
   while (Date.now() <= until) {
@@ -64,7 +64,7 @@ const addLines = async (ctx: Ctx, until: number, before: number, currencyOf: (or
     // All of them at one moment: what is left of that moment comes tonight.
     const last = fresh.length ? moment(bills.at(-1)!.posted_at) : moment(from) + 1;
     seen = new Set([...(last === moment(from) ? seen : []), ...bills.filter(({ posted_at }) => moment(posted_at) === last).map(({ id }) => id)]);
-    from = new Date(last).toISOString();
+    from = textOf(last);
   }
 };
 
@@ -88,7 +88,7 @@ const addRows = async (ctx: Ctx, bills: AppRecord<'erp_sales_bill'>[], currencyO
         const credits = kind === 'credit' ? -1 : 1;
         const [amount, sign] = [credits * Number(line.company_amount), status === 'reversal' ? -credits : credits];
         rows.push({
-          sales_bill_line: line.id, margin_date: dayText(bill_date), posted_at: new Date(posted_at!).toISOString(), customer, item: line.item ?? null, item_group: item?.item_group ?? null,
+          sales_bill_line: line.id, margin_date: dayText(bill_date), posted_at: textOf(posted_at!), customer, item: line.item ?? null, item_group: item?.item_group ?? null,
           quantity: item && !line.price_only ? sign * Number(line.base_quantity) : null, unit: item ? line.base_unit : null, amount, cost_missing: false, ...(organization_id && { organization_id }),
           // Goods wait for their cost, and so does a credit *price only* of goods: it has none, but it is not known what was earned while the cost of the item is missing.
           ...(item && item.kind !== 'service' ? { cost: null, margin: null } : { cost: 0, margin: amount }),
@@ -152,7 +152,7 @@ const costsOf = async (ctx: JobContext, item: string, currency: string | null, u
     for (const lines of inParts(await linesChanged(ctx, item, from, to), AT_ONCE)) if (!(await work(await rowsBy(ctx, 'erp_sales_margin', 'sales_bill_line', lines, MARGIN)))) return;
     if (to === undefined) break;
     from = to + 1;
-    if (!(await getOn(new Date(from).toISOString()))) return;
+    if (!(await getOn(textOf(from)))) return;
   }
   if (await every(WAITS)) await getOn(null);
 };
@@ -162,7 +162,7 @@ const MARGIN: (keyof Margin & string)[] = ['id', 'sales_bill_line', 'quantity', 
 const VALUED = { kind: 'average' as const };
 /** The moment at which a part of what is new ends that begins at that one, or nothing when it has all that is left. */
 const partEnds = async (ctx: Ctx, item: string, from: number) => {
-  const posted_at = { $gte: new Date(from).toISOString() };
+  const posted_at = { $gte: textOf(from) };
   const query = { orderBy: [{ field: 'posted_at' as const, order: 'asc' as const }], fields: ['posted_at' as const], limit: 1, offset: NEW_AT_ONCE };
   const [moved] = await ctx.api.object('erp_stock_ledger').find({ where: { item, posted_at }, ...query });
   const [valued] = await ctx.api.object('erp_value_ledger').find({ where: { item, posted_at, ...VALUED }, ...query });
@@ -173,7 +173,7 @@ const partEnds = async (ctx: Ctx, item: string, from: number) => {
 const linesChanged = async (ctx: Ctx, item: string, from: number, to: number | undefined) => {
   const LINE = ['source_object', 'source_line', 'reverses'] as const;
   // A database can keep more of a moment than its milliseconds.
-  const during = { posted_at: { $gte: new Date(from).toISOString(), ...(to !== undefined && { $lt: new Date(to + 1).toISOString() }) } };
+  const during = { posted_at: { $gte: textOf(from), ...(to !== undefined && { $lt: textOf(to + 1) }) } };
   const rows = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], [...LINE], during);
   const valued = await rowsBy(ctx, 'erp_value_ledger', 'item', [item], ['stock_ledger'], { ...during, ...VALUED });
   rows.push(...(await rowsBy(ctx, 'erp_stock_ledger', 'id', valued.map(({ stock_ledger }) => stock_ledger), [...LINE])));

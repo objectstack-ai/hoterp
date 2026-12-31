@@ -13,6 +13,9 @@ const LEDGER = ['item', 'unit', 'batch', 'ledger_date', 'quantity', 'reason', 'r
 export const FOR_ORDERS = ['erp_material_issue', 'erp_production_report'] as const;
 /** The rows of the stock ledger of which a field is one of these. */
 export const ledgerBy = (ctx: Ctx, field: 'id' | 'item' | 'reverses' | 'source_line' | 'source_record', values: Iterable<string>, where?: object): Promise<LedgerRow[]> => rowsBy(ctx, 'erp_stock_ledger', field, values, [...LEDGER], where);
+/** What a value row says of the row of the stock ledger that it is about. */
+export const valueOf = ({ id: stock_ledger, item, ledger_date, unit, source_object, source_record, source_line, source_line_number, source_document_number }: LedgerRow) =>
+  ({ item, stock_ledger, ledger_date: dayText(ledger_date), unit, source_object, source_record, source_line, source_line_number, source_document_number });
 type Named = Pick<LedgerRow, 'source_object' | 'source_record'>;
 const POSTED = { status: { $ne: 'draft' } };
 
