@@ -563,8 +563,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     message names the line and the day from which on it keeps nothing. No other one is refused for this, also when it is
     posted after the goods went; when a line of it keeps nothing any more, the answer of Post says so for that line and names
     the last day on which the cost can hold: the day before the one from which on the line keeps nothing, also where a price
-    on the order line or a set cost with a later date holds from an earlier day. The reversal of a set cost is posted
-    whatever the line keeps. Goods found in a count always stay with their line: a count is not reversed.
+    on the order line or a set cost with a later date holds from an earlier day, and says that from the next day on nothing
+    is worth more or less by it, also not what was used or sold meanwhile. The reversal of a set cost is posted whatever the
+    line keeps. Goods found in a count always stay with their line: a count is not reversed.
     Of several set costs for one line the one with the latest date holds, and of one day the
     one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
     that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
