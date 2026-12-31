@@ -1,0 +1,32 @@
+# Closes a pull request from a fork whose author is neither on the list, .github/VOUCHED.td, nor has write access.
+# `pull_request_target` gives a token that can comment and close also for a fork. ⛔ So nothing of the pull request is checked out or run here:
+# the script and the list come from the default branch, and the author's name is passed as an environment variable.
+name: Vouched
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  vouched:
+    name: Vouched
+    # Only who has write access can push a branch here, so the fleet's pull requests and those of the seats are left alone.
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - run: scripts/check-vouched.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}

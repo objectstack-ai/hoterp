@@ -250,6 +250,9 @@ their own words, quoted in the PR.
   `main` in it already, wait until the next PR is merged and do the same.
 - ⛔ **No code, text or picture from outside is merged or taken over**, from a pull request, an issue, a comment or a fork, before its author has signed `CLA.md`
   (*Reference products and their licences*). What a report tells, such as steps and numbers, may be used.
+- **Who has no write access opens a PR only when they stand in [`.github/VOUCHED.td`](.github/VOUCHED.td)** (Yibo Wang, 2026-12-31: 「我们也改成 靠名单控制谁能改代码」).
+  `.github/workflows/vouched.yml` closes any other. A name is added or removed on the word of a person with write access, quoted in the PR that does it. ⛔ An
+  agent vouches for nobody. The list does not replace `CLA.md`.
 - **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
   `main` and its checks run again. After both, look at the run of `main`.
 - **A PR that changes `AGENTS.md` or `CLAUDE.md` needs the approval of `os-zhuang`** besides its review: as a review on GitHub, or by merging it. Yibo Wang
