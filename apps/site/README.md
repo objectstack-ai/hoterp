@@ -64,6 +64,13 @@ HotERP is a preview version, a banner on every page says so, one line above the 
 README stand under *What it covers, and how far each part is*.
 There each stage has its state from the roadmap. What each stage does is written in `lib/home`, and the build stops when a stage has no text there.
 
+**The film** at the top of the home page is an MP4 at Cloudflare R2, on media.objectos.ai, like the films of www.objectos.ai (product owner,
+2026-12-28: 「同意，你可以按照 www.objectos.ai 的方案发布到 cloudflare 吗」). Its address, in `components/film.tsx`, carries the first ten characters of the
+SHA-256 of the file: a new cut gets a new address, and an old address never changes. Upload first, open the address in a browser, then change the
+page. It is recorded in English only. The recorder is `docs/screenshots/product-demo` in objectstack, `--film hoterp`. The captions,
+`public/film/intro.<language>.vtt`, stand at the top of the picture, because the film has its own titles at the bottom; a new cut needs their
+times again. The posters `public/film/poster.jpg` and `poster-zh.jpg` are drawn from `docs/images/order-done.png` and its Chinese twin.
+
 **What is said about AI is only what was tried on the demo company**, together with what a person has to confirm. HotERP brings no chat of its
 own, because the community edition of the platform has none: the user brings an assistant. (Product owner's decision, 2026-12-24.)
 

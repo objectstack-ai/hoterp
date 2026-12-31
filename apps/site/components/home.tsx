@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
+import { Film } from '@/components/film';
 import { Rush } from '@/components/rush';
 import type { HomeText } from '@/lib/home/en';
 import { more } from '@/lib/home/styles';
@@ -56,13 +57,7 @@ export function Home({ text }: { text: HomeText }) {
           {text.languages && <p className="mt-4 text-base text-fd-muted-foreground">{text.languages}</p>}
         </header>
         <div className="pb-16 md:pb-24">
-          <div className="max-md:hidden">
-            <Screen name="order-done.png" alt={text.hero} />
-          </div>
-          {/* A page this wide cannot be read on a phone. A phone shows the phone. */}
-          <div className="mx-auto max-w-[320px] md:hidden">
-            <Screen name="phone-order.png" alt={text.phoneHero} />
-          </div>
+          <Film text={text.film} />
         </div>
 
         <Section title={story.title}>

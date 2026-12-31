@@ -17,8 +17,17 @@ export const en = {
   run: 'Run it on your computer',
   manual: 'Read the manual',
   languages: '',
-  hero: 'The sales order SO-000029 of Birch & Bloom Interiors for 12 oak desks at 4,908.00 USD: confirmed, all of it delivered and all of it billed.',
-  phoneHero: 'The same order on a phone: confirmed, all delivered, all billed.',
+  film: {
+    name: 'HotERP in 75 seconds: one order, from the start to the payment',
+    play: 'Play the film',
+    failed: 'The film could not be loaded. The same order is described step by step below.',
+    poster: '/film/poster.jpg',
+    captions: [
+      { lang: 'en', name: 'English', shown: false },
+      { lang: 'zh-Hans', name: '简体中文', shown: false },
+    ],
+    caption: 'One order for 12 oak desks, in 75 seconds. The voice is made by AI, the companies and their data are invented.',
+  },
 
   // Walked through the demo company on 2026-12-27: SO-000029, WO-000024, PO-000026, DL-000019, SB-000013, CP-000013.
   story: {
