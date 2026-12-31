@@ -78,14 +78,16 @@ export const isDue = (cost: Valued | undefined, last: number, before: number) =>
 
 /**
  * The products of the work orders that the job has not worked out since something was posted for them that is dated through that day, or since they were finished on one: rule 88 as docs/stages/04/design.md changes it. By the
- * product: when the order changed last. `ids`: these orders, each with its product. An order that only goes on in the next month holds up nothing. And the services of outside work of which something changed the cost since, as rule 293 of docs/stages/05/design.md has it.
+ * product: when the order changed last. An order that only goes on in the next month holds up nothing. And the services of outside work of which something changed the cost since, as rule 293 of docs/stages/05/design.md has it.
+ * `due`: every order that the job still has to work out, with its product and with what waits for it here: the product, if it does, and such services.
  */
 const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
   const waiting = new Map<string, number>();
-  const ids = new Map<string, string>();
+  const due_orders = new Map<string, Due>();
   await inPages(ctx, 'erp_work_order', { ...own, revision: { $gt: 0 } }, ['product', 'finished_on', 'updated_at'], async (orders) => {
     const looked = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'in_progress'])).map((cost) => [cost.work_order, cost]));
     const due = orders.filter((order) => isOrderDue(order, looked.get(order.id), STILL_NEW));
+    for (const { id, product } of due) due_orders.set(id, { product, waits: [] });
     // Nothing is in progress of an order once the job has settled it.
     const settled = (id: string) => looked.get(id)?.looked_at && (looked.get(id)!.in_progress ?? null) === null;
     const counts = new Set(due.filter(({ id, finished_on }) => finished_on && dayText(finished_on) <= through && !settled(id)).map(({ id }) => id));
@@ -96,21 +98,25 @@ const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
       }
     for (const { item, work_order, posted_at } of await rowsBy(ctx, 'erp_outside_cost', 'work_order', due.map(({ id }) => id), ['item', 'work_order', 'posted_at'], { value_date: { $lte: through } })) {
       const at = looked.get(work_order)?.looked_at;
-      if (!at || moment(posted_at) > moment(at) - STILL_NEW) waiting.set(item, Math.max(waiting.get(item) ?? 0, moment(posted_at)));
+      if (!at || moment(posted_at) > moment(at) - STILL_NEW) {
+        due_orders.get(work_order)!.waits.push(item);
+        waiting.set(item, Math.max(waiting.get(item) ?? 0, moment(posted_at)));
+      }
     }
     for (const { id, product, updated_at } of due) if (counts.has(id)) {
-      ids.set(id, product);
+      due_orders.get(id)!.waits.push(product);
       waiting.set(product, Math.max(waiting.get(product) ?? 0, moment(updated_at)));
     }
   });
-  return { waiting, ids };
+  return { waiting, due: due_orders };
 };
+type Due = { product: string; waits: string[] };
 
 /**
- * Those of these orders' products and of the items `used` whose work orders wait for one of the items that the runs leave out: the job works out no order that uses such an item, or something that was ever made from one, and so
- * no run of the day helps them either.
+ * What waits for these orders, and those of the items `used`, whose work orders wait for one of the items that the runs leave out: the job works out no order that uses such an item, or something that was ever made from one
+ * or that such an order makes, and so no run of the day helps them either.
  */
-const waitingFor = async (ctx: Ctx, out: string[], orders: Map<string, string>, used: string[]) => {
+const waitingFor = async (ctx: Ctx, out: string[], orders: Map<string, Due>, used: string[]) => {
   const stuck = new Set<string>();
   if (!out.length) return stuck;
   const into = async (items: Iterable<string>) => rowsBy(ctx, 'erp_item_made_from', 'item', items, ['item', 'product']);
@@ -118,12 +124,12 @@ const waitingFor = async (ctx: Ctx, out: string[], orders: Map<string, string>, 
   const materials = await rowsBy(ctx, 'erp_work_order_material', 'work_order', orders.keys(), ['work_order', 'item']);
   for (let more = out; more.length;) {
     const made = (await into(more)).map(({ product }) => product);
-    const waits = materials.filter(({ item }) => more.includes(item)).map(({ work_order }) => orders.get(work_order)!);
-    for (const product of waits) stuck.add(product);
-    more = [...new Set([...made, ...waits])].filter((item) => !all.has(item));
+    const held = materials.filter(({ item }) => more.includes(item)).map(({ work_order }) => orders.get(work_order)!);
+    for (const { waits } of held) for (const item of waits) stuck.add(item);
+    more = [...new Set([...made, ...held.map(({ product }) => product)])].filter((item) => !all.has(item));
     for (const item of more) all.add(item);
   }
-  const of_used = [...(await into(used)), ...materials.filter(({ item }) => used.includes(item)).map(({ item, work_order }) => ({ item, product: orders.get(work_order)! }))];
+  const of_used = [...(await into(used)), ...materials.filter(({ item }) => used.includes(item)).map(({ item, work_order }) => ({ item, product: orders.get(work_order)!.product }))];
   for (const { item, product } of of_used) if (all.has(product)) stuck.add(item);
   return stuck;
 };
@@ -145,9 +151,9 @@ export const waitingItems = async (ctx: Ctx, organization: Organization, through
   const back = await firstBack(ctx, own, through);
   const gone = await firstGone(ctx, [...costs.values()].filter((cost) => !cost.returns_counted).map(({ item }) => item), through);
   const old = (item: string) => (back.has(item) && !costs.get(item)?.orders_counted) || gone.has(item);
-  const { waiting: orders, ids } = await waitingOrders(ctx, own, through);
+  const { waiting: orders, due } = await waitingOrders(ctx, own, through);
   const all = [...costs.values()];
-  const stuck = await waitingFor(ctx, all.filter(isLeftOut).map(({ item }) => item), ids, all.filter(({ orders_from }) => orders_from != null).map(({ item }) => item));
+  const stuck = await waitingFor(ctx, all.filter(isLeftOut).map(({ item }) => item), due, all.filter(({ orders_from }) => orders_from != null).map(({ item }) => item));
   // The job has valued these, and not yet the work orders that used them.
   const again = (item: string) => old(item) || orders.has(item) || costs.get(item)?.orders_from != null;
   const posted = await lastPosted(ctx, own, through);

@@ -189,7 +189,7 @@ interface WorkedOut {
 }
 /**
  * What an item costs, worked out from what is stored. `from` as in `ToValue`. With `through` from what is dated through that day: so a report says what a day looked like then, and what was posted later about it
- * is in it, but nothing that is dated later. `reach`: from this day on, when that is earlier. `round` finds the circles of rule 133 of docs/stages/04/design.md: only for the job, because an export has no room for them.
+ * is in it, but nothing that is dated later. `reach`: from this day on, when that is earlier. `round` finds the circles of rule 133 of docs/stages/04/design.md: whoever leaves it out gets another average on a day on which work orders took the item round.
  */
 const workOutItem = async (ctx: Ctx, how: How): Promise<WorkedOut> => {
   const begun = await begin(ctx, how);
@@ -315,7 +315,10 @@ const workOutDays = async (ctx: Ctx, { item, from, force, through, round, withou
   const { opening, last_known } = days.before ?? (first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, before!, coins, through));
   // The last known cost is the average of the day before that has one, and only that day knows it: where work orders in a circle can take what there was, and where nothing else is there.
   const start = rows.find(inside)?.ledger_date;
-  if (!days.before && opening.quantity > 0n && (start ? around.circles?.changes.some(({ day }) => day === dayText(start)) : without)) return { earlier: (await lastMoved(ctx, item, first!))! };
+  if (!days.before && opening.quantity > 0n && (start ? around.circles?.changes.some(({ day }) => day === dayText(start)) : without)) {
+    // ⛔ Each time as many days further back as it has gone so far: orders can take an item round on every day of a year, and then no day of that year can be the first.
+    return { earlier: [(await lastMoved(ctx, item, first!))!, later(first!, (Date.parse(first!) - Date.parse(from!)) / 86_400_000)].sort()[0] };
+  }
   const moved = rows.map((row): Moved => ({
     id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null, made_for: made_for.get(row.id), for_order: Number(row.quantity) < 0 && !row.reverses && isForOrder(row),
     listed: isMade(row) ? 'never' : TAKES_THE_AVERAGE.includes(row.reason) ? 'when_nothing_there' : 'always',
@@ -349,8 +352,14 @@ export const averageToday = ({ closing, last_known, moved_today }: { closing: Po
  * worked out in stretches, each as it was at the end of that day: an item can have moved very often since.
  */
 export const withoutCostOn = async (ctx: Ctx, item: string, from: string, through: string, force: Force) => {
+  // ⛔ The circles as they were on that day. A day that is closed by now is worked out as on the first open day (rule 73), and a report that was reversed after the day asked for took the item round until then.
+  const round: typeof aroundItem = async (...asked) => {
+    const around = await aroundItem(...asked);
+    const { circles } = around;
+    return circles ? { ...around, circles: { ...circles, of: (day, on) => circles.of(day, on > through ? through : on) } } : around;
+  };
   for (let reach = from; ;) {
-    const how: How = { item, from: through, force, through, reach };
+    const how: How = { item, from: through, force, through, round, reach };
     const begun = await begin(ctx, how);
     const ends = await dayAt(ctx, item, begun.first, ROWS_AT_ONCE);
     const missing = new Map<string, Valued['missing'][number]>();

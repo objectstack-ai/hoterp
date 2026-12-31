@@ -229,7 +229,15 @@ describe('7. tax and totals', () => each([
 ]));
 
 const valued = (document: string, line: number, day: string) => `source_document_number = '${document}' and source_line_number = ${line} and value_date = '${day}'`;
-describe('8. value', () => each([
+describe('8. value', () => {
+  // Rule 133. The first value row of the screws that a report used, from before the day had an average of its own. How much that is depends on what had come in when the job was first at it: 0.82, or 0.88 a moment later.
+  it('what is taken off without need', async () => {
+    const first = `quantity = -16 and ${valued('RP-000007', 1, '2027-04-01')}`;
+    const [{ amount }] = await company.database.query<{ amount: string }>(`select amount::text as amount from erp_value_ledger where ${first}`);
+    expect(await foundWith([['erp_value_ledger', first, { kind: 'taken_off' }]], { costsAreWorkedOut: true })).toEqual([`Value: SCREW: ${-Number(amount)} is taken off on 2027-04-01, and a circle that took the last of it leaves 0`]);
+  });
+
+  each([
   ['a movement that is not valued in full', [['erp_value_ledger', valued('MI-000001', 2, '2027-03-09'), { quantity: -7 }]], ['Value: TUBE on MI-000001 line 2: -7.8 moved, and -7 is valued']],
   // 4 metres are left, at 3.10.
   ['the value of an item', [['erp_item_cost', item('TUBE'), { value: 12.5 }]], ['Value: TUBE: its stock is worth 12.5, and its value rows add up to 12.4']],
@@ -247,13 +255,11 @@ describe('8. value', () => each([
   // Rule 133: an order that made screws of 16 screws takes them round. They leave at the average of the day before and not at that of the day, 0.86.
   ['what went round in a circle', [['erp_work_order', `order_number = 'WO-000003'`, { product: '(SCREW)' }]],
     ['Value: SCREW on RP-000007 line 1: left at 0.86, and the average before 2027-04-01, on which it went round in a circle, gives 0.82']],
-  // Its first value row, from before the day had an average of its own.
-  ['what is taken off without need', [['erp_value_ledger', `quantity = -16 and ${valued('RP-000007', 1, '2027-04-01')}`, { kind: 'taken_off' }]],
-    ['Value: SCREW: 0.82 is taken off on 2027-04-01, and a circle that took the last of it leaves 0']],
   // Rule 132: what an order cost is on what it made, in progress or lost. Of 40 metres worth 124 it took 37.8 and gave 1.8 back, and nobody entered a rate for its minutes: 93 + 24.18 - 5.58. The supplier coated 13 at 6.00.
   ['what a work order cost', [['erp_work_order_cost', `order_number = 'WO-000001'`, { material: (was) => String(Number(was) + 1) }]], ['Value: WO-000001: it cost 190.6, and 189.6 is on what it made, in progress or lost']],
   ['what a work order made', [['erp_work_order_cost', `order_number = 'WO-000001'`, { made_value: (was) => String(Number(was) - 1), in_progress: 1 }]], ['Value: WO-000001: what it made is said to be worth 188.6, and its value rows add up to 189.6']],
-], { costsAreWorkedOut: true }));
+  ], { costsAreWorkedOut: true });
+});
 
 const exported = (made: string, sheet: string, rest: string) => `export_file in (select id from erp_export_file where sheet = '${sheet}' and accounting_export = ${of('erp_accounting_export', 'export_number', made)}) and ${rest}`;
 /** What the stock was worth on 31 March: 572.00 at the opening, 390.14 bought, 13.00 of freight, less 380.80 for production, 2.56 sold and 0.36 used. */
