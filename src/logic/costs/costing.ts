@@ -243,6 +243,9 @@ const valueAll = async (run: Run) => {
   const orders = new Map<string, DueOrder>();
   /** The items whose *Work Orders From* is empty again once all this is done, unless another run values them meanwhile. */
   const kept = new Map<string, string>();
+  /** By the same items, the orders that their new value led the job to. And those that wait for the next run, because of something that was not worked out. */
+  const woke = new Map<string, string[]>();
+  const put_off = new Set<string>();
   const looked = new Map<string, string>();
   /** The lists of other orders that are worked out in this run. */
   const asked = new Set<string[]>();
@@ -289,6 +292,7 @@ const valueAll = async (run: Run) => {
     await levelsOf(ctx, others.flatMap((id) => orders.get(id)?.product ?? []), levels);
     for (const { id } of known) toWork(id);
     kept.set(cost.id, cost.looked_at);
+    woke.set(cost.id, users.concat(woke.get(cost.id) ?? []));
   };
 
   await inPages(ctx, 'erp_item', {}, ['code', 'base_unit', 'organization_id'], async (items) => {
@@ -313,12 +317,14 @@ const valueAll = async (run: Run) => {
       const taken = (by_turns ? [turns.first(these)] : [...these].slice(0, 50)).map((id) => orders.get(id)!);
       for (const { id } of taken) these.delete(id);
       const some = await withoutBroken(run, taken);
+      for (const order of taken) if (!some.includes(order)) put_off.add(order.id);
       if (!some.length) continue;
       const looked_at = new Date().toISOString();
       const left = unmet_now().length;
       const answer = await workSome(run, some, levels, { items: first, not_met: unmet_now() });
       // What its Finish settles comes after its reports have a cost, and before the next order's turn.
       const met = new Set(unmet_now().map(({ order }) => order));
+      for (const id of [...answer.failed, ...answer.released]) put_off.add(id);
       for (const { id, finished_on } of some) if (finished_on && met.has(id) && !answer.failed.has(id) && !answer.released.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
       for (const { id } of some) if (!answer.failed.has(id) && !answer.released.has(id)) had.add(id);
       if (answer.released.size) all = false;
@@ -361,7 +367,11 @@ const valueAll = async (run: Run) => {
   }
   // When something was not worked out, whoever led the job to it does so again in the next run.
   if (!run.failure && !run.broken.size) for (const [id, looked_at] of looked) await lookedAt(ctx, [id], looked_at);
-  if (all && !run.failure) for (const [id, looked_at] of kept) await ctx.api.object('erp_item_cost').update({ orders_from: null }, { multi: true, where: { id, looked_at } });
+  // ⛔ The same for the items, but only for those that led it to an order that waits: *Close Accounts* waits for every item that still says so, and one that is never worked out would hold up all others. When another order led the
+  // job to one that waits, nobody knows which item was at the beginning, and all of them stay. At night also for an order that is due, because the night looks further back than the next run.
+  const known = new Set([...woke.values()].flat());
+  const unknown = [...put_off].some((id) => !known.has(id) && (run.again || !orders.get(id)!.due));
+  if (all && !unknown) for (const [id, looked_at] of kept) if (!woke.get(id)!.some((order) => put_off.has(order))) await ctx.api.object('erp_item_cost').update({ orders_from: null }, { multi: true, where: { id, looked_at } });
   return done && (more || !all);
 };
 

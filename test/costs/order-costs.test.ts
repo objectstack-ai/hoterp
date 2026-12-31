@@ -1332,6 +1332,65 @@ describe('What a product costs', () => {
       if (closed) await room.forgetClosing();
     });
 
+    describe('when the runs leave one of its materials out, and another one changes', () => {
+      /** Ten desks of 10 TOP at 20.00 and 40 LEG at 2.50, finished: 300.00 and 90.00 of work. And one BOARD of a SCREW, which has no TOP in it. */
+      const made = async () => {
+        await room.forgetMadeFrom(); // or a SCREW that another example made of a TOP waits for it too, as it should
+        await room.full();
+        const { id } = await room.released('DESK', 10);
+        await room.receive(day(-20), 'SCREW', 10, 1);
+        const other = await makes('BOARD', 'SCREW');
+        await room.run();
+        await room.did(id, 10, 10, 130);
+        await room.did(id, 20, 10, 30);
+        await room.finished(id);
+        await room.issued(other, [{ item: 'SCREW', quantity: 1 }]);
+        await room.did(other, 10, 1);
+        await room.finished(other);
+        await room.earlier(10);
+        await room.run();
+        // Nothing is new about the orders themselves, also for the night, which looks a day back: only a material leads the job to them.
+        for (const { id: cost } of await room.rows('erp_work_order_cost')) await room.write('erp_work_order_cost', { id: cost, looked_at: new Date(Date.now() + 2 * 86_400_000).toISOString() });
+        expect([await room.costOf(id), await room.costOf(other)]).toMatchObject([{ material: 300, total: 390 }, { material: 1 }]);
+        // From day -19 on a LEG is worth 3.50 and a SCREW 2.00. And of TOP something is new, but two runs ended at it.
+        await room.receive(day(-19), 'LEG', 1000, 4.5);
+        await room.receive(day(-19), 'SCREW', 10, 3);
+        await room.receive(day(0), 'TOP', 1, 20);
+        const [{ id: top }] = await room.rows('erp_item_cost', { item: room.idOf('TOP') });
+        await room.write('erp_item_cost', { id: top, runs_ended: 2 });
+        return { id, other };
+      };
+      /** Whether the job still has to go to the orders that used it. */
+      const marked = async (item: string) => (await room.rows('erp_item_cost', { item: room.idOf(item) }))[0].orders_from != null;
+      const night = async () => {
+        const job = room.stack.kernel.getService<any>('job');
+        await job.trigger('erp_work_out_costs_again');
+        return (await job.getExecutions('erp_work_out_costs_again')).at(-1).error;
+      };
+
+      it('it is worked out by the run after the night that values that one (hoterp#954)', async () => {
+        const { id } = await made();
+        expect(await night()).toBeUndefined();
+        // TOP was valued after everything else, so the order waits.
+        expect([await marked('LEG'), await room.costOf(id)]).toMatchObject([true, { material: 300, total: 390 }]);
+        await room.run();
+        // 200.00 of TOP and 40 × 3.50 of LEG.
+        expect([await marked('LEG'), await room.costOf(id), await room.inStock('DESK')]).toMatchObject([false, { material: 340, total: 430, made_value: 430 }, [10, 430]]);
+      });
+
+      it('by day it waits, and orders without that one do not: nothing else is held up for them', async () => {
+        const { id, other } = await made();
+        for (let i = 0; i < 2; i++) {
+          expect(await room.failing()).toContain('The cost of TOP was not worked out');
+          expect([await room.costOf(id), await room.costOf(other)]).toMatchObject([{ material: 300 }, { material: 2 }]);
+          expect([await marked('LEG'), await marked('SCREW')]).toEqual([true, false]);
+        }
+        expect(await night()).toBeUndefined();
+        await room.run();
+        expect([await marked('LEG'), await room.costOf(id)]).toMatchObject([false, { total: 430 }]);
+      });
+    });
+
     /** Two orders that are only planned to use each other's product. The first has made one and is finished, and the job has not been there since. */
     const circle = async () => {
       const [a, b] = [await makes('SCREW', 'TOP'), await makes('TOP', 'SCREW')];
