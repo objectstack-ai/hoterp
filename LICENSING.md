@@ -37,7 +37,7 @@ You may:
 Mind:
 
 - whatever you copy or adapt from HotERP, and every override, you deliver under the AGPL: the customer receives it in source form and may pass it on. You cannot keep it closed or forbid that;
-- if you give the same changed HotERP to companies that are not one group, your version has to offer its users its source (AGPL section 13): **Home › Source Code** is the place;
+- if you give the same changed HotERP, or largely the same, to persons or companies that are not one group, your version has to offer its users its source (AGPL section 13): **Home › Source Code** is the place;
 - a translation of HotERP is an adaptation of it;
 - if you want to keep such work closed, ask for a commercial licence.
 
