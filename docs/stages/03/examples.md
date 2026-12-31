@@ -3113,12 +3113,13 @@ Rules 75, 77, 78, 79.
 
 ### EX-03-286 A cost set after the goods went back, for the days before
 
-10 DESK are in stock at 5.00 since T−20. On T−10 a receipt for an order line without a price brings 10 more, 8 are issued on T−7, and on T−5 all
-10 of the receipt go back by a return that names it. Afterwards *Set cost* names the receipt line with 50.00, in three entries: dated T−5, dated T,
-and dated T−8. Then the return is reversed, dated T−3.
+10 DESK are in stock at 5.00 since T−20, as opening stock, for which no bill comes. On T−10 a receipt for an order line without a price brings 10
+more, 8 are issued on T−7, and on T−5 all 10 of the receipt go back by a return that names it. Afterwards *Set cost* names the receipt line with
+50.00, in three entries: dated T−5, dated T, and dated T−8. Then the return is reversed, dated T−3.
 
 **Answer.** Without an entry the receipt is worth 50.00, the issue −40.00 and the return −50.00, and nothing is under *Costs missing*. The entries
-dated T−5 and T are refused: the line keeps nothing from T−5 on. The one dated T−8 is posted, and holds from T−8 to T−6.
+dated T−5 and T are refused: the line keeps nothing from T−5 on. The one dated T−8 is posted, holds from T−8 to T−6, and the
+answer of Post says so.
 
 | At the end of | DESK in stock | Worth | Received, not billed | Receipt | Issue | Return | Its reversal |
 |---|---|---|---|---|---|---|---|
