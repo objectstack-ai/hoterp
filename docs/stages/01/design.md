@@ -301,7 +301,7 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **HotERP is one app, and its menu is divided into modules**, which are the platform's *areas*: Home, Sales, Purchasing,
   Stock, Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the module
   that is open and is where a person changes it; the menu on the left has the entries of that module and of no other. *Home*
-  has the page of that name, tasks, notes, the user manual, whose HotERP is and under which licence, and the source of the running version. A module in which a person has no entry is not offered to them.
+  has the page of that name, tasks, notes, the user manual, the page *About HotERP* with owner and licence, and the source of the running version. A module in which a person has no entry is not offered to them.
   HotERP opens in the module of the page a person sees first.
   A page opened from a link or by the search brings the module of its entry with it, unless the module that is open has an
   entry that counts for it. An entry that opens an object counts for all the pages of that object: its views without an entry

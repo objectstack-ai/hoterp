@@ -51,7 +51,7 @@ You may:
 
 Mind:
 
-- if you host a version of HotERP that you changed, for customers who are not all one group, you must offer every user of it the source of your version at no charge (AGPL section 13). This does not extend to the platform or to separate add-ons;
+- if you host a version of HotERP that you changed, or several that are largely the same, for customers who are not all one group, you must offer every user of it the source of your version at no charge (AGPL section 13). This does not extend to the platform or to separate add-ons;
 - the licence gives no right to the names or logos of HotERP and ObjectStack;
 - you may not add restrictions of your own to HotERP or charge a licence fee for the rights the AGPL gives (AGPL section 10). You may charge for copies, hosting, support and your own add-ons.
 
@@ -62,7 +62,7 @@ Mind:
 
 ## Contributing
 
-Outside contributors keep their copyright and agree to a contributor agreement, by a comment on their own pull request, that lets ObjectStack AI LLC also license the contribution commercially. See [`CLA.md`](./CLA.md).
+Outside contributors keep their copyright and agree to a contributor agreement, by a comment on their own pull request or issue, that lets ObjectStack AI LLC also license the contribution commercially. See [`CLA.md`](./CLA.md).
 
 ## Questions
 

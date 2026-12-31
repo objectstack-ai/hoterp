@@ -9,7 +9,22 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'vouched-'));
-  writeFileSync(join(dir, 'list'), '# Outsider is only named in this comment\n#Commented\n\nada\nGrace vouched for by Ada, not by Linus\n@Edsger\nBarbara\r\n');
+  writeFileSync(
+    join(dir, 'list'),
+    [
+      '# 70 outsider CLA-1.0 is only named in this comment',
+      '#commented 71 CLA-1.0',
+      '',
+      'ada 1 inside',
+      'grace 2 CLA-1.0 2027-01-05 https://github.com/o/r/issues/72#issuecomment-73',
+      'barbara 3 CLA-1.0\r',
+      'linus 74 removed 2027-02-01 CLA-1.0 2027-01-05',
+      'ken 75 CLA-1.0 2027-01-05',
+      'ken 75 removed',
+      'dennis 76',
+      'brian 77 vouched',
+    ].join('\n'),
+  );
   writeFileSync(
     join(dir, 'gh'),
     `#!/usr/bin/env bash
@@ -25,16 +40,16 @@ esac
 });
 afterEach(() => rmSync(dir, { recursive: true }));
 
-type Pull = { number: number; author: string; from: string | null };
+type Pull = { number: number; author: string; id: number; from: string | null };
 function look(pulls: Pull[] | 'fails', access: string, closing = 'works') {
   const calls = join(dir, 'calls');
   const answer =
     pulls === 'fails'
       ? pulls
       : JSON.stringify(
-          pulls.map(({ number, author, from }) => ({
+          pulls.map(({ number, author, id, from }) => ({
             number,
-            user: { login: author },
+            user: { login: author, id },
             head: { repo: from === null ? null : { full_name: from } },
             base: { repo: { full_name: 'o/r' } },
           })),
@@ -60,31 +75,46 @@ function look(pulls: Pull[] | 'fails', access: string, closing = 'works') {
     told: numbers(/^api repos\/o\/r\/issues\/(\d+)\/comments --silent -f body=/gm),
   };
 }
-const fork = (author: string, number = 7): Pull => ({ number, author, from: `${author}/r` });
+const fork = (author: string, number = 7, id = 99): Pull => ({ number, author, id, from: `${author}/r` });
 const staysOpen = { status: 0, closed: [], told: [] };
 const isClosed = { status: 0, closed: [7], told: [7] };
 
 describe('whose pull request stays open', () => {
-  it.each(['ada', 'ADA', 'grace', 'edsger', 'barbara'])('that of %s, who is on the list', (author) => {
-    expect(look([fork(author)], 'read')).toEqual(staysOpen);
+  it.each([
+    ['is inside', 1],
+    ['has signed', 2],
+    ['has signed, on a line that ends as on Windows', 3],
+  ])('that of somebody on the list who %s, whatever their name is by now', (_, id) => {
+    expect(look([fork('renamed', 7, id)], 'read')).toEqual(staysOpen);
   });
   it.each(['admin', 'write'])('that of somebody with %s access', (access) => {
     expect(look([fork('outsider')], access)).toEqual(staysOpen);
   });
   it('that from a branch of this repository, whoever opened it', () => {
-    expect(look([{ number: 7, author: 'objectstack-fleet[bot]', from: 'o/r' }], 'none')).toEqual(staysOpen);
+    expect(look([{ number: 7, author: 'objectstack-fleet[bot]', id: 98, from: 'o/r' }], 'none')).toEqual(staysOpen);
   });
   it.each(['read', 'none'])('not that of somebody with %s access who is not on the list', (access) => {
     expect(look([fork('outsider')], access)).toEqual(isClosed);
   });
   it('not that from a fork that was deleted', () => {
-    expect(look([{ number: 7, author: 'outsider', from: null }], 'read')).toEqual(isClosed);
+    expect(look([{ number: 7, author: 'outsider', id: 99, from: null }], 'read')).toEqual(isClosed);
   });
-  it.each(['Commented', '#Commented', 'Linus', 'vouched', 'ad', 'ada.*', '.*'])('not that of %s, which only looks like a name on the list', (author) => {
-    expect(look([fork(author)], 'read')).toEqual(isClosed);
+  it('not that of somebody who took a name that is on the list', () => {
+    expect(look([fork('ada')], 'read')).toEqual(isClosed);
+  });
+  it.each([
+    ['is in a comment', 70],
+    ['is on a line that is a comment', 71],
+    ['stands in the address of a signature', 72],
+    ['was removed', 74],
+    ['was removed on a line of its own', 75],
+    ['has nothing beside it', 76],
+    ['has no signature', 77],
+  ])('not that of an account whose number %s', (_, id) => {
+    expect(look([fork('outsider', 7, id)], 'read')).toEqual(isClosed);
   });
   it('each one is looked at by itself', () => {
-    const pulls = [fork('outsider', 1), fork('ada', 2), { number: 3, author: 'fleet', from: 'o/r' }, fork('stranger', 4)];
+    const pulls = [fork('outsider', 1), fork('ada', 2, 1), { number: 3, author: 'fleet', id: 98, from: 'o/r' }, fork('stranger', 4)];
     expect(look(pulls, 'read')).toEqual({ status: 0, closed: [1, 4], told: [1, 4] });
   });
   it('nothing happens when none is open', () => {

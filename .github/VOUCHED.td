@@ -1,5 +1,7 @@
-# Who may open a pull request on HotERP without write access to this repository. See .github/CONTRIBUTING.md.
+# Who may open a pull request on HotERP, and who has signed its contributor agreement. See .github/CONTRIBUTING.md.
 #
-# One GitHub name on each line, in alphabetical order. After a space may stand who vouches for them.
-# Whoever has write access is not listed: they may always open one. A name is added or removed by a pull request,
-# on the word of a person with write access. An AI agent vouches for nobody.
+# One account on each line, in alphabetical order: its GitHub name, its number (`gh api users/<name> --jq .id`), and one of these:
+#   inside                                      needs to sign nothing
+#   CLA-<version> <date> <link to the comment>  signed CLA.md, after a person with write access vouched for them
+#   removed <date> <what stood here before>     may no longer open one. The line stays, because it records the signature
+# The number decides, because a name can change. A line is added or changed by a pull request. An AI agent vouches for nobody.

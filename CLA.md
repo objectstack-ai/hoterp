@@ -4,9 +4,11 @@ Based on the Apache Software Foundation Individual Contributor License Agreement
 
 Thank you for your interest in ObjectStack AI LLC (the "Company"). To clarify the intellectual property license granted with Contributions from any person or entity, the Company must have on file a signed Contributor License Agreement ("CLA") from each Contributor, indicating agreement with the license terms below. This agreement is for your protection as a Contributor as well as the protection of the Company and its users. It does not change your rights to use your own Contributions for any other purpose.
 
-You sign this Agreement by writing this comment on your own pull request or issue for HotERP, from your own GitHub account. It is public, and GitHub keeps your account and the date with it:
+You sign this Agreement by writing this comment on your own pull request or issue in objectstack-ai/hoterp, from your own GitHub account. It is public, and GitHub keeps your account and the date with it:
 
 > I have read the HotERP Individual Contributor License Agreement, version 1.0, and I agree to it. Full name: ____________________ Country: ____________________
+
+The Company keeps a copy of it. For now the Company accepts this Agreement from natural persons only.
 
 You accept and agree to the following terms and conditions for Your Contributions (present and future) that you submit to the Company. In return, the Company agrees that every Contribution it includes in a published version of the Work will also be made available by it under the GNU Affero General Public License, version 3, or another license approved by the Open Source Initiative. Except for the license granted herein to the Company and recipients of software distributed by the Company, You reserve all right, title, and interest in and to Your Contributions.
 

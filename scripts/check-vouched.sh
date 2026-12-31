@@ -5,9 +5,15 @@
 set -euo pipefail
 list=${VOUCHED_FILE:-.github/VOUCHED.td}
 
-# GitHub names are the same in capitals and small letters. An @ before a name and the line ends of Windows do no harm.
+# By the number of the account, $1, because a name can be given up and taken by somebody else. A line counts only with `inside` or a signature,
+# and none does once a line of the account says `removed`. The line ends of Windows do no harm.
 listed() {
-  awk -v author="$1" '{ sub(/\r$/, ""); sub(/^@/, "") } !/^#/ && NF && tolower($1) == tolower(author) { found = 1 } END { exit !found }' "$list"
+  awk -v id="$1" '
+    { sub(/\r$/, "") }
+    /^#/ || $2 != id { next }
+    $3 == "removed" { removed = 1 }
+    $3 == "inside" || $3 ~ /^CLA-[0-9.]+$/ { found = 1 }
+    END { exit !(found && !removed) }' "$list"
 }
 
 # $1 is the number of the pull request, $2 its author. Closed before the comment: if closing fails, the next run does not tell them again.
@@ -23,12 +29,12 @@ Only people on our [list]($names) can open pull requests here, and you are not o
 
 # The repository of a fork that was deleted is null, which is not this one either.
 pulls=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
-  --jq '.[] | select(.head.repo.full_name != .base.repo.full_name) | "\(.number) \(.user.login)"')
+  --jq '.[] | select(.head.repo.full_name != .base.repo.full_name) | "\(.number) \(.user.login) \(.user.id)"')
 
 fail=0
-while read -r number author; do
+while read -r number author id; do
   [ -n "$number" ] || continue
-  if listed "$author"; then
+  if listed "$id"; then
     echo "#$number: $author is on the list."
     continue
   fi
