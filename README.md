@@ -333,9 +333,10 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
 ## License
 
 HotERP is licensed under [AGPL-3.0 only](LICENSE), with the [HotERP Exception](LICENSE-EXCEPTION.md). Copyright (C) 2026 ObjectStack AI LLC.
-You may run it in your own company and change it for your own business without offering its source. Whoever hands HotERP on, or hosts a changed one
-for unrelated customers, offers its source. Your own apps beside it stay yours, as long as they copy nothing
-from HotERP and replace none of its items. The two texts decide. For other terms there is a commercial licence:
+You may run it in your own company and change it for your own business without offering its source to those who use it. Whoever hands HotERP to others,
+changed or not, does so under the AGPL, source included, and whoever hosts a changed one for unrelated customers offers its source to its users. Your own
+apps beside it stay yours, as long as nothing in them is copied, translated or adapted from HotERP and they replace none of its items. The two texts decide.
+For other terms there is a commercial licence:
 [sales@objectstack.ai](mailto:sales@objectstack.ai). HotERP comes without any warranty, to the extent the law permits (AGPL sections 15 and 16).
 
 The skills in `.claude/skills/` come from [ObjectStack](https://github.com/objectstack-ai/objectstack) and are under Apache-2.0.
