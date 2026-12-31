@@ -48,6 +48,14 @@ const counts = (thing: { day: string; reversed: string | null }, day: string) =>
 export const keeps = (goods: CameIn, day: string) =>
   counts(goods, day) ? goods.quantity - sum(goods.returns.filter((back) => counts(back, day)).map(({ quantity }) => quantity)) : 0n;
 
+/** Of goods that all went back, or whose receipt was reversed: the day on which the last of them went, and whether the line kept any at the end of a day before. Null while it keeps some. */
+export const goneOn = (goods: CameIn): { day: string; were_here: boolean } | null => {
+  const days = [goods, ...goods.returns].flatMap(({ day, reversed }) => (reversed ? [day, reversed] : [day])).sort();
+  if (keeps(goods, days[days.length - 1])) return null;
+  const here = days.filter((day) => keeps(goods, day) > 0n).pop();
+  return { day: here ? days.find((day) => day > here)! : days[0], were_here: Boolean(here) };
+};
+
 /** The row in force on a day. The first one of a line holds for every earlier day too, and of one day the last one. `costs` are in the order in which they were confirmed. */
 export const costInForce = (costs: OrderCost[], day: string): OrderCost | undefined => {
   const begun = costs.filter(({ from }) => from <= day);

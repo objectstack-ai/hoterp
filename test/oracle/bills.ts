@@ -1299,6 +1299,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
+      if (order.status !== 'draft' && order.status !== 'confirmed') refuse(85, `${id} is ${order.status}`);
       // *Upgrading*: Confirm gives an order from before the tax the rates of a new one.
       const lines = order.lines.map((line) => (order.isBeforeTax && line.taxRate === null ? { ...line, taxRate: trade.findTaxRate(order.kind, order.partner, line.item) } : line));
       set(order, { approved: worthToApprove({ ...order, lines }) });
@@ -1309,6 +1310,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
+      if (order.status === 'cancelled') refuse(85, `${id} is cancelled`);
       if (order.approved === null) refuse(85, `${id} has no approval to take back`);
       set(order, { approved: null });
     }),

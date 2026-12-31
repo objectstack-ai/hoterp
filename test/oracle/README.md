@@ -452,7 +452,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `story({ …, money: { 'payment holds': true } })` sets holds, changes their reasons and takes them off, also between *Approve* and Post. `HOLD_STEP` is its step. It goes with and without
   `approvals`; without either, a story is as before.
 - *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71). **Where the design does not say:** pressed on a draft without a difference
-  it answers OK here and changes nothing that counts, while the app says that there is none. So no story presses it there.
+  it answers OK here and only marks the draft as accepted; Post asks for the same as before. The app
+  says that there is none. So no story presses it there.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out that entering a supplier's bill asks for *Sees costs*, the lines of an order that an early version had confirmed (rule 95), the organization of a closing (rule 87),
@@ -516,6 +517,8 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - `leftWithout(document)` is what the answer of *Reverse* says of a receipt that was reversed (rule 77): the items that have left since although nothing else of them was there on its day, with that day.
   The answer of `reverse` and `reverseDocument` does not have it. What left and was reversed since has not left.
 - A cost entry is entered and posted at once. `item` on a line of a *set cost* says what the goods were when the line was saved, for goods that were a draft then (rule 75).
+- `setUntil` in the answer to a *set cost* names each line that keeps nothing any more, with the last day on which the cost can hold: the day before the last of its goods went,
+  by a return or because the receipt was reversed (rule 75). A price or a later *set cost* may take over before that day. `goneOn` works out that day from the documents as they stand; one whose goods came and went on one day takes no set cost at all.
 
 What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no
 value until part 4C is installed, see below, and no cost entry of a story names it. A story with `trade: true, costs: true,

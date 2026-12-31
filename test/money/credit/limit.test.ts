@@ -594,6 +594,20 @@ describe('The credit limit, and customers on hold', () => {
         expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('is on hold') });
       });
 
+      it('EX-03-284: on an order that is cancelled neither button works, and on a closed one only this', async () => {
+        await office.setCredit('NORTH', { credit_limit: null, on_hold: false });
+        const [A, B] = [await office.confirmed('sales', desks(5, 100)), await office.confirmed('sales', desks(3, 100))];
+        for (const order of [A, B]) expect(await office.approve(order)).toMatchObject({ ok: true });
+        await office.did('sales', 'cancel', A);
+        await office.did('sales', 'close', B);
+
+        expect(await office.takeBack(A)).toMatchObject({ ok: false, status: 409, code: 'ORDER_IS_CANCELLED' });
+        expect(await office.takeBack(B)).toMatchObject({ ok: true });
+        expect(await office.approve(A)).toMatchObject({ ok: false, status: 409, code: 'ORDER_IS_CANCELLED' });
+        expect(await office.approve(B)).toMatchObject({ ok: false, status: 409, code: 'ORDER_IS_CLOSED', message: expect.stringContaining('Reopen it first') });
+        expect([await stateOf(A), await stateOf(B)]).toEqual([{ status: 'cancelled', approved: 500, by: true, at: true }, { status: 'closed', ...NOT_APPROVED }]);
+      });
+
       it('EX-03-217: is for the accounts manager alone', async () => {
         const order = await office.draftOrder('sales', desks(5, 100));
         await office.approve(order);
