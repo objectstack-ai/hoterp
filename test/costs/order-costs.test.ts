@@ -1389,6 +1389,17 @@ describe('What a product costs', () => {
         await room.run();
         expect([await marked('LEG'), await room.costOf(id)]).toMatchObject([false, { total: 430 }]);
       });
+
+      it('and when nothing is left out and the order itself fails that night, the next run works it out', async () => {
+        const { id } = await made();
+        const [{ id: top }] = await room.rows('erp_item_cost', { item: room.idOf('TOP') });
+        await room.write('erp_item_cost', { id: top, runs_ended: null });
+        expect(await taking(id, async () => expect(await night()).toContain('the disk is full'), true)).toBeLessThan(10);
+        // The night has valued LEG and TOP, and the order that LEG led it to was not worked out.
+        expect([await marked('LEG'), await room.costOf(id)]).toMatchObject([true, { material: 300, total: 390 }]);
+        await room.run();
+        expect([await marked('LEG'), await room.costOf(id), await room.inStock('DESK')]).toMatchObject([false, { material: 340, total: 430, made_value: 430 }, [10, 430]]);
+      });
     });
 
     /** Two orders that are only planned to use each other's product. The first has made one and is finished, and the job has not been there since. */
