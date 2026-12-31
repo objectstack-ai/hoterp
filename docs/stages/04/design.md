@@ -393,7 +393,8 @@ stage 1. A reversal cannot be reversed.
      Whoever presses it is the writer of the request and can change, submit, withdraw and delete it, with *Production* alone too. For both
      buttons, on both kinds of order, free stock is shared as in rule 36, and draft issues hold it beside draft deliveries, counted as in rule
      112. What a line keeps from the lines after it is what its own drafts hold beyond its reservation or the free stock it was given here,
-     whichever is more, and not both together. Both buttons are refused on a work order that is not live. *Request What Is Missing* subtracts,
+     whichever is more, and not both together. Both buttons are refused on a work order that is not live, and on a sales
+     order that is closed, cancelled or was never confirmed, and the message names its state. *Request What Is Missing* subtracts,
      for each line, open on live work orders for it and the quantity of those never released. On a reorder level *Order* and *Request*
      subtract the quantity of work orders never released for that item and warehouse; live ones are in *projected* already. So nothing is made
      and bought at once.

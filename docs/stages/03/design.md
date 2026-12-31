@@ -719,7 +719,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     then on the order is one that nobody approved, for its next Confirm and, if the customer is on hold, for its next
     delivery. It takes the order by a conditional write as *Approve credit* does, and says so when there is no approval to
     take back. A closed order keeps its approval, for when it is reopened, until it is taken back; that is possible while it
-    is closed. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
+    is closed. *Approve credit* is for a draft, reopened or confirmed order; a closed one is reopened first. On a cancelled
+    order both are refused: it is over for good, and nothing asks for its approval any more. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
     a customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns
     stay possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts
     manager takes the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked

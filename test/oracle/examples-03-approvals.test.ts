@@ -117,6 +117,30 @@ describe('EX-03-215 an approval taken back', () => {
     sold('A', [['DESK', 1]]);
     expect(model.money.takeApprovalBack('A')).toEqual(refusedBy(85));
   });
+  it('rule 85: Approve credit is for a draft, reopened or confirmed order', () => {
+    sell('A', [['DESK', 1]]);
+    for (const next of [confirm, reopen]) {
+      approve();
+      next('A');
+    }
+    approve();
+    expect(model.money.takeApprovalBack('A')).toEqual(OK);
+    expect(model.closeOrder('A')).toEqual(OK);
+    expect(model.money.approveCredit('A')).toMatchObject({ rule: 85, says: 'A is closed' });
+    expect(isApproved()).toBe(false);
+  });
+});
+
+it('EX-03-282 an approval on an order that is over', () => {
+  for (const id of ['A', 'B']) {
+    sold(id, [['DESK', 1]]);
+    expect(model.money.approveCredit(id)).toEqual(OK);
+  }
+  expect(model.cancel('A')).toEqual(OK);
+  for (const press of [model.money.takeApprovalBack, model.money.approveCredit]) expect(press('A')).toMatchObject({ rule: 85, says: 'A is cancelled' });
+  expect(model.closeOrder('B')).toEqual(OK);
+  expect(model.money.takeApprovalBack('B')).toEqual(OK);
+  expect(model.money.takeApprovalBack('B')).toMatchObject({ rule: 85, says: expect.not.stringContaining('closed') });
 });
 
 it('EX-03-217 who takes an approval back', () => {
