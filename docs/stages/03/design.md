@@ -268,8 +268,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     order that asks for a deposit, while the switch is on, is for the accounts manager: it keeps who let it through, when, and
     the deposit asked for at that moment, and holds
     until a later Confirm asks for a higher one; that Confirm takes it off. On an order whose deposit is in, it says so and
-    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order, a
-    cancelled one too; no other button changes a cancelled order (rule 32 of stage 2). Both
+    writes nothing. **Ask for the Deposit Again** takes it back, in every state of the order, a cancelled one too (rule 32
+    of stage 2). Both
     write only while the order is as it was read. Copy does not take it, and
     *Approve credit* (rule 85) does not stand for it, nor it for that. The page of an order that asks for a deposit says, to
     whoever holds the right `erp_see_credit` (Sales, Accounts and the accounts manager, who read what customers owe), whether
@@ -548,11 +548,12 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     keeps: that quantity × the cost per base unit, rounded, is shared over it in the same way. **Set cost** gives a line that
     brought goods in without a cost of its own, or with a wrong one, a cost per base unit: a plain receipt, a receipt for an order
     line without a price, goods found in a count. It does not touch what is billed. A line that keeps nothing when the entry
-    is posted is refused, whatever the date of the entry. It would change nothing that any goods are worth at the end of the
-    day on which the last of its goods went, or of a later day (rules 73, 77 and 78). What it would change on the days
-    before is given up; where the return can be reversed, whoever needs it reverses the return, sets the cost and enters the
-    return again. A set cost that was posted before the goods went stays, gives no cost while the line keeps nothing, and
-    holds again from the date on which the return is reversed. Its rows are of kind *price*; on a receipt for
+    is posted is refused, whatever the date of the entry. The reversal of a set cost is not refused for this. It would
+    change nothing that any goods are worth at the end of a day on which the line keeps nothing (rules 73, 77 and 78). What
+    it would change on the days on which the line still kept goods is given up; where the return can be reversed, whoever
+    needs it reverses the return, sets the cost and enters the return again. A set cost that was posted before the goods
+    went stays, gives no cost while the line keeps nothing, and holds again from the date on which the return is reversed.
+    Its rows are of kind *price*; on a receipt for
     an order line, or one with the reason purchase, they stay *expected* until the line is billed or settled outside. On a receipt
     for an order line a set cost holds on the days on which the order line has no price: a price that a later Confirm gives holds
     from the day of that Confirm for everything not billed (rule 74), and the set cost holds again from the day of a Confirm
@@ -722,9 +723,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     then on the order is one that nobody approved, for its next Confirm and, if the customer is on hold, for its next
     delivery. It takes the order by a conditional write as *Approve credit* does, and says so when there is no approval to
     take back. A closed order keeps its approval, for when it is reopened, until it is taken back; that is possible while it
-    is closed. *Approve credit* is for a draft, also a reopened one, and for a confirmed order; a closed one is reopened
-    first. A cancelled order keeps its approval for good, as the record of who approved it: both buttons are refused on it.
-    What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
+    is closed. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold.
+    *Approve credit* is for a draft, also a reopened one, and for a confirmed order; a closed one is reopened first. A
+    cancelled order keeps its approval for good, as the record of who approved it: both buttons are refused on it. For
     a customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns
     stay possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts
     manager takes the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked
