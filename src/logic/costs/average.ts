@@ -352,8 +352,14 @@ export const averageToday = ({ closing, last_known, moved_today }: { closing: Po
  * worked out in stretches, each as it was at the end of that day: an item can have moved very often since.
  */
 export const withoutCostOn = async (ctx: Ctx, item: string, from: string, through: string, force: Force) => {
+  // ⛔ The circles as they were on that day. A day that is closed by now is worked out as on the first open day (rule 73), and a report that was reversed after the day asked for took the item round until then.
+  const round: typeof aroundItem = async (...asked) => {
+    const around = await aroundItem(...asked);
+    const { circles } = around;
+    return circles ? { ...around, circles: { ...circles, of: (day, on) => circles.of(day, on > through ? through : on) } } : around;
+  };
   for (let reach = from; ;) {
-    const how: How = { item, from: through, force, through, round: aroundItem, reach };
+    const how: How = { item, from: through, force, through, round, reach };
     const begun = await begin(ctx, how);
     const ends = await dayAt(ctx, item, begun.first, ROWS_AT_ONCE);
     const missing = new Map<string, Valued['missing'][number]>();
