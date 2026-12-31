@@ -5,7 +5,7 @@ This page is a summary. The binding texts are [`LICENSE`](./LICENSE) (the GNU Af
 ## In short
 
 - **HotERP** is licensed under AGPL-3.0 only, with the HotERP Exception. Copyright ObjectStack AI LLC.
-- **The ObjectStack platform and its tools** are licensed under Apache-2.0, and its Console under MIT; the commercial editions have their own terms. Running HotERP on the platform, in any edition, does not put the platform under the AGPL.
+- **The ObjectStack platform and its tools** are licensed under Apache-2.0; the commercial editions have their own terms. Running HotERP on the platform, in any edition, does not put the platform under the AGPL.
 - **HotERP 0.3.0 and earlier** stay available under Apache-2.0.
 - **A commercial licence** is available for anyone who does not want the AGPL's terms: [sales@objectstack.ai](mailto:sales@objectstack.ai).
 

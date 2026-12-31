@@ -14,6 +14,6 @@ says what that means for your company.
 
 **HotERP comes without any warranty**, to the extent the law permits: sections 15 and 16 of the licence.
 
-**Home › Source Code** in the menu opens the source of the version you are using.
+**Home › Source Code** in the menu opens the source of the version you are using, with the licence as it holds for it.
 
 The platform under it, [ObjectStack](https://github.com/objectstack-ai/objectstack), has a licence of its own.

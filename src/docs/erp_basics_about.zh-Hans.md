@@ -12,6 +12,6 @@ HotERP 是自由软件。你可以按 [GNU Affero 通用公共许可证第 3 版
 
 **在法律允许的范围内，HotERP 不附带任何担保**，见许可证第 15、16 条。
 
-菜单里的**首页 › 源代码**，会打开你正在使用的版本的源代码。
+菜单里的**首页 › 源代码**，会打开你正在使用的版本的源代码，其中有适用于这一版的许可证。
 
 HotERP 所用的平台 [ObjectStack](https://github.com/objectstack-ai/objectstack) 有自己的许可证。

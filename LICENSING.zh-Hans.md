@@ -5,7 +5,7 @@
 ## 概要
 
 - **HotERP** 仅按 AGPL-3.0 许可，并附 HotERP 例外条款。版权归 ObjectStack AI LLC。
-- **ObjectStack 平台及其工具** 按 Apache-2.0 许可，其控制台按 MIT 许可；商业版另有条款。在平台的任何版本上运行 HotERP，都不会使平台受 AGPL 约束。
+- **ObjectStack 平台及其工具** 按 Apache-2.0 许可；商业版另有条款。在平台的任何版本上运行 HotERP，都不会使平台受 AGPL 约束。
 - **HotERP 0.3.0 及更早版本** 仍可按 Apache-2.0 使用。
 - 不想接受 AGPL 条款的，可以购买 **商业许可**：[sales@objectstack.ai](mailto:sales@objectstack.ai)。
 
