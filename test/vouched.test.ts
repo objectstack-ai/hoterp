@@ -17,12 +17,14 @@ beforeEach(() => {
       '',
       'ada 1 inside',
       'grace 2 CLA-1.0 2027-01-05 https://github.com/o/r/issues/72#issuecomment-73',
-      'barbara 3 CLA-1.0\r',
+      'barbara 3 CLA-1.0 2027-01-05 https://github.com/o/r/issues/8#issuecomment-9\r',
       'linus 74 removed 2027-02-01 CLA-1.0 2027-01-05',
-      'ken 75 CLA-1.0 2027-01-05',
+      'ken 75 CLA-1.0 2027-01-05 https://github.com/o/r/issues/8#issuecomment-10',
       'ken 75 removed',
       'dennis 76',
       'brian 77 vouched',
+      'niklaus 78 CLA-1.0 2027-01-05',
+      'alan 79 CLA-1.0 https://github.com/o/r/issues/8#issuecomment-11',
     ].join('\n'),
   );
   writeFileSync(
@@ -110,6 +112,8 @@ describe('whose pull request stays open', () => {
     ['was removed on a line of its own', 75],
     ['has nothing beside it', 76],
     ['has no signature', 77],
+    ['has a signature without a link', 78],
+    ['has a signature without a date', 79],
   ])('not that of an account whose number %s', (_, id) => {
     expect(look([fork('outsider', 7, id)], 'read')).toEqual(isClosed);
   });

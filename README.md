@@ -324,7 +324,7 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
 - **Tell us how your company works.** Open an [issue](https://github.com/objectstack-ai/hoterp/issues) when something is wrong, missing or
   hard to understand. A real example with numbers helps most.
 - **Send a change.** Only people on [our list](.github/VOUCHED.td) can open pull requests, and one from anybody else is closed:
-  [how to get on it](.github/CONTRIBUTING.md). They have agreed to the [contributor agreement](CLA.md): you keep your copyright, and ObjectStack AI LLC may
+  [how to get on it](.github/CONTRIBUTING.md). Whoever is not one of us has agreed to the [contributor agreement](CLA.md): you keep your copyright, and ObjectStack AI LLC may
   offer your change under its commercial licence too. Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike. For anything
   larger than a repair, open an issue before you write it.
 - **Write the manual in both languages.** Each page of it stands in English and in Simplified Chinese, and a change changes both.

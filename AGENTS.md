@@ -255,7 +255,9 @@ their own words, quoted in the PR.
   that works for somebody who stands there, need no line. Once somebody has signed, `CLA.md` changes only with a new version number.
 - **Who has no write access opens a PR only when they stand in that list** (Yibo Wang, 2026-12-31: 「我们也改成 靠名单控制谁能改代码」):
   `.github/workflows/vouched.yml` closes any other. A name is added after a person with write access vouched for them and they signed `CLA.md`, both in an issue
-  that the PR links. ⛔ An agent vouches for nobody. ⛔ No line is ever deleted: who may no longer open one is marked `removed`, and the record of the signature
+  of theirs that the PR links. Before the line is merged, the company has a copy of the signature, word for word, with its link, its time and the number of
+  the account: this is the copy that `CLA.md` promises. ⛔ It holds a full name, so it is kept where only the company can read it, not in this repository or
+  in the PR. ⛔ An agent vouches for nobody. ⛔ No line is ever deleted: who may no longer open one is marked `removed`, and the record of the signature
   stays.
 - **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
   `main` and its checks run again. After both, look at the run of `main`.

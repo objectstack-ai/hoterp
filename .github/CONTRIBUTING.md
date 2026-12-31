@@ -6,7 +6,7 @@
 
 **Pull requests are only for people on [the list](VOUCHED.td)** and for those with write access. One from anybody else is closed automatically. To get on the list:
 
-1. Find somebody with write access who trusts you and vouches for you, in an issue. A good issue is the best way to begin.
+1. Open an issue. A good one is the best way to begin. Somebody with write access who trusts you vouches for you there.
 2. Agree to the [contributor agreement](../CLA.md) with a comment in that issue. It is signed once, and for now only by persons, not by companies.
 3. We add you to the list.
 
@@ -20,7 +20,7 @@ Then follow [`AGENTS.md`](../AGENTS.md), and copy nothing from other ERP product
 
 **只有[名单](VOUCHED.td)上的人和有写权限的人可以提 PR。** 其他人提的 PR 会被自动关闭。进名单的步骤：
 
-1. 找一位有写权限、信任你的人，在一个问题里为你担保。先提一个好问题，是最好的开始。
+1. 自己提一个问题；先提一个好问题，是最好的开始。再请一位有写权限、信任你的人，在这个问题里为你担保。
 2. 在这个问题里留言同意[贡献者协议](../CLA.md)。只签一次，目前只接受个人签署，不接受公司签署。
 3. 我们把你加进名单。
 

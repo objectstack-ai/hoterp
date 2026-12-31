@@ -5,14 +5,14 @@
 set -euo pipefail
 list=${VOUCHED_FILE:-.github/VOUCHED.td}
 
-# By the number of the account, $1, because a name can be given up and taken by somebody else. A line counts only with `inside` or a signature,
+# By the number of the account, $1, because a name can be given up and taken by somebody else. A line counts only with `inside` or a signature with its date and link,
 # and none does once a line of the account says `removed`. The line ends of Windows do no harm.
 listed() {
   awk -v id="$1" '
     { sub(/\r$/, "") }
     /^#/ || $2 != id { next }
     $3 == "removed" { removed = 1 }
-    $3 == "inside" || $3 ~ /^CLA-[0-9.]+$/ { found = 1 }
+    $3 == "inside" || $3 ~ /^CLA-[0-9.]+$/ && $4 ~ /^20[0-9-]+$/ && $5 ~ /^https:/ { found = 1 }
     END { exit !(found && !removed) }' "$list"
 }
 
