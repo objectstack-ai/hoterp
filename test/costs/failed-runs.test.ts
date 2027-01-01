@@ -41,7 +41,7 @@ describe('A run in which something fails', () => {
 
   // In each there is an order in the middle that was worked out before and has nothing new, and last a new one above it. The answers are what the last one is expected to cost.
   const STORIES: Record<string, { tell: () => Promise<string[]>; expected: number }> = {
-    // The one in the middle used a TOP at 10.00. Then DESK and TOP are made of each other, and a TOP costs 73.33 ÷ 4 (order-costs.test.ts), of which it used one.
+    // The one in the middle used a TOP at 10.00. Then DESK and TOP are made of each other, and a TOP costs 73.33 ÷ 4 (order-costs-in-turns.test.ts), of which it used one.
     'the orders of a circle, and two above it': {
       expected: 18.33,
       async tell() {
