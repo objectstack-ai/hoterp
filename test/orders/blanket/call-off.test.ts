@@ -36,7 +36,7 @@ describe('Call Off', () => {
     expect(pressed, JSON.stringify(pressed)).toMatchObject({ ok: true });
     const answer = answerOf(pressed);
     expect(answer).toMatchObject({
-      made: [{ lines: '2' }], nothing_left: `${blanket.number} · 1 DESK`, on_drafts: [{ line: `${blanket.number} · 3 SCREW`, drafts: order_number }],
+      made: [{ id: expect.any(String), lines: '2' }], nothing_left: `${blanket.number} · 1 DESK`, on_drafts: [{ line: `${blanket.number} · 3 SCREW`, drafts: order_number }],
     });
     expect(answer.redirectUrl).toBeUndefined();
     const order = await orderCalled(answer.made[0].order);

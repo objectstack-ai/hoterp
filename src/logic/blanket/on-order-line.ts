@@ -62,7 +62,7 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
     has = from?.id ?? null;
   } else if (has) {
     from = (await rowsOf(ctx, LINES).findOne({ where: { id: has } })) as Row | null;
-    if (!from) return; // the platform refuses the line
+    if (!from) return; // The platform refuses the line, but not one that comes back from the recycle bin (objectstack-ai/objectstack#47070): that one Confirm refuses.
   }
   const blanket = from && ((await rowsOf(ctx, `erp_${blanketOf(object)}`).findOne({ where: { id: from[blanketOf(object)] } })) as Row);
   const party = partyOf(object);
@@ -100,7 +100,7 @@ export const purchaseOrderLineFromBlanket = (ctx: HookContext<'erp_purchase_orde
 
 /**
  * Rule 25a of docs/stages/01/design.md: a line that comes back from the recycle bin and names a blanket order line is refused where a person could not choose that one now, because the order has another customer or
- * supplier since. One that comes back with its order does not find it yet, and needs no look: its order is as it was.
+ * supplier since. One that comes back with its order does not find it yet, and needs no look for that: its order is as it was. Whether the blanket order line is still there, Confirm looks.
  */
 export const salesOrderLineNamesBlanketAgain = (ctx: HookContext<'erp_sales_order_line', 'beforeRestore'>) => blanketOnLine(asEntered(ctx as never), 'erp_sales_order');
 export const purchaseOrderLineNamesBlanketAgain = (ctx: HookContext<'erp_purchase_order_line', 'beforeRestore'>) => blanketOnLine(asEntered(ctx as never), 'erp_purchase_order');

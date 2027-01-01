@@ -69,6 +69,37 @@ describe('Blanket orders and the recycle bin', () => {
       expect(await total(order, id)).toBe(12.6);
     });
 
+    it('every line without a price of a whole draft gets the agreed one and its amount, and Confirm the right total', async () => {
+      const from = await room.blanket(side, { with: one, lines: [{ item: 'GLUE', quantity: 100, price: 7 }, { item: 'LEG', quantity: 100, price: 300 }] });
+      await room.didBlanket(side, 'reopen', from);
+      const { id, lines } = await room.typed(side, { with: one, lines: [{ item: 'GLUE', quantity: 2 }, { item: 'LEG', quantity: 4 }] });
+      for (const [index, own] of lines.entries()) await room.change(side, own, { blanket_order_line: from.lines[index], price: null });
+      await room.didBlanket(side, 'confirm', from);
+      await owner.remove(order, id);
+      expect(await owner.restore(order, id)).toMatchObject(back);
+      const now = await Promise.all(lines.map((own) => room.costs(side, own)));
+      expect(now).toMatchObject([{ price: 7, amount: 14 }, { price: 300, amount: 1200 }]);
+      expect(await total(order, id)).toBe(1214);
+      await room.did(side, 'confirm', { id });
+      expect(await owner.one(order, id)).toMatchObject({ status: 'confirmed', total: 1214 });
+      expect(await room.state(side, from, 1)).toEqual({ agreed: 100, taken: 4, left: 96 });
+    });
+
+    it(`a draft takes the currency of another ${party} when its lines are gone for good, and not while they can come back`, async () => {
+      await owner.change(`erp_${party}`, room.idOf(other), { currency: 'EUR' });
+      const draft = await room.blanket(side, { with: one, confirm: false, lines: [{ item: 'DESK', quantity: 1, price: 1 }] });
+      const currencyWith = async (code: string, currency: string) => {
+        await owner.change(blanket, draft.id, { [party]: room.idOf(code), currency });
+        return (await owner.one(blanket, draft.id)).currency;
+      };
+      await owner.remove(`${blanket}_line`, draft.lines[0]!);
+      expect(await currencyWith(other, 'EUR')).toBe('USD');
+      await room.stack.kernel.getService<any>('objectql').empty(`${blanket}_line`, { context: { isSystem: true } });
+      await owner.change(blanket, draft.id, { [party]: room.idOf(one) });
+      expect(await currencyWith(other, 'EUR')).toBe('EUR');
+      await owner.change(`erp_${party}`, room.idOf(other), { currency: null });
+    });
+
     it('a line of a blanket order is back in its total, as one that was never confirmed', async () => {
       const from = await room.blanket(side, { with: one, lines: [{ item: 'DESK', quantity: 100, price: 90 }, { item: 'SCREW', quantity: 2, unit: UNITS.box, price: 18 }] });
       await room.didBlanket(side, 'reopen', from);

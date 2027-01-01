@@ -2,6 +2,7 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 import * as actions from '../../actions/index.js';
 import { orderFields, pricedLineValidations } from './order-words.js';
 import { refusalsOf } from './refusals.js';
+import { DELETE_TICKED } from './words.js';
 
 /** Blanket orders in Simplified Chinese: those with a customer and those with a supplier say the same (src/objects/blanket.ts). */
 const PARTY = { customer: '客户', supplier: '供应商' };
@@ -131,7 +132,7 @@ export const blanketOrderLine = (party: Party): ObjectTranslationData => ({
       refusals: refusalsOf(party === 'customer' ? actions.CallOffBlanketSalesOrderLines : actions.CallOffBlanketPurchaseOrderLines),
     },
   },
-  _views: { default: { label: '全部明细' }, what_is_left: { label: '剩余数量', bulkActions: { [`erp_call_off_blanket_${SIDE[party]}_order_lines`]: { label: '下达订单' } } } },
+  _views: { default: { label: '全部明细', bulkActions: { [`erp_call_off_blanket_${SIDE[party]}_order_lines`]: { label: '下达订单' }, ...DELETE_TICKED } }, what_is_left: { label: '剩余数量', bulkActions: { [`erp_call_off_blanket_${SIDE[party]}_order_lines`]: { label: '下达订单' } } } },
   _sections: { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } },
 });
 

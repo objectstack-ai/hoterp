@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { DELETE_TICKED } from './buttons-of-all.js';
 
 /** The lists of blanket orders, and of their lines (docs/stages/07/design.md, part 7B, *Screens*). */
 const ended = { field: 'valid_through', operator: 'less_than' as const, value: '{today}' };
@@ -24,11 +25,13 @@ export const BlanketPurchaseOrderViews = lists('erp_blanket_purchase_order', 'su
 /** *What Is Left*: the lines of confirmed blanket orders. The ones that end first stand first. */
 const lines = (object: 'erp_blanket_sales_order_line' | 'erp_blanket_purchase_order_line', document: string, party: 'customer' | 'supplier') => {
   const data = { provider: 'object' as const, object };
+  const callOff = { name: `erp_call_off_${document}_lines`, operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: [party === 'customer' ? 'erp_keep_sales_orders' : 'erp_keep_purchase_orders'], label: 'Call Off', icon: 'shopping-cart' };
   return defineView({
     // No menu opens this one. The lines on the page of a blanket order take their order from it.
     list: {
       label: 'All Lines', type: 'grid', data, sort: [{ field: 'line_number', order: 'asc' }],
       columns: [{ field: document, link: true }, { field: party }, { field: 'item' }, { field: 'agreed_quantity' }, { field: 'taken_quantity' }, { field: 'left_quantity' }, { field: 'valid_through' }],
+      bulkActionDefs: [callOff, DELETE_TICKED],
     },
     listViews: {
       what_is_left: {
@@ -38,7 +41,7 @@ const lines = (object: 'erp_blanket_sales_order_line' | 'erp_blanket_purchase_or
         userFilters: { element: 'dropdown', fields: [{ field: party }, { field: 'item' }, { field: 'valid_through', type: 'date-range' }] },
         sort: [{ field: 'valid_through', order: 'asc' }],
         userActions: { editInline: false },
-        bulkActionDefs: [{ name: `erp_call_off_${document}_lines`, operation: 'custom', execution: 'aggregate', requiredPermissions: [party === 'customer' ? 'erp_keep_sales_orders' : 'erp_keep_purchase_orders'], label: 'Call Off', icon: 'shopping-cart' }],
+        bulkActionDefs: [callOff],
       },
     },
   });

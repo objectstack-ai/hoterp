@@ -13,7 +13,7 @@ export const HAS_ROWS = [
   'erp_item_cost', 'erp_work_order_cost', 'erp_outside_cost',
 ];
 
-/** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. None since 0.4.0. An entry begins with "new:" and goes when its version is published. */
+/** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. An entry begins with "new:" and goes when its version is published. */
 const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_purchase_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',
   'erp_sales_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',

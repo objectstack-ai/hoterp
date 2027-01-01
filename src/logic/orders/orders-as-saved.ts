@@ -89,6 +89,8 @@ export const purchaseOrderLineGone = (ctx: HookContext<'erp_purchase_order_line'
 /**
  * Rule 25a of docs/stages/01/design.md: a line that comes back from the recycle bin is as one that was never confirmed. What it had ordered and reserved was given up when
  * it was deleted, and others can have it by now. So its request line needs no counting here: the deletion did that. Then the order gets its total and its tax with the line.
+ *
+ * A line that had no price and names a blanket order line has just got the agreed one (`salesOrderLineBackFromBlanket`), and no amount yet. ⛔ So it is saved again also when it is not the first: Confirm adds up the amounts.
  */
 const NEVER_CONFIRMED = {
   confirmed: false, reopened: false, unit_changed: false, ordered_quantity: 0, open_quantity: 0, base_units_per_unit: null, base_quantity: null, to_bill_quantity: null, to_credit_quantity: null,
@@ -97,11 +99,11 @@ const NEVER_CONFIRMED = {
 };
 export const salesOrderLineRestored = async (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) => {
   if (ctx.result.confirmed) await ctx.api.object('erp_sales_order_line').update({ id: ctx.result.id, ...NEVER_CONFIRMED, customer: null, reserved_quantity: 0 });
-  if (isFirstBack(ctx) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, salesOrderLineSaved);
+  if (isFirstBack(ctx) || (ctx.result.blanket_order_line && ctx.result.price == null) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, salesOrderLineSaved);
 };
 export const purchaseOrderLineRestored = async (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => {
   if (ctx.result.confirmed) await ctx.api.object('erp_purchase_order_line').update({ id: ctx.result.id, ...NEVER_CONFIRMED, supplier: null, asks_request_anew: false, not_here_quantity: null, work_to_do: null });
-  if (isFirstBack(ctx) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, purchaseOrderLineSaved);
+  if (isFirstBack(ctx) || (ctx.result.blanket_order_line && ctx.result.price == null) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, purchaseOrderLineSaved);
   // A request that is closed by now takes no new line (rule 46). ⛔ Those of a whole order are taken together, because `takeRequestLines` takes them in the order in which Confirm does.
   if (!isFirstBack(ctx)) return;
   const naming = isBackAlone(ctx) ? [ctx.result] : await ctx.api.object('erp_purchase_order_line').find({
