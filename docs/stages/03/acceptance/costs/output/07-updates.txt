@@ -1,0 +1,86 @@
+=== up5n
+UPDATED ok   finished: both reports: [[26.3,30.7,0,0],[6.58,7.68,0,0]]
+UPDATED ok   the 2 sold, FRAME left: [-28.5,[3,42.76]]
+UPDATED ok   not finished: both reports: [[36.6,9.6,0,0],[24.4,6.4,0,0]]
+UPDATED ok   FRAME, TABLE and PIPE miss no cost: [0,0,0]
+UPDATED ok   coated outside: receipt, report: [12.95,[16.17,0,12.95,0]]
+UPDATED      look: the loss of 24.50 of LAMP in the list
+UPDATED ok   Finish: done
+UPDATED ok   settled: [[36.6,8.4,0,0],[24.4,5.6,0,0]]
+UPDATED ok   billed: [16.17,0,14.35,0]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+19 answers as calculated, 0 not
+
+=== up1n
+EX-03-98 ok   twenty bills posted at the same moment: 20
+EX-03-98      one of them, all rows [{"a":1000,"e":true,"k":"price","d":"2026-11-14"},{"a":-1000,"e":true,"k":"price","d":"2026-12-31"},{"a":1000,"e":false,"k":"price","d":"2026-12-31"}]
+EX-03-98 ok   1,000.00 final and nothing expected, twenty times: 20
+EX-03-113 ok   confirmed for the first time today, so at 0.80: 0.3.0 wrote the rate with the order: [50,5000]
+UPDATED ok   LAMP: 10 at 100.00, 8 gone, 2 left: [2,200]
+UPDATED ok   margin of the bill: [[720,400,320]]
+UPDATED ok   SHELF has no cost: named: true
+UPDATED ok   SHELF after 5.00 was set: 6 left: [6,30]
+UPDATED ok   the bill made after the update: margin: [[540,300,240]]
+UPDATED      month in figures [{"what":"Stock at the start","amount":"0.00"},{"what":"Bought","amount":"26,000.00"},{"what":"Sold, less what came back","amount":"-700.00"},{"what":"Scrap","amount":"-100.00"},{"what":"Stock at the end","amount":"25,200.00"}]
+UPDATED ok   the journal adds up to nothing: 0
+UPDATED ok   stock in the journal is the stock: 25200
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+21 answers as calculated, 0 not
+
+=== u20n
+FROM 0.2.0 ok   CHAIR: 10 at 4.00, 20 at 5.50, 12 sold, 2 scrapped, 5 mistyped and reversed: [16,80]
+FROM 0.2.0 ok   sale, scrap: [-60,-10]
+FROM 0.2.0 ok   the transfer has no value rows: 0
+FROM 0.2.0 ok   VARNISH in a batch: [5.375,11.82]
+FROM 0.2.0 ok   HOOK has no cost and is listed: [[4,0],true,1]
+FROM 0.2.0 ok   TRAY: 9 at 1.00 and one found: [10,10]
+FROM 0.2.0 ok   the draft of 0.2.0 is posted: done
+FROM 0.2.0 ok   TRAY and HOOK: [[7,7],[4,12]]
+FROM 0.2.0 ok   an old sale is billed: done
+FROM 0.2.0 ok   its margin: [[108,60,48]]
+FROM 0.2.0      Line 1: 5.75 for CHAIR-KZ8KG1 is more than the 5.5 it was ordered at.
+PB-000001 was not posted. Purchasing or the accounts manager can press Accept Difference on it.
+FROM 0.2.0 ok   an old purchase is billed: done
+FROM 0.2.0 ok   CHAIR after the bill, today and yesterday: [[16,82.67],80]
+FROM 0.2.0 ok   margin after the bill: [[108,62,46]]
+  waits 14 87 The cost of these items is still being worked out: CHAIR-KZ8KG1, HOOK-KZ8KG3, TRAY-KZ8KG4, VARNISH-KZ8KG2. Try again in 10 minutes.
+FROM 0.2.0      Stock at the start 0.00, Bought 144.50, Sold, less what came back -70.68, Own use -3.00, Scrap -10.00, Opening stock 49.00, Found and missing in counts 1.00, Stock at the end 110.82
+FROM 0.2.0 DIFF stock at the end of yesterday: CHAIR 80.00, VARNISH 11.82, HOOK 12.00, TRAY 9.00: "110.82" but calculated "112.82"
+FROM 0.2.0 ok   the cost journal balances: 0
+FROM 0.2.0      STOCK 110.82, RNB -144.5, null 70.68, OWN 3, SCRAP 10, COUNTS -1, OPENING -49
+FROM 0.2.0 ok   an old item is bought by an order and received: done
+FROM 0.2.0 ok   CHAIR: 21 worth 112.67, 2 left at the average: [19,101.94]
+FROM 0.2.0 ok   job runs that failed: []
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+28 answers as calculated, 1 not
+

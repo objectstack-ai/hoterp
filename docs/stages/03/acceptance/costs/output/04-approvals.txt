@@ -1,0 +1,179 @@
+=== f_v3
+EX-03-231 ok   1: done
+EX-03-231 ok   2: refused, "It comes to 10000.01 USD. A payment above 10000.00 USD needs an approval.
+SP-000002 was not posted. The accounts manager can press Approve on it."
+EX-03-231 ok   3: done
+EX-03-231 ok   4: refused, "It comes to 10000.01 USD. A payment above 10000.00 USD needs an approval.
+SP-000004 was not posted. The accounts manager can press Approve on it."
+EX-03-231 ok   5: refused, "There is no exchange rate for GBP on 2027-01-01, so nobody can tell how large the payment is.
+Its lines leave 5.00 GBP over, for no bill and no order.
+CP-000001 was not posted. The accounts manager can press Approve on it."
+EX-03-231 ok   6: refused, "It comes to 12000.00 USD. A payment above 10000.00 USD needs an approval.
+CP-000002 was not posted. The accounts manager can press Approve on it."
+EX-03-231 ok   7: done
+EX-03-231 ok   8: done
+EX-03-231 ok   8, twice: done
+EX-03-231 ok   9: 2: done
+EX-03-231 ok   9: 4: done
+EX-03-231 ok   9: 5: done
+EX-03-231 ok   9: 6: done
+EX-03-232 ok   1: done
+EX-03-232 ok   2: refused, "Line 1: 0.01 USD is more than the 0.00 that is left to pay in advance on PO-000001.
+SP-000008 was not posted. The accounts manager can press Approve on it."
+EX-03-232 ok   3: refused, "Line 1: 389.41 USD is more than the 389.40 that is left to pay in advance on PO-000002.
+SP-000009 was not posted. The accounts manager can press Approve on it."
+EX-03-232 ok   4: done
+EX-03-232 ok   5: refused, "Its lines leave 200.00 USD over, for no bill and no order.
+SP-000011 was not posted. The accounts manager can press Approve on it."
+EX-03-232 ok   6: refused, "Line 1: 0.01 USD is more than the 0.00 that is left to pay in advance on PO-000003.
+SP-000012 was not posted. The accounts manager can press Approve on it."
+EX-03-232 ok   7: done
+EX-03-232 ok   7: done
+EX-03-232 ok   7: done
+EX-03-233 ok   1: done
+EX-03-233 ok   2: refused, "The lines without goods come to 1001.00 USD with tax. Above 1000.00 USD that needs an approval.
+PB-000010 was not posted. The accounts manager can press Approve on it."
+EX-03-233 ok   3: done
+EX-03-233 ok   4: refused, "The lines without goods come to 1000.45 USD with tax. Above 1000.00 USD that needs an approval.
+PB-000011 was not posted. The accounts manager can press Approve on it."
+EX-03-233 ok   5: done
+EX-03-233 ok   6: done
+EX-03-233 ok   7: done
+EX-03-233 ok   8: done
+EX-03-234 ok   1: refused, "Action 'erp_approve_supplier_payment' on 'erp_supplier_payment' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-234 ok   2: done
+EX-03-234 ok   2: by the accounts manager, 12,000.00: ["given",12000,true]
+EX-03-234 ok   4: "given"
+EX-03-234 ok   5: "needed"
+EX-03-234 ok   5, back: "needed"
+EX-03-234 ok   6: "needed"
+EX-03-234 ok   7: refused, "It comes to 12000.00 USD. A payment above 10000.00 USD needs an approval.
+SP-000013 was not posted. The accounts manager can press Approve on it."
+EX-03-234 ok   8: done
+EX-03-234 ok   8: who: true
+EX-03-234      9 answers SP-000014 needs no approval.
+EX-03-234 ok   9: ["not_needed",null]
+EX-03-234 ok   10: refused, "Its lines leave 1000.00 USD over now, and it was approved with 0.00 left over.
+SP-000015 was not posted. The accounts manager can press Approve on it."
+EX-03-234 ok   11: done
+EX-03-234 ok   12: refused, "Its lines leave 50.00 USD over, for no bill and no order.
+SP-000016 was not posted. The accounts manager can press Approve on it."
+EX-03-237 ok   1: done
+EX-03-237 ok   2: refused, "Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again."
+EX-03-237 ok   3: done
+EX-03-237 ok   3, open: [9000,-9000]
+EX-03-237 ok   4: refused, "Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again."
+EX-03-237 ok   4, open: [0,0]
+EX-03-237 ok   5: refused, "Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again."
+EX-03-237 ok   5, open: [0,0]
+EX-03-237 ok   6: done
+EX-03-237 ok   6, open: [9000,-9000]
+EX-03-237 ok   7: the payment: done
+EX-03-237 ok   7: the bill uses the deposit: [0,0]
+EX-03-237 ok   7: refused, "Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again."
+EX-03-237 ok   8: done
+EX-03-237 ok   8, open: [5]
+EX-03-237 ok   9: the payment: done
+EX-03-237 ok   9: the match with the credit: done
+EX-03-237 ok   9, open: [120,-120]
+EX-03-237 ok   9: with the payment: refused, "Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again."
+EX-03-237 ok   10: done
+EX-03-237 ok   10, open: [9000,-9000]
+EX-03-237 ok   11: refused, "Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again."
+EX-03-237 ok   EX-03-244: Accounts, both: refused, "PB-000026/SP-000021: only the accounts manager undoes the match of money that was paid out, because the company has large payments approved.
+So none of the ticked ones was undone."
+EX-03-237 ok   open on the bill: [0]
+EX-03-237 ok   the accounts manager, both: done
+EX-03-237 ok   open: [500,-120,-380]
+EX-03-238 ok   1: done
+EX-03-238 ok   2: done
+EX-03-238 ok   2, open: [0,-649]
+EX-03-238 ok   3: refused, "Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed."
+EX-03-238 ok   4: refused, "Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed."
+EX-03-238 ok   4, open: [700,-649]
+EX-03-238 ok   5: refused, "Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed."
+EX-03-238 ok   5, open: [700,-649]
+EX-03-238 ok   6: done
+EX-03-238 ok   7: done
+EX-03-238 ok   8: refused, "Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed."
+EX-03-238 ok   9: done
+EX-03-238 ok   9, open: [0]
+EX-03-238 ok   10: done
+EX-03-238 ok   11: done
+EX-03-238 ok   11: the write-off: refused, "Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed."
+EX-03-238 ok   12: done
+EX-03-238 ok   12: the write-off: refused, "Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed."
+EX-03-238 ok   13: done
+EX-03-238 ok   14: refused, "Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed."
+EX-03-238 ok   15: done
+EX-03-239 ok   1: ["12000.00 USD","0.00 USD"]
+EX-03-239 ok   2: done
+EX-03-239 ok   EX-03-250: the page: {"left":0,"lines":[[3000,9000]],"a":"given"}
+EX-03-239 ok   3: refused, "Line 1: 3000.00 USD is left to pay in advance on PO-000008 now, so the line is above it by 9000.00. It was above it by 0.00 when it was approved.
+SP-000028 was not posted. The accounts manager can press Approve on it."
+EX-03-239 ok   4: done
+EX-03-239 ok   5, before: refused, "Line 1: 5500.00 USD is more than the 5000.00 that is left to pay in advance on PO-000009.
+SP-000031 was not posted. The accounts manager can press Approve on it."
+EX-03-239 ok   5: ["5000.00 USD","500.00 USD"]
+EX-03-239 ok   6: done
+EX-03-239 ok   6, then: refused, "Line 1: 4000.00 USD is left to pay in advance on PO-000009 now, so the line is above it by 1500.00. It was above it by 500.00 when it was approved.
+SP-000031 was not posted. The accounts manager can press Approve on it."
+EX-03-239 ok   7: done
+EX-03-239 ok   8: refused, "Line 1: 5500.00 USD is left to pay in advance on PO-000010 now, so the line is above it by 5500.00. It was above it by 0.00 when it was approved.
+SP-000033 was not posted. The accounts manager can press Approve on it."
+EX-03-239 ok   9: done
+EX-03-239 ok   10: ["0.00 USD","500.00 USD"]
+EX-03-239 ok   11: done
+EX-03-239 ok   11, then: refused, "Line 1: 3700.00 USD is left to pay in advance on PO-000011 now, so the line is above it by 300.00. It was above it by 0.00 when it was approved.
+SP-000034 was not posted. The accounts manager can press Approve on it."
+EX-03-239 ok   12: refused, "Line 1: 0.00 USD is left to pay in advance on PO-000013 now, so the line is above it by 11000.00. It was above it by 0.00 when it was approved.
+SP-000036 was not posted. The accounts manager can press Approve on it."
+EX-03-239 ok   13: done
+EX-03-239 ok   13, answer: ["12000.00 USD","0.00 USD",["3000.00 USD","9000.00 USD"]]
+EX-03-239 ok   EX-03-248, 1: {"left":0,"lines":[[12000,0]],"a":"needed"}
+EX-03-239 ok   2: [[3000,9000]]
+EX-03-239 ok   3: ["12000.00 USD","0.00 USD",["3000.00 USD","9000.00 USD"]]
+EX-03-239 ok   5: 500
+EX-03-239 ok   EX-03-250, 3: nothing: [null,[[null,null]]]
+EX-03-243 ok   1: done
+EX-03-243 ok   2: refused, "Line 1: 5000.00 USD is more than the 3000.00 that is left to pay in advance on PO-000017.
+SP-000044 was not posted. The accounts manager can press Approve on it."
+EX-03-243 ok   3: 11000
+EX-03-243 ok   4: "needed"
+EX-03-243 ok   5: refused, "Line 1: 10.01 USD is more than the 10.00 that is left to pay in advance on PO-000018.
+SP-000047 was not posted. The accounts manager can press Approve on it."
+EX-03-243 ok   6: done
+EX-03-243 ok   6, 0.01 more: refused, "Line 1: 0.01 USD is more than the 0.00 that is left to pay in advance on PO-000019.
+SP-000049 was not posted. The accounts manager can press Approve on it."
+EX-03-243 ok   7: "given"
+EX-03-243 ok   freight with 55.05: refused, "The lines without goods come to 55.05 USD with tax. Above 50.00 USD that needs an approval.
+PB-000036 was not posted. The accounts manager can press Approve on it."
+EX-03-243 ok   approved: "given"
+EX-03-243 ok   the goods line is deleted: "needed"
+EX-03-252 ok   30.455: 800.01: refused, "Line 1: 800.01 USD is more than the 800.00 that is left to pay in advance on PO-000021.
+SP-000051 was not posted. The accounts manager can press Approve on it."
+EX-03-252 ok   800.00: done
+EX-03-252 ok   metres: 24.36
+EX-03-252 ok   the bill: [399.93,0,399.93]
+EX-03-252 ok   400.00 for the second: done
+EX-03-252 ok   30.457: 800.01: refused, "Line 1: 800.01 USD is more than the 800.00 that is left to pay in advance on PO-000023.
+SP-000054 was not posted. The accounts manager can press Approve on it."
+EX-03-252 ok   800.00: done
+NEW-V ok   Approve from a page that still says 2000.00: refused, "PB-000038 has changed since this page was opened, so nothing is approved. Reload the page, read it again, and then press Approve once more."
+NEW-V ok   Approve that names no state: refused, "Nothing is approved: it is not known which state of PB-000038 was read. Open its page, read it, and press Approve there."
+NEW-V ok   nothing is approved: null
+NEW-V ok   after reading it again: done
+NEW-V ok   approved for 9000.00: 9000
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+148 answers as calculated, 0 not
+

@@ -3131,3 +3131,121 @@ answer of Post says so.
 What the entry changed is taken back dated T−5: −450.00 on the receipt and 180.00 on the issue. From T−3 on the set cost holds again.
 
 Rules 73, 75, 77, 78, 79.
+
+## Costs, closing, the export and approvals: examples from the acceptance
+
+Worked out from the design for the [acceptance](acceptance-costs.md) of parts 3C and 3D, before a test, the code or the text of an example here was
+read. **D** is the day of the run, and D−20 twenty days before it. The company currency is USD. EX-03-290 to EX-03-294 are one company, in this order.
+
+### EX-03-290 A receipt that is entered late
+
+BOLT, without orders. On D−40 7 are opening stock at 1.37. On D−30 5 are bought at 1.90 without a supplier; the same day 4 go out for own use, and then 3 are
+sold without a customer. On D−20 the last 5 are scrapped. The job runs. Then a purchase of 2 at 3.005 from a supplier is posted, dated D−35, and the job
+runs again.
+
+**Answer.** First own use is 6.36, the sale 4.77 and the scrap 7.96, and stock 0 is worth 0.00. With the late receipt, worth 6.01, own use is 7.17, the sale
+5.38, the scrap 8.96, and the 2 that are left are worth 3.59.
+
+Rules 73, 77, 80.
+
+*Worked:* 9.59 + 9.50 = 19.09; 19.09 × 4 ÷ 12 = 6.36, 12.73 × 3 ÷ 8 = 4.77. Then 25.10 × 4 ÷ 14 = 7.17, 17.93 × 3 ÷ 10 = 5.38, 12.55 × 5 ÷ 7 = 8.96.
+
+### EX-03-291 In euros, dearer, with tax that is a cost, a price reduction and freight
+
+One USD buys 0.90 EUR from D−60 and 0.92 EUR from D−6. A tax rate of 4 % counts as cost. 30 KNOB are ordered from a supplier in EUR at 2.30, confirmed on D.
+On D−12 20 are received. On D−11 8 are sold without a customer. On D−8 the 20 are billed at 2.36, after *Accept Difference*. On D−5 5.00 EUR are credited *price only*, tax 0.20.
+On D−3 a carrier bills 7.77 without tax, and the whole line is an *added cost* of the receipt.
+
+**Answer.** After each step the 20 received, the 8 sold and the 12 left are worth:
+
+| | 20 received | 8 sold | 12 left |
+|---|---|---|---|
+| received, expected | 52.00 | 20.80 | 31.20 |
+| billed | 54.54 | 21.82 | 32.72 |
+| credited | 48.76 | 19.50 | 29.26 |
+| with the freight | 56.53 | 22.61 | 33.92 |
+
+An added cost of 5.00 for the line of 7.77 is refused.
+
+Rules 55, 57, 74, 76.
+
+*Worked:* (69.00 + 2.76) × 20 ÷ 30 = 47.84 EUR, ÷ 0.92 = 52.00. The bill is 47.20 + 1.89 EUR, 52.44 + 2.10. The credit takes 52.44 × 5.00 ÷ 47.20 = 5.56 and 2.10 × 5.00 ÷ 47.20 = 0.22
+off the cost, while its own amounts in USD are 5.43 and 0.22.
+
+### EX-03-292 Two deliveries at two costs, two bills and two credits
+
+LAMP: 10 on D−25 as opening stock at 4.00, 10 bought on D−20 at 5.00. A customer orders 12 at 9.99 less 5 %, tax 7.25 %. 4 are delivered on D−22 and 8 on D−18. On D−17
+a bill for 5 and one for 7 are posted. On D−15 3 of the second delivery come back. On D−12 they are credited on the bill of 7, without a replacement, and 2.50 are credited *price only*
+on the bill of 5.
+
+**Answer.** Before the return the margins are 47.45 − 22.08 = 25.37 and 66.43 − 30.92 = 35.51. Afterwards 11 LAMP are worth 50.88, and the margins are:
+
+| | Amount | Cost | Margin |
+|---|---|---|---|
+| bill of 5 | 47.45 | 21.73 | 25.72 |
+| bill of 7 | 66.43 | 30.43 | 36.00 |
+| credit of 3 | −28.47 | −13.04 | −15.43 |
+| credit, price only | −2.50 | none | −2.50 |
+
+Rules 53, 57, 58, 79, 82.
+
+*Worked:* 4 left at 16.00, 8 at 74.00 × 8 ÷ 16 = 37.00; 53.00 × 5 ÷ 12 = 22.08. 3 come back at 37.00 × 3 ÷ 8 = 13.88, so 9 have cost 39.12.
+
+### EX-03-293 Found, and a cost only later
+
+GLUE has never been here. On D−14 3 are found and entered by a receipt with the reason *found*. On D−13 2 go out as samples. Then *Set cost* gives the receipt 2.225 each, dated D−9.
+
+**Answer.** Before *Set cost* all of it is worth 0.00, and GLUE is under *Costs missing*. After it, through D−10 all of it is still worth 0.00; from D−9 on the 3 are worth 6.68, the samples
+4.45, and 1 is left at 2.23. GLUE is listed no more.
+
+Rules 75, 78.
+
+### EX-03-294 The books of these four, closed three times and opened once
+
+*Approve payments above* is 40.00, *Approve bills without goods above* 7.00. On D−2 the customer pays 88.00: 40.71 for the bill of 7 and 47.29 for the bill of 5, whose last 0.92 is written off as a discount. The same
+day the supplier in EUR is paid 43.89 EUR, 47.71 USD at the bank. Stock is closed through D−1, and then accounts through D−16, D−4 and D−1.
+
+Then the paper of the late receipt of EX-03-290 comes, dated D−4: 2 BOLT at 3.10. Accounts are opened again through D−10, and the bill is posted.
+
+**Answer.** Accounts can post neither the payment to the supplier nor the carrier's bill before the accounts manager has approved them. The *Month in Figures* of the three closings:
+
+| | D−16 | D−4 | D−1 |
+|---|---|---|---|
+| start | 0.00 | 40.59 | 85.96 |
+| opening stock | 49.59 | | |
+| bought | 65.51 | 48.76 | |
+| added cost | | | 7.77 |
+| sold | −58.38 | −5.62 | −3.11 |
+| own use | −7.17 | | |
+| samples | | −4.45 | |
+| scrap | −8.96 | | |
+| counts | | 6.68 | |
+| end | 40.59 | 85.96 | 90.62 |
+| received, not billed | 6.01 | 6.01 | 6.01 |
+
+After the late paper a closing through D−1 is refused and names D−4. The one through D−4 starts with 40.59 on D−15 and ends with 85.98: bought 48.95, own use −0.06, sold −5.66, samples −4.45, scrap −0.07,
+counts 6.68, and nothing is received and not billed. The one through D−1 ends with 90.64.
+
+Rules 87 to 91, 95.
+
+*Worked:* bought through D−16 is 9.50 + 6.01 of BOLT and 50.00 of LAMP, sold 5.38 + 53.00. The late paper makes own use 7.23, the sale 5.42, the scrap 9.03, and leaves 3.61.
+
+### EX-03-295 Money in advance that was approved, and more money after it
+
+*Approve payments above* is 40.00. 10 are ordered at 6.35 with 7.25 % tax, 68.10 in all. An advance of 50.00 is approved and posted. A second draft, of 20.00, is approved while 18.10 is left. Then a third of 5.00 is
+posted. Then *Post* is pressed on the second.
+
+**Answer.** The second needs an approval because it is 1.90 above what is left. The third is posted without anybody being asked. Then *Post* on the second is refused: 13.10 is left, it is 6.90 above, and 1.90 were approved.
+Approved once more, it is posted. One cent more in advance needs an approval.
+
+Rule 95.
+
+### EX-03-296 Material that comes back from a work order in two parts
+
+STEEL: 10 on D−20 at 3.33. On D−15 a work order takes 7. On D−14 5 are bought at 6.00. On D−10 2 come back from the order, and on D−9 1 more.
+
+**Answer.** The 7 are worth 23.31. The 2 come back at 6.66 and the 1 at 3.33. STEEL is worth 9.99 after D−15, 39.99 after D−14, 46.65 after D−10 and 49.98 after D−9.
+
+Rules 78, 79.
+
+*Worked:* 23.31 × 2 ÷ 7 = 6.66, not the average of that day; then 23.31 less 6.66 for the 5 still out, ÷ 5.

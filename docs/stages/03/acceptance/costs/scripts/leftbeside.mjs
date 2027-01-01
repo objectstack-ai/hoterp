@@ -1,0 +1,6 @@
+// leftbeside.mjs : an item that the runs leave out (its mark set by hand, as after two runs that ended at it), and another item that gets new receipts and sales meanwhile: the other one must get its cost and its margin
+import * as k from '../m/kit.mjs'; import * as c from '../m/ck.mjs'; import {it,inn} from '../m/v0.mjs'; const {s,D,must}=k; must(await c.settings(c.ACCOUNTS));
+const a=await it(),b=await it(); await inn(a,100,10,-20); await inn(b,10,10,-20); await c.job(); await s.sql('update erp_item_cost set runs_ended=2 where item=$1',[a.id]); await inn(a,10,40,-3);
+const see=async w=>console.log(w,'| left out:',JSON.stringify(await c.cost(a)),'| the other one:',JSON.stringify(await c.cost(b)),'| margins of it:',JSON.stringify((await s.sql('select amount::float,cost::float,margin::float,cost_missing from erp_sales_margin where item=$1',[b.id]))));
+await see('before'); for(const n of [1,2]){await inn(b,10,20,-3+n); const p=await k.cust(),x=await k.so(p,[[b,4,50]],{on:D(-1)}); await k.deliver(x,[[0,4]],0); const d=must(await k.bill(x),'Bill').made[0]; must(await k.post(d),'bill'); await c.sleep(30000); await see('after receipt '+n+' of 10 at 20.00 and 4 sold at 50.00');}
+console.log('runs',JSON.stringify((await s.sql(`select status,left(error,120) e,count(*)::int n from sys_job_run where job_name='erp_work_out_costs' group by 1,2`)))); process.exit(0);
