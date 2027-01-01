@@ -520,7 +520,8 @@ describe('What a product costs', () => {
 
   /** 4 at 10.00, and two days later 4 at 30.00 of which 2 are sold at 20.00: 6 of 120.00. What was read for the last day alone does not do for both (#976). */
   it('a turn that begins on an earlier day than the one before it reads the days between', async () => {
-    await room.receive(day(-6), 'DESK', 4, 10);
+    // In two, so that DESK has another number of rows than in the next test: in this process one run would go on with what the other read, and a job starts anew each time.
+    for (let i = 0; i < 2; i++) await room.receive(day(-6), 'DESK', 2, 10);
     await room.receive(day(-4), 'DESK', 4, 30);
     await room.leave(day(-4), 'DESK', 2);
     await room.run();
