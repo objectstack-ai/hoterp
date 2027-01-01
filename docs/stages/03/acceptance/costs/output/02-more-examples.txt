@@ -1,0 +1,324 @@
+=== miss
+EX-03-268 ok   1: a hold without a reason: refused, "Why Payments Are on Hold is required"
+EX-03-268 ok   1: Accounts sets a hold: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-03-268 ok   2: with a reason: done
+EX-03-268 ok   2: Payables Due: reason beside MILL, beside PAINTCO: ["Two desks were broken",null]
+EX-03-268 ok   3: Pay makes: [["PAINTCO",200]]
+EX-03-268 ok   3: the answer names MILL and the reason: true
+EX-03-268      {"drafts":[{"id":"TFNnoxAdCubGRrj8","number":"SP-000001","party":"PAINTCO-9RNJ91","lines":1,"amount":"200.00","currency":"USD"}],"on_hold":"MILL-9RNJ90: Two desks were broken","succeeded":["9AagrY27PoE3qAbh"],"failed":[{"id":"K-WJ7pMTR-Qt8MXp","message":"Payments to this supplier are on hold: Two de
+EX-03-268 ok   4: Accounts posts 500.00 to MILL: refused, "Payments to MILL-9RNJ90 are on hold: “Two desks were broken”. The accounts manager takes the hold off, or approves this payment.
+SP-000002 was not posted. The accounts manager can press Approve on it."
+EX-03-268 ok   4: still open: [500]
+EX-03-268 ok   5: Approve: done
+EX-03-268 ok   5: Accounts posts it: done
+EX-03-268 ok   5: open: [0]
+EX-03-268 ok   6: a bill of 100.00: done
+EX-03-268 ok   6: MILL pays 50.00 back: done
+EX-03-269 ok   approved: done
+EX-03-269 ok   1: posted during the hold: refused, "The approval is older than the hold on payments to MILL-9RNJ97: “broken”. The accounts manager takes the hold off, or approves this payment again.
+SP-000004 was not posted. The accounts manager can press Approve on it."
+EX-03-269      The approval is older than the hold on payments to MILL-9RNJ97: “broken”. The accounts manager takes the hold off, or approves this payment again.
+SP-000004 was not posted. The accounts manager can press Approve on it.
+EX-03-269 ok   2: the hold is taken off, posted: done
+EX-03-269 ok   2: open: [0]
+EX-03-269 ok   another case: approved once more: done
+EX-03-269 ok   and posted: done
+EX-03-269 ok   third case: approved during the hold: done
+EX-03-269 ok   third case: the hold was set again: refused, "The approval is older than the hold on payments to MILL-9RNJ9B: “again”. The accounts manager takes the hold off, or approves this payment again.
+SP-000006 was not posted. The accounts manager can press Approve on it."
+EX-03-266 ok   1: refused, "DL-000001 was not posted, because the deposit is not in yet for SO-000001. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-266 ok   1: no amount in the message: false
+EX-03-266 ok   2: 700.00 that name no order: refused, "DL-000001 was not posted, because the deposit is not in yet for SO-000001. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-266 ok   3: 600.00 for the order: refused, "DL-000001 was not posted, because the deposit is not in yet for SO-000001. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-266 DIFF 3: the page says that 48.00 are missing: false but calculated true
+EX-03-266      {"object":"erp_order_deposit","records":[],"total":0,"hasMore":false}
+EX-03-266 ok   4: 48.00 more: done
+EX-03-266 ok   5: the bill, open: [864,216]
+EX-03-266 ok   5: the other 6: done
+EX-03-266 ok   another case, 1: refused, "DL-000003 was not posted, because the deposit is not in yet for SO-000002. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-266 ok   another case, 1: no amount in the message: false
+EX-03-266 ok   another case, 2: 700.00 that name no order: refused, "DL-000003 was not posted, because the deposit is not in yet for SO-000002. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-266 ok   another case, 3: 600.00 for the order: refused, "DL-000003 was not posted, because the deposit is not in yet for SO-000002. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-266 ok   another case, 4: 48.00 more: done
+EX-03-266 ok   another case, 5: the bill, open: [864,816]
+EX-03-266 ok   another case: the other 6: refused, "DL-000004 was not posted, because the deposit is not in yet for SO-000002. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-266 ok   another case: 1 of the 4 comes back: done
+EX-03-267 ok   Sales presses Deliver without Deposit: refused, "Action 'erp_deliver_without_deposit' on 'erp_sales_order' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-267 ok   Accounts presses Deliver without Deposit: refused, "Action 'erp_deliver_without_deposit' on 'erp_sales_order' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-267 ok   Stock clerk presses Deliver without Deposit: refused, "There is no action 'erp_deliver_without_deposit' on 'erp_sales_order' that you can run. It may not be shown to you, for example because it names a field that you may not read, or it may not be declared: an app declares it with `defineAction({ name: 'erp_deliver_without_deposit', … })`, or registers the handler under a declared action's `target`."
+EX-03-267 ok   the accounts manager presses it: done
+EX-03-267 ok   1: 4: done
+EX-03-267 ok   2: deposit: 518.4
+EX-03-267 ok   2: 2: done
+EX-03-267 ok   3: deposit: 777.6
+EX-03-267 ok   3: 2: refused, "DL-000008 was not posted, because the deposit is not in yet for SO-000003. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-267 ok   4: let through again: done
+EX-03-267 ok   4: 2: done
+EX-03-267 ok   Sales presses Ask for the Deposit Again: refused, "Action 'erp_ask_for_deposit_again' on 'erp_sales_order' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-267 ok   Accounts presses Ask for the Deposit Again: refused, "Action 'erp_ask_for_deposit_again' on 'erp_sales_order' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-267 ok   Stock clerk presses Ask for the Deposit Again: refused, "There is no action 'erp_ask_for_deposit_again' on 'erp_sales_order' that you can run. It may not be shown to you, for example because it names a field that you may not read, or it may not be declared: an app declares it with `defineAction({ name: 'erp_ask_for_deposit_again', … })`, or registers the handler under a declared action's `target`."
+EX-03-267 ok   5: Ask for the Deposit Again: done
+EX-03-267 ok   5: 2: refused, "DL-000010 was not posted, because the deposit is not in yet for SO-000003. The accounts manager can let an order through with Deliver without Deposit."
+EX-03-274 DIFF limit: the page of the draft: null but calculated "4000.00 USD overdue, the longest for 75 days."
+EX-03-274 ok   limit: Confirm: done
+EX-03-274 ok   limit: its answer: "4000.00 USD overdue, the longest for 75 days."
+EX-03-274 DIFF no limit: the page of the draft: null but calculated "4000.00 USD overdue, the longest for 75 days."
+EX-03-274 ok   no limit: Confirm: done
+EX-03-274 ok   no limit: its answer: "4000.00 USD overdue, the longest for 75 days."
+EX-03-274 ok   due today: the page of the draft: null
+EX-03-274 ok   due today: Confirm: done
+EX-03-274 ok   due today: its answer: null
+EX-03-275 ok   first case: Confirm: done
+EX-03-275 ok   its answer: ["600.00 EUR overdue, the longest for 40 days. Not used yet: 600.00 EUR.","800.00 USD overdue, the longest for 10 days."]
+EX-03-275 ok   second case: Confirm: done
+EX-03-275 ok   its answer: ["800.00 USD overdue, the longest for 10 days."]
+EX-03-275      the third case, somebody without the right, is not tried
+EX-03-85 ok   T-5: [0,0]
+EX-03-85 ok   on T-4: receipt, delivery: [5000,-5000]
+EX-03-85 ok   before T-4: [0,0]
+EX-03-85 ok   left on -7: [0,0]
+EX-03-85 ok   left on -4: [0,0]
+EX-03-85 ok   left on 0: [0,0]
+EX-03-129 STOPPED Bill: 404 DOCUMENT_NOT_FOUND This document no longer exists, or you may not see it. at bills (file:///home/claude/acc/m/v0.mjs:12:37)
+EX-03-258 ok   EX-03-90: return, left: [-66.67,[25,600]]
+EX-03-258 ok   return, before and after: [-66.67,-70]
+EX-03-258 ok   the return on T-1: -3.33
+EX-03-258 ok   left: [25,610]
+EX-03-258 ok   what stays of the receipt: receipt and return: 110
+EX-03-264 ok   delivery, return, left: [-250,-90,[1,160]]
+EX-03-264 ok   the right one on T-6: receipt, reversal, delivery, left: [0,0,0,[6,200]]
+EX-03-264 ok   on T-9: delivery, reversal, left: [-80,-200,[6,120]]
+EX-03-273 ok   the right receipt on -6: Reverse: done
+EX-03-273 ok   its answer names DESK: true
+EX-03-273      {"id":"h6h6GSqxQ8bHmdvW","movement_number":"SM-000025","outcome":"date","left_since":"DESK-9RNJAC","right_date":"2026-12-23"}
+EX-03-273 ok   the right receipt on -9: Reverse: done
+EX-03-273 ok   its answer names DESK: false
+EX-03-273      {"id":"71wk7_NMyQnFBAu8","movement_number":"SM-000029"}
+EX-03-276 ok   Post: refused, "Line 1: the cost was entered for DESK-9RNJAE, and SM-000030 brought SCREW-9RNJAF. Enter the cost of one SCREW-9RNJAF and save the line."
+EX-03-276 ok   saved with 0.05, Post: done
+EX-03-276 ok   10 SCREW: [10,0.5]
+EX-03-65 DIFF expected: [1020.41,0] but calculated [1000,0]
+EX-03-65 ok   final: [0,1020.41]
+EX-03-65 ok   owed in euros: 800
+EX-03-84 ok   bill, credit in USD: [1250,714.29]
+EX-03-84 ok   the 5 that stay: [5,625]
+EX-03-127 ok   Confirm without a rate: refused, "There is no exchange rate for EUR on 2027-01-01. Ask the accounts manager to enter one."
+EX-03-127 ok   Confirm with one: done
+EX-03-210 ok   closed, 100 billed: refused, "Line 1: 100 DESK-9RNJAP would be billed, and at most 60 are here or still to come.
+PB-000016 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-210 ok   accepted: done
+EX-03-210 ok   owed: 1180
+EX-03-210 ok   closed, 60: done
+EX-03-210 ok   not closed, 100: done
+EX-03-210 ok   billed before it is closed: done
+EX-03-213 ok   a number that is alike: refused, "MILL-9RNJB1 already has FR-9RNJB3 of 2027-01-01, 590.00 USD, on PB-000020. Only spaces, hyphens or other signs differ. If this is the same paper, delete the draft. If not, tick Another Paper and post it."
+EX-03-213 ok   ticked, then the number changed: refused, "MILL-9RNJB1 already has FR-9RNJB3 of 2027-01-01, 590.00 USD, on PB-000020. Only spaces, hyphens or other signs differ. If this is the same paper, delete the draft. If not, tick Another Paper and post it."
+EX-03-213 ok   ticked once more: done
+EX-03-213 ok   another number: done
+EX-03-213 ok   PAINTCO's: done
+EX-03-213 ok   the same number, ticked: refused, "MILL-9RNJB1 already has FR-9RNJB3, on PB-000020."
+EX-03-214 ok   a cheaper line and a new one: refused, "With this order NORTH-9RNJB4 would owe 980.00 USD, and the credit limit is 100.00.
+SO-000010 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-214 ok   approved again: done
+EX-03-214 ok   confirmed: done
+EX-03-214 ok   only the price: done
+EX-03-214 ok   only a date: done
+EX-03-215 ok   on hold: refused, "NORTH-9RNJBA is on hold until the accounts manager takes the hold off.
+SO-000013 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-215 ok   neither 500.00 nor the limit: false
+EX-03-215 ok   approved, confirmed: done
+EX-03-215 ok   2 delivered: done
+EX-03-215 ok   Take Approval Back: done
+EX-03-215 ok   3 more: refused, "DL-000016 was not posted, because NORTH-9RNJBA is on hold. The accounts manager can take the hold off, or press Approve Credit on SO-000013."
+EX-03-215 ok   without the hold: done
+EX-03-215 ok   Confirm again: refused, "With this order NORTH-9RNJBA would owe 500.00 USD, and the credit limit is 100.00.
+SO-000013 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-235 ok   all three: refused, "Nothing is open on SB-000017 any more."
+EX-03-235 ok   nothing is matched: [50,-30]
+EX-03-235 ok   the first two: done
+EX-03-235 ok   open: [20,0]
+EX-03-270 ok   Reverse: done
+EX-03-270 ok   bill, reversal: [166.66,-166.66]
+EX-03-272 ok   credited on the bill of T, on that of T-3: [2,1]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+133 answers as calculated, 5 not
+
+=== miss2
+EX-04-146 ok   a return of 6 on T-2: refused, "return: 409 CAME_BACK_TOO_EARLY LEG-E8XM2F cannot come back like this: through 2026-12-30, 4 had left for WO-000001, and 6 would have come back, the last of it with MI-000003. Correct the date or the quantity."
+EX-04-146      return: 409 CAME_BACK_TOO_EARLY LEG-E8XM2F cannot come back like this: through 2026-12-30, 4 had left for WO-000001, and 6 would have come back, the last of it with MI-000003. Correct the date or the quantity.
+EX-04-146 ok   of 4 on T-2: done
+EX-04-146 ok   of 6 on T-1: done
+EX-04-146 ok   on hand: 16 came, 3 are out: 13
+EX-04-146      what came back is worth 8 16.5 left [13,35.75]
+EX-04-146      the order keeps 8.25
+EX-05-134 ok   the 4: [28,0,0,0]
+EX-05-134      the work order says {"cost_missing":false,"outside_missing":true,"outside_expected_missing":true}
+EX-05-134 ok   after Finish: the 4, the 16: [[28,0,24,0],[112,0,96,0]]
+EX-05-134 ok   FRAME: [20,260]
+EX-05-134 ok   outside work received: 120
+EX-05-135      runs that began between the two 0
+EX-05-135 ok   the 4: [28,0,24,0]
+EX-03-65 ok   expected: [1000,0]
+EX-03-65 ok   final: [0,1020.41]
+EX-03-65 ok   owed in euros: 800
+EX-03-129 ok   margin of the bill: [[1800,1150,650]]
+EX-03-129 ok   of its reversal: [[-1800,-1150,-650]]
+EX-03-129 ok   3.5 hours of ASSEMBLY: [[140,0,140]]
+EX-03-166 ok   Reverse: done
+EX-03-166 ok   bill, its reversal, the new one: [1111.11,-1111.11,111.11]
+EX-03-166 ok   NORTH owes: 100
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+29 answers as calculated, 0 not
+
+=== ms3
+EX-03-219      the line of the draft {"id":"jCxnANDg5lE9UdO4","q":2000,"unit":"LTR","base":2000,"price":1.84921,"amount":3698.42,"tax":null,"only":false,"credits":null,"ol":"GQ0UjCJ_SNFLPMui","rate":null}
+EX-03-219 ok   billed: 1.84921 a litre: [1.84921,3698.42]
+EX-03-212 ok   nothing, partly, all, partly: ["nothing","partly","all","partly"]
+EX-03-216 ok   balance after each: [300,0,200,150,-250]
+EX-03-216      {"code":"NORTH-KQ0ZE8","customer":"NORTH-KQ0ZE8","on_hold":null,"missing":null,"owed":"-250.00","limit":"1000.00","left":"1250.00","used":"0 %"}
+EX-03-216 ok   Credit Limits: -250.00 and 0 %: [true,0]
+EX-03-211 ok   98: needs nobody: done
+EX-03-211 ok   98: 1156.4
+EX-03-216 ok   second case: Undo: done
+EX-03-216 ok   290, 300: [290,300]
+EX-03-211 ok   1 more: Accept Difference: refused, "Line 1: 99 DESK-KQ0ZEA would be billed, and at most 98 are here or still to come.
+PB-000003 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-211      Line 1: 99 DESK-KQ0ZEA would be billed, and at most 98 are here or still to come.
+PB-000003 was not posted. Purchasing or the accounts manager can press Accept Difference on it.
+EX-03-219 ok   Confirm: refused, "With this order NORTH-KQ0ZE9 would owe 9641.72 USD, and the credit limit is 100.00.
+SO-000001 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-219      With this order NORTH-KQ0ZE9 would owe 9641.72 USD, and the credit limit is 100.00.
+SO-000001 is not confirmed. The accounts manager can press Approve Credit on it.
+EX-03-219 ok   owed then: 3,698.42 + 5,000.00 + 1,785.41 litres at 0.52834, which Bill would give: 9,641.72: true
+EX-03-211 ok   accepted: done
+EX-03-211 ok   posted then: done
+EX-03-216 ok   third case: [200,150,250]
+EX-03-219      the line of the draft {"id":"2KiaoCzF9IIZA-MG","q":2000,"unit":"LTR","base":2000,"price":1.84921,"amount":3698.42,"tax":null,"only":false,"credits":null,"ol":"KUdoC1faOkLWXkCW","rate":null}
+EX-03-219 ok   billed: 1.84921 a litre: [1.84921,3698.42]
+EX-03-212 ok   second case: all three times: ["all","all","all"]
+EX-03-216 ok   fifth case, all on T: [290,300,0]
+EX-03-219 ok   second case: only a date: confirmed: done
+EX-03-212 ok   third case: "nothing"
+EX-03-211 ok   second case: 100, nobody is needed: done
+EX-03-216 ok   sixth case: [250,300,0]
+EX-03-220 ok   billed: 0.12
+EX-03-236 ok   0.00001 a litre: done
+EX-03-236 ok   10.00: 10
+EX-03-220 ok   confirmed: done
+EX-03-211 ok   third case: 2 are billed, not here: 23.60: true
+EX-03-271 ok   the first time: refused, "Line 1: the unit of OIL-KQ0ZF5 held 1 when the line was saved and holds 5 now. Enter the quantity again and save the line."
+EX-03-271      Line 1: the unit of OIL-KQ0ZF5 held 1 when the line was saved and holds 5 now. Enter the quantity again and save the line.
+EX-03-236 ok   0.00002 a litre: refused, "Line 1: 0.00002 for INK-KQ0ZF8 is more than the 0.00001 it was ordered at.
+PB-000007 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-236      Line 1: 0.00002 for INK-KQ0ZF8 is more than the 0.00001 it was ordered at.
+PB-000007 was not posted. Purchasing or the accounts manager can press Accept Difference on it.
+EX-03-271 ok   10 litres at 50.00 a can: [10,50]
+EX-03-271 ok   posted: done
+EX-03-271 ok   100.00: 100
+EX-03-211 ok   fourth case: nothing has come, 105 against 100: refused, "Line 1: 105 DESK-KQ0ZFA would be billed, and at most 100 are here or still to come.
+PB-000008 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-211 ok   nobody is needed once 105 are here: done
+EX-03-120 ok   expected: [177.84]
+EX-03-120 ok   tax in EUR: 9.43
+EX-03-120 ok   final: [177.85]
+EX-03-120 ok   after the first credit: [41.05]
+EX-03-120 ok   after the second: [0]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+49 answers as calculated, 0 not
+
+=== fxn
+EX-03-09 ok   net, tax, total, company: [1001,100,1101,7.34]
+EX-03-10 ok   T-1: 125
+EX-03-10 ok   T: 111.11
+EX-03-10 ok   T-11: refused, "There is no exchange rate for EUR on 2026-12-21. Ask the accounts manager to enter one."
+EX-03-33 ok   Match: refused, "Tick what is open in one currency only."
+EX-03-93 ok   500 plus tax: done
+EX-03-93 ok   510 plus tax: refused, "With this order SOUTH-NZ6PFH would owe 1012.00 USD, and the credit limit is 1000.00.
+SO-000002 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-102 ok   without the amount in USD: refused, "Enter the amount in USD, as the bank shows it."
+EX-03-102 ok   open: [0,0]
+EX-03-151 ok   571.43: done
+EX-03-151 ok   571.44: refused, "With this order NORTH-NZ6PFN would owe 1000.01 USD, and the credit limit is 1000.00.
+SO-000010 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-151 ok   with an order in JPY that has no rate: refused, "There is no exchange rate for JPY on 2027-01-01. Ask the accounts manager to enter one."
+EX-03-152 ok   the bill, its lines: [2,0.67,0.67,0.67]
+EX-03-163 ok   first case, saved without a currency: ["JPY",4500,30]
+EX-03-163 ok   second case: ["USD",4500,4500]
+EX-03-163 ok   third, fourth: import: [["JPY",4500],["USD",4500]]
+EX-03-163 ok   sixth: another customer after a line: ["JPY",4500]
+EX-03-163      the fifth and seventh case are about the form: on the screen
+EX-03-166 ok   keeps: 1111.11
+EX-03-166 DIFF Reverse after the correction: WAS DONE {"id":"yppnW8J67cczw2kK","bill_number":"SB-000014"}
+EX-03-166 STOPPED step: 409 ALREADY_REVERSED SB-000013 has already been reversed. at E.EX-03-166 (file:///home/claude/acc/m/fx.mjs:13:454)
+EX-03-173 ok   EUR 100.005: refused, "100.005 has more than the 2 decimals of EUR."
+EX-03-173 ok   JPY 100.50: refused, "100.5 has decimals, and JPY has none."
+EX-03-173 ok   EUR 100.50: [0,0,100.5]
+EX-03-173 ok   the file: in, refused: [1,3]
+EX-03-173      ["in","250.005 has more than the 2 decimals of EUR.","Reference is missing. It is needed in every row.","Only opening bills are imported. Write Opening as the Kind of every row."]
+EX-03-173 ok   owes EUR: 350.5
+EX-03-174 DIFF Reverse: WAS DONE {"id":"HK0GH00FcG9vmGDt","bill_number":"SB-000018"}
+EX-03-174 DIFF after 0.80 is entered again: refused, 409 ALREADY_REVERSED "SB-000017 has already been reversed."
+EX-03-174 ok   bill, reversal: [100,-100]
+EX-03-198 ok   used: "99 %"
+EX-03-198 ok   rows: NORTH, SOUTH: [[["USD",999.99]],[["EUR",400]]]
+EX-03-198      sums []
+EX-03-198 ok   after 0.01 more: "100 %"
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+38 answers as calculated, 4 not
+
+=== b133
+EX-05-133 ok   FRAME: [20,260]
+EX-05-133 ok   closed through T-3: done
+2 answers as calculated, 0 not
+EX-05-133 ok   settled outside at 120.00: done
+EX-05-133 ok   Close Accounts before the job has run: refused, "The cost of these items is still being worked out: COATING-T345RS. Try again in 9 minutes."
+EX-05-133      The cost of these items is still being worked out: COATING-T345RS. Try again in 9 minutes.
+2 answers as calculated, 0 not
+EX-05-133 ok   Close Accounts after it: done
+EX-05-133      the month [{"what":"Stock at the start","amount":"260.00"},{"what":"Stock at the end","amount":"260.00"}]
+EX-05-133      accounts ["period","stock","goods","billed","figures"] {"period":"From 2026-12-30 through 2026-12-31, in USD","stock":[{"what":"Stock at the start","amount":"260.00"},{"what":"Stock at the end","amount":"260.00"}],"goods":[{"what":"Received, not billed","amount":"0.00"},{"what":"Billed, not here","amount":"0.00"},{"what":"Outside work received, not billed","amount":"0.00"},{"what":"Outside work billed, not received","amount":"0.00"},{"what":"Delivered, not billed, at cost","amount":"0.00"},{"what":"Came back, still billed, at cost","amount":"0.00"},{"what":"Delivered, not billed, at price","amount":"0.00"}],"billed":[{"what":"Billed, less credits","customers":"0.00","suppliers":"0.00"},{"what":"Cost of goods and outside work settled outside","suppliers":"120.00"}],"figures":{"currency":"USD","from":"2026-12-30","through":"2026-12-31","stock":{"start":"260.00","changes":{},"end":"260.00"},"received_not_billed":"0.00","billed_not_here":"0.00","outside_work_not_billed":"0.00","outside_work_not_received":"0.00","delivered_not_billed":{"at_cost":"0.00","came_back":"0.00","at_price":"0.00"},"customers":{"billed":"0.00","credited":"0.00","taxes":[],"opening":"0.00","written_off":[],"open":[]},"suppliers":{"billed":"0.00","credited":"0.00","taxes":[],"opening":"0.00","written_off":[],"open":[],"credited_for_goods":"0.00","settled_outside":"120.00"},"money":[]}}
+EX-05-133 ok   production; opening stock with the 140.00 of TUBE and HANGER; stock, in the cost journal: [0,-260,260]
+EX-05-133      the journal [["2026-12-29","stock","STOCK",260],["2026-12-29","received_not_billed","RNB",-120],["2026-12-29","opening_stock","OPENING",-140],["2026-12-31","received_not_billed","RNB",120],["2026-12-31","opening_stock","OPENING",-120]]
+EX-05-133      Received, Not Billed {"day":"2026-12-31","total":"0.00 USD","suppliers":[],"goods":[]}
+2 answers as calculated, 0 not
+

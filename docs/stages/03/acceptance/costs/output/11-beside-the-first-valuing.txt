@@ -1,0 +1,73 @@
+=== crowd-fv-5
+CROWD      for example Bill refused: Already on these drafts: SB-000003.
+CROWD      for example post a payment refused: Line 1: 6.63 is more than the 4.56 that is open on SB-000034.
+CROWD      for example post a payment refused: Line 1: 33.12 is more than the 18.11 that is open on SB-000035.
+CROWD      for example Undo refused: This entry undoes another one. Match or write off again instead.
+CROWD      for example Bill refused: Already on these drafts: SB-000003.
+CROWD      for example Undo refused: This entry undoes another one. Match or write off again instead.
+CROWD      for example Match refused: Nothing is open on CP-000025 any more. / Nothing is open on CP-000162 any more. / Nothing is open on CP-000163 any more. / Nothing was matched.
+CROWD      for example Match refused: Nothing is open on SB-000297 any more.
+CROWD      for example Write Off refused: Nothing is open on SB-000309 any more.
+CROWD      for example post a bill refused: Line 1: 9 DESK-AGKHXZ are too many. 172 have been delivered, and 170 of them are billed already.
+CROWD      for example post a bill refused: Line 1: 7 DESK-AGKHXZ are too many. 172 have been delivered, and 170 of them are billed already.
+CROWD      about 20 s between two things, 600 s: done 1023, refused in words 151, middle 249 ms, 95 of 100 within 1504 ms, longest 4048 ms
+CROWD      deliver: {"ok":115} middle 358 ms, longest 4048 ms
+CROWD      post a credit: {"ok":58} middle 183 ms, longest 1586 ms
+CROWD      Bill: {"ok":8,"NOTHING_TO_BILL":52} middle 146 ms, longest 1070 ms
+CROWD      post a bill: {"ok":347,"BILL_NOT_POSTED":34} middle 267 ms, longest 2444 ms
+CROWD      Match: {"ok":109,"NOT_MATCHED":4} middle 209 ms, longest 2213 ms
+CROWD      post a payment: {"ok":264,"PAYMENT_NOT_POSTED":45} middle 210 ms, longest 1650 ms
+CROWD      Write Off: {"ok":25,"NOT_WRITTEN_OFF":1} middle 114 ms, longest 1374 ms
+CROWD      reverse a bill: {"ok":32} middle 372 ms, longest 1970 ms
+CROWD      Undo: {"ok":43,"NOT_UNDONE":15} middle 128 ms, longest 1248 ms
+CROWD      reverse a payment: {"ok":22} middle 334 ms, longest 2029 ms
+CROWD ok   answers with an error of the server: 0
+CROWD ok   rows that do not agree, open amounts and their entries: 0
+CROWD ok   rows that do not agree, open for more than the amount or with the other sign: 0
+CROWD ok   rows that do not agree, matches that do not cancel out: 0
+CROWD ok   rows that do not agree, open on some day for more than the amount: 0
+CROWD DIFF rows that do not agree, bills posted without the open item of their total: 200 but calculated 0
+CROWD ok   rows that do not agree, payments whose items are not their amount: 0
+CROWD DIFF rows that do not agree, billed on lines of sales orders: 92000 but calculated 0
+CROWD ok   rows that do not agree, billed on lines of purchase orders: 0
+CROWD ok   rows that do not agree, more billed to a customer than was delivered: 0
+CROWD ok   rows that do not agree, totals that are not net and tax: 0
+CROWD DIFF rows that do not agree, stock and its ledger: 10000 but calculated 0
+9 answers as calculated, 3 not
+
+=== crowd-fv-25
+CROWD      for example Undo refused: This has been undone already.
+CROWD      for example post a payment refused: Line 1: 27.30 is more than the 0.00 that is open on SB-000482. / Line 2: 19.87 is more than the 0.00 that is open on SB-000490. / CP-000338 was not posted.
+CROWD      for example Bill refused: Already on these drafts: SB-000486.
+CROWD      for example post a payment refused: Line 2: SB-000508 has been reversed, or reverses another document. Delete the line.
+CROWD      for example Bill refused: Already on these drafts: SB-000489.
+CROWD      for example Undo refused: This has been undone already.
+CROWD      for example Match refused: Nothing is open on CP-000346 any more. / Nothing is open on CP-000538 any more. / Nothing is open on SB-000758 any more. / Nothing was matched.
+CROWD      for example Match refused: Nothing is open on SB-000767 any more. / Nothing is open on SB-000782 any more. / Nothing was matched.
+CROWD      for example post a bill refused: Line 1: 9 DESK-GLWNRL are too many. 173 have been delivered, and 165 of them are billed already.
+CROWD      for example post a bill refused: Line 1: 6 DESK-GLWNRL are too many. 176 have been delivered, and 172 of them are billed already.
+CROWD      about 20 s between two things, 600 s: done 1019, refused in words 144, middle 165 ms, 95 of 100 within 439 ms, longest 1291 ms
+CROWD      post a bill: {"ok":330,"BILL_NOT_POSTED":51} middle 186 ms, longest 740 ms
+CROWD      post a payment: {"ok":283,"PAYMENT_NOT_POSTED":21} middle 139 ms, longest 603 ms
+CROWD      deliver: {"ok":116} middle 259 ms, longest 1291 ms
+CROWD      Write Off: {"ok":24} middle 66 ms, longest 215 ms
+CROWD      Bill: {"ok":9,"NOTHING_TO_BILL":50} middle 81 ms, longest 225 ms
+CROWD      Undo: {"ok":41,"NOT_UNDONE":19} middle 79 ms, longest 250 ms
+CROWD      Match: {"ok":101,"NOT_MATCHED":3} middle 103 ms, longest 551 ms
+CROWD      post a credit: {"ok":58} middle 127 ms, longest 368 ms
+CROWD      reverse a payment: {"ok":24} middle 158 ms, longest 472 ms
+CROWD      reverse a bill: {"ok":33} middle 220 ms, longest 576 ms
+CROWD ok   answers with an error of the server: 0
+CROWD ok   rows that do not agree, open amounts and their entries: 0
+CROWD ok   rows that do not agree, open for more than the amount or with the other sign: 0
+CROWD ok   rows that do not agree, matches that do not cancel out: 0
+CROWD ok   rows that do not agree, open on some day for more than the amount: 0
+CROWD DIFF rows that do not agree, bills posted without the open item of their total: 200 but calculated 0
+CROWD ok   rows that do not agree, payments whose items are not their amount: 0
+CROWD DIFF rows that do not agree, billed on lines of sales orders: 92000 but calculated 0
+CROWD ok   rows that do not agree, billed on lines of purchase orders: 0
+CROWD ok   rows that do not agree, more billed to a customer than was delivered: 0
+CROWD ok   rows that do not agree, totals that are not net and tax: 0
+CROWD DIFF rows that do not agree, stock and its ledger: 10000 but calculated 0
+9 answers as calculated, 3 not
+

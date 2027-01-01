@@ -1,0 +1,47 @@
+=== sees
+EX-03-278 ok   without Sees costs: Expected Cost, item cost, value ledger: quantity, amount: [[10,"none"],[10,"none"],[10,"none"]]
+EX-03-278 ok   Where and at Which Cost: refused, "There is no action 'erp_what_it_costs' on 'erp_item_cost' that you can run. It may not be shown to you, for example because it names a field that you may not read, or it may not be declared: an app declares it with `defineAction({ name: 'erp_what_it_costs', … })`, or registers the handler under a declared action's `target`."
+EX-03-278 ok   with Sees costs: [[10,1000],[10,1000],[10,1000]]
+EX-03-278 ok   Where and at Which Cost: done
+EX-03-278 ok   the second case: a cost entry with an amount: refused, "[Security] Field write denied: not permitted to edit [amount] on 'erp_cost_entry'"
+EX-03-278 ok   a row of the cost journal: debit, credit: [null,null]
+EX-03-278 ok   Make Export: refused, "Action 'erp_make_accounting_export' on 'erp_accounting_export' requires capability [erp_enter_money, erp_see_costs] — caller is missing [erp_see_costs]"
+EX-03-278      a download of the cost journal asked for by hand [403,"EXPORT_NOT_PERMITTED","Export is not permitted on object 'erp_export_row' for this user"]
+SEES ok   erp_purchase_order_cost: reads amount: ["Accounts","Accounts manager","HotERP Administrator","Sees Costs alone","Stock manager"]
+SEES ok   erp_purchase_order_cost: an amount for the administrator without a position: false
+SEES      erp_purchase_order_cost: opens it without an amount ["administers the installation, no position"]
+SEES ok   erp_item_cost: reads value, average, last_cost: ["Accounts","Accounts manager","HotERP Administrator","Sees Costs alone","Stock manager"]
+SEES ok   erp_item_cost: an amount for the administrator without a position: false
+SEES      erp_item_cost: opens it without an amount ["administers the installation, no position"]
+SEES ok   erp_value_ledger: reads amount: ["Accounts","Accounts manager","HotERP Administrator","Sees Costs alone","Stock manager"]
+SEES ok   erp_value_ledger: an amount for the administrator without a position: false
+SEES      erp_value_ledger: opens it without an amount ["administers the installation, no position"]
+SEES ok   erp_cost_entry: reads amount: ["Accounts","Accounts manager","HotERP Administrator","Stock manager"]
+SEES ok   erp_cost_entry: an amount for the administrator without a position: false
+SEES      erp_cost_entry: opens it without an amount ["administers the installation, no position"]
+SEES ok   erp_cost_entry_line: reads share, unit_cost: ["Accounts","Accounts manager","HotERP Administrator","Stock manager"]
+SEES ok   erp_cost_entry_line: an amount for the administrator without a position: false
+SEES      erp_cost_entry_line: opens it without an amount ["administers the installation, no position"]
+SEES ok   erp_sales_margin: reads cost, margin: ["Accounts manager","HotERP Administrator"]
+SEES ok   erp_sales_margin: an amount for the administrator without a position: false
+SEES      erp_sales_margin: opens it without an amount ["administers the installation, no position"]
+SEES      erp_production_report_cost: reads hourly_rate ["HotERP Administrator","Purchasing","Sees Costs alone","Stock manager"]
+SEES ok   erp_production_report_cost: an amount for the administrator without a position: false
+SEES      erp_production_report_cost: opens it without an amount ["administers the installation, no position"]
+SEES      erp_work_order_cost: reads material, work, total ["Accounts","Accounts manager","HotERP Administrator","Sees Costs alone","Stock manager"]
+SEES ok   erp_work_order_cost: an amount for the administrator without a position: false
+SEES      erp_work_order_cost: opens it without an amount ["administers the installation, no position"]
+SEES      erp_production_loss: reads amount ["Accounts","Accounts manager","HotERP Administrator","Sees Costs alone","Stock manager"]
+SEES ok   erp_production_loss: an amount for the administrator without a position: false
+SEES      erp_production_loss: opens it without an amount ["administers the installation, no position"]
+SEES      erp_accounts_closing: reads figures ["Accounts","Accounts manager","HotERP Administrator"]
+SEES ok   erp_accounts_closing: an amount for the administrator without a position: false
+SEES      erp_accounts_closing: opens it without an amount ["administers the installation, no position"]
+SEES ok   erp_export_row: reads debit, credit: ["Accounts","Accounts manager","HotERP Administrator"]
+SEES ok   erp_export_row: an amount for the administrator without a position: false
+SEES      erp_export_row: opens it without an amount ["administers the installation, no position"]
+SEES ok   Stock Value on a Day answers: ["Accounts","Accounts manager","HotERP Administrator","Sees Costs alone","Stock manager"]
+EX-03-275 ok   third case: Confirm by somebody without the right: done
+EX-03-275 ok   nothing is said: null
+28 answers as calculated, 0 not
+

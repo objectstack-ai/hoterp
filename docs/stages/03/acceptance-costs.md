@@ -3,7 +3,7 @@
 What goods cost, margins, closing the accounts, the export for accounting software, the approval of large payments, what a product costs (part 4C) and what outside work costs (part 5C) were used as a customer uses them,
 on clean installations, by a session that had no part in their design, their code or their reviews and has never opened the source of another ERP product. It has not opened `test/oracle/`. Nothing was repaired on the way.
 
-**Result: accepted. Every amount is right, and no fault was found. Two targets of speed are missed: a receipt of 20 lines just after a start takes up to 1.14 seconds of 1 ([#650](https://github.com/objectstack-ai/hoterp/issues/650)), and the page *Stock Value on a Day* with 10,000 items 2.1 to 3.4 seconds of 2 ([#980](https://github.com/objectstack-ai/hoterp/issues/980)). See [Speed](#speed).**
+**Result: accepted. Every amount is right. One fault was found: where several hundred products are all made from each other, their costs are not worked out, and *Close Accounts* refuses and names them ([#982](https://github.com/objectstack-ai/hoterp/issues/982)). Two targets of speed are missed: a receipt of 20 lines just after a start takes up to 1.14 seconds of 1 ([#650](https://github.com/objectstack-ai/hoterp/issues/650)), and the page *Stock Value on a Day* with 10,000 items 2.1 to 3.4 seconds of 2, in one slower round up to 7.6 ([#980](https://github.com/objectstack-ai/hoterp/issues/980)). See [Speed](#speed).**
 
 What was not tried is under [Not verified](#not-verified). Bills and payments (3A and 3B) have a [record of their own](acceptance.md); their examples ran again here.
 
@@ -12,41 +12,43 @@ What was not tried is under [Not verified](#not-verified). Bills and payments (3
 - **Day:** 2026-12-31 and 2027-01-01
 
 All on one cloud machine: 4 CPUs, 15 GB, Node 24.24, PostgreSQL 16. The app was built with `os build` and started with `os start` and the settings of the installation guide. The costing job runs every ten minutes; for the examples
-a copy of the build ran it every five seconds, and nothing else in the copy differs. The browser is Chromium; the phone is a browser that behaves like an iPhone 13. The [scripts](acceptance/costs/scripts/) are kept as they were run, with the
+a copy of the build ran it every five seconds, and nothing else in the copy differs. Where the signature of the log or several days are tried, the clock of the server was moved, so the times in those outputs lie on other days. The browser is Chromium; the phone is a browser that behaves like an iPhone 13. The [scripts](acceptance/costs/scripts/) are kept as they were run, with the
 paths of that machine.
 
 ## Checks
 
 | | Check | Result | What was seen |
 |---|---|---|---|
-| 1 | Twelve new examples | passed | Worked out from the design before a test, the code or the text of an example was read, and [committed](acceptance/costs/new-examples.md) then. See [below](#about-the-outputs) for what had been seen. They are EX-03-290 to EX-03-296, EX-04-175 to EX-04-178 and EX-05-136. [Output](acceptance/costs/output/01-new-examples.txt) |
-| 2 | The examples of costs, margins, closing and the export | passed | Each step by the person who does it, over the REST interface. Those that close accounts each have a company of their own, 34 in all. [Costs and margins](acceptance/costs/output/02-costs-and-margins.txt), [closing and export](acceptance/costs/output/02-closing-and-export.txt) |
-| 3 | The examples of 4C and 5C | passed | With reports on several days, orders that use each other's products, work in progress, losses, and outside work with bills, credits and scrap. [Output](acceptance/costs/output/03-made-and-outside.txt). The same with [two servers on one database](acceptance/costs/output/03-two-servers.txt) |
-| 4 | Approval of payments and of bills without goods | passed | [Output](acceptance/costs/output/04-approvals.txt) |
-| 5 | Who reads costs and who writes them | passed | One person for each position, an employee without one and the administrator of the installation. [Output](acceptance/costs/output/05-roles.txt) |
-| 6 | On screens | passed | From an added cost to the closing, the month in figures and the files of the export: 15 comparisons each on a computer and on a phone, in English and in Chinese. [Output](acceptance/costs/output/06-screens.txt) |
+| 1 | Twelve new examples | passed | Worked out from the design before a test, the code or the text of an example was read, and [written down](acceptance/costs/new-examples.md) then. See [below](#about-the-outputs) for what had been seen and which number each has now. [Output](acceptance/costs/output/01-new-examples.txt) |
+| 2 | The examples of costs, margins, closing and the export | passed | Each step by the person who does it, over the REST interface. Those that close accounts each have a company of their own, 34 in all. [Costs and margins](acceptance/costs/output/02-costs-and-margins.txt), [closing and export](acceptance/costs/output/02-closing-and-export.txt). After the first reading of this record also EX-03-65, 84, 85, 120, 129, 152, 166, 258, 264, 273, 276 and, with check 5, 278. [More examples](acceptance/costs/output/02-more-examples.txt). What was not run is [below](#not-verified) |
+| 3 | The examples of 4C and 5C | passed | With reports on several days, orders that use each other's products, work in progress, losses, and outside work with bills, credits and scrap. [Output](acceptance/costs/output/03-made-and-outside.txt). The same with [two servers on one database](acceptance/costs/output/03-two-servers.txt). Afterwards also the first case of EX-04-146, EX-05-133, EX-05-134 and EX-05-135. [More examples](acceptance/costs/output/02-more-examples.txt) |
+| 4 | Approval of payments and of bills without goods, and payments on hold | passed | EX-03-231 to 234, 237 to 239, 243, 244, 248, 250 and 252. [Output](acceptance/costs/output/04-approvals.txt). Payments on hold: EX-03-268 and 269. [More examples](acceptance/costs/output/02-more-examples.txt) |
+| 5 | Who reads costs and who writes them | passed | One person each for the positions named in the outputs, an employee without one and the administrator of the installation. [Output](acceptance/costs/output/05-roles.txt). Then, for 11 lists and *Stock Value on a Day*, whether an **amount** is there: only for those who may see it. The administrator of the installation opens the lists and reads no amount in any. EX-03-278, a set of the customer's own without *Sees costs*, in both cases. [Output](acceptance/costs/output/05-who-reads-amounts.txt) |
+| 6 | On screens | passed | From an added cost to the closing, the month in figures and the files of the export: 15 comparisons each on a computer and on a phone, in English and in Chinese. [Output](acceptance/costs/output/06-screens.txt). *Month in Figures* and the margins by customer and by item beside numbers worked out by hand, the missing deposit and a late customer on an order, on a computer in English and on a phone in Chinese. The margins by month and the overview with its items without a cost were opened and read. [Output](acceptance/costs/output/06-months-and-margins.txt) |
 | 7 | An update from 0.3.0 and one from 0.2.0 | passed | See [below](#updates). [Output](acceptance/costs/output/07-updates.txt) |
-| 8 | AI agent, and refusals in Chinese | passed | Over MCP the buttons are offered beside the person who may press them and wait for that person. [Output](acceptance/costs/output/08-agent-and-chinese.txt) |
-| 9 | The examples of 3A and 3B again | passed | [Output](acceptance/costs/output/09-parts-3a-and-3b.txt) |
+| 8 | AI agent, and refusals in Chinese | passed | Over MCP an agent reads the month in figures, the running month and item costs with the rights of its person. *Bill*, *Post*, *Match* and *Make Export* are offered, and refused until the person presses them in the app: nothing was done. *Close Accounts* is not offered. [Costs and export](acceptance/costs/output/08-agent-and-chinese.txt), [Bill, Post and Match](acceptance/costs/output/08-agent-bills.txt) |
+| 9 | The examples of 3A and 3B again | passed | [Output](acceptance/costs/output/09-parts-3a-and-3b.txt). Afterwards also EX-03-9, 10, 33, 93, 102, 127, 151, 163, 173, 198, 210 to 216, 219, 220, 235, 236, 266, 267, 270 to 272, 274 and 275. [More examples](acceptance/costs/output/02-more-examples.txt), and for the third case of 275 [this one](acceptance/costs/output/05-who-reads-amounts.txt) |
 | 10 | An item that has moved very many times | passed | See [below](#an-item-that-has-moved-very-many-times) |
 | 11 | Forty people at once | passed | See [below](#forty-people-at-once) |
 | 12 | The costing job when its time is over, and while sales are reversed | passed | See [below](#when-the-time-of-the-job-is-over). [Output](acceptance/costs/output/15-time-is-over.txt) |
 | 13 | A cost set for goods that all went back | passed | EX-03-280, 284, 285 and 286 over REST, 280 and 286 also on a computer and on a phone, in English and in Chinese: 13 comparisons each. [Output](acceptance/costs/output/16-goods-that-went-back.txt) |
-| 14 | The installation page | passed | Followed from the database to the first sign-in, the position *HotERP Administrator* and the menu. The source was the commit and not a tag, and systemd does not run on that machine, so the same command was started as the same user. [Output](acceptance/costs/output/17-installation.txt) |
-| 15 | *About HotERP* | passed | 20 comparisons, for three people, on both devices and in both languages. [Output](acceptance/costs/output/18-about.txt) |
+| 14 | The installation page | passed | Followed from the database to the first owner's account, the position *HotERP Administrator* and the menu. The source was the commit and not a tag, and systemd does not run on that machine, so the same command was started as the same user. [Output](acceptance/costs/output/17-installation.txt) |
+| 15 | *About HotERP* | passed | 20 comparisons, for three people, on both devices and in both languages. After the licence had become the AGPL alone ([#981](https://github.com/objectstack-ai/hoterp/pull/981)), the page was opened again on `88e744152f4b058600b6157f71f69d0744ad13ea`: 20 comparisons again, the text and both links are right, and nothing names an exception. [Output](acceptance/costs/output/18-about.txt) |
 | 16 | Speed | passed, but for two missed targets, #650 and #980 | See [below](#speed) |
+| 17 | The demo company | passed | *Maple Lane Furniture*, started as the README says: its closed month is that of its value ledger, the cost journal of its export adds up to nothing, the running month goes on from there, its books agree, and the states of bills and payments that the design promises are there. [Output](acceptance/costs/output/20-demo-company.txt) |
 
 ## Updates
 
-Three companies were filled with an older version and opened with this one.
+Four companies were filled with an older version and opened with this one.
 
 | Filled with | What it held | After the update |
 |---|---|---|
-| 0.3.0 | Stock, orders, bills and payments | 21 answers as calculated |
+| 0.3.0 | Stock, orders, and one bill on each side | 21 answers as calculated |
+| 0.3.0 | Seven payments of customers and two to suppliers, with matches, a write-off, a deposit, a reversal and euros | [29 as calculated](acceptance/costs/output/07-updates-payments.txt): what was open is open, and is matched, reversed, undone and paid as before |
 | 0.3.0 | Work orders in every state, and outside work | 19 as calculated: they get a cost by the job, without anything being entered again |
 | 0.2.0, straight to this one | Stock | 28 as calculated, and one that the script counts wrongly, see [below](#about-the-outputs) |
 
-Every row of every table was compared before and after, with the background jobs switched off: none differs, in none of the three, but for fields that are new. [Compared](acceptance/costs/output/07-updates-rows.txt). The answers above were taken with the jobs on.
+Every row of every table was compared before and after, with the background jobs switched off: none differs, in none of the four, but for fields that are new. [Compared](acceptance/costs/output/07-updates-rows.txt), and [the one with payments](acceptance/costs/output/07-updates-payments.txt). The answers above were taken with the jobs on.
 
 After an update from 0.2.0 *Usable Here* is empty on old rows of *On Hand* until they move. The command `migrate stored-expressions` with `--apply --yes` fills them: 5 of 5 here, and a second run finds nothing left to fill. [Output](acceptance/costs/output/07-usable-here.txt)
 
@@ -64,7 +66,7 @@ One item with 50,000 ledger rows over 250 days, 100 pieces of which 40 went back
 
 Valued for the first time, beside other work on the machine: 50,000 rows take one run of 30 seconds and 100,000 rows one of 60. Every sale was worked out again by hand, 147,000 in all: none differs by more than a cent. [Outputs](acceptance/costs/output/14-first-valuing-of-one-item.txt)
 
-With 70,000 and with 100,000 sales, every one of them billed, the margins are compared too. After 1,000.00 is added to the first receipt all amounts and margins are up to date after 3.6 minutes with 70,000 and 5.5 with 100,000 rows; none of 100,006 rows that left differs by more than a cent, and no margin differs from what its delivery is worth. Reversed, the item is worth what it was before, 137,044.64. *Close Accounts* closes after each step.
+With 70,000 and with 100,000 sales, every one of them billed, the margins are compared too. After 1,000.00 is added to the first receipt all amounts and margins are up to date after 3.6 minutes with 70,000 and 5.5 with 100,000 rows; none of 100,006 rows that left differs by more than a cent, and no margin differs from what its delivery is worth. With 100,000 rows, reversed, the item is worth 137,044.64: what it was before, 137,061.08, less 16.44 for 12 pieces that a work order took meanwhile. *Close Accounts* closes after each step.
 
 On `43384aa2` an item with very many rows was not worked out to the end ([#957](https://github.com/objectstack-ai/hoterp/issues/957)). [Outputs](acceptance/costs/output/14-very-many-rows.txt)
 
@@ -99,20 +101,23 @@ Forty accountants enter and post bills, take payments, match, write off, undo, g
 | Longest | 9.1 s | 0.5 s |
 
 No answer was an error of the server. Afterwards the books agree, every item's kept quantity and value is that of its ledgers, and every bill line of goods has its margin. The refusals are right: most people wanted to pay, match or undo what somebody had just
-reversed. On the volume of 1,000,000 ledger rows the same people did 228 things without a pause, the longest in 8.5 s, and with pauses the longest took 0.7 s; there too every kept value is that of the ledgers, and the books agree where the prepared data itself does (it has bills without an order line and stock without a ledger; those rows are the same, by the same amounts, before and after). [Outputs](acceptance/costs/output/11-forty.txt)
+reversed. On the volume of 1,000,000 ledger rows the same people did 228 things without a pause, the longest in 8.5 s, and with pauses the longest took 0.7 s; there too every kept value is that of the ledgers, and the books agree where the prepared data itself does. That data was written with SQL and not posted: 200 of its bills have no open item, 92,000 order lines say that they are billed without a bill, and 10,000 items have stock without a ledger. [Before](acceptance/costs/output/11-before.txt) and after there are as many of each. [Outputs](acceptance/costs/output/11-forty.txt)
 
 ## Speed
 
-The database, the server and the measuring shared one machine, and nothing else ran. The times are the answers of the server, but for those under [In a browser](#in-a-browser). 1,000,000 ledger rows, 10,000 items, every one of them valued, 100,000 bills without goods; many margins of goods are tried [above](#an-item-that-has-moved-very-many-times). [Outputs](acceptance/costs/output/12-speed.txt)
+The database, the server and the measuring shared one machine, and nothing else ran. The times are the answers of the server, but for those under [In a browser](#in-a-browser). 1,000,000 ledger rows, 10,000 items, every one of them valued, 100,000 bills without goods and 190,000 entries on what customers owe; many margins of goods are tried [above](#an-item-that-has-moved-very-many-times). [Outputs](acceptance/costs/output/12-speed.txt)
 
 | | Target | Seen |
 |---|---|---|
-| All of it valued for the first time, as after an update, while forty people work with pauses for ten minutes of every twenty | 2 h | 43 minutes: five runs, four of which stop after 8 minutes for the next |
+| All of it valued for the first time, as after an update, while forty people work with pauses for ten minutes of every twenty | 2 h | 43 minutes: five runs, four of which stop after 8 minutes for the next. The [forty people](acceptance/costs/output/11-beside-the-first-valuing.txt) beside it |
 | *Stock Value on a Day*, today and 100 days ago | 2 s | **missed:** the server answers in 0.2 to 0.6 s, but the page with 10,000 items shows its first rows after 2.1 to 3.4 s, see [In a browser](#in-a-browser) |
 | *Where and at Which Cost* | 2 s | 0.07 to 0.14 s |
 | *Running Month* | 10 s | 5.1 to 5.6 s |
 | *Close Accounts*: all but the last 35 days, then a month | 30 s | 5.2 and 6.6 s |
 | The job after an added cost for 500 items (the target names 5,000 new value rows, here they were 8,500) | 60 s | 42.6, 43.4 and 44.3 s; `43384aa2` in turn with it: 43.4, 41.2 and 42.6 s |
+| 5,000 new ledger rows of 500 products beside 10,000 finished work orders, none of which used what it had made | 60 s | 28.3 to 31.0 s, and 28.7 to 34.6 s where the orders are not there ([output](acceptance/costs/output/12-many-work-orders.txt)) |
+| To find out that none of these orders used it (rule 131) | 6 of the 60 s | not seen by itself: with the orders the runs take no longer than without them |
+| 10,000 finished work orders that were never worked out, of 500 and of 5,000 products | none | 12 and 16 minutes, two runs each ([output](acceptance/costs/output/12-many-work-orders.txt)) |
 | A bill of 20, 100 and 500 lines, to a customer or from a supplier | 1, 4 and 15 s | 0.3 to 0.4, 0.7 to 1.0 and 3.1 to 4.2 s |
 | A payment for 100 bills | 4 s | 0.8 s |
 | *Ageing*, today and a year ago | 2 s | 0.4 s |
@@ -136,7 +141,7 @@ The database, the server and the measuring shared one machine, and nothing else 
 
 ### In a browser
 
-From opening the page until its first rows stand there, on the same machine. Both reports draw every row at once: one for each of 10,000 items, or one for each item in each of its 5 warehouses, 50,000. The list of items, which draws one page, takes 1.4 to 1.7 s. [Output](acceptance/costs/output/19-in-a-browser.txt)
+From opening the page until its first rows stand there, on the same machine. Both reports draw every row at once: one for each of 10,000 items, or one for each item in each of its 5 warehouses, 50,000. The list of items, which draws one page, takes 1.4 to 2.0 s. [Output](acceptance/costs/output/19-in-a-browser.txt)
 
 | | 1,000,000 ledger rows | 10,000,000 ledger rows |
 |---|---|---|
@@ -153,7 +158,7 @@ A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 t
 |---|---|
 | *Running Month*, never closed | 15.0 to 15.4 s |
 | The first *Close Accounts*, through the last month | 19.5 s |
-| *Running Month* afterwards | 8.2 to 9.4 s |
+| *Running Month* afterwards | 8.2 to 9.4 s, after the second closing 6.2 to 6.6 s |
 | *Close Accounts* again, two weeks more | 11.5 s |
 | *Stock Value on a Day*, today, 100 days and five years ago | 1.9, 1.6 and 1.2 s at most |
 | *Stock on a Past Date*, the same days | 2.4, 2.5 and 1.8 s at most |
@@ -165,11 +170,16 @@ A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 t
 - **What had been seen before the new examples were worked out:** the headings of `examples.md` and the story of the company test, and for those of 4C and 5C also the design's rules. The scripts for the examples of 4C were written with the
   text of the examples open.
 - The lines that the command line prints while it starts are taken out of the [output](acceptance/costs/output/07-usable-here.txt) of `migrate stored-expressions`, but for its warnings.
+- **The numbers of the new examples:** `NEW-J` to `NEW-N` are EX-03-290 to EX-03-294, `NEW-O` is EX-03-295, `NEW-P` EX-03-296, `NEW-Q` to `NEW-S` EX-04-175 to EX-04-177, `NEW-T` EX-05-136 and `NEW-U` EX-04-178. `NEW-V` in the output of the approvals is EX-03-277 with another amount.
+- **More examples:** in `miss` five answers are not the expected ones. For EX-03-266 and 274 the script asked for the missing deposit and the late customer in another way than the page does; both stand on [the page](acceptance/costs/output/06-months-and-margins.txt). In EX-03-65 and 129 its steps were wrong, and `miss2` has them right. In `fxn` four lines of EX-03-166 and 174 expect what was true before EX-03-270: a bill is reversed without entering the rate again.
+- `AGENT` and `CHINESE` in the output with Bill, Post and Match: the two that are "not" are the platform's own sentence in English, see below.
+- "Runs that failed 1 [[null,""]]" among the very many rows counts a run that was still going.
+- "Cannot read properties of undefined (reading 'id')": the script asked for the month of a closing that was not there. In `late-rk50` *Close Accounts* still had to wait, and closed a few minutes later; in `ten-new2` it is the last line of the script.
 - `NEW-P` expects a product without a cost. It was worked out before part 4C was there. With 4C the 3 FRAME are worth 97.97: the job first worked out 35 STEEL at 4.665, 163.28 for 5.
 - `NEW-Q` compares the lines of the month in another order than the app gives them; the amounts are the same.
-- `04-60` *kept* expects 300, 87 and 10 for one order and reads two; `04-62` is a withdrawn example.
+- `04-60` *kept* looks for 300, 87 and 10, but the script takes the three largest numbers that are kept, and these are 391, 305 and 300 by now. That 300.00 and 87.00 were expected follows from *Check 6*, 180.00 and 52.20 for 6 of 10. `04-62` is a withdrawn example.
 - `FROM 0.2.0`: the end of yesterday's stock is 110.82, not 112.82. The script posts 3 pieces and a count on the day before by now and not on the day of the run.
-- The examples with two servers wait for four runs of the job and not for two, because one of two can only have found the other server at work.
+- The examples with two servers wait for four runs of the job and not for two, because one of two runs may find only that the other server is at work.
 - A page in Chinese on the computer stopped once at the sign-in, before anything was tried, while much else ran; run again alone, all 15 comparisons are right.
 - `roles`: whoever administers the installation and holds no position no longer enters suppliers' bills. That is new in this version and stands in its release notes.
 - In Chinese, two refusals are the platform's own sentence in English, for somebody who does not see the button. A closing with goods under *Costs missing* is not refused: rule 88 waits only for what was not valued.
@@ -177,10 +187,13 @@ A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 t
 ## Not verified
 
 - **The installation in Docker.** It is no part of this version.
+- **Examples that were not run:** EX-03-193, a rate entered in the morning; EX-03-217, its rows for a statement and for stock reserved on hold; EX-03-218, the currency from the server alone; EX-03-263, the first journal after an update, because no released version makes exports. EX-03-109 and 196 are about an update from before the tax and ran in the [earlier acceptance](acceptance/output/03-update-orders-checked.txt). EX-04-99 ran with other numbers. Of EX-03-113 only an order that was confirmed on the day of the filling was tried.
+- EX-04-164, 168, 169 and 174 need conversions, which are no part of this version.
 - **The second case of EX-04-146:** it needs a return that rule 113 refuses by now.
 - **A real accounting program:** the files of the export were read and added up, not imported into one.
 - A real phone.
 - **The examples on the screen one by one.** They ran over REST.
 - **A company whose margins stood still on `43384aa2`** ([#957](https://github.com/objectstack-ai/hoterp/issues/957)), opened with this commit. It was tried on an earlier commit.
 - EX-03-281 to EX-03-283: the numbers are not in `examples.md`.
-- What is known and left for later ([#975](https://github.com/objectstack-ai/hoterp/issues/975), [#976](https://github.com/objectstack-ai/hoterp/issues/976)) was not tried again.
+- Two lists of small things are known and were not tried again: [#975](https://github.com/objectstack-ai/hoterp/issues/975), for example that the answer of *Post* on a *Set cost* leaves out the lines from the 21st on, which rule 75 asks for; and [#976](https://github.com/objectstack-ai/hoterp/issues/976), where a cost or a closing can come later than it should. No amount is wrong in either.
+- **An update of a company with very many work orders.**

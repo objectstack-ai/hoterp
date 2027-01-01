@@ -1,0 +1,12 @@
+=== whole-before: the prepared volume, before anybody does anything
+ok   rows that do not agree, open amounts and their entries: 0 []
+ok   rows that do not agree, open for more than the amount or with the other sign: 0 []
+ok   rows that do not agree, matches that do not cancel out: 0 []
+ok   rows that do not agree, open on some day for more than the amount: 0 []
+DIFF rows that do not agree, bills posted without the open item of their total: 200 [{"id":"volume-pb101"},{"id":"volume
+ok   rows that do not agree, payments whose items are not their amount: 0 []
+DIFF rows that do not agree, billed on lines of sales orders: 92000 [{"id":"volume-ol356-13"},{"id":"volume-ol715-18"},{
+ok   rows that do not agree, billed on lines of purchase orders: 0 []
+ok   rows that do not agree, more billed to a customer than was delivered: 0 []
+ok   rows that do not agree, totals that are not net and tax: 0 []
+DIFF rows that do not agree, stock and its ledger: 10000 [{"?column?":1},{"?column?":1},{"?column?":1}]

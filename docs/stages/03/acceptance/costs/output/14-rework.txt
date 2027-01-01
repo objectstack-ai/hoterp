@@ -1,4 +1,4 @@
-=== stuck-rework20.txt
+=== stuck-rework20
 rework20 opened with 28642d8
 after 50 s: all worked out: yes; orders 20 of 20, items not up to date 0
 1 x success | , 22:42:50 to 22:42:50
@@ -8,7 +8,7 @@ DESK-OWSTEJ | 20119 | 20119 | 201335.93 | 201335.93
 LEG-OWSTEI | 50 | 50 | 473.1 | 473.1
 22:43:39 The cost of these items is still being worked out: DESK-OWSTEJ. Try again in 8 minutes.
 
-=== stuck-from030.txt
+=== stuck-from030
 from-0.3.0-rework opened with 28642d8
 after 71 s: all worked out: yes; orders 23 of 23, items not up to date 0
 2 x success | , 22:44:00 to 22:44:50
@@ -48,7 +48,17 @@ SHELF-3BFD7E | 6 | 6 | 0 | 0
 TABLE-1YOZPH | 5 | 5 | 77 | 77
 22:45:12 The cost of these items is still being worked out: COATING-1YOZPQ, DESK-VIM9OK, FRAME-1YOZPD, PIPE-1YOZPP, TABLE-1YOZPH. Try again in 6 minutes.
 
-=== closed.txt
+=== closed
 22:46:23 rework20: Close Accounts: closed
 22:47:09 from-0.3.0-rework: Close Accounts: closed
+
+=== rework-sums
+== st-rework20: what the orders for DESK took and made, in all
+made | DESK-OWSTEJ | 546.96
+used | DESK-OWSTEJ | -300.06
+used | LEG-OWSTEI | -246.90
+== st-from-0.3.0-rework: what the orders for DESK took and made, in all
+made | DESK-VIM9OK | 546.96
+used | DESK-VIM9OK | -300.06
+used | LEG-VIM9OJ | -246.90
 

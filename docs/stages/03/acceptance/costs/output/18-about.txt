@@ -21,3 +21,26 @@ ABOUT ok   evan.park phone zh: wider than the screen: 0
 ABOUT ok   evan.park phone zh: errors of the server: 0
 20 answers as calculated, 0 not
 
+=== about-88e7
+ABOUT ok   evan.park computer en: above Source Code: true
+ABOUT ok   evan.park computer en: owner, licence, no warranty, and no exception named: [true,true,false,true]
+ABOUT ok   evan.park computer en: the links in the text: ["https://github.com/objectstack-ai/hoterp/blob/main/LICENSE","https://github.com/objectstack-ai/objectstack"]
+ABOUT ok   evan.park computer en: wider than the screen: 0
+ABOUT ok   evan.park computer en: errors of the server: 0
+ABOUT ok   anna.berg computer zh: above Source Code: true
+ABOUT ok   anna.berg computer zh: owner, licence, no warranty, and no exception named: [true,true,false,true]
+ABOUT ok   anna.berg computer zh: the links in the text: ["https://github.com/objectstack-ai/hoterp/blob/main/LICENSE","https://github.com/objectstack-ai/objectstack"]
+ABOUT ok   anna.berg computer zh: wider than the screen: 0
+ABOUT ok   anna.berg computer zh: errors of the server: 0
+ABOUT ok   cody.marsh phone en: above Source Code: true
+ABOUT ok   cody.marsh phone en: owner, licence, no warranty, and no exception named: [true,true,false,true]
+ABOUT ok   cody.marsh phone en: the links in the text: ["https://github.com/objectstack-ai/hoterp/blob/main/LICENSE","https://github.com/objectstack-ai/objectstack"]
+ABOUT ok   cody.marsh phone en: wider than the screen: 0
+ABOUT ok   cody.marsh phone en: errors of the server: 0
+ABOUT ok   evan.park phone zh: above Source Code: true
+ABOUT ok   evan.park phone zh: owner, licence, no warranty, and no exception named: [true,true,false,true]
+ABOUT ok   evan.park phone zh: the links in the text: ["https://github.com/objectstack-ai/hoterp/blob/main/LICENSE","https://github.com/objectstack-ai/objectstack"]
+ABOUT ok   evan.park phone zh: wider than the screen: 0
+ABOUT ok   evan.park phone zh: errors of the server: 0
+20 answers as calculated, 0 not
+

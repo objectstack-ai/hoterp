@@ -1,0 +1,15 @@
+=== 10,000 finished work orders that were never worked out: the runs of the job
+500 products
+04:11:25 | 481.4 s | success
+04:19:30 | 228.8 s | success
+10000 work orders worked out
+5000 products
+04:11:30 | 481.5 s | success
+04:19:35 | 481.0 s | success
+10000 work orders worked out
+
+=== 5,000 new ledger rows of 500 products, beside these 10,000 orders and without them
+with the orders, round 1: 5000 of 5000 rows valued; runs 29.6 s success, 29.7 s success, 28.3 s success
+with the orders, round 2: 5000 of 5000 rows valued; runs 31.0 s success
+without the orders, round 1: 5000 of 5000 rows valued; runs 32.8 s success, 31.9 s success, 28.7 s success
+without the orders, round 2: 5000 of 5000 rows valued; runs 34.6 s success
