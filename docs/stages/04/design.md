@@ -450,8 +450,10 @@ amount below is rounded half away from zero to the decimals of the organization'
      them, with something *required*, or was used by that other, itself or what it was converted into in that way, on or after
      the day of the first report that counts of the order that made it (rule 133), when that other is finished, or was converted
      into such a material, directly or over other items, by conversions in force and not with a share of 0 (*in that way*),
-     comes before that other. Of two orders of which neither comes before the other in this way, the one whose first Release is older comes
-     first, then the lower order number; outside a circle (below) no amount depends on it. So the amounts of an order contain what such an order made, also when both are met for the first
+     comes before that other. Whenever more than one order could have the next turn, because no order that has
+     not had its turn yet comes before it in this way, the one of them whose first Release is the oldest has it, then the lower order
+     number; outside a circle (below) no amount depends on it. So the amounts of an order contain what such an order made, also when both
+     are met for the first
      time.
      An order's amounts, and what its Finish settles, are worked out as if the reports that the run has not valued by then had
      made nothing, neither quantity nor value, also for rule 133: the
@@ -467,8 +469,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      changes no average, and a conversion that took any part of the rest is left out too, with all that it brought in. Where conversions
      lead back to an item, all this is worked out first with no conversion left out, and then again without those found, until no further
      one is found. What a return or a reversal brings back on a later day counts first as come back of the others among what it takes back
-     from, as far as they have not come back before, where a return that is reversed by then no longer counts as having brought anything
-     back: the line that it names, or, for a return from a work order, everything that left for
+     from, as far as they have not come back before, where a return that is reversed counts as having brought nothing
+     back from the date of its reversal on: the line that it names, or, for a return from a work order, everything that left for
      the order on earlier days of that item and batch (rule 79). Beyond their quantity it is of what is left out, and is left out too. What
      goes back (rule 77 of stage 3) is taken before the other lines of its day, and only of what the line that it sends back or undoes had
      brought: a return to a supplier that names its receipt, and the reversal of a receipt, of a conversion or of a report, take of the
@@ -601,7 +603,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      at which everything else leaves that day (rule 77), so that of what is left where something goes back, and not the average with what
      goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing
      for it. Two things are not such goods and are in that average like all that comes in: what came back beyond what had left, and, from the date
-     of its reversal on, a return that was reversed on a later day. Where a return takes from several lines, each part is rounded by itself, and the return is their sum; what comes
+     of its reversal on, a return that was reversed on a later day. Where a return takes from several lines, each part is rounded by
+     itself, and the return is their sum; what comes
      back beyond what had left (rule 79 of stage 3) is rounded together with the part that the return takes last, that of the line of that
      day posted first, each of the two at its own average.
 

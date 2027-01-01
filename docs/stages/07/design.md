@@ -439,6 +439,7 @@ somebody switches it on. *Confirm*, *Submit* and *Post* stay the buttons they ar
 | SAP Business One, [approval processes](https://learning.sap.com/courses/implementing-sap-business-one/implementing-the-approval-processes-in-sap-business-one) | sales, purchasing, stock and payment documents, by total or discount. Stages one after another, each with a number of approvals. The document waits as a draft; when it is approved, its writer adds it. A change that still meets the terms starts again |
 | ERPNext, [Authorization Rule](https://docs.frappe.io/erpnext/authorization-rule.md) | a rule for a kind of document, a value above which it holds, and a role or a user who approves |
 | Odoo, [two level approval](https://www.odoo.com/documentation/user/9.0/purchase/purchases/rfq/approvals.html) of version 9; the newer page could not be read | purchase orders: above one amount an order that a user confirms goes to *To Approve*, and the manager validates it |
+| Dynamics 365 finance and operations, [configure approval processes in a workflow](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/organization-administration/configure-approval-process-workflow), read on 2027-01-01 | one parameter for all workflows, *Disallow approval by submitter*, is off at first: whoever is among the approvers of the step may approve what they submitted |
 
 ### Words used here
 
@@ -454,7 +455,7 @@ somebody switches it on. *Confirm*, *Submit* and *Post* stay the buttons they ar
 |---|---|
 | `erp_approval_rule` | kind of document, above (an amount in the company currency), approvers (one or more people), active |
 | Settings, new field | *their own documents too* (off at first): approvers may approve what they wrote or asked for themselves. One switch for all kinds |
-| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*, and whether *their own documents too* was on when it was asked; *what was approved*, by whom, when, and whether the switch was on when the button approved it or asked for it; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
+| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*, and whether *their own documents too* was on when it was asked; *what was approved*, by whom, when, and whether the switch was on, and whoever approved was an approver of the row that counted, when the button approved it or asked for it; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
 | `erp_purchase_request_line`, new field | that Purchasing set its item (rule 346) |
 
 *Approval* is the answer to the last request: empty, *pending*, *approved*, *rejected* or *withdrawn*. Whether an approval holds is read
@@ -568,7 +569,7 @@ The states of the four documents stay. Beside them:
      button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile. What a person
      has to tick to go on (*Confirm anyway*, rule 46) is ticked again then, if it still applies. When it was ticked before somebody was
      asked, the request says so to the approver in the words that a confirmed order keeps: its own lines, their item, the other orders
-     and the drafts with their quantities, at most 20 of each, and never a request (rule 46).
+     and the drafts with their quantities, at most 20 of each, and never a purchase request (rule 46).
 349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer
      names those that went on, those that wait and those that an approver has to open (rule 345). *Order*, *Request*, *Request
      What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
@@ -590,7 +591,8 @@ The states of the four documents stay. Beside them:
      has no item, or is on drafts already is named with that; every other one of such a request with the approval, also when it has no
      warehouse or supplier or its item is inactive. An order that is there already goes on: Confirm, receipts, bills and *settled
      outside* ask nothing about the request. A draft that is locked in this way may be deleted where a draft of its kind may, and the
-     request then ends as *cancelled*, as with an approval of this part. Such a draft does not come back from the recycle bin either (rule
+     request for its approval then ends as *cancelled*, as with an approval of this part. Such a draft does not come back from the recycle
+     bin either (rule
      344).
 
 ### Who may do what
@@ -691,7 +693,9 @@ written all the same; rule 346 compares nothing of it.
 What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
 total or the number of lines, and *last changed*, which every change of a line moves on the document too.
 
-To try in the skeleton PR: how the page knows, before the press, that it would approve (first to try: what the platform can fill in for each
+To try in the skeleton PR: that a colleague who may change the document takes the request back, from the page of the document too, and whom
+the platform counts as able to change a document of each of the four kinds; how the page knows, before the press, that it would approve
+(first to try: what the platform can fill in for each
 reader when a record is read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the
 total from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that a window
 opened after another
@@ -751,10 +755,9 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 2. Nobody decides their own document, unless Settings allow it, for all kinds alike. In Business Central the requests of somebody who is [an
    approver
    themselves](https://learn.microsoft.com/en-us/dynamics365/business-central/across-how-to-set-up-approval-users) are always approved
-   automatically; the page of SAP Business One does not say. Dynamics 365 has [one
-   parameter](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/organization-administration/configure-approval-process-workflow)
-   for all workflows, *Disallow approval by submitter*, which is off at first, so that there everybody may approve what they submit until it
-   is turned on. A company with one approver who also orders turns *their own
+   automatically; the page of SAP Business One does not say. Dynamics 365 finance and operations has [one parameter](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/organization-administration/configure-approval-process-workflow)
+   for all workflows, *Disallow approval by submitter*, which is off at first, so that there whoever is an
+   approver of the step may approve what they submitted until it is turned on. A company with one approver who also orders turns *their own
    documents too* on; without it their orders would stand still. The disadvantage of one switch: it cannot be on for issues and off for
    orders.
 3. An approval covers the same or less. A new line, another item, a higher quantity or a worse price needs a new one, even when the total is
@@ -1574,7 +1577,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      names what is open now and can be matched with the new document once it is posted. *Correct* of a delivery reserves for
      each order line what its draft line asks for, as far as the reversal made it open and free, whichever way the order reserves, in the
      warehouse of the order line. *Correct* of an issue of a work order does the same for the order's materials, while the order is
-     released: it reserves for each material, beside what is reserved for it already, what its draft line asks for, as far as it is still needed and as far as the reversal made it
+     released: it reserves for each material, beside what is reserved for it already, what its draft line asks for, as far as it is still
+     needed and as far as the reversal made it
      free, whichever way the order reserves, in the material's warehouse. *Correct* of a return of a work order reserves nothing; that of a
      return to a supplier reserves what its reversal reserves (rule 40). The draft of an issue or
      return of a work order names the material of the order for which the first document was posted, also where nobody had named it, and
@@ -1588,15 +1592,20 @@ every night and lets a person put them right. It also makes a wrong document qui
      of the item was there on the day of the receipt, the answer names the goods and that day, as *Reverse* does (rule 77 of stage 3), and
      says to give the draft that date, unless it has that date already. Where in this case that day is closed for stock or for accounts,
      *Correct* is refused before anything is reversed: the draft could not get that date, a cost that is set for the reversed receipt does
-     not hold beyond its reversal (rule 75 of stage 3), and what has left would cost nothing. The message says what is left to do: a wrong cost is put right by the price of the order, confirmed
-     anew, or, where the order line has none, by *Set cost* on the receipt (rules 74 and 75 of stage 3), or it comes with the supplier's
+     not hold beyond its reversal (rule 75 of stage 3), and what has left would cost the item's last known cost or, without one, nothing.
+     *Reverse* alone is not refused there: it says so, as rule 77 of stage 3 has it. The message says what is left to do: a wrong cost is
+     put right by the price of the order, confirmed
+     anew, or, where the order line
+     has none or the receipt is for no order, by *Set cost* on the receipt (rules 74 and 75 of stage 3), or it comes with the supplier's
      bill, and a wrong quantity is put right by a receipt or an issue of its own.
 409. **Its dates.** The window of *Correct* asks for the date of the reversal. It proposes the date of the document, so that the mistake
      disappears from the day on which it was made. It proposes today where that day is closed for the document (rule 13 for a document of
      goods, rule 86 for a bill, credit or payment), where that day or a later one would then be short of stock (rule 14), where
      the document is a bill, credit or payment that is in an export (rule 90), or where Reverse would be refused with that day and not with
-     today. The window shows the day as far as it can be told without reversing. Where Reverse refuses that day all the same, today is
-     taken, and the answer says so. The draft gets the date that the reversal gets. A
+     today. The window shows the day as far as it can be told without reversing. Where Reverse refuses the day that was proposed all the
+     same, today is
+     taken, and the answer says so. A day that somebody typed is never replaced: where Reverse refuses it, *Correct* is refused. The draft
+     gets the date that the reversal gets. A
      bill keeps its due date only
      with its date; the draft of a supplier's bill keeps it with a later date too, where it is not before that; where it is, the
      draft is due on its date.

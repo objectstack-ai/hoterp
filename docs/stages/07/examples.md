@@ -731,7 +731,7 @@ BOSS also holds *Purchasing*. BOSS writes an order for 2,000.00 and confirms it.
 it again. ANNA writes one for 2,000.00 while it is still off, and BOSS presses Confirm on it.
 
 **Answer.** Refused: the row needs another approver. The second time it is confirmed at once and keeps BOSS as who approved, without a request.
-ANNA's is confirmed at once too, with BOSS's name, also with the tick off.
+ANNA's is confirmed at once too, with BOSS's name, also with the switch off.
 
 Rule 345.
 
@@ -928,7 +928,7 @@ A purchase order for 100 DESK at 100.00 is approved and confirmed, and 40 are re
 it waits the other 60 arrive. ANNA is away.
 
 **Answer.** It asks CHIEF, 10,002.50. The receipt is refused, because the order is not confirmed (rule 34). When CHIEF approves, BEN confirms and
-the receipt is posted. If nobody can wait, an administrator of the organization takes the request back, BEN deletes the new line and confirms
+the receipt is posted. If nobody can wait, BEN presses *Stop Asking*, deletes the new line and confirms
 without anybody.
 
 Rules 344, 346, 347.
@@ -1081,7 +1081,8 @@ In a second case the flow locks a draft purchase order, and whoever may delete d
 first line is ticked alone.
 
 **Answer.** The first press makes an order for the second request, and names the first with its line and CHIEF. The second is refused with
-the same names. In the second case the draft is gone, and its request has ended as *cancelled*. In the third *Order* is refused, and names
+the same names. In the second case the draft is gone, and the request for its approval has ended as *cancelled*. In the third *Order* is
+refused, and names
 the line and CHIEF, not the missing supplier.
 
 Rule 351.

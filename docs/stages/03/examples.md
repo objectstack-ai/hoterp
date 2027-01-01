@@ -3274,7 +3274,7 @@ and the first receipt is reversed. On T a count finds 3 more NEW.
 **Answer.** In the first case the 3 come in at 0.00, and DESK is listed under *Costs missing*. In the second the 3 NEW come in
 at 0.00, and NEW is listed.
 
-Rules 78, 79; 365 of stage 7.
+Rules 78, 79; 364 of stage 7.
 
 ### EX-03-282 Accept Difference shows what it accepts
 

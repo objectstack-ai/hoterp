@@ -126,7 +126,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     plain line the price is searched as in rule 28, with the movement's date for the order date, and can be changed. Freight and
     other charges are added as lines without goods, with a category, a quantity, a price and a tax rate; such a line may have a
     quantity below zero, a goods line may not. The base quantity of a goods line of a bill, and of a credit *with quantity*, on
-    either side, follows rules 1 and 2; in the unit of the line it names, that unit holds what it holds there. What rule 2
+    either side, follows rules 1 and 2; in the unit of the line it names, that unit holds what it holds there. Where the
+    order line it names was confirmed with another number for that unit after the bill line was saved, Post refuses the line and
+    names both numbers, until it is saved anew. What rule 2
     refuses and does not round is refused when the line is saved, and again by
     Post. Post also refuses a goods line in a unit that is neither the base unit nor that of the line it names, when that unit
     holds something else by now than when the line was saved (rule 3), and names both numbers: the paper would say 2 cans and
@@ -815,7 +817,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     - came back, still billed, at cost: the same for the lines on which more is billed than delivered (net), because goods came
       back and are neither credited nor replaced yet; when all came back, the cost of one is that of what was delivered;
     - delivered, not billed, at price: without tax, at what *Bill* would ask for it, by the price the order line was last
-      confirmed with (rule 51) when the figures are worked out, another currency at the rate in force on the last day. Worked out again for a closed period this
+      confirmed with (rule 51) when the figures are worked out, another currency at the rate in force on the last day. Worked out again for
+      a closed period this
       price can differ from what the closing stored, and the page of that period says so;
     - billed to customers and by suppliers, less credits, without tax: the sum of the lines' company amounts (rule 55); tax per
       rate, that of customers and that of suppliers apart, each bill's tax of a rate converted once; of the amounts, credited by
@@ -963,7 +966,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     API may set it again:
     somebody at the form makes a new draft. A draft payment whose currency is changed keeps the number that was typed as its
     amount: nothing is converted, and 3,000 JPY become 3,000 USD. It was read from a paper or from the bank, and a wrong
-    currency is corrected, not exchanged. A document saved
+    currency is corrected, not exchanged. A number with more decimals than the new currency has is refused until it is typed
+    anew. So it is with the total typed from the paper on a supplier's bill that has no line yet. A document saved
     for the first time takes the currency the form shows,
     that of the customer or supplier chosen last. Copy, Credit and Reverse take the currency of the document they start from. A
     bill for order lines has the currency of its orders (rules 52 and 69).
