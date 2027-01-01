@@ -1,11 +1,11 @@
 # Stage 3, parts 3C and 3D, with 4C and 5C: acceptance of costs, closing and the export
 
 What goods cost, margins, closing the accounts, the export for accounting software, the approval of large payments, what a product costs (part 4C) and what outside work costs (part 5C) were used as a customer uses them,
-on clean installations, by a session that had no part in their design, their code or their reviews and has never opened the source of another ERP product. It has not opened `test/oracle/`. Nothing was repaired on the way.
+on clean installations, by a session that had no part in their design, their code or their reviews and has never opened the source of another ERP product. It has not opened `test/oracle/`. This session repaired nothing itself.
 
-**Result: accepted. Every amount that was tried is right. One is known from the reading of the code to be wrong in a rare case: what an unfinished work order is expected to cost, and with it the value of what it has reported so far. See [Known faults](#known-faults). Two targets of speed are missed: a receipt of 20 lines just after a start takes up to 1.14 seconds of 1 ([#650](https://github.com/objectstack-ai/hoterp/issues/650)), and the page *Stock Value on a Day* with 10,000 items 2.1 to 3.4 seconds of 2, in one slower round up to 7.6 ([#980](https://github.com/objectstack-ai/hoterp/issues/980)). See [Speed](#speed).**
+**Result: accepted. Every amount that was tried is right. One was found in the review of [#988](https://github.com/objectstack-ai/hoterp/pull/988) to be wrong in a rare case: what an unfinished work order is expected to cost, and with it the value of what it has reported so far. See [Known faults](#known-faults). Two targets of speed are missed: a receipt of 20 lines just after a start takes up to 1.14 seconds of 1 ([#650](https://github.com/objectstack-ai/hoterp/issues/650)), and the page *Stock Value on a Day* with 10,000 items 2.1 to 3.4 seconds of 2, in one slower round up to 7.6 ([#980](https://github.com/objectstack-ai/hoterp/issues/980)). See [Speed](#speed).**
 
-It was done in three rounds. The first found that the costs of many products that are all made from each other were not worked out, while the pages went on showing the old ones ([#982](https://github.com/objectstack-ai/hoterp/issues/982)). [#988](https://github.com/objectstack-ai/hoterp/pull/988) repaired it, and everything that it can touch was tried again, the last time on the commit to be released.
+It was done in three rounds. The first found that the costs of many products that are all made from each other were not worked out, while the pages went on showing the old ones ([#982](https://github.com/objectstack-ai/hoterp/issues/982)). [#988](https://github.com/objectstack-ai/hoterp/pull/988) repaired it. The examples and most other checks ran again on the repair, and what its last changes and #987 touch on the commit to be released. The demo company, the month in figures and the margins on a page, the updates and the first valuation of one item were not tried again after it; the table says what ran where.
 
 What was not tried is under [Not verified](#not-verified). Bills and payments (3A and 3B) have a [record of their own](acceptance.md); their examples ran again here.
 
@@ -13,9 +13,9 @@ What was not tried is under [Not verified](#not-verified). Bills and payments (3
 
   | Commit | What ran on it |
   |---|---|
-  | `28642d804632ec9e3bdc8073d0e90aeb7c0061d2` | the first round: checks 7, 14 to 17 and the part of 8 about *Bill*, *Post* and *Match*; of 6 the month in figures and the margins; of the speed the receipts, *Plan* and *Order*, bills of 500 lines, the times in a browser and ten years; of the examples the parts `sets-209`, `e217`, `e218`, `form163` and one of EX-03-247 |
+  | `28642d804632ec9e3bdc8073d0e90aeb7c0061d2` | the first round: checks 7, 14, 15 and 17 and the part of 8 about *Bill*, *Post* and *Match*; of 6 the month in figures and the margins; of 10 the first valuation of one item; of the speed the receipts, *Plan* and *Order*, bills of 500 lines, the times in a browser and ten years; of the examples the parts `sets-209`, `e217`, `e218`, `form163` and one of EX-03-247 |
   | `5c6f89f5822c7a1a624cd1cf749c70c2f7de45bf`, the repair | the second round: everything else |
-  | `4802113198d6f50b440ce906316a3cb4fbe6efa2`, after [#987](https://github.com/objectstack-ai/hoterp/pull/987) and the last changes of the repair | the third round: checks 11, 12, 13, 18, 19 and 20, the groups of 50 and 300 products aside; of 2 the parts `f_v1` and `mf`; of 3 everything but the cases added; of 5 the part `m8`; of 10 the 70,000 and 100,000 sales, the item that waits for another and the rework; and every time under [Speed](#speed) that is not named above |
+  | `4802113198d6f50b440ce906316a3cb4fbe6efa2`, after [#987](https://github.com/objectstack-ai/hoterp/pull/987) and the last changes of the repair | the third round: checks 11, 12, 13, 18, 19 and 20, the groups of 50 and 300 products aside; of 1 the parts `m5` and `m5Q`; of 2 the parts `f_v1` and `mf`; of 3 everything but the cases added; of 5 the part `m8`; of 10 the 70,000 and 100,000 sales, the item that waits for another and the rework; and every time under [Speed](#speed) that is not named above |
 - **Platform:** ObjectStack `19.1.0-next.20261229.1`, that of the commit
 - **Day:** 2026-12-31 and 2027-01-01
 
@@ -98,7 +98,7 @@ Every product is in stock and has its cost. Then finished work orders are loaded
 | 500 | 201 s | 206, 33 and 15 s |
 | 1,000 | 569 s | 485 and 102 s: the first stopped when its time was over, and the second went on |
 
-None failed. In each of them every ledger row has a value, every item's kept quantity and value is that of its ledgers, and every order's product is worth what was used and 60.00 of work, to the cent. Of one product the page *Item Costs*, *Stock Value on a Day* and the margin of a sale from before show the new cost, and a sale that is billed afterwards gets its margin. A new item beside them gets its cost within a minute. With 500 *Close Accounts* was asked until it closed, two minutes later.
+None failed. In each of them every ledger row has a value, every item's kept quantity and value is that of its ledgers, and every order's product is worth what was used and 60.00 of work, to the cent. Of one product the page *Item Costs*, *Stock Value on a Day* and the margin of a sale from before show the new cost, and a sale that is billed afterwards gets its margin. A new item beside them gets its cost within a minute. With 500 *Close Accounts* was asked until it closed, two minutes later; with the others it was asked once and still waited.
 
 ## An item whose cost could not be worked out
 
@@ -107,6 +107,7 @@ When two runs have ended at an item, the others leave it out until the night. Fo
 - *Item Costs* says *Not Worked Out* in the list on a computer and on the item, and a view of that name holds such items only. Tried on a computer and on a phone, in English and in Chinese.
 - **Two small things** ([#976](https://github.com/objectstack-ai/hoterp/issues/976)). On a phone the list of all items does not show the word; the view and the item do. On a computer the view names its filter `runs_ended: Greater than 1`, in both languages.
 - *Stock Value on a Day* does not say that the cost of an item is not worked out. *Close Accounts* refuses and names the item.
+- The marked item keeps its old figures: *Item Costs* says 100 pieces and 1,000.00 while 110 are in stock, and *Stock Value on a Day* says 1,400.00.
 - Another item that is received and sold meanwhile gets its cost and its margins.
 
 ## When the time of the job is over
@@ -121,7 +122,7 @@ A run of the costing job ends when its time is over, and the next one goes on. A
 | Goods at 40.00 that only the run of the night finds, which is over before the rework order | the sale is corrected by -30.00 on its own day, DESK is worth 450.00 and the order is expected to cost 25.00; *Close Accounts* waits until then |
 | 12 of 24 sales are reversed one after another while the job runs | every reversal has the cost of its sale, and working everything out again changes nothing |
 
-**One run against runs that are stopped.** Four companies, one with 3 and three with 36 orders that use each other's products, were each worked out in one run, and again with runs that end after 1, 2, 3, 5, 10 and 20 turns. In the end every item's quantity and value, every order's cost, what every order is expected to cost and every value row are the same. Where the runs are so short that two have ended at an item, it waits for the night, and a run with its full time works it out. [Output](acceptance/costs/output/21-stopped-runs.txt)
+**One run against runs that are stopped.** Four companies, one with 3 and three with 36 orders that use each other's products, were each worked out in one run, and again with runs that end after 1, 2, 3, 5, 10 and 20 turns. In the end every item's quantity and value, every order's cost, what every order is expected to cost and every value row are the same. Where the runs are so short that two have ended at an item, it waits for the night, and a run with its full time works it out. The smallest company waited without that mark when its runs were cut after one or two turns, see [Known faults](#known-faults). [Output](acceptance/costs/output/21-stopped-runs.txt)
 
 ## Forty people at once
 
@@ -209,11 +210,12 @@ With 10,000,000 rows the server needs 2.8 to 2.9 s for *Stock Value on a Day* he
 - The lines that the command line prints while it starts are taken out of the [output](acceptance/costs/output/07-usable-here.txt) of `migrate stored-expressions`, but for its warnings.
 - **The numbers of the new examples:** `NEW-J` to `NEW-N` are EX-03-290 to EX-03-294, `NEW-O` is EX-03-295, `NEW-P` EX-03-296, `NEW-Q` to `NEW-S` EX-04-175 to EX-04-177, `NEW-T` EX-05-136 and `NEW-U` EX-04-178. `NEW-V` in the output of the approvals is EX-03-277 with another amount.
 - **More examples:** in `miss` five answers are not the expected ones. For EX-03-266 and 274 the script asked for the missing deposit and the late customer in another way than the page does; both stand on [the page](acceptance/costs/output/06-months-and-margins.txt). In EX-03-65 and 129 its steps were wrong, and `miss2` has them right. In `fxn` four lines of EX-03-166 and 174 expect what was true before EX-03-270: a bill is reversed without entering the rate again. In EX-03-219 the message names 9,641.72, what NORTH would owe, with the open 1,785.41 litres at the 0.52834 that *Bill* would give. The 9,641.73 of the example is the total of the order for the approval. It is not in the output; a test of the app holds it. EX-03-278 is in two outputs, its download of *Suppliers' Bills* in `miss5`.
-- **Cases added:** in EX-03-265 a count is always of today, so for the case of T−3 the days before it were moved back by two. The delivery of that day is worth −598.29 then, of which the example says nothing. "No space left on device" in EX-03-247 is the error that the script makes the database give, so that an export stops. In the part `sets-209` the two that are "not" are those of `roles`, below. Two sets of the customer's own stand beside the positions in it.
+- **Cases added:** in EX-03-265 a count is always of today, so for the case of T−3 the days before it were moved back by two. The delivery of that day is worth −598.29 then, of which the example says nothing. "No space left on device" in EX-03-247 is the error that the script makes the database give, so that an export stops. What the two exports of EX-03-249 hold is printed and not compared by the script; it is as the example says. In the part `sets-209` the two that are "not" are those of `roles`, below. Two sets of the customer's own stand beside the positions in it.
 - `AGENT` and `CHINESE` in the output with Bill, Post and Match: the two that are "not" are the platform's own sentence in English, see below.
 - "Runs that failed 1 [[null,""]]" among the very many rows counts a run that was still going.
 - "Cannot read properties of undefined (reading 'id')": the script asked for the month of a closing that was not there. In `late-rk50` *Close Accounts* still had to wait, and closed a few minutes later; in `ten-new2` it is the last line of the script.
 - `NEW-P` expects a product without a cost. It was worked out before part 4C was there. With 4C the 3 FRAME are worth 97.97: the job first worked out 35 STEEL at 4.665, 163.28 for 5.
+- In `21-stopped-runs` and in `turns-C`, "failed" is how a run ends that leaves an item out for the night: it works out everything else and then names that item.
 - In `pages` "says that it is not worked out" finds the name of a column of *Item Costs*; its field is empty for the product.
 - In the output of the rework "opened with 28642d80" names the folder that the script lies beside and not the build. The build was that of the table at the head of this page.
 - `NEW-Q` compares the lines of the month in another order than the app gives them; the amounts are the same.
@@ -244,7 +246,7 @@ These are open when 0.4.0 is released, under the exception for it in step 7 of `
 
 - **The installation in Docker.** It is no part of this version.
 - **An item of which a very large number of sales were reversed.** This is beyond the volume that the design names. After a later cost its figures can stay as they were. *Item Costs* then says *Not Worked Out*, *Stock Value on a Day* does not, and *Close Accounts* refuses and names it where the missing part is dated in the days to be closed.
-- **A much larger group of products that are all made from each other.** Not tried to the end. On `5c6f89f5` each run of the job got further than the one before it, without doing anything again and without an error, but after 40 minutes some orders still waited and *Close Accounts* too. The design names no size for such a group.
+- **A much larger group of products that are all made from each other.** No output of this trial is in the folder: it was not tried to the end. On `5c6f89f5` each run of the job got further than the one before it, without doing anything again and without an error, but after 40 minutes some orders still waited and *Close Accounts* too. The design names no size for such a group.
 - **An item with tens of thousands of rows on one single day.** Not tried, and beyond that volume too.
 - **Whole examples that were not run** are all about an update: EX-03-193, a rate entered in the morning after it, and cases 2 and 3 of EX-03-113, orders without a rate from before; of case 1 only an order that was confirmed on the day of the filling was tried. Step 7 of `AGENTS.md` lets this be for a version that is a preview ([#992](https://github.com/objectstack-ai/hoterp/pull/992)). EX-03-263, the first journal after it, cannot be run from a released version, because none makes exports. EX-03-109 and 196 ran in the [earlier acceptance](acceptance/output/03-update-orders-checked.txt).
 - EX-04-164, 168, 169 and 174 and the second case of EX-04-173 need conversions, which are no part of this version.

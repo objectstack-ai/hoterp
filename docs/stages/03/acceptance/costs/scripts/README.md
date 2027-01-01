@@ -21,10 +21,11 @@ stands in [`acceptance-costs.md`](../../../acceptance-costs.md). They write thro
 | `seal.sh`, `press24`, `speed`, `speed4`, `ten`, `ten2`, `speedall.sh`, `volfix.sql` | the times |
 | `crowd`, `crowdcost`, `crowdpeople` | forty people at once |
 | `miss`, `miss2`, `miss3`, `miss4`, `miss5`, `form163.cjs` with `walk.cjs`, `b133`, `sees`, `role217`, `e218` with `serve-usd.sh` and `setup0` | what the first reading of the record found missing: more examples, and who reads an amount |
+| `fx` | the examples in other currencies (the part `fxn`) |
 | `miss6`, `miss7` with `miss7.sh` and `miss197.sh`, `miss8`, `sets-209` | the cases that the third reading found missing |
 | `circle.sh` with `circle.ts`, `circle-see`, `circlepage.cjs`, `beside`, `circle-sums.sh`, `closewait` | products that are all made from each other: load them with SQL, what the pages show, whether every sum is right, and the closing |
 | `stopped.sh`, `stopped` | one company worked out in one run, and again in runs that are stopped; needs the build of `lim.py` |
-| `leftout`, `leftbeside`, `leftword` and `leftword.cjs` | an item whose cost could not be worked out: what waits for it, another item beside it, and what the lists say |
+| `leftout`, `leftbeside`, `behind-left`, `leftword` and `leftword.cjs` | an item whose cost could not be worked out: what waits for it, another item beside it, and what the lists say |
 | `walk7.cjs` | the answer of *Post* for a cost entry with 25 lines, on the screen |
 | `speedshort.sh`, `speedjob.sh`, `crowdall.sh` | the times and the forty people of the last rounds |
 | `screen.cjs` | the missing deposit, a late customer, margins and the month in figures on a page |
