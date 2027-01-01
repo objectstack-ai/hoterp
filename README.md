@@ -113,7 +113,7 @@ HotERP runs on a server of your own, with its own PostgreSQL, and starts by itse
 and get used to it, but keep running your business where you run it today until HotERP has passed its final acceptance.
 
 You need a server with Linux and systemd, 4 GB of memory, 5 GB of free disk, and the rights of its administrator (`sudo`). Every step below was tried on
-Ubuntu 24.04 with version 0.3.0, and from the database to the first sign-in with 0.4.0 again. On another Linux the
+Ubuntu 24.04 with version 0.3.0. The steps from the database to the first sign-in were followed again with the code of 0.4.0, but for the start by systemd. On another Linux the
 packages are installed with other commands. ⛔ Do not use the `Dockerfile` and the `docker-compose.yml` of the repository: they do not work with this
 version, because the platform has no Docker image of its preview.
 

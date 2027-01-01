@@ -44,7 +44,7 @@ It is built on ObjectStack `19.1.0-next.20261229.1`. That is itself a preview of
 
 **What HotERP works out by itself.** The first runs after the update work out the costs of everything since your first receipt, the margins of all bills, which goods came in without a cost, and every work order that was ever released, at the rates that its
 reports kept and with the work that suppliers did for it. You can work meanwhile. With a million rows in the
-ledger it took some 35 minutes on a test machine, and a slower server takes longer. <!-- TO DO: time on the frozen commit --> The averages that 0.3.0 kept in the background can change, because goods that go back now leave at what they came in at, and
+ledger it took 43 minutes on a test machine on which forty people worked for half of the time, and a slower server takes longer. The averages that 0.3.0 kept in the background can change, because goods that go back now leave at what they came in at, and
 your products at what their orders cost. Until all of it is done, *Close Accounts* waits and says so.
 
 **What 0.3.0 wrote wrong is put right.** On data from before 0.3.0, a background job of that version gave older receipt and delivery lines the item and the unit of another line of their order. And one receipt of outside work for two products gave
@@ -121,7 +121,8 @@ before the update: see [Update](https://hoterp.ai/docs/run/update).
 ### On your server
 
 - **Installing, backing up, restoring and updating** are written down now, step by step and without Docker.
-- **Large documents are faster.** A receipt or a delivery of 500 lines takes less than half the time it took in 0.3.0 when all its lines have the same quantity, and about four fifths of it when every line has another.
+- **Large documents are faster.** A receipt or a delivery of 500 lines takes less than half the time it took in 0.3.0 when all its lines have the same quantity, and about four fifths of it when every line has another. On a test machine with a million rows in the ledger, receipts of 500 lines took at most 9 seconds, also while the
+  costs are worked out and the platform signs its log, and none was stopped.
 - **Ten years of data.** With 10,000,000 rows the stock ledger opens in 1.6 seconds, where it took 4.2, and looking every ten minutes for new costs takes 2.7 seconds, where it took 13.7.
 - **A button that is stopped after 30 seconds** says so in your language, and that nothing was saved. It no longer ends the server. `OS_SANDBOX_WALL_CEILING_MS` in `.env` gives buttons more time.
 - **The audit log** says who downloaded which file.
@@ -163,7 +164,7 @@ Each of these was in 0.3.0:
 - **The newest closing of stock** counts also where the clocks of several servers differ.
 - **While you enter a price**, the amount could show a cent less than what was saved. What was saved was right.
 - **A unit that you added yourself** can be used on a purchase request for something that is no item yet.
-- **Plan** on an item that goes into thousands of products, such as a common screw, could end in an error, and so could **Order** on its suggestions. <!-- TO DO: the acceptance tries it again on the frozen commit -->
+- **Plan** on an item that goes into thousands of products, such as a common screw, could end in an error, and so could **Order** on its suggestions. Both take about a second now.
 - **What It Is For** on a suggestion of the plan shows a need with all its decimals.
 - **A line that is deleted from a reopened order** corrects *Delivered*, *Received* and *Billed* at once. The order said *Partly* until it was confirmed again.
 - **A long bill in another currency:** some lines could keep an older exchange rate when somebody corrected it while the bill was being posted.
@@ -189,23 +190,26 @@ This takes the place of *Good to know* under 0.3.0.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
 - **Export** of a list writes up to 1,000,000 records into a file. A file above 150 MB is refused: filter the list and export it in parts.
-- **With ten years of data**, 10,000,000 rows, *Stock Value on a Day* takes some 12 seconds and *Stock on a Past Date* some 14.
-- **The first closing after many years** takes a good part of the 30 seconds after which a button is stopped, if the accounts were never closed before. With 10,000,000 rows in each ledger it took 16 seconds. With more rows, or on a slower server, it can be
-  stopped. Nothing is kept then. The next closing took 10. <!-- TO DO: times on the frozen commit, #850 -->
+- **With ten years of data**, 10,000,000 rows, the server takes some 15 seconds for *Running Month* while the accounts were never closed, and 8 to 9 afterwards. *Stock Value on a Day* takes it up to 2, and *Stock on a Past Date* up to 2.5.
+- **The first closing after many years** takes a good part of the 30 seconds after which a button is stopped, if the accounts were never closed before. With 10,000,000 rows in each ledger it took 19.5 seconds. With more rows, or on a slower server, it can be
+  stopped. Nothing is kept then. The next closing took 11.5.
 - **An AI assistant that signs in as you cannot post**, close the accounts, make an export or approve. Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the assistant reads goes to the company that runs it.
 - **The demo company of an older version** does not fit this one: its costs would count twice. Stop the development server and delete the folder `.objectstack/data` before you start this version. ⛔ Only where you try HotERP, never on the server
   of your company: that folder also holds its files.
-<!-- TO DO, from the acceptance: what is known and not repaired. To be checked there: a document of 500 lines while the platform signs its log. -->
+- **Set Cost for goods that all went back** ([#975](https://github.com/objectstack-ai/hoterp/issues/975)). Where their purchase order had a price, the message can say *Use an earlier date* although every earlier date is refused too: delete the line then. With more than 20 such lines in one entry,
+  the answer of *Post* names the day through which the cost counts for the first 20 only. All costs are right.
 
 ### Slower than it should be
 
-<!-- TO DO: the acceptance gives the times on the frozen commit. One row for each target that is missed, in seconds, or delete the section. -->
-**The numbers that these documents post are right all the same.** Measured on test machines with a very large database, a million rows in the ledger, in seconds:
+One target of speed was missed in the acceptance of this version, by little. **The numbers that these documents post are right all the same.** Measured on a test machine with a very large database, a million rows in the ledger, in seconds:
 
 | Document | When | Target | Measured |
 |---|---|---|---|
+| A receipt of 20 lines without inspection | within two seconds after a start of the server, when a busy hour of the log waits to be signed | 1 | up to 1.14 |
 
-How each part was tried, and what was not tried, stands in its acceptance record. <!-- TO DO: links of the records of this version -->
+What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650).
+
+How the new parts were tried, and what was not tried, stands in their acceptance record. <!-- TO DO: the link, once the record is on main --> No part was tried with a real phone.
 
 ## 0.3.0
 
