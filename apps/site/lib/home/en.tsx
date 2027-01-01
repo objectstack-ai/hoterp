@@ -123,7 +123,7 @@ export const en = {
   yours: {
     title: 'Yours to run, and yours to change',
     parts: [
-      ['On your own server', 'It keeps its data in your own PostgreSQL. The data stays with you. HotERP is open source under AGPL-3.0: you may change all of it for your own company.', 'Try it on your computer', '/try'],
+      ['On your own server', 'It keeps its data in your own PostgreSQL. The data stays with you. HotERP is open source under AGPL-3.0: you may use and change all of it, and whoever changes it offers the source to its users.', 'Try it on your computer', '/try'],
       [
         'Changed in a sentence',
         '“We want to see on every item on which shelf it lies.” From that sentence an AI agent added the field to a running HotERP, and it was still there after the next update. You can also add it yourself, in a file you can read.',

@@ -33,7 +33,7 @@ It is built on ObjectStack `19.1.0-next.20261229.1`. That is itself a preview of
 - **Everybody opens HotERP anew**, in every window that was open during the update. Such a window can go on showing the old screens.
 - **Scheduled work has to be on:** `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`. Without it no costs are worked out, what 0.3.0 wrote wrong is not put right, no month can be closed
   while an item waits for its cost, and a large export is never finished.
-- **An administrator who holds no position** no longer enters or changes suppliers' bills, and sees no amounts of costs. The bills themselves they still see. The position **HotERP Administrator** gives them the rest.
+- **An administrator who holds no position** no longer enters or changes suppliers' bills, sees no amounts of costs, and no longer enters the supplier of a machine or the outside firm of a maintenance job. The bills themselves they still see. The position **HotERP Administrator** gives them the rest.
 - **Lines of outside work** show their own fields, such as *Work to Do*, within ten minutes of the start: a job marks these lines first.
 - **Data from before 0.3.0?** *Usable Here* stays empty on an old row of **On Hand** until something is posted for it. Until then a filter on this column leaves the row out. Quantities, postings and costs are right. A command
   fills them all: see [Update](https://hoterp.ai/docs/run/update).
@@ -44,7 +44,7 @@ It is built on ObjectStack `19.1.0-next.20261229.1`. That is itself a preview of
 
 **What HotERP works out by itself.** The first runs after the update work out the costs of everything since your first receipt, the margins of all bills, which goods came in without a cost, and every work order that was ever released, at the rates that its
 reports kept and with the work that suppliers did for it. You can work meanwhile. With a million rows in the
-ledger it took 43 minutes on a test machine on which forty people worked for half of the time, and a slower server takes longer. The averages that 0.3.0 kept in the background can change, because goods that go back now leave at what they came in at, and
+ledger, the costs of goods took 43 minutes on a test machine on which forty people worked for half of the time, and a slower server takes longer. That database had no work orders and no margins to work out, and these come on top: 10,000 finished work orders took 12 to 16 minutes by themselves. An update of a company with very many work orders was not tried. The averages that 0.3.0 kept in the background can change, because goods that go back now leave at what they came in at, and
 your products at what their orders cost. Until all of it is done, *Close Accounts* waits and says so.
 
 **What 0.3.0 wrote wrong is put right.** On data from before 0.3.0, a background job of that version gave older receipt and delivery lines the item and the unit of another line of their order. And one receipt of outside work for two products gave
@@ -91,7 +91,7 @@ before the update: see [Update](https://hoterp.ai/docs/run/update).
 
 ### Payments and bills
 
-- **Large payments wait for an approval**, and so do large suppliers' bills for something else than goods. The accounts manager enters the two amounts in **HotERP Settings**. Both are empty after the update, and while they are, nothing waits.
+- **Large payments wait for an approval**, and so do large suppliers' bills for something else than goods. The accounts manager enters the two amounts in **HotERP Settings**. Both are empty after the update, and while they are, nothing waits. With an amount for payments, a smaller one waits too when its currency has no exchange rate for the day, when it pays more in advance than is left on an order, or when a part of it is for no bill and no order.
   With an amount for payments, the accounts manager alone can undo the match of money that was paid out, or write such money off.
 - **Hold Payments** stops payments to one supplier, for example during a dispute. The accounts manager can still approve a single one. Everybody who may open suppliers reads the reason.
 - **Deliver Only After the Deposit** keeps goods back until the deposit of their order is paid. It is off until you switch it on. From then on orders that were confirmed before wait too,
@@ -189,7 +189,7 @@ This takes the place of *Good to know* under 0.3.0.
 - **An item with an unusually large number of reversed documents** can stay behind after a cost is entered late for goods that came in long ago. No wrong amount is written, but the costs of that item, and of products made from it, are not brought up to date, and the accounts cannot be
   closed through the day of that cost or a later one. *Close Accounts* and **Setup › Audit & Data › Job Runs** name the item, and it is tried again every night. All other items get their costs.
 - **An item that goes through rework** can get its new cost only in the next night when very much is waiting, as right after the update ([#976](https://github.com/objectstack-ai/hoterp/issues/976)). No amount is wrong. Until then *Close Accounts* can wait for it.
-- **Products that are all made from each other.** Where several hundred products are all made from each other, their costs are not worked out, and *Close Accounts* refuses and names them ([#982](https://github.com/objectstack-ai/hoterp/issues/982)).
+- **Products that are all made from each other.** Where several hundred products are all made from each other, their costs are not worked out, and *Close Accounts* refuses and names them ([#982](https://github.com/objectstack-ai/hoterp/issues/982)). Its message says that their cost is still being worked out and when to try again, but trying again does not help.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
 - **Export** of a list writes up to 1,000,000 records into a file. A file above 150 MB is refused: filter the list and export it in parts.
@@ -205,7 +205,7 @@ This takes the place of *Good to know* under 0.3.0.
 
 ### Slower than it should be
 
-Two targets of speed were missed in the acceptance of this version. **Every number is right all the same.** Measured on a test machine with a very large database, a million rows in the ledger, in seconds:
+Two targets of speed were missed in the acceptance of this version. Not measured again were four that missed their target of one second in 0.3.0: a delivery and a return of 20 lines and *Confirm* of a sales order just after a start of the server, and *Confirm* of a purchase order while the platform signs its log. **Every number is right all the same.** Measured on a test machine with a very large database, a million rows in the ledger, in seconds:
 
 | What | When | Target | Measured |
 |---|---|---|---|

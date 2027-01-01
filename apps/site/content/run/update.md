@@ -12,7 +12,7 @@ of 0.3.0 gives older receipt and delivery lines, posted or draft, the item and t
 in stock and on bills, but a draft with a wrong unit posts a wrong quantity. If you have updated to 0.3.0 already, keep the backup from before, post no draft from
 before that update, and update to 0.4.0: it puts these lines right, as said below. A new installation of 0.3.0 does not have this problem.
 
-**Data from before 0.3.0: fill in *Usable Here*.** On old rows of **On Hand** this column is empty until something is posted for them, and a filter on it leaves them out. Quantities, postings and costs are right. To fill them all at once, run this after the new version has started for the first time. HotERP can go on running, but posting is slower meanwhile: with 50,000 rows it took five minutes, so run it when few people work. It can be run again:
+**Data from before 0.3.0: fill in *Usable Here*.** On old rows of **On Hand** this column is empty until something is posted for them, and a filter on it leaves them out. Quantities, postings and costs are right. To fill them all at once, run this after the new version has started for the first time. It was tried with a few rows only, and takes longer with many, so run it when few people work. It can be run again:
 
 ```bash
 sudo -iu hoterp
@@ -84,7 +84,7 @@ Do it when nobody works in HotERP: it is away for some minutes.
    sudo systemctl start hoterp
    ```
 
-6. After about half a minute, sign in, and look at **On Hand** and one or two documents.
+6. After about half a minute, or some minutes with a very large database, sign in, and look at **On Hand** and one or two documents.
 
 ⛔ Do not run the branch `main` for your company: the next version is being built there.
 
