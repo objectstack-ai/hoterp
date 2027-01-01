@@ -13,8 +13,11 @@ export const HAS_ROWS = [
   'erp_item_cost', 'erp_work_order_cost', 'erp_outside_cost',
 ];
 
-/** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. None since 0.4.0. An entry begins with "new:" and goes when its version is published. */
-const MAY_BE_FILLED_IN: Record<string, string> = {};
+/** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. An entry begins with "new:" and goes when its version is published. */
+const MAY_BE_FILLED_IN: Record<string, string> = {
+  'erp_purchase_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',
+  'erp_sales_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',
+};
 /** When a job was last at something: no part of what was posted, and written anew after a restart too. ⛔ Only such moments, never an amount, a quantity or a state, and only forward: one that became empty or earlier is a difference. */
 const MOVES_ON: Record<string, string> = {
   'erp_item_cost.valued_through': 'the costing job writes it whenever it values the item',

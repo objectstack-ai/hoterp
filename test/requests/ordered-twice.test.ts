@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { UNITS } from '../fixtures/stock-company';
+import { blankets } from '../orders/blanket/acts';
 import { openReturns } from '../orders/returns/acts';
 import { requesting } from './acts';
 
@@ -51,6 +52,21 @@ describe('EX-02-150 requested once, ordered twice', () => {
     await room.did('purchase', 'close', order);
     return order;
   };
+
+  it('a line of a blanket order that is not enough is refused whatever is said, and only then it is asked', async () => {
+    const { blanket, state } = blankets(room as unknown as Parameters<typeof blankets>[0]);
+    const agreed = await blanket('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 15, price: 50 }] });
+    const { number, line } = await requested();
+    const first = await confirmed(10, line);
+    const second = await draft(10, line);
+    const notEnough = { ok: false, status: 409, code: 'BLANKET_NOT_ENOUGH' };
+    for (const params of [{}, { confirm_anyway: true }]) expect(await confirm(second, params)).toMatchObject(notEnough);
+    await edit(second, { quantity: 5 });
+    await twice(second, number, `${first.number}: 10`);
+    expect(await state('purchase', agreed)).toEqual({ agreed: 15, taken: 10, left: 5 });
+    expect(await confirm(second, { confirm_anyway: true })).toMatchObject({ ok: true });
+    expect(await state('purchase', agreed)).toEqual({ agreed: 15, taken: 15, left: 0 });
+  });
 
   it('the table of the example', async () => {
     const { number, line } = await requested();

@@ -188,11 +188,11 @@ export const taxOnCopy = async (ctx: Ctx, side: OrderSide, { original, lines, it
   Object.assign(onOrder, await taxOfOrder(ctx, taxedByRate(copies, made.currency), total, made));
 };
 
-/** For the purchase orders that are made from requests and reorder levels, before the lines are saved. The hook of the order gives it its terms. */
-export const taxOnMadeOrder = async (ctx: Ctx, { order, suppliers, priced, total, onOrder }: {
-  order: AppRecord<'erp_purchase_order'>; suppliers: Map<string, AppRecord<'erp_supplier'>>; priced: Priced[]; total: number; onOrder: OnOrder;
+/** For orders that are made from requests, reorder levels and blanket orders, before the lines are saved. `whose` is the customer or supplier. The hook of the order gives it its terms. */
+export const taxOnMadeOrder = async (ctx: Ctx, { order, whose, priced, total, onOrder }: {
+  order: Pick<AppRecord<'erp_purchase_order'>, 'currency'>; whose: Named | undefined; priced: Priced[]; total: number; onOrder: OnOrder;
 }) => {
   const items = await byId(ctx, 'erp_item', priced.map((line) => line.item), ['tax_rate']);
-  for (const line of priced) line.tax_rate = rateOfNewLine(suppliers.get(order.supplier), items.get(line.item));
+  for (const line of priced) line.tax_rate = rateOfNewLine(whose, items.get(line.item));
   Object.assign(onOrder, await taxOfOrder(ctx, taxedByRate(priced, order.currency!), total, order));
 };

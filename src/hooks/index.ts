@@ -22,7 +22,7 @@ export { KeepSalesOrderWithDraft } from './sales-order.hook.js';
 export { CountWithoutSalesOrderLine, KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
 export { KeepPurchaseOrderWithDraft } from './purchase-order.hook.js';
 export { CountWithoutPurchaseOrderLine, KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
-export { SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
+export { SearchTextOfBlanketPurchaseOrderLine, SearchTextOfBlanketSalesOrderLine, SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
 export { KeepRequestWithDraft, NameRejection } from './purchase-request.hook.js';
 export { KeepRequestLineWithDraft } from './purchase-request-line.hook.js';
 export { KeepDeliveryWithDraft } from './delivery.hook.js';
@@ -69,6 +69,8 @@ export {
   SayApprovalWithSupplierPaymentLine,
 } from './money-approval.hook.js';
 export { ShowLeftOverOfCustomerPayment, ShowLeftOverOfSupplierPayment, ShowSupplierPaymentLineAboveOrder } from './approval-in-advance.hook.js';
+// Blanket orders (stage 7, part 7B)
+export { KeepBlanketPurchaseOrderLineWithDraft, KeepBlanketPurchaseOrderWithDraft, KeepBlanketSalesOrderLineWithDraft, KeepBlanketSalesOrderWithDraft, TakePurchaseOrderLineFromBlanket, TakeSalesOrderLineFromBlanket } from './blanket-order.hook.js';
 export {
   ItemComesBack, ItemUnitComesBack, BatchComesBack, CustomerComesBack, SupplierComesBack,
   PriceComesBack, PriceIsBack, SupplierItemComesBack, SupplierItemIsBack, ReorderLevelComesBack,
@@ -76,9 +78,11 @@ export {
   StandstillComesBack, StandstillIsBack, MaintenancePlanComesBack, MaintenancePlanIsBack, MaintenancePlanPartComesBack,
   MaintenancePlanPartIsBack, MaintenancePlanStepIsBack, InspectionPlanCheckIsBack, MovementLineIsBack, DeliveryLineIsBack, ReceiptLineIsBack, IssueLineIsBack, CostEntryLineIsBack, MovementLineComesBack, DeliveryLineComesBack,
   ReceiptLineComesBack, IssueLineComesBack, RequestLineComesBack, RequestLineIsBack, SalesOrderLineComesBack,
-  SalesOrderLineIsBack, PurchaseOrderLineComesBack, PurchaseOrderLineIsBack, SalesBillLineComesBack, SalesBillLineIsBack, SalesCreditLineIsBack,
+  SalesOrderLineIsBack, PurchaseOrderLineComesBack, PurchaseOrderLineIsBack, PurchaseOrderLineAsksAgain, SalesBillLineComesBack, SalesBillLineIsBack, SalesCreditLineIsBack,
   PurchaseBillLineComesBack, PurchaseBillLineIsBack, PurchaseCreditLineIsBack, CustomerPaymentLineIsBack, SupplierPaymentLineIsBack, BillComesBack,
   BillIsBack, BillLineComesBack, BillLineIsBack, BillOperationComesBack, WorkOrderMaterialIsBack,
   WorkOrderOperationComesBack, WorkOrderOperationIsBack, JobPartComesBack, JobStepComesBack, IssueComesBack,
+  SalesOrderLineNamesBlanketAgain, PurchaseOrderLineNamesBlanketAgain, SalesOrderLineBackFromBlanket, PurchaseOrderLineBackFromBlanket,
+  BlanketSalesOrderLineComesBack, BlanketSalesOrderLineIsBack, BlanketPurchaseOrderLineComesBack, BlanketPurchaseOrderLineIsBack,
   CustomerPaymentLineBackSaysApproval, SupplierPaymentLineBackSaysApproval, PurchaseBillLineBackSaysApproval,
 } from './restored.hook.js';

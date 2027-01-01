@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { OVER_BLANKET } from '../blanket-words.js';
 import { CalculatePlan, MakeSuggestions, OrderSuggestions, RequestSuggestions } from '../../../actions/index.js';
 import { CALCULATE, PLANNED_ITEM, WAITS_FOR } from '../planning-words.js';
 import { refusalsOf } from '../refusals.js';
@@ -56,8 +57,8 @@ export const erp_suggestion: ObjectTranslationData = {
         title: '采购订单草稿',
         description: '请在“采购订单”中核对，然后确认。',
         acknowledge: '关闭',
-        fields: { no_supplier: '未处理：没有启用的首选供应商', to_make: TO_MAKE, ...LEFT_ALONE },
-        columns: { made: { order: '单号', supplier: '供应商', lines: '行数', warehouse: '计划地点' } },
+        fields: { over_blanket: OVER_BLANKET.label, no_supplier: '未处理：没有启用的首选供应商', to_make: TO_MAKE, ...LEFT_ALONE },
+        columns: { over_blanket: OVER_BLANKET.columns, made: { order: '单号', supplier: '供应商', lines: '行数', warehouse: '计划地点' } },
       },
       refusals: refusalsOf(OrderSuggestions),
     },

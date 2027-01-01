@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillSalesLines, SettleSalesLines, ChangeSalesOrderDates, CreditSalesLines, DeliverLines, ReleaseLines, ReservedBeyondStock } from '../../../actions/index.js';
 import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine, RESERVED_BEYOND_STOCK } from '../order-words.js';
+import { takenFromBlanket } from '../blanket-words.js';
 import { BILLS, MAKE_BILLS, MAKE_CREDITS, orderLineLists, orderLineMoney, SETTLE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { DELETE_TICKED } from '../words.js';
@@ -18,6 +19,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
     customer: partyOfLine('客户'),
     ...orderLine({ moved: '已发', open: '未发', replace: '待补发', movedHelp: '到目前为止发出的数量，不扣除退货。新的价格或折扣也适用于其中还没有开账单的部分。' }),
     ...orderLineMoney,
+    ...takenFromBlanket,
     wanted_on: { label: '客户要求日期', help: '客户希望收到货物的日期。' },
     promised_on: { label: '承诺日期', help: '答应客户的到货日期。空出来的库存先给承诺日期最早的行。' },
     reserved_quantity: { label: '已预留数量', help: '未发数量中，已在本行仓库留出库存的部分。' },

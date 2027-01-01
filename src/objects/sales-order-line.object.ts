@@ -1,5 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { takenFromBlanket, WITH_CUSTOMER } from './blanket.js';
 import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { billedBy } from './money.js';
 import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine, reservedQuantity, reservesFrom } from './order-lines.js';
@@ -39,6 +40,7 @@ export const SalesOrderLine = ObjectSchema.create({
     ...lastConfirmedOnLine('erp_see_sales_prices'),
     wanted_on: { type: 'date', label: 'Wanted On', inlineHelpText: 'When the customer would like it.' },
     promised_on: { type: 'date', label: 'Promised On', inlineHelpText: 'When the customer was told it comes. What becomes free goes to the line promised earliest.' },
+    ...takenFromBlanket(WITH_CUSTOMER),
     ...orderQuantities('Delivered'),
     reserved_quantity: reservedQuantity,
     reserves_from: reservesFrom('Reserves From', {
@@ -54,5 +56,7 @@ export const SalesOrderLine = ObjectSchema.create({
     { fields: ['open_quantity', 'promised_on'] }, // To Deliver, and what still waits
     { fields: ['to_bill_quantity'] },
     { fields: ['to_credit_quantity'] },
+    { fields: ['blanket_order_line'] }, // what is taken of a blanket order
+    { fields: ['blanket_order'] },
   ],
 });

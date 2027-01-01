@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillPurchaseLines, ChangePurchaseOrderDates, CreditPurchaseLines, ReceiveLines, SettlePurchaseLines } from '../../../actions/index.js';
 import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine } from '../order-words.js';
+import { takenFromBlanket } from '../blanket-words.js';
 import { BILLS, ENTER_BILLS, ENTER_CREDITS, NOT_HERE, notHere, orderLineLists, orderLineMoney, SETTLE_BOUGHT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { forMaterial, namesOneOfThem } from '../making-words.js';
@@ -18,6 +19,7 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     supplier: partyOfLine('供应商'),
     ...orderLine({ moved: '已收', open: '未收', replace: '待补收', movedHelp: '到目前为止收到的数量，不扣除退货。新的价格或折扣也适用于其中还没有开账单的部分。' }),
     ...orderLineMoney,
+    ...takenFromBlanket,
     ...notHere('供应商已开账单，而还没有收到或已退回的数量。'),
     supplier_code: { label: '供应商料号', help: '供应商对该物料的编码，即供应商物料中的“对方编码”。确认订单时取当时的编码。' },
     expected_on: { label: '预计到货日期', help: '供应商告知的到货日期。' },

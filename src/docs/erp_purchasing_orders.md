@@ -133,7 +133,7 @@ be deleted.
 ## Copying
 
 **Copy** makes a new draft from any order, dated today: the same supplier, payment terms, lines, prices, discounts and tax rates. Lines at zero and the dates of the lines are left out. A line that had no price gets
-today's, if there is one, and a tax rate that is inactive by now is replaced by that of a new line. Look through the draft before you confirm it: the note comes along too.
+today's, if there is one, and a tax rate that is inactive by now is replaced by that of a new line. A line that finds a [blanket order](./erp_sales_blanket_orders.md), or was taken from one, does not keep its price. Look through the draft before you confirm it: the note comes along too.
 
 ## On a Phone
 

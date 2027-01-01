@@ -1,6 +1,7 @@
 import { defineSeed, type Seed } from '@objectstack/spec/data';
 import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
 import { SalesOrder } from '../../objects/sales-order.object.js';
+import { takenFrom } from './blanket-orders.js';
 import { inDays, stored } from './orders.js';
 
 // What else customers of Maple Lane Furniture wait for, so that every day has something to deliver: from the shop, from the workshop, in euros, a service,
@@ -28,8 +29,8 @@ const sales = stored('sales_order', 'customer', 'Owen Castellano', [
   {
     id: 'maple_lane_so_spring', status: 'confirmed', ago: 1, confirmedAgo: 1, customer: 'C-2007', customer_order_number: 'QW-56240', note: 'For their spring window.',
     lines: [
-      { item: 'SHF-5', quantity: 10, price: 165, promised_on: inDays(21) },
-      { item: 'CHR-OAK', quantity: 10, price: 98, promised_on: inDays(21) },
+      { item: 'SHF-5', quantity: 10, price: 165, promised_on: inDays(21), ...takenFrom('maple_lane_bs_shops', 1, 10) },
+      { item: 'CHR-OAK', quantity: 10, price: 98, promised_on: inDays(21), ...takenFrom('maple_lane_bs_shops', 2, 10) },
     ],
   },
   {

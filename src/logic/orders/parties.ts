@@ -57,7 +57,8 @@ const hasLineOrDeleted = async (ctx: LineHook, { id, created_at }: Row, document
   }
 };
 
-const currencyOf = async (ctx: LineHook, party: Row) => {
+/** The currency of a document that was saved without one. */
+export const currencyOf = async (ctx: LineHook, party: Row) => {
   const currency = isEmpty(party.currency) ? await companyCurrency(ctx, organizationOf(ctx)) : party.currency;
   if (isEmpty(currency)) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
   return currency;

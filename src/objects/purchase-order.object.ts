@@ -51,6 +51,7 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'purchase_request_line', width: 160, autofill: false },
         { name: 'work_order_operation', width: 160, autofill: false },
         { name: 'scrapped_is_paid', width: 110 },
+        { name: 'blanket_order_line', width: 160, autofill: false },
         { name: 'description', width: 200 },
         { name: 'supplier_code', width: 160 },
         { name: 'tax_rate', width: 120, autofill: false },
@@ -73,7 +74,7 @@ export const PurchaseOrder = ObjectSchema.create({
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. Once there was a line, `CURRENCY_STAYS`
-      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
+      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are, except on lines that are or can be taken from a blanket order. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
     currency: {

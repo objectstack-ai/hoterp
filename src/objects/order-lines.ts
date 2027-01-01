@@ -443,13 +443,13 @@ export const orderLineGroups = (order: string, party: string, more: string[], qu
   {
     key: 'line',
     label: 'Line',
-    fields: [order, party, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more],
+    fields: [order, party, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more, 'blanket_order_line', 'blanket_order'],
   },
   { key: 'price', label: 'Price', fields: ['price', 'discount', 'delivered_at_price', 'amount', 'tax_rate'] },
   {
     key: 'quantities',
     label: 'In Base Units',
-    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', ...(party === 'supplier' ? ['not_here_quantity'] : [])],
+    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'takes_quantity', 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', ...(party === 'supplier' ? ['not_here_quantity'] : [])],
   },
 ];
 /** The group on the page of a receipt or delivery line. */

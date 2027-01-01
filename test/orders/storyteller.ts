@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import type { ForRef } from '../oracle/stock';
-import type { LineRef } from '../oracle/trade';
+import type { LineRef, Order, OrderLine } from '../oracle/trade';
 import type { TradeKind } from '../oracle/trade-story';
 import type { Model } from '../oracle/model';
 import type { Answer } from '../kit/app';
@@ -153,40 +153,54 @@ const nameDrafts = async (stage: Stage, model: Model) => {
 /** What a button answered in full, by its step, for those that compare what it says. */
 export const answers = new WeakMap<object, Answer>();
 
-export const orderActs: Acts = {
-  async 'save order'({ order, by }, stage) {
-    const { object, field, party, due } = ORDERS[order.kind];
-    const { room, unitOf } = stage;
-    const old = orders.get(order.id);
-    const lines = await Promise.all(order.lines.map(async ({ line, item, quantity, unit, warehouse, price, discount = '0', due: day = null, for: link, request, taxRate, operation, paysScrap }) => ({
-      line,
-      values: {
-        item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), // A line for outside work has the warehouse of its work order, and keeps it once confirmed.
-        ...(operation && !warehouse ? {} : { warehouse: warehouse ? room.idOf(warehouse) : null }),
-        ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day, ...(taxRate === undefined ? {} : { tax_rate: taxRate && room.idOf(taxRate) }),
-        ...(order.kind === 'purchase' ? { ...(await linksTo(stage, link)), purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
-        // A story numbers operations below zero too: 100 more in the app, as test/making/issues/storyteller.ts has them.
-        ...(operation ? { work_order_operation: (await room.rows('erp_work_order_operation', { work_order: workOrders.get(operation.order), operation_number: 100 + operation.number }))[0]!.id } : {}),
-        ...(paysScrap === undefined ? {} : { scrapped_is_paid: paysScrap }),
-      },
-    })));
-    const head = {
-      [party]: room.idOf(order.partner), order_date: order.date, ...(order.currency ? { currency: order.currency } : {}),
-      ...(order.terms === undefined ? {} : { payment_terms: order.terms && room.idOf(order.terms) }),
-      ...(order.reserve ? { reserve_stock: order.reserve.replace(' ', '_') } : {}), ...(order.address ? { delivery_address: order.address } : {}),
-      ...(order.kind === 'purchase' || order.deposit === undefined ? {} : { deposit_percent: order.deposit === null ? null : Number(order.deposit) }),
+/** With `more`: what a line has beside what every story knows. `changes` sends the lines of an order that was there. */
+export const saveOrder = async (
+  order: Order, by: string, stage: Stage, more: (line: OrderLine) => Promise<Record<string, unknown>> = async () => ({}), changes = saveLines,
+): Promise<Answer> => {
+  const { object, field, party, due } = ORDERS[order.kind];
+  const { room, unitOf } = stage;
+  const old = orders.get(order.id);
+  const there = new Map<number, Record<string, any>>(old ? (await room.rows(`${object}_line`, { [field]: old.id })).map((row) => [row.line_number, row]) : []);
+  const lines = await Promise.all(order.lines.map(async (told) => {
+    const { line, item, quantity, unit, warehouse, price, due: day = null, for: link, request, taxRate, operation, paysScrap } = told;
+    const now = there.get(line!);
+    // Somebody enters a discount when it is another than the line has. Left out, it stays where the line has it from a blanket order.
+    const entered = told.discount ?? (!now || now.blanket_order_line ? undefined : '0');
+    const discount = entered === undefined || (now && Number(now.discount ?? 0) === Number(entered)) ? undefined : entered;
+    return {
+    line,
+    values: {
+      item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), // A line for outside work has the warehouse of its work order, and keeps it once confirmed.
+      ...(operation && !warehouse ? {} : { warehouse: warehouse ? room.idOf(warehouse) : null }),
+      ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), ...(discount === undefined ? {} : { discount: Number(discount) }), [due]: day, ...(taxRate === undefined ? {} : { tax_rate: taxRate && room.idOf(taxRate) }),
+      ...(await more(told)),
+      ...(order.kind === 'purchase' ? { ...(await linksTo(stage, link)), purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
+      // A story numbers operations below zero too: 100 more in the app, as test/making/issues/storyteller.ts has them.
+      ...(operation ? { work_order_operation: (await room.rows('erp_work_order_operation', { work_order: workOrders.get(operation.order), operation_number: 100 + operation.number }))[0]!.id } : {}),
+      ...(paysScrap === undefined ? {} : { scrapped_is_paid: paysScrap }),
+    },
     };
-    // The platform keeps an order in its currency as long as a deleted line of it is in the recycle bin.
-    if (old && order.currency) await room.stack.kernel.getService<any>('objectql').empty(`${object}_line`, { context: { isSystem: true } });
-    if (old) return saveLines(stage, by, `${object}_line`, field, old.id, head, lines);
-    const made = await room.call(by as 'sales', 'POST', `/data/${object}`, head);
-    if (!made.ok) return made;
-    const id = (made.data.record ?? made.data).id as string;
-    const saved = await saveLines(stage, by, `${object}_line`, field, id, null, lines);
-    if (saved.ok) orders.set(order.id, { id, side: order.kind });
-    else expect(await room.call(by as 'sales', 'DELETE', `/data/${object}/${id}`)).toMatchObject({ ok: true });
-    return saved;
-  },
+  }));
+  const head = {
+    [party]: room.idOf(order.partner), order_date: order.date, ...(order.currency ? { currency: order.currency } : {}),
+    ...(order.terms === undefined ? {} : { payment_terms: order.terms && room.idOf(order.terms) }),
+    ...(order.reserve ? { reserve_stock: order.reserve.replace(' ', '_') } : {}), ...(order.address ? { delivery_address: order.address } : {}),
+    ...(order.kind === 'purchase' || order.deposit === undefined ? {} : { deposit_percent: order.deposit === null ? null : Number(order.deposit) }),
+  };
+  // The platform keeps an order in its currency as long as a deleted line of it is in the recycle bin.
+  if (old && order.currency) await room.stack.kernel.getService<any>('objectql').empty(`${object}_line`, { context: { isSystem: true } });
+  if (old) return changes(stage, by, `${object}_line`, field, old.id, head, lines);
+  const made = await room.call(by as 'sales', 'POST', `/data/${object}`, head);
+  if (!made.ok) return made;
+  const id = (made.data.record ?? made.data).id as string;
+  const saved = await saveLines(stage, by, `${object}_line`, field, id, null, lines);
+  if (saved.ok) orders.set(order.id, { id, side: order.kind });
+  else expect(await room.call(by as 'sales', 'DELETE', `/data/${object}/${id}`)).toMatchObject({ ok: true });
+  return saved;
+};
+
+export const orderActs: Acts = {
+  'save order': ({ order, by }, stage) => saveOrder(order, by, stage),
   async 'delete order'({ order, by }, { room }) {
     const { id, side } = orders.get(order)!;
     const answer = await room.call(by as 'sales', 'DELETE', `/data/${ORDERS[side].object}/${id}`);

@@ -1,8 +1,9 @@
 import type { AppRecord } from '@objectstack/spec/data';
-import type { Ctx } from '../context.js';
+import { blanketForLines, overBlanket, type OverBlanket } from '../blanket/on-order.js';
+import type { Ctx, Row } from '../context.js';
 import { taxOnMadeOrder, type OnOrder } from '../money/tax-on-orders.js';
 import { fromWhole, whole } from '../quantities.js';
-import { compare, inChunks } from '../records.js';
+import { byId, compare, inChunks } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { openTheOnly } from '../only-draft.js';
 import { amountOf, findPrices, totalOf } from './pricing.js';
@@ -19,6 +20,8 @@ import { supplierCodes } from './supplier-codes.js';
  *   `by_the_box` a line in base units is ordered in the unit of the supplier's price: rule 263 of docs/stages/05/design.md.
  *
  * `draftOrders` is the same and gives their ids too, for whoever writes them on what was ordered.
+ *
+ * A line finds a blanket order as one that is typed, and `over` has those that ask for more than is left: rule 329 of docs/stages/07/design.md.
  *
  * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount and what the supplier calls the item, and the order
  * its total and last line number. The order itself goes through its hook, which fills in the currency.
@@ -68,32 +71,41 @@ const byTheBox = async (ctx: Ctx, { supplier, currency }: Pick<AppRecord<'erp_pu
 export const draftOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>, { by_the_box = false } = {}) => {
   const Order = ctx.api.object('erp_purchase_order');
   const Line = ctx.api.object('erp_purchase_order_line');
-  const made: { id: string; order: string; supplier: string; lines: string }[] = [];
+  const made: { id: string; order: string; supplier: string; lines: string; over: OverBlanket[] }[] = [];
   for (const [supplier, all] of [...bySupplier].sort(([a], [b]) => compare(suppliers.get(a)!.code, suppliers.get(b)!.code))) {
     for (const some of inChunks(all, 500)) {
       const { id } = await Order.insert({ supplier, last_line_number: some.length });
       const order = (await Order.findOne({ where: { id } }))!;
       const lines = by_the_box ? await byTheBox(ctx, order, some) : some;
-      const prices = await findPrices(ctx, 'erp_purchase_order', order, lines);
+      const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
+      const [asked, named] = [new Map<string, bigint>(), new Map<string, Row>()];
+      const blankets = await blanketForLines(ctx, 'erp_purchase_order', order, lines.map((line, i) => ({ ...line, line_number: i + 1 })), items, asked, named);
+      const unpriced = lines.filter((_, i) => blankets[i].price == null);
+      const found = new Map(unpriced.length ? (await findPrices(ctx, 'erp_purchase_order', order, unpriced)).map((price, i) => [unpriced[i], price]) : []);
       const codes = await supplierCodes(ctx, supplier, lines.map((line) => line.item));
       const priced = lines.map(({ base_units_per_unit, ...line }, i) => ({
-        ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, discount: 0,
-        price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
-      }));
+        ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, ...blankets[i], price: blankets[i].price ?? found.get(lines[i]) ?? null,
+      })).map((line) => ({ ...line, amount: amountOf(line, order.currency) }));
       const total = totalOf(priced.map(({ amount }) => amount), order.currency);
       // What the function of ../money/ writes to the order as well.
       const onOrder: OnOrder = {};
-      await taxOnMadeOrder(ctx, { order, suppliers, priced, total, onOrder });
+      await taxOnMadeOrder(ctx, { order, whose: suppliers.get(supplier), priced, total, onOrder });
       for (const page of inChunks(priced, 100)) await Line.insert(page);
       await Order.update({ id, total, ...onOrder });
-      made.push({ id, order: order.order_number!, supplier: suppliers.get(supplier)!.name, lines: String(lines.length) });
+      made.push({ id, order: order.order_number!, supplier: suppliers.get(supplier)!.name, lines: String(lines.length), over: await overBlanket(ctx, 'erp_purchase_order', order.order_number!, asked, named, items) });
     }
   }
   return made;
 };
 
+/** A table of the answer: `over` of all drafts, or undefined when there is nothing (rule 329). */
+export const overOf = (orders: { over: OverBlanket[] }[]) => {
+  const all = orders.flatMap(({ over }) => over);
+  return all.length ? all : undefined;
+};
+
 /** What the button answers: the drafts, for people, and `left`, what it left out. A draft that is alone opens. */
 export const makeOrders = async <Left extends object>(ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>, left: Left) => {
   const orders = await draftOrders(ctx, bySupplier, suppliers);
-  return openTheOnly('erp_purchase_order', orders, { made: orders, ...left }, 'made');
+  return openTheOnly('erp_purchase_order', orders, { made: orders.map(({ over: _, ...order }) => order), over_blanket: overOf(orders), ...left }, 'made');
 };

@@ -36,6 +36,7 @@ export const takeBack = async (_input: unknown, ctx: ActionContext<'erp_hold_dec
     if (source?.status !== 'posted') refuseDecided({ ...seen, status: 'cancelled' });
     const received = await takeReceived(ctx, seen);
     const held = await takeWorkOrderAndMadeFor(ctx, seen.work_order!, again);
+    await received?.holdBlanket();
     const hold = (await takeHold(ctx, seen.id))!;
     const decision = await read();
     refuseOther(decision);

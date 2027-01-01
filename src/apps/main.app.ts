@@ -50,6 +50,8 @@ const SALES: Entry[] = [
   { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
   { id: 'nav_customers', type: 'object', objectName: 'erp_customer', label: 'Customers', icon: 'handshake' },
   { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
+  { id: 'nav_blanket_sales_orders', type: 'object', objectName: 'erp_blanket_sales_order', label: 'Blanket Orders', icon: 'file-signature' },
+  { id: 'nav_left_of_blanket_sales_orders', type: 'object', objectName: 'erp_blanket_sales_order_line', viewName: 'what_is_left', label: 'What Is Left', icon: 'list-todo' },
   { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
   { id: 'nav_deliveries', type: 'object', objectName: 'erp_delivery', label: 'Deliveries', icon: 'truck' },
   { id: 'nav_sales_prices', type: 'object', objectName: 'erp_sales_price', label: 'Prices', icon: 'tag' },
@@ -70,6 +72,8 @@ const PURCHASING: Entry[] = [
     requiredPermissions: ['erp_keep_purchase_orders'], // everybody reads the lines of their own requests
   },
   { id: 'nav_purchase_orders', type: 'object', objectName: 'erp_purchase_order', label: 'Purchase Orders', icon: 'clipboard-list' },
+  { id: 'nav_blanket_purchase_orders', type: 'object', objectName: 'erp_blanket_purchase_order', label: 'Blanket Orders', icon: 'file-signature' },
+  { id: 'nav_left_of_blanket_purchase_orders', type: 'object', objectName: 'erp_blanket_purchase_order_line', viewName: 'what_is_left', label: 'What Is Left', icon: 'list-todo' },
   { id: 'nav_to_receive', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_receive', label: 'To Receive', icon: 'list-checks' },
   { id: 'nav_outside_work_purchasing', type: 'object', objectName: 'erp_work_order_operation', viewName: 'outside_to_order', label: 'Outside Work', icon: 'send', visible: ORDERS_OUTSIDE_WORK },
   { id: 'nav_receipts', type: 'object', objectName: 'erp_purchase_receipt', label: 'Receipts', icon: 'package-check' },

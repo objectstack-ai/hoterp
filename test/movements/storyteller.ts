@@ -5,6 +5,7 @@ import { createModel, type Again, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step, type World } from '../oracle/story';
 import type { RequestStep } from '../oracle/request-story';
 import type { MoneyExtra, MoneyKind, MoneyStep } from '../oracle/money-story';
+import type { BlanketStep } from '../oracle/blanket-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
 import type { CostKind, CostStep } from '../oracle/cost-story';
@@ -30,7 +31,7 @@ export interface Stage {
   unitOf: (name: string) => string;
 }
 /** Of the steps that cost goods, a story of bills has the one that corrects a rate. */
-type AnyStep = Step | TradeStep | RequestStep | MoneyStep | QualityStep | CostStep;
+type AnyStep = Step | TradeStep | BlanketStep | RequestStep | MoneyStep | QualityStep | CostStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. `left`: the items that left what was reversed without a cost, each with the day of the right receipt. `late`: what the customer has overdue. */
 type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string; left?: { item: string; date: string }[]; late?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
@@ -44,6 +45,8 @@ export interface Trade {
   halfPieces?: boolean;
   /** With requests: *Order* with a warehouse for the lines without one, and lines that have none. */
   warehouseForLines?: boolean;
+  /** Blanket orders, and orders that are taken from them: `test/orders/blanket/storyteller.ts`. */
+  blankets?: boolean;
   /** Bills and payments too: `test/money/storyteller.ts`. */
   money?: Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Before every story, before the stockroom is emptied. */
@@ -255,7 +258,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;

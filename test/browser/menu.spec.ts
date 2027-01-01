@@ -14,13 +14,13 @@ const OWNER = 'the owner of the installation';
 const MENUS: { who: string; positions: string[]; groups: Record<string, string[]>; without?: string[] }[] = [
   {
     who: 'Sales', positions: ['erp_sales'], without: ['Planning'],
-    groups: { Sales: ['Overview', 'Customers', 'Sales Orders', 'To Deliver', 'Deliveries', 'Prices', 'Late for Customers'] },
+    groups: { Sales: ['Overview', 'Customers', 'Sales Orders', 'Blanket Orders', 'What Is Left', 'To Deliver', 'Deliveries', 'Prices', 'Late for Customers'] },
   },
   {
     who: 'Purchasing', positions: ['erp_purchasing'],
     groups: {
-      Sales: ['Overview', 'Customers', 'Sales Orders', 'To Deliver', 'Deliveries'],
-      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'To Receive', 'Outside Work', 'Receipts', 'Supplier Items'],
+      Sales: ['Overview', 'Customers', 'Sales Orders', 'Blanket Orders', 'What Is Left', 'To Deliver', 'Deliveries'],
+      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'Blanket Orders', 'What Is Left', 'To Receive', 'Outside Work', 'Receipts', 'Supplier Items'],
       Production: ['Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Production Reports', 'Work Centers', 'Reports: Materials Used, Minutes Used'],
       Planning: ['The Plan', 'Suggestions', 'Late for Customers', 'Messages', 'Could Not Be Planned', 'Runs'],
     },
@@ -28,8 +28,8 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: 'Production', positions: ['erp_production'],
     groups: {
-      Sales: ['Overview', 'Customers', 'Sales Orders', 'To Deliver', 'Deliveries'],
-      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'Purchase Orders', 'To Receive', 'Receipts'],
+      Sales: ['Overview', 'Customers', 'Sales Orders', 'Blanket Orders', 'What Is Left', 'To Deliver', 'Deliveries'],
+      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'Purchase Orders', 'Blanket Orders', 'What Is Left', 'To Receive', 'Receipts'],
       Production: [
         'Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Production Reports', 'Outside Work', 'Bills of Materials', 'Work Centers',
         'Reports: Materials Used, Minutes Used',
@@ -39,7 +39,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: 'somebody who buys, plans the workshop and stands in it', positions: ['erp_purchasing', 'erp_production', 'erp_shop_floor'],
     groups: {
-      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'To Receive', 'Receipts', 'Supplier Items'],
+      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'Blanket Orders', 'What Is Left', 'To Receive', 'Receipts', 'Supplier Items'],
       Production: [
         'Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Production Reports', 'Outside Work', 'Bills of Materials', 'Work Centers',
         'Reports: Materials Used, Minutes Used',
