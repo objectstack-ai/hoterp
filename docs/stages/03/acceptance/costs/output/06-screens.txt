@@ -5,7 +5,7 @@ computer en ok   freight as typed: 30
 computer en ok   freight: "posted"
 computer en ok   set cost: "posted"
 computer en ok   DESK, LAMP: [[6,618],[3,21]]
-computer en ok   closed on the screen through: "2026-11-01"
+computer en ok   closed on the screen through: "2026-11-02"
 computer en      refusal on the screen: It comes to 1500.00 USD. A payment above 1000.00 USD needs an approval. SP-000001 was not posted. The accounts manager can press Approve on it.
 computer en ok   still a draft: "draft"
 computer en ok   approved: "given"
@@ -13,8 +13,8 @@ computer en ok   posted after Approve: "posted"
 computer en ok   export: "made"
 computer en ok   downloaded CSV: true
 computer en      the csv ﻿Document,Line,Date,Closed Through,Account,For,Category,Item,Debit,Credit,Currency
-AE-000001,1,2026-10-31,2026-10-31,STOCK,Stock,,,600,,USD
-AE-000001,2,2026-10-31,2026-10-31,COGS,Cost of Goods,,,,600,USD
+AE-000001,1,2026-11-01,2026-11-01,STOCK,Stock,,,600,,USD
+AE-000001,2,2026-11-01,2026-11-01,COGS,Cost of Goods,,,,600,USD
 
 computer en ok   downloaded For Excel: true
 computer en ok   answers with an error of the server: []
@@ -28,7 +28,7 @@ computer zh ok   freight as typed: 30
 computer zh ok   freight: "posted"
 computer zh ok   set cost: "posted"
 computer zh ok   DESK, LAMP: [[6,618],[3,21]]
-computer zh ok   closed on the screen through: "2026-11-01"
+computer zh ok   closed on the screen through: "2026-11-02"
 computer zh      refusal on the screen: 金额为 1500.00 USD。超过 1000.00 USD 的付款需要批准。 SP-000001 没有过账。财务主管可以在该单据上点击“批准”。
 computer zh ok   still a draft: "draft"
 computer zh ok   approved: "given"
@@ -36,8 +36,8 @@ computer zh ok   posted after Approve: "posted"
 computer zh ok   export: "made"
 computer zh ok   downloaded CSV: true
 computer zh      the csv ﻿单据,行号,日期,关账截止日,科目,用途,费用类别,物料,借方,贷方,币种
-AE-000001,1,2026-10-31,2026-10-31,STOCK,库存,,,600,,USD
-AE-000001,2,2026-10-31,2026-10-31,COGS,销售成本,,,,600,USD
+AE-000001,1,2026-11-01,2026-11-01,STOCK,库存,,,600,,USD
+AE-000001,2,2026-11-01,2026-11-01,COGS,销售成本,,,,600,USD
 
 computer zh ok   downloaded For Excel: true
 computer zh ok   answers with an error of the server: []
@@ -51,7 +51,7 @@ phone en ok   freight as typed: 30
 phone en ok   freight: "posted"
 phone en ok   set cost: "posted"
 phone en ok   DESK, LAMP: [[6,618],[3,21]]
-phone en ok   closed on the screen through: "2026-11-01"
+phone en ok   closed on the screen through: "2026-11-02"
 phone en      refusal on the screen: It comes to 1500.00 USD. A payment above 1000.00 USD needs an approval. SP-000001 was not posted. The accounts manager can press Approve on it.
 phone en ok   still a draft: "draft"
 phone en ok   approved: "given"
@@ -59,8 +59,8 @@ phone en ok   posted after Approve: "posted"
 phone en ok   export: "made"
 phone en ok   downloaded CSV: true
 phone en      the csv ﻿Document,Line,Date,Closed Through,Account,For,Category,Item,Debit,Credit,Currency
-AE-000001,1,2026-10-31,2026-10-31,STOCK,Stock,,,600,,USD
-AE-000001,2,2026-10-31,2026-10-31,COGS,Cost of Goods,,,,600,USD
+AE-000001,1,2026-11-01,2026-11-01,STOCK,Stock,,,600,,USD
+AE-000001,2,2026-11-01,2026-11-01,COGS,Cost of Goods,,,,600,USD
 
 phone en ok   downloaded For Excel: true
 phone en ok   answers with an error of the server: []
@@ -74,7 +74,7 @@ phone zh ok   freight as typed: 30
 phone zh ok   freight: "posted"
 phone zh ok   set cost: "posted"
 phone zh ok   DESK, LAMP: [[6,618],[3,21]]
-phone zh ok   closed on the screen through: "2026-11-01"
+phone zh ok   closed on the screen through: "2026-11-02"
 phone zh      refusal on the screen: 金额为 1500.00 USD。超过 1000.00 USD 的付款需要批准。 SP-000001 没有过账。财务主管可以在该单据上点击“批准”。
 phone zh ok   still a draft: "draft"
 phone zh ok   approved: "given"
@@ -82,8 +82,8 @@ phone zh ok   posted after Approve: "posted"
 phone zh ok   export: "made"
 phone zh ok   downloaded CSV: true
 phone zh      the csv ﻿单据,行号,日期,关账截止日,科目,用途,费用类别,物料,借方,贷方,币种
-AE-000001,1,2026-10-31,2026-10-31,STOCK,库存,,,600,,USD
-AE-000001,2,2026-10-31,2026-10-31,COGS,销售成本,,,,600,USD
+AE-000001,1,2026-11-01,2026-11-01,STOCK,库存,,,600,,USD
+AE-000001,2,2026-11-01,2026-11-01,COGS,销售成本,,,,600,USD
 
 phone zh ok   downloaded For Excel: true
 phone zh ok   answers with an error of the server: []

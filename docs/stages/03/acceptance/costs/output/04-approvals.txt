@@ -5,7 +5,7 @@ SP-000002 was not posted. The accounts manager can press Approve on it."
 EX-03-231 ok   3: done
 EX-03-231 ok   4: refused, "It comes to 10000.01 USD. A payment above 10000.00 USD needs an approval.
 SP-000004 was not posted. The accounts manager can press Approve on it."
-EX-03-231 ok   5: refused, "There is no exchange rate for GBP on 2026-12-31, so nobody can tell how large the payment is.
+EX-03-231 ok   5: refused, "There is no exchange rate for GBP on 2027-01-01, so nobody can tell how large the payment is.
 Its lines leave 5.00 GBP over, for no bill and no order.
 CP-000001 was not posted. The accounts manager can press Approve on it."
 EX-03-231 ok   6: refused, "It comes to 12000.00 USD. A payment above 10000.00 USD needs an approval.

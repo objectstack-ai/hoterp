@@ -3,7 +3,7 @@ NEW-J ok   opening, bought, own use, sold, scrapped: [9.59,9.5,-6.36,-4.77,-7.96
 NEW-J ok   stock: [0,0]
 NEW-K ok   the receipt, expected and final; sold; left: [[52,0],-20.8,[12,31.2]]
 NEW-M ok   found and samples, and listed: [0,0,true,1]
-NEW-K ok   a dearer bill: refused, "Line 1: 2.36 for KNOB-HJBXUS is more than the 2.3 it was ordered at.
+NEW-K ok   a dearer bill: refused, "Line 1: 2.36 for KNOB-Q887W4 is more than the 2.3 it was ordered at.
 PB-000001 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
 NEW-K ok   the bill: done
 NEW-K ok   net, tax, total, company amount: [47.2,1.89,49.09,54.54]
@@ -38,11 +38,11 @@ SP-000001 was not posted. The accounts manager can press Approve on it."
 NEW-N ok   approved: done
 NEW-N ok   posted by Accounts: done
 NEW-N ok   owed in EUR: 0
-NEW-N ok   accounts through D-16 before stock: refused, "Stock is not closed yet. Ask a stock manager to close it through 2026-12-15 first."
+NEW-N ok   accounts through D-16 before stock: refused, "Stock is not closed yet. Ask a stock manager to close it through 2026-12-16 first."
 NEW-N ok   Accounts closes: refused, "Action 'erp_close_accounts' on 'erp_accounts_closing' requires capability [erp_manage_money, erp_see_costs] — caller is missing [erp_manage_money]"
 NEW-N ok   the stock manager closes accounts: refused, "Action 'erp_close_accounts' on 'erp_accounts_closing' requires capability [erp_manage_money, erp_see_costs] — caller is missing [erp_manage_money]"
 NEW-N ok   through today: refused, "Accounts are closed through yesterday at the latest."
-  waits 14 492 The cost of these items is still being worked out: BOLT-HJBXUQ, LAMP-HJBXUV. Try again in 7 minutes.
+  waits 14 75 The cost of these items is still being worked out: BOLT-Q887W2, LAMP-Q887W7. Try again in 12 minutes.
 NEW-N ok   accounts through D-16: done
 NEW-N ok   through D-16, billed: ["113.88","0.00"]
 NEW-N ok   through D-16, bnh: "0.00"
@@ -77,22 +77,22 @@ NEW-N ok   through D-1, rnb: "6.01"
 NEW-N ok   through D-1, stock: ["85.96","90.62"]
 NEW-N ok   through D-1, tax: [[],[]]
 NEW-N ok   export through D-4: bills to customers with credits, of suppliers, payments, matches, write-offs: [4,2,0,0,3,0]
-NEW-N ok   its journals: ["2026-12-15 cost_of_goods COGS -1.12","2026-12-15 opening_stock OPENING -49.59","2026-12-15 own_use OWN 7.17","2026-12-15 received_not_billed RNB -6.01","2026-12-15 scrap SCRAP 8.96","2026-12-15 stock STOCK 40.59","2026-12-27 cost_of_goods COGS -43.27","2026-12-27 count_differences COUNTS -6.68","2026-12-27 exchange_rates  0.13","2026-12-27 samples SAMPLES 4.45","2026-12-27 stock STOCK 45.37"]
+NEW-N ok   its journals: ["2026-12-16 cost_of_goods COGS -1.12","2026-12-16 opening_stock OPENING -49.59","2026-12-16 own_use OWN 7.17","2026-12-16 received_not_billed RNB -6.01","2026-12-16 scrap SCRAP 8.96","2026-12-16 stock STOCK 40.59","2026-12-28 cost_of_goods COGS -43.27","2026-12-28 count_differences COUNTS -6.68","2026-12-28 exchange_rates  0.13","2026-12-28 samples SAMPLES 4.45","2026-12-28 stock STOCK 45.37"]
 NEW-N ok   export through D-1: [0,1,1,1,3,1]
-NEW-N ok   its journal: ["2026-12-30 added_cost FREIGHT -7.77","2026-12-30 cost_of_goods COGS 3.11","2026-12-30 stock STOCK 4.66"]
-NEW-N ok   the paper of MILL, while D-4 is closed: refused, "Accounts are closed through 2026-12-30, so nothing dated 2026-12-27 is posted. Use a later date, or ask the accounts manager to reopen the period."
+NEW-N ok   its journal: ["2026-12-31 added_cost FREIGHT -7.77","2026-12-31 cost_of_goods COGS 3.11","2026-12-31 stock STOCK 4.66"]
+NEW-N ok   the paper of MILL, while D-4 is closed: refused, "Accounts are closed through 2026-12-31, so nothing dated 2026-12-28 is posted. Use a later date, or ask the accounts manager to reopen the period."
 NEW-N ok   Accounts opens again: refused, "Action 'erp_close_accounts' on 'erp_accounts_closing' requires capability [erp_manage_money, erp_see_costs] — caller is missing [erp_manage_money]"
 NEW-N ok   opened again through D-10: done
 NEW-N ok   the paper is posted: done
 NEW-J ok   own use, sold, scrapped, left: [-7.23,-5.42,-9.03,3.61]
-NEW-N ok   closed through D-1: refused, "The costs through 2026-12-27 were exported, and that day is open again. Close the accounts through 2026-12-27 first, then through 2026-12-30."
-  waits 14 895 The cost of these items is still being worked out: BOLT-HJBXUQ. Try again in 5 minutes.
+NEW-N ok   closed through D-1: refused, "The costs through 2026-12-28 were exported, and that day is open again. Close the accounts through 2026-12-28 first, then through 2026-12-31."
+  waits 14 74 The cost of these items is still being worked out: BOLT-Q887W2. Try again in 10 minutes.
 NEW-N ok   closed through D-4: done
 NEW-N ok   from D-15 through D-4: [["40.59","85.98"],{"bought":"48.95","counts":"6.68","own_use":"-0.06","samples":"-4.45","scrap":"-0.07","sold":"-5.66"},"0.00"]
 NEW-N ok   closed through D-1: done
 NEW-N ok   start and end: ["85.98","90.64"]
 NEW-N ok   the next export: [0,1,0,0,0,0]
-NEW-N ok   its journal: ["2026-12-27 cost_of_goods COGS -6.16","2026-12-27 own_use OWN 0.06","2026-12-27 received_not_billed RNB 6.01","2026-12-27 scrap SCRAP 0.07","2026-12-27 stock STOCK 0.02"]
+NEW-N ok   its journal: ["2026-12-28 cost_of_goods COGS -6.16","2026-12-28 own_use OWN 0.06","2026-12-28 received_not_billed RNB 6.01","2026-12-28 scrap SCRAP 0.07","2026-12-28 stock STOCK 0.02"]
 NEW-N ok   rows that do not agree, open amounts and their entries: 0
 NEW-N ok   rows that do not agree, open for more than the amount or with the other sign: 0
 NEW-N ok   rows that do not agree, matches that do not cancel out: 0
@@ -134,7 +134,7 @@ NEW-P DIFF FRAME: [3,97.97,false] but calculated [3,0,true]
 === m5
 NEW-R ok   issue, return, CLOTH left: [-15.05,4.3,[5,10.75]]
 NEW-R ok   Finish: done
-NEW-R      loss 24.50? {"id":"0qBLVGzqEELnTw9L","created_at":"2026-12-31T22:07:16.523Z","updated_at":"2026-12-31T22:07:41.808Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000001","work_order":"XUmlWQI-7Bm0jC52","item":"S4Za4DvtuYxxiukZ","material":"10.750000000000000000000000000000","work":"13.750000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"24.500000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":null,"expected_material":"19.350000000000000000000000000000","expected_work":"13.200000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"3.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2026-12-31T22:07:41.299Z","__search":null}
+NEW-R      loss 24.50? {"id":"mG1dNvDVQCOqfm-q","created_at":"2027-01-01T12:39:20.904Z","updated_at":"2027-01-01T12:39:45.718Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000001","work_order":"C_S5BgOHo7QVz4S7","item":"iPul4Nw9txzCu9Bb","material":"10.750000000000000000000000000000","work":"13.750000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"24.500000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":null,"expected_material":"19.350000000000000000000000000000","expected_work":"13.200000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"3.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2027-01-01T12:39:45.632Z","__search":null}
 NEW-R ok   Reopen: done
 NEW-R ok   Release: done
 NEW-R ok   the lamp: [6.45,4.4,0,0]
@@ -163,12 +163,12 @@ NEW-U ok   pieces of its value rows: [[3,3],[-3,-3]]
 27 answers as calculated, 0 not
 
 === m5Q
-NEW-Q      kept {"id":"XoPf-IpC1S-Kkm9B","created_at":"2026-12-31T22:11:11.015Z","updated_at":"2026-12-31T22:11:16.230Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000001","work_order":"Z-ssgg43RDNTGntN","item":"sTOdV3VPo4BBwvip","material":"0.000000000000000000000000000000","work":"0.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"0.000000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":"0.000000000000000000000000000000","expected_material":"32.880000000000000000000000000000","expected_work":"32.900000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"6.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2026-12-31T22:11:16.155Z","__search":null}
+NEW-Q      kept {"id":"vOSDDss1720kRM3l","created_at":"2027-01-01T12:43:15.716Z","updated_at":"2027-01-01T12:43:20.779Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000001","work_order":"FutJAtph3orVpdC2","item":"JxbRlxu-3ZspCTXF","material":"0.000000000000000000000000000000","work":"0.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"0.000000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":"0.000000000000000000000000000000","expected_material":"32.880000000000000000000000000000","expected_work":"32.900000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"6.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2027-01-01T12:43:20.709Z","__search":null}
 NEW-Q ok   reports of FRAME: [[21.92,21.93,0,0],[5.48,5.48,0,0]]
-NEW-Q      kept {"id":"kuKpBQS2sS-BIAYK","created_at":"2026-12-31T22:11:31.195Z","updated_at":"2026-12-31T22:11:36.267Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000002","work_order":"w5H3Wq2BUVK0HvSJ","item":"T3AsCZsTE7GTHNp5","material":"0.000000000000000000000000000000","work":"0.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"0.000000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":"0.000000000000000000000000000000","expected_material":"58.420000000000000000000000000000","expected_work":"0.000000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"2.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"2.000000000000000000000000000000","used_later":false,"looked_at":"2026-12-31T22:11:36.182Z","__search":null}
+NEW-Q      kept {"id":"iWmudHWUYIbwkH6x","created_at":"2027-01-01T12:43:35.880Z","updated_at":"2027-01-01T12:43:40.954Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000002","work_order":"sAEO7PG8xArpLNZ2","item":"WQPkIlSbNxqyb8Ed","material":"0.000000000000000000000000000000","work":"0.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"0.000000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":"0.000000000000000000000000000000","expected_material":"58.420000000000000000000000000000","expected_work":"0.000000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"2.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"2.000000000000000000000000000000","used_later":false,"looked_at":"2027-01-01T12:43:40.902Z","__search":null}
 NEW-Q ok   TABLE, the one sold: [[58.42,0,0,0],-29.21]
 NEW-Q ok   left: STEEL, FRAME, TOP, TABLE: [[76,104.12],[3,32.88],[1,18.25],[1,29.21]]
-  waits 14 1025 The cost of these items is still being worked out: DESK-PUJZFY, DESK-PUJZFZ, FRAME-PUJZG0, TABLE-PUJZG1. Try again in 9 minutes.
+  waits 14 474 The cost of these items is still being worked out: DESK-ID2NA9, DESK-ID2NAA, FRAME-ID2NAB, TABLE-ID2NAC. Try again in 7 minutes.
 NEW-Q DIFF month through D-1: {"Stock at the start":"0.00","Sold, less what came back":"-29.21","Opening stock":"191.75","Made, less what was used in making":"21.92","Stock at the end":"184.46"} but calculated {"Stock at the start":"0.00","Opening stock":"191.75","Sold, less what came back":"-29.21","Made, less what was used in making":"21.92","Stock at the end":"184.46"}
 NEW-Q ok   Finish: done
 NEW-Q ok   Finish: done

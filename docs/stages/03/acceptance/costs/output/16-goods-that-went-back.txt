@@ -1,54 +1,14 @@
-=== r75-280
-EX-03-280 ok   Set cost dated T: refused, "Line 1: the last DESK-8143G2 of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line."
-EX-03-280      Line 1: the last DESK-8143G2 of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line.
-EX-03-280 ok   the same entry again: done
-EX-03-280 ok   20 DESK: [20,550]
-EX-03-280 ok   costs missing: 0
-
-=== r75-284
-EX-03-284 ok   approve: done
-EX-03-284 ok   approve: done
-EX-03-284 ok   cancel A: done
-EX-03-284 ok   close B: done
-EX-03-284      {"status":"cancelled","by":"qTQFy841Tj8hHiz5zNPCC3YAkl8sb7pi"} {"status":"closed","by":"qTQFy841Tj8hHiz5zNPCC3YAkl8sb7pi"}
-EX-03-284 ok   A: take back: refused, "SO-000002 is cancelled, and that is for good. Copy it to order the same again."
-EX-03-284 ok   A: approve: refused, "SO-000002 is cancelled, and that is for good. Copy it to order the same again."
-EX-03-284 ok   B: take back: done
-EX-03-284 ok   B: approve: refused, "SO-000003 is closed. Reopen it first."
-EX-03-284      SO-000003 is closed. Reopen it first.
-EX-03-284      {"status":"cancelled","by":"qTQFy841Tj8hHiz5zNPCC3YAkl8sb7pi"} {"status":"closed","by":null}
-
-=== r75-285
-EX-03-285 ok   before the reversal, today: [6,30]
-EX-03-285 ok   T-5, T-4, T-3, T-2, T-1, T: [[16,440],[6,30],[6,30],[6,30],[16,440],[16,440]]
-
-=== r75-286
-EX-03-286 ok   receipt, issue, return: [50,-40,-50]
-EX-03-286 ok   costs missing: 0
-EX-03-286 ok   T-6 before: [[12,60],50]
-EX-03-286 ok   dated -5: refused, "Line 1: the last DESK-TQRM67 of PR-000005 were sent back or reversed on 2026-12-26, and a cost counts only before that day. Use an earlier date, or delete the line."
-EX-03-286      Line 1: the last DESK-TQRM67 of PR-000005 were sent back or reversed on 2026-12-26, and a cost counts only before that day. Use an earlier date, or delete the line.
-EX-03-286 ok   dated 0: refused, "Line 1: the last DESK-TQRM67 of PR-000005 were sent back or reversed on 2026-12-26, and a cost counts only before that day. Use an earlier date, or delete the line."
-EX-03-286      Line 1: the last DESK-TQRM67 of PR-000005 were sent back or reversed on 2026-12-26, and a cost counts only before that day. Use an earlier date, or delete the line.
-EX-03-286 ok   dated T-8: done
-EX-03-286      {"id":"-LBBRijD4s6QnOOl","entry_number":"CE-000005","outcome":"until_they_went","until":"1 · DESK-TQRM67: 2026-12-25"}
-EX-03-286 ok   T-6: [[12,330],500,500,-220]
-EX-03-286 ok   T-5: [[2,10],0,50,-40,-50]
-EX-03-286 ok   T-3: [[12,330],500,500,-220,-275,275]
-EX-03-286 ok   T-4: [[2,10],0]
-EX-03-286 ok   taken back dated T-5: [-450,180]
-
 === w6-computer-en
-computer en ok   refused-280 says DESK-E48OKK | 2026-12-28: [true,true]
-computer en      Line 1: the last DESK-E48OKK of PR-000001 were sent back or reversed on 2026-12-28, and a cost counts only before that day. Use an earlier date, or delete the line.  Line 1: the last DESK-E48OKK of PR-000001 were sent back or reversed on 2026-12-28, and a cost counts only before that day. Use an earlier date, or delete the line.
+computer en ok   refused-280 says DESK-PKPPO4 | 2026-12-29: [true,true]
+computer en      Line 1: the last DESK-PKPPO4 of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line.  Line 1: the last DESK-PKPPO4 of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line.
 computer en ok   still a draft: "draft"
 computer en ok   the return is reversed: 1
 computer en ok   posted: "posted"
 computer en ok   20 DESK: [20,550]
-computer en ok   refused-286 says LAMP-E48OKL | 2026-12-26: [true,true]
+computer en ok   refused-286 says LAMP-PKPPO5 | 2026-12-27: [true,true]
 computer en ok   still a draft: "draft"
-computer en ok   posted-286 says LAMP-E48OKL | 2026-12-25: [true,true]
-computer en      CE-000002 is posted. All goods of these lines have gone back or were reversed since, so the cost counts at most through the day given. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile: 1 · LAMP-E48OKL: 2026-12-25  Skip to content
+computer en ok   posted-286 says LAMP-PKPPO5 | 2026-12-26: [true,true]
+computer en      CE-000002 is posted. All goods of these lines have gone back or were reversed since, so the cost counts at most through the day given. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile: 1 · LAMP-PKPPO5: 2026-12-26  Skip to content
 computer en ok   posted: "posted"
 computer en ok   LAMP on T-6 and T-5: [[12,330],[2,10]]
 computer en ok   item-cost says 550: [true]
@@ -57,16 +17,16 @@ computer en ok   pages wider than the screen: []
 13 answers as calculated, 0 not
 
 === w6-computer-zh
-computer zh ok   refused-280 says DESK-BTHXDJ | 2026-12-28: [true,true]
-computer zh      第 1 行：PR-000001 的 DESK-BTHXDJ 到 2026-12-28 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。  第 1 行：PR-000001 的 DESK-BTHXDJ 到 2026-12-28 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。
+computer zh ok   refused-280 says DESK-6U2FOL | 2026-12-29: [true,true]
+computer zh      第 1 行：PR-000001 的 DESK-6U2FOL 到 2026-12-29 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。  第 1 行：PR-000001 的 DESK-6U2FOL 到 2026-12-29 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。
 computer zh ok   still a draft: "draft"
 computer zh ok   the return is reversed: 1
 computer zh ok   posted: "posted"
 computer zh ok   20 DESK: [20,550]
-computer zh ok   refused-286 says LAMP-BTHXDK | 2026-12-26: [true,true]
+computer zh ok   refused-286 says LAMP-6U2FOM | 2026-12-27: [true,true]
 computer zh ok   still a draft: "draft"
-computer zh ok   posted-286 says LAMP-BTHXDK | 2026-12-25: [true,true]
-computer zh      CE-000002 已过账。以下各行的货物后来已全部退回或冲销，所以成本最多算到所列的日期。从第二天起，任何货物的成本都不会因此增加或减少，期间领用或卖出的也一样： 1 · LAMP-BTHXDK: 2026-12-25  跳到主要内容
+computer zh ok   posted-286 says LAMP-6U2FOM | 2026-12-26: [true,true]
+computer zh      CE-000002 已过账。以下各行的货物后来已全部退回或冲销，所以成本最多算到所列的日期。从第二天起，任何货物的成本都不会因此增加或减少，期间领用或卖出的也一样： 1 · LAMP-6U2FOM: 2026-12-26  跳到主要内容
 computer zh ok   posted: "posted"
 computer zh ok   LAMP on T-6 and T-5: [[12,330],[2,10]]
 computer zh ok   item-cost says 550: [true]
@@ -75,16 +35,16 @@ computer zh ok   pages wider than the screen: []
 13 answers as calculated, 0 not
 
 === w6-phone-en
-phone en ok   refused-280 says DESK-FPAF8Q | 2026-12-28: [true,true]
-phone en      Line 1: the last DESK-FPAF8Q of PR-000001 were sent back or reversed on 2026-12-28, and a cost counts only before that day. Use an earlier date, or delete the line.  Line 1: the last DESK-FPAF8Q of PR-000001 were sent back or reversed on 2026-12-28, and a cost counts only before that day. Use an earlier date, or delete the line.
+phone en ok   refused-280 says DESK-DFEZKB | 2026-12-29: [true,true]
+phone en      Line 1: the last DESK-DFEZKB of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line.  Line 1: the last DESK-DFEZKB of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line.
 phone en ok   still a draft: "draft"
 phone en ok   the return is reversed: 1
 phone en ok   posted: "posted"
 phone en ok   20 DESK: [20,550]
-phone en ok   refused-286 says LAMP-FPAF8R | 2026-12-26: [true,true]
+phone en ok   refused-286 says LAMP-DFEZKC | 2026-12-27: [true,true]
 phone en ok   still a draft: "draft"
-phone en ok   posted-286 says LAMP-FPAF8R | 2026-12-25: [true,true]
-phone en      CE-000002 is posted. All goods of these lines have gone back or were reversed since, so the cost counts at most through the day given. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile: 1 · LAMP-FPAF8R: 2026-12-25  Skip to content
+phone en ok   posted-286 says LAMP-DFEZKC | 2026-12-26: [true,true]
+phone en      CE-000002 is posted. All goods of these lines have gone back or were reversed since, so the cost counts at most through the day given. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile: 1 · LAMP-DFEZKC: 2026-12-26  Skip to content
 phone en ok   posted: "posted"
 phone en ok   LAMP on T-6 and T-5: [[12,330],[2,10]]
 phone en ok   item-cost says 550: [true]
@@ -93,20 +53,94 @@ phone en ok   pages wider than the screen: []
 13 answers as calculated, 0 not
 
 === w6-phone-zh
-phone zh ok   refused-280 says DESK-O99J9O | 2026-12-28: [true,true]
-phone zh      第 1 行：PR-000001 的 DESK-O99J9O 到 2026-12-28 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。  第 1 行：PR-000001 的 DESK-O99J9O 到 2026-12-28 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。
+phone zh ok   refused-280 says DESK-GP6P92 | 2026-12-29: [true,true]
+phone zh      第 1 行：PR-000001 的 DESK-GP6P92 到 2026-12-29 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。  第 1 行：PR-000001 的 DESK-GP6P92 到 2026-12-29 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。
 phone zh ok   still a draft: "draft"
 phone zh ok   the return is reversed: 1
 phone zh ok   posted: "posted"
 phone zh ok   20 DESK: [20,550]
-phone zh ok   refused-286 says LAMP-O99J9P | 2026-12-26: [true,true]
+phone zh ok   refused-286 says LAMP-GP6P93 | 2026-12-27: [true,true]
 phone zh ok   still a draft: "draft"
-phone zh ok   posted-286 says LAMP-O99J9P | 2026-12-25: [true,true]
-phone zh      CE-000002 已过账。以下各行的货物后来已全部退回或冲销，所以成本最多算到所列的日期。从第二天起，任何货物的成本都不会因此增加或减少，期间领用或卖出的也一样： 1 · LAMP-O99J9P: 2026-12-25  跳到主要内容
+phone zh ok   posted-286 says LAMP-GP6P93 | 2026-12-26: [true,true]
+phone zh      CE-000002 已过账。以下各行的货物后来已全部退回或冲销，所以成本最多算到所列的日期。从第二天起，任何货物的成本都不会因此增加或减少，期间领用或卖出的也一样： 1 · LAMP-GP6P93: 2026-12-26  跳到主要内容
 phone zh ok   posted: "posted"
 phone zh ok   LAMP on T-6 and T-5: [[12,330],[2,10]]
 phone zh ok   item-cost says 550: [true]
 phone zh ok   answers with an error of the server: []
 phone zh ok   pages wider than the screen: []
 13 answers as calculated, 0 not
+
+=== r75
+EX-03-280 ok   Set cost dated T: refused, "Line 1: the last DESK-1EQWGJ of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line."
+EX-03-280      Line 1: the last DESK-1EQWGJ of PR-000001 were sent back or reversed on 2026-12-29, and a cost counts only before that day. Use an earlier date, or delete the line.
+EX-03-280 ok   the same entry again: done
+EX-03-280 ok   20 DESK: [20,550]
+EX-03-280 ok   costs missing: 0
+EX-03-284 ok   approve: done
+EX-03-284 ok   approve: done
+EX-03-284 ok   cancel A: done
+EX-03-284 ok   close B: done
+EX-03-284      {"status":"cancelled","by":"qTQFy841Tj8hHiz5zNPCC3YAkl8sb7pi"} {"status":"closed","by":"qTQFy841Tj8hHiz5zNPCC3YAkl8sb7pi"}
+EX-03-284 ok   A: take back: refused, "SO-000001 is cancelled, and that is for good. Copy it to order the same again."
+EX-03-284 ok   A: approve: refused, "SO-000001 is cancelled, and that is for good. Copy it to order the same again."
+EX-03-284 ok   B: take back: done
+EX-03-284 ok   B: approve: refused, "SO-000002 is closed. Reopen it first."
+EX-03-284      SO-000002 is closed. Reopen it first.
+EX-03-284      {"status":"cancelled","by":"qTQFy841Tj8hHiz5zNPCC3YAkl8sb7pi"} {"status":"closed","by":null}
+EX-03-285 ok   before the reversal, today: [6,30]
+EX-03-285 ok   T-5, T-4, T-3, T-2, T-1, T: [[16,440],[6,30],[6,30],[6,30],[16,440],[16,440]]
+EX-03-286 ok   receipt, issue, return: [50,-40,-50]
+EX-03-286 ok   costs missing: 0
+EX-03-286 ok   T-6 before: [[12,60],50]
+EX-03-286 ok   dated -5: refused, "Line 1: the last DESK-1EQWGP of PR-000007 were sent back or reversed on 2026-12-27, and a cost counts only before that day. Use an earlier date, or delete the line."
+EX-03-286      Line 1: the last DESK-1EQWGP of PR-000007 were sent back or reversed on 2026-12-27, and a cost counts only before that day. Use an earlier date, or delete the line.
+EX-03-286 ok   dated 0: refused, "Line 1: the last DESK-1EQWGP of PR-000007 were sent back or reversed on 2026-12-27, and a cost counts only before that day. Use an earlier date, or delete the line."
+EX-03-286      Line 1: the last DESK-1EQWGP of PR-000007 were sent back or reversed on 2026-12-27, and a cost counts only before that day. Use an earlier date, or delete the line.
+EX-03-286 ok   dated T-8: done
+EX-03-286      {"id":"Rzq-8OnZd0D5nG2m","entry_number":"CE-000005","outcome":"until_they_went","until":"1 · DESK-1EQWGP: 2026-12-26"}
+EX-03-286 ok   T-6: [[12,330],500,500,-220]
+EX-03-286 ok   T-5: [[2,10],0,50,-40,-50]
+EX-03-286 ok   T-3: [[12,330],500,500,-220,-275,275]
+EX-03-286 ok   T-4: [[2,10],0]
+EX-03-286 ok   taken back dated T-5: [-450,180]
+
+=== w7-computer-en
+computer en      CE-000001 is posted. All goods of these lines have gone back or were reversed since, so the cost counts at most through the day given. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile: 1–22 · DESK-7XEIAO, 23–25 · LAMP-7XEIAP: 2026-12-28
+computer en ok   names lines 1 to 22 with DESK, 23 to 25 with LAMP, and the last day: [true,true,true]
+computer en ok   a line is left out with …: false
+computer en ok   posted: "posted"
+computer en ok   the whole message is on the screen: true
+computer en ok   answers with an error of the server: []
+computer en ok   pages wider than the screen: []
+6 answers as calculated, 0 not
+
+=== w7-computer-zh
+computer zh      CE-000001 已过账。以下各行的货物后来已全部退回或冲销，所以成本最多算到所列的日期。从第二天起，任何货物的成本都不会因此增加或减少，期间领用或卖出的也一样： 1–22 · DESK-D347M0, 23–25 · LAMP-D347M1: 2026-12-28
+computer zh ok   names lines 1 to 22 with DESK, 23 to 25 with LAMP, and the last day: [true,true,true]
+computer zh ok   a line is left out with …: false
+computer zh ok   posted: "posted"
+computer zh ok   the whole message is on the screen: true
+computer zh ok   answers with an error of the server: []
+computer zh ok   pages wider than the screen: []
+6 answers as calculated, 0 not
+
+=== w7-phone-en
+phone en      CE-000001 is posted. All goods of these lines have gone back or were reversed since, so the cost counts at most through the day given. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile: 1–22 · DESK-9WY3B6, 23–25 · LAMP-9WY3B7: 2026-12-28
+phone en ok   names lines 1 to 22 with DESK, 23 to 25 with LAMP, and the last day: [true,true,true]
+phone en ok   a line is left out with …: false
+phone en ok   posted: "posted"
+phone en ok   the whole message is on the screen: true
+phone en ok   answers with an error of the server: []
+phone en ok   pages wider than the screen: []
+6 answers as calculated, 0 not
+
+=== w7-phone-zh
+phone zh      CE-000001 已过账。以下各行的货物后来已全部退回或冲销，所以成本最多算到所列的日期。从第二天起，任何货物的成本都不会因此增加或减少，期间领用或卖出的也一样： 1–22 · DESK-4ZY5C6, 23–25 · LAMP-4ZY5C7: 2026-12-28
+phone zh ok   names lines 1 to 22 with DESK, 23 to 25 with LAMP, and the last day: [true,true,true]
+phone zh ok   a line is left out with …: false
+phone zh ok   posted: "posted"
+phone zh ok   the whole message is on the screen: true
+phone zh ok   answers with an error of the server: []
+phone zh ok   pages wider than the screen: []
+6 answers as calculated, 0 not
 

@@ -55,7 +55,7 @@ TURNS-D      run day: day 999999 0 ok 0 false
 TURNS-D ok   a run of the day does not see it: -20
 TURNS-D      run night0: night 0 0 ok 0 true
 TURNS-D      after the night {"n":null,"q":17,"v":425,"waits":false,"o":true} [17,425] sale -50 -50 []
-TURNS-D ok   Close Accounts waits: The cost of these items is still being worked out: DESK-P0MQGC. Try again in 3 minutes.: "waits"
+TURNS-D ok   Close Accounts waits: The cost of these items is still being worked out: DESK-N1URP3. Try again in 4 minutes.: "waits"
 TURNS-D      run day: day 999999 0 ok 1 false
 TURNS-D      after a run of the day {"n":null,"q":17,"v":425,"waits":false,"o":false} sale -50 -50
 TURNS-D ok   Close Accounts answers yes: the sale: -50
@@ -70,6 +70,7 @@ TURNS-D ok   closed in the end: true
 
 === turns-E
 TURNS-E      run day: day 999999 0 ok 4 false
+TURNS-E      reversed while a run was going
 TURNS-E      reversed while a run was going
 TURNS-E      reversed while a run was going
 TURNS-E      reversed while a run was going

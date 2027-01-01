@@ -1,0 +1,121 @@
+=== stopped-story
+made {"orders":3,"items":0}
+999999 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 999999 0 ok 3 false
+1 turns a run: 10 runs, then still waiting {"orders":3,"items":2}, items at which two runs ended: 0; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 1 0 ok 1 true
+2 turns a run: 9 runs, then still waiting {"orders":3,"items":2}, items at which two runs ended: 0; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 2 0 ok 2 true
+3 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 3 0 ok 3 false
+5 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 5 0 ok 3 false
+10 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 10 0 ok 3 false
+20 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 20 0 ok 3 false
+in one run: orders 4 items 3 value rows 9
+the orders: number, state, material, work, total, made, in progress, expected material, expected work, quantity
+   WO-000001 finished 10 0 10 10 None 10 0 1
+   WO-000002 finished 0 0 0 0 None 0 0 1
+   WO-000003 released 0 0 0 0 0 9.09 0 1
+   WO-000004 finished 10 0 10 10 None 9.17 0 1
+ok   1 turns a run, items: the same
+ok   1 turns a run, orders: the same
+ok   1 turns a run, rows: the same
+ok   2 turns a run, items: the same
+ok   2 turns a run, orders: the same
+ok   2 turns a run, rows: the same
+ok   3 turns a run, items: the same
+ok   3 turns a run, orders: the same
+ok   3 turns a run, rows: the same
+ok   5 turns a run, items: the same
+ok   5 turns a run, orders: the same
+ok   5 turns a run, rows: the same
+ok   10 turns a run, items: the same
+ok   10 turns a run, orders: the same
+ok   10 turns a run, rows: the same
+ok   20 turns a run, items: the same
+ok   20 turns a run, orders: the same
+ok   20 turns a run, rows: the same
+
+=== stopped-mix7
+made {"orders":36,"items":0}
+999999 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 999999 0 ok 36 false
+1 turns a run: 11 runs, then still waiting {"orders":36,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 1 0 failed 1 true
+2 turns a run: 11 runs, then still waiting {"orders":36,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 2 0 failed 2 true
+3 turns a run: 11 runs, then still waiting {"orders":35,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 3 0 failed 3 true
+5 turns a run: 11 runs, then still waiting {"orders":33,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 5 0 failed 5 true
+10 turns a run: 13 runs, then still waiting {"orders":25,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 10 0 failed 10 true
+20 turns a run: 14 runs, then still waiting {"orders":9,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 20 0 failed 20 true
+in one run: orders 36 items 8 value rows 110
+ok   1 turns a run, items: the same
+ok   1 turns a run, orders: the same
+ok   1 turns a run, rows: the same
+ok   2 turns a run, items: the same
+ok   2 turns a run, orders: the same
+ok   2 turns a run, rows: the same
+ok   3 turns a run, items: the same
+ok   3 turns a run, orders: the same
+ok   3 turns a run, rows: the same
+ok   5 turns a run, items: the same
+ok   5 turns a run, orders: the same
+ok   5 turns a run, rows: the same
+ok   10 turns a run, items: the same
+ok   10 turns a run, orders: the same
+ok   10 turns a run, rows: the same
+ok   20 turns a run, items: the same
+ok   20 turns a run, orders: the same
+ok   20 turns a run, rows: the same
+
+=== stopped-mix11
+made {"orders":36,"items":0}
+999999 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 999999 0 ok 36 false
+1 turns a run: 18 runs, then still waiting {"orders":33,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 1 0 failed 1 true
+2 turns a run: 12 runs, then still waiting {"orders":32,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 2 0 failed 2 true
+3 turns a run: 12 runs, then still waiting {"orders":31,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 3 0 failed 3 true
+5 turns a run: 15 runs, then still waiting {"orders":27,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 5 0 failed 5 true
+10 turns a run: 14 runs, then still waiting {"orders":20,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 10 0 failed 10 true
+20 turns a run: 13 runs, then still waiting {"orders":6,"items":8}, items at which two runs ended: 7; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 20 0 failed 20 true
+in one run: orders 36 items 8 value rows 99
+ok   1 turns a run, items: the same
+ok   1 turns a run, orders: the same
+ok   1 turns a run, rows: the same
+ok   2 turns a run, items: the same
+ok   2 turns a run, orders: the same
+ok   2 turns a run, rows: the same
+ok   3 turns a run, items: the same
+ok   3 turns a run, orders: the same
+ok   3 turns a run, rows: the same
+ok   5 turns a run, items: the same
+ok   5 turns a run, orders: the same
+ok   5 turns a run, rows: the same
+ok   10 turns a run, items: the same
+ok   10 turns a run, orders: the same
+ok   10 turns a run, rows: the same
+ok   20 turns a run, items: the same
+ok   20 turns a run, orders: the same
+ok   20 turns a run, rows: the same
+
+=== stopped-mix23
+made {"orders":36,"items":0}
+999999 turns a run: 1 runs; left {"orders":0,"items":0}; the last of them: day 999999 0 ok 36 false
+1 turns a run: 11 runs, then still waiting {"orders":35,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 1 0 failed 1 true
+2 turns a run: 11 runs, then still waiting {"orders":34,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 2 0 failed 2 true
+3 turns a run: 12 runs, then still waiting {"orders":33,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 3 0 failed 3 true
+5 turns a run: 13 runs, then still waiting {"orders":30,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 5 0 failed 5 true
+10 turns a run: 13 runs, then still waiting {"orders":23,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 10 0 failed 10 true
+20 turns a run: 15 runs, then still waiting {"orders":12,"items":8}, items at which two runs ended: 8; then a night and a day with full time; left {"orders":0,"items":0}; the last of them: day 20 0 failed 20 true
+in one run: orders 36 items 8 value rows 104
+ok   1 turns a run, items: the same
+ok   1 turns a run, orders: the same
+ok   1 turns a run, rows: the same
+ok   2 turns a run, items: the same
+ok   2 turns a run, orders: the same
+ok   2 turns a run, rows: the same
+ok   3 turns a run, items: the same
+ok   3 turns a run, orders: the same
+ok   3 turns a run, rows: the same
+ok   5 turns a run, items: the same
+ok   5 turns a run, orders: the same
+ok   5 turns a run, rows: the same
+ok   10 turns a run, items: the same
+ok   10 turns a run, orders: the same
+ok   10 turns a run, rows: the same
+ok   20 turns a run, items: the same
+ok   20 turns a run, orders: the same
+ok   20 turns a run, rows: the same
+

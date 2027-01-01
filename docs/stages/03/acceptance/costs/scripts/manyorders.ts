@@ -1,4 +1,4 @@
-// manyorders.ts <orders> <products> <materials> [share %] : finished work orders spread over 290 days, never worked out, as after an update from 0.3.0; the rows of the product's own trial test/trials/costs/many-orders.test.ts. DB=… The last argument: that many of 100 orders take one of the products as their first material
+// manyorders.ts <orders> <products> <materials> [circle share %] : finished work orders spread over 290 days, never worked out, as after an update from 0.3.0; the rows of the product's own trial test/trials/costs/many-orders.test.ts. DB=… The last argument: -1 every material is another product, so that all of them go round in one circle; else that many of 100 orders take one of the products as their first material
 import {site} from './../m/lib.mjs'; const s=(site as never as (p:string,d:string)=>{sql:(q:string)=>Promise<Record<string,string>[]>})('0',process.env.DB!), query=async<Row,>(x:string)=>s.sql(x) as never as Row[];
 const [ORDERS,PRODUCTS,MATERIALS,SHARE]=process.argv.slice(2).map(Number), PER_ORDER=5;
 (async()=>{ if(!(await query('select 1 from erp_warehouse limit 1')).length) await query(`insert into erp_warehouse (id,organization_id,created_by,updated_by,code,name,keeper,active) select 'w1',o.id,u.id,u.id,'MAIN','Main Warehouse',u.id,true from (select id from sys_organization limit 1) o,(select id from sys_user where email='olive.grant@example.com') u`); const [{organization,person}]=await query<{organization:string;person:string}>('select organization_id as organization, keeper as person from erp_warehouse limit 1');
@@ -6,7 +6,7 @@ const [ORDERS,PRODUCTS,MATERIALS,SHARE]=process.argv.slice(2).map(Number), PER_O
     const by = 'id, organization_id, created_by, updated_by';
     const ledger = `insert into erp_stock_ledger (${by}, ledger_date, item, warehouse, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at)`;
     const orders = `generate_series(1, ${ORDERS}) o, lateral (select 'p' || o % ${PRODUCTS} as product, current_date - 300 + o * 290 / ${ORDERS} as made) d, (select id as warehouse from erp_warehouse limit 1) w`;
-    const material = `case when n = 1 and o % 100 < ${SHARE || 0} then 'p' || (o * 3 + 1) % ${PRODUCTS} else 'm' || (o * 7 + n) % ${MATERIALS} end`;
+    const material = SHARE === -1 ? `'p' || (o * 7 + n * 13) % ${PRODUCTS}` : `case when n = 1 and o % 100 < ${SHARE || 0} then 'p' || (o * 3 + 1) % ${PRODUCTS} else 'm' || (o * 7 + n) % ${MATERIALS} end`;
     const all=(`
       insert into erp_item (${by}, code, name, base_unit, decimals, batch_tracked, active)
         select kind || i, ${stamp}, upper(kind) || i, 'Item ' || kind || i, 'H87', 0, false, true from (values ('p', ${PRODUCTS}), ('m', ${MATERIALS})) kinds (kind, size), lateral generate_series(0, size - 1) i;

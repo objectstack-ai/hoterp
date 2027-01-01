@@ -1,10 +1,170 @@
-A summary written by hand, and not the output of a script. Tried on 28642d804632ec9e3bdc8073d0e90aeb7c0061d2.
+=== ci50
+== before the orders
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":996,"value":1992,"average":2,"last_known":2,"cost_missing":false,"valued_through":"2027-01-01T08:59:10.356Z","looked_at":"2027-01-01T08:59:10.341Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":1992}]
+margins: [{"amount":200,"cost":8,"margin":192,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":2,"v":2}]
+== after the orders, 31 s: 50 of 50 orders worked out
+Item Costs: [{"quantity":956,"value":2204.03,"average":2.30547,"last_known":2.30547,"cost_missing":false,"valued_through":"2027-01-01T09:00:02.665Z","looked_at":"2027-01-01T09:00:02.647Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2204.03}]
+margins: [{"amount":200,"cost":9.22,"margin":190.78,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":8,"v":8}]
+== 4 more sold
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":952,"value":2194.81,"average":2.30547,"last_known":2.30547,"cost_missing":false,"valued_through":"2027-01-01T09:00:43.021Z","looked_at":"2027-01-01T09:00:42.992Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2194.8100000000004}]
+margins: [{"amount":200,"cost":9.22,"margin":190.78,"cost_missing":false},{"amount":200,"cost":9.22,"margin":190.78,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":9,"v":9}]
+a plain item, 10 at 7.00: [10,70,false] after 6 s
+close stock true
+Close Accounts: false The cost of these items is still being worked out: DESK-QW0WIO, P0, P1, P10, P11, P12, P13, P14, P15, P16. Try again in 11 minutes.
+And 41 more.
+Accounts were not closed through 2026-12-31.
+08:59:15 26.5 success
+08:59:45 5.9 success
+08:59:55 4.8 success
+09:00:00 7.2 success
+09:00:10 5.1 success
+09:00:20 5.9 success
+09:00:30 5.2 success
+09:00:40 6.9 success
+09:00:50  running
 
-Asked: do products get their cost when every one of them is made from others of them, and what happens beside them?
+=== ci300
+== before the orders
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":996,"value":1992,"average":2,"last_known":2,"cost_missing":false,"valued_through":"2027-01-01T08:59:20.614Z","looked_at":"2027-01-01T08:59:20.530Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":1992}]
+margins: [{"amount":200,"cost":8,"margin":192,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":2,"v":2}]
+== after the orders, 126 s: 300 of 300 orders worked out
+Item Costs: [{"quantity":956,"value":2213.71,"average":2.3156,"last_known":2.31559,"cost_missing":false,"valued_through":"2027-01-01T09:01:36.729Z","looked_at":"2027-01-01T09:01:36.722Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2213.71}]
+margins: [{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":8,"v":8}]
+== 4 more sold
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":952,"value":2204.45,"average":2.3156,"last_known":2.31559,"cost_missing":false,"valued_through":"2027-01-01T09:02:26.627Z","looked_at":"2027-01-01T09:02:26.619Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2204.45}]
+margins: [{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false},{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":9,"v":9}]
+a plain item, 10 at 7.00: [10,70,false] after 15 s
+close stock true
+Close Accounts: false The cost of these items is still being worked out: DESK-H8XUCP, P0, P100, P107, P111, P113, P115, P122, P123, P124. Try again in 9 minutes.
+And 143 more.
+Accounts were not closed through 2026-12-31.
+08:59:25 142.7 success
+09:01:50 31.4 success
+09:02:25 15.7 success
+09:02:45  running
 
-- Several hundred products, each made only from others of the same group, with finished work orders: after the runs of the job the products and their work orders have no cost.
-- Close Accounts refuses, says that the cost of these items is still being worked out, and names them.
-- A new item beside them, bought at a price and in no work order, gets its right cost.
-- A smaller group, made from each other in the same way, is worked out: every work order and every product has its cost.
+=== ci500
+== before the orders
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":996,"value":1992,"average":2,"last_known":2,"cost_missing":false,"valued_through":"2027-01-01T12:09:25.266Z","looked_at":"2027-01-01T12:09:25.254Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":1992}]
+margins: [{"amount":200,"cost":8,"margin":192,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":2,"v":2}]
+== after the orders, 201 s: 500 of 500 orders worked out
+Item Costs: [{"quantity":956,"value":2213.86,"average":2.31575,"last_known":2.31575,"cost_missing":false,"valued_through":"2027-01-01T12:12:34.059Z","looked_at":"2027-01-01T12:12:34.052Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2213.8599999999997}]
+margins: [{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":8,"v":8}]
+== 4 more sold
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":952,"value":2204.6,"average":2.31576,"last_known":2.31575,"cost_missing":false,"valued_through":"2027-01-01T12:13:35.739Z","looked_at":"2027-01-01T12:13:35.731Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2204.5999999999995}]
+margins: [{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false},{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":9,"v":9}]
+a plain item, 10 at 7.00: [10,70,false] after 6 s
+close stock true
+Close Accounts: false The cost of these items is still being worked out: DESK-GDGMOC, P0, P207, P208, P209, P210, P211, P212, P235, P237. Try again in 8 minutes.
+And 167 more.
+Accounts were not closed through 2026-12-31.
+12:09:30 206.0 success
+12:13:00 32.5 success
+12:13:35 15.4 success
+12:13:55  running
 
-This is the fault of https://github.com/objectstack-ai/hoterp/issues/982.
+=== close500
+0 s The cost of these items is still being worked out: DESK-GDGMOC, P0, P207, P208, P209, P211, P212, P235, P240, P243. Try again in 8 minutes. And 161 more. Accoun
+60 s The cost of these items is still being worked out: DESK-GDGMOC, P0. Try again in 7 minutes.
+121 s closed
+
+=== pages
+
+## items Item Costs All Items 511 View settings Export Sorted by Valued Through Filter Item Average Cost Value Quantity Item Code Cost Missing Last Known Cost Valued Through Not Worked Out DESK-GDGMOC 7 $70.00 10 piece DESK-GDGMOC 7 Jan 1, 2027 12:15 pm No Item p0 2.31576 $2,204.60 952 piece P0 2.31575 Jan 1, 2027 12:15 pm No Item p487 3.3273 $3,194.21 960  ...  No Item p0 2.31576 $2,204.60 952 piece P0 2.31575 Jan 1, 2027 12:15 pm No Item p487 3.3273 $3,194.21 960 piece P487 3.3273 Jan 1, 2027 12:14 pm No Item p423 2.25536 $2,165.15 960 piece P423 2.25536 Jan 1, 2027 12:14 pm No Item p422 1.32407
+   says that it is not worked out: e Cost Value Quantity Item Code Cost Missing Last Known Cost Valued Through Not Worked Out DESK-GDGMOC 7 $70
+## value Stock Value on a Day Custom… Export Item Item Code Value DESK-GDGMOC DESK-GDGMOC $70.00 Item m0 M0 $200,000.00 Item m1 M1 $300,000.00 Item m2 M2 $400,000.00 Item m3 M3 $500,000.00 Item m4 M4 $600,000.00 Item m5 M5 $700,000.00 Item m6 M6 $800,000.00 Item m7 M7 $900,000.00 Item m8 M8 $100,000.00 Item m9 M9 $200,000.00 Item p0 P0 $2,204.60 Item p1 P1  ... 0,000.00 Item m9 M9 $200,000.00 Item p0 P0 $2,204.60 Item p1 P1 $3,136.65 Item p10 P10 $3,136.65 Item p100 P100 $3,161.21 Item p101 P101 $4,101.81 Item p102 P102 $5,040.00 Item p103 P103 $5,980.80 Item p104 P104 $7,010.91 Item p105 P105 $7,
+   says that it is not worked out: no
+## home Accounts Overview Refresh All Delivered Lines to Bill 0 Lines Overdue from Customers 2 Receivables Draft Bills to Customers 0 Bills to Customers Draft Payments Received 0 Payments Received Received Lines Not Billed 0 Lines Overdue to Suppliers 0 Payables Draft Suppliers' Bills 0 Suppliers' Bills Draft Payments Made 0 Payments Made Payments Made to
+   says that it is not worked out: no
+## margins Margins All Margins 2 View settings Customer Item Group More 1 Export Sorted by Date Filter Line of the Bill Customer Item Cost Missing Date Margin Amount Cost Quantity Item Code Group SB-000002 · 1 NORTH-CKAD12 Item p0 Dec 30, 2026 $190.74 $200.00 $9.26 4 piece P0 — SB-000001 · 1 NORTH-EHVUUK Item p0 Dec 30, 2026 $190.74 $200.00 $9.26 4 piece P0 — ...  30, 2026 $190.74 $200.00 $9.26 4 piece P0 — SB-000001 · 1 NORTH-EHVUUK Item p0 Dec 30, 2026 $190.74 $200.00 $9.26 4 piece P0 — 2 records Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation Add ca
+   says that it is not worked out: no
+
+=== ci1000
+== before the orders
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":996,"value":1992,"average":2,"last_known":2,"cost_missing":false,"valued_through":"2027-01-01T12:17:40.274Z","looked_at":"2027-01-01T12:17:40.265Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":1992}]
+margins: [{"amount":200,"cost":8,"margin":192,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":2,"v":2}]
+== after the orders, 569 s: 1000 of 1000 orders worked out
+Item Costs: [{"quantity":956,"value":2213.92,"average":2.31582,"last_known":2.31581,"cost_missing":false,"valued_through":"2027-01-01T12:26:47.892Z","looked_at":"2027-01-01T12:26:47.881Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2213.9199999999996}]
+margins: [{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":8,"v":8}]
+== 4 more sold
+4 sold at 50.00 and billed, dated two days ago
+Item Costs: [{"quantity":952,"value":2204.66,"average":2.31582,"last_known":2.31581,"cost_missing":false,"valued_through":"2027-01-01T12:28:15.311Z","looked_at":"2027-01-01T12:28:15.299Z"}]
+Stock Value on a Day, today: [{"item":"Item p0","item_code":"P0","value":2204.6599999999994}]
+margins: [{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false},{"amount":200,"cost":9.26,"margin":190.74,"cost_missing":false}]
+Costs missing: []
+rows of the stock ledger, and of them with a value: [{"n":9,"v":9}]
+a plain item, 10 at 7.00: [10,70,false] after 6 s
+close stock true
+Close Accounts: false The cost of these items is still being worked out: DESK-RHPHG2, P0, P656, P949. Try again in 13 minutes.
+12:17:45 485.0 success
+12:25:55 102.2 success
+12:27:40 3.0 success
+
+=== sums500
+rows without a value 0
+items whose kept figures are not those of the ledgers 0
+items 511 not up to date 0
+orders 500 whose product is not worth what was used and 60.00 of work 0 largest difference 0.000000000000000000000000000000
+made in all less used in all 30000.000000000000000000000000000000 work 30000
+
+=== sums1000
+rows without a value 0
+items whose kept figures are not those of the ledgers 0
+items 1011 not up to date 0
+orders 1000 whose product is not worth what was used and 60.00 of work 0 largest difference 0.000000000000000000000000000000
+made in all less used in all 60000.000000000000000000000000000000 work 60000
+
+=== sums-50-300
+== 50
+rows without a value 0
+items whose kept figures are not those of the ledgers 0
+items 61 not up to date 0
+orders 50 whose product is not worth what was used and 60.00 of work 0 largest difference 0.000000000000000000000000000000
+made in all less used in all 3000.000000000000000000000000000000 work 3000
+== 300
+rows without a value 0
+items whose kept figures are not those of the ledgers 0
+items 311 not up to date 0
+orders 300 whose product is not worth what was used and 60.00 of work 0 largest difference 0.000000000000000000000000000000
+made in all less used in all 18000.000000000000000000000000000000 work 18000
+
