@@ -10,3 +10,6 @@ ok   rows that do not agree, billed on lines of purchase orders: 0 []
 ok   rows that do not agree, more billed to a customer than was delivered: 0 []
 ok   rows that do not agree, totals that are not net and tax: 0 []
 DIFF rows that do not agree, stock and its ledger: 10000 [{"?column?":1},{"?column?":1},{"?column?":1}]
+
+=== how many entries of what customers owe the prepared volume has
+select count(*) from erp_receivable_entry: 190004

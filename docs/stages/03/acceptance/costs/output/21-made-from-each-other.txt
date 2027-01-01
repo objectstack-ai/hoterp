@@ -1,0 +1,10 @@
+A summary written by hand, and not the output of a script. Tried on 28642d804632ec9e3bdc8073d0e90aeb7c0061d2.
+
+Asked: do products get their cost when every one of them is made from others of them, and what happens beside them?
+
+- Several hundred products, each made only from others of the same group, with finished work orders: after the runs of the job the products and their work orders have no cost.
+- Close Accounts refuses, says that the cost of these items is still being worked out, and names them.
+- A new item beside them, bought at a price and in no work order, gets its right cost.
+- A smaller group, made from each other in the same way, is worked out: every work order and every product has its cost.
+
+This is the fault of https://github.com/objectstack-ai/hoterp/issues/982.

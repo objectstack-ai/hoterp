@@ -20,7 +20,7 @@ stands in [`acceptance-costs.md`](../../../acceptance-costs.md). They write thro
 | `big`, `late`, `latecheck.py` | an item that has moved very many times |
 | `seal.sh`, `press24`, `speed`, `speed4`, `ten`, `ten2`, `speedall.sh`, `volfix.sql` | the times |
 | `crowd`, `crowdcost`, `crowdpeople` | forty people at once |
-| `miss`, `miss2`, `miss3`, `b133`, `sees`, `role217`, `e218` with `serve-usd.sh` and `setup0` | what the first reading of the record found missing: more examples, and who reads an amount |
+| `miss`, `miss2`, `miss3`, `miss4`, `miss5`, `form163.cjs` with `walk.cjs`, `b133`, `sees`, `role217`, `e218` with `serve-usd.sh` and `setup0` | what the first reading of the record found missing: more examples, and who reads an amount |
 | `screen.cjs` | the missing deposit, a late customer, margins and the month in figures on a page |
 | `paid` | filling 0.3.0 with payments, and what is right after the update |
 | `agent` | Bill, Post and Match over MCP |
@@ -29,3 +29,7 @@ stands in [`acceptance-costs.md`](../../../acceptance-costs.md). They write thro
 | `mo.sh`, `manyorders.ts`, `rule131.sh`, `loadvol3.ts` | many finished work orders, and the volume; they load rows with SQL too |
 | `demo3`, `states` | the demo company |
 | `whole`, `clockfile.cjs` | whether all books agree; a server whose clock is moved |
+| `r75`, `walk6.cjs` | a cost set for goods that all went back, over REST and on the screen |
+| `turns`, `lim.py`, `stuck.sh`, `closeit`, `two.sh`, `onlymain` | the job when its time is over; costs that an older build could not finish; two servers |
+| `upcheck2`, `upcheck3`, `upcheck5`, `upfill2`, `upfill3`, `upfill5` | the updates from 0.2.0 and 0.3.0 |
+| `cost500`, `seal2.sh`, `mkvn2.sh`, `prepvn2`, `speedq.sh`, `sv.sh`, `orderbig`, `runplan`, `planall.sh`, `tenlooks`, `tenopen.cjs` | more of the times, those in a browser among them |

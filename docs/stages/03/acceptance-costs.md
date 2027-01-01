@@ -36,6 +36,7 @@ paths of that machine.
 | 15 | *About HotERP* | passed | 20 comparisons, for three people, on both devices and in both languages. After the licence had become the AGPL alone ([#981](https://github.com/objectstack-ai/hoterp/pull/981)), the page was opened again on `88e744152f4b058600b6157f71f69d0744ad13ea`: 20 comparisons again, the text and both links are right, and nothing names an exception. [Output](acceptance/costs/output/18-about.txt) |
 | 16 | Speed | passed, but for two missed targets, #650 and #980 | See [below](#speed) |
 | 17 | The demo company | passed | *Maple Lane Furniture*, started as the README says: its closed month is that of its value ledger, the cost journal of its export adds up to nothing, the running month goes on from there, its books agree, and the states of bills and payments that the design promises are there. [Output](acceptance/costs/output/20-demo-company.txt) |
+| 18 | Products that are all made from each other | one fault | Several hundred: their costs are not worked out, and *Close Accounts* refuses and names them ([#982](https://github.com/objectstack-ai/hoterp/issues/982)). A smaller group, as rework brings it, is worked out, and a new item beside them gets its cost. [Summary, written by hand](acceptance/costs/output/21-made-from-each-other.txt) |
 
 ## Updates
 
@@ -105,7 +106,7 @@ reversed. On the volume of 1,000,000 ledger rows the same people did 228 things 
 
 ## Speed
 
-The database, the server and the measuring shared one machine, and nothing else ran. The times are the answers of the server, but for those under [In a browser](#in-a-browser). 1,000,000 ledger rows, 10,000 items, every one of them valued, 100,000 bills without goods and 190,000 entries on what customers owe; many margins of goods are tried [above](#an-item-that-has-moved-very-many-times). [Outputs](acceptance/costs/output/12-speed.txt)
+The database, the server and the measuring shared one machine, and nothing else ran. The times are the answers of the server, but for those under [In a browser](#in-a-browser). 1,000,000 ledger rows, 10,000 items, every one of them valued, 100,000 bills without goods and 190,000 entries on what customers owe, where the design names 200,000 ([count](acceptance/costs/output/11-before.txt)); many margins of goods are tried [above](#an-item-that-has-moved-very-many-times). [Outputs](acceptance/costs/output/12-speed.txt)
 
 | | Target | Seen |
 |---|---|---|
@@ -171,7 +172,7 @@ A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 t
   text of the examples open.
 - The lines that the command line prints while it starts are taken out of the [output](acceptance/costs/output/07-usable-here.txt) of `migrate stored-expressions`, but for its warnings.
 - **The numbers of the new examples:** `NEW-J` to `NEW-N` are EX-03-290 to EX-03-294, `NEW-O` is EX-03-295, `NEW-P` EX-03-296, `NEW-Q` to `NEW-S` EX-04-175 to EX-04-177, `NEW-T` EX-05-136 and `NEW-U` EX-04-178. `NEW-V` in the output of the approvals is EX-03-277 with another amount.
-- **More examples:** in `miss` five answers are not the expected ones. For EX-03-266 and 274 the script asked for the missing deposit and the late customer in another way than the page does; both stand on [the page](acceptance/costs/output/06-months-and-margins.txt). In EX-03-65 and 129 its steps were wrong, and `miss2` has them right. In `fxn` four lines of EX-03-166 and 174 expect what was true before EX-03-270: a bill is reversed without entering the rate again.
+- **More examples:** in `miss` five answers are not the expected ones. For EX-03-266 and 274 the script asked for the missing deposit and the late customer in another way than the page does; both stand on [the page](acceptance/costs/output/06-months-and-margins.txt). In EX-03-65 and 129 its steps were wrong, and `miss2` has them right. In `fxn` four lines of EX-03-166 and 174 expect what was true before EX-03-270: a bill is reversed without entering the rate again. In EX-03-219 the message names 9,641.72, what NORTH would owe, with the open 1,785.41 litres at the 0.52834 that *Bill* would give. The 9,641.73 of the example is the total of the order for the approval. It is not in the output; a test of the app holds it. EX-03-278 is in two outputs, its download of *Suppliers' Bills* in `miss5`.
 - `AGENT` and `CHINESE` in the output with Bill, Post and Match: the two that are "not" are the platform's own sentence in English, see below.
 - "Runs that failed 1 [[null,""]]" among the very many rows counts a run that was still going.
 - "Cannot read properties of undefined (reading 'id')": the script asked for the month of a closing that was not there. In `late-rk50` *Close Accounts* still had to wait, and closed a few minutes later; in `ten-new2` it is the last line of the script.
@@ -183,11 +184,14 @@ A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 t
 - A page in Chinese on the computer stopped once at the sign-in, before anything was tried, while much else ran; run again alone, all 15 comparisons are right.
 - `roles`: whoever administers the installation and holds no position no longer enters suppliers' bills. That is new in this version and stands in its release notes.
 - In Chinese, two refusals are the platform's own sentence in English, for somebody who does not see the button. A closing with goods under *Costs missing* is not refused: rule 88 waits only for what was not valued.
+- On a Chinese page of a company whose language is English, the rows of *Month in Figures* and the sentence on what a customer has overdue are in English: they are written in the language of the company, not of the reader ([#913](https://github.com/objectstack-ai/hoterp/issues/913) for the second).
+- `12-many-work-orders`: a run looks again at what was posted in the minutes before it. So the same 5,000 rows are seen by up to three runs, one after the other, and each of them is held to the 60 seconds.
+- `18-about`, the second part: of the four answers after "owner, licence, no warranty, and no exception named" the third is whether an exception is named, and the fourth is the warranty.
 
 ## Not verified
 
 - **The installation in Docker.** It is no part of this version.
-- **Examples that were not run** are all about an update: EX-03-193, a rate entered in the morning after it, and cases 2 and 3 of EX-03-113, orders without a rate from before; of case 1 only an order that was confirmed on the day of the filling was tried. EX-03-263, the first journal after it, cannot be run from a released version, because none makes exports. EX-03-109 and 196 ran in the [earlier acceptance](acceptance/output/03-update-orders-checked.txt).
+- **Whole examples that were not run** are all about an update: EX-03-193, a rate entered in the morning after it, and cases 2 and 3 of EX-03-113, orders without a rate from before; of case 1 only an order that was confirmed on the day of the filling was tried. EX-03-263, the first journal after it, cannot be run from a released version, because none makes exports. EX-03-109 and 196 ran in the [earlier acceptance](acceptance/output/03-update-orders-checked.txt).
 - EX-04-99 ran with other numbers.
 - EX-04-164, 168, 169 and 174 need conversions, which are no part of this version.
 - **The second case of EX-04-146:** it needs a return that rule 113 refuses by now.
@@ -195,6 +199,6 @@ A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 t
 - A real phone.
 - **The examples on the screen one by one.** They ran over REST.
 - **A company whose margins stood still on `43384aa2`** ([#957](https://github.com/objectstack-ai/hoterp/issues/957)), opened with this commit. It was tried on an earlier commit.
-- EX-03-281 to EX-03-283: the numbers are not in `examples.md`.
+- EX-03-281 to EX-03-283 and EX-03-287 to EX-03-289: the numbers are not in `examples.md`.
 - Two lists of small things are known and were not tried again: [#975](https://github.com/objectstack-ai/hoterp/issues/975), for example that the answer of *Post* on a *Set cost* leaves out the lines from the 21st on, which rule 75 asks for; and [#976](https://github.com/objectstack-ai/hoterp/issues/976), where a cost or a closing can come later than it should. No amount is wrong in either.
 - **An update of a company with very many work orders.**

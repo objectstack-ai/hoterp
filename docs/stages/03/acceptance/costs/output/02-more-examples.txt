@@ -341,3 +341,35 @@ EX-03-217 ok   evan.park: an error on the page: false
 EX-03-218 ok   nothing is chosen in the settings: 0
 EX-03-218 ok   10 DESK, 14.00 each: [10,140,14]
 2 answers as calculated, 0 not
+
+=== miss4
+EX-03-216      the bill of T-5 and the write-off of T-2 are there
+EX-03-216 ok   fourth case: the bill on T-5, 290 on T-2, on T 300 after the Undo and 0 after the reversal: [["2026-12-27",300],["2026-12-30",290],["2027-01-01",300],["2027-01-01",0]]
+EX-03-213 ok   a credit of MILL with the number that is alike: done
+EX-03-213 ok   the first was reversed: the second is posted: done
+3 answers as calculated, 0 not
+
+=== form163
+computer en      first case, the form shows JPY
+computer en ok   first case: ["JPY",4500,30]
+computer en      fifth case, NORTH before the line, the form shows
+computer en ok   fifth case, NORTH before the line: ["USD",4500,4500]
+computer en      seventh case, NORTH after the line was typed, the form shows
+computer en ok   seventh case, NORTH after the line was typed: ["USD",4500,4500]
+computer en ok   answers with an error of the server: []
+computer en ok   pages wider than the screen: []
+5 answers as calculated, 0 not
+
+=== miss5
+EX-03-278      the files ["suppliers","purchase_bills","purchase_bill_lines","quickbooks_by_hand","cost_journal"]
+EX-03-278 ok   purchase_bills: a download is offered: true
+EX-03-278 ok   it has the bill of 1,000.00: true
+EX-03-278      ﻿Document,Kind,Reverses,Reference,Date,Due Date,Payment Terms,Code,Name,Currency,Amount,Tax,Total,Exchange Rate,Company Amount
+PB-000001,Bill,,P-1CZ187,2026-10-31,2026-10-31,,MILL-1CZ185,MILL-1CZ185,USD,1000,0,1000,1,1000
+
+EX-03-278 ok   cost_journal: a download is offered: false
+EX-03-278 ok   Cost Journal asked for by hand, document,line_number,account,debit,credit: an amount in the answer: false
+EX-03-278      {"text":"Document,Line,Account,Debit,Credit\r\nAE-000001,1,STOCK,,\r\nAE-000001,2,COGS,,\r\n"}
+EX-03-278 ok   Cost Journal asked for by hand, document,line_number,account: an amount in the answer: false
+EX-03-278      {"text":"Document,Line,Account\r\nAE-000001,1,STOCK\r\nAE-000001,2,COGS\r\n"}
+5 answers as calculated, 0 not
