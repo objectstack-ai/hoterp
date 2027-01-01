@@ -567,7 +567,8 @@ The states of the four documents stay. Beside them:
 348. **After the approval** the document does not go on by itself. Whoever asked gets the platform's notice, and somebody who may press the
      button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile. What a person
      has to tick to go on (*Confirm anyway*, rule 46) is ticked again then, if it still applies. When it was ticked before somebody was
-     asked, the request says so to the approver and names the orders that the refusal of rule 46 names.
+     asked, the request says so to the approver in the words that a confirmed order keeps: its own lines, their item, the other orders
+     and the drafts with their quantities, at most 20 of each, and never a request (rule 46).
 349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer
      names those that went on, those that wait and those that an approver has to open (rule 345). *Order*, *Request*, *Request
      What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
@@ -627,8 +628,8 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - **Menu:** *Approvals*, the rows, stands beside *HotERP Settings* under *Master Data*. What waits for somebody is in the platform's inbox
   of approvals; the Homes of HotERP get no list of their own.
 - The page of a document that waits says at its top who is asked and since when. *Approve* and *Reject* are in the inbox, where the notice
-leads. *Stop Asking*, which the platform calls *Recall*, stands on the page of the document for everybody who may press it, and in the inbox
-for whoever asked. The requests of the document, with their words, are on its tab *Approvals*.
+  leads. *Stop Asking*, which the platform calls *Recall*, stands on the page of the document for everybody who may press it, and in the
+  inbox for whoever asked. The requests of the document, with their words, are on its tab *Approvals*.
 - The lists of orders, requests and movements get two views, *Waiting for Approval* and *Approved, to Go On* (approved, and not gone on
   since). They are always there, and empty where nothing is switched on.
 - The new fields show on a document that has had a request. The page writes the values out, *Approval: refused* and *Approval: no longer
@@ -1586,8 +1587,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      difference as a receipt or an issue of its own. When some have left and it is not refused, *Correct* goes through. Where nothing else
      of the item was there on the day of the receipt, the answer names the goods and that day, as *Reverse* does (rule 77 of stage 3), and
      says to give the draft that date, unless it has that date already. Where in this case that day is closed for stock or for accounts,
-     *Correct* is refused before anything is reversed: the draft could not get that date, no cost entry can name the reversed receipt, and
-     what has left would cost nothing. The message says what is left to do: a wrong cost is put right by the price of the order, confirmed
+     *Correct* is refused before anything is reversed: the draft could not get that date, a cost that is set for the reversed receipt does
+     not hold beyond its reversal (rule 75 of stage 3), and what has left would cost nothing. The message says what is left to do: a wrong cost is put right by the price of the order, confirmed
      anew, or, where the order line has none, by *Set cost* on the receipt (rules 74 and 75 of stage 3), or it comes with the supplier's
      bill, and a wrong quantity is put right by a receipt or an issue of its own.
 409. **Its dates.** The window of *Correct* asks for the date of the reversal. It proposes the date of the document, so that the mistake

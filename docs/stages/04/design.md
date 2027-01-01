@@ -214,6 +214,10 @@ stage 1. A reversal cannot be reversed.
      A change against this is refused when it is saved, and Release checks it again. Release also refuses an order whose operations, in
      their new order and with the new quantity, break rule 115 as it says there, or whose operations with reports no longer are reported
      ones.
+
+     A cancelled order is not edited or deleted either, and nothing reopens it: no button of the order, of a material or of an operation
+     changes it. Copy stays, and nothing that only reads, such as *Check Materials*, is refused. What purchase orders for outside work
+     write on its operations is written all the same (rule 278 of stage 5).
 108. **Finish** sets what is open, still needed and owed to zero. It is refused, naming them, while a material is owed (and then names the
      operation: a report for it, which needs no pieces, takes the material), and when pieces were made and nothing at all was used of a
      material that is issued by hand and has something required. Production ticks *Finish anyway* if that is right, which passes over
@@ -394,7 +398,8 @@ stage 1. A reversal cannot be reversed.
      Whoever presses it is the writer of the request and can change, submit, withdraw and delete it, with *Production* alone too. For both
      buttons, on both kinds of order, free stock is shared as in rule 36, and draft issues hold it beside draft deliveries, counted as in rule
      112. What a line keeps from the lines after it is what its own drafts hold beyond its reservation or the free stock it was given here,
-     whichever is more, and not both together. Both buttons are refused on a work order that is not live. *Request What Is Missing* subtracts,
+     whichever is more, and not both together. Both buttons are refused on a work order that is not live, and on a sales order that is not
+     live (rule 49 of stage 2). *Request What Is Missing* subtracts,
      for each line, open on live work orders for it and the quantity of those never released. On a reorder level *Order* and *Request*
      subtract the quantity of work orders never released for that item and warehouse; live ones are in *projected* already. So nothing is made
      and bought at once.
@@ -445,7 +450,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      them, with something *required*, or was used by that other, itself or what it was converted into in that way, on or after
      the day of the first report that counts of the order that made it (rule 133), when that other is finished, or was converted
      into such a material, directly or over other items, by conversions in force and not with a share of 0 (*in that way*),
-     comes before that other; so the amounts of an order contain what such an order made, also when both are met for the first
+     comes before that other. Of two orders of which neither comes before the other in this way, either can be first: no amount depends on
+     it. So the amounts of an order contain what such an order made, also when both are met for the first
      time.
      An order's amounts, and what its Finish settles, are worked out as if the reports that the run has not valued by then had
      made nothing, neither quantity nor value, also for rule 133: the
@@ -461,7 +467,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      changes no average, and a conversion that took any part of the rest is left out too, with all that it brought in. Where conversions
      lead back to an item, all this is worked out first with no conversion left out, and then again without those found, until no further
      one is found. What a return or a reversal brings back on a later day counts first as come back of the others among what it takes back
-     from, as far as they have not come back before: the line that it names, or, for a return from a work order, everything that left for
+     from, as far as they have not come back before, where a return that is reversed by then no longer counts as having brought anything
+     back: the line that it names, or, for a return from a work order, everything that left for
      the order on earlier days of that item and batch (rule 79). Beyond their quantity it is of what is left out, and is left out too. What
      goes back (rule 77 of stage 3) is taken before the other lines of its day, and only of what the line that it sends back or undoes had
      brought: a return to a supplier that names its receipt, and the reversal of a receipt, of a conversion or of a report, take of the

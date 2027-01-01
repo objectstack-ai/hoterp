@@ -1,0 +1,6 @@
+# margcheck.py <db> : every margin of the busiest item against what its delivery is worth
+import subprocess,sys
+q="""with i as (select item from erp_stock_ledger group by 1 order by count(*) desc limit 1), w as (select l.source_line, -sum(v.amount) a, -sum(distinct l.quantity) q from erp_stock_ledger l join erp_value_ledger v on v.stock_ledger=l.id where l.item=(select item from i) and l.source_object='erp_stock_movement' group by 1),
+b as (select x.id, w.a, m.id mid, m.cost, m.margin, m.amount, x.company_amount from erp_sales_bill_line x join erp_sales_bill b on b.id=x.sales_bill and b.status='posted' join w on w.source_line=x.movement_line left join erp_sales_margin m on m.sales_bill_line=x.id where x.item=(select item from i))
+select count(*), count(*) filter (where mid is null or cost is null), count(*) filter (where abs(cost-a)>0.005), count(*) filter (where margin<>amount-cost), round(coalesce(sum(cost),0),2) from b"""
+r=subprocess.run(['psql','-h','localhost','-p','5433','-U','postgres',sys.argv[1],'-Atc',q],capture_output=True,text=True); print(sys.argv[1],'billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all:',r.stdout.strip(),r.stderr[:300])

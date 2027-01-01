@@ -1,5 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook, type AppObjectName } from '@objectstack/spec/data';
+import { blanketPurchaseOrderLineRestored, blanketSalesOrderLineRestored } from '../logic/blanket/blanket-as-saved.js';
+import { purchaseOrderLineBackFromBlanket, purchaseOrderLineNamesBlanketAgain, salesOrderLineBackFromBlanket, salesOrderLineNamesBlanketAgain } from '../logic/blanket/on-order-line.js';
 import { batchRestored } from '../logic/items/batch-item.js';
 import { itemRestored, itemUnitRestored } from '../logic/items/item-as-saved.js';
 import { itemCodeRefused, itemCodeRestored } from '../logic/items/stored-codes.js';
@@ -10,7 +12,7 @@ import { jobStepRestored } from '../logic/maintenance/steps.js';
 import { machineShowsStandstill, standstillRestored } from '../logic/maintenance/standstills.js';
 import { taxRateGiven } from '../logic/money/tax-rates.js';
 import { customerPaymentLineApproval, purchaseBillLineApproval, supplierPaymentLineApproval } from '../logic/money/approval-of-drafts.js';
-import { purchaseOrderLineRestored, salesOrderLineRestored } from '../logic/orders/orders-as-saved.js';
+import { purchaseOrderLineAsksAgain, purchaseOrderLineRestored, salesOrderLineRestored } from '../logic/orders/orders-as-saved.js';
 import { billLineRestored, billOperationRefused, billRefused, billRestored } from '../logic/production/bills.js';
 import { issueRestored } from '../logic/production/issues-as-saved.js';
 import { materialRestored, operationRefused, operationRestored } from '../logic/production/orders-as-saved.js';
@@ -25,6 +27,7 @@ import { reorderLevelRefused, reorderLevelRestored } from '../logic/stock/reorde
 import { OUTSIDE_OPERATION_REFUSALS } from '../outside/operations.js';
 import { NAMED_OPERATION_REFUSALS, ORDERED_LINE_REFUSALS } from '../outside/ordering.js';
 import { refusals } from '../posting/refusals.js';
+import { KeepBlanketPurchaseOrderLineWithDraft, KeepBlanketSalesOrderLineWithDraft, TakePurchaseOrderLineFromBlanket, TakeSalesOrderLineFromBlanket } from './blanket-order.hook.js';
 import { KeepCostEntryLineWithDraft } from './costs.hook.js';
 import { KeepCustomerPaymentLineWithDraft } from './customer-payment.hook.js';
 import { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
@@ -133,6 +136,22 @@ export const PurchaseOrderLineComesBack = defineHook({ ...before('erp_purchase_o
 export const PurchaseOrderLineIsBack = defineHook({
   ...after('erp_purchase_order_line'), refusals: refusals(...OF_ORDER_LINE, 'REQUEST_NOT_OPEN', ...ORDERED_LINE_REFUSALS), handler: purchaseOrderLineRestored,
 });
+export const PurchaseOrderLineAsksAgain = defineHook({
+  ...after('erp_purchase_order_line'), name: 'erp_purchase_order_line_asks_again', priority: 200, refusals: refusals('REQUEST_NOT_OPEN', 'DOCUMENT_BUSY'), handler: purchaseOrderLineAsksAgain,
+});
+
+// Blanket orders (stage 7, part 7B). Hooks of their own: with the others the scripts would be too large.
+const named = { condition: P`record.blanket_order_line != null`, refusals: TakeSalesOrderLineFromBlanket.refusals };
+const unpriced = { priority: 50, condition: P`record.blanket_order_line != null && record.price == null`, refusals: TakePurchaseOrderLineFromBlanket.refusals };
+export const SalesOrderLineNamesBlanketAgain = defineHook({ ...before('erp_sales_order_line'), name: 'erp_sales_order_line_names_blanket_again', ...named, handler: salesOrderLineNamesBlanketAgain });
+export const PurchaseOrderLineNamesBlanketAgain = defineHook({ ...before('erp_purchase_order_line'), name: 'erp_purchase_order_line_names_blanket_again', ...named, handler: purchaseOrderLineNamesBlanketAgain });
+export const SalesOrderLineBackFromBlanket = defineHook({ ...after('erp_sales_order_line'), name: 'erp_sales_order_line_back_from_blanket', ...unpriced, handler: salesOrderLineBackFromBlanket });
+export const PurchaseOrderLineBackFromBlanket = defineHook({ ...after('erp_purchase_order_line'), name: 'erp_purchase_order_line_back_from_blanket', ...unpriced, handler: purchaseOrderLineBackFromBlanket });
+export const BlanketSalesOrderLineComesBack = defineHook({ ...before('erp_blanket_sales_order_line'), ...goods });
+export const BlanketSalesOrderLineIsBack = defineHook({ ...after('erp_blanket_sales_order_line'), refusals: KeepBlanketSalesOrderLineWithDraft.refusals, handler: blanketSalesOrderLineRestored });
+export const BlanketPurchaseOrderLineComesBack = defineHook({ ...before('erp_blanket_purchase_order_line'), ...goods });
+export const BlanketPurchaseOrderLineIsBack = defineHook({ ...after('erp_blanket_purchase_order_line'), refusals: KeepBlanketPurchaseOrderLineWithDraft.refusals, handler: blanketPurchaseOrderLineRestored });
+
 export const SalesBillLineComesBack = defineHook({ ...before('erp_sales_bill_line'), ...taxed });
 export const SalesBillLineIsBack = defineHook({ ...after('erp_sales_bill_line'), refusals: refusals(...OF_BILL_LINE), handler: salesBillLineIsBack });
 /** After the hook that fills in the line: the amounts and the tax of a credit. */

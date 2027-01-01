@@ -1,8 +1,12 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { OVER_BLANKET } from '../blanket-words.js';
 import { DeleteRequestLine, OrderRequested, SetRequestedItem } from '../../../actions/index.js';
 import { document, lineValidations } from '../order-words.js';
 import { refusalsOf } from '../refusals.js';
 import { forMaterial, namesOneOfThem } from '../making-words.js';
+import { DELETE_TICKED } from '../words.js';
+
+const bulkActions = { erp_order_requested: { label: '订购' } };
 
 export const erp_purchase_request_line: ObjectTranslationData = {
   label: '采购申请明细',
@@ -41,6 +45,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
         description: '请在“采购订单”中核对，然后确认。',
         acknowledge: '关闭',
         fields: {
+          over_blanket: OVER_BLANKET.label,
           on_drafts: '未重复订购：草稿中已有',
           partly: '仅订购其余部分：草稿中已有一部分',
           no_supplier: '未订购：没有启用的首选供应商',
@@ -51,7 +56,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
           not_open: '未订购：没有未订数量',
           part_on_drafts: '未订购，但草稿中已有一部分',
         },
-        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { line: '申请明细', drafts: '草稿' }, partly: { line: '申请明细', drafts: '草稿' }, part_on_drafts: { line: '申请明细', drafts: '草稿' } },
+        columns: { over_blanket: OVER_BLANKET.columns, made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { line: '申请明细', drafts: '草稿' }, partly: { line: '申请明细', drafts: '草稿' }, part_on_drafts: { line: '申请明细', drafts: '草稿' } },
       },
       refusals: refusalsOf(OrderRequested),
     },
@@ -75,7 +80,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
     erp_for_one_of_them: namesOneOfThem('第 {{ record.line_number }} 行'),
     erp_item_or_description: { message: '第 {{ record.line_number }} 行：请选择物料，或说明需要什么。' },
   },
-  _views: { default: { label: '全部明细' }, to_order: { label: '待订购', bulkActions: { erp_order_requested: { label: '订购' } } } },
+  _views: { default: { label: '全部明细', bulkActions: { ...bulkActions, ...DELETE_TICKED } }, to_order: { label: '待订购', bulkActions } },
   _relatedLists: { erp_purchase_order_line: { label: '为它订购' } },
   _sections: { line: { label: '明细' }, quantities: { label: '基本单位数量' } },
 };

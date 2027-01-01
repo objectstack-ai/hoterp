@@ -2,7 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { LONGEST_PRESS, makeSuggestions, orderSuggestions, requestSuggestions } from '../logic/planning/accept.js';
 import { refusals } from '../posting/refusals.js';
-import { TICKED_ROWS } from './ticked.js';
+import { OVER_BLANKET, TICKED_ROWS } from './ticked.js';
 
 /**
  * Rules 263 to 265 of docs/stages/05/design.md. They run once for all ticked suggestions: the views name them (`bulkActionDefs`). What was left alone is named in the dialog, a line for each reason. A
@@ -52,6 +52,7 @@ export const OrderSuggestions = defineAction({
         path: 'made', format: 'table',
         columns: [{ path: 'order', label: 'Order', recordLink: { object: 'erp_purchase_order', recordId: 'id' } }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'warehouse', label: 'Planned For' }],
       },
+      OVER_BLANKET,
       ...leftAlone({ no_supplier: 'Left Alone: No Active Preferred Supplier', to_make: 'Left Alone: to Be Made, Not to Be Ordered', ...FOR_ALL }),
     ],
   },

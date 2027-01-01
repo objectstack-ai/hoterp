@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import { takeAtConfirm } from '../blanket/at-confirm.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
@@ -169,7 +170,8 @@ const makeRoom = async (ctx: Ctx, { id, status, reserve_stock }: { id: string; s
 };
 const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
   await takeOwn(ctx, 'erp_sales_order', id, [['draft', 'confirmed']]);
-  const { order, today, confirmed } = await readSales(ctx, id);
+  const { order, today, confirmed, items } = await readSales(ctx, id);
+  const blankets = await takeAtConfirm(ctx, 'erp_sales_order', order, confirmed, items);
   // What the functions of ../money/ write to the order as well.
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, SALES_ORDER, { order, confirmed, onOrder });
@@ -188,6 +190,7 @@ const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
     for (const { line, reserved } of await shareFree(ctx, lines, today, given)) nexts.get(line.id)!.reserved_quantity = fromWhole(reserved);
   }
   await writeLines(ctx, SALES, confirmed);
+  await blankets.write();
   await writeOrder(ctx, SALES, order, confirmed, { ...onOrder, reserve_days_ahead: ahead });
   if (later.length) return { outcome: 'later', lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };
 }, { require: true });
@@ -237,7 +240,8 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transa
   const requested = await requestedBy(ctx, id);
   const outside = await takeOutside(ctx, [id]);
   const side = purchase(requested, outside);
-  const { order, confirmed, warehouses } = await read(ctx, id, side);
+  const { order, confirmed, warehouses, items } = await read(ctx, id, side);
+  const blankets = await takeAtConfirm(ctx, 'erp_purchase_order', order, confirmed, items);
   const twice = await orderedTwice(ctx, id, requested, confirmed);
   if (twice.length && !anyway) refuseAll('ORDERED_TWICE', twice, {}, null, MOST_NAMED);
   // Kept until the next Confirm, also when that one asks nothing.
@@ -248,6 +252,7 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transa
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
   await writeLines(ctx, side, confirmed);
+  await blankets.write();
   await writeRequested(ctx, requested);
   await writeOnOrder(ctx, outside);
   // The warehouses that something goes to, in the order of the lines, one in each line of the text.

@@ -61,12 +61,12 @@ people in again.
 - Before the update, every row of every table of the app is read and kept, so every posted document, the ledgers and the open items are among them. This version then starts on
   the database. Its clock is an hour after the
   old one stopped. When its jobs have run twice, none of these rows is gone and all are the same, but for a list of fields that this version adds or is meant to
-  fill in, each with its reason. Of a field on that list only an empty value may change, but the moments at which the costing job last looked at an item
-  may change whenever that job runs. That job may add rows to the value ledger (rule 80) and to the list of goods without a cost (rule 78), a table that this version adds.
+  fill in, each with its reason. Of a field on that list only an empty value may change, but the moments at which the costing job last ran, and last looked at an item
+  or a work order, may move forward, never back and never to nothing, whenever that job runs. That job may add rows to the value ledger (rule 80).
 - Then the month goes on from CT-29. **The end is the same as in the main line, to the cent**, also where the published version did not work out costs yet.
 - When a version is published, its tag becomes the start by itself. The job fetches the tags and takes the highest version. Where a step has to be done
-  otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.3.0 these are *Approve payments
-  above*, which the accounts manager fills in after the update, and the value on a day, margins, closing accounts and the export, which it does not have.
+  otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.4.0 there is none. For 0.3.0 it was
+  `test/company/old-version.ts`, which the tag `v0.4.0` still has.
 - The build of the old version is kept in a cache by its tag. If it cannot be installed any more, because a preview of the platform was taken back, the
   test fails and says so; it is not left out.
 
@@ -124,6 +124,8 @@ nothing of `src/`. All four layers call it.
    taken as typed, within rule 69 or with *Accept difference* (rule 71). A credit's tax is what rule 57 takes from its bill line. An *opening* document has only its amount.
 8. **Value.** The value rows of each item add up to its stock value on each day; without stock it is zero; what came in, less what went out, is what is
    left. From 4C on, each work order's cost is on what it made, is work in progress, or is a loss in production (rule 132).
+   What leaves does so at the average of its day (rule 77), what a circle of work orders used at that of the day before, and what an order used and gave
+   back on one day at one amount (rule 133).
 9. **The books.** Start + causes = end in the month in figures. The cost journal balances. The export holds once each document, match and write-off that rule
    90 gives it, and none that rule 90 leaves out; its sums are those of the documents.
 10. **Nothing posted changes.** Each posted row is as it was when it was first seen, but for a list of fields that a later document may change, each with that

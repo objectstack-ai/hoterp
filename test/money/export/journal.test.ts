@@ -13,21 +13,7 @@ describe('The cost journal', () => {
   afterAll(() => room?.close());
   beforeEach(() => room.start());
 
-  /** What the lines of all bills of suppliers and all journals of these exports come to, by account. */
-  const booked = async (...ids: string[]) => {
-    const sums: Record<string, number> = {};
-    const add = (account: string, amount: number) => {
-      sums[account] = Math.round(((sums[account] ?? 0) + amount) * 100) / 100 || 0;
-    };
-    for (const id of ids) {
-      for (const { lines } of await room.journals(id)) {
-        expect(Math.round(Object.values(lines).reduce((sum, amount) => sum + amount * 100, 0)) + 0).toBe(0);
-        for (const [account, amount] of Object.entries(lines)) add(account, amount);
-      }
-      for (const { kind, account, amount } of await room.sheet(id, 'purchase_bill_lines')) add(account, kind === 'credit' ? -Number(amount) : Number(amount));
-    }
-    return sums;
-  };
+  const booked = (...ids: string[]) => room.booked(...ids);
   const linesOf = async (id: string) => (await room.journals(id)).map(({ lines }) => lines);
 
   /** NORTH is billed for so many of the line of an order. */
@@ -431,6 +417,67 @@ describe('The cost journal', () => {
       expect(await linesOf(await room.exported())).toEqual([{ stock: 156, production: 50, 'own use': -6, 'opening stock': -200 }]);
     } finally {
       for (const object of ['erp_material_issue_line', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
+  it.each([[1, 45, 1], [0, 60, 1], [1, 60, 2]])('has goods without a cost, of which %i went back, at the average of a day on which a work order used and made the item (%i.00 after %i such days)', async (back, kept, days) => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    try {
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 10 }, { item: 'LEG', quantity: 5 * days, unit_cost: 10 }], { reason: 'opening_stock', date: day(-15) });
+      for (let on = -11 - days; on <= -12; on++) {
+        const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 5, material_warehouse: MAIN, product_warehouse: MAIN });
+        const operation = await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Rework', reported: true });
+        for (const item of ['DESK', 'LEG']) await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf(item), base_quantity: 1, how_taken: 'by_hand' });
+        expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+        await making.issued(order.id, [{ item: 'DESK', quantity: 5 }, { item: 'LEG', quantity: 5 }], { date: day(on) });
+        const report = await room.create('shopFloor', 'erp_production_report', { work_order: order.id, operation: operation.id, good_quantity: 5, report_date: day(on) });
+        expect(await room.press('erp_production_report', 'erp_post_production_report', report.id, 'shopFloor')).toMatchObject({ ok: true });
+      }
+      const { lines: [line] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 4, price: null }] });
+      const receipt = await room.received({ with: 'MILL', date: day(-12), lines: [{ for: line, quantity: 4 }] });
+      if (back) await room.cameBack('purchase', receipt, { ...room.some(receipt, back, true), date: day(-11) });
+      // The order used what it had made, so the closing waits for one more run.
+      await room.valued();
+      await room.closedThrough(day(-10));
+
+      // The order used 5 DESK for 50.00 and 5 LEG for 50.00 and made 5 DESK for 100.00. The 5 that it left are worth 50.00: (50.00 + 100.00) / 10 = 15.00 for each that came without a cost.
+      // After a day before it with an order like that, it used 5 DESK for 75.00 and made 5 for 125.00: (75.00 + 125.00) / 10 = 20.00.
+      const [listed_first, there] = [days === 1 ? 60 : 80, 100 + 50 * days];
+      const listed = async (on: number) => (await room.call('accounts', 'POST', '/actions/erp_value_ledger/erp_received_not_billed_on', { params: { day: day(on) } })).data!.total;
+      expect([await listed(-12), await listed(-11)]).toEqual([`${listed_first}.00 USD`, `${kept}.00 USD`]);
+      expect((await room.months()).at(-1)).toMatchObject({ received_not_billed: `${kept}.00`, stock: { end: `${there + kept}.00` } });
+      expect(await linesOf(await room.exported())).toEqual([{ stock: there + kept, 'received, not billed': -kept, 'opening stock': -there }]);
+    } finally {
+      for (const object of ['erp_production_report_cost', 'erp_production_report', 'erp_material_issue_line', 'erp_material_issue', 'erp_work_order_cost', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
+  it('has such goods at the average of the day they came on a closed day, also after the report that took the item round was reversed', async () => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    try {
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 10 }, { item: 'LEG', quantity: 5, unit_cost: 10 }], { reason: 'opening_stock', date: day(-15) });
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 5, material_warehouse: MAIN, product_warehouse: MAIN });
+      const operation = await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Rework', reported: true });
+      for (const item of ['DESK', 'LEG']) await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf(item), base_quantity: 1, how_taken: 'by_hand' });
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      await making.issued(order.id, [{ item: 'DESK', quantity: 5 }, { item: 'LEG', quantity: 5 }], { date: day(-12) });
+      const report = await room.create('shopFloor', 'erp_production_report', { work_order: order.id, operation: operation.id, good_quantity: 5, report_date: day(-12) });
+      expect(await room.press('erp_production_report', 'erp_post_production_report', report.id, 'shopFloor')).toMatchObject({ ok: true });
+      const { lines: [line] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 4, price: null }] });
+      const receipt = await room.received({ with: 'MILL', date: day(-12), lines: [{ for: line, quantity: 4 }] });
+      await room.cameBack('purchase', receipt, { ...room.some(receipt, 1, true), date: day(-11) });
+      await room.valued();
+      await room.closedThrough(day(-10));
+      // The report is reversed on the first open day. Through the day closed the order took the DESK round all the same (rule 133): the 3 that are kept came in at 15.00, as in the test above, and the month in figures has them so.
+      expect(await room.press('erp_production_report', 'erp_reverse_production_report', report.id, 'production', { report_date: day(-9) })).toMatchObject({ ok: true });
+      await room.valued();
+
+      const listed = async (on: number) => (await room.call('accounts', 'POST', '/actions/erp_value_ledger/erp_received_not_billed_on', { params: { day: day(on) } })).data!.total;
+      expect([await listed(-11), await listed(-10)]).toEqual(['45.00 USD', '45.00 USD']);
+      expect((await room.months()).at(-1)).toMatchObject({ received_not_billed: '45.00', stock: { end: '195.00' } });
+      expect(await linesOf(await room.exported())).toEqual([{ stock: 195, 'received, not billed': -45, 'opening stock': -150 }]);
+    } finally {
+      for (const object of ['erp_production_report_cost', 'erp_production_report', 'erp_material_issue_line', 'erp_material_issue', 'erp_work_order_cost', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
     }
   });
 

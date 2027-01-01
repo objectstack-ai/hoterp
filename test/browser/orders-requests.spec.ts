@@ -165,8 +165,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await expect(page.getByText(`${second.number} is confirmed.`)).toBeVisible();
       // EX-02-155: the order shows that it was confirmed anyway, and what was named.
       await shows(page, 'Confirmed Anyway');
-      await expect(page.getByText(`${number} / 1, DESK: ${first.number}: 10`)).toBeVisible();
-      await expect(page.getByText(`${number} / 1, DESK: ${third.number}: 10`)).toBeVisible();
+      await expect(page.getByText(`1 · DESK: ${first.number}: 10`)).toBeVisible();
+      await expect(page.getByText(`1 · DESK: ${third.number}: 10`)).toBeVisible();
       await shot(page, 'confirmed-anyway');
 
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_purchase_order`);
@@ -203,3 +203,40 @@ function phoneOf(name: string) {
   const { defaultBrowserType: _, ...phone } = devices[name];
   return phone;
 }
+
+test('in a list of all lines several stay ticked, and whoever may press the buttons for them has them', async ({ page }) => {
+  const orders = { sales: [] as string[], purchase: [] as string[] };
+  for (const side of ['sales', 'purchase'] as const)
+    for (const quantity of [11, 12]) orders[side].push((await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item: 'DESK', quantity, price: 1 }] })).number);
+  const requests = [(await room.requested([['DESK', 13]])).number, (await room.requested([['DESK', 14]])).number];
+  const bar = page.getByRole('region', { name: 'Bulk actions' });
+  const tick = async (object: string, numbers: string[]) => {
+    await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/view/default`);
+    const boxes = numbers.map((number) => page.getByRole('row').filter({ hasText: number }).getByRole('checkbox'));
+    for (const box of boxes) await box.click();
+    for (const box of boxes) await expect(box).toBeChecked();
+  };
+  const has = (name: string) => expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
+
+  await openAs(page, room.app, room.users.purchasing, 'erp_purchase_request_line/view/default');
+  await tick('erp_purchase_request_line', requests);
+  await has('Order');
+  await tick('erp_purchase_order_line', orders.purchase);
+  await has('Delete');
+  await bar.getByRole('button', { name: 'Delete', exact: true }).click();
+  const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog'));
+  await expect(dialog.getByText('Delete 2 records?')).toBeVisible();
+  await dialog.getByRole('button', { name: /^(Delete|Run|Continue|Confirm)$/ }).last().click();
+  for (const number of orders.purchase) await expect(page.getByRole('row').filter({ hasText: number })).toHaveCount(0);
+
+  // Purchasing may not settle what customers owe. The platform tells them nothing of that button, so the list itself has to know.
+  await tick('erp_sales_order_line', orders.sales);
+  await expect(bar.getByRole('button', { name: 'Settled Outside', exact: true })).toHaveCount(0);
+
+  // Accounts may delete none of these lines, and bills them once they were delivered.
+  await page.context().clearCookies();
+  await page.evaluate(() => localStorage.clear());
+  await openAs(page, room.app, room.users.accounts, 'erp_sales_order_line/view/default');
+  await tick('erp_sales_order_line', orders.sales);
+  await expect(bar.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
+});

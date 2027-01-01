@@ -142,6 +142,14 @@ const refuseAgreedOtherwise = async (ctx: LineHook, { line, before, id }: LineOf
   if (receipts.length) await refuse({ receipts: named(receipts.map(({ receipt_number }) => receipt_number)) }, 'scrap');
 };
 /**
+ * Whether a line that comes back from the recycle bin is for outside work: one that was deleted before an update has no mark. The platform gives back the operation that the line named, also when that is deleted by now, and
+ * then the line stays marked.
+ */
+export const markRestored = async (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>): Promise<void> => {
+  const { id, work_order_operation } = ctx.result;
+  await ctx.api.object('erp_purchase_order_line').update({ id, outside_work: Boolean(work_order_operation) });
+};
+/**
  * Rule 272, for the hook of a purchase order line, right behind `lineOfDraft`: item, unit and warehouse of a line that names an operation, on `line` and `ctx.input`. The operation
  * says what is bought, as an order line does on a receipt, so another item goes. Once the line was confirmed it says nothing any more: what it orders is agreed with the supplier,
  * and Confirm asks whether that still fits.
@@ -157,6 +165,8 @@ export const outsideOnOrderLine = async (ctx: LineHook, taken: LineOfDraft): Pro
   // What scrapped pieces cost is agreed for outside work only.
   if (!operation && line.scrapped_is_paid) keep({ scrapped_is_paid: false });
   if (before?.confirmed) await refuseAgreedOtherwise(ctx, taken);
+  // For whoever reads the line and not the operation.
+  if (Boolean(operation) !== Boolean(line.outside_work)) keep({ outside_work: Boolean(operation) });
   // Not for outside work any more: as a line for a service it has no warehouse (rule 29).
   if (!operation && chosen && before) keep({ work_to_do: null, ...(typed('warehouse') ? {} : { warehouse: null }) });
   if (!operation || before?.confirmed) return;

@@ -34,6 +34,7 @@ export const decideOnPieces = async (
     const { hold, quantity } = await takeGoods(async () => {
       if (receivedFor) received = await receivedFor(ctx, seen);
       held = await takeWorkOrderAndMadeFor(ctx, seen.work_order!, again);
+      await received?.holdBlanket();
       if (decision === 'good_after_all') found = await takeInspection(ctx, seen.inspection!);
     });
     // Rule 219: on the hold and on the inspection that made it.

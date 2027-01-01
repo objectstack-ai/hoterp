@@ -77,7 +77,8 @@ export const openCompany = async <Name extends string>(permissionSets: Record<Na
     const ended = new Promise<number | null>((done) => ending.once('exit', done));
     if (ending.exitCode !== null) throw new Error(`The server had ended by itself:\n${log}`);
     ending.kill('SIGTERM');
-    const code = await Promise.race([ended, new Promise<string>((done) => setTimeout(done, 60_000, 'still at work after a minute').unref())]);
+    // The platform gives up after a minute, says so and ends with 1. Whoever waits no longer than that never reads it.
+    const code = await Promise.race([ended, new Promise<string>((done) => setTimeout(done, 90_000, 'still at work after 90 seconds').unref())]);
     if (code !== 0) throw new Error(`The server did not end well: ${code}\n${log}`);
   };
 

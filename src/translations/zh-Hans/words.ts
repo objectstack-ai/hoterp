@@ -73,3 +73,5 @@ export const MADE_FOR_LINES = {
   fields: { drafts: '未重复生产：这些草稿已经覆盖其余的货物', partly: '仅生产其余部分：这些草稿中已有一部分', bought: '也缺少，但没有使用中的物料清单', bought_in_part: '其中一部分已在这些草稿中', planned: '未生产：按需求计划，请查看“计划建议”的视图“生产建议”' },
   columns: { made: { order: '工单', item: '物料', quantity: '数量' } },
 };
+/** `DELETE_TICKED` of src/views/buttons-of-all.ts. */
+export const DELETE_TICKED = { delete: { label: '删除', confirmText: '要删除 {{ count }} 条记录吗？' } };

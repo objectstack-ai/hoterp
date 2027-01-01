@@ -3,7 +3,7 @@ import { begin, beginOn, bought, confirm, deliver, line, model, move, moveTo, OK
 import { asSaved, beginMoney, edit, open, owes, paid, startMoney, taxRate, write } from './money-bench';
 import type { PermissionSet } from './roles';
 
-// The model against EX-07-261 to 281 of docs/stages/07/examples.md, part 7F. Each number below is the example's.
+// The model against EX-07-261 to 282 of docs/stages/07/examples.md, part 7F. Each number below is the example's.
 
 const HOUR = 3_600_000;
 const [STOCK, MONEY, CLERK, ACCOUNTS]: PermissionSet[][] = [['manager'], ['accounts manager'], ['clerk'], ['accounts']];
@@ -146,6 +146,36 @@ describe('part 7F, checks', () => {
     ]);
   });
 
+  /** The server stops in it three times, after 0, 11 and 22 minutes: each time ten without a sign of life pass before it is begun again. */
+  const stopsAlways = () => {
+    expect(keeping().checkNow()).toEqual({ ok: true, check: 1 });
+    for (let times = 1; times <= 3; times += 1) {
+      onDay(((times - 1) * 11) / 1440, () => {
+        keeping().lookAround();
+        expect(keeping().checks()).toMatchObject([{ status: 'running', begun: times }]);
+        keeping().stop();
+      });
+    }
+  };
+  it('EX-07-282 a check that never gets to its end', () => {
+    stopsAlways();
+    onDay(33 / 1440, () => {
+      expect(keeping().checkNow()).toEqual({ ok: true, check: 2 });
+      expect([keeping().checks().map(({ status }) => status), told()]).toEqual([['failed', 'waiting'], [
+        ['stock manager', 'the check failed', undefined], ['accounts manager', 'the check failed', undefined], ['administrators', 'the check failed', undefined],
+      ]]);
+      keeping().run();
+      expect(keeping().checks()).toMatchObject([{ status: 'failed', begun: 3 }, { status: 'done', begun: 1 }]);
+      expect(told()).toHaveLength(3);
+    });
+  });
+  it('EX-07-282 two minutes after the last sign of life', () => {
+    stopsAlways();
+    onDay(24 / 1440, () => {
+      expect(keeping().checkNow()).toEqual({ ok: true, check: 1 });
+      expect([keeping().checks(), told()]).toMatchObject([[{ status: 'running', begun: 3 }], []]);
+    });
+  });
   it('EX-07-276 not closed for 45 days', () => {
     onDay(-50, () => desks(1, 'R', -50));
     onDay(0, check);

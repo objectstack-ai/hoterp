@@ -30,6 +30,7 @@ const expectMonthInFigures = async (office: Office) => {
   // SO-3 is delivered and not billed. What SO-2 brought back was credited, so nothing that came back is still billed (docs/stages/03/design.md, rule 89).
   expect(await rows('goods')).toEqual([
     [text('received_not_billed'), '24.00'], [text('billed_not_here'), '0.00'],
+    [text('outside_work_not_billed'), '0.00'], [text('outside_work_not_received'), '0.00'],
     [text('delivered_not_billed_at_cost'), '10.74'], [text('came_back_still_billed'), '0.00'], [text('delivered_not_billed_at_price'), '15.00'],
   ]);
   expect(await rows('billed')).toEqual([[text('billed'), '3,977.00', '488.00'], [text('credited'), '304.00', '0.00']]);
@@ -50,10 +51,10 @@ const expectMargin = async (manager: Desk, [margin_date, sales_bill_line]: reado
   if (!manager.isPhone) return manager.rowReads('erp_sales_margin', sales_bill_line, said);
   await manager.open('costs', 'nav_margins');
   await expect(manager.row(1)).toBeVisible();
-  // A card has the day and the amount, and only its record says of which line it is.
-  await manager.openCard(margin_date, `${manager.words.field('erp_sales_margin', 'amount')} ${manager.money(amount)}`);
+  // A card is called after the line of the bill.
+  await manager.openCard(sales_bill_line);
   await manager.isAt('erp_sales_margin');
-  await manager.reads('erp_sales_margin', said);
+  await manager.reads('erp_sales_margin', { margin_date, ...said });
 };
 /** *What was earned*: each line, and together. */
 const expectMarginsOfMarch = async (office: Office) => {

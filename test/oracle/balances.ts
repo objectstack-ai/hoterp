@@ -50,6 +50,8 @@ export interface Check {
   status: 'waiting' | 'running' | 'done' | 'failed';
   askedAt: number;
   begunAt: number | null;
+  /** How often it was begun: again each time that a server stopped in it. */
+  begun: number;
   endedAt: number | null;
   /** How many differences it found, new or not. */
   found: number;
@@ -204,7 +206,7 @@ export function createBalances({ stock, trade, owed, making, converting, costs, 
       return there;
     }
     const isDue = !done().some(({ allLines, endedAt }) => allLines && endedAt! > now() - 6 * DAY);
-    const check: Check = { number: ++numbered, why, by, allLines: why === 'button' || isDue, status: 'waiting', askedAt: now(), begunAt: null, endedAt: null, found: 0 };
+    const check: Check = { number: ++numbered, why, by, allLines: why === 'button' || isDue, status: 'waiting', askedAt: now(), begunAt: null, begun: 0, endedAt: null, found: 0 };
     checks.push(check);
     return check;
   };
@@ -216,9 +218,22 @@ export function createBalances({ stock, trade, owed, making, converting, costs, 
       if (dayOf(moment) === day && clock.format(moment) >= '03:00') return moment;
     }
   };
+  /** The last sign of life of the check that is running, where a server has stopped in it. */
+  let silentSince: number | null = null;
+  const begin = (check: Check) => {
+    silentSince = null;
+    Object.assign(check, { status: 'running', begunAt: now(), begun: check.begun + 1 });
+  };
+  /** Counts as stopped after ten minutes without a sign of life. */
+  const hasStopped = () => silentSince !== null && now() >= silentSince + 10 * MINUTE;
+  /** One that was begun three times and stopped each time has failed. The next look of the job or the next *Check Now* writes it. */
+  const giveUp = () => {
+    if (hasStopped() && running().begun >= 3) fail();
+  };
   /** One look of the job: the nightly check when it is time, a word about one that is late, and it begins what waits. */
   const lookAround = () => {
     const today = dayOf(now());
+    giveUp();
     checks = checks.filter((one) => isWorkedOn(one) || one.askedAt > now() - 400 * DAY);
     if (lastNight !== today && now() >= nightOf(today)) {
       lastNight = today;
@@ -227,7 +242,7 @@ export function createBalances({ stock, trade, owed, making, converting, costs, 
     const check = newest();
     if (!check || !isWorkedOn(check)) return;
     if (isLate(check)) tellAll('the check is late', check);
-    if (check.status === 'waiting') Object.assign(check, { status: 'running', begunAt: now() });
+    if (check.status === 'waiting' || hasStopped()) begin(check);
   };
   const tell = (notice: CheckNotice) => void notices.push(notice);
   const tellAll = (what: CheckNotice['what'], { number }: Check) => {
@@ -273,6 +288,8 @@ export function createBalances({ stock, trade, owed, making, converting, costs, 
   };
   const finish = () => {
     const check = running();
+    // It can write nothing any more.
+    if (silentSince !== null) return;
     const { looked, found } = lookAtAll(check);
     const openOnes = differences.filter(({ status }) => status === 'open');
     const isIn = (one: Difference) => found.find(({ of, on }) => keyFor(of, on) === keyFor(one.of, one.on));
@@ -298,6 +315,7 @@ export function createBalances({ stock, trade, owed, making, converting, costs, 
   };
   const fail = () => {
     const check = running();
+    silentSince = null;
     Object.assign(check, { status: 'failed', endedAt: now() });
     tellAll('the check failed', check);
     follow();
@@ -417,18 +435,22 @@ export function createBalances({ stock, trade, owed, making, converting, costs, 
 
     checkNow: (by = ADMINISTRATOR) => answer((): Done => {
       allow(by, 'check now');
+      giveUp();
       return { check: ask('button', who()).number };
     }),
     /** One look of the job. It begins what waits, also a check that a server stopped in, and `finish` ends it. */
     lookAround,
     finish,
     fail,
-    /** The server stops in it. */
-    stop: () => void Object.assign(running(), { status: 'waiting' }),
+    /** The server stops in it, just after a sign of life. */
+    stop: () => {
+      running();
+      silentSince = now();
+    },
     /** The job works until nothing is left to do. */
     run: () => {
       lookAround();
-      while (checks.some(({ status }) => status === 'running')) {
+      while (silentSince === null && checks.some(({ status }) => status === 'running')) {
         finish();
         lookAround();
       }

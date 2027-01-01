@@ -45,6 +45,8 @@ const inTables = async (say: Say, { currency, from, through, stock, customers, s
     goods: some([
       { what: await say('received_not_billed'), amount: figures.received_not_billed },
       { what: await say('billed_not_here'), amount: figures.billed_not_here },
+      ...(figures.outside_work_not_billed ? [{ what: await say('outside_work_not_billed'), amount: figures.outside_work_not_billed }] : []),
+      ...(figures.outside_work_not_received ? [{ what: await say('outside_work_not_received'), amount: figures.outside_work_not_received }] : []),
       { what: await say('delivered_not_billed_at_cost'), amount: figures.delivered_not_billed.at_cost },
       ...(figures.delivered_not_billed.came_back ? [{ what: await say('came_back_still_billed'), amount: figures.delivered_not_billed.came_back }] : []),
       { what: await say('delivered_not_billed_at_price'), amount: figures.delivered_not_billed.at_price },

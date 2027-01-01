@@ -10,7 +10,7 @@ import { Supplier } from '../objects/supplier.object.js';
 import { WorkOrderOperation } from '../objects/work-order-operation.object.js';
 
 // The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/03/design.md, docs/stages/04/design.md, docs/stages/05/design.md,
-// docs/stages/06-equipment/design.md and docs/stages/06-quality/design.md. An object is open to its whole organization (`sharingModel`), so what a set
+// docs/stages/06-equipment/design.md, docs/stages/06-quality/design.md and docs/stages/07/design.md. An object is open to its whole organization (`sharingModel`), so what a set
 // leaves out is what its holder cannot do. `allowDelete` alone removes only what one created: `deletesAll` adds the rest.
 const read = { allowRead: true };
 const enter = { allowRead: true, allowCreate: true, allowEdit: true };
@@ -37,6 +37,8 @@ const masterData = {
   erp_tax_rate: read,
 };
 
+/** Blanket orders (docs/stages/07/design.md, part 7B). Whoever reads orders reads these. ⛔ Their contracts, which have the prices in them, only who sees the prices of that side. */
+const blanketOrders = { erp_blanket_sales_order: read, erp_blanket_sales_order_line: read, erp_blanket_purchase_order: read, erp_blanket_purchase_order_line: read };
 /** What everyone who works with orders and their goods reads. A set that may do more with one of these says so after it. */
 const orders = {
   erp_customer: read,
@@ -52,6 +54,7 @@ const orders = {
   erp_purchase_receipt_line: read,
   erp_reserved_beyond_notice: read,
   erp_settings: read,
+  ...blanketOrders,
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
@@ -112,11 +115,12 @@ const behindMoney = {
   erp_customer: read, erp_customer_address: read, erp_supplier: read, erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
   erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
   erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
+  ...blanketOrders, erp_blanket_sales_order_contract: read, erp_blanket_purchase_order_contract: read,
   // The platform's own object: how much of another currency one unit of the company's buys, from a day on.
   sys_exchange_rate: read,
 };
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
-const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read };
+const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read, erp_work_order_cost: read, erp_production_loss: read, erp_outside_cost: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
 const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
@@ -243,10 +247,15 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
   erp_production_report_cost: { report: 'erp_production_report' },
   erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
+  erp_work_order_cost: { work_order: 'erp_work_order' },
+  // The number of the document is told to them, as that of a value row is.
+  erp_outside_cost: { work_order: 'erp_work_order', work_order_operation: 'erp_work_order_operation', receipt_line: 'erp_purchase_receipt_line', source_record: 'erp_purchase_receipt', source_line: 'erp_purchase_receipt' },
   // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
   // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },
   erp_value_ledger: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
+  // The order, or a report or an issue of one: whoever reads orders reads these numbers there.
+  erp_production_loss: { work_order: 'erp_work_order', stock_ledger: 'erp_stock_ledger', source_record: 'erp_work_order' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**
@@ -329,6 +338,7 @@ export const StockManagerPermissions = defineSet({
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
     ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality, ...costs, ...costEntries }),
     ...thePlan,
+    erp_blanket_purchase_order_contract: read,
   },
   fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS, ...READS_BILLS },
   systemPermissions: [
@@ -404,6 +414,9 @@ export const SalesPermissions = defineSet({
     ...deliveries,
     erp_sales_order: { ...enter, ...remove, ...exportable },
     erp_sales_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order_contract: { ...enter, ...remove },
     ...workOrders,
     erp_production_report: read,
     ...moneyMasterData,
@@ -416,7 +429,7 @@ export const SalesPermissions = defineSet({
   fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS, ...READS_NO_BILLS },
   systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_see_credit', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],
   // `closedStates` and the hook of the order keep every order that was confirmed once.
-  rowLevelSecurity: deletesAll('erp_sales_order'),
+  rowLevelSecurity: deletesAll('erp_sales_order', 'erp_blanket_sales_order', 'erp_blanket_sales_order_contract'),
 });
 
 export const PurchasingPermissions = defineSet({
@@ -434,6 +447,9 @@ export const PurchasingPermissions = defineSet({
     ...receipts,
     erp_purchase_order: { ...enter, ...remove, ...exportable },
     erp_purchase_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order_contract: { ...enter, ...remove },
     ...workOrders,
     erp_production_report: read,
     ...reportCosts,
@@ -448,7 +464,7 @@ export const PurchasingPermissions = defineSet({
   systemPermissions: [
     'erp_keep_purchase_orders', 'erp_accept_differences', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits',
   ],
-  rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
+  rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item', 'erp_blanket_purchase_order', 'erp_blanket_purchase_order_contract'),
 });
 
 export const ProductionPermissions = defineSet({
@@ -627,7 +643,7 @@ export const QualityManagerPermissions = defineSet({
 export const SeesCostsPermissions = defineSet({
   name: 'erp_sees_costs',
   label: 'Sees Costs',
-  description: 'Adds seeing and entering costs: what items cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
+  description: 'Adds seeing and entering costs: what items and work orders cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
   systemPermissions: ['erp_see_costs'],
   objects: { ...reportCosts, ...costs },
 });

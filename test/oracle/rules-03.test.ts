@@ -182,6 +182,43 @@ describe('rule 52: only what was delivered', () => {
     expect(model.reverseDocument(first, 'never sent', { date: T(-1) })).toEqual(OK);
     expect(notBilled(-10, -9, -5, -3, -1)).toEqual(['40', '20', '20', '40', '0']);
   });
+  it('what is delivered and not billed is worth what Bill would ask, also where the unit of the order holds something else by now', () => {
+    const cans = (baseUnits: string) => expect(model.saveUnit('OIL', 'can', baseUnits)).toEqual(OK);
+    cans('1.0005');
+    holds([['OIL', 10]], { date: T(-20) });
+    soldAndDelivered('A', [['OIL', '2.2', { unit: 'can', price: '501.88151' }]], { deliveredOn: T(-10) });
+    const notBilled = () => model.money.monthOfMoney(T(-30), T()).deliveredNotBilled;
+    // 2.2 cans are 2.201 litres, rounded to what a litre is counted in.
+    expect([notBilled(), model.money.exposure('NORTH')]).toEqual(['1104.14', '1104.14']);
+    cans('2.12345');
+    // Per litre 501.88151 / 1.0005 = 501.63069, and 2.201 times that.
+    expect([notBilled(), model.money.exposure('NORTH')]).toEqual(['1104.09', '1104.09']);
+    expect(amountsOf(billed('A'))).toEqual([['2.201', '501.63069', '1104.09']]);
+  });
+  it('what is open on an order counts against the limit as Bill would ask it later, in the unit of then (rule 85)', () => {
+    expect(model.saveUnit('OIL', 'can', '1.0005')).toEqual(OK);
+    sold('A', [['OIL', '5.4', { unit: 'can', price: '938.87963' }]]);
+    expect(model.money.exposure('NORTH')).toBe('5069.95');
+    expect(model.saveUnit('OIL', 'can', '2.12345')).toEqual(OK);
+    // 5.403 litres at 938.87963 / 1.0005 = 938.41042.
+    expect(model.money.exposure('NORTH')).toBe('5070.23');
+  });
+  it('a part that does not come out in the unit of the order is worth what Bill would ask in the base unit', () => {
+    expect(model.saveUnit('OIL', 'can', 3)).toEqual(OK);
+    holds([['OIL', 3000]], { date: T(-20) });
+    sold('A', [['OIL', 1000, { unit: 'can', price: 10 }]]);
+    expect(deliver([['A', 1, 2999, { unit: 'litre' }]])).toEqual(OK);
+    // 2,999 litres at 3.33333. Exactly it would be 9,996.67. The last litre is open, at 3.33.
+    expect(model.money.monthOfMoney(T(-30), T()).deliveredNotBilled).toBe('9996.66');
+    expect(model.money.exposure('NORTH')).toBe('9999.99');
+    expect(amountsOf(billed('A'))).toEqual([['2999', '3.33333', '9996.66']]);
+  });
+  it('an order that was never confirmed counts nothing against the limit, also when its unit is gone', () => {
+    expect(model.saveUnit('OIL', 'can', 3)).toEqual(OK);
+    sell('A', [['OIL', 2, { unit: 'can', price: 10 }]]);
+    expect(model.deleteUnit('OIL', 'can')).toEqual(OK);
+    expect(model.money.exposure('NORTH')).toBe('0');
+  });
   it('goods that were delivered then and are delivered now can be billed for then', () => {
     delivered(4);
     expect(takeBack(model.documents()[0])).toEqual(OK);
@@ -1203,12 +1240,13 @@ describe('what else the design says since 25 December', () => {
     expect(model.money.postBill('B')).toEqual(OK);
     expect(figuresOf('B').company).toBe('111.11');
   });
-  it('rule 59: any day that has the rate of the original is enough to reverse it', () => {
+  it('rule 59: a credit too is reversed at its own rate, also when that is in force on no day', () => {
     buys('EUR', { [T(-10)]: '0.8' });
     expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: 80 }] })).toEqual(OK);
-    buys('EUR', { [T(-10)]: '0.9', [T(-30)]: '0.80' });
-    expect(model.money.reverseBill('B', 'R')).toEqual(OK);
-    expect(figuresOf('R').company).toBe('-100');
+    goodwill('C', 8, { currency: 'EUR', date: T(-5) });
+    buys('EUR', { [T(-10)]: '0.9' });
+    expect(['B', 'C'].map((id) => model.money.reverseBill(id, `${id} back`))).toEqual([OK, OK]);
+    expect(['B back', 'C back'].map((id) => [figuresOf(id).company, model.money.showBill(id).rate])).toEqual([['-100', '0.8'], ['-10', '0.8']]);
   });
   it('rule 64: an amount is typed for one item, several are written off in full', () => {
     for (const id of ['B1', 'B2']) owes(id, 10);

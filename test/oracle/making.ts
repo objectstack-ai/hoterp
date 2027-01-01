@@ -1234,7 +1234,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const material = line.material !== undefined ? order.materials.find((one) => one.line === line.material && one.item === line.item)
         : issue.order === id ? placeFor(order, kind, goods, placed) : undefined;
       if (material && issue.order === id) placed.push({ material: material.line, ...goods });
-      return { id: issue.id, warehouse: issue.warehouse, material, ofHold: line.hold !== undefined, ...goods };
+      return { id: issue.id, order: issue.order, warehouse: issue.warehouse, material, ofHold: line.hold !== undefined, ...goods };
     }));
   };
 
@@ -1284,8 +1284,9 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const givenHere = given.filter((one) => one.material.item === item && one.material.warehouse === warehouse);
       const freeForIt = notBelowZero(free(item, warehouse) - heldBeyond(material, [...others, ...givenHere]));
       let quantity = smaller(wanted, notBelowZero(reserved + freeForIt - takenHere));
-      // Rule 218: no more than is usable less what drafts for this order hold there, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
-      if (stock.isKeptBack(item, warehouse)) quantity = smaller(quantity, notBelowZero(stock.usable(item, warehouse) - takenHere - sum(others.map(({ base }) => base)) - sum(givenHere.map(({ base }) => base))));
+      // Rule 218: no more than is usable less what drafts for this order hold there, not those for others, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
+      const forThisOrder = takenHere + sum([...others.filter((one) => one.order === id), ...givenHere].map(({ base }) => base));
+      if (stock.isKeptBack(item, warehouse)) quantity = smaller(quantity, notBelowZero(stock.usable(item, warehouse) - forThisOrder));
       if (quantity < wanted) {
         missing.push(ofMaterial(material, wanted - quantity));
         for (const one of others) drafts.add(one.id);

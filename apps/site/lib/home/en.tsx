@@ -52,7 +52,7 @@ export const en = {
     limits: (
       <>
         The assistant signs in as you, sees what you may see, and prepares drafts. <strong className="text-fd-foreground">It cannot post them.</strong>{' '}
-        HotERP has no chat of its own: you bring the assistant, and no AI key goes into HotERP.
+        You bring the assistant you already use, and HotERP needs no AI key for that.
       </>
     ),
   },
@@ -115,7 +115,7 @@ export const en = {
       'Planning and subcontracting': ['Every night: what to order, what to make, and by which day. Work that a supplier does for you is ordered like anything else.', '/planning/start'],
       'Quality and equipment': ['Goods that failed inspection stay where they are until somebody decides. Machines get their maintenance when it is due, and everybody can report a fault.', '/quality/start'],
     }),
-    later: 'What goods cost, what a sale earns, closing a month and the export to accounting software come in the version after 0.3.0.',
+    later: 'What goods cost, what a sale earns, closing a month and the export to accounting software are new in 0.4.0.',
     leftOut: 'General ledger, tax filing and payroll are left out on purpose. They stay in the software you already use for them.',
     full: 'The full roadmap',
   },
@@ -123,7 +123,7 @@ export const en = {
   yours: {
     title: 'Yours to run, and yours to change',
     parts: [
-      ['On your own server', 'It keeps its data in your own PostgreSQL. The data stays with you, and Apache-2.0 lets you use and change all of it.', 'Try it on your computer', '/try'],
+      ['On your own server', 'It keeps its data in your own PostgreSQL. The data stays with you. HotERP is open source under AGPL-3.0: you may use and change all of it, and whoever changes it offers the source to its users.', 'Try it on your computer', '/try'],
       [
         'Changed in a sentence',
         '“We want to see on every item on which shelf it lies.” From that sentence an AI agent added the field to a running HotERP, and it was still there after the next update. You can also add it yourself, in a file you can read.',
@@ -133,7 +133,7 @@ export const en = {
     ],
   },
 
-  footer: { licence: 'HotERP, Apache-2.0', tell: 'Tell us how your company works', platform: 'Built on ObjectStack' },
+  footer: { licence: 'HotERP, AGPL-3.0', tell: 'Tell us how your company works', platform: 'Built on ObjectStack' },
 };
 
 /** A text that one language has and another lacks fails the types. */

@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import * as reports from '../../src/reports/margins.report';
 import { day, type Role } from '../fixtures/stock-company';
 import { MONEY_RECORDS } from '../money/accounts-office';
-import { openCosting, type Costingroom } from './costing-room';
+import { IN_PARTS, openCosting, type Costingroom } from './costing-room';
 import { billingCustomers } from './customers-bills';
 
 /** Rule 82 of docs/stages/03/design.md: what was earned on each line of a bill. */
@@ -179,6 +179,69 @@ describe('What a bill to a customer earns', () => {
     await receive(-2, 1, 115);
     await run();
     expect(await margins()).toEqual([[bill.number, day(-8), 4, 720, 460, 260]]);
+  });
+
+  it('a movement that is seen only after the margins had gone on to a later moment counts too', async () => {
+    const bill = await billedLongAgo();
+    const [cost] = await room.rows('erp_item_cost');
+    await room.write('erp_item_cost', { id: cost.id, margins_from: new Date(Date.now() + 60_000).toISOString() });
+    await receive(-8, 10, 126);
+    await run();
+    // (10 × 115.00 + 10 × 126.00) / 20 = 120.50.
+    expect(await margins()).toEqual([[bill.number, day(-8), 4, 720, 482, 238]]);
+  });
+
+  it('a cost that is entered late for an item with very many rows is worked out in parts, and the next run goes on where one was stopped', async () => {
+    const receipt = await receive(-9, 100, 100);
+    const lines: [string, string][] = [];
+    for (let on = -8; on < 0; on++) {
+      const order_line = await sold(2);
+      await delivered(order_line, on, 2);
+      lines.push([(await bills.billed(on, [{ order_line, quantity: 2, price: 180 }])).number, day(on)]);
+    }
+    const each = (cost: number) => lines.map(([number, on]) => [number, on, 2, 360, cost, 360 - cost]);
+    await run();
+    expect(await margins()).toEqual(each(200));
+    await room.earlier(60);
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    expect(await room.postEntry(await room.entered({ kind: 'added_cost', entry_date: day(0), amount: 1000 }, [{ movement_line }]))).toMatchObject({ ok: true });
+
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { update, find } = engine;
+    const wanting = async (stops: number) => {
+      const written: unknown[] = [];
+      let most = 0;
+      const spies = [
+        vi.spyOn(engine, 'update').mockImplementation(async (...given: any[]) => {
+          if (given[0] !== 'erp_sales_margin') return update.apply(engine, given);
+          if (written.length === stops) throw new Error('the server stops');
+          written.push(given[1]);
+          return update.apply(engine, given);
+        }),
+        vi.spyOn(engine, 'find').mockImplementation(async (...given: any[]) => {
+          const rows = await find.apply(engine, given);
+          if (given[0] === 'erp_sales_margin') most = Math.max(most, rows.length);
+          return rows;
+        }),
+      ];
+      const error = await room.run(IN_PARTS);
+      for (const spy of spies) spy.mockRestore();
+      return { error, written: written.length, most };
+    };
+    const from = async () => new Date((await room.rows('erp_item_cost'))[0].margins_from).getTime();
+    // From two minutes before it was valued on, everything is new.
+    const before = new Date((await room.rows('erp_item_cost'))[0].valued_through).getTime() - 120_000;
+    const first = await wanting(5);
+    expect(first).toMatchObject({ error: expect.stringContaining('the server stops'), written: 5 });
+    // Never the eight lines at once.
+    expect(first.most).toBeLessThan(5);
+    // What was done is done for good.
+    expect(await from()).toBeGreaterThan(before);
+    await room.earlier(10);
+    expect(await wanting(100)).toMatchObject({ error: undefined, written: 3 });
+    expect((await room.rows('erp_item_cost'))[0].margins_from ?? null).toBeNull();
+    // 1,000.00 more for 100 pieces.
+    expect(await margins()).toEqual(each(220));
   });
 
   it('goods that are entered later and came earlier change the cost of what left long ago, and its margin', async () => {

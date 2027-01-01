@@ -24,6 +24,8 @@ The supplier that an item is ordered from when nobody chooses one is on the item
 
 ## Which Price a Line Gets
 
+**A line that is taken from a blanket order gets the agreed price first**, before all of these: see [Blanket Orders](./erp_sales_blanket_orders.md#orders-that-are-taken-from-it). What follows is for the other lines.
+
 When you save a purchase order line without a price, HotERP takes the one under **Supplier Items**, in the currency of the order. It is the price for the unit of the line, or the one for the
 base unit times what the unit holds.
 

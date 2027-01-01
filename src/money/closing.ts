@@ -24,6 +24,8 @@ export const MONTH_TEXTS = {
   end: { message: 'Stock at the end' },
   received_not_billed: { message: 'Received, not billed' },
   billed_not_here: { message: 'Billed, not here' },
+  outside_work_not_billed: { message: 'Outside work received, not billed' },
+  outside_work_not_received: { message: 'Outside work billed, not received' },
   delivered_not_billed_at_cost: { message: 'Delivered, not billed, at cost' },
   came_back_still_billed: { message: 'Came back, still billed, at cost' },
   delivered_not_billed_at_price: { message: 'Delivered, not billed, at price' },
@@ -31,7 +33,7 @@ export const MONTH_TEXTS = {
   credited: { message: 'Credited' },
   credited_for_goods: { message: 'Credited for goods' },
   opening: { message: 'Open at the change to HotERP' },
-  settled_outside: { message: 'Cost of goods settled outside' },
+  settled_outside: { message: 'Cost of goods and outside work settled outside' },
   ...(Object.fromEntries(WRITE_OFF_REASONS.map(({ value, label }) => [value, { message: label }])) as Record<'early_payment_discount' | 'bank_charge' | 'withheld_tax' | 'small_difference' | 'will_not_be_paid', { message: string }>),
 };
 
