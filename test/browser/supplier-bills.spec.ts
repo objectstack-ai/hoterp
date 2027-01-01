@@ -160,11 +160,13 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
     });
   });
 
-/** Ticks the open items of these documents in *Payables* and presses *Pay*, which makes one payment and opens it. */
-const payTicked = async (page: Page, numbers: string[]) => {
+/** Ticks the open items of these documents in a list of *Payables* and presses *Pay*, which makes one payment and opens it. */
+const payTicked = async (page: Page, numbers: string[], list = 'open') => {
   const before = (await office.rows('erp_supplier_payment')).length;
-  await openAs(page, office.app, office.users.accounts, 'erp_payable/view/open');
-  for (const number of numbers) await page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click();
+  await openAs(page, office.app, office.users.accounts, `erp_payable/view/${list}`);
+  const boxes = numbers.map((number) => page.getByRole('row').filter({ hasText: number }).getByRole('checkbox'));
+  for (const box of boxes) await box.click();
+  for (const box of boxes) await expect(box).toBeChecked();
   await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Pay', exact: true }).click();
   const pay = page.getByRole('dialog');
   await pay.getByRole('button', { name: /Money Account|Select/ }).first().click();
@@ -187,6 +189,13 @@ test('what is owed is ticked and paid from one account', async ({ page }) => {
   await payTicked(page, await Promise.all(bills.map(numberOf)));
   expect(await newestPayment()).toMatchObject({ status: 'draft' });
   expect(Number((await newestPayment()).amount)).toBe(600);
+});
+
+test('in All Payables several are ticked and paid together too', async ({ page }) => {
+  const bills = [await office.billed(await received(2)), await office.billed(await received(4))];
+  await payTicked(page, await Promise.all(bills.map(numberOf)), 'default');
+  await expect(page.getByRole('main').getByText('720.00').first()).toBeVisible();
+  expect(Number((await newestPayment()).amount)).toBe(720);
 });
 
 test('a credit that is ticked with a bill is used, and that much less is paid', async ({ page }, info) => {

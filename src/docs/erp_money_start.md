@@ -12,8 +12,8 @@ Begin when your orders and deliveries are entered in HotERP, because bills are m
 
 An accounts manager enters these under **Money › Settings**, in this order:
 
-1. **The currency of your company.** Look at it before anything else: every total is kept in it, and it stays once the first bill or payment is posted. It is under **Default currency**, where whoever administers HotERP
-   [chose it](./erp_setup_start.md).
+1. **The currency of your company.** Look at it before anything else: every total is kept in it, and it is final. It cannot be changed any more, not even before the first bill. It is under **Default currency**, where whoever administers HotERP
+   [chose it](./erp_setup_start.md). If it is the wrong one, whoever runs the server [starts afresh](https://hoterp.ai/docs/run/trouble#start-afresh).
 2. **Exchange Rates**, if you bill or are billed in another currency. Enter the currency, the day from which the rate holds, and how much of the currency one unit of your own buys. A bill takes the newest rate
    up to its date, so enter one for the first day, and a new one as often as you need.
 3. **Payment Terms**, such as *30 days*. A bill without terms is due on its own date. See [Payment Terms](./erp_money_tax.md#payment-terms).

@@ -113,7 +113,15 @@ for (const [screen, use] of SCREENS) {
       await room.call('purchasing', 'POST', '/actions/erp_suggestion/erp_calculate_plan', { params: {} });
       await expect.poll(async () => (await room.rows('erp_suggestion')).filter(({ item_code }) => [bolt, loose].includes(item_code)).length, { timeout: 30_000 }).toBe(2);
 
-      await open(page, room.users.purchasing, 'erp_suggestion/view/to_order');
+      if (screen === 'desktop') {
+        // Several stay ticked in the list of all too, with the same buttons.
+        await open(page, room.users.purchasing, 'erp_suggestion/view/default');
+        const boxes = [bolt, loose].map((code) => page.getByRole('row').filter({ hasText: `Item ${code}` }).getByRole('checkbox', { name: 'Select row' }));
+        for (const box of boxes) await box.click();
+        for (const box of boxes) await expect(box).toBeChecked();
+        await expect(page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Order', exact: true })).toBeVisible();
+        await goTo(page, 'erp_suggestion/view/to_order');
+      } else await open(page, room.users.purchasing, 'erp_suggestion/view/to_order');
       const row = (code: string) => page.getByText(`Item ${code}`).filter({ visible: true }).first();
       await expect(row(bolt)).toBeVisible();
       if (screen === 'desktop') {

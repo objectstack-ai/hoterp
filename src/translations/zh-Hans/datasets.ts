@@ -125,6 +125,16 @@ export const datasets: TranslationData['datasets'] = {
     dimensions: { item: item('设置了最低库存的物料。'), warehouse: warehouse('物料所在的仓库。') },
     measures: { levels: { label: '补货设置数', description: '各仓库中设置了最低库存的物料数。' } },
   },
+  erp_blanket_sales_order: {
+    label: '销售框架订单',
+    dimensions: { customer: customer('签订框架订单的客户。'), status: orderStatus, valid_through: { label: '结束日期', description: '适用的最后一个订单日期。' } },
+    measures: { blanket_sales_orders: { label: '销售框架订单数', description: '与客户的框架订单数，包括各种状态。' } },
+  },
+  erp_blanket_purchase_order: {
+    label: '采购框架订单',
+    dimensions: { supplier: supplier('签订框架订单的供应商。'), status: orderStatus, valid_through: { label: '结束日期', description: '适用的最后一个订单日期。' } },
+    measures: { blanket_purchase_orders: { label: '采购框架订单数', description: '与供应商的框架订单数，包括各种状态。' } },
+  },
   erp_sales_order: {
     label: '销售订单',
     dimensions: { customer: customer('下单的客户。'), status: orderStatus, order_date: orderDate },

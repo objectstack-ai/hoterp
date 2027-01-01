@@ -125,6 +125,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} are here or still to come.' },
       higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
+      higher_price_unseen: { message: 'Line {{line}}: {{price}} for {{goods}} is more than it was ordered at.' },
       no_price: { message: 'Line {{line}}: {{goods}} has no price to compare with: none was confirmed on its order, or it came without an order and has neither a cost in the currency of this bill nor a price from this supplier.' },
       amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },
       tax_typed: { message: 'The tax {{amount}} is too far from {{expected}}, which the lines come to.' },
@@ -206,7 +207,6 @@ export const MONEY_REFUSALS = {
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
       order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
-      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate.' },
       more: MORE,
     },
   },
@@ -413,11 +413,11 @@ export const MONEY_REFUSALS = {
   CREDIT_NOT_APPROVED: { message: 'Nobody has approved the credit of {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
+    message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
     status: 409,
-    params: ['document', 'customer', 'orders'],
+    params: ['document', 'customer_name', 'orders'],
     reasons: {
-      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
+      no_order: { message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off.' },
     },
   },
   // 61a: goods wait for the deposit. Without an amount: whoever posts deliveries may not see prices
@@ -456,6 +456,7 @@ export const MONEY_REFUSALS = {
       exported: { message: 'The costs through {{exported}} were exported, and that day is open again. Close the accounts through {{exported}} first, then through {{closed_through}}.' },
       waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
       no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate, and try again ten minutes later.' },
+      left_out: { message: 'The cost of these items could not be worked out: {{items}}. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.' },
       meanwhile: { message: 'Something with a date through {{closed_through}} was posted while the figures were worked out. Try again.' },
       job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
       more: MORE,

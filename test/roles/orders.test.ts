@@ -106,11 +106,13 @@ describe('Who may do what with orders', () => {
       customer: 'SOUTH', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
       returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, reserved_quantity: 9, search_text: 'MINE', rate_found: 'x', reopened: true,
       confirmed_quantity: 9, confirmed_unit: 'XBX', confirmed_price: 1, confirmed_discount: 9, confirmed_tax_rate: 'RATE',
+      blanket_order: 'BLANKET', confirmed_blanket_order_line: 'BLANKET', takes_quantity: 9,
     },
     erp_purchase_order_line: {
       supplier: 'PAINTCO', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
-      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, not_here_quantity: 9, supplier_code: 'MINE', work_to_do: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true, asks_request_anew: true,
+      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, not_here_quantity: 9, supplier_code: 'MINE', work_to_do: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true, asks_request_anew: true, outside_work: true,
       confirmed_quantity: 9, confirmed_unit: 'XBX', confirmed_price: 1, confirmed_discount: 9, confirmed_tax_rate: 'RATE',
+      blanket_order: 'BLANKET', confirmed_blanket_order_line: 'BLANKET', takes_quantity: 9,
     },
     erp_delivery: { status: 'posted', kind: 'return', last_line_number: 9, posted_at: '2026-01-01T00:00:00.000Z' },
     erp_purchase_receipt: { status: 'posted', kind: 'return', last_line_number: 9, posted_at: '2026-01-01T00:00:00.000Z' },
@@ -133,6 +135,12 @@ describe('Who may do what with orders', () => {
     for (const by of ['credit_approved_by', 'deposit_waived_by', 'confirmed_anyway_by']) if (by in values) values[by] = (await room.rows('sys_user', { email: values[by] }))[0].id;
     const side = /sales|delivery/.test(object) ? 'sales' : 'purchase';
     const party = side === 'sales' ? 'NORTH' : 'MILL';
+    if ('blanket_order' in values) {
+      // One of somebody else, and never confirmed, so that no line finds it by itself.
+      const [who, name] = side === 'sales' ? (['sales', 'blanket_sales_order'] as const) : (['purchasing', 'blanket_purchase_order'] as const);
+      values.blanket_order = (await room.create(who, `erp_${name}`, { ...(side === 'sales' ? { customer: room.idOf('SOUTH') } : { supplier: room.idOf('PAINTCO') }), currency: 'USD', valid_from: '2020-01-01', valid_through: '2099-12-31' })).id;
+      values.confirmed_blanket_order_line = (await room.create(who, `erp_${name}_line`, { [name]: values.blanket_order, item: room.idOf('DESK'), quantity: 1, price: 1 })).id;
+    }
     const order = await room.draftOrder(side, { with: party, lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
     const open = await room.confirmed(side, { with: party, lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
     const goods = await room.draftGoods(side, { with: party, lines: [{ for: open.lines[0], quantity: 1 }] });

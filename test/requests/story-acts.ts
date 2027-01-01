@@ -24,7 +24,7 @@ const nothing = ({ code, message }: Answer) => (code === 'NOTHING_TO_ORDER' && !
 /** The drafts that the button of this step named, but for those that it made, are those of the second calculation (rules 47 and 49). */
 const said: Trade['said'] = async (step, { room }, expected) => {
   const answer = answers.get(step);
-  if (!answer || answer.code?.startsWith('ORDER_IS_')) return;
+  if (!answer) return;
   const { drafts = [], partly = [] } = expected as { drafts?: string[]; partly?: string[] };
   const { made: _, request: __, id: ___, ...rest } = (answer.data ?? {}) as Record<string, unknown>;
   // A line of a request is named with the number of the request, which is no draft.
@@ -45,7 +45,7 @@ export const requestActs: Acts = {
       line,
       values: {
         item: item ? room.idOf(item) : null, description, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
-        needed_by: neededBy, sales_order_line: link ? await orderLine(stage, link) : null,
+        needed_by: neededBy, ...(link ? { sales_order_line: await orderLine(stage, link) } : {}), // whoever reads no sales orders may not enter it, empty neither
       },
     })));
     const old = requests.get(name);
@@ -113,8 +113,7 @@ export const requestActs: Acts = {
     const answer = await press(stage, by, 'erp_sales_order', make.RequestMissing.name, orderIdOf(order));
     answers.set(step, answer);
     if (answer.ok) requests.set(as, answer.data.id);
-    // Of an order that is not live the app says why nothing is missing.
-    return nothing(answer) || answer.code?.startsWith('ORDER_IS_') ? { ok: true } : refusedWith(answer, codesOf(make.RequestMissing));
+    return nothing(answer) ? { ok: true } : refusedWith(answer, codesOf(make.RequestMissing));
   },
   'save order for requests': ({ order, by }, stage) => orderActs['save order']!({ do: 'save order', order, by: TOKENS[by] as 'purchasing' }, stage),
 };

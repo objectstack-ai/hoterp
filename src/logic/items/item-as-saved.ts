@@ -8,7 +8,7 @@ import { deleteEach, writeEach } from '../write-each.js';
 
 /**
  * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay. Rule 50: so does whether it is a service, and once a line of an
- * order or a request names the item, its kind, base unit and decimals stay too. The ledger is looked at first. A line of an order that is saved in the same instant
+ * order, a blanket order or a request names the item, its kind, base unit and decimals stay too. The ledger is looked at first. A line of an order that is saved in the same instant
  * stores the base unit it found, and Confirm refuses it when the item has another one. What has reorder levels becomes no service: a minimum that
  * somebody entered does not disappear beside another change.
  *
@@ -45,7 +45,7 @@ export const itemChanged = async (ctx: HookContext<'erp_item', 'beforeUpdate'>) 
     if (!keptOtherwise) return;
     if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) throw { code: otherKind ? 'KIND_STAYS' : 'ITEM_HAS_MOVED', params };
     if (!otherKind && !otherUnit) return;
-    for (const line of ['erp_sales_order_line', 'erp_purchase_order_line', 'erp_purchase_request_line'] as const)
+    for (const line of ['erp_sales_order_line', 'erp_purchase_order_line', 'erp_purchase_request_line', 'erp_blanket_sales_order_line', 'erp_blanket_purchase_order_line'] as const)
       if (await rowsOf(ctx, line).findOne({ where: { item }, fields: ['id'] })) throw { code: otherKind ? 'KIND_STAYS' : 'ITEM_IS_ORDERED', params };
   };
   await refuseIfMoved();

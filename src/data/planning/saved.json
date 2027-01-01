@@ -266,7 +266,7 @@
    "needed_on": -4,
    "start_on": -2,
    "ready_on": -4,
-   "what_for": "WO-000012: 3 on {{-4}}",
+   "what_for": "WO-000013: 3 on {{-4}}",
    "created_at": "0 02:00:00"
   },
   {
@@ -370,7 +370,7 @@
   {
    "id": "maple_lane_plan_message_4",
    "kind": "needed_earlier",
-   "document": "WO-000012",
+   "document": "WO-000013",
    "work_order": "demo-work-order-big-desks",
    "item": "DSK-180",
    "item_code": "DSK-180",
@@ -386,7 +386,7 @@
   {
    "id": "maple_lane_plan_message_5",
    "kind": "needed_earlier",
-   "document": "WO-000010",
+   "document": "WO-000011",
    "work_order": "demo-work-order-tops",
    "item": "TOP-180",
    "item_code": "TOP-180",

@@ -1,6 +1,6 @@
 {
   "name": "hoterp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,7 +13,7 @@
     "build": "pnpm types && objectstack build",
     "deploy": "objectstack deploy",
     "validate": "pnpm types && objectstack validate",
-    "lint": "objectstack lint --strict",
+    "lint": "node scripts/lint.mjs",
     "i18n:check": "objectstack i18n check --strict",
     "types": "objectstack generate types",
     "typecheck": "pnpm types && tsc --noEmit",
@@ -54,6 +54,6 @@
     "uuid@<12.0.0": "^11.1.1"
   },
   "description": "HotERP - an open-source ERP for small and mid-size manufacturers and traders, built on ObjectStack",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.33.0"
 }

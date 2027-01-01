@@ -2,21 +2,39 @@ import type { AppFieldName, AppObjectName, AppRecord } from '@objectstack/spec/d
 import { fromCoins } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
+import { many } from '../pages.js';
 
 const PAGE = 1000;
 /** Every row of which `field` is one of these, however many there are. In no order that means anything. */
 export const rowsBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: Iterable<string>, fields: AppFieldName<O>[], where: object = {}): Promise<AppRecord<O>[]> => {
   const found: AppRecord<O>[] = [];
+  await pagesBy(ctx, object, field, values, fields, where, (rows) => { found.push(...rows); });
+  return found;
+};
+/** The same, page by page: for what is added up and not kept. ⛔ So whatever is asked of one item: that can have very many rows. */
+export const pagesBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: Iterable<string>, fields: AppFieldName<O>[], where: object, take: (rows: AppRecord<O>[]) => unknown) => {
   for (const some of inParts([...new Set(values)], 200))
     for (let last = ''; ;) {
       const rows = await rowsOf(ctx, object).find({
         where: { ...where, id: { $gt: last }, [field]: { $in: some, ...(field === 'id' && { $gt: last }) } }, fields: ['id', ...fields], orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
       });
-      found.push(...rows);
+      await take(rows);
       if (rows.length < PAGE) break;
       last = rows[rows.length - 1].id;
     }
-  return found;
+};
+
+/** An empty map. */
+export const newMap = <K, V>() => new Map<K, V>();
+/** By the id of these work orders, their numbers. */
+export const numbersOf = async (ctx: Ctx, orders: Iterable<string>) => new Map((await rowsBy(ctx, 'erp_work_order', 'id', orders, ['order_number'])).map((order) => [order.id, order.order_number!]));
+/** Changes all of these rows, or deletes them when there is nothing to `set`, as far as the condition still selects them. In parts: the platform takes only so many in one write. */
+export const writeAll = async (ctx: Ctx, object: AppObjectName, rows: { id: string }[], set: object | null, where: object = {}) => {
+  const Rows = ctx.api.object(object as 'erp_item_cost');
+  for (const some of inParts(rows, 200)) {
+    const these = many({ ...where, id: { $in: some.map(({ id }) => id) } });
+    await (set ? Rows.update(set, these) : Rows.delete(these));
+  }
 };
 
 export const inParts = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
@@ -39,6 +57,8 @@ export const sortedBy = <T>(rows: T[], ...keys: ((row: T) => string | number)[])
   });
 /** A moment as a number, whichever way the driver writes it. */
 export const moment = (at: unknown) => new Date(at as string).getTime();
+/** The other way round, or now. */
+export const textOf = (time: string | number = Date.now()) => new Date(time).toISOString();
 
 /** An amount for people to read, with the decimals of its currency. */
 export const inWords = (coins: bigint, currency: string | null) => fromCoins(coins, currency).toFixed(decimalsOf(currency));

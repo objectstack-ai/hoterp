@@ -8,7 +8,7 @@ import { countedOf, orderLinesNaming, unitsOf, type TakenRequests } from './requ
 
 /** A line of the order as it is, and what Confirm writes on it. */
 interface LineAsking {
-  line: { purchase_request_line?: string | null; ordered_quantity?: number | null; confirmed?: boolean | null; asks_request_anew?: boolean | null };
+  line: { line_number?: number | null; purchase_request_line?: string | null; ordered_quantity?: number | null; confirmed?: boolean | null; asks_request_anew?: boolean | null };
   next: { ordered_quantity: number | null };
 }
 /** `named`: the numbers of all the orders in a finding. */
@@ -22,11 +22,11 @@ type Twice = Finding & { named: string[] };
  * ⛔ After `requestedBy`, which holds the requests: of two orders that are confirmed at the same moment the second one reads here what the first has ordered.
  */
 export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequests, asking: LineAsking[]): Promise<Twice[]> => {
-  const asks = new Map<string, { now: number; before: number }>();
+  const asks = new Map<string, { now: number; before: number; lines: number[] }>();
   for (const { line, next } of asking) {
     if (!lines.has(line.purchase_request_line!)) continue;
-    const { now, before } = asks.get(line.purchase_request_line!) ?? { now: 0, before: 0 };
-    asks.set(line.purchase_request_line!, { now: now + whole(next.ordered_quantity), before: before + (line.confirmed && !line.asks_request_anew ? whole(line.ordered_quantity ?? 0) : 0) });
+    const { now, before, lines: own } = asks.get(line.purchase_request_line!) ?? { now: 0, before: 0, lines: [] };
+    asks.set(line.purchase_request_line!, { now: now + whole(next.ordered_quantity), before: before + (line.confirmed && !line.asks_request_anew ? whole(line.ordered_quantity ?? 0) : 0), lines: [...own, line.line_number!] });
   }
   const more = [...asks].filter(([, { now, before }]) => now > before).map(([asked]) => asked);
   if (!more.length) return [];
@@ -60,7 +60,8 @@ export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: Ta
     }
     const params = {
       request: requests.get(line.purchase_request)!.request_number!, request_line: String(line.line_number), item: item.code, unit: item.base_unit,
-      requested: inWords(whole(line.base_quantity)), quantity: inWords(asks.get(line.id)!.now), orders: listOf([...byOrder]),
+      requested: inWords(whole(line.base_quantity)), quantity: inWords(asks.get(line.id)!.now),
+      lines: listed(asks.get(line.id)!.lines.sort((a, b) => a - b).map(String)), orders: listOf([...byOrder]),
     };
     const named = [...new Set([...byOrder.keys(), ...byDraft.keys()])].map((order) => orders.get(order)!.order_number!).sort(compare);
     if (!byDraft.size) return { reason: 'ordered', params, named };
@@ -72,12 +73,14 @@ export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: Ta
 export const MOST_NAMED = 20;
 
 /**
- * What an order that was confirmed anyway keeps of that message: a line of text for each request line, such as `RQ-000001 / 1, DESK: PO-000001: 10`, and `(+5)` when the message left out five more.
- * Without words, because everybody reads it in their own language.
+ * What an order that was confirmed anyway keeps of that message: a line of text for each request line, by the order's own lines that are for it, such as `1, 3 · DESK: PO-000001: 10`, and `(+5)` when the message left
+ * out five more. They stand by the first of these lines. Without words, because everybody reads it in their own language.
+ * ⛔ And without the request: everybody who reads the order reads this, and gets to the request from the line.
  */
 export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string | null => {
   const has = ({ params }: Finding) => Boolean(params![what]);
-  const lines = found.slice(0, MOST_NAMED).filter(has).map(({ params }) => `${params!.request} / ${params!.request_line}, ${params!.item}: ${params![what]}`);
+  const first = ({ params }: Finding) => Number.parseInt(String(params!.lines), 10);
+  const lines = found.slice(0, MOST_NAMED).filter(has).sort((a, b) => first(a) - first(b)).map(({ params }) => `${params!.lines} · ${params!.item}: ${params![what]}`);
   const more = found.slice(MOST_NAMED).filter(has).length;
   return [...lines, ...(more ? [`(+${more})`] : [])].join('\n') || null;
 };

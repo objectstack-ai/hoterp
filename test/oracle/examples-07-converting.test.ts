@@ -1,4 +1,4 @@
-/** Part 7D of docs/stages/07/examples.md: EX-07-101 to 140 and 221 to 233. EX-07-132 is in `examples-04-product-cost.test.ts`. */
+/** Part 7D of docs/stages/07/examples.md: EX-07-101 to 140 and 221 to 237. EX-07-132 is in `examples-04-product-cost.test.ts`. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bought, countOf, model, OK, onHand, receive, refusedBy, sendBack, sold, T } from './bench';
 import { amounts, beginConverting, conversionsOn, convert, converted, drafted, glue, has, onT, received, undone, type Side } from './converting-bench';
@@ -584,5 +584,58 @@ describe('part 7D', () => {
     expect(open(undefined, 1)).toMatchObject({ compared: { lines: [] }, without: { lines: [] } });
     expect([open(['clerk']), open(['clerk', 'purchasing'])]).toEqual([refusedBy('role'), refusedBy('role')]);
     expect(open(['manager'])).toMatchObject({ compared: { more: 0 } });
+  });
+});
+
+describe('what goes back from a ring', () => {
+  const at = (n: number) => ({ date: T(n) });
+  it('EX-07-235', () => {
+    received('D', [['DESK', 10, 100]], at(-3));
+    bought('P', [['DESK', 10, { price: 100 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', ...at(-2) })).toEqual(OK);
+    converted('A', [['DESK', 20]], [['NEW', 20]]);
+    converted('B', [['NEW', 20]], [['DESK', 10]]);
+    expect(sendBack('R', [[1, 10]], { id: 'S' })).toEqual(OK);
+    expect([amounts('A'), amounts('B'), amounts('S')]).toEqual([[-4000, 4000], [-4000, 4000], [-2000]]);
+    expect([has('DESK'), has('NEW')]).toEqual([[0, 0], [0, 0]]);
+  });
+  it('EX-07-236', () => {
+    received('D', [['DESK', 10, 100], ['NEW', 10, 50]], at(-3));
+    bought('P', [['DESK', 10, { price: 100 }]]);
+    bought('Q', [['NEW', 10, { price: 50 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', ...at(-2) })).toEqual(OK);
+    expect(receive([['Q', 1, 10]], { id: 'N', ...at(-2) })).toEqual(OK);
+    issued('X', [['DESK', 10], ['NEW', 10]], { ...at(-1), reason: 'sale' });
+    converted('A', [['DESK', 5]], [['NEW', 5]]);
+    converted('B', [['NEW', 10]], [['DESK', 5]]);
+    expect(sendBack('R', [[1, 10]], { id: 'S' })).toEqual(OK);
+    expect(sendBack('N', [[1, 5]], { id: 'S2' })).toEqual(OK);
+    expect([amounts('S'), amounts('S2'), amounts('A'), amounts('B')]).toEqual([[-1250], [-250], [-625, 625], [-875, 875]]);
+    expect([has('DESK'), has('NEW')]).toEqual([[0, 0], [0, 0]]);
+  });
+  it('EX-07-236, less than nothing without what the ring brings', () => {
+    received('D', [['DESK', 10, 100], ['NEW', 10, 50]], at(-3));
+    bought('P', [['DESK', 10, { price: 100 }]]);
+    bought('Q', [['NEW', 10, { price: 50 }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', ...at(-2) })).toEqual(OK);
+    expect(receive([['Q', 1, 10]], { id: 'N', ...at(-2) })).toEqual(OK);
+    issued('X', [['DESK', 17]], { ...at(-1), reason: 'sale' });
+    converted('A', [['DESK', 2]], [['NEW', 2]]);
+    converted('B', [['NEW', 20]], [['DESK', 9]]);
+    expect(sendBack('R', [[1, 10]], { id: 'S' })).toEqual(OK);
+    expect([amounts('S'), amounts('A'), amounts('B')]).toEqual([[-1187.5], [-237.5, 237.5], [-1125, 1125]]);
+    expect([has('DESK'), has('NEW')]).toEqual([[0, 0], [2, 112.5]]);
+  });
+  it('EX-07-237', () => {
+    received('R', [['DESK', 1, 100]]);
+    converted('A', [['DESK', 1]], [['NEW', 1]]);
+    converted('B', [['NEW', 1]], [['DESK', 1]]);
+    converted('C', [['DESK', 1]], [['SECOND', 3]]);
+    converted('D', [['SECOND', 3]], [['NEW', 3]]);
+    received('E', [['DESK', 1, 50]]);
+    expect(model.reverse('E', 'E reversed')).toEqual(OK);
+    onT(1);
+    expect(countOf('DESK', 30)).toEqual(OK);
+    expect(has('DESK')).toEqual([30, 1999.95]);
   });
 });

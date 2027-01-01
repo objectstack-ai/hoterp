@@ -17,7 +17,7 @@
 | Command | What it does |
 |:--|:--|
 | `os build` | Compile TS metadata, bundle, and produce `dist/` |
-| `os compile` | Compile to portable JSON artifact (for runtime hydration) |
+| `os compile` | Compile to portable JSON artifact |
 | `os serve` | Serve a compiled stack in production mode |
 | `os start` | Quick-start a server: auto-compiles `objectstack.config.ts` when no artifact is present, and falls back to an empty kernel with the Console + marketplace when there is no config at all. It does **not** validate env or apply migrations — run `os validate` / `os migrate apply` yourself |
 | `os generate <kind>` | Scaffold `object` `view` `action` `flow` `dashboard` `app` `skill` `picklist` `permission` `dataset` `form`; the agent kind is retired, write `defineAgent` by hand (ADR-0164) |
@@ -103,6 +103,19 @@ Port resolution is the same for `os dev` and `os start` (both spawn `os serve`):
 
 > `os package install`'s install-local endpoint is served by `MarketplaceInstallLocalPlugin`
 > (`@objectstack/cloud-connection`, ADR-0008/0009).
+
+## Syncable packages
+
+`os pull` / `os push` (ADR-0171) keep the files of a small NEW package of plain data in step with a server where people adjust it in Studio: objects with fields, list views, datasets, reports, dashboards, one app menu, translations. Flows, pages, hooks and code stay in `src/`. [Guide](https://objectstack.ai/docs/deployment/syncable-packages).
+
+- **Mark:** `syncable: true` in the manifest of `packages/<id>/index.ts`. `defineStack` refuses such a stack, so `objectstack.config.ts` never imports it.
+- **The files are read, never run.** One definition per file, named for it (`objects/ticket.object.ts`, `views/ticket.view.ts`, `datasets/x.dataset.ts`, `reports/`, `dashboards/`, `apps/` alike, `translations/fr.translation.ts`), exported from the folder's `index.ts`. Literal values only: no constant, spread, template holding a value or import outside `@objectstack/spec`. The only calls are `ObjectSchema.create`, `Field.*` and `defineTranslationBundle`; the rest are typed constants (`export const X: UI.Dataset = { … }`, `UI.Report`, `UI.Dashboard`), never `defineDataset` / `defineReport`. A dataset reads this package's objects, a report or widget its datasets, the menu its reports and dashboards, never another's.
+- **Any other type** in the package stops both commands and goes in one of its own, where a permission set gives rights on this package's objects.
+- **Order:** `os pull` before editing and before pushing; `os push`; commit after a pull. `--url` / `--token` or `OS_RUNTIME_URL` / `OS_RUNTIME_TOKEN`, else `use-runtime`'s.
+- **Conflict:** `os pull` leaves git conflict marks, lists what each side changed and exits 1. Make the file say what both changed (a block can hold several), delete the marker lines, push.
+- **After a pull** it lists what a push would send. Not your changes: the files are older (another git branch or commit). ⛔ Never push; get the newer files from git, or a person runs `os pull --replace`.
+- **Confirmations:** `--yes` answers only the question for a server not on this machine. `--replace` and `--allow-data-loss TYPE/NAME` need a person's yes on a terminal, locally too: say what would be lost and let them run it. ⛔ A push stopped by an unpulled change is answered by `os pull`, never `--replace`. No sync recorded here (`.objectstack/sync/`: per machine, git-ignored) and the sides differ: both stop and a person picks one with `--replace`: `os pull` the server's, `os push` the files'.
+- **Exit 1:** not in step, stopped before any write (no key, a key that may not change metadata or see everything, a question with no terminal, anything refused above), or a push of unknown outcome (push again). The output names each thing; a no on purpose exits 0.
 
 ## Mobile push
 

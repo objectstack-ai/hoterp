@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { wrongOnTabsOfOrders } from '../../orders/balance-of-orders';
 import { UNITS } from '../../fixtures/stock-company';
+import { confirming } from '../../orders/confirming/acts';
 import { goods } from '../../orders/goods/acts';
 import { returning } from '../../orders/returns/acts';
 import { openAccountsOffice, type AccountsOffice } from '../accounts-office';
@@ -17,6 +18,7 @@ describe('The documents of an order', () => {
   let moving: ReturnType<typeof goods> & ReturnType<typeof returning>;
   let suppliers: ReturnType<typeof billingFromSuppliers>;
   let customers: ReturnType<typeof billing>;
+  let orders: ReturnType<typeof confirming>;
   beforeAll(async () => {
     process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
     office = await openAccountsOffice();
@@ -24,6 +26,7 @@ describe('The documents of an order', () => {
     moving = { ...acts, ...returning({ ...office, ...acts }) };
     suppliers = billingFromSuppliers(office);
     customers = billing(office);
+    orders = confirming(office);
   });
   afterAll(() => office?.close());
   beforeEach(() => office.empty());
@@ -169,5 +172,36 @@ describe('The documents of an order', () => {
 
     await asBefore();
     expect(known(await job())).toEqual(known(before));
+  });
+
+  describe.each(['sales', 'purchase'] as const)('how far a %s order is', (side) => {
+    const object = `erp_${side}_order` as const;
+    const says = async (id: string) => {
+      const [{ delivered, billed }] = await office.rows(object, { id });
+      return [delivered, billed];
+    };
+    /** Two lines, of which the first is delivered or received and billed as a whole. */
+    const half = async () => {
+      const lines = { lines: [{ item: 'DESK', quantity: 5, price: 100 }, { item: 'DESK', quantity: 2, price: 100 }] };
+      const order = side === 'sales' ? await customers.ordered(lines) : await suppliers.bought(lines);
+      await (side === 'sales' ? customers.delivered(order.lines[0], 5) : suppliers.came(order.lines[0], 5));
+      await (side === 'sales' ? customers : suppliers).billed({ id: order.id });
+      return order;
+    };
+    const remove = (line: string) => office.call(side === 'sales' ? 'sales' : 'purchasing', 'DELETE', `/data/${object}_line/${line}`);
+
+    it('goes by the lines that are left when one is deleted from a reopened order', async () => {
+      const order = await half();
+      expect(await says(order.id)).toEqual(['partly', 'partly']);
+      await orders.did(side, 'reopen', order);
+      const added = await office.addOrderLine(side, order.id, { item: 'DESK', quantity: 1 });
+      expect(await says(order.id)).toEqual(['partly', 'partly']);
+      expect(await remove(order.lines[1])).toMatchObject({ ok: true });
+      expect(await says(order.id)).toEqual(['all', 'all']);
+      expect(await remove((added.data.record ?? added.data).id)).toMatchObject({ ok: true });
+      expect(await says(order.id)).toEqual(['all', 'all']);
+      await orders.did(side, 'confirm', order);
+      expect(await says(order.id)).toEqual(['all', 'all']);
+    });
   });
 });

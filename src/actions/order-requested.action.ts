@@ -2,7 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { orderRequested } from '../logic/orders/order-requested.js';
 import { refusals } from '../posting/refusals.js';
-import { TICKED_ROWS } from './ticked.js';
+import { OVER_BLANKET, TICKED_ROWS } from './ticked.js';
 
 /** Rule 47 on request lines. Runs once for all ticked lines: the view *To Order* names it (`bulkActionDefs`). */
 export const OrderRequested = defineAction({
@@ -30,7 +30,8 @@ export const OrderRequested = defineAction({
     description: 'Check them under Purchase Orders, then confirm them.',
     acknowledge: 'Close',
     fields: [
-      { path: 'made', format: 'table', columns: [{ path: 'order', label: 'Order' }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }] },
+      { path: 'made', format: 'table', columns: [{ path: 'order', label: 'Order', recordLink: { object: 'erp_purchase_order', recordId: 'id' } }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }] },
+      OVER_BLANKET,
       {
         path: 'on_drafts',
         label: 'Not Ordered Again: Drafts Already Ask for It',

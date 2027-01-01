@@ -12,7 +12,7 @@
 You host it yourself, on PostgreSQL. The whole application is readable definitions, so you, or your AI agent, can change it.
 
 [![CI](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
 [![Built on ObjectStack](https://img.shields.io/badge/built%20on-ObjectStack-orange.svg)](https://github.com/objectstack-ai/objectstack)
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
@@ -32,6 +32,8 @@ Begin with stock alone, and add the rest when you need it.
 - **Bills and payments.** Bill a part of an order or several deliveries at once, check the bills of your suppliers, take deposits, and match each
   payment with what it is for. You see who owes what and since when, print statements, and set a credit limit. These are business documents, not
   tax invoices.
+- **Costs and margins.** What every item, work order and sale costs, and what you earn on each line of a bill. Close a month, and give your
+  accountant its bills, payments and costs as files.
 - **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches that
   you can follow from the material to the customer.
 - **Planning and outside work.** Every night HotERP works out what to order, what to make and by which day. An operation that a supplier does for
@@ -93,7 +95,7 @@ stock, purchases, sales and production behind it. Sign in as one of its people; 
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
 | `hanna.brandt@example.com` | Production | Open **Suggestions**, view **To Make**: three big desks will be late. Tick them and the three tops below them, and press **Make**. The new drafts wait under **Work Orders** for you to release |
-| `tom.alder@example.com` | Shop floor | Open **To Do**: seven frames of `WO-000016` are back from the powder coater. Open *Assemble*, press **Report** and enter 7 as **Good** |
+| `tom.alder@example.com` | Shop floor | Open **To Do**: seven frames of `WO-000017` are back from the powder coater. Open *Assemble*, press **Report** and enter 7 as **Good** |
 | `ingrid.solberg@example.com` | Quality manager | Open **Inspections**: the first is a desk top from the panel saw. Press **Start**, **Fill In** and **Finish** on it, then decide under **Held Goods** about the one that is chipped. Tick the glue and the handles under **Inspections** and press **Accept**. **Supplier Quality** shows whose goods were not OK. When the stock clerk has posted the receipt `SM-000045`, its oak panels wait too. Under **Stock › Batches**, in the view **Blocked Batches**, open the glue `CA-93` and press **Where Did It Go**: ten walnut desks were made with it |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000014`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `edith.varga@example.com` | Accounts manager | Open **Payments Received**, choose the list **Drafts** and post the transfer of the school. Then open **Bills from Suppliers**, again its **Drafts**: the bill of the screws is refused, because the supplier asks more than was agreed. Press **Accept Difference** on it, which Purchasing may do too, then post it. The list **To Approve** has the repair of the glue press: press **Approve**, then **Post** |
@@ -111,7 +113,7 @@ HotERP runs on a server of your own, with its own PostgreSQL, and starts by itse
 and get used to it, but keep running your business where you run it today until HotERP has passed its final acceptance.
 
 You need a server with Linux and systemd, 4 GB of memory, 5 GB of free disk, and the rights of its administrator (`sudo`). Every step below was tried on
-Ubuntu 24.04 with version 0.3.0, whose own notes were written before these steps and still say that there is no way to install it. On another Linux the
+Ubuntu 24.04 with version 0.3.0. The steps from the database to the first sign-in were followed again with the code of 0.4.0 before its last changes to costs, but for the start by systemd. On another Linux the
 packages are installed with other commands. ⛔ Do not use the `Dockerfile` and the `docker-compose.yml` of the repository: they do not work with this
 version, because the platform has no Docker image of its preview.
 
@@ -162,10 +164,10 @@ Become that user:
 sudo -iu hoterp
 ```
 
-Get HotERP. In place of `v0.3.0` write the newest version under [Releases](https://github.com/objectstack-ai/hoterp/releases):
+Get HotERP. In place of `v0.4.0` write the newest version under [Releases](https://github.com/objectstack-ai/hoterp/releases):
 
 ```bash
-git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git app
+git clone --branch v0.4.0 https://github.com/objectstack-ai/hoterp.git app
 cd app
 ```
 
@@ -245,7 +247,8 @@ Then open `/_console/` at your address, for example <http://localhost:4002/_cons
 - **Back it up from the first day on.** [Back Up and Restore](https://hoterp.ai/docs/run/backup) sets up a backup for every night.
 - **A new version** comes with an [update](https://hoterp.ai/docs/run/update). The [changelog](CHANGELOG.md) says what it asks of you.
 - **Several servers.** More than one can work on the same database. Keep their clocks within 60 seconds of each other, best with NTP on each of them: what goods
-  cost is worked out from the moments at which something was posted.
+  cost is worked out from the moments at which something was posted. One of them at a time works that out; when it
+  stops, another one goes on, within a quarter of an hour.
 
 ### 5. Before anything is posted
 
@@ -263,8 +266,8 @@ Then open `/_console/` at your address, for example <http://localhost:4002/_cons
 
 ## Work with your AI agent
 
-HotERP has no AI of its own and needs no AI key. You connect the assistant you already use, over [MCP](https://modelcontextprotocol.io).
-It signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
+You connect the AI assistant you already use, over [MCP](https://modelcontextprotocol.io). HotERP needs no AI key for that.
+The assistant signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
 so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_basics_agents.md)
 
 ⚠️ Connect it by signing in, not with an API key. A key is for your own programs: whoever holds it can also post. An installation offers the
@@ -278,12 +281,12 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Part | When |
 |---|---|
-| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.3.0 |
-| Purchasing and sales, quality | being accepted, in 0.3.0 |
-| What goods cost, what a sale earns, closing a month, and the export to accounting software | in the version after it |
+| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.4.0 |
+| Purchasing and sales, quality | being accepted, in 0.4.0 |
+| What goods cost, what a sale earns, closing a month, and the export to accounting software | accepted, new in 0.4.0 |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
-on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and
+on purpose: they stay in the software you already use for them, and HotERP exports to it. The screens and
 the manual are in English and Simplified Chinese, the demo company in English.
 
 ## Change it
@@ -296,6 +299,9 @@ field to a file, and it is in all three.
 installation, an administrator adds a field in **Studio**. After the first such change, the administrator's assistant can draft further ones
 too, [connected by signing in](src/docs/erp_basics_agents.md), and a person publishes them in Studio. Changes made this way are kept apart
 from HotERP's own files, so an update leaves them in place.
+
+**Home › Source Code** in the menu leads everybody to the source of the version they use. If you change HotERP, put the address of your own source into
+[`src/apps/source-code.ts`](src/apps/source-code.ts).
 
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …
@@ -319,12 +325,17 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
 
 - **Tell us how your company works.** Open an [issue](https://github.com/objectstack-ai/hoterp/issues) when something is wrong, missing or
   hard to understand. A real example with numbers helps most.
-- **Send a change.** Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike. For anything larger than a
-  repair, open an issue before you write it.
+- **Send a change.** Only people on [our list](.github/VOUCHED.td) or with write access can open pull requests, and one from anybody else is
+  closed: [how to get on it](.github/CONTRIBUTING.md). Whoever on it is not one of us has signed the [contributor agreement](CLA.md) first: you keep your
+  copyright, and ObjectStack AI LLC may offer your change under its commercial licence too. Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for
+  people and AI agents alike. For anything larger than a repair, open an issue before you write it.
 - **Write the manual in both languages.** Each page of it stands in English and in Simplified Chinese, and a change changes both.
   The Chinese terms are in [`words.ts`](src/translations/zh-Hans/words.ts).
 - ⚠️ **Do not copy from other ERP products**, neither code nor texts nor table layouts. `AGENTS.md` says what may be read, and by whom.
 
 ## License
 
-[Apache-2.0](LICENSE)
+HotERP is licensed under [AGPL-3.0 only](LICENSE). Copyright (C) 2026 ObjectStack AI LLC. The text of the licence decides. For other terms there is a
+commercial licence: [sales@objectstack.ai](mailto:sales@objectstack.ai). HotERP comes without any warranty, to the extent the law permits (AGPL sections 15 and 16).
+
+The skills in `.claude/skills/` come from [ObjectStack](https://github.com/objectstack-ai/objectstack) and are under Apache-2.0.

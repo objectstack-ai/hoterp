@@ -43,7 +43,8 @@ describe('Cost entries and margins without See and enter costs', () => {
     expect(lines).toEqual(expect.arrayContaining([[1, null, 30], [1, 7, null]]));
     expect(await read(manager, LINE, ['line_number', 'unit_cost', 'share'])).toEqual([[1, null, null], [1, null, null]]);
     expect(await room.call(accounts, 'POST', `/data/${ENTRY}`, { kind: 'added_cost', amount: 5 })).toMatchObject({ ok: false, status: 403 });
-    for (const [action, { id }] of [['erp_post_cost_entry', set], ['erp_reverse_cost_entry', added]] as const) expect([403, 404], action).toContain((await room.press(ENTRY, action, id, manager)).status);
+    // Post reads a hidden field, so the platform does not know it for them.
+    for (const [action, { id }, status] of [['erp_post_cost_entry', set, 404], ['erp_reverse_cost_entry', added, 403]] as const) expect(await room.press(ENTRY, action, id, manager), action).toMatchObject({ ok: false, status });
   });
 
   it('a margin, of which only what was billed is left', async () => {
@@ -87,13 +88,28 @@ describe('Cost entries and margins without See and enter costs', () => {
     expect(await room.call(accounts, 'POST', '/actions/erp_accounting_export/erp_make_accounting_export', { params: { through: day(-1) } })).toMatchObject({ ok: false, status: 403 });
   });
 
+  it('the hourly rate of a production report', async () => {
+    const [{ id }] = await room.stack.seed('erp_production_report_cost', [{ report: 'none', hourly_rate: 43.21 }]);
+    for (const [by, rate] of [['purchasing', 43.21], [await holding(room, 'own_purchasing'), null]] as const) {
+      const answer = await room.call(by, 'GET', `/data/erp_production_report_cost/${id}`);
+      expect([answer.status, answer.data?.record?.hourly_rate ?? null], by).toEqual([200, rate]);
+    }
+  });
+
   it('every amount of what goods and work cost asks for it', () => {
     const asks = ['erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost', 'erp_cost_entry', 'erp_cost_entry_line', 'erp_sales_margin', 'erp_production_report_cost', 'erp_export_row'].flatMap((name) =>
-      Object.entries(config.objects!.find((object) => object.name === name)!.fields as Record<string, { requiredPermissions?: string[] }>).filter(([, field]) => field.requiredPermissions?.includes('erp_see_costs')).map(([field]) => `${name}.${field}`));
+      Object.entries(config.objects!.find((object) => object.name === name)!.fields as Record<string, { requiredPermissions?: string[] }>).filter(([, field]) => field.requiredPermissions?.join() === 'erp_see_costs').map(([field]) => `${name}.${field}`));
     expect(asks).toEqual([
       'erp_value_ledger.amount', 'erp_item_cost.value', 'erp_item_cost.average', 'erp_item_cost.last_value', 'erp_item_cost.last_known', 'erp_purchase_order_cost.amount',
       'erp_cost_entry.amount', 'erp_cost_entry_line.unit_cost', 'erp_cost_entry_line.share', 'erp_sales_margin.cost', 'erp_sales_margin.margin', 'erp_production_report_cost.hourly_rate', 'erp_export_row.debit', 'erp_export_row.credit',
     ]);
+  });
+
+  it('the reports of margins ask for both capabilities', () => {
+    type Entry = { id: string; requiredPermissions?: string[]; children?: Entry[] };
+    const every = (entries: Entry[]): Entry[] => entries.flatMap((entry) => [entry, ...every(entry.children ?? [])]);
+    const asks = Object.fromEntries(every(config.apps!.flatMap(({ areas }) => (areas ?? []).flatMap(({ navigation }) => navigation as Entry[]))).map(({ id, requiredPermissions }) => [id, requiredPermissions]));
+    for (const by of ['customer', 'item', 'month']) expect(asks[`nav_margins_by_${by}`], by).toEqual(['erp_see_margins', 'erp_see_costs']);
   });
 
   it('every button that shows or writes such an amount asks for it, and so does its function', async () => {
@@ -111,5 +127,7 @@ describe('Cost entries and margins without See and enter costs', () => {
       const api = { object: () => ({ findOne: async () => closing, find: async () => [closing] }) };
       await expect((async () => BUTTONS[name]({ day: day(-1), closed_through: day(-1), through: day(-1) }, { user, record: closing, recordId: 'none', session: {}, api }))(), name).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
     }
+    // Of both kinds: who may post a cost entry depends on its kind.
+    for (const kind of ['added_cost', 'set_cost']) await expect((async () => postCostEntry({}, { user, record: { id: 'none', kind }, recordId: 'none', session: {} } as never))(), kind).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
   });
 });

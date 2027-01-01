@@ -78,6 +78,24 @@ describe('Money in the month in figures', () => {
     expect((await room.running()).delivered_not_billed).toMatchObject({ at_cost: '600.00', came_back: '0.00' });
   });
 
+  // Rule 89 takes a line as *Bill* would write it, and rules 51 and 36 leave its unit when that holds something else by now.
+  it('a line whose unit was changed counts as Bill writes it: in the base unit', async () => {
+    const varnish = await room.create('masterData', 'erp_item', { code: 'VARNISH', name: 'Varnish', base_unit: 'LTR', decimals: 3 });
+    room.know('VARNISH', varnish.id);
+    const box = await room.create('masterData', 'erp_item_unit', { item: varnish.id, unit: 'XBX', base_units_per_unit: 1.0005 });
+    await room.receive('MAIN', [{ item: 'VARNISH', quantity: 10, unit_cost: 50 }], { date: day(-9) });
+    const sale = await room.sold(2.2, { lines: [{ item: 'VARNISH', quantity: 2.2, unit: 'XBX', price: 501.88151 }] });
+    await room.delivered({ with: 'NORTH', date: day(-5), lines: [{ for: sale.line, quantity: 2.2, unit: 'XBX' }] });
+    const atPrice = async () => (await room.running()).delivered_not_billed.at_price;
+    // 2.2 × 501.88151 = 1,104.139322
+    expect(await atPrice()).toBe('1104.14');
+    expect(await room.call('masterData', 'PATCH', `/data/erp_item_unit/${box.id}`, { base_units_per_unit: 2.12345 })).toMatchObject({ ok: true });
+    // 2.2 boxes of 1.0005 are 2.201 litres, and one is 501.88151 ÷ 1.0005 = 501.63069: 1,104.089149
+    expect(await atPrice()).toBe('1104.09');
+    const [bill] = await room.made(room.bill(sale));
+    expect(await room.rows('erp_sales_bill_line', { sales_bill: bill.id })).toMatchObject([{ unit: 'LTR', quantity: 2.201, price: 501.63069, amount: 1104.09 }]);
+  });
+
   it('goods without an order count at the price of the day on which they left', async () => {
     const price = (valid_from: string, amount: number) => room.create('masterData', 'erp_sales_price', { item: room.idOf('DESK'), currency: 'USD', unit: 'H87', valid_from, price: amount });
     await price(day(-30), 100);

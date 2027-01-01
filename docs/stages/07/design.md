@@ -101,7 +101,7 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
 ### Who may do what
 
 No right is added. A page shows sums of rows that its reader can read one by one, and its entry is shown to whoever can read all it is made
-of.
+of. *Stock Summary at Cost* asks for *Sees costs* too, as *Stock Value on a Day* does (stage 3, *Who may do what*).
 
 | | Stock Summary, by Warehouse, by Batch | Stock Summary at Cost |
 |---|---|---|
@@ -506,14 +506,16 @@ The states of the four documents stay. Beside them:
      approved*, with their name and the time, without a request. The press approves what the page showed: the window names the
      total with tax and its currency, or the number of lines of a request or a movement, as the page had them. Such a press, of
      Confirm, Submit and Post alike, is refused as *just changed*, and asks to read the document again, when its *last changed*
-     is not the one the page had, whatever moved it, also with the same total. So it is when the total as Confirm would set it
-     (rule 342) is not the one the window names; the draft then keeps tax rates, tax and total as Confirm works them out, and
-     that makes nobody a writer. A
+     is not the one the page had, whatever moved it, also with the same total. So it is when the total with tax as Confirm would
+     set it, in the order's currency, is not the one the window names; the draft then keeps tax rates, tax and total as Confirm
+     works them out, and that makes nobody a writer, and moves *last changed* like any other write. A
      press that would approve nothing is not refused for this. The answer names what was approved;
      on a purchase order it also names the lines without a price, the first ten of them, because the total leaves them out (rule
      342). A press that would approve the document and does not say what the page showed, as on several documents ticked in a
-     list, or over the API without the values that the window carries, approves nothing: the document stays as it is, is named,
-     and is opened to be approved. A press that would approve nothing is not held to what a page showed: from a list or over the
+     list, or over the API without the values that the window carries, approves nothing: the document stays as it is, and the
+     answer names it and says to open it and press there; pressed on its page, it asks to read the page again. A press that would approve
+     nothing is not held to what a page showed:
+     from a list or over the
      API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an approval holds by rule 346 or 347,
      pressing approves nothing new:
      the document goes on with the approval it has. Where the row says *their own documents too*, an approver of the row is
@@ -595,8 +597,7 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - *What is asked for*, *what was approved* and *what went on last* are hidden fields without history, like the values a line keeps of its
   last Confirm: on no page, list or export. Those of a purchase order are read over the API and MCP only by whoever sees purchase prices,
   those of a sales order by whoever sees sales prices. Those of a purchase request and a stock movement hold no price and are read by
-  whoever reads the document. Only the asking buttons name them, and *Set Item* the one of a purchase request (rule 347), because the
-  platform hides a button whose code names a field that its caller may not read.
+  whoever reads the document. Only the asking buttons name them, and *Set Item* the one of a purchase request (rule 347).
 - Messages name people and no amounts. One exception: an approver who approves an order by pressing reads for what total, in the
   window and in the answer (rule 345). Who is asked tells somebody who may not see prices roughly how large an order is; that is
   accepted.
@@ -616,6 +617,8 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - The new fields show on a document that has had a request. The page writes the values out, *Approval: refused* and *Approval: no longer
   asked*, so that nobody takes them for the status of a purchase request. Who never switches a kind on sees the two empty views and the
   entry in the menu, and nothing else of this part.
+- An asking button that an approver presses on the page of a document, where that press would approve, shows a window that names what is
+  approved (rule 345). Nobody else gets a window because of this part.
 - Print: an order that waits is printed as before it: a sales order as an offer, a purchase order not at all.
 - An AI agent that presses the button asks for the approval and never approves by pressing, also when it works for an approver: that person
   is then whoever asks. If nobody else is left to ask, the press is refused; where that person's own press would approve, it says that the
@@ -650,8 +653,11 @@ document, it sets *approval* back to what it was, leaves *asked at* as it is so 
 `APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the document is as before, and to press again or tell the
 administrator. A press that finds the document *pending* and no open request for it sets *approval* back in the same way first, and then
 goes on as any press. So a server that stops between the write and the opening of the request leaves nothing that nobody can
-move. A press that would approve compares *last changed* with what the window carried when it first reads the document, before
-it writes anything.
+move. A press that would approve takes the document only on condition that its *last changed* is still the one that the window carried, in
+the same conditional write that takes it as a draft; where that write finds nothing and the document is still a draft, the press is refused
+as *just changed*. A press that carries what the window showed and would approve nothing as the document is now is not held to this: it
+takes the document as any press does. Where it would approve after all at the end of its checks, it approves nothing and is refused as *just
+changed*.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -660,13 +666,16 @@ written all the same; rule 346 compares nothing of it.
 
 | Missing in the platform | Until then |
 |---|---|
-| A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | rule 344 |
-| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided (rule 345) |
+| A request can be taken back only by whoever asked, or by an administrator of the organization ([#46496](https://github.com/objectstack-ai/objectstack/issues/46496)) | closed in the version of 29 December; used from the next change of this part on. Until then rule 344 |
+| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | closed in the version of 29 December; used from the next change of this part on. Until then the button looks at who decided and at who handed it on (rule 345) |
 
 What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
 total or the number of lines, and *last changed*, which every change of a line moves on the document too.
 
-To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; that a window opened after another
+To try in the skeleton PR: how the page knows, before the press, that it would approve (first to try: what the platform can fill in for each
+reader when a record is read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the
+total from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that a window
+opened after another
 person's change, from a page read before it, carries the older *last changed*; how the button knows who handed a request on; a flow that
 fails to start; a server that
 stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
@@ -830,7 +839,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      known cost from a day on which it was in a ring, that cost is rule 77's average of that day worked out from the books, and not the
      exact average of the ring: the value ÷ the quantity of what the item had at the start of the day (with a work order in the circle, of
      what rule 133 leaves of it) and of all that came in on it, each at the amount of its value rows, what the ring's conversions brought
-     too; what goes back is taken off both first where it leaves at what it came in at. A day on which the item was in an empty ring has
+     too; what goes back is taken off both first where it leaves at what it came in at. So goods that came in and went back on
+     that day are always taken off, and those of an earlier day unless they stay in the ring (below). A day on which the item
+     was in an empty ring has
      none. But
      three things stay out of the
      equations of a ring, quantity and value, because they have to cancel: what comes back to one of its items on the day it left; what a
@@ -841,12 +852,16 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
      **What goes back** from an item of a ring (rule 77), of goods that came on an earlier day, leaves it before the ring is solved, at what
      it came in at, and the averages are
-     those of what is left. It leaves at the average like everything else where nothing would be left without it but what goes round in the
-     ring, where the average of its item would not be above zero without it, or where in whole cents what the item had and got that day,
-     with what the ring brought it, is not above what goes back. The first of the three is looked at before the ring is solved. The ring is
-     solved first with everything that goes back taken off. Where one of the three holds for some of its items, what goes back from all of
-     these stays in, at once, and the ring is solved anew; and so again, until it
-     holds for no further item.
+     those of what is left. It leaves at the average like everything else where without it the item would have nothing, or less than
+     nothing, that day but what the ring brought it, where the average of its item would not be above zero without it, or where in whole
+     cents what the item had and got
+     that day,
+     with what the ring brought it, is not above what goes back, and from every item of the ring where the equations would otherwise have
+     not one answer, because all else goes round. The first of the four is looked at before the ring is solved, and what goes back from an
+     item for which it holds stays in from the start. The ring is then solved with everything else that goes back taken off. Where it has
+     then not one answer, the fourth holds: everything that goes back stays in, from every item of the ring, and the ring is solved anew.
+     Otherwise, where the second or the third holds for some of its items, what goes back from all of these stays in, at once, and the ring
+     is solved anew; and so again, until neither holds for a further item.
 
      For each item the lines that go into conversions of the ring are then worth their quantity × its average, rounded once for all of them
      and shared over them in posting order by *Sharing an amount*; everything else that leaves it that day shares the rest by rule 77. Where
@@ -860,7 +875,8 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      into work orders of the circle (below), and those conversions give no cost to an item outside the ring. What stayed out of the
      equations, and the line that it cancels, do not count as having left; in an empty ring both are worth nothing. Then, and only then, the
      equations have not one answer. That takes a document dated back to before the day, because rule 14 looks at the end of each day and not
-     at the order within it, a reversal or a return to the supplier dated on the day, or a work order of the circle that took the rest.
+     at the order within it, a reversal or a return to the supplier, dated on the day, of goods that came on it, or a work order
+     of the circle that took the rest.
      Everything that the ring's conversions take out of its items goes at zero, but for what the next sentence says, and the window *What it
      is worth* says *cost not known*. An out line for an item outside the ring leaves at its own average, and what it brings counts as got
      from elsewhere. What an item had at the start of the day or got from elsewhere leaves with its last line into the ring, and what came
@@ -905,8 +921,10 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      Inspections and holds of what came in are finished or decided first. What had gone out comes back at what it left at (rules 78 and 79).
      What had come in is worth, from the date of the reversal on, the average of its day without it, as rule 78 has it for a reversed
      receipt, so that a mistyped quantity does not stay in the average; if nothing else was there that day, it stays at what it was worth on
-     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and counts for
-     rule 78 as goods with a cost of their own (where several such conversions brought the item that day, each stays so); and, when it is
+     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later (the
+     window *What it is worth* then shows two amounts that differ, and says that the conversion was reversed and what came in
+     stays at what it was worth), and counts for rule 78 as goods with a cost of their own (where several such conversions
+     brought the item that day, each stays so); and, when it is
      reversed on its own day, at its last known cost, else at zero, as rule 78 has it. In an item of a ring, what a conversion reversed on
      its own day brought is worth what rule 365 says, whatever else was there that day. What the other conversions of a ring brought is
      nothing else that was there, when the reversal is dated on a later day. The reversal takes it out at that worth and not at
@@ -938,7 +956,7 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
 ### Who may do what
 
-| | Employee | Stock clerk | Stock manager | Sees costs, accounts manager |
+| | Employee | Stock clerk | Stock manager | Sees costs, Accounts, accounts manager |
 |---|---|---|---|---|
 | Conversions | | read, create, edit drafts, delete own drafts, post | the same, delete any draft, reverse | read |
 | Shares and percentages | | read, write | read, write | read |
@@ -947,8 +965,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 
 - An issue of a batch dated back before its expiry is for managers (rule 16), and so is a conversion of it.
 - The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion.
-  *Conversion Costs* is worked out in the same way. Both are for whoever may read the value ledger, and their actions ask for that right
-  themselves. That is the stock manager, Accounts, the accounts manager and the position *Sees Costs*, and not Purchasing, alone or with
+  *Conversion Costs* is worked out in the same way. Both are for whoever may read the value ledger and holds *Sees costs*, and
+  their actions ask for both themselves (stage 3, *Who may do what*). That is the stock manager, Accounts, the accounts manager
+  and the position *Sees Costs*, and not Purchasing, alone or with
   Stock clerk. *Sees costs* in the table is the capability of stage 3, which a stock manager holds too.
 - Batches typed on in lines are made with the right to post; the clerk may make batches already.
 
@@ -1061,7 +1080,8 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial 
 8. What comes in at a share of 0 loses no expiry when something with batches comes in beside it (rule 366). The disadvantage: whoever types
    the shares decides that. A stock clerk can turn 25 GLUE with an expiry into 1 GLUEB and 24 pieces without batches at a share of 0, and
    nobody is asked.
-9. What a reversed conversion brought in leaves at what it came in at (rule 370), so no value is lost. The disadvantage: pieces that stay
+9. What a reversed conversion brought in leaves at what it came in at (rule 370), so, but for the cases that rule 370 names, no
+   value is made or lost. The disadvantage: pieces that stay
    can be worth more than any was bought for.
 
 ## Part 7E: shelves in a warehouse
@@ -1407,8 +1427,8 @@ every night and lets a person put them right. It also makes a wrong document qui
 
 | Object | What it holds |
 |---|---|
-| `erp_check` | one run of the check: asked for by (empty for the nightly one), why (*night*, *closing*, *button*), version of HotERP, asked at, begun at, ended at, status (waiting, running, done, failed), whether it looked at all lines, how many numbers it looked at and how many differences it found |
-| `erp_difference` | what kind of number, the record it is kept on, item and warehouse or customer or supplier, *kept*, *worked out* (for the last row of rule 401 both as text, with which of the four differs), unit or currency, found at and by which check, status (open, gone, rebuilt), who rebuilt it and when, and a note. One open row for each record and kind, or, where the record is missing, for each kind and what it would be kept for |
+| `erp_check` | one run of the check: asked for by (empty for the nightly one), why (*night*, *closing*, *button*), version of HotERP, asked at, begun at, how often it was begun, last sign of life, ended at, status (waiting, running, done, failed), whether it looked at all lines, how many numbers it looked at and how many differences it found |
+| `erp_difference` | what kind of number, the record it is kept on, item and warehouse or customer or supplier, *kept*, *worked out* (for the last row of rule 401 both as text, with which of the four differs), unit or currency, found at and by which check, status (open, gone, rebuilt), who rebuilt it and when, and a note. For the value of an item in the costs, *kept* and *worked out* stand in two fields of their own, which are read with *Sees costs* only (stage 3, *Who may do what*); without it the difference is read with its item and its quantities. One open row for each record and kind, or, where the record is missing, for each kind and what it would be kept for |
 | `erp_stock_closing`, `erp_accounts_closing` | *closed anyway* (who), how many differences were open, how many corrections were not posted, and whether no check was done. Stock is closed by adding a row (rule 13), so there the tick is a field of that row |
 | Stock movement, receipt, delivery, bill, credit, payment, issue and return of a work order, conversion | *corrects* and *corrected by*, two links |
 | Settings | *remind to close stock after* and *remind to close accounts after* (days, 45 at first; empty: never) |
@@ -1437,18 +1457,24 @@ every night and lets a person put them right. It also makes a wrong document qui
 
 402. **When.** A job checks every night at three o'clock in the organization's time zone (the night plan of rule 262 begins at two, and the check does not wait for it), once in each
      night of that zone: where three o'clock comes twice or not at all, it runs once, at the first moment at or after three. It also checks
-     when somebody presses **Check Now** on the list of checks. An update asks for no check of its own. Of the kept numbers of rule 401 an
+     when somebody presses **Check Now** on the list of checks. The press notes the wish, and a job that looks every minute takes it, as in
+     rule 262. An update asks for no check of its own. Of the kept numbers of rule 401 an
      update leaves only the costs of an item to a job (stage 3, *Upgrading*), and the row of the costs passes such an item over. A later
      design that leaves another kept number to a job says there how the check passes it over. Only one check runs at a time, and
      whoever asks while one is waiting or running gets that one; where *Check Now* was pressed and that one does not look at all
      lines, one check
      that does follows it, however often the button was pressed and however the first one ends. A check that a server stopped in
-     is begun again by the next run of the job. Checks are kept for 400 days, differences for good.
+     is begun again by the next run of the job. It shows a sign of life after every portion; one that has shown none for ten minutes counts
+     as stopped: the job begins it again, and the one that was running can write nothing any more (as a run of rule 262). One that was begun
+     three times and stopped each time has failed; the
+     next run of
+     the job or the next press of *Check Now* writes that, whichever comes first. Checks are kept
+     for 400 days, differences for good.
 403. **A closing asks for a check.** Closing stock or accounts is refused when no check has ended with the status *done* in the last 24
-     hours: it asks for one and says to try again in some minutes. Where the newest check has failed, or has not ended two hours
-     after it was first asked for, however often it was begun again, the answer says so and asks for no other, and the closing
-     goes through with *Close anyway* ticked; it keeps that no check was done. When
-     differences are open that bear on what is closed, stock for the one, stock and money for
+     hours: it asks for one and says to try again in some minutes. Where that is so and the newest check has failed, or has not
+     ended two hours after it was first asked for, however often it was begun again, the answer says so and asks for no other, and the
+     closing goes through with *Close anyway* ticked; it keeps that no check was done. When differences are open that bear on what is
+     closed, stock for the one, stock and money for
      the other, the answer names how many there are, and the closing goes through only with *Close anyway* ticked. Corrections
      (rule 408) that are not posted and whose reversal is dated on or before the day that is closed through count here like open
      differences, those of
@@ -1464,7 +1490,8 @@ every night and lets a person put them right. It also makes a wrong document qui
      when a later check has looked at its number again and finds it no more; while no check looks at that number, as with a line posted
      earlier or an item whose costs wait, it stays open; one whose numbers have changed is written over and is not reported again.
 405. **Who is told.** After a check that found new differences, everybody who may rebuild them (rule 406) gets one notice each: how many are
-     new, the first three with record, *kept* and *worked out*, and a link to the list. The owner and the administrators of the organization
+     new, the first three with record, *kept* and *worked out*, and a link to the list; for the value of an item in the costs the notice
+     names the item and no amount (stage 3, *Who may do what*). The owner and the administrators of the organization
      get it too, without amounts of money, also when they hold no position. Each difference is told once. A check that fails or
      has not ended two hours after it was first asked for (rule 403) is told to them, once until one has ended well.
      **Differences** lists the open ones first, with both numbers.
@@ -1496,9 +1523,9 @@ every night and lets a person put them right. It also makes a wrong document qui
      A wrong price of such a bill is put right on the order first. The answer names each line whose price, discount or tax rate
      differs from the first bill, and each posted cost entry that names a line of the document, to be reversed and entered again
      (rule 76). A line of a
-     *settled outside* document keeps its typed amount. A supplier's bill keeps what was typed from the paper: prices, tax
-     rates, amounts
-     and tax typed over, the total and the supplier's number (rule 69); what was accepted is asked anew (rule 71). A line whose
+     *settled outside* document keeps its typed amount. A supplier's bill or credit keeps what was typed from the paper: prices, tax rates,
+     amounts and tax typed over, the total and the supplier's number, with the tick *Another paper* where it was set (rule 69); what was
+     accepted is asked anew (rule 71). A line whose
      item, unit or batch may no longer be entered comes along and is refused at Post, as on a copy. Where a unit holds something
      else by now than when the document was posted, Post refuses the draft line and names both numbers, until it is saved anew.
      All checks of Reverse hold; where it is
@@ -1545,7 +1572,7 @@ every night and lets a person put them right. It also makes a wrong document qui
 |---|---|---|---|---|---|
 | Checks | read, *Check Now* | read, *Check Now* | read | | read, *Check Now* |
 | Differences of stock | read, *Rebuild* | read | | read | read |
-| Differences of money | | read, *Rebuild* | read | | read, as every record (stage 3); their notice names no amounts |
+| Differences of money | | read, *Rebuild* | read | | read, as every record (stage 3), without the two values of an item in the costs; their notice names no amounts |
 | *Correct* | as Reverse | as Reverse | as Reverse | as Reverse | |
 
 The position *HotERP Administrator* holds the sets of the stock manager and of the accounts manager, as before, and does here what they do.

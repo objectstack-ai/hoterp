@@ -161,6 +161,22 @@ describe('Payments', () => {
       expect(await office.call('accounts', 'PATCH', `/data/erp_customer_payment/${id}`, { currency: 'JPY' })).toMatchObject({ ok: false, message: expect.stringContaining('cannot change') });
     });
 
+    it('takes the currency of its customer once its deleted lines are gone from the recycle bin (rule 94)', async () => {
+      const LINE = 'erp_customer_payment_line';
+      await office.exchange('JPY', 150, day(-1));
+      const bill = await desk.owes({ amount: 3000, currency: 'JPY' });
+      const { id, lines } = await desk.draftPayment({ amount: 3000, currency: 'JPY', account_amount: 20, lines: [{ for: bill, amount: 3000 }] });
+      const chosen = async () => {
+        expect(await office.call('accounts', 'PATCH', `/data/erp_customer_payment/${id}`, { customer: office.idOf('NORTH'), currency: 'USD' })).toMatchObject({ ok: true });
+        return (await office.rows('erp_customer_payment', { id }))[0].currency;
+      };
+      expect(await chosen()).toBe('JPY');
+      expect(await office.call('accounts', 'DELETE', `/data/${LINE}/${lines[0]}`)).toMatchObject({ ok: true });
+      expect(await chosen()).toBe('JPY');
+      await office.stack.kernel.getService<any>('objectql').empty(LINE, { context: { isSystem: true } });
+      expect(await chosen()).toBe('USD');
+    });
+
     it('is dated today at the latest, is above zero, and is posted once', async () => {
       const late = await desk.draftPayment({ amount: 5, date: day(1) });
       expect(await desk.postPayment(late.id)).toMatchObject({ code: 'DATE_IN_FUTURE' });

@@ -35,9 +35,14 @@ export const ValueLedger = ObjectSchema.create({
         { value: 'price', label: 'Price', color: 'blue' },
         { value: 'added', label: 'Added Cost', color: 'purple' },
         { value: 'average', label: 'Average', color: 'gray' },
+        // Of what a work order made (rules 130 and 131 of docs/stages/04/design.md, and rule 292 of docs/stages/05/design.md), and what is left of an item of which work orders in a circle took the last (rule 133).
+        { value: 'material', label: 'Material', color: 'green' },
+        { value: 'work', label: 'Work', color: 'orange' },
+        { value: 'outside', label: 'Outside Work', color: 'yellow' },
+        { value: 'taken_off', label: 'Taken Off', color: 'red' },
       ],
     },
-    expected: { type: 'boolean', label: 'Expected', required: true, defaultValue: false, inlineHelpText: 'Worked out from the order or the receipt, until the supplier bills it.' },
+    expected: { type: 'boolean', label: 'Expected', required: true, defaultValue: false, inlineHelpText: 'Worked out before the real cost was known: until the supplier bills it, or until the work order is finished.' },
     // The document that brought the row, as in the stock ledger: a receipt, a return, a reversal, an order that was confirmed again, later a bill or a cost entry. Of the costing job the movement itself.
     // The name of the object is technical. Hidden, or its line stands on the page of whoever may not read the record that it belongs to.
     source_object: { type: 'text', label: 'Source Object', required: true, hidden: true, maxLength: 100 },

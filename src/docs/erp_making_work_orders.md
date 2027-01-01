@@ -159,6 +159,8 @@ If it is right as it is, tick **Finish Anyway**.
 The message then names what is left behind: pieces that wait before an operation, materials of which more was taken than the pieces needed, and drafts
 that cannot be posted any more. Work that somebody has started and not reported is taken off the list. What was still reserved for the order is free again.
 
+What the pieces in stock are worth is put right when the order is finished: see [What a Work Order Costs](./erp_making_costs.md).
+
 If something turns up afterwards, press **Reopen** and then **Release Order**.
 
 ## Cancelling

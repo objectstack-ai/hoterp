@@ -34,8 +34,8 @@ others: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 **Currency.** A new order is in the currency of its supplier: the form fills it in when you choose them. When they have none, the field stays empty and saving fills in the currency of your
 company, the one under **Setup › Company Settings › Language & Region**. You can choose another one until the order has lines, and not afterwards, also when you delete the lines again,
-because its prices are in it. When you change the supplier of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
-same. HotERP does not convert between currencies.
+because its prices are in it. When you change the supplier of a draft that was saved with lines, the order keeps its currency, and the form shows that one.
+An import keeps it too. HotERP does not convert between currencies.
 
 ⚠️ A new order gets the currency that the form shows when you save it. Choosing another supplier changes it, also when you have typed lines already, and the prices stay as you typed
 them. So look at the currency again after you have chosen another one.
@@ -133,7 +133,7 @@ be deleted.
 ## Copying
 
 **Copy** makes a new draft from any order, dated today: the same supplier, payment terms, lines, prices, discounts and tax rates. Lines at zero and the dates of the lines are left out. A line that had no price gets
-today's, if there is one, and a tax rate that is inactive by now is replaced by that of a new line. Look through the draft before you confirm it: the note comes along too.
+today's, if there is one, and a tax rate that is inactive by now is replaced by that of a new line. A line that finds a [blanket order](./erp_sales_blanket_orders.md), or was taken from one, does not keep its price. Look through the draft before you confirm it: the note comes along too.
 
 ## On a Phone
 

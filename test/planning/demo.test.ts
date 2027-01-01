@@ -60,8 +60,8 @@ describe('The plan of the demo company', () => {
   ].sort();
   /** The number of a document as `planned` writes it, with the number of its line. */
   const messages = [
-    `needed_earlier WO-000012 DSK-180 ${day(6)}`,
-    `needed_earlier WO-000010 TOP-180 ${day(1)}`,
+    `needed_earlier WO-000013 DSK-180 ${day(6)}`,
+    `needed_earlier WO-000011 TOP-180 ${day(1)}`,
     `needed_earlier PO-000020 · 1 LEG-710 ${day(-23)}`,
     `still_a_draft PO-000019 · 1 LEG-710 ${day(-3)}`,
     // 37 big desks are to be made, each with a pair of runners. 13 pairs are there, enough until the thirty desks, and 20 are to come: 4 of the next 30 will do, and both orders come too early.
@@ -130,7 +130,7 @@ describe('The plan of the demo company', () => {
   });
 
   it('lets the worker report the frames that are back from the coater', async () => {
-    const [{ id: order }] = await shop.rows('erp_work_order', { order_number: 'WO-000016' });
+    const [{ id: order }] = await shop.rows('erp_work_order', { order_number: 'WO-000017' });
     await shop.did(order, 30, 7, 0);
     expect((await shop.rows('erp_work_order', { id: order }))[0]).toMatchObject({ made_quantity: 7 });
     await shop.workAddsUp();

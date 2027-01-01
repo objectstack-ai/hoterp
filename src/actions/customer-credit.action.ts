@@ -132,7 +132,7 @@ const ageing = (party: string) => ({
       },
     ],
   },
-  texts: { total: { message: 'All Together' }, later: { message: '{{day}}, if nothing is paid by then', params: ['day'] } },
+  texts: { later: { message: '{{day}}, if nothing is paid by then', params: ['day'] } },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
   capabilities: ['api.read' as const],
   timeoutMs: 30_000,

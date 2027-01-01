@@ -1,0 +1,2 @@
+import * as k from './kit.mjs'; import * as c from './ck.mjs'; const {s,U}=k; for(let i=0;i<3;i++){const t=Date.now(); const r=await U.anna.act('erp_accounts_closing','erp_running_month',null); console.log('running month',((Date.now()-t)/1000).toFixed(1),r.ok);}
+const m=await c.month(-30).catch(e=>e.message); console.log(m?.figures?.stock??m); console.log(await s.sql("select sum(amount) filter (where value_date<='2026-11-30')::float a from erp_value_ledger")); process.exit(0);

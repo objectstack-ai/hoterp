@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { ApproveCredit, TakeApprovalBack } from '../../src/actions/customer-credit.action';
 import { fillBatches } from '../batches/acts';
+import { expectSameProductCosts } from '../costs/product-cost-acts';
 import { costActs, costs } from '../costs/story-acts';
 import type { Role } from '../fixtures/stock-company';
 import type { Answer } from '../kit/app';
@@ -89,7 +90,12 @@ const openStory = async (artifact: string, today: string) => {
     for (const [email, name] of [['employee', 'employee 1'], ['employee2', 'employee 2'], ['sales', 'sales'], ['clerk', 'clerk'], ['purchasing', 'buyer'], ['production', PLANNER]])
       writers.set((await rows('sys_user', { email: `${email}@example.com` }))[0].id, name);
     const { centers, bills: lists } = places.workshop!;
-    for (const { code, active = true } of centers) room.know(code, (await room.create('production', 'erp_work_center', { code, name: code, active })).id);
+    for (const { code, active = true, hourlyRate } of centers) {
+      const { id } = await room.create('production', 'erp_work_center', { code, name: code, active });
+      room.know(code, id);
+      // Production does not see costs, so somebody else enters what an hour costs.
+      if (hourlyRate) expect(await open.owner.call('PATCH', `/data/erp_work_center/${id}`, { hourly_rate: Number(hourlyRate) })).toMatchObject({ ok: true });
+    }
     for (const { id, item, makes, mayExceed, lines, operations = [] } of lists) {
       const draft = await room.draftBill({
         item, makes: Number(makes), ...(mayExceed ? { may_exceed_percent: Number(mayExceed) } : {}),
@@ -348,6 +354,7 @@ export const tell = async (artifact: string, today: string, steps: AnyStep[], { 
       play(model, { do: 'value' }, moments, places);
       await sameMissing();
       await valued.valued(...partsApart);
+      await expectSameProductCosts(shop, model, true);
       expect(await whatDoesNotAddUp(database, { memory, costsAreWorkedOut: true })).toEqual([]);
     };
 

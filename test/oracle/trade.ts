@@ -1398,7 +1398,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
     /** Creates an order as a draft, or replaces it with all its lines: one that is no longer given is deleted. */
     saveOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by)),
-    /** An import: its lines do not count each other when they look for a blanket order (rule 324). */
+    /** An import of up to 200 rows, with all lines of the order: the new ones do not count each other when they look for a blanket order (rule 324). One call for each 200 rows of a file. */
     importOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by, { isImport: true })),
     deleteOrder: (id: string, by = ADMINISTRATOR) => act(() => deleteOrder(id, by)),
     /** `anyway`: *Confirm anyway* is ticked (rule 46). */

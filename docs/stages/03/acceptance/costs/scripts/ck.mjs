@@ -1,0 +1,35 @@
+// What the examples of costs, margins, closing and the export share, on top of kit.mjs
+import {s,U,N,D,uq,must,res,answer,move,main,item,supp,cust,so,po,hand,post,edit,paper,accept,bill,billed,B,BL,itemOf,day,account,press} from './kit.mjs';
+export const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const r2=(x)=>x==null?null:Math.round((Number(x)+Math.sign(Number(x))*1e-9)*100)/100;
+export const DD=(d)=>typeof d==='number'?D(d):d;
+// waits until the costing job has looked at everything that was posted before now
+export const job=async()=>{const t=new Date().toISOString(); const limit=Date.now()+Number(process.env.WAIT_MS??900000); for(;;){ const w=await s.sql(`select i.id from erp_item i where exists(select 1 from erp_stock_ledger l where l.item=i.id) and not exists(select 1 from erp_item_cost c where c.item=i.id and c.valued_through is not null)`); const [run]=await s.sql(`select count(*)::int n from sys_job_run where job_name='erp_work_out_costs' and status='success' and started_at>$1`,[t]).catch(()=>[{n:-1}]); if(run.n===-1) throw new Error('sys_job_run'); if(run.n>=Number(process.env.JOBS??2)&&!w.length||run.n>=3*Number(process.env.JOBS??2)) return w.length; if(Date.now()>limit) throw new Error('the job did not come'); await sleep(700);} };
+// value of an item on a day, by the value ledger; quantity by the stock ledger
+export const worth=async(it,d)=>{const [r]=await s.sql(`select coalesce(sum(amount),0)::float v from erp_value_ledger where item=$1 and value_date<=$2`,[it.id,DD(d??0)]); const [q]=await s.sql(`select coalesce(sum(l.quantity),0)::float q from erp_stock_ledger l where l.item=$1 and l.ledger_date<=$2`,[it.id,DD(d??0)]); return [q.q,r2(r.v)];};
+export const cost=async(it)=>{const [r]=await s.sql(`select quantity::float q,value::float v,cost_missing m from erp_item_cost where item=$1`,[it.id]); return r&&[r.q,r2(r.v),r.m];};
+// value of the ledger rows that a line wrote, through a day; split: expected and final
+export const lineWorth=async(line,d,how)=>{const rows=await s.sql(`select v.amount::float a,v.expected e,v.kind k,v.value_date::text d from erp_value_ledger v join erp_stock_ledger l on l.id=v.stock_ledger where l.source_line=$1 and v.value_date<=$2 order by v.posted_at,v.id`,[line,DD(d??0)]); if(how==='rows') return rows; if(how==='split') return [r2(rows.filter(x=>x.e).reduce((a,x)=>a+x.a,0)),r2(rows.filter(x=>!x.e).reduce((a,x)=>a+x.a,0))]; if(how) return r2(rows.filter(x=>x.k===how).reduce((a,x)=>a+x.a,0)); return r2(rows.reduce((a,x)=>a+x.a,0));};
+export const missing=async(it)=>(await s.sql(`select g.id from erp_goods_without_cost g where g.item=$1`,[it.id])).length;
+export const listed=async(it,by=U.anna)=>{const r=await by.call('POST','/data/erp_item_cost/query',{where:{item:it.id,cost_missing:true}}); return r;};
+// a cost entry. lines: [[line id, {unit_cost}]]; the kind of the line is found out
+export const entry=async(kind,on,lines,h={},by=U.mark)=>{const e=await by.create('erp_cost_entry',{kind,entry_date:DD(on),...h}); let bad; for(const [id,x={}] of lines.map(l=>Array.isArray(l)?l:[l])){const f=(await s.sql('select 1 from erp_purchase_receipt_line where id=$1',[id])).length?'receipt_line':(await s.sql('select 1 from erp_stock_count_line where id=$1',[id])).length?'count_line':'movement_line'; const r=await by.add('erp_cost_entry_line',{cost_entry:e.id,[f]:id,...x}); if(!r.ok) bad??=r;} return {id:e.id,bad};};
+export const postEntry=(e,by=U.mark)=>by.act('erp_cost_entry','erp_post_cost_entry',e.id), revEntry=(e,d,by=U.mark)=>by.act('erp_cost_entry','erp_reverse_cost_entry',e.id,d===undefined?{}:{entry_date:DD(d)});
+export const tryEntry=async(...a)=>{const e=await entry(...a); if(e.bad) return {...e.bad,id:e.id,at:'line'}; const by=a[4]??U.mark; return {...await postEntry(e,by),id:e.id};};
+export const added=async(on,lines,h,by)=>must(await tryEntry('added_cost',on,lines,{spread:'by_value',...h},by),'added cost'), setCost=async(on,line,c,by)=>must(await tryEntry('set_cost',on,[[line,{unit_cost:c}]],{},by),'set cost');
+export const shares=async(e)=>(await s.sql('select share::float x from erp_cost_entry_line where cost_entry=$1 order by line_number',[e.id])).map(x=>r2(x.x));
+export const margins=async(...bills)=>{const o=[]; for(const b of bills){const l=await s.sql(`select m.amount::float a,m.cost::float c,m.margin::float m,m.cost_missing x from erp_sales_margin m join erp_sales_bill_line l on l.id=m.sales_bill_line where l.sales_bill=$1 order by l.line_number`,[b]); o.push(...l.map(x=>x.x?[r2(x.a),'missing',r2(x.m)]:[r2(x.a),r2(x.c),r2(x.m)]));} return o;};
+// settings, closing, month, export
+export const settings=async(v,by=U.mark)=>{const [x]=await s.sql('select id from erp_settings limit 1'); return x?by.patch('erp_settings',x.id,v):by.add('erp_settings',{key:'settings',...v});};
+export const ACCOUNTS={stock_account:'STOCK',received_not_billed_account:'RNB',billed_not_here_account:'BNH',cost_of_goods_account:'COGS',own_use_account:'OWN',samples_account:'SAMPLES',scrap_account:'SCRAP',count_differences_account:'COUNTS',brought_back_account:'BACK',opening_stock_account:'OPENING',production_account:'PRODUCTION'};
+export const closeStock=(d,by=U.martin)=>by.add('erp_stock_closing',{closed_through:DD(d)});
+export const close=(d,by=U.mark)=>by.act('erp_accounts_closing','erp_close_accounts',null,{closed_through:DD(d)});
+export const closeBoth=async(d)=>{must(await closeStock(d),'close stock'); return must(await tryClose(d),'close accounts');};
+export const tryClose=async(d,by)=>{for(let i=0;;i++){const r=await close(d,by); if(i%15===14) console.log('  waits', i, r.ms, r.message?.slice(0,300)??'done'); if(r.ok||i>70||!/worked out|仍在计算/.test(r.message??'')) return r; await sleep(4000);}};
+export const running=async(by=U.anna)=>res(must(await by.act('erp_accounts_closing','erp_running_month',null,{}),'running month'));
+export const month=async(d,by=U.anna)=>{const [c]=await s.sql(`select id from erp_accounts_closing where closed_through=$1 and not reopens order by turn desc limit 1`,[DD(d)]); return res(must(await by.act('erp_accounts_closing','erp_month_of_closing',c.id),'month in figures'));};
+export const makeExport=async(d,by=U.anna)=>{const r=await by.act('erp_accounting_export','erp_make_accounting_export',null,{through:DD(d)}); if(!r.ok) return r; for(let i=0;i<400;i++){const [x]=await s.sql(`select * from erp_accounting_export order by export_number desc limit 1`); if(x.status!=='making') return {...r,x}; await sleep(400);} throw new Error('the export is not made');};
+export const exported=async(d)=>must(await makeExport(d),'export').x.id;
+export const sheet=async(x,name)=>s.sql(`select r.*,r.date::text d,r.closed_through::text ct from erp_export_row r join erp_export_file f on f.id=r.export_file where f.accounting_export=$1 and f.sheet=$2 order by f.part,r.row_number`,[x,name]);
+export const journal=async(x)=>(await sheet(x,'cost_journal')).map(r=>[r.d,r.booked_for,r.account,r2(N(r.debit)??0)-r2(N(r.credit)??0)]).map(([d,b,a,m])=>[d,b,a,r2(m)]);
+export {r2};

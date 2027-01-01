@@ -14,7 +14,7 @@ that were calculated, EX-03-95 and EX-03-230. Of the work of forty people togeth
 - [#524](https://github.com/objectstack-ai/hoterp/issues/524): a printed bill or credit says `H87` as the unit, where the order says *piece*. The card was there before, for the pages; that a customer reads it too was added.
 - [#583](https://github.com/objectstack-ai/hoterp/issues/583): the manual does not say how the administrator turns on *This is not a tax invoice*. It works.
 
-What was not tried is under [Not verified](#not-verified). What goods cost, margins, closing the accounts and the export (parts 3C and 3D) are not accepted here and are not in 0.3.0.
+What was not tried is under [Not verified](#not-verified). What goods cost, margins, closing the accounts and the export (parts 3C and 3D) are not accepted here and are not in 0.3.0. They have a [record of their own](acceptance-costs.md).
 
 - **Commit:** `4e1664aeca5e4805994102e6380e825e4ec609a3`. Checks 12 to 14 and EX-03-80 came later, on `ead3aecc`; check 14 updates from there to `9f0ba5af`
 - **Platform:** ObjectStack `0.0.0-next-20261226081131`, that of the commit

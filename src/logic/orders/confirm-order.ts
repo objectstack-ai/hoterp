@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { withApproval, type Press, type Shown } from '../approvals/approve.js';
 import { approvalOfOrder, shownOfOrder, takeToConfirm } from '../approvals/orders.js';
+import { takeAtConfirm } from '../blanket/at-confirm.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
@@ -175,7 +176,8 @@ const approvedFor = ({ order, onOrder }: { order: AnyOrder; onOrder: OnOrder }) 
 
 const confirmSales = (ctx: Ctx, id: string, shown: Shown) => withApproval(ctx, SALES_ORDER, id, shown, (press: Press) => ctx.api.transaction(async () => {
   await takeToConfirm(ctx, press, SALES_ORDER, id);
-  const { order, today, confirmed } = await readSales(ctx, id);
+  const { order, today, confirmed, items } = await readSales(ctx, id);
+  const blankets = await takeAtConfirm(ctx, 'erp_sales_order', order, confirmed, items);
   // What the functions of ../money/ write to the order as well.
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, SALES_ORDER, { order, confirmed, onOrder });
@@ -195,6 +197,7 @@ const confirmSales = (ctx: Ctx, id: string, shown: Shown) => withApproval(ctx, S
     for (const { line, reserved } of await shareFree(ctx, lines, today, given)) nexts.get(line.id)!.reserved_quantity = fromWhole(reserved);
   }
   await writeLines(ctx, SALES, confirmed);
+  await blankets.write();
   await writeOrder(ctx, SALES, order, confirmed, { ...onOrder, reserve_days_ahead: ahead });
   const approved = press.approvedByPressing ? approvedFor({ order, onOrder }) : undefined;
   if (later.length) return { outcome: approved ? 'approved_later' : 'later', ...approved, lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };
@@ -246,7 +249,8 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
   const requested = await requestedBy(ctx, id);
   const outside = await takeOutside(ctx, [id]);
   const side = purchase(requested, outside);
-  const { order, today, confirmed, warehouses } = await read(ctx, id, side);
+  const { order, today, confirmed, warehouses, items } = await read(ctx, id, side);
+  const blankets = await takeAtConfirm(ctx, 'erp_purchase_order', order, confirmed, items);
   const twice = await orderedTwice(ctx, id, requested, confirmed);
   if (twice.length && !anyway) refuseAll('ORDERED_TWICE', twice.map(({ named: _, ...finding }) => finding), {}, null, MOST_NAMED);
   // Kept until the next Confirm, also when that one asks nothing.
@@ -260,6 +264,7 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
   // What an earlier request has told the approver is not true of an order that goes on without the tick.
   if (!anyway && order.asked_although) Object.assign(onOrder, { asked_although: null });
   await writeLines(ctx, side, confirmed);
+  await blankets.write();
   await writeRequested(ctx, requested);
   await writeOnOrder(ctx, outside);
   // The warehouses that something goes to, in the order of the lines, one in each line of the text.
