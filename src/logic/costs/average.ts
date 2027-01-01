@@ -343,6 +343,7 @@ const workOutDays = async (ctx: Ctx, { item, from, force, through, round, withou
  * can be sold very often, and only what is made of it or comes back needs its own line. Answers how much left on each line, by the id of the first of them. Each still gets its own share, so no amount changes by it.
  */
 const together = async (ctx: Ctx, item: string, first: string | null, { ledger, returns, read, between, links }: Pick<Begun, 'ledger' | 'returns' | 'read' | 'between' | 'links'>) => {
+  const began = Date.now();
   await nameReturns(ctx, read(await links(first, null)), returns, ledger);
   await rowsOfLedger(ctx, [...ledger.values()].map(({ reverses }) => reverses), ledger);
   // ⛔ After what undoes something was read, or a return posted in between would be known and its sale still be in a row with others. And before the rest is read: what is posted from now on makes the next turn read it all anew.
@@ -355,8 +356,8 @@ const together = async (ctx: Ctx, item: string, first: string | null, { ledger, 
       let lines: bigint[] | undefined;
       let day: string | undefined;
       for (const row of inOrder(await between(since, ends ? later(ends, 1) : null))) {
-        // Posted since what undoes something was read. ⛔ Nobody knows what it brings back, so this turn is worked out as before it, and the next one reads it all anew.
-        if (!ledger.has(row.id) && (row.reverses || isReturn(row))) {
+        // Posted since what undoes something was read. ⛔ Nobody knows what it brings back, so this turn is worked out as before it, and the next one reads it all anew. And without all that was posted since, which can take what it brought.
+        if (!ledger.has(row.id) && (row.reverses || isReturn(row) || moment(row.posted_at) > began)) {
           known.count = -1;
           continue;
         }

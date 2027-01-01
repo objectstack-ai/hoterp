@@ -16,7 +16,7 @@ export const ItemCost = ObjectSchema.create({
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'name',
-  highlightFields: ['item', 'average', 'value', 'quantity', 'cost_missing', 'valued_through'],
+  highlightFields: ['item', 'average', 'value', 'quantity', 'cost_missing', 'not_worked_out', 'valued_through'],
   relatedLists: [{ list: 'erp_goods_without_cost', columns: ['ledger_date', 'source_document_number', 'source_line_number', 'quantity', 'reason'] }],
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.code + ' · ' + record.item.name` },
@@ -51,6 +51,12 @@ export const ItemCost = ObjectSchema.create({
     returns_counted: { type: 'boolean', label: 'Returns Counted', hidden: true },
     // How many runs of the job ended while they were at this item, without a word. Only counted for an item with very many rows, and empty once it is valued.
     runs_ended: { type: 'number', label: 'Runs Ended at It', scale: 0, hidden: true },
+    // ⛔ The same 2 as `RUNS` in src/logic/costs/waiting.ts: from then on the runs of the day leave it out.
+    not_worked_out: {
+      type: 'formula', label: 'Not Worked Out', returnType: 'boolean',
+      inlineHelpText: 'The figures are from before: its cost could not be worked out. It is tried again every night. If it still says so tomorrow, ask an administrator to look for the item in Setup under Job Runs.',
+      expression: F`has(record.runs_ended) && record.runs_ended != null && double(record.runs_ended) >= 2.0`,
+    },
     // Since when what the item was worth to work orders has changed, and not all of them are worked out again. Empty when they are.
     orders_from: { type: 'datetime', label: 'Work Orders From', hidden: true },
     // Since when what was posted about the item is not in its margins yet. Empty when all of it is.

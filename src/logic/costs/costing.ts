@@ -282,6 +282,11 @@ const valueAll = async (run: Run) => {
   await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
   for (const id of orders.keys()) toWork(id);
 
+  /** These orders, those that the run did not know yet read anew. */
+  const bring = async (ids: string[]) => {
+    for (const order of await ordersById(ctx, ids.filter((id) => !orders.has(id)))) orders.set(order.id, order);
+    return ids.flatMap((id) => orders.get(id) ?? []);
+  };
   /** The orders of which a material has another value now. */
   const changes = async ({ orders: users, cost }: Pick<Valued, 'orders' | 'cost'>) => {
     // Valued once more in this run, and no order cares.
@@ -289,9 +294,7 @@ const valueAll = async (run: Run) => {
     const others = users.filter((id) => !orders.has(id));
     // The next run finds the rest.
     if (orders.size + others.length > MOST_ORDERS) return void (all = false);
-    const woken = await ordersById(ctx, others);
-    for (const order of woken) orders.set(order.id, order);
-    const known = users.flatMap((id) => orders.get(id) ?? []);
+    const known = await bring(users);
     await turns.take(ctx, known);
     await levelsOf(ctx, others.flatMap((id) => orders.get(id)?.product ?? []), levels);
     for (const { id } of known) toWork(id);
@@ -372,8 +375,7 @@ const valueAll = async (run: Run) => {
         const others = answer.others.get(making.id) ?? [];
         const first_time = !asked.has(others);
         asked.add(others);
-        for (const other of await ordersById(ctx, first_time ? others.filter((id) => !orders.has(id)) : [])) orders.set(other.id, other);
-        const woken = first_time ? others.filter((id) => id !== making.id).flatMap((id) => orders.get(id) ?? []) : [];
+        const woken = first_time ? await bring(others.filter((id) => id !== making.id)) : [];
         await turns.take(ctx, woken);
         await levelsOf(ctx, woken.map(({ product }) => product), levels);
         for (const { id } of woken) toWork(id);
@@ -485,8 +487,8 @@ const valueOne = async (ctx: Ctx, { id, item, valued_through, looked_at: seen_at
   // ⛔ Never later than `since`: the margins may have gone on with an earlier change to a moment after it, and what was posted before that moment may be seen only now.
   const all = !since || Boolean(cost_missing) !== figures.cost_missing;
   // An item from before there was a *Looked At* gets one with that, or it would go back once more every night (beforeOf).
-  // ⛔ `without` something, most of what follows from the news is not written yet. When this run is stopped, the next one looks only two minutes back: so the item says it was valued as long ago as this one looked, or what only the night finds would be lost.
-  await Costs.update({ ...figures, ...(!without ? { runs_ended: null, orders_counted: true, returns_counted: true, looked_at, valued_through: waits ? null : now } : since && { valued_through: textOf(moment(since) + STILL_NEW), looked_at: seen_at ?? valued_through }), margins_from: all ? ALL : margins_from && moment(margins_from) < moment(since) ? margins_from : since, orders_from: orders_from ?? (orders.length ? now : null) }, many({ id }));
+  // ⛔ `without` something, most of what follows from the news is not written yet. When this run is stopped, the next one looks only two minutes back: so the item says it was valued as long ago as this one looked, or what only the night finds would be lost. Once what was sold is written too nothing is, and *Close Accounts* need not wait for what was valued long ago: then it says again what it said before.
+  await Costs.update({ ...figures, ...(!without ? { runs_ended: null, orders_counted: true, returns_counted: true, looked_at, valued_through: waits ? null : now } : since && { valued_through: without.sold && seen_at ? seen_at : textOf(moment(since) + STILL_NEW), looked_at: seen_at ?? valued_through }), margins_from: all ? ALL : margins_from && moment(margins_from) < moment(since) ? margins_from : since, orders_from: orders_from ?? (orders.length ? now : null) }, many({ id }));
   return { orders, first };
 };
 

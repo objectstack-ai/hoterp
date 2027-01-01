@@ -54,6 +54,9 @@ the warehouse and the batch.
 **Costs › Item Costs** shows the average, the quantity and the value of every item, and until when it was worked out. **Costs › Ledgers › Value Ledger** lists each amount with its
 day, its item and the document it came from. Nothing in it is ever changed: a correction is a row of its own.
 
+**Not Worked Out** on an item cost says that HotERP could not work out the cost of this item, and that its figures, also on other pages and in reports, are from before. The view **Not Worked Out** lists all
+such items. HotERP tries them again every night. If an item is still there the next day, an administrator looks for it in **Setup › Job Runs**, in the runs of `erp_work_out_costs_again`.
+
 **The costs of today are provisional.** What comes in this afternoon changes the average of what left this morning.
 
 **A document with an earlier date** changes the average from its own date on, and with it the cost of everything that left since. HotERP adds the difference.

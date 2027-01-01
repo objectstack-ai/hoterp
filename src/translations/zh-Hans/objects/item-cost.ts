@@ -27,6 +27,7 @@ export const erp_item_cost: ObjectTranslationData = {
     orders_counted: { label: '已按工单计价' },
     returns_counted: { label: '已按退货计价' },
     runs_ended: { label: '计算中断次数' },
+    not_worked_out: { label: '没能算出来', help: '这里仍是以前的数字：这种物料的成本没能算出来。系统每天夜里会再算一次。如果明天仍然这样显示，请管理员在“设置”的“任务执行”里查找这种物料。' },
   },
   _actions: {
     erp_what_it_costs: {
@@ -48,5 +49,6 @@ export const erp_item_cost: ObjectTranslationData = {
   _views: {
     default: { label: '全部物料', emptyState: { title: '还没有成本', message: '货物入库后，系统会自动算出物料的成本。' } },
     missing: { label: '缺少成本', emptyState: { title: '没有缺少成本的物料', message: '有货物入库时没有成本的物料会列在这里。' } },
+    not_worked_out: { label: '没能算出来', emptyState: { title: '所有物料都算出来了', message: '成本没能算出来的物料会列在这里，它们显示的仍是以前的数字。' } },
   },
 };

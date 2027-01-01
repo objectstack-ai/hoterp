@@ -406,6 +406,24 @@ describe('What a product costs', () => {
     expect(await room.inStock('DESK')).toEqual([1, 10]);
   });
 
+  /** LEG has its cost only at the end of the night, so the order that used it still waits. Of DESK, which it makes and can use, nothing is missing that is dated in the month. */
+  it('Close Accounts waits for no item of which a night found nothing missing, while an order of the next month waits for its material (rule 88, #976)', async () => {
+    await room.receive(day(-6), 'DESK', 10, 10);
+    await room.receive(day(-6), 'LEG', 10, 1);
+    await room.earlier(20 * 60);
+    await room.run();
+    await room.earlier(12 * 60);
+    const { id } = await room.released('DESK', 1, { lines: ['DESK', 'LEG'].map((item) => ({ item, base_quantity: 1, how_taken: 'by_hand' })), steps: [{ operation_number: 10, name: 'Make', reported: true }] });
+    await usedAndMade(id, day(-2), ['LEG']);
+    later();
+    await room.write('erp_item_cost', { id: (await room.itemCosts()).get('LEG')!.id, runs_ended: 2 });
+    await room.failing('erp_work_out_costs_again');
+    expect(await expectedFor(id)).toBeNull();
+    await room.closeThrough(day(-5));
+    const { ok, message } = await room.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: day(-5) } });
+    expect([ok, message]).toEqual([false, expect.stringMatching(/^The cost of these items is still being worked out: LEG\. Try again in \d+ minutes\.$/)]);
+  });
+
   it('an order is expected to cost what is right for everything that was sold before it, also what is written only after its turn', async () => {
     const { sold } = await soldTooCheap();
     const order = await rework(1);
@@ -498,6 +516,67 @@ describe('What a product costs', () => {
       expect((await turn(0)).cost).toBe(AFTER);
     }
     expect([...costs].sort()).toEqual([AFTER, BEFORE]);
+  });
+
+  /** 4 at 10.00, and two days later 4 at 30.00 of which 2 are sold at 20.00: 6 of 120.00. What was read for the last day alone does not do for both (#976). */
+  it('a turn that begins on an earlier day than the one before it reads the days between', async () => {
+    await room.receive(day(-6), 'DESK', 4, 10);
+    await room.receive(day(-4), 'DESK', 4, 30);
+    await room.leave(day(-4), 'DESK', 2);
+    await room.run();
+    await usedAndMade(await rework(1), day(-2));
+    const [made] = await room.rows('erp_stock_ledger', { reason: 'made' });
+    const api = room.stack.kernel.getService<any>('objectql').createContext({ isSystem: true, tenantId: made!.organization_id });
+    for (const from of [day(-2), day(-6)]) {
+      const { average } = await averageWithout({ api, timezone: 'UTC' } as unknown as Ctx, made!.item, { rows: new Set([made!.id]), costs: new Set() }, from, T, { currency: 'USD', open: '' });
+      expect([from, Number(average!.amount) / (Number(average!.quantity) / Number(counted(1)))]).toEqual([from, 2000]);
+    }
+  });
+
+  /**
+   * 6 at 10.00, of which 2 are sold, and 4 at 30.00 some days after: 8 of 160.00, 20.00 each. When the 2 come back before those, there are 10 of 180.00, 18.00 each. Then all 6 that were there are sold on the same day, and 4 of 120.00 are left, 30.00 each.
+   * If the 6 were sold and the 2 had not come back, 2 more would have left than there were.
+   */
+  it('while a sale is taken back and what came back is sold again, an order is expected to cost what is right before, between or after', async () => {
+    await room.receive(day(-6), 'DESK', 6, 10);
+    const sold = await room.leave(day(-5), 'DESK', 2);
+    await room.receive(day(-2), 'DESK', 4, 30);
+    await room.run();
+    await usedAndMade(await rework(1), day(-1));
+    const [made] = await room.rows('erp_stock_ledger', { reason: 'made' });
+    const known = new Set((await room.rows('erp_stock_ledger')).map(({ id }) => id));
+    await room.good(room.press('erp_stock_movement', 'erp_reverse_movement', sold.id, 'manager', { movement_date: day(-4) }));
+    await room.leave(day(-4), 'DESK', 6);
+    const since = (await room.rows('erp_stock_ledger')).filter(({ id }) => !known.has(id)).map(({ id }) => id);
+    expect(since).toHaveLength(2);
+
+    const api = room.stack.kernel.getService<any>('objectql').createContext({ isSystem: true, tenantId: made!.organization_id });
+    /** What the order is expected to cost when both are posted just before that query of the stock ledger. */
+    const turn = async (from: number) => {
+      let asked = 0;
+      const post = async () => { for (const id of since) await room.write('erp_stock_ledger', { id, posted_at: new Date().toISOString() }); };
+      if (!from) await post();
+      const object = (name: string) => {
+        const real = api.object(name);
+        if (name !== 'erp_stock_ledger') return real;
+        const reads = (method: string) => async (query: any = {}) => {
+          if (asked === from) await post();
+          return real[method](asked++ < from ? { ...query, where: { $and: [query.where ?? {}, { id: { $nin: since } }] } } : query);
+        };
+        return { find: reads('find'), findOne: reads('findOne'), count: reads('count'), aggregate: reads('aggregate') };
+      };
+      const { average } = await averageWithout({ api: { object }, timezone: 'UTC' } as unknown as Ctx, made!.item, { rows: new Set([made!.id]), costs: new Set() }, day(-5), T, { currency: 'USD', open: '' });
+      return { cost: Math.round(Number(average!.amount) / (Number(average!.quantity) / Number(counted(1)))) / 100, asked };
+    };
+    const { cost, asked } = await turn(Infinity);
+    expect(cost).toBe(20);
+    const costs = new Set<number>();
+    for (const last of [0, Infinity]) for (let from = 0; from <= asked; from++) {
+      await turn(last);
+      costs.add((await turn(from)).cost);
+      expect((await turn(0)).cost).toBe(30);
+    }
+    expect([...costs].filter((some) => ![20, 18, 30].includes(some))).toEqual([]);
   });
 
   it('EX-04-151: rework that uses more than there was', async () => {

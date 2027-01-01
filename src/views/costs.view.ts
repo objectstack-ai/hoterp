@@ -3,7 +3,7 @@ import { defineView } from '@objectstack/spec';
 /** What goods cost. Card 12 of stage 3 owns the cost entries here, and card 13 the rest. */
 const itemCosts = { provider: 'object' as const, object: 'erp_item_cost' };
 const costColumns = [
-  { field: 'item', link: true }, { field: 'average' }, { field: 'value' }, { field: 'quantity' }, { field: 'item_code' }, { field: 'cost_missing' }, { field: 'last_known' }, { field: 'valued_through' },
+  { field: 'item', link: true }, { field: 'average' }, { field: 'value' }, { field: 'quantity' }, { field: 'item_code' }, { field: 'cost_missing' }, { field: 'last_known' }, { field: 'valued_through' }, { field: 'not_worked_out' },
 ];
 // ⛔ No list here is sorted by an amount: the page of an item takes the order of the first, and the platform refuses an order by a field that the reader may not see.
 // *Work in Progress* is, and picks its rows by one too: the menu shows it only to those who hold the capability.
@@ -16,6 +16,10 @@ export const ItemCostViews = defineView({
     missing: {
       label: 'Costs Missing', type: 'grid', data: itemCosts, columns: costColumns, sort: [{ field: 'valued_through', order: 'desc' }], filter: [{ field: 'cost_missing', operator: 'equals', value: true }],
       emptyState: { title: 'Nothing is missing', message: 'Items of which something came in without a cost are listed here.' },
+    },
+    not_worked_out: {
+      label: 'Not Worked Out', type: 'grid', data: itemCosts, columns: costColumns, sort: [{ field: 'valued_through', order: 'desc' }], filter: [{ field: 'runs_ended', operator: 'greater_than', value: 1 }],
+      emptyState: { title: 'Everything is worked out', message: 'Items whose cost could not be worked out are listed here. They still show their figures from before.' },
     },
   },
 });

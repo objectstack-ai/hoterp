@@ -64,13 +64,14 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
       answer.released.add(order.id);
       made.delete(order.id);
     }
+  const here = [...made.values()].map(({ order }) => order);
   const work = await workOf(ctx, ids, decimalsOf(currency));
   const outside = await outsideOf(ctx, ids, force);
   const values = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', [...made.values()].flatMap(({ ledger }) => [...ledger.keys()]), ['stock_ledger', 'value_date', 'kind', 'expected', 'quantity', 'amount']), (row) => row.stock_ledger);
-  const newest = await expectedOf(ctx, [...made.values()].filter(({ order }) => costs.get(order.id)!.revision !== order.revision).map(({ order }) => order), force, round);
+  const newest = await expectedOf(ctx, here.filter(({ id, revision }) => costs.get(id)!.revision !== revision), force, round);
 
   // Rule 292 of docs/stages/05/design.md: outside work alone also after every Confirm of a purchase order for it.
-  const outsideAnew = await expectedOutside(ctx, [...made.values()].map(({ order }) => order).filter((order) => {
+  const outsideAnew = await expectedOutside(ctx, here.filter((order) => {
     const cost = costs.get(order.id)!;
     return cost.revision !== order.revision || cost.expected_outside == null || (cost.outside_revision ?? 0) !== (order.outside_revision ?? 0);
   }), force, organization);
