@@ -31,10 +31,12 @@ changeset came back, and compare `git rev-parse HEAD^{tree}` with the tree that 
 
 ## After the merge
 
-1. See that the workflow *Release* made the tag and the page, and that *CI* is green on this commit, but for *Company tests, update* (3 below).
+1. See that the workflow *Release* made the tag and the page, and that *CI* is green on this commit, but perhaps for *Company tests, update* and with it *On PostgreSQL* (3 below).
 2. Publish the website: [`apps/site/README.md`](../apps/site/README.md), *Publishing*. Until then it shows the version before.
-3. **The update test** begins on the new version as soon as its tag is there. ⛔ From then on `main` is red, and no other pull request can be merged, until this one is, so it is merged first. In a pull
-   request of its own, take out what stood for the version before: the file with what that version could not do (for 0.3.0 `test/company/old-version.ts`, as it is at the tag `v0.4.0`), its calls in
-   `update.test.ts`, the figures that only it used, and the entries marked `new:` in `kept.ts`. It is prepared before the release: with a tag of the new version on the branch of the release pull request, which is
-   made only on your own machine and never pushed, `pnpm test:company:update` shows what it will show after the merge. Delete that tag afterwards. When an amount, a quantity or a state differs, that is a fault of the update and comes on no list.
+3. **The update test** begins on the new version as soon as its tag is there. From then on `main` can be red: a moment that a job of the new version writes anew is on no list
+   yet. Then no other pull request that changes more than documents can be merged until this one is, so it is merged first. ⛔ A red job is never expected: read each time what it
+   names. In a pull request of its own, take out what stood for the version before: the file with what that version could not do (for 0.3.0 `test/company/old-version.ts`, as it
+   is at the tag `v0.4.0`), its calls in `update.test.ts`, the figures that only it used, and the entries marked `new:` in `kept.ts`. It is prepared before the release: with a
+   tag of the new version on the branch of the release pull request, which is made only on your own machine and never pushed, `pnpm test:company:update` shows what it will show
+   after the merge. Delete that tag afterwards. When an amount, a quantity or a state differs, that is a fault of the update and comes on no list.
 4. The drafts of the next version are merged one after another. Each takes in `main` first.
