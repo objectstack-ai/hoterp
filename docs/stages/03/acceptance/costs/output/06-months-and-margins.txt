@@ -1,0 +1,36 @@
+=== screen-computer-en
+computer en      Deposits 1 Attachments Activity 5 Order Revision 1 Status Confirmed Delivered Nothing Billed Nothing Customer NORTH-W1LBPZ Order D
+computer en ok   EX-03-266 row 3: the page of the order says that 48.00 are missing: true
+computer en ok   after the other 48.00 it does not: false
+computer en      Late in Paying Customer NORTH-W1LBQ4 Overdue 4000.00 USD overdue, the longest for 75 days. Lines 1 Reserved beyond Stock Import Ne
+computer en ok   EX-03-274: the page of the draft says 4,000.00 late, 75 days: true
+computer en      NORTH-W1LBQA $540.00 $300.00 $240.00 0 Total $5,040.00 $300.00 $4,740.00 0
+computer en ok   erp_margins_by_customer: billed, cost, margin: true
+computer en      DESK-W1LBQ7 DESK-W1LBQ7 $540.00 $300.00 $240.00 0 Subtotal $540.00 $300.00 $240.00 0 — — $4,500.00 $0.00 $4,500.00 0 Subtotal $4,5
+computer en ok   erp_margins_by_item: billed, cost, margin: true
+computer en       Stock Value on a Day Received, Not Billed on a Day Billed, Not Here on a Day Delivered, Not Billed on a Day Margins by Customer Margins by Item Margins by Month Ledgers Recent MS Mark Stone Margins by Month Custom… Export Month Amount Cost Margin Lines Left Out 2026-12 $2,040.00 $300.00 $1,740.00 0 2026-11 $0.00 $0.00 $0.00 0 2026-10 $3,000.00 $0.00 $3,000.00 0 Total $5,040.00 $300.00 $4,740.00 0
+computer en      iew Refresh All Delivered Lines to Bill 0 Lines Overdue from Customers 3 Receivables Draft Bills to Customers 0 Bills to Customers Draft Payments Received 0 Payments Received Received Lines Not Billed 0 Lines Overdue to Suppliers 1 Payables Draft Suppliers' Bills 0 Suppliers' Bills Draft Payments Made 0 Payments Made Payments Made to Approve 0 Payments Made Payments Back to Customers to Approve 0 Payments Received Suppliers' Bills to Approve 0 Suppliers' Bills Sold Without an Order, to Bill 0 Lines Bought Without an Order, Not Billed 0 Lines Deposits to Give Back 0 Receivables Deposits to Get Back 0 Payables Items with a Cost Missing 2 Items Costs Added to Goods That Are Gone 0 Lines Credited Short by Suppliers 0 Lines Reserved for Customers on Hold It stays reserved until somebody releases it. The accounts manager can approve the order instead. Nothing is reserved for a customer on hold
+computer en      Month in Figures As they were when the accounts were closed. Delivered, not billed, can come out differently when it is worked out again for this day, because it takes the price that the order was confirmed with last. The button Delivered, Not Billed of the closing shows its lines. An amount without a currency beside it is in the currency of the company. Period From the first document through 2026-12-24, in USD Stock Value What Amount Stock at the start 0.00 Bought 1,000.00 Sold, less what came back -300.00 Samples -200.00 Stock at the end 500.00 Goods without a Bill, and Bills without Goods What Amount Received, not billed 0.00 Billed, not here 0.00 Outside work received, not billed 0.00 Outside work billed, not received 0.00 Delivered, not billed, at cost 0.00 Came back, still billed, at cost 0.00 Delivered, not billed, at price 0.00 Billed, without Tax What Customers Suppliers Billed,
+computer en      [{"what":"Stock at the start","amount":"0.00"},{"what":"Bought","amount":"1,000.00"},{"what":"Sold, less what came back","amount":"-300.00"},{"what":"Samples","amount":"-200.00"},{"what":"Stock at the end","amount":"500.00"}]
+computer en ok   the month on the screen: start, bought, sold, samples, end, in this order: ["-200.00","-300.00","0.00","1000.00","500.00"]
+computer en ok   answers with an error of the server: []
+7 answers as calculated, 0 not
+
+=== screen-phone-zh
+phone zh      定金 定金还差 US$48.00 定金与信用 定金 30.00% 定金金额 US$648.00 发货 收货地址 NORTH-DUNKZ7 1 North Street Leeds 首次确认时间 2027年1月1日 上午5:06 系统信息 显示 7 个空字段 发
+phone zh ok   EX-03-266 row 3: the page of the order says that 48.00 are missing: true
+phone zh ok   after the other 48.00 it does not: false
+phone zh      逾期款项 客户 NORTH-DUNKZC 逾期 4000.00 USD overdue, the longest for 75 days. 明细 1 新建 1 DESK-DUNKZE 数量 1 件 未发数量 0 件 发货 收货地址 NORTH-DUNKZC 1
+phone zh ok   EX-03-274: the page of the draft says 4,000.00 late, 75 days: true
+phone zh      NORTH-DUNKZI 金额 US$540.00 成本 US$300.00 毛利 US$240.00 未计入行数 0 总计 金额 US$5,040.00 成本 US$300.00 毛利 US$4,740.00 未计入行数 0
+phone zh ok   erp_margins_by_customer: billed, cost, margin: true
+phone zh      DESK-DUNKZF DESK-DUNKZF 金额 US$540.00 成本 US$300.00 毛利 US$240.00 未计入行数 0 小计 DESK-DUNKZF 金额 US$540.00 成本 US$300.00 毛利 US$240.00 未计入行数
+phone zh ok   erp_margins_by_item: billed, cost, margin: true
+phone zh      跳到主要内容 每月毛利 MS 每月毛利 不含税。缺少成本的明细不计入金额，另外列出行数。 自定义… 月份 2026-12 金额 US$2,040.00 成本 US$300.00 毛利 US$1,740.00 未计入行数 0 2026-11 金额 US$0.00 成本 US$0.00 毛利 US$0.00 未计入行数 0 2026-10 金额 US$3,000.00 成本 US$0.00 毛利 US$3,000.00 未计入行数 0 总计 金额 US$5,040.00 成本 US$300.00 毛利 US$4,740.00 未计入行数 0
+phone zh      跳到主要内容 财务概览 MS 财务概览 全部刷新 需要开账单的内容、逾期的款项、等待处理的草稿、需要批准的草稿、剩余的定金，以及需要留意的成本。 已发货待开账单的订单行 0 客户逾期未付 3 客户账单草稿 0 收款单草稿 0 已收货未开账单的订单行 0 逾期未付供应商 1 供应商账单草稿 0 付款单草稿 0 待批准的付款单 0 待批准的客户退款 0 待批准的供应商账单 0 无订单销售，待开账单 0 无订单采购，未开账单 0 应退还客户的定金 0 应向供应商收回的定金 0 缺少成本的物料 2 附加到已不在货物的成本 0 供应商贷记不足 0 为冻结客户预留的货物 一直保留到有人释放为止。财务主管也可以批准该订单。 没有为冻结客户预留的货物
+phone zh      月度数字 关账当时的数字。“已发货未开账单”按订单最近一次确认的价格计算，所以现在重新计算这一天，结果可能不同；它的明细用关账记录上的“已发未开票”查看。旁边没有写币种的金额，都是公司本币。 期间 From the first document through 2026-12-24, in USD 库存价值 项目 金额 Stock at the start 0.00 Bought 1,000.00 Sold, less what came back -300.00 Samples -200.00 Stock at the end 500.00 未开账单的货物，未到货的账单 项目 金额 Received, not billed 0.00 Billed, not here 0.00 Outside work received, not billed 0.00 Outside work billed, not received 0.00 Delivered, not billed, at cost 0.00 Came back, still billed, at cost 0.00 Delivered, not billed, at price 0.00 已开账单，不含税 项目 客户 供应商 Billed, less credits 5,040.00 1,000.00 期末未结 币种 客户欠款 客户定金 欠供应商 付给供应商的定金 USD 5,040.00 0.00 1,000.00 0.00 打印 导出 关闭 关闭
+phone zh      [{"what":"Stock at the start","amount":"0.00"},{"what":"Bought","amount":"1,000.00"},{"what":"Sold, less what came back","amount":"-300.00"},{"what":"Samples","amount":"-200.00"},{"what":"Stock at the end","amount":"500.00"}]
+phone zh ok   the month on the screen: start, bought, sold, samples, end, in this order: ["-200.00","-300.00","0.00","1000.00","500.00"]
+phone zh ok   answers with an error of the server: []
+7 answers as calculated, 0 not
+

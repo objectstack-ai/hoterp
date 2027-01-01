@@ -1895,3 +1895,59 @@ released, and the job runs.
 Rule 130; 365 of stage 7.
 
 *Worked:* a = b = 33.33…; the 2 DESK go into the ring at 66.67 and 1 comes back at 33.33, so 2 worth 66.66 are left.
+
+### EX-04-175 A product that goes into another one, sold before anything is finished (4C)
+
+D is the day of the run. On D−20 100 STEEL are on hand at 1.37 and 3 TOP at 18.25. FRAME takes 4 STEEL when reported, and *Weld* 7 minutes a piece at 47.00 an hour. TABLE takes 1 FRAME and 1 TOP when reported and has no
+operation. An order for 6 FRAME is released, and the job runs. On D−10 it reports 4 good and 1 scrapped in 40 minutes, on D−8 1 good in 9 minutes. The job runs. An order for 2 TABLE is released, the job runs, and it
+reports 2 on D−9. On D−5 1 TABLE is sold. Accounts are closed through D−1. On D both orders are finished.
+
+**Answer.** Before Finish:
+
+| | Material | Work |
+|---|---|---|
+| 4 FRAME | 21.92 | 21.93 |
+| 1 FRAME | 5.48 | 5.48 |
+| 2 TABLE | 58.42 | 0.00 |
+
+The TABLE sold cost 29.21. The work in progress is 16.45 of the order for FRAME and 0.01 of that for TABLE. The closing starts with 0.00 and ends with 184.46: opening stock 191.75, production 21.92, sold −29.21.
+
+Finish adds 4.38 and 8.77 to the 4 FRAME and 1.10 and 2.20 to the 1, all dated D. From D on the TABLE are worth 65.00 and the one sold cost 32.50; on D−1 everything stands as before. Nothing is in progress and nothing is a loss.
+3 FRAME worth 42.76, 76 STEEL worth 104.12, 1 TOP and 1 TABLE worth 32.50 are left.
+
+Rules 129 to 132; 73, 77 and 89 of stage 3.
+
+*Worked:* expected for 6 is 24 × 1.37 = 32.88 and 42 minutes, 32.90. The order cost 32.88 and 38.38 for 5 good pieces.
+
+### EX-04-176 Everything was scrap, and then one is made after all (4C)
+
+10 CLOTH at 2.15 are on hand. LAMP takes 3 CLOTH by hand, and *Sew* 8 minutes a piece at 33.00 an hour. An order for 3 LAMP is issued 7 CLOTH, scraps 3 in 25 minutes, brings 2 CLOTH back and is finished. Then it is reopened and released,
+reports 1 good in 10 minutes and is finished again.
+
+**Answer.** Before the first Finish 24.50 is in progress; after it 24.50 is a loss in production. In the end the LAMP is worth 30.00, 10.75 of material and 19.25 of work, and no loss is listed any more.
+
+Rules 129 to 132; 79 of stage 3.
+
+*Worked:* 15.05 less 15.05 × 2 ÷ 7 = 4.30 is 10.75; 25 minutes are 13.75. The LAMP comes in at 6.45 and 4.40, and Finish adds 4.30 and 14.85.
+
+### EX-04-177 A product that is made from itself, with one bought between the Release and the issue (4C)
+
+On D−10 5 LAMP are on hand at 40.00 and 10 SOCKET at 1.15. An order for 2 LAMP without a bill needs 2 LAMP, issued by hand, and 2 SOCKET, taken when reported; *Repair* takes 5 minutes a piece at 30.00 an hour. It is released, and the job runs.
+On D−4 1 LAMP is bought at 46.00, 2 are issued, and 2 are reported in 12 minutes. On D−2 1 is sold. On D the order is finished.
+
+**Answer.** The 2 that go in are worth 80.00 and the 2 that come out 87.30. The one sold cost 42.22, and from D on 42.38. 5 LAMP worth 211.92 and 8 SOCKET worth 9.20 are left.
+
+Rule 133.
+
+*Worked:* expected are 82.30 and 5.00. 120.00 + 46.00 + 87.30 = 253.30 for 6. The 12 minutes are 6.00, so Finish adds 1.00.
+
+### EX-04-178 A report is reversed after Finish (4C)
+
+20 BOARD at 6.10 are on hand. TABLE takes 2 BOARD when reported, and *Assemble* 8 minutes a piece at 24.00 an hour. An order for 5 reports 3 in 20 minutes and 2 in 15, and is finished. Then it is reopened, the first report is reversed, and it is
+released and finished again.
+
+**Answer.** After the first Finish the reports are worth 45.00 and 30.00. In the end the second is worth 30.40, and the first and its reversal nothing together. 2 TABLE worth 30.40 and 16 BOARD worth 97.60 are left.
+
+Rules 130, 131.
+
+*Worked:* the reports come in at 36.60 and 9.60, and at 24.40 and 6.40. The order cost 14.00 of work, so −1.20 and −0.80 are added. Afterwards it cost 24.40 and 6.00.

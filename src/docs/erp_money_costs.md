@@ -54,6 +54,9 @@ the warehouse and the batch.
 **Costs › Item Costs** shows the average, the quantity and the value of every item, and until when it was worked out. **Costs › Ledgers › Value Ledger** lists each amount with its
 day, its item and the document it came from. Nothing in it is ever changed: a correction is a row of its own.
 
+**Not Worked Out** on an item cost says that HotERP could not work out the cost of this item, and that its figures, also on other pages and in reports, are not up to date: they are from before, or they leave out what work orders have made of it since. The view **Not Worked Out** lists
+the items that are marked. What is made from such an item, or what its work orders used, can have figures that are not up to date too and is not marked: **Close Accounts** names these items as well. HotERP tries them again every night. If an item is still there the next day, an administrator looks for it in **Setup › Job Runs**, in the runs of `erp_work_out_costs_again`.
+
 **The costs of today are provisional.** What comes in this afternoon changes the average of what left this morning.
 
 **A document with an earlier date** changes the average from its own date on, and with it the cost of everything that left since. HotERP adds the difference.
@@ -83,7 +86,7 @@ The cost is for the item that the line shows. When the goods were still a draft 
 
 A price on the purchase order goes before a cost that is set. So correct the order when it has a price. What the supplier has billed does not change either.
 
-**When the goods have all gone back.** You can still set a cost with a date on which they were here. It counts at most through the day before the last of them went, and the message after **Post** names that day. From then on nothing is worth more or less by it, also not what was used or sold meanwhile.
+**When the goods have all gone back.** You can still set a cost with a date on which they were here. It counts at most through the day before the last of them went, and the message after **Post** names that day. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile.
 When the return is reversed, the cost counts again from that day. With the day on which they went last, or a later one, the entry is refused.
 
 ## Add Freight and Duty
@@ -117,7 +120,7 @@ The message names each line that has to be corrected. Often it is one of these:
 | … is not posted yet | Post the receipt or the movement first |
 | … is a reversal … | Choose the line with which the goods came in at first |
 | … were sent back or reversed. Delete the line | Nothing of these goods is left to carry a cost. Delete the line |
-| … the last … were sent back or reversed on … | A set cost counts only before that day. Use an earlier date, on which the goods were here, or delete the line. When the message says that there is no earlier date, delete the line: the goods came and went on one day, or the accounts are closed |
+| … the last … were sent back or reversed on … | A set cost counts only before that day. Use an earlier date, on which the goods were here, or delete the line. When the message says that there is no earlier date, delete the line: the goods came and went on one day, the order line had a price on each day on which they were here, or the accounts are closed |
 | … was found in a count … | Freight cannot be added to it. Enter a **Set Cost** instead |
 | … has been added to goods already … | The line of the supplier's bill is used in another cost entry. Reverse that one first, or choose another line |
 | … whose cost is on its receipt already … | That line of the bill is for goods. Choose one for freight, duty or a service |

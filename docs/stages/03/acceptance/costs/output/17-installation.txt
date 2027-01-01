@@ -1,0 +1,22 @@
+=== install2
+28642d804632ec9e3bdc8073d0e90aeb7c0061d2
+-rw-------
+
+Done in 2.2s using pnpm v10.33.0
+Warning: Ignoring extra certs from `/root/.ccr/ca-bundle.crt`, load failed: error:8000000D:system library::Permission denied
+  ✓ Build complete (37767ms)
+  Artifact: dist/objectstack.json (24162.1 KB)
+ready after 40 s: {"success":true,"data":{"status":"ready","state":"running","seed":"settled"}}
+console 200
+
+=== first-en
+page: Welcome to ObjectStack Create the first owner account to finish setting up this deployment. Your name Organization name Email Password Use at least 8 characters. Create owner account
+ input null null null
+ input null null Acme Inc.
+ input null email name@example.com
+ input null password null
+then: http://localhost:4002/_console/apps/com.objectstack.setup/dashboard/system_overview Skip to content Setup Collapse sidebar Search… ⌘ K System Overview Users & Organization Company Information Users Invitations Teams Business Units Organization Access & Sharing Access Overview Upgrade Notices Positions Permission Sets Sharing Rules Sharing Details Apps & AI Installed Apps Browse Mar
+setup: Skip to content Setup Collapse sidebar Search… ⌘ K System Overview Users & Organization Company Information Users Invitations Teams Business Units Organization Access & Sharing Access Overview Upgrade Notices Positions Permission Sets Sharing Rules Sharing Details Apps & AI Installed Apps Browse Marketplace AI Model Service Connect an AI Assistant Routing & Approvals Requests Action History Delegations (OOO) Assignment Rules Work Queues Queue Members Audit & Data Audit Log Recycle Bin Data Retention File Storage Job Runs Failing Jobs Company Settings Currency & Units Notifications Login & Security Integrations & Developer Recent Get started 0/4 OG Olive Grant System Overview Platform health, security activity, and recent audit events Refresh All Finish setting up this deployment Uploaded files are kept on this server's disk. Hide Last 7 days Total Users 1 Total registered users in the sy
+hoterp: Skip to content Home Collapse sidebar Search… ⌘ K Home Tasks Notes User Manual About HotERP Source Code Recent Get started 0/4 OG Olive Grant HotERP has 15 positions nobody holds yet. Some of its features may stay closed until you assign people. Assign Don’t show again Home Edit Refresh All Running Low 0 Levels Draft Movements 0 Movements Batches Expiring Within 30 Days 0 Batches Counts Waiting to Be Posted 0 Counts To Be Counted Again Goods that a movement or a reversal has changed since they were counted. Nothing has to be counted again
+errors of the server []
+

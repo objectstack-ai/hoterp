@@ -1,4 +1,5 @@
 import { divided, shared, sum } from '../amounts.js';
+import { notBefore } from './average-days.js';
 import { counts, type Making, type Turning } from './circles.js';
 
 /**
@@ -45,7 +46,7 @@ export const costOn = ({ order, values, work, outside }: Pick<Settling, 'order' 
 
 /** Once the order is finished, the days on which something about it can change: the day of Finish and later ones. */
 const changesOf = ({ order, values, work, outside, open, turnings }: Settling, rows: MadeValue[]) => {
-  const later = (day: string) => (day < open ? open : day);
+  const later = notBefore(open);
   const finished = order.finished_on && later(order.finished_on);
   if (!finished) return [];
   const changes = [
@@ -84,7 +85,7 @@ export const lost = (all: Settling, rows: MadeValue[], listed: Lost[], reopened:
 /** The rows that are missing. */
 export const settle = (all: Settling): MadeValue[] => {
   const { order, written, expected, open, turnings } = all;
-  const later = (day: string) => (day < open ? open : day);
+  const later = notBefore(open);
   const rows = [...written];
   const added: MadeValue[] = [];
   const add = (row: MadeValue) => {

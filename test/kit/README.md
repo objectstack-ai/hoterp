@@ -41,7 +41,7 @@ await app.stop();
 - `await app.startAnother()` starts a second server on the same build and database, for work that both may do at once. Given another
   configuration, it is the next version of the app on the data of this one, for what must survive an upgrade.
 - `app.serverLog()` is what the servers printed: look there when a call fails and its answer does not say why.
-- `app.database.query` reads the database directly. ⛔ Never write through it. Seven exceptions: `test/fixtures/volume.ts` loads a
+- `app.database.query` reads the database directly. ⛔ Never write through it. Eight exceptions: `test/postgres/products-in-one-circle.test.ts` loads several hundred finished work orders, `test/fixtures/volume.ts` loads a
   million ledger rows and 100,000 maintenance jobs, `test/fixtures/ten-years.ts` ten million ledger rows, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app,
   `test/postgres/planning-accepting-too-late.test.ts` takes suggestions away as a run would at a moment that no run can be made to hit,
   `test/postgres/outside-marked.test.ts` empties a column of order lines as an update leaves it,

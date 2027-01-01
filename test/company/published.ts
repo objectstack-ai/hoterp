@@ -33,7 +33,7 @@ import hoterp from './objectstack.config';
 
 const OFTEN = ${JSON.stringify(often)};
 const missing = OFTEN.filter((name) => !hoterp.jobs!.some((job) => job.name === name));
-if (missing.length) throw new Error(\`This version has no such job: \${missing.join(', ')}. What a published version cannot do yet stands in test/company/old-version.ts, by its tag.\`);
+if (missing.length) throw new Error(\`This version has no such job: \${missing.join(', ')}. How the test tells what a published version cannot do yet: docs/company-test/design.md, *The update*.\`);
 export default defineStack({
   ...hoterp,
   objects: hoterp.objects?.map(({ actions: _, ...object }) => object),

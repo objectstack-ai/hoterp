@@ -1,11 +1,9 @@
 import { ACCOUNTS, FREIGHT_ACCOUNT } from './company-data';
 
 /**
- * The figures of docs/company-test/story.md that depend on what work and outside work cost, in the three sets that the story has. ⛔ They were worked out by hand. None is ever taken from what the program answers.
- *
- * For the days that update.test.ts tells on a published version without these parts, old-version.ts keeps the set `until 4C and 5C`.
+ * The figures of docs/company-test/story.md that depend on what work and outside work cost, in two of the three sets that the story has. ⛔ They were worked out by hand. None is ever taken from what the program answers.
  */
-type Set = 'until 4C and 5C' | 'with 4C alone' | 'with 4C and 5C';
+type Set = 'with 4C alone' | 'with 4C and 5C';
 const SET: Set = 'with 4C and 5C';
 
 /** Of an item what it is worth at the end of a day. Without stock it is not there. */
@@ -78,28 +76,8 @@ const SETS: Record<Set, Figures> = {
     journal: { ...SAME_JOURNAL, [SCRAP]: 59.8, [COST_OF_GOODS]: 403.35, [PRODUCTION]: -431.25 },
     journalSum: 554.25,
   },
-  'until 4C and 5C': {
-    worth: {
-      ...BEFORE_THE_FRAMES,
-      '2027-03-15': { SCREW: 40, TUBE: 12.4, TOP: 309, All: 361.4 },
-      '2027-03-17': { SCREW: 34.1, TUBE: 12.4, TOP: 20.6, All: 67.1 },
-      '2027-03-19': { SCREW: 34.1, TUBE: 12.4, TOP: 20.6, All: 67.1 },
-      ...AFTER_THE_DESKS,
-    },
-    margins: [
-      ['SO-1, 6 DESK', 1800, null, null], ['SO-1, 1 box SCREW', 15, 10, 5], ['SO-1, DELIVERY', 50, 0, 50], ['SO-1, 4 DESK', 1200, null, null], ['SO-2, 4 DESK', 1216, null, null],
-      ['SO-2, credit of 1 DESK', -304, null, null],
-    ],
-    marginsOfMarch: [65, 10, 55, 4],
-    changes: { ...SAME_CHANGES, sold: -20.74, production: -405.9 },
-    outsideWork: null,
-    journal: { ...SAME_JOURNAL, [COST_OF_GOODS]: -374, [PRODUCTION]: 405.9 },
-    journalSum: 497,
-  },
 };
-export const FIGURES: Figures = { ...SETS[SET] };
-/** For the days that are told on a published version without these parts, and back for the days after its update. */
-export const useFigures = (set: Set = SET) => void Object.assign(FIGURES, SETS[set]);
+export const FIGURES = SETS[SET];
 
 /** *What was earned* on SO-3, which is billed in April. The same in all sets. */
 export const MARGIN_OF_APRIL: Margin = ['SO-3, 1 box SCREW', 15, 10.74, 4.26];
