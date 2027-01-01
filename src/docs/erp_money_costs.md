@@ -117,7 +117,7 @@ The message names each line that has to be corrected. Often it is one of these:
 | … is not posted yet | Post the receipt or the movement first |
 | … is a reversal … | Choose the line with which the goods came in at first |
 | … were sent back or reversed. Delete the line | Nothing of these goods is left to carry a cost. Delete the line |
-| … the last … were sent back or reversed on … | A set cost counts only before that day. Use an earlier date, on which the goods were here, or delete the line. When the message says that there is no earlier date, delete the line: the goods came and went on one day, or the accounts are closed |
+| … the last … were sent back or reversed on … | A set cost counts only before that day. Use an earlier date, on which the goods were here, or delete the line. When the message says that there is no earlier date, delete the line: the goods came and went on one day, the order line had a price on each day on which they were here, or the accounts are closed |
 | … was found in a count … | Freight cannot be added to it. Enter a **Set Cost** instead |
 | … has been added to goods already … | The line of the supplier's bill is used in another cost entry. Reverse that one first, or choose another line |
 | … whose cost is on its receipt already … | That line of the bill is for goods. Choose one for freight, duty or a service |
