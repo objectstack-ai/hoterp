@@ -190,7 +190,8 @@ This takes the place of *Good to know* under 0.3.0.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
 - **Export** of a list writes up to 1,000,000 records into a file. A file above 150 MB is refused: filter the list and export it in parts.
-- **With ten years of data**, 10,000,000 rows, the server takes some 15 seconds for *Running Month* while the accounts were never closed, and 8 to 9 afterwards. *Stock Value on a Day* takes it up to 2, and *Stock on a Past Date* up to 2.5.
+- **With ten years of data**, 10,000,000 rows, the server takes some 15 seconds for *Running Month* while the accounts were never closed, and 8 to 9 afterwards.
+- **Two reports draw every row at once**, so with many items the page opens much later than the server answers. With 10,000 items in five warehouses, *Stock Value on a Day* took 2 to 8 seconds to open and *Stock on a Past Date* 8 to 21, with 1,000,000 and with 10,000,000 rows.
 - **The first closing after many years** takes a good part of the 30 seconds after which a button is stopped, if the accounts were never closed before. With 10,000,000 rows in each ledger it took 19.5 seconds. With more rows, or on a slower server, it can be
   stopped. Nothing is kept then. The next closing took 11.5.
 - **An AI assistant that signs in as you cannot post**, close the accounts, make an export or approve. Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the assistant reads goes to the company that runs it.
@@ -201,13 +202,14 @@ This takes the place of *Good to know* under 0.3.0.
 
 ### Slower than it should be
 
-One target of speed was missed in the acceptance of this version, by little. **The numbers that these documents post are right all the same.** Measured on a test machine with a very large database, a million rows in the ledger, in seconds:
+Two targets of speed were missed in the acceptance of this version. **Every number is right all the same.** Measured on a test machine with a very large database, a million rows in the ledger, in seconds:
 
-| Document | When | Target | Measured |
+| What | When | Target | Measured |
 |---|---|---|---|
 | A receipt of 20 lines without inspection | within two seconds after a start of the server, when a busy hour of the log waits to be signed | 1 | up to 1.14 |
+| *Stock Value on a Day* | opened in a browser, with 10,000 items; the server answers within 0.6 | 2 | 2.1 to 3.4, in a first round up to 7.6 |
 
-What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650).
+What is left to do for the receipt is on [#650](https://github.com/objectstack-ai/hoterp/issues/650).
 
 How the new parts were tried, and what was not tried, stands in their acceptance record. <!-- TO DO: the link, once the record is on main --> No part was tried with a real phone.
 
