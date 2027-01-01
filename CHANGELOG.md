@@ -189,6 +189,7 @@ This takes the place of *Good to know* under 0.3.0.
 - **An item with an unusually large number of reversed documents** can stay behind after a cost is entered late for goods that came in long ago. No wrong amount is written, but the costs of that item, and of products made from it, are not brought up to date, and the accounts cannot be
   closed through the day of that cost or a later one. *Close Accounts* and **Setup › Audit & Data › Job Runs** name the item, and it is tried again every night. All other items get their costs.
 - **An item that goes through rework** can get its new cost only in the next night when very much is waiting, as right after the update ([#976](https://github.com/objectstack-ai/hoterp/issues/976)). No amount is wrong. Until then *Close Accounts* can wait for it.
+- **Products that are all made from each other.** Where several hundred products are all made from each other, their costs are not worked out, and *Close Accounts* refuses and names them ([#982](https://github.com/objectstack-ai/hoterp/issues/982)).
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
 - **Export** of a list writes up to 1,000,000 records into a file. A file above 150 MB is refused: filter the list and export it in parts.
