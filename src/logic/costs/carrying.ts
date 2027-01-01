@@ -94,6 +94,8 @@ export const judgeOf = async (ctx: Ctx, carrying: Carrying, order: Making, not_m
   if (round.size <= 1) return { turnings: later.size ? usesItsOwn([order]).turnings(order.id) : [], others: [] };
   if (!later.size && !order.used.some(({ item }) => round.has(item))) return { turnings: [], others: [] };
   const key = keyOf(round);
+  // A circle that has grown takes the place of the one before, which nobody asks for any more.
+  if (!carrying.judges.has(key)) for (const [old, judge] of carrying.judges) if (round.has(old.split(' ')[0])) judge.orders = null, carrying.judges.delete(old);
   const found = carrying.judges.get(key) ?? carrying.judges.set(key, { orders: null, others: null }).get(key)!;
   const left_out = leftOutFor(order.id, not_met);
   const judge = async () => {

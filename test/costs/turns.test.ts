@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { newTurns, turnsOf } from '../../src/logic/costs/order-levels';
 
 /** Orders in the order of their first Release: `X<Y` makes X of Y. */
-const turns = (...orders: string[]) => turnsOf(orders.map((order) => {
+const turns = (...orders: string[]) => [...turnsOf(orders.map((order) => {
   const [product, items] = order.replace(/\d$/, '').split('<');
   return { id: order, product, items: items.split('+') };
-}));
+}))].map(({ id }) => id);
 
 describe('the turns of orders that go round in a circle (rule 130)', () => {
   it('the one released first comes first, and the others follow as if it were not there', () => {

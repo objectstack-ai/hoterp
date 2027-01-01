@@ -13,6 +13,9 @@ export const inPages = async <O extends AppObjectName>(
   }
 };
 
+/** For a write: every row that the condition selects. */
+export const many = <W extends object>(where: W) => ({ multi: true as const, where });
+
 /** In an order of its own, so that several servers share the rows instead of waiting for each other at every one. */
 export const mixed = <T>(rows: T[]) => {
   for (let i = rows.length - 1; i > 0; i--) {
