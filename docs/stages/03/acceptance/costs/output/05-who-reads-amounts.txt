@@ -3,6 +3,7 @@ EX-03-278 ok   without Sees costs: Expected Cost, item cost, value ledger: quant
 EX-03-278 ok   Where and at Which Cost: refused, "There is no action 'erp_what_it_costs' on 'erp_item_cost' that you can run. It may not be shown to you, for example because it names a field that you may not read, or it may not be declared: an app declares it with `defineAction({ name: 'erp_what_it_costs', … })`, or registers the handler under a declared action's `target`."
 EX-03-278 ok   with Sees costs: [[10,1000],[10,1000],[10,1000]]
 EX-03-278 ok   Where and at Which Cost: done
+  waits 14 85 The cost of these items is still being worked out: DESK-61WBS6. Try again in 3 minutes.
 EX-03-278 ok   the second case: a cost entry with an amount: refused, "[Security] Field write denied: not permitted to edit [amount] on 'erp_cost_entry'"
 EX-03-278 ok   a row of the cost journal: debit, credit: [null,null]
 EX-03-278 ok   Make Export: refused, "Action 'erp_make_accounting_export' on 'erp_accounting_export' requires capability [erp_enter_money, erp_see_costs] — caller is missing [erp_see_costs]"

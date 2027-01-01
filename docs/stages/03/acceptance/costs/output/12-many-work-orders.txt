@@ -1,15 +1,16 @@
 === 10,000 finished work orders that were never worked out: the runs of the job
-500 products
-04:11:25 | 481.4 s | success
-04:19:30 | 228.8 s | success
-10000 work orders worked out
-5000 products
-04:11:30 | 481.5 s | success
-04:19:35 | 481.0 s | success
-10000 work orders worked out
+mo10000-500-0: 10000 of 10000 worked out after 326 s; items valued 510 of 510
+14:48:35  running
+mo10000-5000-0: 10000 of 10000 worked out after 705 s; items valued 5010 of 5010
+14:54:25 480.3 success
+15:02:30  running
 
 === 5,000 new ledger rows of 500 products, beside these 10,000 orders and without them
-with the orders, round 1: 5000 of 5000 rows valued; runs 29.6 s success, 29.7 s success, 28.3 s success
-with the orders, round 2: 5000 of 5000 rows valued; runs 31.0 s success
-without the orders, round 1: 5000 of 5000 rows valued; runs 32.8 s success, 31.9 s success, 28.7 s success
-without the orders, round 2: 5000 of 5000 rows valued; runs 34.6 s success
+with the orders, round 1: 5000 of 5000 rows valued; runs 39.3 s success, 35.5 s success, 39.5 s success
+with the orders, round 2: 5000 of 5000 rows valued; runs
+without the orders, round 1: 5000 of 5000 rows valued; runs 38.7 s success, 33.5 s success, 33.3 s success
+without the orders, round 2: 5000 of 5000 rows valued; runs 37.2 s success
+
+every run of the job over 2 seconds in these rounds, by the record of the runs
+with the orders: 15:08:40 39.3 s success, 15:09:20 35.5 s success, 15:10:00 39.5 s success, 15:10:40 41.4 s success, 15:11:25 40.9 s success
+without the orders: 15:14:40 38.7 s success, 15:15:20 33.5 s success, 15:15:55 33.3 s success, 15:16:30 37.0 s success, 15:17:10 37.2 s success, 15:17:50 22.5 s failed

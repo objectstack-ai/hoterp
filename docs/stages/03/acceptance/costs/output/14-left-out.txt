@@ -1,9 +1,9 @@
 === left-lo
 LEFT ok   2 frames: [18,6,0,0]
-LEFT      at once The cost of these items is still being worked out: BOLT-JNEC55, NUT-JNEC56. Try again in 8 minutes.
-The cost of these items could not be worked out: FRAME-JNEC57, STEEL-JNEC54. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.
-Accounts were not closed through 2026-12-30.
-LEFT      two and a half minutes later The cost of these items could not be worked out: BOLT-JNEC55, FRAME-JNEC57, STEEL-JNEC54. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.
+LEFT      at once The cost of these items is still being worked out: BOLT-D7BBLC, NUT-D7BBLD. Try again in 13 minutes.
+The cost of these items could not be worked out: FRAME-D7BBLE, STEEL-D7BBLB. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.
+Accounts were not closed through 2026-12-31.
+LEFT      two and a half minutes later The cost of these items could not be worked out: BOLT-D7BBLC, FRAME-D7BBLE, STEEL-D7BBLB. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.
 LEFT ok   steel is named under could not be worked out: true
 LEFT ok   frame is named under could not be worked out: true
 LEFT ok   bolt is named under could not be worked out: true

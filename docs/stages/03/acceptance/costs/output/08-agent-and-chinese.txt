@@ -1,22 +1,22 @@
 === ag
-  waits 14 112 The cost of these items is still being worked out: DESK-QA95YR. Try again in 11 minutes.
+  waits 14 93 The cost of these items is still being worked out: DESK-65J9UW. Try again in 7 minutes.
 AGENT      offered beside Accounts (* asks the person first): make_accounting_export*, month_of_closing, oval_approve*, running_month
 AGENT      offered beside Accounts manager (* asks the person first): make_accounting_export*, month_of_closing, oval_approve*, running_month
 AGENT      offered beside Sales (* asks the person first): oval_approve*
-AGENT      Month in Figures: { "ok": true, "action": "erp_month_of_closing", "objectName": "erp_accounts_closing", "recordId": "D_Zi5K4bTZ7Nc5Xz", "result": { "period": "From the first document through 2026-11-01, in USD", "stock": [ { "what": "Stock at the start", "amount": "0.00" }, { "what": "Bought", "amount": "1,000.00" }, { "what": "Sold, less what came back", "amount": "-400.00" }, { "what": "Stock at the end", "amount": "600.00" } ], "goods": [ { "what": "Received, not billed", "amount": "1,000.00" }, { "what": "Billed, not here", "amount": "0.00" }, { "what": "Outside work received, not billed", "amount": "0.00"
+AGENT      Month in Figures: { "ok": true, "action": "erp_month_of_closing", "objectName": "erp_accounts_closing", "recordId": "tJ7RBAjPjQGYJEzR", "result": { "period": "From the first document through 2026-11-02, in USD", "stock": [ { "what": "Stock at the start", "amount": "0.00" }, { "what": "Bought", "amount": "1,000.00" }, { "what": "Sold, less what came back", "amount": "-400.00" }, { "what": "Stock at the end", "amount": "600.00" } ], "goods": [ { "what": "Received, not billed", "amount": "1,000.00" }, { "what": "Billed, not here", "amount": "0.00" }, { "what": "Outside work received, not billed", "amount": "0.00"
 AGENT ok   it names 600.00 of stock: true
 AGENT ok   the running month too: true
 AGENT      Accounts closes: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_close_accounts' on 'erp_accounts_closing' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } }
 AGENT      the manager closes: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_close_accounts' on 'erp_accounts_closing' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } }
 AGENT      Accounts makes an export: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_make_accounting_export' on 'erp_accounting_export' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_make_accounting_export", "objectName": "erp_accounting_export", "confirmationMember": "confirm", "reason": "no_confirmation_servic
 AGENT ok   closings, exports afterwards, without a person who agreed: {"c":1,"e":0}
-AGENT      what a desk costs: { "object": "erp_item_cost", "records": [ { "quantity": 6, "value": 600, "average": 100 } ], "total": 1, "hasMore": false, "source": { "object": "erp_item_cost", "filter": { "item": "cbIukXXIYPCATfpQ" }, "scope": "visible_to_you", "records": 1, "line": "Source: Item Costs (erp_item_cost); filter {\"item\":\"cbIukXXIYPCATfpQ\"}; 1 record; only records visible to you." } }
+AGENT      what a desk costs: { "object": "erp_item_cost", "records": [ { "quantity": 6, "value": 600, "average": 100 } ], "total": 1, "hasMore": false, "source": { "object": "erp_item_cost", "filter": { "item": "ToEqPgy_ZkHafeyP" }, "scope": "visible_to_you", "records": 1, "line": "Source: Item Costs (erp_item_cost); filter {\"item\":\"ToEqPgy_ZkHafeyP\"}; 1 record; only records visible to you." } }
 AGENT ok   Sales gets nothing of erp_item_cost: false
 AGENT ok   Sales gets nothing of erp_value_ledger: false
 AGENT ok   Sales gets nothing of erp_sales_margin: false
 AGENT ok   Sales gets nothing of erp_accounts_closing: false
 AGENT ok   Accounts gets no margin: false
-CHINESE      close a day whose stock is open: 库存只关账至 2026-11-01。请先由库存主管关账至 2026-12-11。
+CHINESE      close a day whose stock is open: 库存只关账至 2026-11-02。请先由库存主管关账至 2026-12-12。
 CHINESE ok   close a day whose stock is open, English words in it: []
 CHINESE ok   close a day whose stock is open, refused: false
 CHINESE      close today: 财务最多只能关账至昨天。
@@ -25,10 +25,10 @@ CHINESE ok   close today, refused: false
 CHINESE      Accounts closes: Action 'erp_close_accounts' on 'erp_accounts_closing' requires capability [erp_manage_money, erp_see_costs] — caller is missing [erp_manage_money]
 CHINESE DIFF Accounts closes, English words in it: ["Action","erp","close","accounts","erp","accounts","closing","requires capability","erp","manage","money","erp","see","costs","caller is missing","erp","manage","money"] but calculated []
 CHINESE ok   Accounts closes, refused: false
-CHINESE      a bill in the closed month: 财务已关账至 2026-11-01，日期为 2026-10-30 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。
+CHINESE      a bill in the closed month: 财务已关账至 2026-11-02，日期为 2026-10-31 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。
 CHINESE ok   a bill in the closed month, English words in it: []
 CHINESE ok   a bill in the closed month, refused: false
-CHINESE      an export of tomorrow: 日期 2027-01-02 晚于今天（2026-12-31）。
+CHINESE      an export of tomorrow: 日期 2027-01-03 晚于今天（2027-01-01）。
 CHINESE ok   an export of tomorrow, English words in it: []
 CHINESE ok   an export of tomorrow, refused: false
 CHINESE      added cost without an amount: 请填写金额，必须大于零。
@@ -37,16 +37,16 @@ CHINESE ok   added cost without an amount, refused: false
 CHINESE      set cost without a cost: 第 1 行：请填写单位成本，零也可以。
 CHINESE ok   set cost without a cost, English words in it: []
 CHINESE ok   set cost without a cost, refused: false
-CHINESE      set cost on goods with a price on the order: 第 1 行：DESK-QA95YR 在 PO-000001 上有价格。请重新打开订单，改正价格后再确认。
+CHINESE      set cost on goods with a price on the order: 第 1 行：DESK-65J9UW 在 PO-000001 上有价格。请重新打开订单，改正价格后再确认。
 CHINESE ok   set cost on goods with a price on the order, English words in it: []
 CHINESE ok   set cost on goods with a price on the order, refused: false
 CHINESE      an entry without lines: CE-000004 还没有明细行。请至少添加一行，再过账。
 CHINESE ok   an entry without lines, English words in it: []
 CHINESE ok   an entry without lines, refused: false
-CHINESE      in the closed month: 财务已关账至 2026-11-01，日期为 2026-10-30 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。
+CHINESE      in the closed month: 财务已关账至 2026-11-02，日期为 2026-10-31 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。
 CHINESE ok   in the closed month, English words in it: []
 CHINESE ok   in the closed month, refused: false
-  waits 14 553 这些物料的成本仍在计算：LAMP-QA95YU。请在 8 分钟后重试。
+  waits 14 92 这些物料的成本仍在计算：LAMP-65J9UZ。请在 5 分钟后重试。
 CHINESE      goods without a cost at the closing: (done)
 CHINESE DIFF goods without a cost at the closing, English words in it: ["done"] but calculated []
 CHINESE DIFF goods without a cost at the closing, refused: true but calculated false
