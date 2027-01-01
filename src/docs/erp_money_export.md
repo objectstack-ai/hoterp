@@ -9,7 +9,7 @@ order: 12
 HotERP keeps who owes what. Your accountant keeps the books, in software of their own. An **export** gathers everything that was posted since the last one and gives it to you as
 spreadsheets, so that nobody types it a second time.
 
-Accounts makes exports and downloads them. Only an accounts manager can take one back.
+Accounts makes exports and downloads them. Only an accounts manager can take one back. With a permission set of your own, making an export and the amounts of the [cost journal](#the-cost-journal) need the capability **See and enter costs** too.
 
 ## Before the First Export
 
@@ -19,12 +19,25 @@ Ask your accountant for the names or numbers of their accounts, and enter them. 
 |---|---|---|
 | Sales | **Account for Sales** of the item group | Accounts manager |
 | Services that you buy | **Account for Purchases** of the item group | Accounts manager |
-| Goods for stock that you buy | **Account for Cost of Goods** in **HotERP Settings** | Accounts manager |
-| Goods that customers have and that you have not billed yet | **Account for Delivered, Not Billed** in **HotERP Settings**: see [below](#when-goods-become-a-cost) | Accounts manager |
-| What else happens to goods | the other accounts in **HotERP Settings**: stock, scrap, own use and so on | Accounts manager |
+| Goods for stock, and what becomes of them | the twelve accounts in **HotERP Settings**, listed below | Accounts manager |
 | Freight, rent and the like | the bill category | Accounts manager |
 | Bank and till | the money account | Accounts manager |
 | Tax | **Code in the Accounting Software** of the tax rate | Accounts manager |
+
+These are the accounts in **HotERP Settings**, under **Accounts in the Accounting Software**. The [cost journal](#the-cost-journal) uses them:
+
+| Account for | What stands on it |
+|---|---|
+| **Stock** | what the goods in your warehouses are worth |
+| **Received, Not Billed** | goods that came and that no supplier has billed yet |
+| **Billed, Not Here** | goods that a supplier has billed and that have not come yet |
+| **Delivered, Not Billed** | goods that customers have and that you have not billed yet: see [below](#when-goods-become-a-cost) |
+| **Cost of Goods** | goods that customers were billed for. Suppliers' bills for goods for stock go here first |
+| **Own Use**, **Samples**, **Scrap** | goods that left for this reason |
+| **Count Differences** | what counts found and missed |
+| **Brought Back** | goods that came back from own use. Leave it empty to use the account for own use |
+| **Opening Stock** | the stock that you entered at the start, and what goods cost that came from a supplier and that you entered as [Settled Outside](./erp_money_suppliers.md) |
+| **Production** | what was used in making, less what was made |
 
 An item group without an account takes the one of the group above. An account that is missing does not stop an export: its cell is empty, and the accountant fills it in.
 
@@ -97,6 +110,29 @@ still on a bill counts there with a minus, until you credit it or deliver it aga
 - If your accountant wants goods to be a cost from the day they leave, enter the account for cost of goods under **Account for Delivered, Not Billed** too.
 
 **Costs › Reports › Delivered, Not Billed on a Day** lists the goods behind the amount.
+
+### What Stays on Production
+
+What work orders use leaves the stock, and what they make comes in with its [work](./erp_making_costs.md). The difference between the two is booked to the account that you entered for **Production**. What stands on it is:
+
+- the materials, minutes and outside work of orders that are still [in progress](./erp_making_costs.md#work-in-progress),
+- the [losses in production](./erp_making_costs.md#losses-in-production), and
+- with a minus, the work of all reports, also of orders in progress and in the losses. No supplier bills that work, so your accountant sets it against wages.
+
+### Outside Work in the Accounts
+
+What a supplier charges for [work done outside](./erp_making_costs.md#work-done-outside) is a cost of production. Its bill has to be on the account for production too, or that account never comes out even.
+
+1. Give the services of outside operations, such as *COATING*, an [item group](./erp_setup_master_data.md) of their own.
+2. Enter your account for production as the **Account for Purchases** of that group.
+3. Open **HotERP Settings** and press **Accounts of Outside Work**. It lists every service of an outside operation that is still booked to another account.
+
+Work that is back and not billed yet stands on *received, not billed* at the end of the month, beside the goods. Work that was billed before it is back stays on production until it comes.
+**Month in Figures** on a closing shows both amounts.
+
+⚠️ If you used outside work before HotERP worked out what it costs, the older bills are in cost of goods. Your accountant moves their amount to production once.
+
+### Where Each Line Goes
 
 **For** says what a line is about. Most lines have the account that you entered in the settings. These have none, and your accountant decides where they go. Most leave them in cost of goods:
 

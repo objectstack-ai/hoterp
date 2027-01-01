@@ -79,4 +79,5 @@ want to deliver from HotERP.
 Count a few items every week for the first two months, those that move most. When these counts agree, the rest does too.
 
 When a month is over, a stock manager may close it, through yesterday and not through today, so that nothing is posted into it any
-more: see [Closing a Period](./erp_stock_movements.md#closing-a-period).
+more: see [Closing a Period](./erp_stock_movements.md#closing-a-period). If you also keep bills and payments in HotERP, the accounts manager closes the
+accounts after that: see [Closing the Accounts](./erp_money_closing.md).

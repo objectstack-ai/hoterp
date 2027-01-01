@@ -25,6 +25,8 @@ test.beforeAll(async () => {
 test.afterAll(() => office?.close());
 test.use({ actionTimeout: 10_000 });
 
+/** At no price, so that it leaves what counts against a limit as it is. */
+const draftOrder = (customer: string) => office.draftOrder('sales', { with: customer, lines: [{ item: 'DESK', quantity: 1, price: 0 }] });
 const goTo = (page: Page, path: string) => page.goto(`${office.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
 const withinTheScreen = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
@@ -56,8 +58,60 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       const table = page.getByRole('dialog').getByRole('table');
       await expect(table.getByRole('row', { name: /North/ })).toContainText('1510.50');
       await expect(table.getByRole('row', { name: /North/ })).toContainText('-40.00');
-      await expect(table.getByRole('row', { name: /All Together/ })).toContainText('1590.50');
+      await expect(table.getByRole('row', { name: /Σ/ })).toContainText('1590.50');
       await shoot(page, 'ageing');
+    });
+
+    /** The block says whose money it is, because it stays as it is when another customer is saved on the order. */
+    const namesInNotice = async (page: Page, customer: string) => {
+      const fields = page.locator('[data-detail-field-label]').filter({ hasText: /^(Customer|Overdue)$/ });
+      await expect(fields).toHaveText(['Customer', 'Customer', 'Overdue']);
+      await expect(fields.nth(1).locator('..')).toContainText(customer);
+    };
+
+    test('the page of a draft order says what the customer has overdue, and Confirm says it again', async ({ page }) => {
+      const order = await draftOrder('NORTH');
+      const says = '300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.';
+      await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${order.id}`);
+      await expect(page.getByText('Late in Paying', { exact: true })).toBeVisible();
+      await expect(page.getByText(says)).toBeVisible();
+      await namesInNotice(page, 'North');
+      await shoot(page, 'late-on-the-page');
+      await press(page, 'Confirm');
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Confirm' }).click();
+      await expect(page.locator('[data-sonner-toast]')).toContainText(`${order.number} is confirmed. This customer is late in paying:`);
+      await expect(page.locator('[data-sonner-toast]')).toContainText(says);
+      await shoot(page, 'late-confirmed');
+      await expect(page.getByText('Late in Paying', { exact: true })).toBeHidden();
+    });
+
+    const saysNothing = async (page: Page, number: string) => {
+      await expect(page.getByText(number).first()).toBeVisible();
+      await expect(page.getByText('Desk', { exact: true }).first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      for (const text of [/Late in Paying/, /overdue/i, /not found/i, /no record/i]) await expect(page.getByText(text)).toHaveCount(0);
+    };
+
+    test('the page says nothing of it when nothing is overdue, and when another customer is chosen, it does after Refresh', async ({ page }) => {
+      const { id, number } = await draftOrder('SOUTH');
+      await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${id}`);
+      await saysNothing(page, number);
+      await shoot(page, 'nothing-late');
+      await press(page, 'Edit');
+      const form = page.getByRole('dialog');
+      await form.getByRole('button', { name: /^Customer/ }).first().click();
+      await page.getByRole('option', { name: /North/ }).first().click();
+      await form.getByRole('button', { name: 'Update' }).click();
+      await expect(form).toBeHidden();
+      await press(page, 'Refresh');
+      await namesInNotice(page, 'North');
+      await expect(page.getByText('300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.')).toBeVisible();
+    });
+
+    test('whoever may not see what customers owe finds nothing of it on the page, and nothing missing', async ({ page }) => {
+      const { id, number } = await draftOrder('NORTH');
+      await openAs(page, office.app, office.users.clerk, `erp_sales_order/record/${id}`);
+      await saysNothing(page, number);
     });
 
     test('Statement opens the statement, and Print shows it on paper', async ({ page }) => {
@@ -127,3 +181,28 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await shoot(page, 'customer');
     });
   });
+
+// The last one, because a bill in another currency stays.
+test('a customer who is late in two currencies has a line for each, and several orders confirmed at once name each customer who is late', async ({ page }) => {
+  await office.exchange('EUR', 0.8, day(-60));
+  await desk.owes({ amount: 60, currency: 'EUR', date: day(-30), due: day(-25) });
+  const lines = ['60.00 EUR overdue, the longest for 25 days.', '300.00 USD overdue, the longest for 10 days. Not used yet: 40.00 USD.'];
+  const { id } = await draftOrder('NORTH');
+  await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${id}`);
+  const said = page.getByText(lines[0]);
+  await expect(said).toContainText(lines[1]);
+  expect((await said.innerText()).trim()).toBe(lines.join('\n'));
+  const shot = async (name: string) => { const path = test.info().outputPath(`${name}.png`); await page.screenshot({ path }); await test.info().attach(name, { path }); };
+  await shot('late-in-two');
+  expect(await office.press('erp_sales_order', 'erp_cancel_sales_order', id, 'sales')).toMatchObject({ ok: true });
+  const orders = [await draftOrder('NORTH'), await draftOrder('NORTH'), await draftOrder('SOUTH')];
+  await goTo(page, 'erp_sales_order/view/drafts');
+  for (const { number } of orders) await page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click();
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Confirm', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Run' }).click();
+  await expect(dialog).toContainText('Confirmed, and these customers are late in paying: North: ');
+  for (const line of lines) await expect(dialog).toContainText(line);
+  await expect(dialog).not.toContainText('South');
+  await shot('late-ticked');
+});

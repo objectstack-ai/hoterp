@@ -80,6 +80,15 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
     const rows = missing.length > 0 && chance(0.6) ? missing : cameIn();
     if (rows.length === 0) return;
     const cost = () => (slip(0.03) ? '-1' : decimal(between(0, chance(0.5) ? 1_000 : 99_999_999), 5));
+    // Posted late: all of its goods went back since.
+    const emptied = model.costs.emptied().filter(({ from }) => from > model.accountsClosedThrough());
+    if (on('dates in the past') && emptied.length > 0 && chance(0.8)) {
+      const { document, line, from, to } = pick(emptied);
+      const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+      const date = addDays(from, between(0, slip(0.1) ? days + 1 : days));
+      tell({ do: 'cost entry', by: 'accounts manager', entry: { id: newId('E'), kind: 'set cost', date, lines: [{ document, line, cost: cost() }] } });
+      return;
+    }
     tell({
       do: 'cost entry', by: slip(0.05) ? 'accounts' : pick(['manager', 'accounts manager']),
       entry: { id: newId('E'), kind: 'set cost', date: someDate(), lines: linesOf(rows, 3).map((line) => ({ ...line, cost: cost() })) },

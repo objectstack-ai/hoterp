@@ -11,7 +11,7 @@ import { addDays, cent, type Exchange, type MoneyData } from './money-data';
 import type { Owed, Side } from './money';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
-import { compare, keyOf, Refusal, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
+import { compare, keyOf, Refusal, refuse, Tried, type Day, type Decimal, type Done, type Goods, type Stock } from './stock';
 import type { StoredOrder, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -170,7 +170,7 @@ export interface BillFigures {
 export type Bills = ReturnType<typeof createBills>;
 
 export function createBills(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], money: Owed['inside'], approvals: Approvals['inside'], { set, act }: Undo, homeCurrency: string) {
-  const { allow, known, convert, itemOf, movements, billing } = stock;
+  const { allow, known, convert, itemOf, movements, billing, now } = stock;
   const { orderOf, lineOf, partnerOf } = trade;
   const { today, amountIn } = money;
 
@@ -243,14 +243,6 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const perUnitOf = (item: string, unit: string) => (unit === itemOf(item).unit ? ONE : itemOf(item).units.get(unit) ?? null);
   /** How much the unit of an order line holds. A line that was never confirmed has only what its unit holds now. */
   const holdsOn = ({ item, unit, perUnit }: { item: string; unit: string; perUnit: bigint | null }) => perUnit ?? perUnitOf(item, unit)!;
-  /**
-   * What so much of an order line comes to, in the base unit. All of it comes to the amount of the line: 3 rolls are 3 times their price, also
-   * where what they hold was rounded.
-   */
-  const amountOfPart = (line: ReturnType<typeof agreedOn>, base: bigint, currency: string) => {
-    if (line.price === null) return null;
-    return base > 0n && base === line.ordered ? trade.amountOf(line, currency)! : divide(base * line.price * (HUNDRED - line.discount), holdsOn(line) * HUNDRED, cent(currency));
-  };
   /** Rule 51: the order's price for the unit of the bill line. */
   const priceFrom = (goods: Goods, unit: string, { side, partner, currency }: Pick<StoredBill, 'side' | 'partner' | 'currency'>) => {
     const item = itemOn(goods);
@@ -275,6 +267,15 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     if (base <= 0n) return 0n;
     const { quantity, unit } = written(goods, base);
     return trade.amountOf({ quantity: String(quantity), price: priceFrom(goods, unit!, { side: 'sales', partner, currency }), discount: 0n }, currency) ?? 0n;
+  };
+  /** What so much of an order line comes to for rules 85 and 89, in the unit and at the price that *Bill* gives it (rule 51). */
+  const amountToBill = (goods: Extract<Goods, { order: string }>, base: bigint, currency: string) => {
+    // A line that was never confirmed counts nothing, and its unit may be gone.
+    if (base <= 0n) return 0n;
+    const line = agreedOn(goods);
+    const { quantity, unit } = written(goods, base);
+    const price = priceFrom(goods, unit!, { side: 'sales', partner: orderOf(goods.order).partner, currency });
+    return trade.amountOf({ quantity: String(quantity), price, discount: line.discount }, currency) ?? 0n;
   };
   const discountFrom = (goods: Goods) => ('order' in goods ? agreedOn(goods).discount : 0n);
   /** *Settled outside* can name an order from before the tax: its line gets the rate that a new line would get. */
@@ -401,7 +402,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     // Rule 95: the save takes the approval off that makes the amount higher, or the supplier or the currency another.
     if (before?.approval && before.partner === partner && before.currency === currency && withoutGoods(draft) <= before.approval.amount) draft.approval = before.approval;
     draft.approvalState = approvals.stateOf(draft.approval, askedOf(draft));
-    put(draft);
+    if (!isDeepStrictEqual(before, draft)) put(draft);
   };
 
   // ---- What a document comes to ----
@@ -661,6 +662,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       return;
     }
     if (bill.lines.length < 1 || bill.lines.length > MAX_LINES) refuse('document', `A bill is posted with 1 to ${MAX_LINES} lines, not ${bill.lines.length}`);
+    stock.checking.checkHeld(id, bill.lines.flatMap((line) => (line.item === null || line.unit === null ? [] : [{ ...line, item: line.item, unit: line.unit }])));
     const { lines, differs } = kind === 'credit' ? workOutCredit(bill) : workOutBill(bill);
     const { taxes, shares, total, beyond } = taxed(lines, currency, bill.typedTaxes);
     if (total < 0n) refuse(56, `The total is below zero: ${formatDecimal(total)}`);
@@ -755,10 +757,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const taken = bill.posted.find(({ credits: of }) => of && stock.costs.names(of.bill, of.line, date));
     if (taken) refuse(76, `A cost entry names line ${taken.credits!.line} of ${taken.credits!.bill}`);
     if (bill.side === 'sales' && bill.kind === 'credit') checkBilledAgain(bill, date);
-    // The company amounts are the opposite of the original's. Until the platform can take over a rate, some day has to have it.
-    if (!data.isKept(bill.currency, bill.exchange!)) {
-      refuse(59, `${id} has the rate ${bill.exchange!.buys} of ${bill.date}, which no day has any more: enter it again from ${bill.date} on, reverse, and correct it after that`);
-    }
+    // It takes the rate of the original with it, whatever the list of rates says by now.
     set(books, { turn: books.turn + 1 });
     put({ ...bill, id: as, date, due: null, approval: null, status: 'reversal', reverses: id, turn: books.turn });
     set(bill, { status: 'reversed' });
@@ -982,11 +981,11 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- Orders and credit ----
 
-  /** Tax and total with tax of an order as it stands, or of a part of what was confirmed: `base` gives how much of a line, in the base unit. */
-  const worth = ({ lines, currency }: StoredOrder, base?: (line: StoredOrder['lines'][number]) => bigint) => {
+  /** Tax and total with tax of an order as it stands, or of a part of what was confirmed, as *Bill* would write it: `base` gives how much of a line, in the base unit. */
+  const worth = ({ id, lines, currency }: StoredOrder, base?: (line: StoredOrder['lines'][number]) => bigint) => {
     const amounts = lines.map((one) => {
       const line = base === undefined ? one : trade.asConfirmed(one);
-      return { amount: (base === undefined ? trade.amountOf(line, currency) : amountOfPart(line, base(line), currency)) ?? 0n, taxRate: line.taxRate };
+      return { amount: (base === undefined ? trade.amountOf(line, currency) : amountToBill({ order: id, line: one.line }, base(line), currency)) ?? 0n, taxRate: line.taxRate };
     });
     const { taxes, total } = taxed(amounts, currency);
     return { tax: sum(taxes.map(({ tax }) => tax)), total };
@@ -1078,8 +1077,39 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }));
   };
 
+  // ---- Deposits before goods (rules 61 and 61a) ----
+
+  const depositFirst = { isOn: false };
+  /** Rule 61: what an order asks for in advance, by its percentage and by what was confirmed, once something was (rule 32). `null` without a percentage. */
+  const depositOf = (order: StoredOrder) => {
+    if (order.deposit === null) return null;
+    // An order confirmed before stage 3 kept no total: its lines still say what was confirmed.
+    const confirmed = order.firstConfirmedAt === null ? order.lines : order.lines.filter(({ agreed }) => agreed !== null).map(trade.asConfirmed);
+    return divide((order.confirmedTotal ?? worth({ ...order, lines: confirmed }).total) * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
+  };
+  /** Rule 61a: of the deposits that name the order, what is still open and what bills of this order have used. */
+  const collectedFor = (id: string) => {
+    const isOfOrder = (document: string) => books.bills.get(document)?.posted.some(({ goods }) => goods !== null && 'order' in goods && goods.order === id) ?? false;
+    const deposits = [...money.books.items.values()].filter((item) => item.kind === 'deposit' && item.side === 'sales' && item.order === id && !item.reversed);
+    return sum(deposits.map((item) => -money.open(item.id) + sum(money.books.matches
+      .filter(({ items, undone, reason }) => undone === null && reason === null && items.includes(item.id) && items.some((one) => isOfOrder(money.itemOf(one).document)))
+      .map(({ amount }) => amount))));
+  };
+  const missingFor = (order: StoredOrder) => notBelowZero((order.askedDeposit ?? 0n) - collectedFor(order.id));
+  const salesOrderOf = (id: string) => {
+    const order = orderOf(id);
+    return order.kind === 'sales' ? order : refuse(61, `${id} is not a sales order`);
+  };
+
   Object.assign(billing, {
     billed, toCredit,
+    depositOf: (order: string) => depositOf(orderOf(order)),
+    totalOf: (order: string) => worth(orderOf(order)).total,
+    checkDeposit: (id: string) => {
+      const order = orderOf(id);
+      if (!depositFirst.isOn || order.withoutDeposit !== null || missingFor(order) === 0n) return;
+      refuse(61, `The deposit of ${id} is not in yet: the accounts manager lets it through`);
+    },
     moreToCredit: (order: string, line: number, base: bigint, date: Day) => {
       const goods = { order, line };
       return daysOf(goods, date).find((day) => toCreditOn(goods, day, base) > toCreditOn(goods, day));
@@ -1170,7 +1200,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const deposits = [...money.books.items.values()].filter((item) => item.kind === 'deposit' && item.order === id && !item.reversed);
     return notBelowZero(total + sum(deposits.map((item) => money.open(item.id))));
   };
-  const { approve, takeBack: takeBillApprovalBack } = approvals.buttons(billOf, askedOf);
+  const { approve, page: billPage, takeBack: takeBillApprovalBack } = approvals.buttons(billOf, askedOf);
 
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
@@ -1247,6 +1277,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }),
     /** Rule 95: *Approve* on a draft, which says `needsNone` where nobody has to, and *Take Approval Back*. */
     approveBill: approve,
+    billPage,
     takeBillApprovalBack,
     /** Rule 54, on a posted bill. */
     changeDue: (id: string, due: Day, by = ADMINISTRATOR) => act(() => {
@@ -1268,6 +1299,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
+      if (order.status !== 'draft' && order.status !== 'confirmed') refuse(85, `${id} is ${order.status}`);
       // *Upgrading*: Confirm gives an order from before the tax the rates of a new one.
       const lines = order.lines.map((line) => (order.isBeforeTax && line.taxRate === null ? { ...line, taxRate: trade.findTaxRate(order.kind, order.partner, line.item) } : line));
       set(order, { approved: worthToApprove({ ...order, lines }) });
@@ -1278,9 +1310,46 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       stock.approval.checkFree(id);
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
+      if (order.status === 'cancelled') refuse(85, `${id} is cancelled`);
       if (order.approved === null) refuse(85, `${id} has no approval to take back`);
       set(order, { approved: null });
     }),
+
+    /** Rule 61a: the switch *deliver only after the deposit* in Settings. */
+    setDepositFirst: (isOn: boolean, by = ADMINISTRATOR) => act(() => {
+      allow(by, 'deliver only after the deposit');
+      set(depositFirst, { isOn });
+    }),
+    /** *Deliver without Deposit*, which says `depositIsIn` where it is, and writes nothing then. */
+    deliverWithoutDeposit: (id: string, by = ADMINISTRATOR) => act((): Done | void => {
+      allow(by, 'let an order through without its deposit');
+      const order = salesOrderOf(id);
+      if (!depositFirst.isOn) refuse(61, 'Nothing waits for a deposit');
+      if (order.status !== 'confirmed') refuse(61, `${id} is ${order.status}`);
+      if (!order.askedDeposit) refuse(61, `${id} asks for no deposit`);
+      if (missingFor(order) === 0n) return { depositIsIn: true };
+      set(order, { withoutDeposit: { by: [...by], at: now(), deposit: order.askedDeposit! } });
+    }),
+    /** *Ask for the Deposit Again*, in every state of the order. */
+    askForDepositAgain: (id: string, by = ADMINISTRATOR) => act(() => {
+      allow(by, 'let an order through without its deposit');
+      const order = salesOrderOf(id);
+      if (order.withoutDeposit === null) refuse(61, `Nobody let ${id} through without its deposit`);
+      set(order, { withoutDeposit: null });
+    }),
+    /**
+     * What the page of an order says of its deposit, whether the switch is on or not: that of the last Confirm, and on a reopened order the one
+     * that the page shows (`orderTotals`). `null` where that is none, and for whoever may not see it.
+     */
+    depositState: (id: string, by = ADMINISTRATOR) => {
+      const order = orderOf(id);
+      const asked = order.status === 'draft' && order.firstConfirmedAt !== null ? depositOf(order) : order.askedDeposit;
+      if (order.kind !== 'sales' || !asked || !may(by, 'see whether a deposit is in')) return null;
+      return {
+        asked: formatDecimal(asked), missing: formatDecimal(notBelowZero(asked - collectedFor(id))),
+        letThrough: order.withoutDeposit && { ...order.withoutDeposit, deposit: formatDecimal(order.withoutDeposit.deposit) },
+      };
+    },
 
     /**
      * A bill as it stands. Amounts and taxes are there once it is posted; a draft shows the total it comes to for now. A reversal has the
@@ -1318,9 +1387,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     orderTotals: (id: string) => {
       const order = orderOf(id);
       const { tax, total } = worth(order);
-      // What is asked of the customer goes by what was confirmed (rule 32), once something was.
-      const confirmed = order.firstConfirmedAt === null ? order.lines : order.lines.filter(({ agreed }) => agreed !== null).map(trade.asConfirmed);
-      const deposit = order.deposit === null ? null : divide(worth({ ...order, lines: confirmed }).total * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
+      const deposit = depositOf(order);
       return { tax: formatDecimal(tax), total: formatDecimal(total), deposit: deposit === null ? null : formatDecimal(deposit) };
     },
     /** Rule 85: what counts against a customer's limit, in company currency. */
@@ -1342,5 +1409,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
+  /** Rule 409: whether Reverse would go through on that day. Nothing of it stays. */
+  const tryReverse = (id: string, date: Day, by: PermissionSet[]) => act(() => {
+    reverse(id, `${id}, tried`, date, by);
+    throw new Tried();
+  });
+  return { calls, inside: { tryReverse, put, askedOf, priceFrom, dueBy, taxRateFrom, books, totalOf: (order: StoredOrder) => worth(order).total, billOf, allBills, net, billed, billedThrough, amountToBill, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
 }

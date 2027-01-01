@@ -37,7 +37,8 @@ export const approvalFields = (help: string) => ({
 export const TO_APPROVE = { label: '待批准' };
 /** The two buttons, on a document that is called `document`. */
 export const approve = (number: string, document: string) => ({
-  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`,
+  label: '批准', description: `批准 {{ record.${number} }}。批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`, submitText: '批准',
+  params: { updated_at: { label: '最后修改' } },
 });
 export const APPROVED_PAYMENT = {
   resultDialog: {
@@ -98,6 +99,7 @@ export const billLineFields = (side: Side) => ({
   ...orderOfLine(side === 'sales' ? 'sales_order' : 'purchase_order'),
   movement_line: { label: '出入库明细', help: '没有订单的收发货物。' },
   credited_line: { label: '退账的明细行', help: '用于贷项单：它更正的已过账账单上的明细行。' },
+  reversed_bill: { label: '被冲销的账单' },
   price_only: { label: '仅退价款', help: '只退钱，不退货：已开账单的数量不变。' },
   category: { label: '费用类别', help: '没有货物的行是什么费用，例如运费。' },
   item: { label: '物料' },
@@ -393,7 +395,7 @@ export const ageing = (party: string) => ({
     title: '账龄', description: '这一天的未结金额，按逾期天数列出。已收付或已退账而尚未使用的金额单独一列。不同币种不会相加。', acknowledge: '关闭',
     fields: { day: '截止日期' }, columns: { rows: { party, ...AGEING_COLUMNS } },
   },
-  texts: { total: { message: '合计' }, later: { message: '{{day}}（假设此前没有收付款）' } },
+  texts: { later: { message: '{{day}}（假设此前没有收付款）' } },
 });
 export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
 export const WRITE_OFF = {

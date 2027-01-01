@@ -27,7 +27,8 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
   const warehouses = await byId(ctx, 'erp_warehouse', byHand.map(({ warehouse }) => warehouse), ['code']);
 
   // What drafts hold: those of this order on their materials, those of others in full. Drafts for a finished or cancelled order hold nothing.
-  const drafts = await draftsOf(ctx, order.id, 'issue', bookOf({ order, materials, operations }, items), items);
+  const ofThisOrder = await draftsOf(ctx, order.id, 'issue', bookOf({ order, materials, operations }, items), items);
+  const drafts = [...ofThisOrder];
   const others = (await allOf(ctx, 'erp_material_issue', { status: 'draft', kind: 'issue', warehouse: { $in: [...warehouses.keys()] } })).filter(({ work_order }) => work_order !== order.id);
   const orders = await byId(ctx, 'erp_work_order', others.map(({ work_order }) => work_order), ['status']);
   const live = new Map(others.filter(({ work_order }) => ['draft', 'released'].includes(orders.get(work_order)!.status!)).map((draft) => [draft.id, draft]));
@@ -53,8 +54,7 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
   const sum = (lines: { quantity: number }[]) => lines.reduce((total, { quantity }) => total + quantity, 0);
   const made = new Map<string, AppRecordWrite<'erp_material_issue_line'>[]>();
   const given: (Place & { material?: string; quantity: number })[] = [];
-  const uncovered: { item: string; warehouse: string; quantity: number }[] = [];
-  const missing = new Set<string>();
+  const uncovered: (Place & { quantity: number })[] = [];
   const holding = new Set<string>();
   for (const material of byHand) {
     const item = items.get(material.item)!;
@@ -71,7 +71,9 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
       return [...taken].reduce((total, [other, count]) => total + Math.max(0, count - reservedAt(material, other)), 0);
     };
     const kept = aside.get(placeOf(material));
-    const mostUsable = kept ? [(usable.get(placeOf(material)) || 0) - own - sum(given.filter((line) => placeOf(line) === placeOf(material)))] : [];
+    // Whichever material of this order the lines name: two materials can be of one item. Drafts for other orders do not count here, who posts first is served.
+    const taken = [...ofThisOrder.filter((line) => !line.hold), ...given].filter((line) => placeOf(line) === placeOf(material));
+    const mostUsable = kept ? [(usable.get(placeOf(material)) || 0) - sum(taken)] : [];
     const quantity = Math.max(0, Math.min(want, reserved + Math.max(0, freeHere - beyond([...here, ...given])) - own, ...mostUsable));
     for (const line of mine) holding.add(line.document);
     if (quantity) {
@@ -80,16 +82,35 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
       made.set(material.warehouse, [...(made.get(material.warehouse) || []), line]);
     }
     if (quantity === want) continue;
-    uncovered.push({ item: item.code, warehouse: warehouses.get(material.warehouse)!.code, quantity: fromWhole(want - quantity) });
+    uncovered.push({ item: material.item, warehouse: material.warehouse, quantity: want - quantity });
     // What it could have and is on a draft is held; the rest is not in the stock, or reserved for others.
     const held = Math.min(reserved, own) + Math.min(freeHere, Math.max(0, own - reserved) + beyond(here));
     if (held) for (const line of here.filter((line) => line.quantity && (line.material === material.id || beyond([line])))) holding.add(line.document);
     if (kept) lacking.set(placeOf(material), { item: item.code, warehouse: warehouses.get(material.warehouse)!.code, ...kept });
-    if (want - quantity > held + (kept ? kept.waiting + kept.held + kept.blocked : 0)) missing.add(item.code);
   }
 
+  /** What drafts leave out, less what is there: set aside, or on a draft that has more than its material needs, from which somebody can take it back. Materials of one item and warehouse are looked at together. */
+  const missing: { item: string; warehouse: string; quantity: number }[] = [];
+  for (const place of new Set(uncovered.map(placeOf))) {
+    const isHere = (one: Place) => placeOf(one) === place;
+    const here = uncovered.filter(isHere);
+    // What this order could have here less what its drafts need of it, also for a material that is planned in another warehouse. When nothing was given out, all of it is on drafts: those are named.
+    let left = free.get(place)!;
+    for (const material of byHand) {
+      const own = drafts.filter((line) => line.material === material.id);
+      const onDrafts = sum(own.filter((line) => !line.hold && isHere(line)));
+      left += (isHere(material) ? whole(material.reserved_quantity || 0) : 0) - Math.min(onDrafts, Math.max(0, whole(material.still_needed_quantity) - (sum(own) - onDrafts)));
+    }
+    const { waiting = 0, held = 0, blocked = 0 } = aside.get(place) || {};
+    // What is set aside helps only as far as others have not reserved it and the drafts of this order do not count on it already.
+    const setAside = Math.max(0, waiting + held + blocked + Math.min(0, left));
+    const quantity = sum(here) - Math.max(0, left) - setAside;
+    if (quantity > 0) missing.push({ ...here[0], quantity });
+  }
+
+  const listed = (goods: typeof missing) => listOf(goods.map(({ item, warehouse, quantity }) => items.get(item)!.code + ' ' + fromWhole(quantity) + ' (' + warehouses.get(warehouse)!.code + ')'));
   const reasons: Required<Finding>[] = [
-    ...(missing.size ? [{ reason: 'missing', params: { document, items: listOf([...missing]) } }] : []),
+    ...(missing.length ? [{ reason: 'missing', params: { document, items: listed(missing) } }] : []),
     ...(holding.size ? [{ reason: 'drafts', params: { document, drafts: listOf([...holding].sort()) } }] : []),
     ...(['waiting', 'held', 'blocked'] as ReasonOfAside[]).flatMap((reason) => {
       const goods = [...lacking.values()].filter((kept) => kept[reason]);
@@ -100,7 +121,7 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
   return {
     made, holding, reasons, outcome: uncovered.length ? ['partly', ...(lacking.size ? ['aside'] : [])] : [],
     says: {
-      ...(uncovered.length ? { missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
+      ...(uncovered.length ? { missing: listed(uncovered) } : {}),
       ...(lacking.size ? { aside: listOf([...lacking.values()].map((kept) => kept.item + ' @ ' + kept.warehouse + ' (' + numbersOfAside(kept) + ')')) } : {}),
     },
   };

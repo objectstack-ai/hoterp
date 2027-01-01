@@ -10,13 +10,14 @@ import { orderLines, takeDocument, type TakenOrder } from '../goods/orders.js';
 import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
+import { unitsOf } from '../requests/requests.js';
 import { refuseFuture } from '../stock/posting.js';
 import { amountOnBill, asNumber, priceInUnit, refuseDecimals, sumOf } from './amounts.js';
 import { approvalAtPost, sayNeeded } from './approval-at-post.js';
 import { askedOfBill } from './approval-of-bills.js';
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
-import { differencesOn, notAccepted } from './differences.js';
+import { differencesOn, notAccepted, withoutOrderPrice } from './differences.js';
 import { booksOfDocument, depositsFor, openBooks, settle, type Books, type Item } from './matching.js';
 import { taxesOn, typedTaxes, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
@@ -117,6 +118,22 @@ export const otherUnit = (line: Row, unit: unknown, holds: unknown) => line.unit
 export const otherUnitOf = (line: Row, holds: unknown, order: string, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>) => ({
   order, goods: items.get(line.item)?.code ?? '', held: String(Number(line.base_units_per_unit)), holds: String(Number(holds)),
 });
+
+/**
+ * Rule 51: the lines in a unit that is neither the base unit nor that of the line they name, when that unit holds something else by now than when they were saved. `unitNamed` answers the unit of what a line names.
+ * The paper would say so many of a unit and mean another quantity.
+ */
+export const unitsChanged = async (ctx: Ctx, lines: Row[], unitNamed: (line: Row) => unknown, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>): Promise<Finding[]> => {
+  const third = lines.filter((line) => goodsKey(line) && !line.price_only && line.unit && line.unit !== line.base_unit && line.unit !== unitNamed(line));
+  if (!third.length) return [];
+  const units = await unitsOf(ctx, third.map((line) => line.item));
+  return third.flatMap((line) => {
+    const holds = units.get(line.item + '|' + line.unit)?.base_units_per_unit;
+    if (holds == null || Number(holds) === Number(line.base_units_per_unit)) return [];
+    const { goods, held, holds: now } = otherUnitOf(line, holds, '', items);
+    return [{ reason: 'unit_changed', params: { line: String(line.line_number), goods, held, holds: now } }];
+  });
+};
 
 /** What is wrong with one line of a bill by itself, or with what it names. */
 const wrongOnLine = (side: Side, line: Row, bill: Row, goods: Goods, { items, categories, parties }: {
@@ -315,6 +332,10 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await rowsById(ctx, `erp_${of.party}`, [bill[of.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => (one as Row)[of.party])], ['name']);
     const found = lines.flatMap((line) => wrongOnLine(side, line, bill, goods!, { items, categories, parties }));
+    found.push(...(await unitsChanged(ctx, lines, (line) => {
+      const ordered = goods!.order_line.get(line.order_line);
+      return ordered ? lastConfirmed(ordered).unit : goods!.movement_line.get(line.movement_line)?.unit;
+    }, items)));
     if (kind === 'settled_outside' && !String(bill.note ?? '').trim()) found.push({ reason: 'settled_note', params: {} });
     refuse(found);
     if (side === 'sales') refuse(await notDelivered(ctx, lines, date, items));
@@ -323,7 +344,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     if (side === 'purchase' && kind === 'bill') {
       refuse(await paperWrong(ctx, bill, taxes.totals.total));
       const differences = notAccepted(bill, await differencesOn(ctx, bill, lines, { amounts, taxes }, goods, items));
-      if (differences.length) refuseAll('DIFFERENCE_NOT_ACCEPTED', differences, { document }, null);
+      if (differences.length) refuseAll('DIFFERENCE_NOT_ACCEPTED', callerMay(ctx, 'erp_see_costs') ? differences : differences.map(withoutOrderPrice), { document }, null);
     }
   }
 
@@ -355,6 +376,17 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     if (Object.entries(written).some(([field, value]) => Number(line[field] ?? NaN) !== value) || Number(line.exchange_rate ?? 0) !== Number(exchange_rate ?? 0))
       await BillLine.update({ id: line.id, ...written });
   }
+  // Rule 55: every line has the rate of the bill. A rate that somebody corrects while the lines are written reaches only some of them. So they are read again, and if one has another rate,
+  // the bill takes the rate that is in force by now and the lines take that one.
+  for (let tries = 0, rate = Number(exchange_rate ?? 0); ; tries++) {
+    const stored = (await BillLine.find({ where: { [of.field]: id }, fields: ['id', 'amount', 'exchange_rate'], limit: 501 })) as Row[];
+    const late = () => stored.filter((line) => line.amount != null && Number(line.exchange_rate ?? 0) !== rate);
+    if (!late().length) break;
+    if (tries === 3) throw { code: 'MONEY_BUSY', params: { document } };
+    await converted(() => Bill.update({ id, total: taxes.totals.total }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
+    rate = Number((await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] }))!.exchange_rate ?? 0);
+    for (const line of late()) await BillLine.update({ id: line.id, amount: line.amount });
+  }
   await BillLine.update({ document_status: 'posted' }, { multi: true, where: { [of.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
   if (books) await books.writeEntries(source);
   // ⛔ The last write: with it the hooks of src/hooks/costs.hook.ts work out what the goods cost, from the lines as they are now.
@@ -372,22 +404,10 @@ const creditsOf = async (ctx: Ctx, { object, field }: Of, lines: Row[]) => {
     reversed_on: undone.map(({ bill_date }) => dayText(bill_date)).sort().pop(),
   };
 };
-/**
- * The date of the exchange rate for the reversal. The platform converts every amount by itself, with the rate that is in force on that date now, and a rate may have been entered or corrected since the
- * original was posted. Then it is another day on which the rate of the original is in force. Nothing when there is none any more.
- */
-const rateDateFor = async (ctx: Ctx, { currency, exchange_rate, rate_date }: Row) => {
-  const Rate = ctx.api.object('sys_exchange_rate');
-  const [now] = await Rate.find({ where: { currency, effective_date: { $lte: dayText(rate_date) } }, orderBy: [{ field: 'effective_date', order: 'desc' }], limit: 1 });
-  // The company's own currency has no rate, and is converted at 1.
-  if (now ? Number(now.rate) === Number(exchange_rate) : Number(exchange_rate) === 1) return dayText(rate_date);
-  const [same] = await Rate.find({ where: { currency, rate: Number(exchange_rate) }, orderBy: [{ field: 'effective_date', order: 'desc' }], limit: 1 });
-  return same && dayText(same.effective_date);
-};
 const COPIED = ['kind', 'currency', 'payment_terms', 'use_deposits', 'note', 'last_line_number'];
 const COPIED_ON_LINE = [
   'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', 'category', 'item', 'description', 'quantity', 'unit', 'base_units_per_unit', 'base_quantity', 'base_unit', 'price', 'discount',
-  'tax_rate',
+  'tax_rate', 'rate_date',
 ];
 const taken = (row: Row, fields: string[]) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null]));
 
@@ -422,27 +442,20 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
   const credits = await creditsOf(ctx, of, lines);
   if (credits.posted.length) found.push({ reason: 'has_credit', params: { credits: credits.posted.join(', ') } });
   else if (credits.reversed_on && credits.reversed_on > date) found.push({ reason: 'too_early', params: { date: credits.reversed_on } });
-  const rate_date = await rateDateFor(ctx, original);
-  const rateIsGone = { reason: 'rate_gone', params: { currency, rate: String(Number(original.exchange_rate)), date: dayText(original.rate_date) } };
-  if (!rate_date) found.push(rateIsGone);
   if (found.length) refuseAll('BILL_NOT_REVERSED', found, { document });
 
-  // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. With the rate of the original it has its company amounts too (rule 59).
+  // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. The platform takes the rate of what `reverses` and
+  // `reversed_bill` name, whatever is in the list of rates by now, so the company amounts are the opposite too (rule 59).
   const books = await booksOfDocument(ctx, of.item, { source_object: of.object, source_record: id }, startAgain);
-  const rate = { currency, rate_date };
-  const reversal = (await converted(() => Bill.insert({
-    ...taken(original, [...COPIED, of.party, ...of.kept]), rate_date, status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
+  const reversal = (await Bill.insert({
+    ...taken(original, [...COPIED, 'rate_date', of.party, ...of.kept]), status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
     ...Object.fromEntries(of.amounts.map((field) => [field, minus(original[field])])),
-  }), rate)) as Row;
+  })) as Row;
   await BillLine.update({ document_status: 'reversed' }, { multi: true, where: { [of.field]: id } });
   for (const some of inChunks(lines, 100))
-    await converted(() => BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', rate_date, amount: minus(line.amount), tax: minus(line.tax) }))), rate);
+    await BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', reversed_bill: id, amount: minus(line.amount), tax: minus(line.tax) })));
   for (const row of (await Tax.find({ where: { [of.field]: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 })) as Row[])
     await Tax.insert({ ...taken(row, ['tax_rate', 'percentage', ...of.kept_on_tax]), [of.field]: reversal.id, taxed_amount: minus(row.taxed_amount), tax: minus(row.tax) });
-
-  // Somebody may have entered a rate at this very moment.
-  const written = [[original, (await Bill.findOne({ where: { id: reversal.id } })) as Row], ...(await linesOfBill(ctx, of, reversal.id)).map((line, i) => [lines[i], line])];
-  if (written.some(([one, other]) => Number(other.company_amount) !== minus(one.company_amount))) refuseAll('BILL_NOT_REVERSED', [rateIsGone], { document });
 
   // 3. and 4. What the original was matched with is open again, and the two are matched with each other.
   const source = { source_object: of.object, source_record: reversal.id, source_document_number: reversal.bill_number, reference: original[of.number] };

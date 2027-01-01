@@ -14,11 +14,12 @@ export const WhatItCosts = defineAction({
   icon: 'coins',
   type: 'script',
   locations: ['record'],
+  requiredPermissions: ['erp_see_costs'],
   description: 'Shows what is worth how much in each warehouse, and what came in last at which cost.',
   resultDialog: {
     title: 'Where and at Which Cost',
     description:
-      "In the company's own currency, and in the base unit of the item. The value of the item is shared over the warehouses by what is there. The last 50 receipts are listed, without those that were reversed. An expected cost is the one of the order, until the supplier's bill comes.",
+      "In the company's own currency, and in the base unit of the item. The value of the item is shared over the warehouses by what is there. The last 50 receipts are listed, without those that were reversed. An expected cost is the one of the order, until the supplier's bill comes or the work order is finished.",
     acknowledge: 'Close',
     fields: [
       { path: 'off_since', label: 'Scheduled Work Is Off, So Costs Are Not Up to Date. It Last Ran', format: 'datetime' },
@@ -27,7 +28,7 @@ export const WhatItCosts = defineAction({
       table('came_in', 'Came In', { date: 'Date', document: 'Document', quantity: 'Quantity', each: 'Cost of One', cost: 'Cost', expected: 'Expected', line: 'Line' }),
     ],
   },
-  refusals: refusals('DOCUMENT_NOT_FOUND'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
   handler: whatItCosts,
   capabilities: ['api.read'],
   timeoutMs: 30_000,

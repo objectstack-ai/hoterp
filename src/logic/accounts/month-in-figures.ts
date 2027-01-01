@@ -2,7 +2,7 @@ import type { Side } from '../../objects/money.js';
 import { fromCoins, inCoins, sum } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
 import { billedLines, FOR_GOODS_SENT_BACK } from '../costs/billed.js';
-import { billedNotHere, receivedNotBilledInAll } from '../costs/on-a-day.js';
+import { billedNotHere, outsideWorkNotBilled, outsideWorkNotReceived, receivedNotBilledInAll } from '../costs/on-a-day.js';
 import { decimalsOf } from '../currencies.js';
 import { allOf, byId, compare, pagesOf } from '../records.js';
 import { converted, deliveredNotBilled, type OnDay } from './not-billed.js';
@@ -57,6 +57,9 @@ export interface MonthInFigures {
   };
   received_not_billed: string;
   billed_not_here: string;
+  /** Rule 293 of docs/stages/05/design.md. Closings from before outside work had a cost do not say these two. */
+  outside_work_not_billed?: string;
+  outside_work_not_received?: string;
   /** What came back and is still billed is above zero. Closings from before that was worked out do not say it. */
   delivered_not_billed: { at_cost: string; came_back?: string; at_price: string };
   customers: Traded;
@@ -92,15 +95,20 @@ export const changesOfStock = async (ctx: Ctx, on: OnDay, during: Days) => {
   changes.other = all - sum(Object.values(changes));
   return { all, changes };
 };
-/** What goods cost that were billed before HotERP came, or given away, in coins. What was reversed counts as minus on the day of its reversal. `of` answers which of these lines count. */
-export const settledOutside = async (ctx: Ctx, { currency, organization }: OnDay, during: Days, of: (lines: { id: string; movement_line?: string | null }[]) => Promise<{ id: string }[]> = async (lines) => lines) => {
+/** The lines of suppliers' bills that are for goods, and those for outside work. */
+const FOR_GOODS = { item: { kind: { $ne: 'service' } } };
+const FOR_OUTSIDE_WORK = { order_line: { work_order_operation: { $ne: null } } };
+/** What goods or outside work cost that were billed before HotERP came, or given away, in coins. What was reversed counts as minus on the day of its reversal. `of` answers which of these lines count. */
+export const settledOutside = async (ctx: Ctx, { currency, organization }: OnDay, during: Days, of: (lines: { id: string; movement_line?: string | null }[]) => Promise<{ id: string }[]> = async (lines) => lines, which: object = FOR_GOODS) => {
   const bills = await allOf(ctx, 'erp_purchase_bill', { ...(organization ? { organization_id: organization } : {}), status: { $ne: 'draft' }, kind: 'settled_outside', bill_date: during }, ['reverses']);
   const costOf = async (ids: string[]) => {
-    const lines = (await Promise.all([...new Set(ids)].map((id) => allOf(ctx, 'erp_purchase_bill_line', { purchase_bill: id, item: { kind: { $ne: 'service' } } }, ['movement_line'])))).flat();
+    const lines = (await Promise.all([...new Set(ids)].map((id) => allOf(ctx, 'erp_purchase_bill_line', { purchase_bill: id, ...which }, ['movement_line'])))).flat();
     return sum([...(await billedLines(ctx, 'id', (await of(lines)).map(({ id }) => id), currency)).values()].flat().flatMap(({ parts }) => parts));
   };
   return (await costOf(bills.filter(({ reverses }) => !reverses).map(({ id }) => id))) - (await costOf(bills.flatMap(({ reverses }) => (reverses ? [reverses] : []))));
 };
+
+export const outsideWorkSettledOutside = (ctx: Ctx, on: OnDay, during: Days) => settledOutside(ctx, on, during, undefined, FOR_OUTSIDE_WORK);
 
 export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): Promise<MonthInFigures> => {
   const { currency, day: through, organization } = on;
@@ -198,9 +206,11 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     stock: { start: say(start), changes: Object.fromEntries(Object.entries(changes).filter(([, coins]) => coins).map(([cause, coins]) => [cause, say(coins)])), end: say(start + all) },
     received_not_billed: say(await receivedNotBilledInAll(ctx, through, organization)),
     billed_not_here: say(sum((await billedNotHere(ctx, through, organization)).map(({ amount }) => amount))),
+    outside_work_not_billed: say(await outsideWorkNotBilled(ctx, through, organization)),
+    outside_work_not_received: say(sum((await outsideWorkNotReceived(ctx, through, organization)).map(({ amount }) => amount))),
     delivered_not_billed: { at_cost: say(delivered.at_cost), came_back: say(delivered.came_back), at_price: say(delivered.at_price) },
     customers: await billsOf('sales'),
-    suppliers: { ...(await billsOf('purchase')), credited_for_goods: say(await creditedForGoods()), settled_outside: say(await settledOutside(ctx, on, during)) },
+    suppliers: { ...(await billsOf('purchase')), credited_for_goods: say(await creditedForGoods()), settled_outside: say((await settledOutside(ctx, on, during)) + (await outsideWorkSettledOutside(ctx, on, during))) },
     money: [...accounts.values()].map(({ money_account, currency: theirs, received, paid }) => (
       { money_account, name: names.get(money_account)?.name ?? '', currency: theirs, received: inText(received, theirs), paid: inText(paid, theirs) }
     )).sort((a, b) => compare(a.name, b.name) || compare(a.currency, b.currency)),

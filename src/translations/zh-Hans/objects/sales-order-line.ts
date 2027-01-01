@@ -4,8 +4,11 @@ import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, o
 import { takenFromBlanket } from '../blanket-words.js';
 import { BILLS, MAKE_BILLS, MAKE_CREDITS, orderLineLists, orderLineMoney, SETTLE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+import { DELETE_TICKED } from '../words.js';
 
 const release = { label: '释放预留' };
+const bulkActions = { erp_deliver_lines: { label: '发货' }, erp_change_sales_dates: { label: '修改日期' }, erp_release_lines: release };
+const toBill = orderLineLists('erp_bill_sales_lines', 'erp_credit_sales_lines', 'erp_settle_sales_lines');
 
 export const erp_sales_order_line: ObjectTranslationData = {
   label: '销售订单明细',
@@ -64,12 +67,12 @@ export const erp_sales_order_line: ObjectTranslationData = {
   },
   _validations: pricedLineValidations,
   _views: {
-    default: { label: '全部明细' },
+    default: { label: '全部明细', bulkActions: { ...bulkActions, ...toBill.to_bill.bulkActions, ...toBill.to_credit.bulkActions, ...DELETE_TICKED } },
     to_deliver: {
       label: '待发货',
-      bulkActions: { erp_deliver_lines: { label: '发货' }, erp_change_sales_dates: { label: '修改日期' }, erp_release_lines: release },
+      bulkActions,
     },
-    ...orderLineLists('erp_bill_sales_lines', 'erp_credit_sales_lines', 'erp_settle_sales_lines'),
+    ...toBill,
     reserved: { label: '已预留', bulkActions: { erp_release_lines: release } },
   },
   _sections: orderLineSections,

@@ -5,7 +5,7 @@ import { bringBack, issueFor, without } from './making-bench';
 import { createModel, type Movement, type Period } from './model';
 import type { PermissionSet } from './roles';
 
-// The model against EX-07-01 to 19 of docs/stages/07/examples.md: the stock summary by period (part 7A). Each number of an example is the example's.
+// The model against EX-07-01 to 20 of docs/stages/07/examples.md: the stock summary by period (part 7A). Each number of an example is the example's.
 // A number of a page that is not 0 and not named by the answer fails.
 
 const NOVEMBER: Period = { from: '2026-11-01', through: '2026-11-30' };
@@ -285,4 +285,16 @@ it('converted is other in and other out, and its reversal lowers both (rule 371)
   done(model.converting.reverse('V', 'V reversed', { date: day('12-02') }));
   says(DECEMBER, { item: 'BOARD', atStart: 8, otherIn: -8 }, { item: 'DESK', atStart: 6, otherOut: -4, atEnd: 10 });
   costs(DECEMBER, 'DESK', four(6, 0, -4, 10), four(60, 0, -40, 100));
+});
+
+it('EX-07-20 the days the wrong way round', () => {
+  theMonth();
+  const wrong: Period = { from: '2026-12-31', through: '2026-12-01' };
+  for (const page of [model.summary.byItem, model.summary.byWarehouse, model.summary.byBatch, model.summary.atCost]) {
+    expect(() => page(wrong)).toThrow(/2026-12-31.*2026-12-01/);
+    expect(page({ from: '2026-12-01', through: '2026-12-01' })).not.toBeNull();
+  }
+});
+it('rule 301: without a last day a period ends today, so it cannot begin tomorrow', () => {
+  expect(() => model.summary.byItem({ from: '2100-01-01' })).toThrow(/2100-01-01/);
 });

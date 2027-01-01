@@ -34,8 +34,8 @@ others: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 **Currency.** A new order is in the currency of its supplier: the form fills it in when you choose them. When they have none, the field stays empty and saving fills in the currency of your
 company, the one under **Setup › Company Settings › Language & Region**. You can choose another one until the order has lines, and not afterwards, also when you delete the lines again,
-because its prices are in it. When you change the supplier of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
-same. HotERP does not convert between currencies.
+because its prices are in it. When you change the supplier of a draft that was saved with lines, the order keeps its currency, and the form shows that one.
+An import keeps it too. HotERP does not convert between currencies.
 
 ⚠️ A new order gets the currency that the form shows when you save it. Choosing another supplier changes it, also when you have typed lines already, and the prices stay as you typed
 them. So look at the currency again after you have chosen another one.

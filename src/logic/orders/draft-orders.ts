@@ -30,7 +30,7 @@ import { supplierCodes } from './supplier-codes.js';
 type Supplier = AppRecord<'erp_supplier'>;
 /** A line of a draft order, as whoever asks for it gives it. `base_units_per_unit` is for its price. */
 export type LineToOrder = Pick<AppRecord<'erp_purchase_order_line'>, 'item' | 'quantity'> & { unit: string; base_unit: string; warehouse: string | null; base_units_per_unit: number } &
-  Partial<Pick<AppRecord<'erp_purchase_order_line'>, 'purchase_request_line' | 'sales_order_line' | 'work_order_material' | 'work_order_operation' | 'work_to_do' | 'expected_on'>>;
+  Partial<Pick<AppRecord<'erp_purchase_order_line'>, 'purchase_request_line' | 'sales_order_line' | 'work_order_material' | 'work_order_operation' | 'outside_work' | 'work_to_do' | 'expected_on'>>;
 
 export const chosenSupplier = async (ctx: Ctx, id: string | null | undefined, organization_id: string | null, refusal: 'NOTHING_TO_ORDER' | 'SUGGESTIONS_NOT_ACCEPTED' = 'NOTHING_TO_ORDER') => {
   if (!id) return null;
@@ -107,5 +107,5 @@ export const overOf = (orders: { over: OverBlanket[] }[]) => {
 /** What the button answers: the drafts, for people, and `left`, what it left out. A draft that is alone opens. */
 export const makeOrders = async <Left extends object>(ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>, left: Left) => {
   const orders = await draftOrders(ctx, bySupplier, suppliers);
-  return openTheOnly('erp_purchase_order', orders, { made: orders.map(({ id: _, over: __, ...order }) => order), over_blanket: overOf(orders), ...left }, 'made');
+  return openTheOnly('erp_purchase_order', orders, { made: orders.map(({ over: _, ...order }) => order), over_blanket: overOf(orders), ...left }, 'made');
 };

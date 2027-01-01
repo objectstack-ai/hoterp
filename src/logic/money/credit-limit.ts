@@ -1,5 +1,5 @@
 import type { AppRecord } from '@objectstack/spec/data';
-import type { Ctx } from '../context.js';
+import { callerMay, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import type { GoodsLine } from '../goods/documents.js';
 import type { AnyOrder, OrderLine, TakenOrder } from '../goods/orders.js';
@@ -18,7 +18,7 @@ import type { OnOrder } from './tax-on-orders.js';
  * The credit of a customer: rule 85 of docs/stages/03/design.md. Confirm refuses an order for a customer who is on hold or would owe more than the limit, and goods do not leave for a customer on hold,
  * unless the accounts manager approved the order.
  *
- * ⛔ What only moves goods uses nothing of `creditAtConfirm`: who may not see prices is not even shown a button whose code names one. The build leaves out of a script what its function does not use.
+ * ⛔ What only moves goods uses nothing of `creditAtConfirm`: a clerk's button has no use for a credit limit. The build leaves out of a script what its function does not use.
  */
 type SalesOrder = AppRecord<'erp_sales_order'>;
 
@@ -53,7 +53,10 @@ export const creditAtConfirm = async (ctx: Ctx, { order, confirmed, onOrder }: {
     const [{ owed, missing }] = await inCompany(ctx, [...(await exposureOf(ctx, [of.customer], toBe)).values()], currency, today);
     if (missing) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: missing, date: today } };
     const limit = Number(customer.credit_limit);
-    if (owed > limit) refuseAll('CREDIT_NOT_ENOUGH', [{ reason: 'over_limit', params: { owed: inWords(owed, currency), limit: inWords(limit, currency) } }], { ...names, currency }, null);
+    // Whoever may not see the credit of customers reads that the order is above the limit, and neither amount. The platform keeps Confirm from nobody for a field that its code reads.
+    const seen = callerMay(ctx, 'erp_see_credit');
+    const above = seen ? { reason: 'over_limit', params: { owed: inWords(owed, currency), limit: inWords(limit, currency) } } : { reason: 'over_limit_unseen' };
+    if (owed > limit) refuseAll('CREDIT_NOT_ENOUGH', [above], seen ? { ...names, currency } : names, null);
   }
   if (of.credit_approved_total != null) Object.assign(onOrder, { credit_approved_total: null, credit_approved_by: null, credit_approved_at: null });
 };
@@ -65,14 +68,14 @@ export const holdAtDelivery = async (ctx: Ctx, { document, checked, orders, name
   const [first] = await onHold(ctx, waiting.map((order) => order.customer));
   if (!first) return;
   const own = waiting.filter((order) => order.customer === first[0]).map((order) => order.order_number);
-  throw { code: 'CUSTOMER_ON_HOLD', params: { document, customer: first[1], orders: own.sort().join(', ') } };
+  throw { code: 'CUSTOMER_ON_HOLD', params: { document, customer_name: first[1], orders: own.sort().join(', ') } };
 };
 
 /** For Post of a stock movement, after it is read. No issue with the reason sale for a customer on hold: there is no order that could be approved. */
 export const holdAtIssue = async (ctx: Ctx, movement: AppRecord<'erp_stock_movement'>) => {
   if (movement.movement_type !== 'issue' || movement.reason !== 'sale') return;
   const [first] = await onHold(ctx, [movement.customer]);
-  if (first) throw { code: 'CUSTOMER_ON_HOLD', reason: 'no_order', params: { document: movement.movement_number!, customer: first[1] } };
+  if (first) throw { code: 'CUSTOMER_ON_HOLD', reason: 'no_order', params: { document: movement.movement_number!, customer_name: first[1] } };
 };
 
 /**

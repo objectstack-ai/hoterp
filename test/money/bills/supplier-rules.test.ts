@@ -370,6 +370,18 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.reverseBill(await office.posted(await office.draftPurchaseBill({ lines: [{ quantity: 1, price: 1 }] })), undefined, 'accounts')).toMatchObject({ status: 403 });
     });
 
+    it('has the opposite company amounts when no rate is left, and so has that of a credit (rule 59)', async () => {
+      const { id: rate } = await office.exchange('EUR', 0.8, day(-10));
+      const bill = await office.posted(await office.draftPurchaseBill({ currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 100 }, { quantity: 1, price: 33.33 }] }));
+      const credit = await office.posted(await office.draftPurchaseBill({ kind: 'credit', currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 33.33 }] }));
+      expect(await office.call('accountsManager', 'DELETE', `/data/sys_exchange_rate/${rate}`)).toMatchObject({ ok: true });
+      for (const [document, amounts] of [[credit, [41.66, 41.66]], [bill, [166.66, 125, 41.66]]] as const) {
+        const reversal = await office.reversed(document);
+        const kept = async ({ id }: { id: string }) => [await office.head({ id }), ...(await office.billLines({ id }))].map(({ company_amount, exchange_rate }) => [Number(company_amount), Number(exchange_rate)]);
+        expect([await kept(document), await kept(reversal)]).toEqual([amounts.map((amount) => [amount, 0.8]), amounts.map((amount) => [-amount, 0.8])]);
+      }
+    });
+
     it('moves the due date of the bill and of what is open', async () => {
       const bill = await office.posted(await office.draftPurchaseBill({ lines: [{ quantity: 1, price: 100 }] }));
       expect(await office.press('erp_purchase_bill', 'erp_change_purchase_bill_due_date', bill.id, 'accounts', { due_date: day(20) })).toMatchObject({ ok: true });
@@ -499,6 +511,32 @@ describe('Bills from suppliers, refused and allowed', () => {
     expect(refused).toMatchObject(NOT_POSTED);
     expect(refused.message).toMatch(/holds 200 on this line and 100 on SM-/);
     expect(await office.progress(moved, 'erp_stock_movement_line')).toMatchObject({ billed: 0, to_bill: 200 });
+  });
+
+  it('is not posted when a unit that neither the order nor the item has as its own holds something else by now (rule 51)', async () => {
+    const order = await office.bought({ lines: [{ item: 'SCREW', quantity: 400, price: 0.4 }] });
+    const bill = await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: 'XBX', price: 40 }] }));
+    await office.unitHolds('SCREW', 'XBX', 100);
+    const refused = await office.postBill(bill);
+    expect(refused).toMatchObject(NOT_POSTED);
+    expect(refused.message).toContain('Line 1: the unit of SCREW held 200 when the line was saved and holds 100 now.');
+    expect(await office.progress(order.lines[0])).toMatchObject({ billed: 0 });
+    // Saved anew, the line keeps the price of the paper and bills what the unit holds now.
+    const [line] = await office.billLines(bill);
+    expect(await office.editBillLine(line.id, { quantity: 1, unit: 'XBX' })).toMatchObject({ ok: true });
+    expect(await office.lines(bill)).toEqual([[1, 'XBX', 40, 40]]);
+    await office.posted(bill);
+    expect(await office.progress(order.lines[0])).toMatchObject({ billed: 100 });
+  });
+
+  it('a line that was added to a reopened order gives a bill no price, also after the order was closed (rule 51)', async () => {
+    const order = await office.bought({ lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+    expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    const added = await office.create('purchasing', 'erp_purchase_order_line', { purchase_order: order.id, item: office.idOf('SCREW'), warehouse: office.idOf('MAIN'), quantity: 100, price: 1 });
+    expect(await office.press('erp_purchase_order', 'erp_close_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    const bill = await office.draftPurchaseBill({ lines: [{ order_line: added.id, quantity: 100 }, { order_line: order.lines[0], quantity: 1 }] });
+    expect((await office.rows('erp_purchase_bill_line', { purchase_bill: bill.id })).sort((a, b) => a.line_number - b.line_number).map(({ price }) => price ?? null)).toEqual([null, 100]);
+    expect((await office.postBill(bill)).message).toContain('Line 1: enter a price.');
   });
 
   it('a price in another unit is dearer only when it is above the exact price of the order and above what Bill gives', async () => {

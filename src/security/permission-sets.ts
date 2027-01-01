@@ -110,6 +110,8 @@ const suppliersMoney = <R extends object>(documents: R) => ({
 });
 /** What Accounts reads beside its own documents. The prices on orders are for whoever holds the capabilities for them. */
 const behindMoney = {
+  erp_order_deposit: read,
+  erp_late_customer: read,
   erp_customer: read, erp_customer_address: read, erp_supplier: read, erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
   erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
   erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
@@ -118,17 +120,17 @@ const behindMoney = {
   sys_exchange_rate: read,
 };
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
-const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read };
+const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read, erp_work_order_cost: read, erp_production_loss: read, erp_outside_cost: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
 const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
- * What the accounts manager alone writes on records that master data keeps: the credit of a customer (rule 85), from what amount an approval is needed (rule 95), and the accounts in the accounting
- * software. Whoever reads the record reads these too, but for the credit limit, which asks for `erp_see_credit`. The amounts of rule 95 ask for `erp_see_approval_limits`, which each set that reads Settings has. *On Hold* asks for `erp_see_customer_hold`, which each set that reads customers has, and
+ * What the accounts manager alone writes on records that master data keeps: the credit of a customer (rule 85), from what amount an approval is needed (rule 95), whether goods wait for the deposit (rule 61a), and the accounts in the accounting
+ * software. Whoever reads the record reads these too, but for the credit limit, which asks for `erp_see_credit`. The amounts of rule 95 and the switch of rule 61a ask for `erp_see_approval_limits`, which each set that reads Settings has. *On Hold* asks for `erp_see_customer_hold`, which each set that reads customers has, and
  * *Hold Payments* (rule 95a) for `erp_see_supplier_hold`, which each set that reads suppliers has. Each
  * field needs an entry, because the platform lets a set that names no field write every one. Where one person holds several sets, those that name a field decide, and one that
  * lets it be written is enough: so *Master Data* names every field, and each set that only reads customers, suppliers or Settings says so of these.
  */
-const APPROVED_ABOVE = ['approve_payments_above', 'approve_bills_above'];
+const APPROVED_ABOVE = ['approve_payments_above', 'approve_bills_above', 'deliver_after_deposit'];
 const OF_ACCOUNTS = {
   erp_customer: ['credit_limit', 'on_hold'],
   erp_supplier: ['payments_on_hold', 'payments_held_because', 'payments_held_at'],
@@ -209,51 +211,64 @@ const READS_NO_BILLS = { [COPIED_FROM]: { readable: false, editable: false } };
 const READS_BILLS = { [COPIED_FROM]: { readable: true, editable: false } };
 /**
  * The same for the inspection plans of an item: who reads no plans is shown none of them (docs/stages/06-quality/design.md, *Who may do what*).
- * ⛔ Not for the plan of an operation or an inspection. Buttons read those, and the platform takes a button away from whoever may not read a field that it reads. A set of a company's own that names no
- * fields would then lose Start, Report and Finish beside a set that hides them.
  */
 const plansOfItems = (readable: boolean) => Object.fromEntries(PLANS_OF.erp_item.map((field) => [`erp_item.${field}`, { readable, editable: false }]));
 const READS_PLANS = plansOfItems(true);
 const READS_NO_PLANS = plansOfItems(false);
 
 /**
- * Fields that name a record of another object, which not everybody who reads the first may read: they would be shown *Restricted record* there, and get its id. They can be hidden
- * where no button reads them, or where every set of ours that lets somebody press the button shows them.
- * test/roles/restricted-records.test.ts goes through all others and says why they stay.
+ * Fields that name a record of another object, which not everybody who reads the first may read: they would be shown *Restricted record* there, and get its id. A button may use them in its code. One that
+ * names them outside it, as a field of its window does, is hidden with them: every set of ours that lets somebody press it shows them. test/roles/restricted-records.test.ts finds a field that is missing here.
  */
 const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_delivery_line: { order_line: 'erp_sales_order_line', sales_order: 'erp_sales_order' },
   erp_purchase_receipt_line: {
     order_line: 'erp_purchase_order_line', purchase_order: 'erp_purchase_order', hold: 'erp_hold', production_report: 'erp_production_report',
   },
-  erp_stock_movement_line: { hold: 'erp_hold' },
-  erp_purchase_order_line: { work_order_material: 'erp_work_order_material' },
+  erp_stock_balance: { last_stocktake: 'erp_stock_count' },
+  erp_stock_movement: { customer: 'erp_customer' },
+  erp_stock_movement_line: { hold: 'erp_hold', customer: 'erp_customer' },
+  erp_item: { preferred_supplier: 'erp_supplier' },
+  erp_purchase_request_line: { sales_order_line: 'erp_sales_order_line', work_order_material: 'erp_work_order_material' },
+  erp_purchase_order_line: { work_order_material: 'erp_work_order_material', work_order_operation: 'erp_work_order_operation' },
+  erp_work_order: { bill: 'erp_bill_of_materials', sales_order_line: 'erp_sales_order_line' },
+  erp_work_order_operation: { plan: 'erp_inspection_plan', supplier: 'erp_supplier', work_center: 'erp_work_center' },
+  erp_production_report: { receipt_line: 'erp_purchase_receipt_line' },
+  erp_inspection: { plan: 'erp_inspection_plan', customer: 'erp_customer', supplier: 'erp_supplier', ledger_row: 'erp_stock_ledger' },
+  erp_hold: { supplier: 'erp_supplier' },
+  erp_hold_decision: { ledger_row: 'erp_stock_ledger' },
   erp_work_center: { supplier: 'erp_supplier' },
   erp_equipment: { supplier: 'erp_supplier' },
   erp_maintenance_job: { supplier: 'erp_supplier' },
   erp_maintenance_job_part: { movement_line: 'erp_stock_movement_line' }, // on no screen, but its id was answered
   erp_sales_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_purchase_bill_line: { movement_line: 'erp_stock_movement_line' },
+  erp_cost_entry: { purchase_bill_line: 'erp_purchase_bill_line' },
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
   erp_production_report_cost: { report: 'erp_production_report' },
   erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
+  erp_work_order_cost: { work_order: 'erp_work_order' },
+  // The number of the document is told to them, as that of a value row is.
+  erp_outside_cost: { work_order: 'erp_work_order', work_order_operation: 'erp_work_order_operation', receipt_line: 'erp_purchase_receipt_line', source_record: 'erp_purchase_receipt', source_line: 'erp_purchase_receipt' },
   // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
   // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },
   erp_value_ledger: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
+  // The order, or a report or an issue of one: whoever reads orders reads these numbers there.
+  erp_production_loss: { work_order: 'erp_work_order', stock_ledger: 'erp_stock_ledger', source_record: 'erp_work_order' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**
  * What a set says of these fields: readable for who reads the record that is named. ⛔ A set that reads only one of the two says so as well, because one that says nothing gives nothing to somebody
  * who holds a second set that hides the field. Whoever enters the object gets all of them as editable, also those that the object keeps for the system (`readonly`): what is sent for these is left out as
- * before, and not refused.
+ * before, and not refused. A set that does not enter the object says editable too, for whoever enters it by a second set. ⛔ Not of the objects of `PLANS_OF`: who enters those writes some of their fields only.
  */
 const recordsNamed = (objects: Rights) =>
   Object.fromEntries(Object.entries(NAMES_A_RECORD).flatMap(([object, fields]) => Object.entries(fields).flatMap(([field, of]) => {
     const [own, named] = [objects[object], objects[of]];
     if (!own?.allowRead && !named?.allowRead) return [];
     const readable = Boolean(named?.allowRead);
-    return [[`${object}.${field}`, { readable, editable: readable && Boolean(own?.allowEdit || own?.allowCreate) }]];
+    return [[`${object}.${field}`, { readable, editable: readable && (!(object in PLANS_OF) || Boolean(own?.allowEdit || own?.allowCreate)) }]];
   })));
 const defineSet = (set: Parameters<typeof definePermissionSet>[0]) => definePermissionSet({ ...set, fields: { ...recordsNamed(set.objects as Rights), ...set.fields } });
 
@@ -406,7 +421,9 @@ export const SalesPermissions = defineSet({
     erp_production_report: read,
     ...moneyMasterData,
     ...customersMoney(read),
+    erp_order_deposit: read,
     ...lateForCustomers,
+    erp_late_customer: read,
     ...inspections,
   },
   fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS, ...READS_NO_BILLS },
@@ -626,7 +643,7 @@ export const QualityManagerPermissions = defineSet({
 export const SeesCostsPermissions = defineSet({
   name: 'erp_sees_costs',
   label: 'Sees Costs',
-  description: 'Adds seeing and entering costs: what items cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
+  description: 'Adds seeing and entering costs: what items and work orders cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
   systemPermissions: ['erp_see_costs'],
   objects: { ...reportCosts, ...costs },
 });

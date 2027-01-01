@@ -4,11 +4,12 @@
  *
  * Only the entries are kept. What is open is added up from them when it is asked for.
  */
+import { isDeepStrictEqual } from 'node:util';
 import type { Approval, ApprovalState, Approvals, Asked } from './approvals';
 import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { compare, refuse, Refusal, type Broken, type Day, type Decimal, type Stock } from './stock';
+import { compare, refuse, Refusal, Tried, type Broken, type Day, type Decimal, type Stock } from './stock';
 import type { Order, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -273,7 +274,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     };
     if (before && keepsApproval(before, payment)) payment.approval = before.approval;
     payment.approvalState = approvals.stateOf(payment.approval, askedOf(payment));
-    set(books, { payments: new Map(books.payments).set(given.id, payment) });
+    // A save that changes nothing leaves *last changed* as it is.
+    if (!isDeepStrictEqual(before, payment)) set(books, { payments: new Map(books.payments).set(given.id, payment) });
   };
 
   const postPayment = (id: string, by: PermissionSet[]) => {
@@ -528,7 +530,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     };
   };
 
-  const { approve, takeBack: takeApprovalBack } = approvals.buttons(paymentOf, askedOf);
+  const { approve, page: paymentPage, takeBack: takeApprovalBack } = approvals.buttons(paymentOf, askedOf);
 
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
@@ -543,6 +545,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     }),
     /** Rule 95: *Approve* on a draft, which says `needsNone` where nobody has to, and *Take Approval Back*. */
     approvePayment: approve,
+    paymentPage,
     takePaymentApprovalBack: takeApprovalBack,
     /** Rule 65, on ticked open items. */
     match: (items: string[], by = ADMINISTRATOR) => act(() => matchTicked(items, by)),
@@ -586,5 +589,10 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     overdue: (customer: string, by: PermissionSet[] = ADMINISTRATOR) => (may(by, 'read receivables') ? overdueOf(customer) : []),
     statement: (side: Side, partner: string, { currency = homeCurrency, from, to }: { currency?: string; from: Day; to: Day }) => statement(side, partner, currency, from, to),
   };
-  return { calls, inside: { books, itemOf, open, today, advance, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
+  /** Rule 409: whether Reverse would go through on that day. Nothing of it stays. */
+  const tryReverse = (id: string, date: Day, by: PermissionSet[]) => act(() => {
+    reversePayment(id, `${id}, tried`, date, by);
+    throw new Tried();
+  });
+  return { calls, inside: { tryReverse, paymentOf, askedOf, books, itemOf, open, today, advance, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
 }

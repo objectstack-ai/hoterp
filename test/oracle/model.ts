@@ -1,14 +1,17 @@
 /** The whole model: the stock rules and, on top of them, buying and selling, purchase requests, blanket orders, what they are worth in money, making, and inspecting. */
 import { createApprovals } from './approvals';
+import { createBalances } from './balances';
 import { createBills } from './bills';
 import { createBlankets } from './blanket';
 import { createConverting } from './converting';
 import { createConvertingCosts } from './converting-cost';
+import { createCorrecting } from './correcting';
 import { createCosts } from './cost';
 import { createDocumentApprovals } from './document-approvals';
 import { createExports } from './export';
 import { createMaking } from './making';
 import { createOutside } from './outside';
+import { createMakingCosts } from './making-cost';
 import { createOutsideCosts } from './outside-cost';
 import { createPlanner } from './planner';
 import { createOwed } from './money';
@@ -30,6 +33,7 @@ export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './mon
 export type { ApprovalKind, ApprovalRule, Colleague } from './document-approvals';
 export type { Conversion, ConversionLine } from './converting';
 export type { Shelf } from './shelves';
+export type { Check, CheckNotice, Closing, Difference, KeptNumber, KeptOn, SaidOfLine } from './balances';
 export type { BlanketLine, BlanketOrder } from './blanket';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
 export type { BatchLine, Period, SummaryAtCost, SummaryLine, WarehouseLine } from './summary';
@@ -46,12 +50,18 @@ export interface ModelOptions extends StockOptions {
   costs?: boolean;
   /** Whether part 4B is installed, from the beginning. `making.install()` does it later. */
   workOrderReservations?: boolean;
+  /** Whether part 4C is installed from the beginning. `costs.making.install()` does it later. Until then what is made is a receipt without a cost. */
+  workOrderCosts?: boolean;
+  /** Whether part 5C is installed too, from the beginning. `costs.outside.install()` does it later. Until then work done outside costs a work order nothing. */
+  outsideWorkCosts?: boolean;
   /** Whether part 7C is installed from the beginning, as it is when left out. `approval.install()` does it later. Without a row it asks nobody. */
   documentApprovals?: boolean;
+  /** Whether part 7F is installed, from the beginning. `keeping.install()` does it later. Without it a closing asks for no check. */
+  checksBalances?: boolean;
 }
 export type Model = ReturnType<typeof createModel>;
 
-export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, documentApprovals = true, ...options }: ModelOptions = {}) {
+export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, outsideWorkCosts = false, workOrderCosts = outsideWorkCosts, documentApprovals = true, checksBalances = false, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
   /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const { undo } = stock.inside;
@@ -73,8 +83,15 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const summary = createSummary(stock.inside, (day) => costs.inside.through(day), (document) => (making.inside.issues.get(document) ?? making.inside.reports.get(document))?.order);
   const exports: ReturnType<typeof createExports> = createExports(stock.inside, data.inside, owed.inside, bills.inside, costs.inside.journals, undo);
   if (withCosts) costs.install();
+  const correcting = createCorrecting({ stock, trade, bills, owed, making, converting, costs: costs.inside, approvals: approvals.inside, isExported: exports.holds });
+  const balances = createBalances({
+    stock: stock.inside, trade: trade.inside, owed: owed.inside, making: making.inside, converting: converting.inside, costs: costs.inside, corrections: correcting.waitingFor, timeZone: options.timeZone ?? 'UTC',
+  }, checksBalances);
+  const outsideCosts = createOutsideCosts(stock.inside, trade.inside, making.inside, data.inside, costs.inside, currency);
+  if (outsideWorkCosts) outsideCosts.install();
+  const makingCosts = createMakingCosts(stock.inside, making.inside, costs.inside, outsideCosts.inside, currency);
+  if (workOrderCosts) makingCosts.install();
   const { inside: valuations, run, ...costCalls } = costs;
-  const outsideCosts = createOutsideCosts(stock.inside, trade.inside, making.inside, data.inside, valuations, currency);
   return {
     ...stock.calls,
     ...trade.calls,
@@ -87,6 +104,10 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
     approval,
     /** Part 7A. */
     summary,
+    /** Part 7F: checks, differences, *Rebuild from the Ledger*, and the reminder to close. */
+    keeping: balances,
+    /** Part 7F: *Correct* on a posted document of any kind. */
+    correcting: correcting.calls,
     /** Conversions (part 7D). What they cost is `costs.conversions`. */
     converting: converting.calls,
     /** Shelves in a warehouse (part 7E). */
@@ -107,9 +128,13 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
       /** One run of the costing job, over all items and then over the work orders. */
       run: () => {
         run();
-        outsideCosts.run();
+        makingCosts.run();
+        balances.valued();
       },
-      outside: outsideCosts.calls,
+      /** What a product costs (part 4C). */
+      making: { ...makingCosts.calls, install: makingCosts.install },
+      /** What work done outside costs (part 5C). */
+      outside: { ...outsideCosts.calls, install: outsideCosts.install },
       conversions: createConvertingCosts(stock.inside, converting.inside, valuations.through, valuations.isValued),
       /** Makes an export as `money.makeExport` does, and shows its journals. */
       export: (by?: PermissionSet[], last: Day = stock.inside.dayOf(stock.inside.now()), id = `export ${exports.calls.exports().length + 1}`) => {

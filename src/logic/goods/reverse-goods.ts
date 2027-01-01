@@ -14,6 +14,7 @@ import { whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
 import { requestedOfClosed, writeRequested } from '../requests/requests.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostingRow } from '../stock/posting.js';
+import { reversedAnswer } from '../stock/right-receipt.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 import { afterRelease, locksOf, meantFor, takeGoodsFor, toRelease, toReserve, writeReservations, type MeantFor } from './goods-for.js';
 import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './moving.js';
@@ -121,9 +122,9 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       await Line.update({ document_status: 'reversed' }, { multi: true, where: { [DOC.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {
-        const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted, scrapped_quantity, scrap_reason, batch_number }) => (
+        const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted, scrapped_quantity, scrap_reason, batch_number, outside_work }) => (
           { [DOC.field]: reversal.id, document_status: 'reversal', line_number, order_line, [DOC.order_field]: named.get(order_line)![DOC.order_field], item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity,
-            ...(outside ? { scrapped_quantity, scrap_reason, batch_number } : {}) })));
+            ...(outside ? { scrapped_quantity, scrap_reason, batch_number, outside_work } : {}) })));
         for (const line of saved) lineIds.set(line.line_number, line.id);
       }
       rows.forEach((row, i) => {
@@ -138,7 +139,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
         if (reports) await outside.stampReportsBack(ctx, reports, posted_at);
       },
     });
-    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await countAgainAnswer(ctx, overtaken)) };
+    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await reversedAnswer(ctx, kind === 'receipt' && !isReturn ? { ...taken, day: document_date } : null, await countAgainAnswer(ctx, overtaken))) };
   });
 };
 

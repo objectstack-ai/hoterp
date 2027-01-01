@@ -5,7 +5,7 @@ description: 把 HotERP 装在自己的服务器上，用自己的 PostgreSQL，
 
 HotERP 运行在你自己的服务器上，使用自己的 PostgreSQL，并随服务器自动启动。⚠️ 它目前还是预览版：可以安装、试用、熟悉，但在 HotERP 通过最终验收之前，公司的业务请继续放在现在的地方。
 
-你需要一台带 systemd 的 Linux 服务器、4 GB 内存、5 GB 可用磁盘空间，以及管理员权限（`sudo`）。下面每一步都在 Ubuntu 24.04 上用 0.3.0 版试过。0.3.0 的更新说明写在这些步骤之前，所以里面还写着没有办法安装。用其他 Linux 时，安装软件包的命令不同。⛔ 不要使用仓库里的 `Dockerfile` 和 `docker-compose.yml`：平台的预览版没有 Docker 镜像，这个版本用不了它们。
+你需要一台带 systemd 的 Linux 服务器、4 GB 内存、5 GB 可用磁盘空间，以及管理员权限（`sudo`）。下面每一步都在 Ubuntu 24.04 上用 0.3.0 版试过；从建数据库到第一次登录的步骤，又用 0.4.0 在成本部分最后改动之前的代码走过一遍，只有用 systemd 启动没有再试。用其他 Linux 时，安装软件包的命令不同。⛔ 不要使用仓库里的 `Dockerfile` 和 `docker-compose.yml`：平台的预览版没有 Docker 镜像，这个版本用不了它们。
 
 每次复制一段命令，并且一直用同一个终端窗口。有些网页终端只运行一段命令的第一行，遇到这种情况，请一行一行地复制。
 
@@ -52,10 +52,10 @@ sudo -u postgres createdb --owner=hoterp --encoding=UTF8 --locale=en_US.UTF-8 --
 sudo -iu hoterp
 ```
 
-下载 HotERP。请把 `v0.3.0` 换成[发布页](https://github.com/objectstack-ai/hoterp/releases)上最新的版本：
+下载 HotERP。请把 `v0.4.0` 换成[发布页](https://github.com/objectstack-ai/hoterp/releases)上最新的版本：
 
 ```bash
-git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git app
+git clone --branch v0.4.0 https://github.com/objectstack-ai/hoterp.git app
 cd app
 ```
 
@@ -76,7 +76,7 @@ END
 
 - **密钥只生成一次**，并保管好 `.env` 文件。不要再次运行这条命令：新的密钥打不开已有数据库里加密保存的内容。
 - **网址。** 大家只能在 `OS_BASE_URL` 写的网址登录。如果不用 `http://localhost:4002`，而是用别的网址，例如 `http://erp.example.lan:4002`，现在就用 `nano .env` 写进去。详见[网址和 HTTPS](/zh-Hans/docs/run/address)。
-- **币种。** 这一行要一直保留在文件里。没有它，币种就由第一个注册的人的浏览器语言决定；以后换成别的代码，HotERP 会拒绝启动。
+- **币种。** 这一行要一直保留在文件里。没有它，在管理员保存一个币种之前，公司就没有币种；以后换成别的代码，HotERP 会拒绝启动。
 - **从空白开始。** 有 `NODE_ENV=production`，就不会装入演示公司。⚠️ 不要改它，也绝不要在这个目录里运行 `pnpm dev`：两者都会把演示公司装进你的数据库。
 
 构建 HotERP，大约需要一分钟，然后回到你自己的用户。快结束时会显示 *Build complete*。它前面的警告，以及后面让你运行 `os deploy` 的提示，都是给开发者看的。
@@ -125,7 +125,7 @@ curl http://localhost:4002/api/v1/ready
 
 - **从第一天起就备份。** [备份和恢复](/zh-Hans/docs/run/backup)里有每晚自动备份的设置方法。
 - **换成新版本**的做法见[更新](/zh-Hans/docs/run/update)。新版本需要你做什么，写在[更新日志](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md)里（英文）。
-- **使用多台服务器。** 可以让几台服务器使用同一个数据库。它们的时钟相差不能超过 60 秒，最好每台都用 NTP 对时：货物的成本是根据每次过账的时间计算的。
+- **使用多台服务器。** 可以让几台服务器使用同一个数据库。它们的时钟相差不能超过 60 秒，最好每台都用 NTP 对时：货物的成本是根据每次过账的时间计算的。同一时间只由其中一台计算成本；这台停止后，最多约一刻钟后由另一台接着算。
 
 ### 5. 给任何单据过账之前
 

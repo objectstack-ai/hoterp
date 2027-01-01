@@ -192,8 +192,8 @@ describe('random stories with costs', () => {
 
   it('take back goods at what they came in at, but for the two cases of rule 77', () => {
     const met = { 'at what it came in at': 0, 'all that there was': 0, 'too little left': 0, delivered: 0, 'came back': 0 };
-    // In 354, 645 and 874 everything goes back at once, at another average than it came in at; in the last four what goes back came in at more than all is worth now.
-    for (const seed of [...SEEDS, 354, 645, 874, 104, 257, 439, 507]) {
+    // In 348, 645 and 874 everything goes back at once, at another average than it came in at; in the last four what goes back came in at more than all is worth now.
+    for (const seed of [...SEEDS, 348, 645, 874, 104, 257, 439, 507]) {
       const { model } = retell({ seed, making: seed % 2 === 0, length: 300 });
       const ledger = model.ledger();
       const back = model.costs.wentBack();
@@ -247,9 +247,10 @@ describe('random stories with costs', () => {
       expect(sum(books.values.filter(({ row, kind }) => rows.has(row) && kind !== 'added').map(({ amount }) => amount)), `seed ${seed}`).toBe(changes.production ?? '0');
       for (const reason of rows.values()) met[reason as keyof typeof met]++;
       met.closings += model.costs.closings().length;
-      // Rules 129 and 132: what left for work orders is in the cost of one of them, but for the difference of reversed returns and reports.
-      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made').map(({ row }) => row);
-      expect(sum([...model.making.orders().map((id) => model.costs.outside.cost(id).material), minus(model.costs.outside.onNoOrder())]), `seed ${seed}`)
+      // Rules 129 and 132: what left for work orders is in the cost of one of them, but for the difference of reversed returns.
+      const isTakenBack = (document: string) => model.making.reports().includes(document) && model.making.reportOf(document).status !== 'posted';
+      const used = ledger.filter(({ document, reason }) => ofMaking.has(document) && reason !== 'made' && !isTakenBack(document)).map(({ row }) => row);
+      expect(sum([...model.making.orders().map((id) => model.costs.making.cost(id).material), model.costs.making.beside().returns]), `seed ${seed}`)
         .toBe(minus(sum(books.values.filter(({ row, kind }) => used.includes(row!) && kind !== 'added').map(({ amount }) => amount))));
       // The same goods were bought at another price after some of them had left for the order.
       const orderOf = (document: string) => (model.making.issues().includes(document) ? model.making.issue(document) : model.making.reportOf(document)).order;
@@ -268,7 +269,8 @@ describe('random stories with costs', () => {
     const met = new Set<number | string>();
     const accepted = new Set<string>();
     const all = { steps: 0, refused: 0 };
-    for (const seed of SEEDS) {
+    // In 50 the accounts are closed twice.
+    for (const seed of [...SEEDS, 50]) {
       const { model } = retell({ seed }, (_, step, answer) => {
         if (!isOfCosts(step) && step.do !== 'save exchange rate' && step.do !== 'value') return;
         all.steps++;
@@ -279,6 +281,7 @@ describe('random stories with costs', () => {
         accepted.add(step.do);
         if (step.do === 'cost entry') {
           accepted.add(step.entry.kind);
+          if (answer.setUntil) accepted.add('set cost, after its goods went');
           if ('bill' in step.entry) accepted.add('added cost from a bill');
           if (step.entry.date < TODAY) accepted.add(`${step.entry.kind}, dated back`);
         }
@@ -292,7 +295,7 @@ describe('random stories with costs', () => {
     expect([...met].map(String).sort()).toEqual(['18', '75', '76', '8', '86', '87', '88', '90', 'document', 'role']);
     const wanted = [
       'save exchange rate', 'cost entry', 'reverse cost entry', 'value', 'close accounts', 'export', 'take back export', 'set cost', 'added cost',
-      'set cost, dated back', 'added cost, dated back', 'added cost from a bill', 'added to goods that are gone', 'costs missing', 'closed twice', 'price', 'price, expected', 'added',
+      'set cost, dated back', 'set cost, after its goods went', 'added cost, dated back', 'added cost from a bill', 'added to goods that are gone', 'costs missing', 'closed twice', 'price', 'price, expected', 'added',
       'average', 'bought', 'sent back to suppliers', 'sold', 'own use', 'samples', 'scrap', 'opening stock', 'other', 'brought back', 'counts', 'production',
     ];
     expect(wanted.filter((name) => !accepted.has(name))).toEqual([]);

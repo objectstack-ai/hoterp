@@ -38,7 +38,7 @@ const lines = (object: 'erp_blanket_sales_order_line' | 'erp_blanket_purchase_or
         userFilters: { element: 'dropdown', fields: [{ field: party }, { field: 'item' }, { field: 'valid_through', type: 'date-range' }] },
         sort: [{ field: 'valid_through', order: 'asc' }],
         userActions: { editInline: false },
-        bulkActionDefs: [{ name: `erp_call_off_${document}_lines`, operation: 'custom', execution: 'aggregate', label: 'Call Off', icon: 'shopping-cart' }],
+        bulkActionDefs: [{ name: `erp_call_off_${document}_lines`, operation: 'custom', execution: 'aggregate', requiredPermissions: [party === 'customer' ? 'erp_keep_sales_orders' : 'erp_keep_purchase_orders'], label: 'Call Off', icon: 'shopping-cart' }],
       },
     },
   });

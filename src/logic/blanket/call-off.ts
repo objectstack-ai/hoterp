@@ -166,7 +166,7 @@ const callOff = async (ctx: Ctx, side: BlanketSide, wanted: { blanket: string } 
   for (const [id, some] of goes) made.push(await draftOf(ctx, side, held.get(id)!, parties.get(held.get(id)![kind])!, some, units));
   const said = (some: string[]) => (some.length ? listed(some) : undefined);
   return openTheOnly(kind === 'customer' ? 'erp_sales_order' : 'erp_purchase_order', made, {
-    made: made.map(({ id: _, ...order }) => order), on_drafts: withDrafts(drafts), nothing_left: said(left.nothing_left), item_inactive: said(left.item_inactive), not_confirmed: said(left.not_confirmed),
+    made, on_drafts: withDrafts(drafts), nothing_left: said(left.nothing_left), item_inactive: said(left.item_inactive), not_confirmed: said(left.not_confirmed),
     not_running: said(left.not_running), party_inactive: said(left.party_inactive), warehouse_inactive: said(left.warehouse_inactive),
   }, 'made');
 };

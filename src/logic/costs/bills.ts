@@ -1,5 +1,6 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
+import { valueOutsideLines } from './outside-costs.js';
 import { rowsBy, sortedBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
 
@@ -16,9 +17,11 @@ const linesOf = async (ctx: Ctx, bill: string) =>
 /** Goods that came for an order or without one, and what brings their value rows to where they belong. ⛔ Each has hooks of its own: together they are a script that is nearly too large for the platform. */
 interface Way {
   names: 'order_line' | 'movement_line';
-  value: typeof valueOrderLines;
+  value(...of: Parameters<typeof valueOrderLines>): Promise<void>;
 }
 const FOR_ORDERS: Way = { names: 'order_line', value: valueOrderLines };
+/** Rule 291 of docs/stages/05/design.md. */
+const OF_OUTSIDE_WORK: Way = { names: 'order_line', value: valueOutsideLines };
 const WITHOUT_ORDER: Way = { names: 'movement_line', value: valueMovementLines };
 
 /** The line of the bill, credit or reversal that brings a change, for a goods line. */
@@ -46,6 +49,7 @@ const posted = async (ctx: Posted, way: Way) => {
 /** A bill, a credit or what was settled outside was posted. */
 export const billPosted = (ctx: Posted) => posted(ctx, FOR_ORDERS);
 export const plainBillPosted = (ctx: Posted) => posted(ctx, WITHOUT_ORDER);
+export const outsideBillPosted = (ctx: Posted) => posted(ctx, OF_OUTSIDE_WORK);
 
 type Reversed = HookContext<'erp_purchase_bill', 'afterInsert'>;
 const reversed = async (ctx: Reversed, way: Way) => {
@@ -57,3 +61,4 @@ const reversed = async (ctx: Reversed, way: Way) => {
 /** Any of these was reversed: the reversal is there, and its lines are not yet. They have the numbers of the lines they reverse. */
 export const billReversed = (ctx: Reversed) => reversed(ctx, FOR_ORDERS);
 export const plainBillReversed = (ctx: Reversed) => reversed(ctx, WITHOUT_ORDER);
+export const outsideBillReversed = (ctx: Reversed) => reversed(ctx, OF_OUTSIDE_WORK);

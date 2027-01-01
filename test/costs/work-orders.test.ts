@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { day } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
 import { workshop } from '../making/workshop';
-import { openCosting } from './costing-room';
+import { IN_PARTS, openCosting } from './costing-room';
 
 /** Rule 129 of docs/stages/04/design.md in the app: what comes back from a work order comes in at what it had left at. How that is shared is in average-days.test.ts, with more cases. */
 describe('What material costs that comes back from a work order', () => {
@@ -22,12 +22,14 @@ describe('What material costs that comes back from a work order', () => {
   afterEach(async () => {
     await room.addsUp();
     await room.workAddsUp();
-    // Everything is still the same when all of it is worked out at once, however often the job ran before.
+    // Everything is still the same when all of it is worked out at once, or in parts of a few rows, however often the job ran before.
     const rows = await averages();
-    await room.remove('erp_value_ledger', { kind: 'average' });
-    await room.remove('erp_item_cost');
-    await run();
-    expect(await averages()).toEqual(rows);
+    for (const job of [undefined, IN_PARTS] as const) {
+      await room.remove('erp_value_ledger', { kind: 'average' });
+      await room.remove('erp_item_cost');
+      expect(await room.run(job)).toBeUndefined();
+      expect(await averages()).toEqual(rows);
+    }
   });
   const run = async () => expect(await room.run()).toBeUndefined();
   /** The next run finds only what is posted from now on. */
@@ -201,17 +203,45 @@ describe('What material costs that comes back from a work order', () => {
     expect(await value('LEG')).toEqual([20, 60, false]);
   });
 
+  /** On a day that ends at nothing: 3 LEG for 10.00, of which an order gets 1 that comes back on that day, and then all 3. */
+  it.each([
+    ['its issue is reversed', 'reverse', 'afterwards'], ['its issue is reversed', 'reverse', 'at once'],
+    ['it is returned', 'return', 'afterwards'], ['it is returned', 'return', 'at once'],
+  ] as const)('the last known cost is the average of the day without what an order used and gave back on it: %s (%s), the next receipt valued %s', async (_how, way, when) => {
+    const order = await released();
+    const that_day = { date: day(-2) };
+    await receive(day(-2), 'LEG', 2, 3.33);
+    await receive(day(-2), 'LEG', 1, 3.34);
+    const first = await room.issued(order, [{ item: 'LEG', quantity: 1 }], that_day);
+    if (way === 'reverse') expect(await room.reverse(first, 'manager', { issue_date: day(-2) })).not.toHaveProperty('code');
+    else await room.returned(order, [{ item: 'LEG', quantity: 1 }], that_day);
+    await room.issued(order, [{ item: 'LEG', quantity: 3 }], that_day);
+    const last_known = async () => {
+      const { last_value, last_quantity } = (await room.itemCosts()).get('LEG')!;
+      return [Number(last_value), Number(last_quantity)];
+    };
+    if (when === 'afterwards') {
+      await ran();
+      expect(await last_known()).toEqual([10, 3]);
+    }
+    const receipt = await room.receive('MAIN', [{ item: 'LEG', quantity: 100 }], { date: day(-1) });
+    await run();
+    // 100 × 10.00 ÷ 3, and not 100 × 13.33 ÷ 4.
+    expect(await room.worth(receipt.id, T)).toBe(333.33);
+    expect(await value('LEG')).toEqual([100, 333.33, true]);
+  });
+
   it('what a report made of the same item had not left for the order, and did not come back from it', async () => {
     await receive(day(-6), 'LEG', 10, 2);
     await receive(day(-6), 'DESK', 10, 5);
     const { order, take } = await takenByReports();
     await room.issued(order, [{ item: 'DESK', quantity: 4 }], { date: day(-5) }); // 20.00, to be worked on again
-    await take(10, day(-4)); // makes 2 DESK, at the average of 5.00
+    await take(10, day(-4)); // makes 2 DESK, for each of which 5 legs at 2.00 are expected (rule 130 of stage 4)
     await receive(day(-3), 'DESK', 10, 8);
     const back = await room.returned(order, [{ item: 'DESK', quantity: 4 }], { date: day(-3) });
     await run();
     expect(await room.worth(back, T)).toBe(20);
-    expect(await value('DESK')).toEqual([22, 140, true]); // 30.00 + 10.00 + 80.00 + 20.00
+    expect(await value('DESK')).toEqual([22, 150, false]); // 30.00 + 20.00 + 80.00 + 20.00
   });
 
   it('an issue that was reversed before the days that are worked out counts for nothing in a later return', async () => {

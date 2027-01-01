@@ -6,12 +6,12 @@ order: 10
 
 # Margins, and What a Day Looked Like
 
-This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other two are for Accounts alone.
+This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other three are for Accounts alone.
 
 ## What Was Earned
 
 Every line of a bill to a customer has a **margin**: what was billed without tax, less what the goods cost when they left. HotERP works it out by itself, usually within a quarter of an hour after the bill is posted. **Costs › Margins**
-lists every line.
+lists every line under the number of its bill. Open one and press **Show the Line of the Bill** to go to it.
 
 | | What counts |
 |---|---|

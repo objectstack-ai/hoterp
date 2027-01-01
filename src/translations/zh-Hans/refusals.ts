@@ -63,6 +63,7 @@ const REFUSALS: Translated = {
   LINE_WITHOUT_DOCUMENT: {
     message: '这一行没有出入库单。如果是在导入文件，说明这一行的“出入库单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。',
     reasons: {
+      deleted: { message: '这一行所属的单据刚刚被删除，不能恢复这一行。请先恢复单据，再恢复这一行。' },
       count: { message: '这一行没有盘点单。如果是在导入文件，说明这一行的“盘点单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       order: { message: '这一行没有订单。如果是在导入文件，说明这一行的“订单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       receipt: { message: '这一行没有收货单。如果是在导入文件，说明这一行的“收货单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
@@ -77,7 +78,10 @@ const REFUSALS: Translated = {
       cost_entry: { message: '这一行没有成本单。如果是在导入文件，说明这一行的“成本单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
     },
   },
-  ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
+  ITEM_MISSING: {
+    message: '第 {{line}} 行：请选择物料，或扫描条码。',
+    reasons: { deleted: { message: '第 {{line}} 行的物料已删除，因此没有恢复任何内容。请先恢复该物料。' } },
+  },
   UNIT_IS_BASE_UNIT: { message: '这已经是 {{item}} 的基本单位，这里只添加它的其他单位。' },
   COST_NOT_ON_RECEIPT: { message: '第 {{line}} 行：只有入库单可以填写单位成本，请清空单位成本。' },
 
@@ -218,7 +222,10 @@ const REFUSALS: Translated = {
   },
   COUNTED_ELSEWHERE: {
     message: '第 {{line}} 行是在 {{counted_in}} 盘点的，而 {{document}} 现在盘点的是 {{warehouse}}。把 {{document}} 的仓库改回 {{counted_in}} 后才能恢复这一行。',
-    reasons: { unknown: { message: '没有记录 {{document}} 第 {{line}} 行是在哪个仓库盘点的，不能恢复。请重新盘点。' } },
+    reasons: {
+      deleted: { message: '{{document}} 第 {{line}} 行盘点时的仓库已删除，不能恢复这一行。请重新盘点。' },
+      unknown: { message: '没有记录 {{document}} 第 {{line}} 行是在哪个仓库盘点的，不能恢复。请重新盘点。' },
+    },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
   NOTHING_COUNTED: { message: '{{document}} 还没有填写任何盘点数量。' },

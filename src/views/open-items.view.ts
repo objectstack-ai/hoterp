@@ -8,7 +8,7 @@ const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, labe
   ];
   const sort = [{ field: 'due_date', order: 'asc' as const }];
   const userFilters = { element: 'dropdown' as const, fields: [{ field: party }, { field: 'kind' }, { field: 'due_date', type: 'date-range' as const }] };
-  const onTicked = (name: string, called: string, icon: string) => ({ name, operation: 'custom' as const, execution: 'aggregate' as const, label: called, icon });
+  const onTicked = (name: string, called: string, icon: string) => ({ name, operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_money'], label: called, icon });
   const own = object === 'erp_receivable' ? 'receivables' : 'payables';
   const bulkActionDefs = [
     ...(object === 'erp_payable' ? [onTicked('erp_pay_payables', 'Pay', 'banknote')] : []),
@@ -17,7 +17,7 @@ const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, labe
   const open = { field: 'open_amount', operator: 'not_equals' as const, value: 0 };
   const hint = object === 'erp_payable' ? { description: 'Tick what is to be paid and press Pay. The list Billed, Not Here has what was billed and has not come.' } : {};
   return defineView({
-    list: { label, type: 'grid', data, columns, sort: [{ field: 'item_date', order: 'desc' }], userFilters },
+    list: { label, type: 'grid', data, columns, sort: [{ field: 'item_date', order: 'desc' }], userFilters, bulkActionDefs },
     listViews: {
       open: { label: 'Open', ...hint, type: 'grid', data, columns, sort, userFilters, bulkActionDefs, filter: [open] },
       overdue: {
@@ -31,7 +31,7 @@ const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, labe
           or: [{ field: 'order.status', operator: 'in' as const, value: ['closed', 'cancelled'] }, { field: progress, operator: 'equals' as const, value: 'all' }],
         }))],
       },
-      deposits: { label: 'Deposits', type: 'grid', data, columns: [...columns, { field: 'source_line_number' }], sort: [{ field: 'item_date', order: 'asc' }], filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }] },
+      deposits: { label: 'Deposits', type: 'grid', data, columns: [...columns, { field: 'source_line_number' }], sort: [{ field: 'item_date', order: 'asc' }], bulkActionDefs, filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }] },
     },
   });
 };
@@ -42,7 +42,7 @@ const entries = (object: 'erp_receivable_entry' | 'erp_payable_entry', item: str
       { field: 'entry_date' }, { field: item, link: true }, { field: 'kind' }, { field: 'amount' }, { field: 'reason' }, { field: 'match_number' }, { field: 'source_document_number' },
       { field: 'posted_by' }, { field: 'posted_at' }, { field: 'reverses' },
     ],
-    bulkActionDefs: [{ name: `erp_undo_${item}_entry`, operation: 'custom', execution: 'aggregate', label: 'Undo', icon: 'undo-2', confirmText: 'Undo the {{ count }} ticked ones? What was matched or written off is open again from today.' }],
+    bulkActionDefs: [{ name: `erp_undo_${item}_entry`, operation: 'custom', execution: 'aggregate', requiredPermissions: ['erp_enter_money'], label: 'Undo', icon: 'undo-2', confirmText: 'Undo the {{ count }} ticked ones? What was matched or written off is open again from today.' }],
   },
 });
 

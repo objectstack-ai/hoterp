@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { ApproveCredit, TakeApprovalBack } from '../../src/actions/customer-credit.action';
 import { fillBatches } from '../batches/acts';
+import { expectSameProductCosts } from '../costs/product-cost-acts';
 import { costActs, costs } from '../costs/story-acts';
 import type { Role } from '../fixtures/stock-company';
 import type { Answer } from '../kit/app';
@@ -89,7 +90,12 @@ const openStory = async (artifact: string, today: string) => {
     for (const [email, name] of [['employee', 'employee 1'], ['employee2', 'employee 2'], ['sales', 'sales'], ['clerk', 'clerk'], ['purchasing', 'buyer'], ['production', PLANNER]])
       writers.set((await rows('sys_user', { email: `${email}@example.com` }))[0].id, name);
     const { centers, bills: lists } = places.workshop!;
-    for (const { code, active = true } of centers) room.know(code, (await room.create('production', 'erp_work_center', { code, name: code, active })).id);
+    for (const { code, active = true, hourlyRate } of centers) {
+      const { id } = await room.create('production', 'erp_work_center', { code, name: code, active });
+      room.know(code, id);
+      // Production does not see costs, so somebody else enters what an hour costs.
+      if (hourlyRate) expect(await open.owner.call('PATCH', `/data/erp_work_center/${id}`, { hourly_rate: Number(hourlyRate) })).toMatchObject({ ok: true });
+    }
     for (const { id, item, makes, mayExceed, lines, operations = [] } of lists) {
       const draft = await room.draftBill({
         item, makes: Number(makes), ...(mayExceed ? { may_exceed_percent: Number(mayExceed) } : {}),
@@ -144,11 +150,20 @@ const enterOrder = async (name: string, step: MakingStep, { room, orders }: Shop
     return there;
   };
   // A story numbers operations below zero too, which the app has no field for: each gets 100 more. What a bill has just given the order still has the number of the bill.
-  const steps = new Map((await room.operations(work_order)).map((step) => [step.operation_number >= 50 ? step.operation_number - 100 : step.operation_number, step]));
-  for (const { number, name: title, reported, setup, minutes, workCenter, plan } of operations)
-    steps.set(number, await change('erp_work_order_operation', steps.get(number), {
-      operation_number: 100 + number, name: title || `Operation ${number}`, reported, plan: plan ? planIdOf(plan) : null, setup_minutes: Number(setup), minutes: Number(minutes), work_center: workCenter ? room.idOf(workCenter) : null,
-    }, entered.operations));
+  // Two operations of a draft can have one number, until it is released. So each is found by its number and its name, or else by its number alone, and none is taken twice.
+  const left = (await room.operations(work_order)).map((step) => ({ step, number: step.operation_number >= 50 ? step.operation_number - 100 : step.operation_number }));
+  const take = (number: number, called: string) => {
+    const at = [left.findIndex((one) => one.number === number && one.step.name === called), left.findIndex((one) => one.number === number)].find((place) => place >= 0);
+    return at === undefined ? undefined : left.splice(at, 1)[0].step;
+  };
+  const steps = new Map<number, Row>();
+  for (const { number, name: title, reported, setup, minutes, workCenter, plan } of operations) {
+    const called = title || `Operation ${number}`;
+    const saved = await change('erp_work_order_operation', take(number, called), {
+      operation_number: 100 + number, name: called, reported, plan: plan ? planIdOf(plan) : null, setup_minutes: Number(setup), minutes: Number(minutes), work_center: workCenter ? room.idOf(workCenter) : null,
+    }, entered.operations);
+    if (!steps.has(number)) steps.set(number, saved);
+  }
   const there = await room.materials(work_order);
   if (!entered.materials) expect(there.map(({ line_number }) => line_number), `the materials that ${name} has of its bill`).toEqual(materials.map(({ line }) => line));
   if (does === 'load bill') expect((await room.order(work_order)).last_line_number, `the last number of a line of ${name}`).toBe(Math.max(0, ...materials.map(({ line }) => line)));
@@ -159,9 +174,9 @@ const enterOrder = async (name: string, step: MakingStep, { room, orders }: Shop
     }, entered.materials);
     expect(Number(saved.line_number), `the number of a line of ${name}`).toBe(line);
   }
-  if (!entered.operations) expect([...steps.keys()].sort((a, b) => a - b), `the operations that ${name} has of its bill`).toEqual(operations.map(({ number }) => number).sort((a, b) => a - b));
+  if (!entered.operations) expect(left.map(({ number }) => number), `operations that ${name} has beyond those of its bill`).toEqual([]);
   // After the materials, which name them.
-  for (const [number, { id }] of steps) if (!operations.some((one) => one.number === number)) await ok(room.call(BY[by], 'DELETE', `/data/erp_work_order_operation/${id}`));
+  for (const { step: { id } } of left) await ok(room.call(BY[by], 'DELETE', `/data/erp_work_order_operation/${id}`));
 };
 
 /** Tries to save a work order that the second calculation refuses, for who does it, what it is for or its bill: all of these are on the order itself. Answers what the app says. */
@@ -339,6 +354,7 @@ export const tell = async (artifact: string, today: string, steps: AnyStep[], { 
       play(model, { do: 'value' }, moments, places);
       await sameMissing();
       await valued.valued(...partsApart);
+      await expectSameProductCosts(shop, model, true);
       expect(await whatDoesNotAddUp(database, { memory, costsAreWorkedOut: true })).toEqual([]);
     };
 

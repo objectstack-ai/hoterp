@@ -1,7 +1,9 @@
 /** The role tables of docs/stages/01 to 04/design.md, docs/stages/06-quality/design.md and docs/stages/07/design.md, as far as the model and the worked examples ask about them. */
 export type PermissionSet =
   | 'employee' | 'clerk' | 'manager' | 'master data' | 'sees costs' | 'sales' | 'purchasing'
-  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials' | 'inspector' | 'quality manager' | 'approver';
+  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials' | 'inspector' | 'quality manager' | 'approver'
+  /** The owner and the administrators of the organization, a role of the platform and no position (part 7F). */
+  | 'administers';
 
 const TABLE = {
   'read on hand': ['employee', 'clerk', 'manager', 'master data', 'production', 'shop floor', 'fetches materials', 'inspector', 'quality manager'],
@@ -64,6 +66,9 @@ const TABLE = {
   'approve credit': ['accounts manager'],
   'take an approval back': ['accounts manager'],
   'approve a payment or bill': ['accounts manager'],
+  'deliver only after the deposit': ['accounts manager'],
+  'let an order through without its deposit': ['accounts manager'],
+  'see whether a deposit is in': ['sales', 'accounts', 'accounts manager'],
   'set the amounts for approvals': ['accounts manager'],
   'hold payments to a supplier': ['accounts manager'],
   'undo and write off money that a payment took out': ['accounts manager'],
@@ -121,6 +126,8 @@ const TABLE = {
   'write a blanket sales order': ['sales'],
   'read a blanket purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
   'write a blanket purchase order': ['purchasing'],
+  // Not whoever sees purchase prices by *Sees Costs* or as an approver.
+  'read a contract of a blanket purchase order': ['purchasing', 'manager', 'accounts', 'accounts manager'],
   // Stage 7, part 7C. *Approver* is held beside other positions, or alone.
   'write a row of approvals': ['accounts manager'],
   // Stage 7, part 7D. *Sees costs* there is the capability of stage 3, which purchasing and both sets of accounts have too.
@@ -133,6 +140,13 @@ const TABLE = {
   'delete a shelf': ['master data'],
   'write a usual shelf': ['clerk', 'manager', 'master data'],
   'move what waits or is held': ['clerk', 'manager', 'inspector', 'quality manager'],
+  // Stage 7, part 7F. *Correct* is for whoever reverses the document and writes one like it.
+  'read the checks': ['manager', 'accounts manager', 'accounts', 'administers'],
+  'check now': ['manager', 'accounts manager', 'administers'],
+  'read differences of stock': ['manager', 'accounts manager', 'accounts', 'clerk', 'administers'],
+  'read differences of money': ['accounts manager', 'accounts', 'administers'],
+  'rebuild stock': ['manager'],
+  'rebuild money': ['accounts manager'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],

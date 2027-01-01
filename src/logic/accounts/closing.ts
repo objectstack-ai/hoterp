@@ -1,5 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
-import { rowsOf, type Ctx, type Row } from '../context.js';
+import { mustSeeCosts, rowsOf, type Ctx, type Row } from '../context.js';
 import { jobIsOff, waitingItems } from '../costs/waiting.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText, isDay } from '../days.js';
@@ -88,9 +88,10 @@ const refuseWaiting = async (ctx: Ctx, closed_through: string, organization: Org
     return codes.length ? [{ reason, params: { items: codes.slice(0, 10).join(', '), ...params } }, ...(codes.length > 10 ? [{ reason: 'more', params: { count: String(codes.length - 10) } }] : [])] : [];
   };
   const off = await jobIsOff(ctx);
-  const [rate, soon] = [waiting.filter((one) => one.rate), waiting.filter((one) => !one.rate)];
+  const [out, others] = [waiting.filter((one) => one.left_out), waiting.filter((one) => !one.left_out)];
+  const [rate, soon] = [others.filter((one) => one.rate), others.filter((one) => !one.rate)];
   refuseAll('ACCOUNTS_NOT_CLOSED', [
-    ...(off ? named('job_off', waiting) : [...named('waiting', soon, { minutes: String(Math.max(...soon.map(({ minutes }) => minutes))) }), ...named('no_rate', rate)]),
+    ...(off ? named('job_off', waiting) : [...named('waiting', soon, { minutes: String(Math.max(...soon.map(({ minutes }) => minutes))) }), ...named('no_rate', rate), ...named('left_out', out)]),
   ], { closed_through });
 };
 
@@ -100,7 +101,7 @@ const postedThrough = async (ctx: Ctx, day: string, organization: Organization) 
   const until = { $lte: day };
   const counts: number[] = [];
   for (const [object, where] of [
-    ['erp_stock_ledger', { ledger_date: until }], ['erp_value_ledger', { value_date: until }], ['erp_receivable_entry', { entry_date: until }], ['erp_payable_entry', { entry_date: until }],
+    ['erp_stock_ledger', { ledger_date: until }], ['erp_value_ledger', { value_date: until }], ['erp_outside_cost', { value_date: until }], ['erp_receivable_entry', { entry_date: until }], ['erp_payable_entry', { entry_date: until }],
     ['erp_sales_bill', { bill_date: until, status: { $ne: 'draft' } }], ['erp_purchase_bill', { bill_date: until, status: { $ne: 'draft' } }],
   ] as const) counts.push(await rowsOf(ctx, object).count({ where: { ...own, ...where } }));
   return counts.join();
@@ -122,6 +123,7 @@ const whileNothingIsPosted = async <T>(ctx: Ctx, day: string, organization: Orga
 /** *Close Accounts* and *Reopen* are one button: an earlier day than the one in force opens the days after it again. */
 export const closeAccounts = async ({ closed_through, note }: { closed_through: string; note?: string }, ctx: ActionContext<undefined, { closed_through: string; note?: string }>) => {
   mayPress(ctx, ['erp_manage_money'], 'list');
+  mustSeeCosts(ctx);
   const organization = organizationOf(ctx as Parameters<typeof organizationOf>[0]);
   const through = dayText(closed_through);
   return ctx.api.transaction(async () => {

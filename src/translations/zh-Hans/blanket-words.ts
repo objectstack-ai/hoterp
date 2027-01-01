@@ -116,6 +116,7 @@ export const blanketOrderLine = (party: Party): ObjectTranslationData => ({
     price: { label: '价格', help: '本行一个单位的不含税价格。从中取货的订单使用这个价格。' },
     discount: { label: '折扣' },
     amount: { label: '金额' },
+    amount_now: { label: '金额' },
     agreed_quantity: { label: '约定数量', help: '框架订单最近一次确认时的数量。' },
     taken_quantity: { label: '已取用数量', help: '已确认的订单从中取用的数量。已关闭的订单只计实际收发并留下的数量。' },
     left_quantity: { label: '剩余数量', help: '订单还可以取用的数量。框架订单不是已确认状态时为零。' },

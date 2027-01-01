@@ -1,54 +1,51 @@
 /**
- * What work done outside costs: rules 291 to 293 of docs/stages/05/design.md on top of rules 129 to 131 of stage 4, written from the
- * design alone. ⛔ A card that writes posting code does not edit it.
+ * What work done outside costs: rules 291 to 293 of docs/stages/05/design.md, written from the design alone. ⛔ A card that writes posting code
+ * does not edit it.
  *
- * It has the kinds *material* and *outside* of what an order made, and not *work*: no hourly rate is known here. It stands beside the
- * valuation of goods and does not go into it, so what was made has no value there, and an order that uses what another one made counts it
- * at nothing.
+ * It says what the pieces of each receipt line are worth, and what an order is expected to pay for its outside operations. What that does to
+ * the cost of what is made is in `making-cost.ts`, which asks here, and `cost.ts` asks for the figures of the month. Both get nothing until
+ * part 5C is installed.
  */
+import type { Costs } from './cost';
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import type { Making } from './making';
 import { cent, type MoneyData } from './money-data';
 import { divide } from './sharing';
 import { compare, keyOf, type Day, type Stock } from './stock';
 import type { LineRef, Trade } from './trade';
-import { worthOf, type createValuation, type OrderCost, type Valuation } from './valuation';
+import { worthOf } from './valuation';
 
 const ONE = 10n ** BigInt(PLACES);
 const LAST_DAY = '9999-12-31';
-const KINDS = ['material', 'outside'] as const;
-export type MadeKind = (typeof KINDS)[number];
-/** A row of the value ledger for what a report made. `quantity` is the good pieces that the amount is for: zero where only the amount changes. */
-export interface MadeRow { date: Day; report: string; kind: MadeKind; quantity: string; amount: string }
-/** Rule 130: what a whole order is expected to cost, for so many pieces. */
-interface Expected { revision: number; toMake: bigint; material: bigint; outside: bigint; confirms: string; withoutValue: string[]; withoutPrice: number[] }
+/** Rule 292: what the outside operations of a whole order are expected to cost, those without a price, and what was confirmed for it by then. */
+export interface ExpectedOutside { amount: bigint; withoutPrice: number[]; confirms: string }
 
-type Valuations = ReturnType<typeof createValuation> & { orderCosts: Map<string, OrderCost[]> };
 const sum = (values: bigint[]) => values.reduce((all, one) => all + one, 0n);
 
-export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'], making: Making['inside'], data: MoneyData['inside'], valuations: Valuations, homeCurrency: string) {
+export type OutsideCosts = ReturnType<typeof createOutsideCosts>;
+
+export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'], making: Making['inside'], data: MoneyData['inside'], costs: Costs['inside'], homeCurrency: string) {
   type WorkOrder = ReturnType<typeof making.orderOf>;
   type Operation = WorkOrder['operations'][number];
   const step = cent(homeCurrency);
   const today = () => stock.dayOf(stock.now());
-  const { through, days, billCosts, costOnOrder, isReversed, orderCosts } = valuations;
+  const { through, billCosts, costOnOrder, orderCosts } = costs;
+  let isInstalled = false;
 
   /** Every Confirm of a purchase order line for an operation, oldest first. */
   const confirms: { order: string; operation: number; line: LineRef }[] = [];
-  const expected = new Map<string, Expected>();
-  const rows: { date: Day; order: string; report: string; kind: MadeKind; quantity: bigint; amount: bigint }[] = [];
 
   /** Rule 292: without the lines that were deleted since or set to 0, and those of cancelled orders. */
   const inForce = (order: string) => confirms.filter((one) => one.order === order && trade.orderOf(one.line.order).status !== 'cancelled'
     && trade.orderOf(one.line.order).lines.some(({ line, ordered }) => line === one.line.line && ordered > 0n));
   /** Another one after every Confirm of a line for the order, and after such a line is deleted or its order cancelled. */
-  const stateOf = (order: string) => `${confirms.filter((one) => one.order === order).length} confirmed, ${inForce(order).length} in force`;
+  const stateOf = (order: string) => `${isInstalled ? '' : 'not asked, '}${confirms.filter((one) => one.order === order).length} confirmed, ${inForce(order).length} in force`;
 
   const confirmGoods = stock.costs.confirmed;
   stock.costs.confirmed = (id) => {
     confirmGoods(id);
-    for (const { line, operation, confirmed } of trade.orderOf(id).lines) {
-      if (operation && confirmed) confirms.push({ order: operation.order, operation: operation.line, line: { order: id, line } });
+    for (const { line, operation } of trade.orderOf(id).lines) {
+      if (operation) confirms.push({ order: operation.order, operation: operation.line, line: { order: id, line } });
     }
   };
 
@@ -72,38 +69,19 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
   const linesFor = (order: string) => [...trade.orders.values()].filter(({ kind }) => kind === 'purchase').flatMap(({ id, lines }) =>
     lines.filter((line) => line.operation?.order === order).map(({ line }): LineRef => ({ order: id, line })));
 
-  // ---- Rule 129: what an order costs ----
-
-  /** The stock ledger rows of what it used and what came back of it. */
-  const usedBy = (order: WorkOrder, day: Day) => {
-    const isIts = (document: string) => (making.reports.get(document) ?? making.issues.get(document))?.order === order.id;
-    return stock.ledger.flatMap((row, index) => (row.date <= day && row.reason !== 'made' && isIts(row.document) ? [index] : []));
-  };
-  const worthOfAll = (rows: number[], valued: Valuation) => -sum(rows.map((index) => worthOf(valued.rows.get(index))));
-  /** A return or report that is reversed counts for nothing, and so does its reversal: that of a return leaves at the average of another day. */
-  const isTakenBack = (index: number, day: Day) => {
-    const { reason, reverses, document } = stock.ledger[index];
-    return (reason === 'brought back' || making.reports.has(document)) && (reverses !== null || isReversed(index, day));
-  };
-  /** Rule 132: what reversed returns came in at, less what their reversals left at, and what the materials of reversed reports came back at, less what they had left at. */
-  const onNoOrder = (day: Day) => {
-    const valued = through(day);
-    const rows = [...making.orders.values()].flatMap((order) => usedBy(order, day)).filter((index) => isTakenBack(index, day));
-    return -worthOfAll(rows, valued);
-  };
-  const costOf = (order: WorkOrder, day: Day, valued = through(day), bills = billCosts(day)): Record<MadeKind, bigint> => {
-    const used = usedBy(order, day).filter((index) => !isTakenBack(index, day));
-    const received = linesFor(order.id).flatMap((line) => receivedOn(line, day, bills));
-    return { material: worthOfAll(used, valued), outside: sum(received.map((line) => line.final + line.expected)) };
+  /** Rule 129: what an order has cost for its outside work through a day. */
+  const costOn = (day: Day) => {
+    let bills: ReturnType<typeof billCosts> | undefined;
+    return (order: string) => (isInstalled ? sum(linesFor(order).flatMap((line) => receivedOn(line, day, (bills ??= billCosts(day))).map((one) => one.final + one.expected))) : 0n);
   };
 
-  // ---- Rules 130 and 292: what it is expected to cost ----
+  // ---- Rule 292: what it is expected to cost ----
 
-  /** What so many pieces cost on the newest confirmed purchase order line that has a price, or `null`. */
-  const onOrder = (order: WorkOrder, { line }: Operation, pieces: bigint) => {
+  /** What its pieces cost on the newest confirmed purchase order line, or `null` when that has no price. */
+  const onOrder = (order: WorkOrder, { line }: Operation) => {
     const newest = inForce(order.id).filter(({ operation }) => operation === line).at(-1);
     const cost = newest && orderCosts.get(keyOf(newest.line.order, String(newest.line.line)))?.at(-1);
-    return cost && cost.amount !== null && cost.rate && cost.ordered > 0n ? divide(cost.amount * pieces * cost.rate.scale, cost.ordered * cost.rate.digits, step) : null;
+    return cost && cost.amount !== null && cost.rate && cost.ordered > 0n ? divide(cost.amount * order.toMake * cost.rate.scale, cost.ordered * cost.rate.digits, step) : null;
   };
   /** At the supplier's price of rule 28, which may be for another unit. */
   const atPrice = ({ service, supplier }: Operation, pieces: bigint) => {
@@ -113,132 +91,69 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     const rate = offer && data.exchangeOn(offer.currency, today());
     return price === null || !holds || !rate ? null : divide(pieces * price * rate.scale, holds * rate.digits, step);
   };
-  const expectOutside = (order: WorkOrder, toMake: bigint) => {
+  const expect = (order: WorkOrder): ExpectedOutside => {
+    if (!isInstalled) return { amount: 0n, withoutPrice: [], confirms: stateOf(order.id) };
     const withoutPrice: number[] = [];
     const amounts = order.operations.filter(({ service }) => service !== null).map((operation) => {
-      const amount = onOrder(order, operation, toMake) ?? atPrice(operation, toMake);
+      const amount = onOrder(order, operation) ?? atPrice(operation, order.toMake);
       if (amount === null) withoutPrice.push(operation.number);
       return amount ?? 0n;
     });
-    return { outside: sum(amounts), withoutPrice, confirms: stateOf(order.id) };
-  };
-  const expect = (order: WorkOrder) => {
-    const before = expected.get(order.id);
-    if (before?.revision === order.revision) {
-      if (stateOf(order.id) !== before.confirms) expected.set(order.id, { ...before, ...expectOutside(order, before.toMake) });
-      return;
-    }
-    const { items } = through(LAST_DAY);
-    const withoutValue: string[] = [];
-    const material = sum(order.materials.map(({ item, required }) => {
-      const average = items.get(item)?.known;
-      if (!average || average.value === 0n) withoutValue.push(item);
-      return average ? divide(required * average.value, average.quantity, step) : 0n;
-    }));
-    expected.set(order.id, { revision: order.revision, toMake: order.toMake, material, withoutValue, ...expectOutside(order, order.toMake) });
-  };
-
-  // ---- Rule 131: what each report carries ----
-
-  const valueOf = (report: string, kind: MadeKind, day: Day = LAST_DAY) => sum(rows.filter((row) => row.report === report && row.kind === kind && row.date <= day).map(({ amount }) => amount));
-  /** Reports of the last operation with good pieces, in the order of posting. */
-  const madeBy = (order: WorkOrder) => {
-    const last = [...order.operations].sort((a, b) => a.number - b.number).at(-1);
-    return making.reportsOf(order).filter(({ status, operation, posted }) => (status === 'posted' || status === 'reversed') && operation === last?.line && posted!.good > 0n)
-      .sort((a, b) => a.at! - b.at!);
-  };
-  /** Adds what a report is missing on a day. Rule 130: the pieces count on *material* alone, whose row is there also without an amount. */
-  const bring = (order: WorkOrder, report: string, kind: MadeKind, date: Day, target: bigint, pieces = 0n) => {
-    const amount = target - valueOf(report, kind, date);
-    const quantity = kind === 'material' ? pieces : 0n;
-    if (amount !== 0n || quantity !== 0n) rows.push({ date, order: order.id, report, kind, quantity, amount });
-  };
-  const settle = (order: WorkOrder) => {
-    const reports = madeBy(order).filter(({ status }) => status === 'posted');
-    const all = sum(reports.map(({ posted }) => posted!.good));
-    for (const day of [...new Set([order.finishedOn!, ...days(), ...[...trade.documents.values()].map(({ date }) => date)])].filter((one) => one >= order.finishedOn!).sort()) {
-      const cost = costOf(order, day);
-      for (const kind of KINDS) {
-        let left = cost[kind];
-        reports.forEach(({ id, posted }, index) => {
-          const part = index === reports.length - 1 ? left : divide(cost[kind] * posted!.good, all, step);
-          left -= part;
-          bring(order, id, kind, day, part);
-        });
-      }
-    }
-  };
-  /** The costing job. */
-  const run = () => {
-    if (!stock.costs.installed) return;
-    for (const order of making.orders.values()) {
-      if (order.revision === 0) continue;
-      // Rule 130: the amounts are worked out at the end of a run, so reports get those that were there before, if there were any.
-      if (!expected.has(order.id)) expect(order);
-      const { toMake, ...amounts } = expected.get(order.id)!;
-      for (const { id, date, posted, status } of madeBy(order)) {
-        const isValued = rows.some(({ report }) => report === id);
-        if (!isValued && status === 'posted') for (const kind of KINDS) bring(order, id, kind, date, divide(amounts[kind] * posted!.good, toMake, step), posted!.good);
-        const reversal = [...making.reports.values()].find(({ reverses }) => reverses === id);
-        if (reversal) for (const kind of KINDS) bring(order, id, kind, reversal.date, 0n, -sum(rows.filter((row) => row.report === id && row.kind === kind).map(({ quantity }) => quantity)));
-      }
-      if (order.status === 'finished') settle(order);
-      expect(order);
-    }
+    return { amount: sum(amounts), withoutPrice, confirms: stateOf(order.id) };
   };
 
   // ---- Rule 293 ----
 
   const isOutside = (goods: LineRef) => trade.orderOf(goods.order).lines.some(({ line, operation }) => line === goods.line && operation !== null);
-  const billedAhead = (day: Day) => {
+  const allLines = () => [...making.orders.keys()].flatMap((order) => linesFor(order));
+  /** `settledOutside`: what bills cost that no export has, before the credits that name them. */
+  const figures = (day: Day) => {
     const bills = billCosts(day);
-    return sum([...making.orders.keys()].flatMap((order) => linesFor(order)).map((line) => layOn(line, day, bills).notHere));
+    const lines = allLines();
+    return {
+      notBilled: sum(lines.flatMap((line) => receivedOn(line, day, bills)).map((line) => line.expected)),
+      billedAhead: sum(lines.map((line) => layOn(line, day, bills).notHere)),
+      settledOutside: sum(bills.filter(({ bill, line: { goods } }) => bill.kind === 'settled outside' && goods && 'order' in goods && isOutside(goods)).map(({ before }) => before)),
+    };
   };
-  const notBilled = (day: Day) => {
-    const bills = billCosts(day);
-    return sum([...making.orders.keys()].flatMap((order) => linesFor(order)).flatMap((line) => receivedOn(line, day, bills)).map((line) => line.expected));
-  };
-  /** What stands on the account of production, by where it comes from: bills are booked there by the bill itself. */
+  /** What stands on the account of production, by where it comes from. The suppliers' bills and credits are booked there by themselves, at their own exchange rates. */
   const production = (day: Day) => {
-    const valued = through(day);
-    const bills = billCosts(day);
-    const used = sum([...making.orders.values()].map((order) => worthOfAll(usedBy(order, day), valued)));
-    const made = sum(rows.filter(({ date }) => date <= day).map(({ amount }) => amount));
-    const billed = sum(bills.filter(({ line: { goods } }) => goods && 'order' in goods && isOutside(goods)).map(({ cost }) => cost));
-    const waiting = notBilled(day);
-    return { billed, used, made: -made, notBilled: waiting, left: billed + used - made + waiting };
+    const { rows } = through(day);
+    const its = [...rows].filter(([index]) => making.reports.has(stock.ledger[index].document) || making.issues.has(stock.ledger[index].document));
+    const [used, made] = [false, true].map((isMade) => sum(its.filter(([index]) => (stock.ledger[index].reason === 'made') === isMade).map(([, value]) => -worthOf(value))));
+    const billed = sum(billCosts(day).filter(({ line: { goods } }) => goods && 'order' in goods && isOutside(goods)).map(({ cost, rateDifference }) => cost + rateDifference));
+    const { notBilled } = figures(day);
+    return { billed, used, made, notBilled, left: billed + used + made + notBilled };
+  };
+
+  // ---- When it counts ----
+
+  /** What touches a service that is done outside, with its date, for rule 88: receipts, their reversals, and pieces scrapped later. Bills and Confirms are among the postings of any item. */
+  const postingsOf = (item: string) => [...trade.documents.values()].filter(({ status }) => status !== 'draft').flatMap(({ id, date, posted }) => posted
+    .filter((one) => one.work && one.item === item)
+    .flatMap((one): [string, Day][] => [[keyOf('outside', id), date], ...stock.quality.scrappedOf(`${id}/${one.line}`).map(({ date: on }, at): [string, Day] => [keyOf('scrapped', id, String(one.line), String(at)), on])]));
+  const services = () => [...new Set([...trade.documents.values()].filter(({ status }) => status !== 'draft').flatMap(({ posted }) => posted.filter(({ work }) => work).map(({ item }) => item)))];
+  const install = () => {
+    isInstalled = true;
+    Object.assign(costs.outside, { figures, postingsOf, services } satisfies typeof costs.outside);
   };
 
   const show = (values: Record<string, bigint>) => Object.fromEntries(Object.entries(values).map(([name, value]) => [name, formatDecimal(value)]));
   return {
-    run,
+    install,
+    /** For the cost of what is made. */
+    inside: { costOn, expect, stateOf },
     calls: {
       /** The rows of `erp_outside_cost`, added up through a day: what each receipt line keeps, and what of its worth is billed and what expected. */
-      received: (order: string, line = 1, day: Day = LAST_DAY) => receivedOn({ order, line }, day).map(({ document, line: at, keeps, final, expected: rest }) => (
-        { document, line: at, keeps: formatDecimal(keeps), billed: formatDecimal(final), expected: formatDecimal(rest) }
+      received: (order: string, line = 1, day: Day = LAST_DAY) => receivedOn({ order, line }, day).map(({ document, line: at, keeps, final, expected }) => (
+        { document, line: at, keeps: formatDecimal(keeps), billed: formatDecimal(final), expected: formatDecimal(expected) }
       )),
-      /** What a work order has cost through a day. */
-      cost: (order: string, day: Day = LAST_DAY) => show(costOf(making.orderOf(order), day)),
-      /** What reversed returns and reports of work orders have left behind, together. It is on no order. */
-      onNoOrder: (day: Day = LAST_DAY) => formatDecimal(onNoOrder(day)),
       /** The receipt lines of a work order that cost nothing so far, because their order line has no price and no bill has come. */
       withoutPrice: (order: string) => linesFor(order).flatMap((line) => receivedOn(line, LAST_DAY)).filter(({ hasNoPrice }) => hasNoPrice).map(({ document, line }) => ({ document, line })),
-      /** The expected amounts that the job has kept as the order's newest, with the materials and operations that count at nothing. */
-      expected: (order: string) => {
-        const found = expected.get(order);
-        return found && { toMake: formatDecimal(found.toMake), material: formatDecimal(found.material), outside: formatDecimal(found.outside), withoutValue: found.withoutValue, withoutPrice: found.withoutPrice };
-      },
-      /** What a report's pieces are worth. */
-      worth: (report: string, day: Day = LAST_DAY) => {
-        const [material, outside] = KINDS.map((kind) => valueOf(report, kind, day));
-        return show({ material, outside, together: material + outside });
-      },
-      /** The rows of the value ledger on what an order made, as the runs of the job have added them. */
-      rows: (order: string): MadeRow[] => rows.filter((row) => row.order === order).map(({ date, report, kind, quantity, amount }) => ({ date, report, kind, quantity: formatDecimal(quantity), amount: formatDecimal(amount) })),
       /** *Outside work received, not billed*. */
-      notBilled: (day: Day = LAST_DAY) => formatDecimal(notBilled(day)),
+      notBilled: (day: Day = LAST_DAY) => formatDecimal(figures(day).notBilled),
       /** *Outside work billed, not received*: it stays on the account of production, where its bill was booked. */
-      billedAhead: (day: Day = LAST_DAY) => formatDecimal(billedAhead(day)),
+      billedAhead: (day: Day = LAST_DAY) => formatDecimal(figures(day).billedAhead),
       production: (day: Day = LAST_DAY) => show(production(day)),
       /** Settings: services of outside operations whose item group has another account than this one. */
       elsewhere: (account: string) => [...new Set([...making.orders.values(), ...making.bills.values()].flatMap(({ operations }) => operations.flatMap(({ service }) => service ?? [])))]

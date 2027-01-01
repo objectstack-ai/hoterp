@@ -104,7 +104,7 @@ export const takeOrders = async (ctx: Ctx, wanted: { object: OrderObject; ids: s
 export const orderLines = (ctx: Ctx, object: `${OrderObject}_line`, ids: (string | null | undefined)[]) => rowsById(ctx, object, ids) as Promise<Map<string, OrderLine>>;
 
 /**
- * How far an order is delivered or received, for its field `delivered`. Confirm, Post and Reverse write it, each with all lines of the order as they
+ * How far an order is delivered or received, for its field `delivered`. Confirm, Post, Reverse and the hook of a deleted line write it, each with all lines of the order as they
  * are then. It does not follow the status. On a line, delivered less *to be replaced* counts, and a service counts like any other.
  */
 type Progress = Pick<OrderLine, 'ordered_quantity' | 'delivered_quantity' | 'to_replace_quantity'>;
@@ -116,7 +116,7 @@ export const progressOf = (lines: Progress[]): 'nothing' | 'partly' | 'all' => {
 
 /**
  * How far it is billed, for its field `billed`: *Documents* in docs/stages/03/design.md. All of it is when each line has billed what was kept and what is still to come. So whatever changes one of
- * the three on a line writes it: a bill, goods that move, Confirm, Close, Cancel and Reopen.
+ * the three on a line writes it: a bill, goods that move, Confirm, Close, Cancel, Reopen and a line that is deleted.
  */
 const BILLED_BY = ['delivered_quantity', 'returned_quantity', 'open_quantity', 'billed_quantity'] as const;
 export const billedOf = (lines: { [field in (typeof BILLED_BY)[number]]?: number | null }[]): 'nothing' | 'partly' | 'all' => {

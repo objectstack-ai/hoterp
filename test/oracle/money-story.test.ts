@@ -5,7 +5,7 @@ import { booksOf, broken } from './holds';
 import { createModel, type Answer, type Model } from './model';
 import { parseDecimal } from './decimal';
 import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
-import { APPROVAL_STEPS, HOLD_STEP, MONEY_KINDS, MONEY_STEPS } from './money-story';
+import { APPROVAL_STEPS, DEPOSIT_STEPS, HOLD_STEP, MONEY_KINDS, MONEY_STEPS } from './money-story';
 import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
@@ -123,9 +123,14 @@ describe('random stories with bills and payments', () => {
         if (step.do === 'reverse' && now.movement(step.movement).lines.some(({ line }) => now.money.billed({ movement: step.movement, line }) !== '0')) times['billed, and taken back']++;
         if (step.do === 'save exchange rate') accepted.add('a rate overwritten');
         if (step.do === 'reverse money bill') {
-          const { currency, date, rate } = now.money.showBill(step.bill);
-          const { buys } = now.money.exchangeRates().filter((one) => one.currency === currency && one.from <= date).at(-1) ?? { buys: rate };
-          if (steps.at(-1)?.do === 'save exchange rate' && buys === rate) accepted.add('reversed when the old rate was entered again');
+          // Rule 59: every figure is the opposite of the original's, and the rate is the same.
+          const [bill, back] = [step.bill, step.as].map((id) => now.money.showBill(id));
+          expect([back.rate, Number(back.company) + Number(bill.company)]).toEqual([bill.rate, 0]);
+          const figures = ({ net, total, taxes, lines }: typeof bill, sign: number) =>
+            [net, total, ...taxes.map(({ tax }) => tax), ...lines.flatMap(({ amount, tax, company }) => [amount, tax, company])].map((one) => sign * Number(one ?? 0) + 0);
+          expect(figures(back, -1)).toEqual(figures(bill, 1));
+          const { currency, rate } = bill;
+          if (currency !== 'USD' && now.money.exchangeRates().every((one) => one.currency !== currency || Number(one.buys) !== Number(rate))) accepted.add('reversed though no day has its rate any more');
         }
         steps.push(step);
       });
@@ -144,12 +149,12 @@ describe('random stories with bills and payments', () => {
     expect(rules.filter((rule) => !met.has(`money ${rule}`))).toEqual([]);
     expect(['confirm 85', 'post document 85', 'reverse document 40', 'reverse 59', 'cancel 32'].filter((one) => !met.has(one))).toEqual([]);
     const all = [
-      ...[...MONEY_STEPS].filter((step) => step !== HOLD_STEP && !(APPROVAL_STEPS as readonly string[]).includes(step)), 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
+      ...[...MONEY_STEPS].filter((step) => !([...APPROVAL_STEPS, ...DEPOSIT_STEPS, HOLD_STEP] as readonly string[]).includes(step)), 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
       'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
       'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
       'opening without a due date', 'opening with a due date', 'a part written off', 'a payment for a deposit and a bill comes back', 'a rate overwritten',
-      'reversed when the old rate was entered again',
+      'reversed though no day has its rate any more',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
@@ -272,6 +277,75 @@ describe('random stories with bills and payments', () => {
     expect(all.filter((what) => (met[what] ?? 0) < 5), JSON.stringify(met)).toEqual([]);
   });
 
+  it('let no delivery out before the deposit of its orders is in or the accounts manager let them through', () => {
+    const met: Record<string, number> = {};
+    const meet = (what: string) => (met[what] = (met[what] ?? 0) + 1);
+    for (const seed of SEEDS) {
+      let isOn = false;
+      /** Worked out here from the steps: what each order was let through for. */
+      const letThrough = new Map<string, number>();
+      retell({ seed, money: { 'deposits first': true } }, (model, step, answer) => {
+        const { money } = model;
+        const title = `seed ${seed}: ${JSON.stringify(step)}`;
+        /** All that was paid for the order, less what anything but its own bills took of it. */
+        const missing = (id: string) => {
+          const paid = money.items('sales').filter(({ kind, order, reversed }) => kind === 'deposit' && order === id && !reversed);
+          const isOfOrder = (item: string) => money.bills().includes(money.item(item).document) && money.showBill(money.item(item).document).lines.some(({ goods }) => goods && 'order' in goods && goods.order === id);
+          const elsewhere = money.matches().filter(({ undone, items, reason }) => undone === null && items.some((item) => paid.some((one) => one.id === item)) && (reason !== null || !items.some(isOfOrder)));
+          const collected = paid.reduce((sum, { amount }) => sum - Number(amount), 0) - elsewhere.reduce((sum, { amount }) => sum + Number(amount), 0);
+          if (elsewhere.length > 0) meet('a deposit that went elsewhere');
+          if (paid.some(({ id: item }) => money.matches().some(({ undone, items }) => undone === null && items.includes(item) && items.some(isOfOrder)))) meet('a deposit that a bill of the order used');
+          return Number(money.depositState(id)?.asked ?? 0) - collected;
+        };
+        const isMissing = (id: string) => missing(id) > 0.000001;
+        if (step.do === 'set deposit first') {
+          if (answer.ok) isOn = step.on;
+          return void meet(answer.ok ? `switched ${step.on ? 'on' : 'off'}` : 'switched by somebody else');
+        }
+        if (step.do === 'deliver without deposit') {
+          if (!answer.ok) return void meet(step.by !== 'accounts manager' ? 'let through by somebody else' : isOn ? 'asks for none' : 'let through while it is off');
+          expect([isOn, isMissing(step.order)], title).toEqual([true, !answer.depositIsIn]);
+          if (answer.depositIsIn) return void meet('the deposit is in');
+          meet('let through');
+          letThrough.set(step.order, Number(money.depositState(step.order)!.asked));
+        } else if (step.do === 'ask for deposit again') {
+          if (answer.ok) meet('asked for again');
+          if (answer.ok) letThrough.delete(step.order);
+        } else if (step.do === 'confirm' && answer.ok && letThrough.has(step.order)) {
+          const isMore = Number(money.depositState(step.order)?.asked ?? 0) > letThrough.get(step.order)!;
+          meet(isMore ? 'a higher deposit asks again' : 'no higher deposit does not');
+          if (isMore) letThrough.delete(step.order);
+        } else if (step.do === 'post document') {
+          const document = model.document(step.document);
+          const of = [...new Set(document.lines.map(({ order }) => order))];
+          const isDelivery = document.kind === 'delivery' && document.side === 'sales';
+          if (!isDelivery && !answer.ok) expect(answer.rule, title).not.toBe(61);
+          if (!isDelivery) return void (isOn && answer.ok && document.side === 'sales' && of.some(isMissing) && meet('a return before the deposit'));
+          const waiting = of.filter((id) => isMissing(id) && !letThrough.has(id));
+          if (answer.ok) {
+            if (isOn) expect(waiting, title).toEqual([]);
+            meet(!isOn ? (waiting.length > 0 ? 'delivered while it is off' : 'nothing to wait for') : of.some(isMissing) ? 'delivered without the deposit' : of.some((id) => money.depositState(id)) ? 'delivered with the deposit' : 'delivered where none is asked for');
+          } else if (answer.rule === 61) {
+            expect([isOn, waiting.some((id) => answer.says.includes(id)), /\d[.,]\d/.test(answer.says)], title).toEqual([true, true, false]);
+            meet('refused');
+          }
+        }
+        for (const id of model.orders()) {
+          const state = money.depositState(id);
+          if (state) expect([id, state.letThrough && Number(state.letThrough.deposit)], title).toEqual([id, letThrough.get(id) ?? null]);
+        }
+      });
+    }
+    const all = [
+      'switched on', 'switched off', 'switched by somebody else', 'let through by somebody else', 'asks for none', 'let through while it is off', 'the deposit is in', 'let through', 'asked for again', 'a higher deposit asks again',
+      'no higher deposit does not', 'delivered while it is off', 'delivered without the deposit', 'delivered with the deposit', 'delivered where none is asked for', 'refused',
+      'a deposit that went elsewhere', 'a deposit that a bill of the order used',
+    ];
+    expect(all.filter((what) => (met[what] ?? 0) < 5), JSON.stringify(met)).toEqual([]);
+    // Rare: it needs a deposit that is taken back after the goods have left.
+    expect(met['a return before the deposit']).toBeGreaterThan(0);
+  });
+
   it('let no payment to a supplier on hold through without an approval of this hold, whatever the amounts in Settings are', () => {
     const met: Record<string, number> = {};
     const meet = (what: string) => (met[what] = (met[what] ?? 0) + 1);
@@ -338,7 +412,7 @@ describe('random stories with bills and payments', () => {
 
   it('hold nothing that is refused with approvals either, when refusals are off', () => {
     for (const seed of SEEDS.slice(0, 10)) {
-      for (const money of [{ approvals: true }, { 'payment holds': true }, { approvals: true, 'payment holds': true }]) {
+      for (const money of [{ approvals: true }, { 'payment holds': true }, { approvals: true, 'payment holds': true }, { 'deposits first': true }]) {
         const { answers } = retell({ seed, kinds: { refusals: false }, money });
         expect(answers.filter((answer) => !answer.ok)).toEqual([]);
       }

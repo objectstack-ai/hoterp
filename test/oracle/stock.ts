@@ -169,12 +169,24 @@ export type Answer =
       asked?: string[];
       /** Rule 345: whose approval would cover the document and does not count. */
       notCounted?: NotCounted;
+      /** Rule 345: what an approver has approved by pressing: the total of an order, with the first ten lines of a purchase order that have no price, or the number of lines. */
+      byPressing?: { who: string } & ({ total: string; currency: string; withoutPrice?: number[] } | { lines: number });
       /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
       needsNone?: true;
       /** Rule 366: the expiry of what went out, where an item without batches came in. */
       expiryLost?: Day;
+      /** *Deliver without Deposit* on an order whose deposit is in: nothing is written (rule 61a). */
+      depositIsIn?: true;
       /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. `hold`: where payments to the supplier are on hold (rule 95a). */
       approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[]; hold?: { supplier: string; reason: string } };
+      /** Rule 402: the check that somebody asked for, or that was there already. */
+      check?: number;
+      /** Rule 406: differences that were ticked and left as they are, beside others that were rebuilt. */
+      notRebuilt?: { difference: number; why: string }[];
+      /** Rule 408: what *Correct* made. */
+      corrected?: Corrected;
+      /** Rule 75: the lines of a *set cost* that keep nothing any more, each with the last day on which the cost can hold: another cost or a price may come before it. */
+      setUntil?: { document: string; line: number; day: Day }[];
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }
@@ -200,17 +212,33 @@ export type Answer =
       toBill?: string;
       /** Rule 326: the line of a blanket order of which not enough is left, and how much more the order would take. */
       blanket?: { blanket: string; line: number; item: string; agreed: string; left: string; more: string };
+      /** Rule 403: what the closing goes through with only when *Close anyway* is ticked. `asked`: a check was asked for, and the closing waits for it. */
+      closing?: { differences: number; corrections: string[]; noCheck: boolean; asked: boolean };
+      /** Rule 406: each ticked difference that is refused. */
+      notRebuilt?: { difference: number; why: string }[];
       /** Rule 344: who is asked about the document that waits. */
       askedOf?: string[];
       /** Rule 345: whose approval would cover the document and does not count, where nobody else is left to ask. */
       notCounted?: NotCounted;
+      /** Rules 95 and 345: an approver has to read the document first, because it was changed since or because the press does not say what the page showed. */
+      toRead?: 'just changed' | 'not opened';
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
       /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
       notUndone?: { match: number; rule: Broken; says: string }[];
     };
+/** Rule 408. `lines`: whose price, discount or tax rate is another than on the first bill. `open`: what was matched with it, is open now and is not matched again by Post. */
+export interface Corrected {
+  draft: string;
+  date: Day;
+  lines: number[];
+  costEntries: string[];
+  open: { item: string; open: string }[];
+}
 /** Rule 345: whose approval does not count, and why. */
-export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' }
+export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' | 'handed on' }
+/** Rule 345: what the page of a document showed when it was read, as the window of an asking button carries it. `changes` stands for *last changed*; an order has a total with tax. */
+export interface Page { changes: number; total: bigint | null }
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */
 export type Work = () => Again[] | Done | void;
@@ -233,14 +261,14 @@ export const refuse = (...why: ConstructorParameters<typeof Refusal>): never => 
   throw new Refusal(...why);
 };
 
-/** Rule 343: an asking button that asks. All that it wrote is taken back first, and `then` writes whom it asks and gives what it answers. */
+/** An asking button that does not let the document go on and writes something all the same (rules 343 and 345). All that it wrote is taken back first; `then` writes what stays and gives the answer, or what refuses it. */
 export class Waits extends Error {
-  constructor(readonly then: () => Done) {
-    super('Somebody is asked');
+  constructor(readonly then: () => Done | Refusal) {
+    super('The document waits');
   }
 }
 
-interface Row extends Omit<LedgerRow, 'row' | 'quantity'> { quantity: bigint }
+export interface Row extends Omit<LedgerRow, 'row' | 'quantity'> { quantity: bigint }
 export type Change = Omit<Row, 'document' | 'postedAt'>;
 /** So much more or less of some goods. */
 export type Moved = Pick<Change, 'item' | 'warehouse' | 'batch' | 'shelf' | 'quantity'>;
@@ -340,6 +368,12 @@ export interface BillingSide {
   onHold: (customer: string) => boolean;
   /** Of an order as it stands, goods that are billed at the price of their bill (rule 85). */
   totalToApprove: (order: string) => bigint;
+  /** Rule 61: the deposit that a Confirm now asks for, `null` for none. */
+  depositOf: (order: string) => bigint | null;
+  /** The total of an order with tax as it stands. */
+  totalOf: (order: string) => bigint | null;
+  /** Rule 61a: refuses a delivery before the deposit is in. */
+  checkDeposit: (order: string) => void;
 }
 
 /** And what the costs of part 3C say. */
@@ -496,8 +530,8 @@ export interface ShelfSide {
 type RequestVersionLines = Extract<Version, { kind: 'purchase request' }>['lines'];
 /** Part 7C: what the approval of documents says to orders, requests and movements. `document-approvals.ts` puts its own here. */
 export interface ApprovalSide {
-  /** Who works now, and whether an agent presses for them. */
-  actor: { who: string; agent: boolean };
+  /** Who works now, and whether an agent presses for them. `page`: what they had read when they press; left out, they have just opened it, and `null` from a list. */
+  actor: { who: string; agent: boolean; page?: Page | null };
   /** Rule 344: refuses a change of a document that waits, or an asking button on it. */
   checkFree: (id: string) => void;
   /** A draft was saved: who creates it, or has changed it. */
@@ -506,9 +540,9 @@ export interface ApprovalSide {
   /** Rule 347: an order as its lines keep it from their last Confirm. */
   lastConfirmed: (order: StoredOrder) => Version | null;
   /** The last check of Confirm, Submit and Post (rule 343). */
-  confirming: (order: string, before: Version | null) => void;
-  submitting: (request: string, lines: RequestVersionLines, who: string) => void;
-  posting: (movement: Pick<Movement, 'id' | 'type' | 'partner' | 'reason' | 'from' | 'to'>, lines: { item: string; base: bigint }[]) => void;
+  confirming: (order: string, before: Version | null) => Done;
+  submitting: (request: string, lines: RequestVersionLines, who: string) => Done;
+  posting: (movement: Pick<Movement, 'id' | 'type' | 'partner' | 'reason' | 'from' | 'to'>, lines: { item: string; base: bigint }[]) => Done;
   /** Purchasing has set the item of a line of a submitted request. */
   itemSet: (request: string, line: number, patch: Pick<RequestVersionLines[number], 'item' | 'unit' | 'base'>) => void;
 }
@@ -519,6 +553,24 @@ export interface ConvertingSide {
   stops: () => { id: string; date: Day; used: Portion[]; made: Portion[] }[];
 }
 export interface Portion { item: string; batch: string | null; quantity: bigint }
+
+/** Part 7F: what `balances.ts` says of the numbers that are kept, and what `correcting.ts` says of drafts. Without them a kept number is what its source gives. */
+export interface CheckingSide {
+  /** What was changed underneath of the balances that these goods have, and that no rebuilding has put right. */
+  beside: () => (Moved & { of: 'on hand' | 'waiting' | 'held' })[];
+  /** Rule 403: refuses a closing, or gives what writes down how it was closed. */
+  closing: (what: 'stock' | 'accounts', through: Day, anyway: boolean) => () => void;
+  /** Rule 408: refuses a line of a correction whose unit holds something else than when the first document was posted. */
+  checkHeld: (draft: string, lines: { line: number; item: string; unit?: string }[]) => void;
+  /** Rule 409: the number of the reversal that is only tried. It ends where everything has been checked. */
+  trying: string | null;
+}
+/** A reversal that was only tried got through all checks. */
+export class Tried extends Error {
+  constructor() {
+    super('Nothing refuses it');
+  }
+}
 
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
 export const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -560,6 +612,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `bills.ts` here. */
   const billing: BillingSide = {
     installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalToApprove: () => 0n,
+    depositOf: () => null, totalOf: () => null, checkDeposit: () => {},
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
@@ -575,7 +628,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `document-approvals.ts` here. */
   const approval: ApprovalSide = {
-    actor: { who: 'somebody', agent: false }, checkFree: () => {}, saved: () => {}, deleted: () => {}, lastConfirmed: () => null, confirming: () => {}, submitting: () => {}, posting: () => {}, itemSet: () => {},
+    actor: { who: 'somebody', agent: false }, checkFree: () => {}, saved: () => {}, deleted: () => {}, lastConfirmed: () => null, confirming: () => ({}), submitting: () => ({}), posting: () => ({}), itemSet: () => {},
   };
   /** And `converting.ts` here. */
   const converting: ConvertingSide = { stops: () => [] };
@@ -593,17 +646,24 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     has: () => false, check: (shelf) => void known(undefined, `shelf ${shelf}`), inOrder: () => [], place: () => 0, under: () => [], usual: () => undefined, use: () => {}, names: [],
   };
 
+  /** And `balances.ts` and `correcting.ts` here. */
+  const checking: CheckingSide = { beside: () => [], closing: () => () => {}, checkHeld: () => {}, trying: null };
+
   // ---- Shared checks ----
 
+  const refused = ({ rule, message, details }: Refusal): Answer => ({ ok: false, rule, says: message, ...details });
   const answer = (work: Work): Answer => {
     try {
       const done = work() ?? {};
       if (!Array.isArray(done)) return { ok: true, ...done };
       return done.length > 0 ? { ok: true, again: done } : { ok: true };
     } catch (error) {
-      if (error instanceof Waits) return { ok: true, ...error.then() };
+      if (error instanceof Waits) {
+        const said = error.then();
+        return said instanceof Refusal ? refused(said) : { ok: true, ...said };
+      }
       if (!(error instanceof Refusal)) throw error;
-      return { ok: false, rule: error.rule, says: error.message, ...error.details };
+      return refused(error);
     }
   };
   const undo = createUndo(answer);
@@ -634,12 +694,17 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const rowsAt = (place: Place) => ledger.filter((row) => samePlace(row, place));
   const keepersAt = (place: Place) => quality.keepers().filter((one) => samePlace(one, place));
   /** Rules 204 and 389: on hand less what waits and is held, whether the batch is good or not, on one shelf or not on one. */
-  const usableHere = (place: Place) => total(rowsAt(place)) - total(keepersAt(place));
+  const usableHere = (place: Place) => onHandAt(place) - keptAt(place);
+  /** What the balance keeps: what the ledger and the keepers give, and what was changed underneath. */
+  const besideOf = (isOne: (one: Place) => boolean, what: 'on hand' | 'kept') => total(checking.beside().filter((one) => (one.of === 'on hand') === (what === 'on hand') && isOne(one)));
+  const onHandAt = (place: Place) => total(rowsAt(place)) + besideOf((one) => samePlace(one, place), 'on hand');
+  const keptAt = (place: Place) => total(keepersAt(place)) + besideOf((one) => samePlace(one, place), 'kept');
 
   /** Rows of the ledger per item, warehouse, batch and shelf. Up to the end of a day without the shelf, which nobody promises (rule 390). */
   const sums = (through?: Day) => {
     const found = new Map<string, Moved>();
-    for (const { item, warehouse, batch, shelf, quantity, date } of ledger) {
+    const beside = through === undefined ? checking.beside().filter(({ of }) => of === 'on hand').map((one) => ({ ...one, date: '' })) : [];
+    for (const { item, warehouse, batch, shelf, quantity, date } of [...ledger, ...beside]) {
       if (through !== undefined && date > through) continue;
       const place = { item, warehouse, batch, ...(through === undefined ? onShelf(shelf) : {}) };
       const key = placeKey(place);
@@ -732,8 +797,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const checkKept = (out: Change[], kept: Kept[]) => {
     const refused = out.flatMap((place) => {
       const keepers = keepersAt(place);
-      const onHand = total(rowsAt(place));
-      const stays = total(keepers) + total(kept.filter((one) => samePlace(one, place)));
+      const onHand = onHandAt(place);
+      const stays = keptAt(place) + total(kept.filter((one) => samePlace(one, place)));
       return onHand + place.quantity < stays ? [{ place, onHand, stays, keepers: keepers.filter(({ document }) => !kept.some((one) => one.document === document)) }] : [];
     });
     if (refused.length === 0) return;
@@ -759,7 +824,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const out = added(placeKey).map((same) => ({ ...same[0], quantity: total(same) })).filter(({ quantity }) => quantity < 0n);
     const short = out.flatMap(({ item, warehouse, batch, shelf, quantity }) => {
       const place = { item, warehouse, batch, ...onShelf(shelf) };
-      const onHand = total(rowsAt(place));
+      const onHand = onHandAt(place);
       return onHand + quantity < 0n ? [{ ...place, asked: formatDecimal(-quantity), onHand: formatDecimal(onHand), ...elsewhere(place) }] : [];
     });
     if (short.length > 0) {
@@ -775,6 +840,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
     checkKept(out, kept);
     lastCheck([...changes, ...kept.map((one) => ({ ...one, quantity: -one.quantity }))]);
+    if (checking.trying === document) throw new Tried();
     const postedAt = now();
     ledger.push(...changes.map(({ shelf, ...change }) => ({ ...change, ...onShelf(shelf), document, postedAt })));
     shelves.use(changes.flatMap(({ shelf, quantity }) => (shelf && quantity > 0n ? [shelf] : [])));
@@ -950,6 +1016,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const movement = movementOf(id);
     if (movement.status !== 'draft') refuse(8, `${id} is already ${movement.status}`);
     if (asks) approval.checkFree(id);
+    checking.checkHeld(id, movement.lines);
     const { type, reason, date, from, to, note, lines } = movement;
     if (CORRECTIONS.includes(reason ?? '')) allow(by, 'post a correction');
     if (reason === 'other' && !note?.trim()) refuse('document', 'The reason *other* needs a note');
@@ -977,10 +1044,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     // Rule 42: scrap reports what is already so.
     const goods = converted.map(({ line: { line, item, batch = null, hold }, shelf, toShelf, base }) => ({ line, item, batch, shelf: shelf ?? toShelf, base, hold }));
     const step = quality.posting({ document: id, reason: reason ?? type, warehouse: (from ?? to)!, partner: movement.partner, lines: goods });
+    let approved: Done = {};
     const postedAt = write(id, changes, (moved) => {
       if (reason !== 'scrap') orders.protect(moved);
       // Rule 341, as part 7E has it: one that stays in its warehouse needs nobody.
-      if (asks && !isWithin) approval.posting(movement, converted.map(({ line: { item }, base }) => ({ item, base })));
+      if (asks && !isWithin) approved = approval.posting(movement, converted.map(({ line: { item }, base }) => ({ item, base })));
     }, step.kept);
     movement.status = 'posted';
     movement.postedLines = converted.map(({ line, shelf, toShelf, perUnit, base }) => ({
@@ -990,7 +1058,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       baseUnitsPerUnit: formatDecimal(perUnit),
       baseQuantity: formatDecimal(base),
     }));
-    return told(markLate(changes, postedAt, date), step.done());
+    return { ...told(markLate(changes, postedAt, date), step.done()), ...approved };
   };
 
   /** Rule 18. */
@@ -1286,8 +1354,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const expires = batch === null ? undefined : batches.get(keyOf(item, batch))?.expires;
     return expires === undefined || expires >= dayOf(now());
   };
-  const isGoodIn = (item: string, warehouse: string) => (one: Moved) => one.item === item && one.warehouse === warehouse && isGood(item, one.batch);
-  const usable = (item: string, warehouse: string): bigint => total(ledger.filter(isGoodIn(item, warehouse))) - total(quality.keepers().filter(isGoodIn(item, warehouse)));
+  const isGoodIn = (item: string, warehouse: string) => (one: Place) => one.item === item && one.warehouse === warehouse && isGood(item, one.batch);
+  const usable = (item: string, warehouse: string): bigint => total(ledger.filter(isGoodIn(item, warehouse))) - total(quality.keepers().filter(isGoodIn(item, warehouse)))
+    + besideOf(isGoodIn(item, warehouse), 'on hand') - besideOf(isGoodIn(item, warehouse), 'kept');
   /** The blocked batches of an item that a warehouse has. */
   const blockedIn = (item: string, warehouse: string) =>
     [...new Set(sums().flatMap((sum) => (sum.item === item && sum.warehouse === warehouse && sum.batch !== null && quality.isBlocked(item, sum.batch) ? [sum.batch] : [])))];
@@ -1391,19 +1460,23 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       levels.set(key, { usable: null, projected: null, low: false, suggested: null, ...before, item, warehouse, minimum: least, target: most });
     }),
     /** Rules 12 and 13: closes through a day, or reopens with an earlier one. */
-    close: (through: Day, by = ADMINISTRATOR) => answer(() => {
+    close: (through: Day, by = ADMINISTRATOR, { anyway = false }: { anyway?: boolean } = {}) => answer(() => {
       allow(by, 'add a closing');
       if (through > dayOf(now())) refuse(12, `${through} is later than today`);
       if (through < accountsClosedThrough()) refuse(87, `The accounts are closed through ${accountsClosedThrough()}`);
+      const closed = checking.closing('stock', through, anyway);
       closings.push(through);
+      closed();
     }),
     /** Rule 87: closes the accounts through a day, or reopens them with an earlier one. */
-    closeAccounts: (through: Day, by = ADMINISTRATOR) => answer(() => {
+    closeAccounts: (through: Day, by = ADMINISTRATOR, { anyway = false }: { anyway?: boolean } = {}) => answer(() => {
       allow(by, 'close the accounts');
       if (through >= dayOf(now())) refuse(87, `${through} is not over`);
       if (!isClosed(through)) refuse(87, 'Stock is not closed through that day');
+      const closed = checking.closing('accounts', through, anyway);
       costs.mayClose(through);
       accountsClosings.push(through);
+      closed();
     }),
 
     accountsClosedThrough,
@@ -1497,7 +1570,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** What is on hand now, or at the end of a day. Combinations at zero are left out. */
     balances: (through?: Day): Balance[] => sums(through).map(({ quantity, ...key }) => ({ ...key, onHand: formatDecimal(quantity) })),
     /** One quantity on hand: of one batch, or over all of them when `batch` is left out. The same for a shelf, and `null` is what is not on one. */
-    onHand: (item: string, warehouse: string, batch?: string | null, shelf?: string | null) => formatDecimal(total(ledger.filter((row) =>
+    onHand: (item: string, warehouse: string, batch?: string | null, shelf?: string | null) => formatDecimal(total(sums().filter((row) =>
       row.item === item && row.warehouse === warehouse && (batch === undefined || row.batch === batch) && (shelf === undefined || (row.shelf ?? null) === shelf)))),
     ledger: (): LedgerRow[] => ledger.map((row, index) => ({ ...row, row: index + 1, quantity: formatDecimal(row.quantity) })),
 
@@ -1517,7 +1590,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** Rule 204: what is on hand by warehouse and batch, how much of it waits and is held, and *usable here*. */
     inStock: () => sums().map(({ quantity, ...key }) => {
       const keepers = keepersAt(key);
-      const [waiting, held] = [true, false].map((waits) => total(keepers.filter((one) => one.waits === waits)));
+      const [waiting, held] = [true, false].map((waits) => total(keepers.filter((one) => one.waits === waits))
+        + total(checking.beside().filter((one) => one.of === (waits ? 'waiting' : 'held') && samePlace(one, key))));
       return { ...key, onHand: formatDecimal(quantity), waiting: formatDecimal(waiting), held: formatDecimal(held), usable: formatDecimal(quantity - waiting - held) };
     }),
     /** The reorder levels as the last check left them. The suggestion is `null` where nothing is low. */
@@ -1535,8 +1609,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, converting, outside,
-      quality, shelves, placeLines, shelfOf, sums, undo, told, canLeave, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
-      markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
+      quality, shelves, checking, isClosed, closedThrough: () => closings.at(-1) ?? '', placeLines, shelfOf, sums, undo, told, canLeave, firstDayBelowZero, accountsClosedThrough, approval, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
+      markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, countings, post,
     },
   };
 }

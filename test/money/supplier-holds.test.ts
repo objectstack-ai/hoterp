@@ -38,7 +38,7 @@ describe('Hold payments', () => {
   const takeOff = async () => expect(await hold({ payments_on_hold: false })).toMatchObject(POSTED);
   const mill = async () => (await office.rows('erp_supplier', { id: office.idOf('MILL') }))[0];
   const head = async ({ id }: { id: string }) => (await office.rows(PAYMENT, { id }))[0];
-  const approve = ({ id }: { id: string }) => office.press(PAYMENT, 'erp_approve_supplier_payment', id, 'accountsManager');
+  const approve = async ({ id }: { id: string }) => office.press(PAYMENT, 'erp_approve_supplier_payment', id, 'accountsManager', await office.asRead(PAYMENT, id));
   const owed = async (price: number, supplier = 'MILL') => bills.posted(await office.draftPurchaseBill({ with: supplier, lines: [{ price }] }));
   const read = async (path: string, by: Role = 'accounts') => {
     const { data } = await office.call(by, 'GET', `/data/${path}`);
@@ -142,6 +142,19 @@ describe('Hold payments', () => {
     expect((await head(draft)).approved_hold_at).toBeTruthy();
     expect(await office.call('accounts', 'PATCH', `/data/${PAYMENT}/${draft.id}`, { amount: 1600 })).toMatchObject(POSTED);
     expect(await head(draft)).toMatchObject({ approval: 'needed', approved_amount: null, approved_hold_at: null });
+  });
+
+  it('Post compares the amount with the approval once more while only the hold asks', async () => {
+    await set();
+    const draft = await out.draftPayment({ amount: 500, lines: [{ for: (await owed(900)).id, amount: 500 }] });
+    expect(await approve(draft)).toMatchObject(POSTED);
+    // As a program of the installation writes, past the hooks that take the approval off.
+    await office.write(PAYMENT, { id: draft.id, amount: 900 });
+    await office.write(`${PAYMENT}_line`, { id: draft.lines[0], amount: 900 });
+    expect(await head(draft)).toMatchObject({ approval: 'given', approved_amount: 500 });
+    const refused = await out.postPayment(draft.id);
+    expect(refused).toMatchObject(REFUSED);
+    expect(refused.message).toMatch(/900\.00.*500\.00/s);
   });
 
   it('Pay on a bill of theirs is refused with the reason', async () => {

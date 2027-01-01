@@ -34,7 +34,7 @@ export const PostCount = defineCapability({
 export const SeeCosts = defineCapability({
   name: 'erp_see_costs',
   label: 'See and enter costs',
-  description: 'See and enter the unit cost on receipt lines, what suppliers ask: prices, discounts, amounts and totals in purchasing, and the hourly rates of work centers.',
+  description: 'See and enter the unit cost on receipt lines, what suppliers ask (prices, discounts, amounts and totals in purchasing) and the hourly rates of work centers. See the amounts of item costs, expected costs, cost entries, margins, the value ledger, work order costs, costs of outside work and losses in production, the hourly rate of a production report, and the month in figures. Posting and reversing cost entries, closing the accounts and making an export need it too.',
   scope: 'org',
 });
 export const SeeSalesPrices = defineCapability({
@@ -182,7 +182,7 @@ export const AcceptDifferences = defineCapability({
 export const SeeCredit = defineCapability({
   name: 'erp_see_credit',
   label: 'See the credit of customers',
-  description: 'See the credit limit of a customer, and who approved the credit of an order.',
+  description: 'See the credit limit of a customer, who approved the credit of an order, and what is missing of its deposit.',
   scope: 'org',
 });
 export const SeeHoldOfCustomer = defineCapability({
@@ -200,13 +200,13 @@ export const SeeHoldOfSupplier = defineCapability({
 export const SeeApprovalLimits = defineCapability({
   name: 'erp_see_approval_limits',
   label: 'See from what amount an approval is needed',
-  description: "See above what amount the accounts manager approves payments and suppliers' bills. Whoever may also change every setting of HotERP can then set it.",
+  description: "See above what amount the accounts manager approves payments and suppliers' bills, and whether goods wait for the deposit. Whoever may also change every setting of HotERP can then set it.",
   scope: 'org',
 });
 export const SeeMargins = defineCapability({
   name: 'erp_see_margins',
   label: 'See margins',
-  description: 'See what was earned on what was sold.',
+  description: 'See what was earned on what was sold. The amounts need See and enter costs too.',
   scope: 'org',
 });
 export const SetCosts = defineCapability({

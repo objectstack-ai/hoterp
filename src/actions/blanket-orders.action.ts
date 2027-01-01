@@ -52,7 +52,7 @@ const callOff = (party: 'Customer' | 'Supplier') => ({
     description: 'Check them under Orders, then confirm them. A draft takes nothing of the blanket order until it is confirmed.',
     acknowledge: 'Close',
     fields: [
-      { path: 'made', format: 'table' as const, columns: [{ path: 'order', label: 'Order' }, { path: 'party', label: party }, { path: 'lines', label: 'Lines' }] },
+      { path: 'made', format: 'table' as const, columns: [{ path: 'order', label: 'Order', recordLink: { object: party === 'Customer' ? 'erp_sales_order' as const : 'erp_purchase_order' as const, recordId: 'id' } }, { path: 'party', label: party }, { path: 'lines', label: 'Lines' }] },
       { path: 'on_drafts', label: 'Only the Rest Called Off: Drafts Already Ask for a Part', format: 'table' as const, columns: [{ path: 'line', label: 'Blanket Order Line' }, { path: 'drafts', label: 'Drafts' }] },
       { path: 'nothing_left', label: 'Not Called Off: Nothing Left', format: 'text' as const },
       { path: 'item_inactive', label: 'Not Called Off: The Item Is Inactive', format: 'text' as const },

@@ -9,7 +9,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 type AnyStep = Step | TradeStep;
 
 /** Plays a story with orders from the beginning, the way a posting card's test does. */
-function retell(options: Omit<StoryOptions, 'today' | 'blankets' | 'conversions' | 'requests' | 'money' | 'costs' | 'making' | 'quality'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
+function retell(options: Omit<StoryOptions, 'today' | 'blankets' | 'conversions' | 'corrections' | 'requests' | 'money' | 'costs' | 'making' | 'quality'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
   const steps = story({ today: TODAY, trade: true, ...options });
   const moments: number[] = [];
   const places = world(TODAY, true);
@@ -93,9 +93,10 @@ describe('random stories with orders', () => {
 
   it('take each percentage of rule 35 back to 0', () => {
     const met = { mayExceed: 0, mayBeDeliveredAbove: 0 };
-    for (const seed of SEEDS) {
+    // It is rare: 20 long stories met it 1 to 7 times on each side, depending on the seeds.
+    for (const seed of SEEDS.slice(0, 20)) {
       const now = new Map<string, number>();
-      for (const step of retell({ seed }).steps) {
+      for (const step of story({ seed, today: TODAY, trade: true, length: 1000 })) {
         if (step.do !== 'may exceed' && step.do !== 'may be delivered above') continue;
         const [side, percent] = step.do === 'may exceed' ? ['mayExceed', step.mayExceed] as const : ['mayBeDeliveredAbove', step.mayBeDeliveredAbove] as const;
         if (now.get(`${side} ${step.item}`) && Number(percent) === 0) met[side]++;

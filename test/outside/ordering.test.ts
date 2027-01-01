@@ -58,7 +58,7 @@ describe('Ordering outside work', () => {
     it('EX-05-31 a draft for what is left to do, and nothing the second time', async () => {
       const { drafts, made, ...rest } = await room.orderOutside([work]);
       expect(drafts).toHaveLength(1);
-      expect(made).toEqual([{ order: drafts[0].order_number, supplier: 'Bright Coating', lines: '1' }]);
+      expect(made).toEqual([{ id: drafts[0].id, order: drafts[0].order_number, supplier: 'Bright Coating', lines: '1' }]);
       expect(rest).toEqual({ redirectUrl: `/apps/app.objectstack.hoterp/erp_purchase_order/record/${drafts[0].id}`, openIn: 'self' }); // nothing was left out, so the page opens it
       expect(drafts[0]).toMatchObject({ status: 'draft', supplier: room.idOf('Bright Coating'), currency: 'USD' });
       const lines = await room.rows('erp_purchase_order_line', { purchase_order: drafts[0].id });
@@ -200,7 +200,7 @@ describe('Ordering outside work', () => {
       ];
       const said = await room.good(room.pressTicked('erp_work_order_operation', 'erp_order_outside_work', ids, 'purchasing'));
       expect(said).toEqual({
-        made: [{ order: expect.any(String), supplier: 'Bright Coating', lines: '1' }, { order: expect.any(String), supplier: 'Oak Works', lines: '1' }],
+        made: [{ id: expect.any(String), order: expect.any(String), supplier: 'Bright Coating', lines: '1' }, { id: expect.any(String), order: expect.any(String), supplier: 'Oak Works', lines: '1' }],
         ordered: [{ operation: `${await numberOf(work)} · 20 Coat`, purchase_orders: all.number }],
         not_released: `${draft.number} · 20 Coat`,
         in_the_house: `${await numberOf(work)} · 10 Weld`,
@@ -694,7 +694,8 @@ describe('Ordering outside work', () => {
 
   // *Who may do what*
   it('EX-05-49 a stock clerk and Shop Floor do not order outside work', async () => {
-    for (const by of ['clerk', 'shopFloor', 'production'] as const) expect(await room.tryOrder([work], 20, by), by).toMatchObject({ ok: false, status: 403 });
+    // Its window asks for the supplier. Shop Floor sees none on an operation, so for them there is no such button.
+    for (const [by, status] of [['clerk', 403], ['shopFloor', 404], ['production', 403]] as const) expect(await room.tryOrder([work], 20, by), by).toMatchObject({ ok: false, status });
     expect(await room.rows('erp_purchase_order')).toEqual([]);
   });
 });

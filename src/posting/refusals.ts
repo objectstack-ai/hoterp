@@ -25,6 +25,7 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
  * What a body passes:
  * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
  * - `line`: the line's number; quantities and dates: as text, already in the item's decimals or as YYYY-MM-DD;
+ * - `customer_name`, `supplier_name` on a button of an object with a field `customer` or `supplier` that some may not read: PLATFORM-GAP objectstack-ai/objectstack#47063;
  * - `items`: several codes as one text, separated by commas, a batch in brackets behind its item: 'DESK, GLUE (L1)'. Every one that is
  *   wrong, not the first;
  * - `unit`, `named_unit`: the unit's code, and `units` a list of them. The sentence writes `{{unit | unit}}`, and the platform puts the name in the reader's language: 'piece, box'.
@@ -113,6 +114,7 @@ const REFUSALS = {
       'This line has no movement. If you import a file, its column Movement is empty in this row, or the columns were not matched: assign them before you start the import.',
     status: 400,
     reasons: {
+      deleted: { message: 'Its document has just been deleted, so the line does not come back. Restore the document first, and then the line.' },
       count: {
         message:
           'This line has no count. If you import a file, its column Count is empty in this row, or the columns were not matched: assign them before you start the import.',
@@ -163,7 +165,13 @@ const REFUSALS = {
       },
     },
   },
-  ITEM_MISSING: { message: 'Line {{line}}: choose an item, or scan its barcode.', status: 400, params: ['line'] },
+  ITEM_MISSING: {
+    message: 'Line {{line}}: choose an item, or scan its barcode.',
+    status: 400,
+    params: ['line'],
+    // Of a line that comes back from the recycle bin
+    reasons: { deleted: { message: 'The item on line {{line}} has been deleted, so nothing comes back. Restore the item first.' } },
+  },
   UNIT_IS_BASE_UNIT: {
     message: 'This is already the base unit of {{item}}. Add only the other units it is handled in.',
     status: 400,
@@ -440,7 +448,10 @@ const REFUSALS = {
     message: 'Line {{line}} was counted in {{counted_in}}, and {{document}} is for {{warehouse}} by now. The line comes back only when {{document}} is for {{counted_in}} again.',
     status: 409,
     params: ['document', 'line', 'warehouse', 'counted_in'],
-    reasons: { unknown: { message: 'Nothing says in which warehouse line {{line}} of {{document}} was counted, so it does not come back. Count it again.' } },
+    reasons: {
+      deleted: { message: 'The warehouse in which line {{line}} of {{document}} was counted has been deleted, so the line does not come back. Count it again.' },
+      unknown: { message: 'Nothing says in which warehouse line {{line}} of {{document}} was counted, so it does not come back. Count it again.' },
+    },
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {

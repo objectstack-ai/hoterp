@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, type Role } from '../fixtures/stock-company';
+import { ItemCostViews } from '../../src/views/costs.view';
 import { openCosting, type Costingroom } from './costing-room';
+import { WITHOUT_COSTS, holding } from './without-costs';
 
 /** *Item page* of docs/stages/03/design.md: what the button on an item cost answers. */
 describe('Where goods are and at which cost they came in', () => {
   let room: Costingroom;
   beforeAll(async () => {
-    room = await openCosting();
+    room = await openCosting(WITHOUT_COSTS);
     await room.currency('USD');
   });
   afterAll(() => room?.close());
@@ -73,5 +75,47 @@ describe('Where goods are and at which cost they came in', () => {
     await run();
     for (const role of ['accounts', 'accountsManager', 'manager'] as const) expect(await pressed(role), role).toMatchObject({ ok: true });
     for (const role of ['clerk', 'purchasing', 'sales', 'masterData'] as const) expect((await pressed(role)).ok, role).toBe(false);
+  });
+
+  it('the amounts of an item cost, of the value ledger and of a month are for who holds See and enter costs, whoever reads the rows', async () => {
+    const [email, manager] = [await holding(room, 'own_accounts'), await holding(room, 'own_manager')];
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 10 }]);
+    await run();
+    const read = async (by: Role, object: string, fields: string[]) => {
+      const answer = await room.call(by, 'GET', `/data/${object}?limit=500`);
+      expect(answer).toMatchObject({ ok: true });
+      return (answer.data.records as Record<string, unknown>[]).map((row) => ['quantity', ...fields].map((field) => (row[field] == null ? null : Number(row[field]))));
+    };
+    const OF_AN_ITEM = ['value', 'average', 'last_value', 'last_known'];
+    expect(await read('accounts', 'erp_item_cost', OF_AN_ITEM)).toEqual([[2, 20, 10, 20, 10]]);
+    expect(await read(email, 'erp_item_cost', OF_AN_ITEM)).toEqual([[2, null, null, null, null]]);
+    expect(await read('accounts', 'erp_value_ledger', ['amount'])).toEqual([[2, 20]]);
+    expect(await read(email, 'erp_value_ledger', ['amount'])).toEqual([[2, null]]);
+    expect(await pressed(email)).toMatchObject({ ok: false, status: 404 });
+    // The page of an item lists them in the order of the default view, and an order by a hidden field is refused.
+    const { sort } = ItemCostViews.list as { sort: { field: string; order: string }[] };
+    expect(await room.call(email, 'GET', `/data/erp_item_cost?sort=${sort.map(({ field, order }) => (order === 'desc' ? `-${field}` : field)).join(',')}`)).toMatchObject({ ok: true });
+    // The one button that stands on another object: no hidden field withholds it.
+    const [{ organization_id }] = await room.rows('erp_item_cost', {});
+    const [closing] = await room.stack.seed('erp_accounts_closing', [{ organization_id, turn: 1, closed_through: day(-1), reopens: false, figures: { stock: 20 } }]);
+    const lists = (by: Role) => room.press('erp_accounts_closing', 'erp_delivered_not_billed_at_closing', closing.id, by);
+    expect(await lists('accounts')).toMatchObject({ ok: true });
+    expect(await lists(email)).toMatchObject({ ok: false, status: 403 });
+    // The month in figures has the value of the stock, and closing the accounts works it out.
+    const figures = async (by: Role) => ((await room.call(by, 'GET', `/data/erp_accounts_closing/${closing.id}`)).data.record as Record<string, unknown>).figures ?? null;
+    expect([await figures('accounts'), await figures(email), await figures(manager)]).toEqual([{ stock: 20 }, null, null]);
+    // Above the list, so on no record: with one the answer is 404 to everybody.
+    const pressedOn = (action: string, by: Role, on = '', params = {}) => room.call(by, 'POST', `/actions/erp_accounts_closing/${action}${on}`, { params });
+    for (const [action, on] of [['erp_running_month', ''], ['erp_month_of_closing', `/${closing.id}`]]) {
+      expect([403, 404], action).not.toContain((await pressedOn(action, 'accounts', on)).status);
+      for (const by of [email, manager]) expect(await pressedOn(action, by, on), action).toMatchObject({ ok: false, status: 403 });
+    }
+    const close = (by: Role) => pressedOn('erp_close_accounts', by, '', { closed_through: day(-1) });
+    expect(await close('accountsManager')).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED' });
+    expect(await close(manager)).toMatchObject({ ok: false, status: 403 });
+    // The menu offers what opens, and nothing that is refused.
+    const menu = async (by: Role) => JSON.stringify((await room.call(by, 'GET', '/meta/app/erp_app')).data);
+    const [theirs, less] = [await menu('accounts'), await menu(email)];
+    for (const entry of ['nav_stock_value_on_a_day', 'nav_received_not_billed_on', 'nav_billed_not_here_on', 'nav_delivered_not_billed_on']) expect([theirs.includes(entry), less.includes(entry)], entry).toEqual([true, false]);
   });
 });

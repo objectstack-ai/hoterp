@@ -173,3 +173,27 @@ for (const [screen, use, customer] of [['a computer', {}, 'NORTH'], ['a phone', 
       expect((await desk.settledOn(other)).some(({ reverses }) => reverses === written.id)).toBe(true);
     });
   });
+
+test('in All Receivables and in Deposits several stay ticked, and the buttons take all of them', async ({ page }) => {
+  const draftOrder = () => office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+  const orders = [await draftOrder(), await draftOrder()];
+  for (const order of orders) expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+  const deposits = [];
+  for (const order of orders) deposits.push(await desk.paid({ with: 'NORTH', amount: 30, lines: [{ order: order.id, amount: 30 }] }));
+  const bill = await desk.owes({ with: 'NORTH', amount: 64 });
+  const { id, number } = await desk.paid({ with: 'NORTH', amount: 64 });
+  const tick = async (list: string, names: string[]) => {
+    await goTo(page, `erp_receivable/view/${list}`);
+    const boxes = names.map((name) => page.getByRole('row').filter({ hasText: name }).getByRole('checkbox'));
+    for (const box of boxes) await box.click();
+    for (const box of boxes) await expect(box).toBeChecked();
+    return page.getByRole('region', { name: 'Bulk actions' });
+  };
+  await openAs(page, office.app, office.users.accounts, 'erp_receivable/view/default');
+
+  const bar = await tick('deposits', deposits.map((deposit) => deposit.number));
+  for (const name of ['Match', 'Write Off']) await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
+  await (await tick('default', [await numberOf(bill), number])).getByRole('button', { name: 'Match', exact: true }).click();
+  await answer(page, /^(Confirm|Continue|Match|Run)/);
+  await expect.poll(async () => [await desk.open(bill), await desk.open(id)]).toEqual([0, 0]);
+});

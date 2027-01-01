@@ -21,7 +21,7 @@ export const OrderOutsideWork = defineAction({
     description: 'Check them under Purchase Orders, then confirm them.',
     acknowledge: 'Close',
     fields: [
-      { path: 'made', format: 'table', columns: [{ path: 'order', label: 'Order' }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }] },
+      { path: 'made', format: 'table', columns: [{ path: 'order', label: 'Order', recordLink: { object: 'erp_purchase_order', recordId: 'id' } }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }] },
       OVER_BLANKET,
       {
         path: 'ordered',

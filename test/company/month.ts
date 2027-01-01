@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import type { Answer } from '../kit/app';
 import { PEOPLE, type Person } from './company-data';
 import { openCompany, type Built, type Company, type Day } from './company';
@@ -7,13 +7,12 @@ export type Row = Record<string, any>;
 type Values = Record<string, unknown>;
 
 /** What only jobs write, or write too. They run beside whoever is refused, so they say nothing about what a refusal has changed. */
-const WRITTEN_BY_JOBS = ['erp_plan', 'erp_plan_item', 'erp_plan_late_line', 'erp_plan_message', 'erp_planning_run', 'erp_suggestion', 'erp_item_cost', 'erp_goods_without_cost', 'erp_value_ledger', 'erp_sales_margin'];
+const WRITTEN_BY_JOBS = ['erp_plan', 'erp_plan_item', 'erp_plan_late_line', 'erp_plan_message', 'erp_planning_run', 'erp_suggestion', 'erp_item_cost', 'erp_goods_without_cost', 'erp_value_ledger', 'erp_sales_margin', 'erp_job_turn', 'erp_work_order_cost', 'erp_outside_cost', 'erp_production_loss', 'erp_item_made_from'];
 const FIELDS_OF_JOBS = ['updated_at', 'reserved_quantity'];
 /**
- * What says that somebody lacks the right: the platform's word where the whole button is not theirs, and the app's where the button is, but not for a delivery with goods. Whether somebody has a button that depends on a field
- * which they may not read is not even said: to them there is no such action. ⚠ A misspelt one answers the same, so somebody else presses it with success right after.
+ * What says that somebody lacks the right: the platform's word where the whole button is not theirs, and the app's where the button is, but not for a delivery with goods.
  */
-const MISSING_RIGHT = { PERMISSION_DENIED: 403, GOODS_ON_DELIVERY: 403, RESOURCE_NOT_FOUND: 404 };
+const MISSING_RIGHT = { PERMISSION_DENIED: 403, GOODS_ON_DELIVERY: 403 };
 export type MissingRight = keyof typeof MISSING_RIGHT;
 
 const explain = ({ status, code, message }: Answer) => `${status} ${code} ${message}`;
@@ -59,11 +58,15 @@ export const month = (company: Company<Person>) => {
     },
     /** Looks until it is so, for what a job brings about. */
     soon: async <T>(what: string, look: () => Promise<T>): Promise<T> => {
-      try {
-        return await vi.waitFor(look, { timeout: 60_000, interval: 250 });
-      } catch (error) {
-        if (error instanceof Error) error.message = `Within a minute not so: ${what}. ${error.message}`;
-        throw error;
+      // ⛔ Not `vi.waitFor`: layer 4 runs in Playwright, where Vitest has nothing but `expect`.
+      for (const deadline = Date.now() + 60_000; ; await new Promise((done) => setTimeout(done, 250))) {
+        try {
+          return await look();
+        } catch (error) {
+          if (Date.now() < deadline) continue;
+          if (error instanceof Error) error.message = `Within a minute not so: ${what}. ${error.message}`;
+          throw error;
+        }
       }
     },
     /** A run of these jobs that began after everything that has been done until now has ended well. So what they write is there, and what is not right then will not become so by waiting. */

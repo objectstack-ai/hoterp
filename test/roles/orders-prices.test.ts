@@ -7,7 +7,7 @@ import { EVERYBODY as WITH_ORDERS, openWithEverybody, type Company, type Person 
 // "A price never reaches somebody who may not see it": every price field of docs/stages/02/design.md, and what docs/stages/03/design.md adds to orders, asked for in every way the API has, by everybody.
 // Numbers that stand nowhere else in the company, so that they are looked for in the whole answer.
 const VALUES = {
-  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, confirmed_total_with_tax: 4051.69, credit_approved_total: 4063.87 },
+  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, confirmed_total_with_tax: 4051.69, credit_approved_total: 4063.87, deposit_waived_amount: 712.34 },
   erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53, confirmed_price: 1357.91, confirmed_discount: 12.53 },
   erp_sales_price: { price: 2468.13 },
   erp_purchase_order: { total: 2897.35, tax: 579.47, total_with_tax: 3476.82 },
@@ -22,15 +22,19 @@ const VALUES = {
 type Priced = keyof typeof VALUES;
 /** Bills, payments and what is owed. Whoever may read one of these sees its amounts, and nobody else reads any of it. */
 const MONEY = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|receivable|payable)/;
-/** What goods cost, and what goes to the accounting software: the sets that may read each. As with bills, whoever may read one sees its amounts. */
+/** What goods cost, and what goes to the accounting software: the sets that may read each. The amounts of FOR_WHO_SEES_COSTS ask for `erp_see_costs` besides, which each of their sets has: test/costs/what-it-costs.test.ts, test/costs/order-costs.test.ts. */
 const COSTS: Record<string, string[]> = {
   erp_value_ledger: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_purchase_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
+  erp_work_order_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
+  erp_production_loss: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
+  erp_outside_cost: ['erp_accounts', 'erp_accounts_manager', 'erp_sees_costs', 'erp_stock_manager'],
   erp_cost_entry: ['erp_accounts', 'erp_accounts_manager', 'erp_stock_manager'],
   erp_sales_margin: ['erp_accounts_manager'],
   erp_export_row: ['erp_accounts', 'erp_accounts_manager'],
   erp_export_invoice_row: ['erp_accounts', 'erp_accounts_manager'],
 };
+const FOR_WHO_SEES_COSTS = ['erp_value_ledger', 'erp_purchase_order_cost', 'erp_work_order_cost', 'erp_production_loss', 'erp_outside_cost'];
 /** Worked out for whoever asked, who is the only one that sees it: test/money/credit/who-owes.test.ts. */
 const STATEMENT = /^erp_statement/;
 /** Their side: who sees the prices of its orders reads its bills. */
@@ -120,6 +124,9 @@ describe('A price never reaches somebody who may not see it', () => {
         ...party, order, kind: 'deposit', source_object: 'none', source_record: 'none', source_document_number: 'D1', currency: 'USD', amount: 5, open_amount: 5, item_date: '2026-01-01',
       });
     }
+    // The app never stores these. They are there to be read.
+    await seed('erp_order_deposit', { sales_order: ids.erp_sales_order, currency: 'USD' });
+    await seed('erp_late_customer', { sales_order: ids.erp_sales_order });
     await seed('erp_purchase_order_cost', {
       purchase_order_line: ids.erp_purchase_order_line, valid_from: '2026-01-01', amount: 5, currency: 'USD', ordered_quantity: 3, unit: 'H87', exchange_rate: 1, confirmed_at: '2026-01-01T00:00:00.000Z',
     });
@@ -127,17 +134,24 @@ describe('A price never reaches somebody who may not see it', () => {
   afterAll(() => room?.close());
 
   /** Hidden with the price, but not one: how much was delivered or received, such as "1 H87", which everybody who reads the line sees in *Delivered* too. */
-  const NO_PRICE = ['delivered_at_price'];
+  const NO_PRICE = ['delivered_at_price', 'deposit_waived_by', 'deposit_waived_at', 'deliver_after_deposit'];
+  /** The amount again, for the table of lines in the form: a formula, by which the platform lets nobody filter, sort or add up. It is read like the amount. */
+  const FOR_THE_FORM = PRICES.filter(({ field }) => field === 'amount').map((price) => ({ ...price, field: 'amount_now' }));
   it('every price field is asked for here, and has the number that is looked for', async () => {
     for (const text of ['{"amount":2397.4}', '{"amount":"2397.40"}', 'Amount: $2,397.40', '2397.4,1', '2397.4']) expect(has(text, 2397.4), text).toBe(true);
     for (const text of ['12397.4', '2397.41', '"2026-12-24T14:50:12397.4Z"']) expect(has(text, 2397.4), text).toBe(false);
     // By their names alone, so that a new price fails here also when its author forgot to say who may see it.
     const pricesOf = (fields: object) => Object.keys(fields).filter((field) => /price|discount|amount|total|^tax$|deposit/.test(field) && !NO_PRICE.includes(field));
     const priced = config.objects!.filter(({ name }) => !MONEY.test(name) && !(name in COSTS) && !STATEMENT.test(name)).flatMap(({ name, fields }) => pricesOf(fields).map((field) => `${name}.${field}`));
-    expect(PRICES.map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
+    expect([...PRICES, ...FOR_THE_FORM].map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
     // Amounts are on bills and payments in many fields. There the whole record is kept from the others.
     const readersOf = (name: string) => config.permissions!.filter(({ objects }) => objects?.[name]?.allowRead).map((set) => set.name).sort();
     for (const [name, sets] of Object.entries(COSTS)) expect(readersOf(name), name).toEqual(sets);
+    for (const name of FOR_WHO_SEES_COSTS) {
+      const { fields } = config.objects!.find((object) => object.name === name)!;
+      for (const [field, { type, requiredPermissions }] of Object.entries(fields as Record<string, { type: string; requiredPermissions?: string[] }>))
+        if (type === 'currency' || pricesOf({ [field]: 0 }).length) expect(requiredPermissions, `${name}.${field}`).toEqual(['erp_see_costs']);
+    }
     for (const { name } of config.objects!.filter(({ name, fields }) => MONEY.test(name) && pricesOf(fields).length)) {
       expect(readersOf(name), name).toEqual(['erp_accounts', 'erp_accounts_manager', ofSales(name) ? 'erp_sales' : 'erp_purchasing']);
     }
@@ -154,7 +168,7 @@ describe('A price never reaches somebody who may not see it', () => {
     ['lists this field', 'GET', `/data/${object}?select=id,${field}`],
     ['queries this field', 'POST', `/data/${object}/query`, { fields: ['id', field] }],
   ];
-  it.each(PRICES)('$object $field is read by who sees it, and left out for the others', async (price) => {
+  it.each([...PRICES, ...FOR_THE_FORM])('$object $field is read by who sees it, and left out for the others', async (price) => {
     const { reads, sees } = WHO[price.object];
     for (const person of EVERYBODY) {
       for (const [how, method, path, body] of readings(price)) {
@@ -194,7 +208,7 @@ describe('A price never reaches somebody who may not see it', () => {
   const questions = ({ object, field, value }: (typeof PRICES)[number]): [string, string, string, unknown?][] => {
     const query = (body: unknown): [string, string, unknown] => ['POST', `/data/${object}/query`, body];
     const above = { [field]: { $gt: value - 1 } };
-    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'confirmed_total_with_tax', 'credit_approved_total'].includes(field) || object.startsWith('erp_blanket') ? { groupBy: ['currency'] } : {};
+    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'confirmed_total_with_tax', 'credit_approved_total', 'deposit_waived_amount'].includes(field) || object.startsWith('erp_blanket') ? { groupBy: ['currency'] } : {};
     return [
       ['filters', 'GET', `/data/${object}?filter=${encodeURIComponent(JSON.stringify(above))}`],
       ['filters by its value', 'GET', `/data/${object}?${field}=${value}`],
@@ -226,6 +240,15 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const [how, people] of Object.entries(answered)) expect([how, people]).toEqual([how, EVERYBODY.filter((person) => sees.includes(person))]);
   });
 
+  it.each(FOR_THE_FORM)('$object $field answers no question of who may not see it either', async (price) => {
+    for (const person of EVERYBODY.filter((each) => !WHO[price.object].sees.includes(each))) {
+      for (const [how, method, path, body] of questions(price as (typeof PRICES)[number])) {
+        const { status } = await room.words(person, method, path, body);
+        expect([person, how, status === 400 || status === 403]).toEqual([person, how, true]);
+      }
+    }
+  });
+
   /** What an answer about one record may bring along of another: by expanding the link, and by asking about the other through it. */
   const PLAN: Person[] = ['manager', 'purchasing', 'production', 'administrator', 'installer'];
   const SEE_CONTRACTS = { sales: WHO.erp_blanket_sales_order.sees, purchase: WHO.erp_blanket_purchase_order.sees };
@@ -255,6 +278,8 @@ describe('A price never reaches somebody who may not see it', () => {
     { from: 'erp_supplier_payment_line', link: 'order', to: 'erp_purchase_order' },
     { from: 'erp_receivable', link: 'order', to: 'erp_sales_order' },
     { from: 'erp_payable', link: 'order', to: 'erp_purchase_order' },
+    { from: 'erp_order_deposit', link: 'sales_order', to: 'erp_sales_order', reads: ['sales', ...ACCOUNTS, 'administrator', 'installer'] },
+    { from: 'erp_late_customer', link: 'sales_order', to: 'erp_sales_order', reads: ['sales', ...ACCOUNTS, 'administrator', 'installer'] },
     // The plan has readers of its own.
     { from: 'erp_suggestion', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },
     { from: 'erp_plan_message', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },

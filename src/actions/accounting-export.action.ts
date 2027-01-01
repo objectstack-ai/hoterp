@@ -17,7 +17,7 @@ export const MakeAccountingExport = defineAction({
   type: 'script',
   variant: 'primary',
   locations: ['list'],
-  requiredPermissions: ['erp_enter_money'],
+  requiredPermissions: ['erp_enter_money', 'erp_see_costs'], // the cost journal is worked out with it
   description: 'Collects every posted bill, credit and payment that is in no export yet, with matches and write-offs.',
   submitText: 'Make Export',
   params: [
@@ -67,7 +67,7 @@ const download = (format: 'csv' | 'xlsx', rows: string) =>
 const file = {
   objectName: 'erp_export_file', type: 'url' as const, icon: 'download', locations: ['record' as const, 'record_row' as const], requiredPermissions: ['erp_enter_money'],
 };
-const spreadsheet = { ...file, visible: P`record.export_status == 'made' && record.sheet != 'quickbooks_invoices'` };
+const spreadsheet = { ...file, visible: P`record.export_status == 'made' && record.sheet != 'quickbooks_invoices' && (record.sheet != 'cost_journal' || current_user.hasCapability('erp_see_costs'))` };
 const invoices = { ...file, visible: P`record.export_status == 'made' && record.sheet == 'quickbooks_invoices'` };
 export const DownloadExcel = defineAction({ ...spreadsheet, name: 'erp_download_excel', label: 'For Excel', order: 1, target: download('xlsx', 'erp_export_row') });
 export const DownloadCsv = defineAction({ ...spreadsheet, name: 'erp_download_csv', label: 'CSV', order: 2, target: download('csv', 'erp_export_row') });

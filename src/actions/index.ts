@@ -32,6 +32,7 @@ export { ReturnDelivery, ReturnReceipt } from './return-goods.action.js';
 export { ReverseDelivery, ReverseReceipt } from './reverse-goods.action.js';
 export { ReverseMovement } from './reverse-movement.action.js';
 export { WhatItCosts } from './what-it-costs.action.js';
+export { ServicesElsewhere } from './services-elsewhere.action.js';
 export { StockByWarehouse } from './stock-by-warehouse.action.js';
 export { SubmitRequest, WithdrawRequest } from './submit-request.action.js';
 export { WorkOutDifferences } from './work-out-differences.action.js';
@@ -66,6 +67,7 @@ export { MatchPayables, MatchReceivables, UndoPayableEntry, UndoReceivableEntry,
 export {
   PostCustomerPayment, PostSupplierPayment, ProposePayables, ProposeReceivables, ReverseCustomerPayment, ReverseSupplierPayment,
 } from './payments.action.js';
+export { AskForDepositAgain, DeliverWithoutDeposit } from './deposit-first.action.js';
 export { PrintDepositRequest } from './print-deposit-request.action.js';
 export { PrintPaymentReceipt, PrintSalesBill } from './print-money.action.js';
 export { CustomerMoney, CustomerToMatch, SupplierMoney, SupplierToMatch } from './party-money.action.js';
@@ -97,3 +99,4 @@ export {
   CallOffBlanketPurchaseOrder, CallOffBlanketPurchaseOrderLines, CallOffBlanketSalesOrder, CallOffBlanketSalesOrderLines, CancelBlanketPurchaseOrder, CancelBlanketSalesOrder, CloseBlanketPurchaseOrder, CloseBlanketSalesOrder, ConfirmBlanketPurchaseOrder, ConfirmBlanketSalesOrder,
   PrintBlanketPurchaseOrder, PrintBlanketSalesOrder, ReopenBlanketPurchaseOrder, ReopenBlanketSalesOrder, WhatHasComeOfBlanketPurchaseOrder, WhatHasComeOfBlanketSalesOrder,
 } from './blanket-orders.action.js';
+export { ShowLineOfBill } from './line-of-margin.action.js';

@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
+import { SOURCE_CODE } from './source-code';
 
 // The one app of this package, and its menu, as docs/stages/01/design.md, *Screens*, says for every stage. A stage adds its module here: overview, whom it deals with, documents
 // in the order of the work, then Reports, Ledgers and Settings, each a group. An object has one entry in a module, and its other lists are views above that list.
@@ -25,7 +26,7 @@ const readsInspections = "current_user.can('erp_inspection', 'read')";
 const keepsMoney = ['erp_enter_money'];
 /** A report is not hidden by itself from who may not read what it shows. */
 const READS_COSTS = "current_user.can('erp_value_ledger', 'read')";
-const seesMargins = ['erp_see_margins'];
+const seesMargins = ['erp_see_margins', 'erp_see_costs'];
 /** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
 const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 /** Accounts, its manager and Purchasing: what a supplier billed and has not sent is for them. Others read the lines of orders and movements too. */
@@ -36,24 +37,14 @@ const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('er
 
 type Module = NonNullable<UI.App['areas']>[number];
 type Entry = Module['navigation'][number];
-/**
- * Objects that the page of another record lists without being children of it: a stock count shows what is held in its warehouse, a bill what is open of it. The platform draws such a list only when it has
- * read the object, and in a menu of modules it reads the objects of the open module and those that an entry of any module requires. test/menu-and-pages.test.ts finds one that is missing here.
- * PLATFORM-GAP objectstack-ai/objectstack#46443: when the page asks for them itself, this list goes.
- */
-const LISTED_ON_OTHER_PAGES = ['erp_stock_movement', 'erp_inspection', 'erp_hold', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry'];
-const withWhatPagesRead = (entries: Entry[]): Entry[] =>
-  entries.map((entry) => {
-    if (entry.type === 'object' && LISTED_ON_OTHER_PAGES.includes(entry.objectName!)) return { ...entry, requiresObject: entry.objectName };
-    return 'children' in entry && entry.children ? { ...entry, children: withWhatPagesRead(entry.children) } : entry;
-  });
-
 const HOME: Entry[] = [
   { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
   // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
   { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
   { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
   { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
+  { id: 'nav_about', type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about', label: 'About HotERP', icon: 'info' },
+  { id: 'nav_source_code', type: 'url', url: SOURCE_CODE, target: '_blank', label: 'Source Code', icon: 'code' },
 ];
 const SALES: Entry[] = [
   { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
@@ -158,13 +149,18 @@ const PRODUCTION: Entry[] = [
         requiredPermissions: ['erp_see_short_materials'],
       },
       {
+        // It totals by work center, and whoever only fetches materials is not told that.
         id: 'nav_minutes_used',
         type: 'report',
         reportName: 'erp_minutes_used_against_planned',
         label: 'Minutes Used',
         icon: 'chart-column',
         requiredPermissions: ['erp_see_short_materials'],
+        visible: "current_user.can('erp_work_center', 'read')",
       },
+      { id: 'nav_work_in_progress', type: 'object', objectName: 'erp_work_order_cost', viewName: 'in_progress', label: 'Work in Progress', icon: 'coins', requiredPermissions: ['erp_see_costs'] },
+      { id: 'nav_outside_costs', type: 'object', objectName: 'erp_outside_cost', label: 'Costs of Outside Work', icon: 'truck', requiredPermissions: ['erp_see_costs'] },
+      { id: 'nav_production_losses', type: 'object', objectName: 'erp_production_loss', label: 'Losses in Production', icon: 'flame', requiredPermissions: ['erp_see_costs'] },
     ],
   },
 ];
@@ -271,7 +267,7 @@ const COSTS: Entry[] = [
   { id: 'nav_cost_entries', type: 'object', objectName: 'erp_cost_entry', label: 'Cost Entries', icon: 'circle-plus' },
   { id: 'nav_added_to_gone', type: 'object', objectName: 'erp_cost_entry_line', viewName: 'goods_gone', label: 'Added to Goods That Are Gone', icon: 'package-x', requiredPermissions: keepsMoney },
   { id: 'nav_credited_short', type: 'object', objectName: 'erp_purchase_bill_line', viewName: 'credited_short', label: 'Credited Short', icon: 'receipt-text', requiredPermissions: keepsMoney },
-  { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up' },
+  { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up', requiredPermissions: ['erp_see_costs'] },
   {
     id: 'nav_cost_reports',
     type: 'group',
@@ -279,10 +275,10 @@ const COSTS: Entry[] = [
     icon: 'chart-column',
     expanded: false,
     children: [
-      { id: 'nav_stock_value_on_a_day', type: 'report', reportName: 'erp_stock_value_on_a_day', label: 'Stock Value on a Day', icon: 'chart-column', visible: READS_COSTS },
-      { id: 'nav_received_not_billed_on', type: 'action', actionDef: { actionName: 'erp_received_not_billed_on' }, label: 'Received, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney },
-      { id: 'nav_billed_not_here_on', type: 'action', actionDef: { actionName: 'erp_billed_not_here_on' }, label: 'Billed, Not Here on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney },
-      { id: 'nav_delivered_not_billed_on', type: 'action', actionDef: { actionName: 'erp_delivered_not_billed_on' }, label: 'Delivered, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney },
+      { id: 'nav_stock_value_on_a_day', type: 'report', reportName: 'erp_stock_value_on_a_day', label: 'Stock Value on a Day', icon: 'chart-column', visible: READS_COSTS, requiredPermissions: ['erp_see_costs'] },
+      { id: 'nav_received_not_billed_on', type: 'action', actionDef: { actionName: 'erp_received_not_billed_on' }, label: 'Received, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: [...keepsMoney, 'erp_see_costs'] },
+      { id: 'nav_billed_not_here_on', type: 'action', actionDef: { actionName: 'erp_billed_not_here_on' }, label: 'Billed, Not Here on a Day', icon: 'calendar-search', requiredPermissions: [...keepsMoney, 'erp_see_costs'] },
+      { id: 'nav_delivered_not_billed_on', type: 'action', actionDef: { actionName: 'erp_delivered_not_billed_on' }, label: 'Delivered, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: [...keepsMoney, 'erp_see_costs'] },
       { id: 'nav_margins_by_customer', type: 'report', reportName: 'erp_margins_by_customer', label: 'Margins by Customer', icon: 'chart-column', requiredPermissions: seesMargins },
       { id: 'nav_margins_by_item', type: 'report', reportName: 'erp_margins_by_item', label: 'Margins by Item', icon: 'chart-column', requiredPermissions: seesMargins },
       { id: 'nav_margins_by_month', type: 'report', reportName: 'erp_margins_by_month', label: 'Margins by Month', icon: 'chart-column', requiredPermissions: seesMargins },
@@ -312,7 +308,8 @@ const QUALITY: Entry[] = [
     icon: 'chart-column',
     expanded: false,
     children: [
-      { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: readsInspections },
+      // It totals by supplier, whom not everybody who reads inspections is told.
+      { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: `${readsInspections} && current_user.can('erp_supplier', 'read')` },
       { id: 'nav_workshop_quality', type: 'report', reportName: 'erp_workshop_quality', label: 'Workshop Quality', icon: 'chart-column', visible: readsInspections },
       { id: 'nav_hold_reasons', type: 'report', reportName: 'erp_hold_reasons', label: 'Reasons', icon: 'chart-column', visible: readsInspections },
     ],
@@ -326,7 +323,7 @@ const MASTER_DATA: Entry[] = [
 ];
 
 /** The platform calls a module an area. It has no right of its own: somebody who is shown none of its entries is not offered it. */
-const module = (id: string, label: string, icon: string, entries: Entry[]): Module => ({ id, label, icon, navigation: withWhatPagesRead(entries) });
+const module = (id: string, label: string, icon: string, entries: Entry[]): Module => ({ id, label, icon, navigation: entries });
 
 const mainApp: UI.App = {
   name: 'erp_app',

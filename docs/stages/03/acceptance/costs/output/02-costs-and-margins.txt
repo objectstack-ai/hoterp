@@ -1,0 +1,188 @@
+=== f_v1
+EX-03-48 ok   issue, left: [-150,[10,150]]
+EX-03-53 ok   first and second receipt: [[0,66],[20,22]]
+EX-03-50 ok   rows of the transfer, issue, left: [0,-150,[10,150]]
+EX-03-52 ok   expected, final: [400,660]
+EX-03-47 ok   issue, left: [-575,[15,1725]]
+EX-03-54 ok   receipt, return, second receipt, left: [66,-22,44,[8,88],0]
+EX-03-50 ok   by warehouse: [["MAIN",5,75],["SHOP",5,75]]
+EX-03-51 ok   before the bill: [[1000,0],-400]
+EX-03-49 ok   in and out, left: [10,-3.33,-3.34,-3.33,[0,0]]
+EX-03-58 ok   left: [10,100]
+EX-03-56 ok   receipt, rows expected: [500,0]
+EX-03-60 ok   delivery, return, left: [-75,30,[17,255]]
+EX-03-55 ok   stock after T-7, T-4, T-2: [120,84,120]
+EX-03-59 ok   the return: 200
+EX-03-51 ok   receipt expected and final, issue: [[0,1030],-412]
+EX-03-51 ok   its rows of T-2: [["T-8",-400],["T-2",-12]]
+EX-03-51 ok   stock on T-3, T-2: [600,618]
+EX-03-57 ok   issue before: -2525
+EX-03-61 ok   found: [20,20,0]
+EX-03-61 ok   listed: [false,false,true,1]
+EX-03-56      billed, not here on T-3 (500.00) {"day":"2026-12-29","total":"500.00 USD","suppliers":[{"supplier":"MILL-DHQ0LB","amount":"500.00","lines":1}],"goods":[{"date":"2026-12-26","document":"PO-000006","item":"DESK-DHQ0L8","amount":"500.00","quantity":10,"supplier":"MILL-DHQ0LB","line":1}]}
+EX-03-55      billed, not here on T-3 (36.00) and on T-2 (none) {"day":"2026-12-29","total":"36.00 USD","suppliers":[{"supplier":"MILL-DHQ0L7","amount":"36.00","lines":1}],"goods":[{"date":"2026-12-22","document":"PO-000005","item":"DESK-DHQ0L6","amount":"36.00","quantity":3,"supplier":"MILL-DHQ0L7","line":1}]} {"day":"2026-12-30","total":"0.00 USD","suppliers":[],"goods":[]}
+EX-03-61 ok   EX-03-97: set cost for the count line: done
+EX-03-66 ok   expected: [1072.5,0]
+EX-03-63 ok   by value: [60,20,20]
+EX-03-66 ok   final: [0,1072.5]
+EX-03-66 ok   we owe: 1072.5
+EX-03-63 ok   by quantity: [10,30,60]
+EX-03-63 ok   300.00 each: [33.33,33.34,33.33]
+EX-03-61 ok   EX-03-97: worth, listed: [30,false]
+EX-03-62 ok   before: [0,0,true]
+EX-03-57 ok   receipt, issue, issue on T-4, left: [100,-50,-2525,[5,50]]
+EX-03-57 ok   the reversal: -100
+EX-03-59 ok   the return, on T-3, left: [206,200,[8,824]]
+EX-03-72 ok   first bill: [[720,400,320]]
+EX-03-71 ok   margins: [[1800,1150,650],[-360,-230,-130],[-50,0,-50]]
+EX-03-64 ok   receipt, issue, left: [1050,-420,[6,630]]
+EX-03-67 ok   the issue at first: -50
+EX-03-86 ok   issue, dated T-13, stock on T-8: [-10,70]
+EX-03-62 ok   after, and yesterday: [900,-360,0,0,[6,540],false]
+EX-03-91 ok   total, desks: [3.19,1.06,1.07,1.06]
+EX-03-88 ok   found, left: [3.33,3.33,[5,16.66]]
+EX-03-87 ok   stock on T-4, T-3: [1950,900]
+EX-03-87 ok   listed under Added to goods that are gone: true
+EX-03-89 ok   delivery and returns: [-10,3.33,3.34,3.33]
+EX-03-67 ok   the issue, dated T-15; stock on T-18 and T: [-65,-65,260,195]
+EX-03-90 ok   #796: the return, left: [-66.67,[25,600]]
+EX-03-87 ok   reverse the freight bill: refused, "Line 1: CE-000007 adds line 1 of PB-000011 to what goods cost. Reverse that first."
+EX-03-72 ok   both: [[720,424,296],[1080,636,444]]
+EX-03-116 ok   the line of DESK: refused, "Line 1 of PB-000018 is for DESK-DHQ0N8, whose cost is on its receipt already. Choose a line without goods, or one for a service."
+EX-03-116 ok   freight: done
+EX-03-116 ok   ASSEMBLY: done
+EX-03-99 ok   margins (and EX-03-203): [[720,"missing",null],[-20,"missing",null]]
+EX-03-105 ok   left, we owe: [[5,100],100]
+EX-03-117      Confirm is dated today, not T-5, so what the design dates T-5 is dated T
+EX-03-107 ok   stock on T-5, T-3, T: [1000,600,660]
+EX-03-67 ok   the issue, dated T-15; stock on T-18 and T (one run): [-65,-65,260,195]
+EX-03-111 ok   receipt expected and final, issue: [[0,1000],-300]
+EX-03-116 ok   the receipt: 1080
+EX-03-115 ok   stock on T-6, credited short: [100,100]
+EX-03-115      billed, not here T-6 (1,000.00), T-5 (none) {"day":"2026-12-26","total":"1000.00 USD","suppliers":[{"supplier":"MILL-DHQ0NB","amount":"1000.00","lines":1}],"goods":[{"date":"2026-12-21","document":"PO-000017","item":"DESK-DHQ0N7","amount":"1000 {"day":"2026-12-27","total":"0.00 USD","suppliers":[],"goods":[]}
+EX-03-86 ok   issue, dated T-13, stock on T-8: [-10,70]
+EX-03-99 ok   after Set cost: [[720,360,360],[-20,0,-20]]
+EX-03-117 ok   stock on T-8, T-7, T-1, T: [900,540,540,600]
+EX-03-124 ok   EX-03-189: no kind: refused, "You are not allowed to save this record with the values you entered. Change them and try again, or contact your administrator if you need access."
+EX-03-124 ok   EX-03-189: a cost typed: refused, "Line 1: an added cost has no cost per base unit. Remove it, or choose the kind Set Cost."
+EX-03-124 ok   EX-03-189: 100.00: refused, "Line 1 of PB-000023 costs 80.00, and here it says 100.00. Leave the amount empty."
+EX-03-124 ok   EX-03-189: 50.00: refused, "Line 1 of PB-000023 costs 80.00, and here it says 50.00. Leave the amount empty."
+EX-03-122 ok   before: [60.01,0]
+EX-03-122 ok   dearer: refused, "Line 1: 10.5 for DESK-DHQ0NL is more than the 10.001 it was ordered at.
+PB-000025 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-121 ok   comes in at: 33.35
+EX-03-119 ok   return of T-7 on T-7 and T-6, reversal, T-5, T-4, stock on T-4: [3.34,3.33,-3.33,3.34,3.33,10]
+EX-03-118 ok   delivery, returns, left: [-10,3.33,3.34,3.33,10]
+EX-03-115 ok   credited short after T-3: 0
+EX-03-123 ok   receipt, added, left, listed: [100,50,[20,250],true]
+EX-03-124 ok   share, receipt: [[80],1080]
+EX-03-117 ok   stock on T, issue, receipt: [636,-424,[400,660]]
+EX-03-119 ok   delivery, returns, reversal, stock: [-10.6,3.53,3.53,3.54,3.53,-3.53,10.6]
+EX-03-121 ok   receipt (23.35 + 10.01), return, left: [33.36,-10.01,[9,30.02]]
+EX-03-125 ok   shares, dated T-5: [[62.5,18.75,18.75],[62.5,18.75,18.75]]
+EX-03-118 ok   delivery, returns, left: [-10.01,3.34,3.34,3.33,10.01]
+EX-03-122 ok   after: [30.01,31.5]
+EX-03-132 ok   dated T-5: refused, "A return of DL-000028 was reversed on 2026-12-30. DL-000028 cannot be reversed as of an earlier day."
+EX-03-132 ok   dated T-2: done
+EX-03-126 ok   stock yesterday and today, receipt, issue: [0,3000,5000,-2000]
+EX-03-160 ok   dated T-5: refused, "CE-000024, which added line 1 of PB-000032, was reversed on 2026-12-29. Use that day or a later one."
+EX-03-160 ok   dated T-3: done
+EX-03-130 ok   found, listed: [20,false]
+EX-03-117 ok   the other case, T-8, T-7, T-6, T-5, T-4, T: [900,800,950,950,800,800]
+EX-03-188 ok   dated T: a price is there: refused, "Line 1: DESK-DHQ0OZ has a price on PO-000030. Reopen the order, correct the price and confirm it."
+EX-03-188 ok   dated T-7: done
+EX-03-184 ok   the entry: [80]
+EX-03-184 ok   reverse the credit: refused, "Line 1: CE-000028 adds line 1 of PB-000033 to what goods cost. Reverse that first."
+EX-03-184 ok   reverse the credit, dated T-3: refused, "Line 1: CE-000028, which added line 1 of PB-000033 to what goods cost, was reversed on 2026-12-30. Use that day or a later one."
+EX-03-184 ok   dated T-2: done
+EX-03-115 ok   the 4 that stay, T-6 and T-5: [400,500]
+EX-03-128 ok   screw: [0,false]
+EX-03-158 ok   receipt: price, added, average; return; left: [50,100,83.33,-83.33,[15,250]]
+EX-03-132 ok   left: [10,100]
+EX-03-143 ok   posted without a number: done
+EX-03-160 ok   T-8 to T: [1000,1050,1050,1050,1050]
+EX-03-191 ok   delivery, return, stock on T-6: [-40,20,200]
+EX-03-188 ok   T-8, T-7, T-1, T: [0,900,900,1000]
+EX-03-184 ok   new entry, receipt: [[100],1100]
+EX-03-128 ok   listed: one line, of the receipt: 1
+EX-03-143 ok   before and after, owed: [1072.5,[0,1072.5],0]
+EX-03-253 to 265, #796 ok   253: return, delivery, left: [-66.67,-240,[15,360]]
+EX-03-158 ok   nothing else in stock: [300,-150,[5,150]]
+EX-03-191 ok   the return, on T-4, reversal, left: [30,20,-30,[12,180]]
+EX-03-128 ok   the return: 180
+EX-03-158 ok   EX-03-159: receipt without its freight, return, left, listed: [133.33,-83.33,[15,250],true]
+EX-03-253 to 265, #796 ok   254: delivery, return, left: [-555.56,-111.11,[0,0]]
+EX-03-158 ok   EX-03-159: never there: [100,100,-100,[5,100]]
+EX-03-253 to 265, #796 ok   255: 7: [-66.67,0.66]
+EX-03-158 ok   EX-03-159, third: [-75,75,[20,300],true]
+EX-03-253 to 265, #796 ok   255: 6.6: [-55.44,11.09]
+EX-03-253 to 265, #796 ok   255: 1: [-46.11,9.22]
+EX-03-253 to 265, #796 ok   256: [-28.89,-26.67,-40,[25,600]]
+EX-03-253 to 265, #796 ok   257: [-116.67,116.67,[30,700]]
+EX-03-253 to 265, #796 ok   259: [-60,52.5,30,-52.5,[17,410]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+127 answers as calculated, 0 not
+
+=== mf
+C receipt found      receipt 125 | return - | found - | on hand [pieces, value] [10,125] | item cost [q, value, cost_missing] [10,125,false] | last known [value, quantity] [125,10] | lines under Costs Missing 0
+A count, job between      receipt 125 | return - | found - | on hand [pieces, value] [10,125] | item cost [q, value, cost_missing] [10,125,false] | last known [value, quantity] [125,10] | lines under Costs Missing 0
+B count, one run      receipt 0 | return 0 | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,true] | last known [value, quantity] [0,3] | lines under Costs Missing 1
+D nine of ten went back, one sold      receipt 125 | return -112.5 | found - | on hand [pieces, value] [0,0] | item cost [q, value, cost_missing] [0,0,false] | last known [value, quantity] [12.5,1] | lines under Costs Missing 0
+C receipt found      receipt 0 | return 0 | found - | on hand [pieces, value] [0,0] | item cost [q, value, cost_missing] [0,0,false] | last known [value, quantity] [0,10] | lines under Costs Missing 0
+A count, job between      receipt 0 | return 0 | found - | on hand [pieces, value] [0,0] | item cost [q, value, cost_missing] [0,0,false] | last known [value, quantity] [0,10] | lines under Costs Missing 0
+A count, job between      receipt 0 | return 0 | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,true] | last known [value, quantity] [0,3] | lines under Costs Missing 1
+C receipt found      receipt 0 | return 0 | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,true] | last known [value, quantity] [0,3] | lines under Costs Missing 1
+D nine of ten went back, one sold      receipt 125 | return -112.5 | found 37.5 | on hand [pieces, value] [3,37.5] | item cost [q, value, cost_missing] [3,37.5,false] | last known [value, quantity] [37.5,3] | lines under Costs Missing 0
+E an older receipt, sold out      receipt 80 | return -80 | found 24 | on hand [pieces, value] [3,24] | item cost [q, value, cost_missing] [3,24,false] | last known [value, quantity] [24,3] | lines under Costs Missing 0
+I never any      found 0 [3,0,true] listed 1
+H all sold, not sent back      receipt 125 | return - | found 37.5 | on hand [pieces, value] [3,37.5] | item cost [q, value, cost_missing] [3,37.5,false] | last known [value, quantity] [37.5,3] | lines under Costs Missing 0
+J set cost afterwards      receipt 125 | return - | found - | on hand [pieces, value] [10,125] | item cost [q, value, cost_missing] [10,125,false] | last known [value, quantity] [125,10] | lines under Costs Missing 0
+F receipt reversed      receipt 0 | return - | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,true] | last known [value, quantity] [0,3] | lines under Costs Missing 1
+G went back the same day      receipt 0 | return 0 | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,true] | last known [value, quantity] [0,3] | lines under Costs Missing 1
+J set cost afterwards      receipt 0 | return 0 | found - | on hand [pieces, value] [0,0] | item cost [q, value, cost_missing] [0,0,false] | last known [value, quantity] [0,10] | lines under Costs Missing 0
+J set cost afterwards      receipt 0 | return 0 | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,true] | last known [value, quantity] [0,3] | lines under Costs Missing 1
+J set cost afterwards      Set cost accepted
+K bought at 0.00, delivered      receipt 0 | return - | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,false] | last known [value, quantity] [0,3] | lines under Costs Missing 0
+J set cost afterwards      found 37.5 [3,37.5,false] listed 0
+L again and back the same day      receipt 0 | return 0 | found 0 | on hand [pieces, value] [3,0] | item cost [q, value, cost_missing] [3,0,true] | last known [value, quantity] [0,3] | lines under Costs Missing 1
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+11 answers as calculated, 0 not
+
+=== f_ex70
+EX-03-70 ok   posted: 50
+EX-03-70 ok   stock and value: [70,770]
+EX-03-70 ok   in, out: [1210,-440]
+EX-03-70      value rows 108
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+

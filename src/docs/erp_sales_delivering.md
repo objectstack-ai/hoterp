@@ -62,7 +62,7 @@ Open **Deliveries** and press **New**, on a phone the round **+**:
 
 1. Choose the **Customer** and the **Warehouse**. The date is today unless you enter an earlier day. Another warehouse than the one on the order is allowed: the goods then come from the
    warehouse of the delivery.
-2. Press **Add line** and choose the **Order Line**. The item comes from there. Lines of several orders can go on one delivery, as long as they are orders of the same customer.
+2. Press **Add line** and choose the **Order Line**. The item comes from there, and is saved as it is there whatever you type in **Item**. Lines of several orders can go on one delivery, as long as they are orders of the same customer.
 3. Enter the **Quantity**. The **Unit** need not be the unit of the order.
 4. Press **Create**.
 
@@ -112,6 +112,7 @@ A delivery with nothing but services can also be posted by *Sales*.
 | **… is an order of …** | The line belongs to another customer. Put it on a delivery of its own. |
 | **… Choose the batch** | Press **Fill in Batches**, or choose the batch on the line. |
 | **… batch … expired on …** | Expired goods are not delivered. If they left before that day and you enter it late, a stock manager posts it. |
+| **… the deposit is not in yet for …** | The company delivers only after the deposit. Ask Accounts whether it has come in. An accounts manager can let the order through: see [Deliver Only After the Deposit](./erp_money_tax.md#deliver-only-after-the-deposit). |
 | **… has no warehouse** | Choose the warehouse that the goods leave from. |
 | **… leaves the warehouse, so a stock clerk or a stock manager posts …** | Sales posts only deliveries of services. |
 

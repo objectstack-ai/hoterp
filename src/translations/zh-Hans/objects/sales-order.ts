@@ -1,10 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
-  Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock, TakeApprovalBack,
+  ApproveCredit, AskForDepositAgain, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
+  Deliver, DeliverWithoutDeposit, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock, TakeApprovalBack,
 } from '../../../actions/index.js';
 import { requestOutcomes } from '../../../actions/make-request.action.js';
-import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, LATE_WORDS, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, MAKE_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
@@ -35,21 +35,42 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
     deposit_amount: { label: '定金金额', help: '按含税合计计算。订单重新打开后，按上次确认时的含税合计计算。' },
+    deposit_waived_amount: { label: '不等定金发货：定金金额', help: '财务主管允许这张订单在这笔定金没有收齐时发货。确认时要求的定金更高，就不再有效。' },
+    deposit_waived_by: { label: '放行人' },
+    deposit_waived_at: { label: '放行时间' },
     confirmed_total_with_tax: { label: '已确认含税合计' },
     credit_approved_total: { label: '信用批准金额', help: '财务主管允许这张订单在此含税合计以内确认，不管客户欠多少。已开账单的货物按账单的价格计算。' },
     credit_approved_by: { label: '信用批准人' },
     credit_approved_at: { label: '信用批准时间' },
   },
   _actions: {
+    erp_deliver_without_deposit: {
+      label: '不等定金发货',
+      confirmText: '{{ record.order_number }} 的定金还没有收齐，确定允许发货吗？在确认时要求更高的定金之前一直有效。',
+      successMessage: '{{ record.order_number }} 可以不等定金发货。',
+      outcomeMessages: { is_in: '{{ record.order_number }} 的定金已经收齐，可以发货。没有任何改动。' },
+      refusals: refusalsOf(DeliverWithoutDeposit),
+    },
+    erp_ask_for_deposit_again: {
+      label: '重新要求定金',
+      confirmText: '确定让 {{ record.order_number }} 重新等待定金吗？已经发出的货物不变。',
+      successMessage: '{{ record.order_number }} 重新等待定金。',
+      refusals: refusalsOf(AskForDepositAgain),
+    },
     erp_confirm_sales_order: {
       ...CONFIRM,
       outcomeMessages: {
         later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+        late: '{{ record.order_number }} 已确认。该客户有逾期款项：\n{{ result.late }}',
+        later_and_late: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。\n该客户有逾期款项：\n{{ result.late }}',
       },
+      texts: LATE_WORDS,
       refusals: refusalsOf(ConfirmSalesOrder),
     },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
+      texts: { ...CONFIRM_TICKED.texts, ...LATE_WORDS },
+      outcomeMessages: { late: '已确认。以下客户有逾期款项：\n{{ result.late }}' },
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',
       refusals: refusalsOf(ConfirmSalesOrders),
     },

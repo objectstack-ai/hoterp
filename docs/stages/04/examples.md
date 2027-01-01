@@ -1779,3 +1779,175 @@ refused and names X and Y until the job has
 run. Then the 2 Y are worth 80.00.
 
 Rules 133; 80, 88.
+
+### EX-04-166 Nothing moved on the day of the Release (4C)
+
+On T−1 3 LEG are received that are worth 1.00 together, and 1 of them is issued without an order, at 0.33. On T an order that requires 300 LEG,
+by hand, and has no minutes is released, and the job runs.
+
+**Answer.** *Material* is 100.50, and not 100.00.
+
+Rule 130; 77 of stage 3.
+
+*Worked:* on T the average is that of what the day began with, 0.67 ÷ 2 = 0.335.
+
+### EX-04-167 Finished with nothing made, then reopened (4C)
+
+On T−2 1 BOARD worth 40.00 is issued for an order for 1 TOP without a bill, BOARD 1 by hand. On T−1 the order is finished with nothing made. On
+T it is reopened.
+
+**Answer.** Through T−1 the order is listed with a loss in production of 40.00 and no work in progress. Through T it has no loss and 40.00 of
+work in progress. The list through T−1 is the same as before.
+
+Rules 131, 132.
+
+### EX-04-168 What is made of a report that has no value yet (4C)
+
+10 PEG at 8.00 are on hand, and no LEG. Order A makes 10 LEG of 1 PEG each. It is released, the 10 PEG are issued, and it reports 10 LEG.
+They are converted into 10 PEG. Nothing has minutes, and nothing is finished. Only then the job runs, for the first time since the Release.
+In a second case 4 LEG worth 20.00 were on hand before the reports, the order makes 6 LEG of 1 PEG each and takes 6, and the 10 LEG are
+converted into 10 PEG.
+
+**Answer.** The expected cost of A is 80.00 and not 40.00, and the 10 LEG come in at 80.00. In the second case it is 48.00: the 10 PEG that
+came of the conversion are all left out.
+
+Rule 130; 364 of stage 7.
+
+### EX-04-169 Converted twice before the first run (4C)
+
+14 PEG at 8.00 and 10 BOARD at 5.00 are on hand, and no LEG. Order A makes 10 LEG of 1 PEG and 1 BOARD each, by hand. It is released, 10 PEG
+are issued, and it reports 10 LEG. 10 LEG → 10 PEG, then 10 PEG → 10 BOARD. Nothing has minutes. Only then the job runs, for the first time
+since the Release. In a second case it is as in the first case of EX-04-168, and after the conversion 10 PEG → 25 LEG is posted. In a third
+case it is as the second, with 10 PEG → 20 LEG.
+
+**Answer.** The expected cost of A is 130.00, and not 138.57. In the second case it is 50.00, and not 80.00. In the third it is 53.34, and
+not 53.33.
+
+Rule 130; 364, 365 of stage 7.
+
+*Worked:* without the 10 PEG of the first conversion 4 were there, so the second took 6 of what is left out, and its 10 BOARD are left out:
+10 × 8.00 + 10 × 5.00. In the second case the 25 LEG are there without the report, so nothing is left out: 20a = 80.00 + 10b and 25b = 10a,
+so a = 5.00. In the third case a = 5.33… and b = 2.66…; no PEG is left when the amounts are worked out, so it counts at its last known cost
+from the books: (80.00 + 26.67) ÷ 20, and 10 of that are 53.335.
+
+### EX-04-170 What comes back was of a report without a value (4C)
+
+At the end of T−1 MAIN holds 4 DESK worth 40.00. On T an order A for 10 DESK without a bill, DESK 1 by hand, is released and reports 10
+before anything is issued. 3 DESK are sold, then 5 are issued for another order B. On T+1 B brings the 5 back. Nothing has minutes. Only
+then the job runs, for the first time since the Release. In a second case B brings only 2 back. In a third 4 are issued for B and nothing is
+sold before; B brings the 4 back on T, then 3 are sold; on T+1 1 DESK is bought at 24.00.
+
+**Answer.** The expected cost of A is 100.00, and not 25.00, in the second case too. In the third it is 170.00, and not 128.00.
+
+Rule 130.
+
+*Worked:* B's 5 were 1 of the 4 and 4 of the report, so 1 DESK worth 10.00 came back that counts. In the third case what came back on the
+day it left was not taken: the sale takes 3 of the 4, and 10.00 + 24.00 for 2 DESK is 17.00 apiece.
+
+### EX-04-171 A material of which something goes back that day (4C)
+
+On T−5 10 LEG are bought at 10.00, and 10 more are received for an order at 10.00. On T−4 10 are received at 40.00. On T the 10 of the order go
+back to the supplier. An order that requires 10 LEG, by hand, and has no minutes is released, and the job runs.
+
+**Answer.** *Material* is 250.00, and not 200.00: the 10 leave at 100.00, and 20 worth 500.00 are left.
+
+Rule 130; 77 of stage 3.
+
+### EX-04-172 More comes back than had left, on the day it left (4C)
+
+9 LEG worth 3.00 are on hand. On T an order is issued 1 LEG and then 3 LEG. A return of 1, dated T, is reversed on T+1. Then a return of 4 is
+posted, dated T.
+
+**Answer.** Through T the return of 4 is worth 1.34, and not 1.33; from T+1 on it is worth 1.33.
+
+Rules 113, 133; 79 of stage 3.
+
+*Worked:* through T the first return stands and took 1 of the 3. So the return of 4 takes the other 2, 0.67, and then the 1 of the first line
+together with the 1 beyond, 0.67. Without the first return it takes 3, 1.00, and 1, 0.33.
+
+### EX-04-173 What goes back beside a report without a value (4C)
+
+On T−3 10 DESK are bought at 10.00, and on T−2 10 are received for an order at 40.00. On T an order A for 10 DESK without a bill, DESK 1 by
+hand, is released and reports 10 before anything is issued. 15 DESK are sold. Then the 10 of the order go back to the supplier. Nothing has
+minutes. Only then the job runs, for the first time since the Release.
+
+In a second case 10 PEG at 8.00 and 4 LEG worth 20.00 are on hand. An order A for 10 LEG of 1 PEG each is released. It reports 10, the
+report is reversed, and 10 are reported again. 4 LEG → 4 PEG. In a third 4 DESK worth 40.00 are on hand, and nothing else. On T A of the
+first case reports 10. On T+1 that report is reversed, and 3 DESK are sold. On T+2 1 DESK is bought at 24.00. In each case nothing has
+minutes, and the job runs only at the end, for the first time since the Release.
+
+**Answer.** The expected cost of A is 100.00, and not 200.00. In the second case it is 71.43, and not 80.00. In the third it is 170.00, and
+not 240.00.
+
+Rule 130; 77 of stage 3.
+
+*Worked:* the 10 that go back are taken off first: they came in at 100.00, the average of T−2 without them, and their receipt keeps nothing
+of its 400.00, so 10 worth 100.00 are there that day. In the second case the reversal undoes a report that made nothing, so the 4 LEG are
+there for the conversion: 100.00 for 14 PEG. In the third 1 of the 4 is left: 34.00 for 2.
+
+### EX-04-174 A material in a ring on the day of the Release (4C)
+
+3 DESK worth 100.00 are on hand. On T 2 DESK → 2 NEW, then 1 NEW → 1 DESK. An order that requires 300 DESK, by hand, and has no minutes is
+released, and the job runs.
+
+**Answer.** *Material* is 9,999.00, and not 10,000.00.
+
+Rule 130; 365 of stage 7.
+
+*Worked:* a = b = 33.33…; the 2 DESK go into the ring at 66.67 and 1 comes back at 33.33, so 2 worth 66.66 are left.
+
+### EX-04-175 A product that goes into another one, sold before anything is finished (4C)
+
+D is the day of the run. On D−20 100 STEEL are on hand at 1.37 and 3 TOP at 18.25. FRAME takes 4 STEEL when reported, and *Weld* 7 minutes a piece at 47.00 an hour. TABLE takes 1 FRAME and 1 TOP when reported and has no
+operation. An order for 6 FRAME is released, and the job runs. On D−10 it reports 4 good and 1 scrapped in 40 minutes, on D−8 1 good in 9 minutes. The job runs. An order for 2 TABLE is released, the job runs, and it
+reports 2 on D−9. On D−5 1 TABLE is sold. Accounts are closed through D−1. On D both orders are finished.
+
+**Answer.** Before Finish:
+
+| | Material | Work |
+|---|---|---|
+| 4 FRAME | 21.92 | 21.93 |
+| 1 FRAME | 5.48 | 5.48 |
+| 2 TABLE | 58.42 | 0.00 |
+
+The TABLE sold cost 29.21. The work in progress is 16.45 of the order for FRAME and 0.01 of that for TABLE. The closing starts with 0.00 and ends with 184.46: opening stock 191.75, production 21.92, sold −29.21.
+
+Finish adds 4.38 and 8.77 to the 4 FRAME and 1.10 and 2.20 to the 1, all dated D. From D on the TABLE are worth 65.00 and the one sold cost 32.50; on D−1 everything stands as before. Nothing is in progress and nothing is a loss.
+3 FRAME worth 42.76, 76 STEEL worth 104.12, 1 TOP and 1 TABLE worth 32.50 are left.
+
+Rules 129 to 132; 73, 77 and 89 of stage 3.
+
+*Worked:* expected for 6 is 24 × 1.37 = 32.88 and 42 minutes, 32.90. The order cost 32.88 and 38.38 for 5 good pieces.
+
+### EX-04-176 Everything was scrap, and then one is made after all (4C)
+
+10 CLOTH at 2.15 are on hand. LAMP takes 3 CLOTH by hand, and *Sew* 8 minutes a piece at 33.00 an hour. An order for 3 LAMP is issued 7 CLOTH, scraps 3 in 25 minutes, brings 2 CLOTH back and is finished. Then it is reopened and released,
+reports 1 good in 10 minutes and is finished again.
+
+**Answer.** Before the first Finish 24.50 is in progress; after it 24.50 is a loss in production. In the end the LAMP is worth 30.00, 10.75 of material and 19.25 of work, and no loss is listed any more.
+
+Rules 129 to 132; 79 of stage 3.
+
+*Worked:* 15.05 less 15.05 × 2 ÷ 7 = 4.30 is 10.75; 25 minutes are 13.75. The LAMP comes in at 6.45 and 4.40, and Finish adds 4.30 and 14.85.
+
+### EX-04-177 A product that is made from itself, with one bought between the Release and the issue (4C)
+
+On D−10 5 LAMP are on hand at 40.00 and 10 SOCKET at 1.15. An order for 2 LAMP without a bill needs 2 LAMP, issued by hand, and 2 SOCKET, taken when reported; *Repair* takes 5 minutes a piece at 30.00 an hour. It is released, and the job runs.
+On D−4 1 LAMP is bought at 46.00, 2 are issued, and 2 are reported in 12 minutes. On D−2 1 is sold. On D the order is finished.
+
+**Answer.** The 2 that go in are worth 80.00 and the 2 that come out 87.30. The one sold cost 42.22, and from D on 42.38. 5 LAMP worth 211.92 and 8 SOCKET worth 9.20 are left.
+
+Rule 133.
+
+*Worked:* expected are 82.30 and 5.00. 120.00 + 46.00 + 87.30 = 253.30 for 6. The 12 minutes are 6.00, so Finish adds 1.00.
+
+### EX-04-178 A report is reversed after Finish (4C)
+
+20 BOARD at 6.10 are on hand. TABLE takes 2 BOARD when reported, and *Assemble* 8 minutes a piece at 24.00 an hour. An order for 5 reports 3 in 20 minutes and 2 in 15, and is finished. Then it is reopened, the first report is reversed, and it is
+released and finished again.
+
+**Answer.** After the first Finish the reports are worth 45.00 and 30.00. In the end the second is worth 30.40, and the first and its reversal nothing together. 2 TABLE worth 30.40 and 16 BOARD worth 97.60 are left.
+
+Rules 130, 131.
+
+*Worked:* the reports come in at 36.60 and 9.60, and at 24.40 and 6.40. The order cost 14.00 of work, so −1.20 and −0.80 are added. Afterwards it cost 24.40 and 6.00.

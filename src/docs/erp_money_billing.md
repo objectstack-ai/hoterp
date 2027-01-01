@@ -68,8 +68,8 @@ A posted bill does not change any more. These buttons are left:
 
 A delivery whose goods are billed cannot be reversed. Reverse the bill first. The same holds for an issue without an order.
 
-**When the exchange rate was wrong**, reverse the bill first, then have the accounts manager correct the rate, and enter the bill again. If the rate was corrected first, **Reverse** is refused and names the
-rate that the bill was posted with: the accounts manager enters that one again for the day, the bill is reversed, and the rate is corrected after that.
+**When the exchange rate was wrong**, have the accounts manager correct the rate, reverse the bill, and enter it again. The order of the first two makes no difference: the reversal takes the rate that the bill was posted
+with, so together they come to zero.
 
 Printed once more, a reversed bill says that it is reversed, and by which number. The reversal prints as a credit: on
 paper its amounts are above zero, as on any credit, and on the screen below zero.
@@ -118,6 +118,7 @@ The message names the line and what to do. The most frequent ones:
 | **… are too many** | Fewer were delivered, or a part is on another bill. Enter a smaller quantity. |
 | **Use a later bill date** | The goods were delivered after the date of the bill. |
 | **… has changed on …** | The order got another price since. Delete the line and press **Bill** on the order again. |
+| **the unit of … held … when the line was saved and holds … now** | Somebody corrected how much the unit holds. Enter the quantity again and save the line: a price from the order is then worked out for the new unit. For goods sold without an order, check the price too: one that you typed is looked up anew. |
 | **… is being changed** | Somebody has reopened the order. Confirm it first. |
 | **Confirmed before orders had tax** | The order is older than tax in HotERP. Reopen it and confirm it once. |
 | **The currency of your company is not chosen yet** | An administrator chooses it in **Setup**, under **Company Settings › Language & Region**. All amounts are counted in it, and it cannot be changed afterwards. |

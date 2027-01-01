@@ -5,7 +5,7 @@ import { deliveredNotBilled } from '../../src/logic/accounts/not-billed';
 import type { Ctx } from '../../src/logic/context';
 import { day, type Role } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
-import { openClosing, type Closingroom } from './closing-room';
+import { asRead, openClosing, type Closingroom } from './closing-room';
 
 /** Rules 86 to 89 of docs/stages/03/design.md. The random stories hold every figure of stock against the second calculation: stories.test.ts. */
 describe('Closing the accounts', () => {
@@ -48,6 +48,15 @@ describe('Closing the accounts', () => {
     expect(await room.closeAccounts(day(-3))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Stock is closed only through ${day(-5)}. Ask a stock manager to close it through ${day(-3)} first.` });
     await room.run(); // at the very moment of the posting: what may still be on its way counts as new
     expect(await room.closeAccounts(day(-5))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/^The cost of these items is still being worked out: DESK\. Try again in \d+ minutes\.$/) });
+    // *Item Costs* says so too, and lists it.
+    const notWorkedOut = async () => [(await room.itemCosts()).get('DESK')!.not_worked_out, (await room.rows('erp_item_cost', { runs_ended: { $gt: 1 } })).map(({ item_code }) => item_code)];
+    // An item that the runs of the day leave out is not there in some minutes.
+    const { id } = (await room.itemCosts()).get('DESK')!;
+    await room.write('erp_item_cost', { id, runs_ended: 2 });
+    expect(await notWorkedOut()).toEqual([true, ['DESK']]);
+    expect(await room.closeAccounts(day(-5))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: 'The cost of these items could not be worked out: DESK. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.' });
+    await room.write('erp_item_cost', { id, runs_ended: null });
+    expect(await notWorkedOut()).toEqual([false, []]);
     await room.valued();
     expect(await room.closeAccounts(day(-5))).toMatchObject({ ok: true, data: { closed: day(-5) } });
     expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-8) })).toMatchObject({ ok: false, message: `Accounts are closed through ${day(-5)}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.` });
@@ -73,6 +82,16 @@ describe('Closing the accounts', () => {
         expect(await entered({ closed_through: day(-8), ...own })).toMatchObject({ ok: false, message: expect.stringContaining('stock is not reopened to an earlier day') });
         expect(await entered({ closed_through: day(-4), ...own })).toMatchObject({ ok: true });
       }
+      // Who has chosen no company enters no closing where there are several.
+      const admin = await room.stack.signIn();
+      const works = (organizationId: unknown) => room.stack.apiAs(admin, 'POST', '/auth/organization/set-active', { organizationId });
+      expect(await works(null)).toMatchObject({ ok: true });
+      const [far] = await room.stack.seed('erp_accounts_closing', [{ organization_id: other.id, turn: 50, closed_through: day(-20), reopens: false }]);
+      const answer = await room.stack.apiAs(admin, 'POST', '/data/erp_stock_closing', { closed_through: day(-8) });
+      expect([answer.status, JSON.stringify(await answer.json())]).toEqual([500, expect.stringContaining('ERR_SYSTEM_WRITE_ORGANIZATION_REQUIRED')]);
+      expect(await room.rows('erp_stock_closing')).toHaveLength(before.length + 3);
+      expect(await works(organization_id)).toMatchObject({ ok: true });
+      await room.stack.kernel.getService<any>('objectql').delete('erp_accounts_closing', { where: { id: far.id }, context: { isSystem: true } });
       // The installation itself works in no company and says for which. A person without one may not.
       const objectql = room.stack.kernel.getService<any>('objectql');
       const inserted = (context: Record<string, unknown>) => objectql.insert('erp_stock_closing', { closed_through: day(-4), organization_id }, { context: { isSystem: true, ...context } });
@@ -103,6 +122,45 @@ describe('Closing the accounts', () => {
       from: null, through: T, currency: 'USD', received_not_billed: '400.00', billed_not_here: '0.00', delivered_not_billed: { at_cost: '106.00', at_price: '180.00' },
       customers: { billed: '540.00', open: [{ currency: 'USD', owed: '240.00', deposits: '0.00' }] }, suppliers: { billed: '660.00', open: [{ currency: 'USD', owed: '660.00', deposits: '0.00' }] },
       money: [{ name: 'Bank', currency: 'USD', received: '300.00', paid: '0.00' }],
+    });
+  });
+
+  // hoterp#857: the figures can be right and stand beside the wrong name. No two amounts of one table are the same here, so names that change places are noticed.
+  it('EX-03-73: every figure of the month stands beside its name, in English and in Chinese', async () => {
+    const { order, sale } = await month();
+    const [draft] = await room.made(room.bill(sale));
+    await room.editBill(draft, { bill_date: day(-5) });
+    await room.editBillLine((await room.billLines(draft))[0].id, { quantity: 3 });
+    await room.posted(draft);
+    await room.customersTill.paid({ with: 'NORTH', date: day(-4), amount: 300, lines: [{ for: draft.id, amount: 300 }] });
+    // More than in the example: money that both sides paid ahead.
+    await room.customersTill.paid({ with: 'NORTH', date: day(-3), amount: 50, lines: [{ order: sale.id, amount: 50 }] });
+    await room.suppliersTill.paid({ with: 'MILL', date: day(-3), amount: 70, lines: [{ order: order.id, amount: 70 }] });
+    await room.valued();
+    const { ok, data } = await room.act('erp_running_month', {}, 'accounts');
+    expect(ok).toBe(true);
+    expect(asRead(data, 'en')).toMatchObject({
+      'Stock Value': [
+        { What: 'Stock at the start', Amount: '0.00' }, { What: 'Bought', Amount: '1,060.00' }, { What: 'Sold, less what came back', Amount: '-424.00' }, { What: 'Scrap', Amount: '-106.00' },
+        { What: 'Stock at the end', Amount: '530.00' },
+      ],
+      'Goods without a Bill, and Bills without Goods': expect.arrayContaining([
+        { What: 'Received, not billed', Amount: '400.00' }, { What: 'Delivered, not billed, at cost', Amount: '106.00' }, { What: 'Delivered, not billed, at price', Amount: '180.00' },
+      ]),
+      'Billed, without Tax': expect.arrayContaining([{ What: 'Billed, less credits', Customers: '540.00', Suppliers: '660.00' }]),
+      Money: [{ 'Money Account': 'Bank', Currency: 'USD', Received: '350.00', Paid: '70.00' }],
+      'Open at the End': [{ Currency: 'USD', 'Customers Owe': '240.00', "Customers' Deposits": '50.00', 'Owed to Suppliers': '660.00', 'Deposits Paid to Suppliers': '70.00' }],
+    });
+    expect(asRead(data, 'zh-Hans')).toMatchObject({
+      库存价值: [
+        { 项目: '期初库存价值', 金额: '0.00' }, { 项目: '采购', 金额: '1,060.00' }, { 项目: '销售，已扣除退货', 金额: '-424.00' }, { 项目: '报废', 金额: '-106.00' }, { 项目: '期末库存价值', 金额: '530.00' },
+      ],
+      '未开账单的货物，未到货的账单': expect.arrayContaining([
+        { 项目: '已收货未开账单', 金额: '400.00' }, { 项目: '已发货未开账单，按成本', 金额: '106.00' }, { 项目: '已发货未开账单，按价格', 金额: '180.00' },
+      ]),
+      '已开账单，不含税': expect.arrayContaining([{ 项目: '已开账单，已扣除贷项单', 客户: '540.00', 供应商: '660.00' }]),
+      收付款: [{ 资金账户: 'Bank', 币种: 'USD', 收款: '350.00', 付款: '70.00' }],
+      期末未结: [{ 币种: 'USD', 客户欠款: '240.00', 客户定金: '50.00', 欠供应商: '660.00', 付给供应商的定金: '70.00' }],
     });
   });
 
@@ -462,6 +520,88 @@ describe('Closing the accounts', () => {
     }
   });
 
+  it('says of a product and of its other materials that no run of the day helps them, while an item that it is made from is left out', async () => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    try {
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble' });
+      for (const item of ['SCREW', 'LEG']) await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf(item), base_quantity: 1 });
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      for (const item of ['SCREW', 'LEG', 'TOP']) await room.receive('MAIN', [{ item, quantity: 20, unit_cost: 2 }], { date: day(-12) });
+      await making.issued(order.id, [{ item: 'SCREW', quantity: 10 }, { item: 'LEG', quantity: 10 }], { date: day(-11) });
+      await room.valued();
+      await room.closeThrough(day(-6));
+      // Both materials have another value since, the job has valued LEG and not yet been at the order, and TOP has nothing to do with it.
+      const costs = await room.itemCosts();
+      const [cost] = await room.rows('erp_work_order_cost');
+      await room.write('erp_work_order_cost', { id: cost.id, looked_at: null });
+      await room.write('erp_item_cost', { id: costs.get('SCREW')!.id, valued_through: null });
+      await room.write('erp_item_cost', { id: costs.get('LEG')!.id, orders_from: new Date().toISOString() });
+      await room.write('erp_item_cost', { id: costs.get('TOP')!.id, valued_through: null });
+      const refused = async () => (await room.closeAccounts(day(-6))).message!.replace(/in \d+ minutes/, 'in some minutes');
+      expect(await refused()).toBe('The cost of these items is still being worked out: DESK, LEG, SCREW, TOP. Try again in some minutes.');
+      await room.write('erp_item_cost', { id: costs.get('SCREW')!.id, runs_ended: 2 });
+      expect(await refused()).toMatch(/being worked out: TOP\. Try again in some minutes\.[^]*could not be worked out: DESK, LEG, SCREW\. It is tried again every night\./);
+    } finally {
+      for (const object of ['erp_material_issue_line', 'erp_material_issue', 'erp_work_order_cost', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
+  it('says it too of a product two levels above the item that is left out, when nothing is posted yet for the order between them', async () => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    const order = async (product: string, items: string[]) => {
+      const made = await room.create('production', 'erp_work_order', { product: room.idOf(product), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      await room.create('production', 'erp_work_order_operation', { work_order: made.id, operation_number: 10, name: 'Assemble' });
+      for (const item of items) await room.create('production', 'erp_work_order_material', { work_order: made.id, item: room.idOf(item), base_quantity: 1 });
+      expect(await room.press('erp_work_order', 'erp_release_work_order', made.id, 'production')).toMatchObject({ ok: true });
+      return made.id as string;
+    };
+    try {
+      for (const item of ['SCREW', 'LEG', 'TOP']) await room.receive('MAIN', [{ item, quantity: 20, unit_cost: 2 }], { date: day(-12) });
+      await room.valued();
+      // TOP is made of SCREW by an order that has taken nothing yet, and DESK of TOP and LEG.
+      await order('TOP', ['SCREW']);
+      await making.issued(await order('DESK', ['TOP', 'LEG']), [{ item: 'TOP', quantity: 10 }, { item: 'LEG', quantity: 10 }], { date: day(-11) });
+      await room.closeThrough(day(-6));
+      const { id } = (await room.itemCosts()).get('SCREW')!;
+      await room.write('erp_item_cost', { id, valued_through: null, runs_ended: 2 });
+      // The run of the day works out neither order, and so it helps none of them.
+      expect(await room.run()).toContain('The cost of SCREW was not worked out');
+      expect((await room.rows('erp_work_order_cost')).filter(({ looked_at }) => looked_at)).toEqual([]);
+      await room.write('erp_item_cost', { id, runs_ended: 2 });
+      const refused = (await room.closeAccounts(day(-6))).message!;
+      expect(refused).not.toContain('Try again in');
+      expect(refused).toMatch(/could not be worked out: DESK, LEG, SCREW, TOP\. It is tried again every night\./);
+    } finally {
+      for (const object of ['erp_material_issue_line', 'erp_material_issue', 'erp_work_order_cost', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order', 'erp_item_made_from']) await room.remove(object);
+    }
+  });
+
+  it('waits for a work order that work was reported for in the period, though nothing moved, and not for work of the next month', async () => {
+    const MAIN = room.idOf('MAIN');
+    try {
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      const [first] = [await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble', reported: true }), await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 20, name: 'Check', reported: true })];
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      const reported = async (report_date: string) => {
+        const { id } = await room.create('production', 'erp_production_report', { work_order: order.id, operation: first.id, good_quantity: 1, minutes: 10, report_date });
+        expect(await room.press('erp_production_report', 'erp_post_production_report', id, 'production')).toMatchObject({ ok: true });
+      };
+      await reported(day(-3));
+      await room.closeThrough(day(-6));
+      expect(await room.closeAccounts(day(-6))).toMatchObject({ ok: true });
+      await room.valued();
+      await reported(day(-5));
+      await reported(day(-2));
+      await room.closeThrough(day(-4));
+      expect(await room.closeAccounts(day(-4))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/^The cost of these items is still being worked out: DESK\. Try again in \d+ minutes\.$/) });
+      await room.valued();
+      expect(await room.closeAccounts(day(-4))).toMatchObject({ ok: true });
+    } finally {
+      for (const object of ['erp_production_report_cost', 'erp_production_report', 'erp_work_order_cost', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
   it('goods that went back at what they had come in at: after an update nothing is closed before the job has seen to it', async () => {
     const bought = await room.bought(10, 100, -12);
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 200 }], { date: day(-11) });
@@ -666,7 +806,7 @@ describe('Closing the accounts', () => {
     const { data } = await show(false);
     expect(data).toMatchObject({
       period: `From the first document through ${day(-4)}, in USD`,
-      goods: [{ what: 'Received, not billed', amount: '400.00' }, { what: 'Billed, not here', amount: '0.00' }, { what: 'Delivered, not billed, at cost', amount: '424.00' }, { what: 'Came back, still billed, at cost', amount: '0.00' }, { what: 'Delivered, not billed, at price', amount: '720.00' }],
+      goods: [{ what: 'Received, not billed', amount: '400.00' }, { what: 'Billed, not here', amount: '0.00' }, { what: 'Outside work received, not billed', amount: '0.00' }, { what: 'Outside work billed, not received', amount: '0.00' }, { what: 'Delivered, not billed, at cost', amount: '424.00' }, { what: 'Came back, still billed, at cost', amount: '0.00' }, { what: 'Delivered, not billed, at price', amount: '720.00' }],
       billed: [{ what: 'Billed, less credits', customers: '0.00', suppliers: '660.00' }],
     });
     expect(data.stock.map(({ what }: { what: string }) => what)).toEqual(['Stock at the start', 'Bought', 'Sold, less what came back', 'Scrap', 'Stock at the end']);

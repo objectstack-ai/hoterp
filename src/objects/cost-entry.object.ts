@@ -54,14 +54,15 @@ export const CostEntry = ObjectSchema.create({
       inlineHelpText: 'Added Cost spreads freight or duty over goods. Set Cost says what goods cost that came in without a cost, or with a wrong one.',
     },
     entry_date: { type: 'date', label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'It may be earlier than today, not later.' },
-    amount: companyAmount('Amount', { min: 0, visibleWhen: isKind('added_cost'), inlineHelpText: "In the company's own currency. When it comes from a line of a supplier's bill, the cost of that line." }),
+    amount: companyAmount('Amount', { min: 0, requiredPermissions: ['erp_see_costs'], visibleWhen: isKind('added_cost'), inlineHelpText: "In the company's own currency. When it comes from a line of a supplier's bill, the cost of that line." }),
     spread: {
       type: 'select', label: 'Spread', defaultValue: 'by_value', visibleWhen: isKind('added_cost'),
       options: [{ value: 'by_value', label: 'By Value' }, { value: 'by_quantity', label: 'By Quantity' }],
       inlineHelpText: 'By what the goods cost, or by how many there are.',
     },
     purchase_bill_line: {
-      type: 'lookup', label: "Line of a Supplier's Bill", reference: 'erp_purchase_bill_line', deleteBehavior: 'restrict', descriptionField: 'description', visibleWhen: isKind('added_cost'),
+      type: 'lookup', label: "Line of a Supplier's Bill", reference: 'erp_purchase_bill_line', deleteBehavior: 'restrict', visibleWhen: isKind('added_cost'),
+      descriptionField: 'amount_and_what_for', lookupColumns: ['name', 'category', 'item', 'amount', 'description'],
       inlineHelpText: 'The freight or duty that the supplier billed. Leave it empty when there is no bill.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },

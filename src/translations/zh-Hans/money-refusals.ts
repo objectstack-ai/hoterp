@@ -60,6 +60,7 @@ export const MONEY_REFUSALS = {
       not_delivered_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的账单日期。' },
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
       other_unit: { message: '第 {{line}} 行：{{goods}} 的单位在这一行上含 {{held}} 个基本单位，在 {{order}} 上含 {{holds}} 个。请删除这一行，再重新填写。' },
+      unit_changed: { message: '第 {{line}} 行：保存这一行时，{{goods}} 的单位含 {{held}} 个基本单位，现在含 {{holds}} 个。请重新填写数量，再保存这一行。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
       credited_below_zero: { message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。' },
@@ -96,6 +97,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而已收下的和还会到的最多 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
+      higher_price_unseen: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的价格。' },
       no_price: { message: '第 {{line}} 行：{{goods}} 没有可比较的价格：订单上没有已确认的价格，或者货物不是按订单收到的，既没有以这张账单的币种记的成本，也没有这家供应商的价格。' },
       amount_typed: { message: '第 {{line}} 行：金额 {{amount}} 与按数量和价格算出的 {{expected}} 相差过大。' },
       tax_typed: { message: '税额 {{amount}} 与按明细行算出的 {{expected}} 相差过大。' },
@@ -146,7 +148,6 @@ export const MONEY_REFUSALS = {
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
       order_cancelled: { message: '第 {{line}} 行：{{order}} 已取消，其内容不能冲销。' },
-      rate_gone: { message: '过账时使用的是 {{currency}} 在 {{date}} 的汇率 {{rate}}，该汇率后来已改变。财务主管可以先把当天的汇率改回，冲销之后再更正汇率。' },
       more: MORE,
     },
   },
@@ -285,22 +286,38 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} 不需要批准。' },
   NOT_APPROVED: { message: '{{document}} 没有被批准过，没有可以撤回的批准。' },
+  BILL_NEEDS_COSTS: { message: '录入供应商账单或贷项单，还需要“可查看成本”权限集或岗位，请找管理员开通。' },
+  CHANGED_SINCE_READ: {
+    message: '打开本页以后，{{document}} 又有修改，所以没有批准。请刷新页面，重新看过后再点击“批准”。',
+    reasons: { not_named: { message: '没有批准：不知道看过的是 {{document}} 的哪个版本。请打开它的页面，看过后在那里点击“批准”。' } },
+  },
   DRAFT_JUST_CHANGED: { message: '刚刚有人修改了 {{document}}。请重新查看，然后再点击一次。' },
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
     reasons: {
       on_hold: { message: '{{customer}} 已被冻结，需要财务主管解除冻结。' },
       over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
+      over_limit_unseen: { message: '加上这张订单，{{customer}} 的欠款将超过信用额度。' },
       more: MORE,
     },
   },
   CREDIT_NOT_APPROVED: { message: '{{document}} 的信用没有被批准过，没有可以撤回的批准。' },
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
+    message: '{{document}} 没有过账，因为 {{customer_name}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
     reasons: {
-      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
+      no_order: { message: '{{document}} 没有过账，因为 {{customer_name}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
+  DEPOSIT_NOT_IN: { message: '{{document}} 没有过账，因为 {{orders}} 的定金还没有收齐。财务主管可以在订单上点击“不等定金发货”放行。' },
+  NO_DEPOSIT_TO_WAIVE: {
+    message: '{{document}} 没有任何改动。',
+    reasons: {
+      not_confirmed: { message: '{{document}} 还没有确认，请先确认。' },
+      none: { message: '{{document}} 不需要定金，可以直接发货。' },
+      off: { message: '公司没有规定收齐定金才能发货，{{document}} 可以直接发货。这一项在 HotERP 设置中决定。' },
+    },
+  },
+  DEPOSIT_NOT_WAIVED: { message: '{{document}} 没有被放行过，没有可以撤回的放行。' },
   ACCOUNTS_CLOSED: {
     message: '财务已关账至 {{closed_through}}，日期为 {{date}} 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。',
   },
@@ -314,6 +331,7 @@ export const MONEY_REFUSALS = {
       exported: { message: '截至 {{exported}} 的成本已导出，而这一天又重新打开了。请先关账至 {{exported}}，再关账至 {{closed_through}}。' },
       waiting: { message: '这些物料的成本仍在计算：{{items}}。请在 {{minutes}} 分钟后重试。' },
       no_rate: { message: '这些物料来自外币订单，但没有该货币的汇率：{{items}}。请录入汇率，十分钟后重试。' },
+      left_out: { message: '这些物料的成本没能算出来：{{items}}。系统每天夜里会再算一次。如果明天仍然提示，请管理员在“设置”的“任务执行”里查找这些物料。' },
       meanwhile: { message: '计算数字时，又有日期在 {{closed_through}} 或之前的内容过账。请重试。' },
       job_off: { message: '计划任务已关闭，这些物料的成本没有计算：{{items}}。请找管理员开启计划任务。' },
       more: MORE,

@@ -51,6 +51,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_purchase_receipt: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rceo', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_purchase_receipt_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_reserved_beyond_notice: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_order_deposit: { employee: '', clerk: '', manager: '', masterData: '', seesCosts: '', sales: 'r', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_late_customer: { employee: '', clerk: '', manager: '', masterData: '', seesCosts: '', sales: 'r', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
   // The role table of docs/stages/04/design.md. `w` edits only what one created.
   erp_work_center: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
   erp_bill_of_materials: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: 'r', accounts: '', accountsManager: '' },
@@ -120,6 +122,9 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_item_cost: COSTS,
   erp_goods_without_cost: COSTS,
   erp_purchase_order_cost: COSTS,
+  erp_work_order_cost: COSTS,
+  erp_production_loss: COSTS,
+  erp_outside_cost: COSTS,
   erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_sales_margin: { ...NOBODY, accounts: '', accountsManager: 'r' },
@@ -130,7 +135,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_export_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
 };
-/** Whoever deletes a bill has the right to delete its tax rows, which go with it. By themselves nobody deletes them: the API has no such operation. */
+/** The program writes the tax rows of a bill. Whoever deletes a bill has the right to delete them, for they go with it. The API makes and deletes none by themselves, and changes those of suppliers only. */
 const WITH_THEIR_BILL = ['erp_sales_bill_tax', 'erp_purchase_bill_tax'];
 const MONEY = Object.keys(TABLE).slice(Object.keys(TABLE).indexOf('erp_payment_terms'));
 const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance|meter)/.test(object));
@@ -202,6 +207,10 @@ describe('Who may do what, before posting is built', () => {
         return [{ item: await newItem(), warehouse: warehouses.MAIN, minimum: 5, target: 10 }, { target: 20 }];
       case 'erp_reserved_beyond_notice':
         return [{ item: await newItem(), warehouse: warehouses.MAIN }, { told: true }];
+      case 'erp_order_deposit':
+        return [{ sales_order: await parent('erp_sales_order'), currency: 'USD' }, { currency: 'EUR' }];
+      case 'erp_late_customer':
+        return [{ sales_order: await parent('erp_sales_order'), customer: 'North' }, { customer: 'South' }];
       case 'erp_stock_balance':
         return [{ item: await newItem(), warehouse: warehouses.MAIN, on_hand: 0, unit: 'H87' }, { on_hand: 5 }];
       case 'erp_stock_ledger':
@@ -286,6 +295,25 @@ describe('Who may do what, before posting is built', () => {
       }
       case 'erp_production_report_cost':
         return [{ report: await parent('erp_production_report'), hourly_rate: 36 }, { hourly_rate: 40 }];
+      case 'erp_work_order_cost': {
+        const work_order = await released();
+        return [{ work_order, order_number: 'WO-1', item: items.DESK, unit: 'H87' }, { total: 6 }];
+      }
+      case 'erp_outside_cost': {
+        const work_order = await released();
+        return [
+          {
+            value_date: day(), item: items.DESK, order_number: 'WO-1', work_order, work_order_operation: await seed('erp_work_order_operation', { work_order, operation_number: 10, name: 'Coat' }), receipt_line: await parent('erp_purchase_receipt_line'),
+            quantity: 1, unit: 'H87', amount: 6, source_object: 'erp_purchase_receipt', source_record: 'x', source_document_number: 'GR-1', posted_at: new Date().toISOString(),
+          },
+          { amount: 7 },
+        ];
+      }
+      case 'erp_production_loss':
+        return [
+          { loss_date: day(), kind: 'nothing_made', work_order: await released(), order_number: 'WO-1', amount: 5, source_object: 'erp_work_order', source_record: 'x', source_document_number: 'WO-1' },
+          { amount: 6 },
+        ];
       case 'erp_equipment':
         return [{ ...named[0], responsible: keeper }, named[1]];
       case 'erp_equipment_group':
@@ -447,6 +475,12 @@ describe('Who may do what, before posting is built', () => {
     expect(may(object)).toEqual(['erp_accounts', 'erp_accounts_manager']);
     expect(may(object.replace('_tax', ''))).toEqual(may(object));
   });
+  it('nobody has the right to make a tax row, and the two sets that enter suppliers\' bills have the right to change theirs', () => {
+    const may = (name: string, right: 'allowCreate' | 'allowEdit') => config.permissions!.filter(({ objects }) => objects?.[name]?.[right]).map(({ name: set }) => set).sort();
+    for (const object of WITH_THEIR_BILL) expect(may(object, 'allowCreate')).toEqual([]);
+    expect(may('erp_sales_bill_tax', 'allowEdit')).toEqual([]);
+    expect(may('erp_purchase_bill_tax', 'allowEdit')).toEqual(['erp_accounts', 'erp_accounts_manager']);
+  });
 
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {
     for (const role of ROLES) {
@@ -474,9 +508,9 @@ describe('Who may do what, before posting is built', () => {
       expect({ ...statuses, editsOwn, deletesOwn }).toEqual({
         list: rights.includes('r') ? 200 : 403,
         open: rights.includes('r') ? 200 : 403,
-        edit: rights.includes('e') ? 200 : 403,
+        edit: object === 'erp_sales_bill_tax' ? 405 : rights.includes('e') ? 200 : 403,
         delete: WITH_THEIR_BILL.includes(object) ? 405 : rights.includes('d') ? 200 : 403,
-        create: rights.includes('c') ? 201 : 403,
+        create: WITH_THEIR_BILL.includes(object) ? 405 : rights.includes('c') ? 201 : 403,
         editsOwn: rights.includes('c') && /[ew]/.test(rights),
         deletesOwn: /[do]/.test(rights),
       });

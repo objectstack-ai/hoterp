@@ -1,5 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson, rowsOf, type LineHook, type Row, type Saves } from '../context.js';
+import { asEntered, asSavedAgain, isByPerson, rowsOf, type LineHook, type Row, type Saves } from '../context.js';
 import { dayText } from '../days.js';
 import { baseUnitsOf } from '../orders/line-quantity.js';
 import { inDecimals, whole } from '../quantities.js';
@@ -97,6 +97,16 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
 
 export const salesOrderLineFromBlanket = (ctx: HookContext<'erp_sales_order_line', Saves>) => blanketOnLine(ctx, 'erp_sales_order');
 export const purchaseOrderLineFromBlanket = (ctx: HookContext<'erp_purchase_order_line', Saves>) => blanketOnLine(ctx, 'erp_purchase_order');
+
+/**
+ * Rule 25a of docs/stages/01/design.md: a line that comes back from the recycle bin and names a blanket order line is refused where a person could not choose that one now, because the order has another customer or
+ * supplier since. One that comes back with its order does not find it yet, and needs no look: its order is as it was.
+ */
+export const salesOrderLineNamesBlanketAgain = (ctx: HookContext<'erp_sales_order_line', 'beforeRestore'>) => blanketOnLine(asEntered(ctx as never), 'erp_sales_order');
+export const purchaseOrderLineNamesBlanketAgain = (ctx: HookContext<'erp_purchase_order_line', 'beforeRestore'>) => blanketOnLine(asEntered(ctx as never), 'erp_purchase_order');
+/** After it, for one without a price, before the hook that looks for the price of rule 28: the agreed price comes first (rule 327). */
+export const salesOrderLineBackFromBlanket = (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) => asSavedAgain(ctx as never, salesOrderLineFromBlanket);
+export const purchaseOrderLineBackFromBlanket = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => asSavedAgain(ctx as never, purchaseOrderLineFromBlanket);
 
 /** What the other lines of the order ask of blanket order lines that they were never confirmed with is not left for this one. While a file is imported they cannot be read yet: Confirm counts them together. */
 const findOne = async (ctx: LineHook, order: Row, line: Row, item: Item, object: OrderObject) => {

@@ -167,10 +167,23 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
     currencyConfig: { currencyMode: 'record' as const, currencyField: `${order}.currency` },
     requiredPermissions: [capability],
   },
+  // For the table of lines in the form alone. It shows no change of a field that only the server writes, as `amount` is, until the order is saved (objectstack#46429).
+  amount_now: {
+    type: 'formula' as const,
+    label: 'Amount',
+    returnType: 'currency' as const,
+    hidden: true,
+    currencyConfig: { currencyMode: 'record' as const, currencyField: `${order}.currency` },
+    expression: F`record.amount`,
+    requiredPermissions: [capability],
+  },
 });
 
-/** *Amount* in the table of lines of an order's form, worked out while the order is entered. Saving works it out again, with the price of the price list where none was typed. */
-export const amountWhileEntering = { name: 'amount', width: 110, computed: true, expr: 'quantity * price * (1 - discount / 100)' };
+/**
+ * *Amount* in the table of lines of an order's form, worked out while the order is entered. Saving works it out again, with the price of the price list where none was typed.
+ * A browser calculates 4 × 19.99 less 12.5 % as 69.96499999999999 and would show 69.96, where 69.97 is saved. The last factor lifts such a half over the edge. ⛔ Not a larger one: it would lift what is really a little less, as 34.133 × 2,407.3873 less 36.7 %.
+ */
+export const amountWhileEntering = { name: 'amount_now', width: 110, computed: true, expr: 'quantity * price * (1 - discount / 100) * 1.000000000000001' };
 
 /** Rule 53: the rate a line is taxed with. A new line takes that of the customer or supplier, else that of the item; one that a person empties stays empty. */
 export const taxRateOfLine = (capability: string) => ({
@@ -238,7 +251,7 @@ export const orderTotal = (capability: string) => ({
 });
 
 /**
- * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
+ * How far an order is delivered. Confirm, Post, Reverse and the hook of a deleted line write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
  * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is `billedOf` there: Close and Reopen write it too.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
@@ -291,6 +304,12 @@ export const POSTED_CLOSED_STATES = { status: ['posted', 'reversed', 'reversal']
 /** When a receipt, a delivery or a return was posted. Services have no ledger row that would say so. Post writes it, with the time that `postRows`
  * gives to its `atPosting`. */
 export const postedAt = { type: 'datetime' as const, label: 'Posted At', readonly: true };
+
+/**
+ * Rule 94 of docs/stages/03/design.md, on the currency of an order, a bill and a payment: once the document has had a line, the form keeps the currency, also when another customer or supplier is chosen. For the
+ * form alone: `readonlyWhen` would drop another currency that a program sends without a word, and it is to be refused.
+ */
+export const CURRENCY_STAYS = P`record.last_line_number != null && record.last_line_number > 0`;
 
 /** The fields for the bodies, on every document. */
 export const forBodies = {
@@ -373,8 +392,9 @@ export const movedLine = (orderLine: string, own: string, party: { field: 'custo
       { target: 'item', source: 'item', overwrite: true },
     ],
   },
-  // From the order line. The line hook writes it, whatever is sent. Not `readonly`, because the form then could not show it as soon as the order line is chosen.
-  item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', uiReadonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
+  // From the order line. The line hook writes it, whatever is sent. Neither `readonly` nor `uiReadonly`: the form then would not show it as soon as the order line is chosen, and there would be no batch
+  // to choose before the line is saved. So on a new line it can be typed in too, and the order line still decides.
+  item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', uiReadonlyWhen: P`true`, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
   item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
   batch: {
     type: 'lookup' as const,

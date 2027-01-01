@@ -24,7 +24,7 @@ import type { AnyOrder, OrderLine } from './orders.js';
  * 3. Goods that are delivered also have to be there: what is reserved for the line, and its part of what is free. The lines take from that in the order
  *    of order number and line number, and what drafts hold for other lines beyond their reservations is gone before.
  *    Where some of the item waits for inspection, is held or is of a blocked batch, no more than is usable goes on the drafts, also when more is reserved (rule 218 of
- *    docs/stages/06-quality/design.md), and `aside` names it.
+ *    docs/stages/06-quality/design.md), less what drafts hold there for the same order, whichever of its lines they name, and `aside` names it.
  * 4. One draft for each party, delivery address and warehouse. Services join the goods of their order, or wait for them.
  */
 interface Proposal {
@@ -142,6 +142,10 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
   // What is free of each item in each warehouse, and who holds the rest.
   const places = new Map<string, Stock>();
   const reservedFor: Reserved = new Map();
+  /** By order and place, what drafts hold there for any line of the order. */
+  const heldForOrder = new Map<string, number>();
+  /** Their numbers. */
+  const draftsOfOrder = new Map<string, string[]>();
   let aside = new Map<string, Aside>();
   const lacking = new Set<string>();
   if (SIDE.fromStock) {
@@ -154,9 +158,16 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
       places.set(place, { key: place, usable: there, free: Math.max(0, there - (reserved.get(place) || 0)), onDrafts: new Map(), beyond: 0, proposed: 0 });
     }
     aside = await setAsideIn(ctx, wanted);
-    const others = await rowsById(ctx, SIDE.order + '_line', held.map(({ order_line }) => order_line), ['item', 'warehouse', 'reserved_quantity']);
+    const others = await rowsById(ctx, SIDE.order + '_line', held.map(({ order_line }) => order_line), ['item', 'warehouse', 'reserved_quantity', SIDE.of]);
     for (const line of [...picked, ...others.values()]) reservedFor.set(line.id, { place: placeOf(line as Row & Place), quantity: whole(line.reserved_quantity || 0) });
-    for (const { item, warehouse, order_line, quantity } of held) hold(places.get(item + '|' + warehouse), reservedFor, order_line, quantity!);
+    for (const { item, warehouse, order_line, number, quantity } of held) {
+      hold(places.get(item + '|' + warehouse), reservedFor, order_line, quantity!);
+      const other = others.get(order_line);
+      if (!other) continue;
+      const key = [other[SIDE.of], item, warehouse].join('|');
+      add(heldForOrder, key, quantity!);
+      draftsOfOrder.set(key, [...(draftsOfOrder.get(key) || []), number]);
+    }
   }
 
   const leftOut: { line: OrderLine; why: LeftOut['why'] }[] = [];
@@ -177,7 +188,7 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
         const place = places.get(key)!;
         const reserved = reservedFor.get(line.id)!.quantity;
         const free = Math.max(0, place.free - (place.beyond - beyondOf(place, reservedFor, line.id)));
-        const quantity = Math.min(open, reserved + free - onDrafts, ...(aside.has(key) ? [place.usable - onDrafts - place.proposed] : []));
+        const quantity = Math.min(open, reserved + free - onDrafts, ...(aside.has(key) ? [place.usable - (heldForOrder.get(orderOf(line).id + '|' + key) || 0) - place.proposed] : []));
         if (aside.has(key) && quantity < open) lacking.add(key);
         if (quantity > 0) {
           proposed.push({ line, quantity });
@@ -245,6 +256,7 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
           // With their numbers, so that the hook of the lines, which does the same for a person, passes them by.
           const lines = some.map((one, i) => ({
             [SIDE.field]: draft.id, line_number: i + 1, order_line: one.line.id, [SIDE.of]: one.line[SIDE.of], item: one.line.item, base_unit: items.get(one.line.item)!.base_unit, ...inUnitOfLine(one),
+            ...(one.line.work_order_operation ? { outside_work: true } : {}), // on receipts alone
           }));
           for (const page of inChunks(lines, 100)) await rowsOf(ctx, SIDE.document + '_line').insert(page);
           drafts.push({ id: draft.id, number: draft[SIDE.number], party: parties.get(party)!.code, warehouse: codeOf(warehouse), lines: some.length });
@@ -268,7 +280,9 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
   const answer = leftOut.sort(inOrder).map(({ line, why }): LeftOut => {
     const { code, decimals } = items.get(line.item)!;
     const others = why === 'held' ? reservations.get(place(line))!.filter(({ id }) => id !== line.id) : [];
-    const has = why === 'not_confirmed' || why === 'nothing_open' ? [] : named([...(byLine.get(line.id) || []), ...((why === 'held' && byPlace.get(place(line))) || [])]);
+    // Where something is set aside, a draft for another line of the order can have what is usable.
+    const ofOrder = why === 'held' && aside.has(place(line)) ? draftsOfOrder.get(orderOf(line).id + '|' + place(line)) || [] : [];
+    const has = why === 'not_confirmed' || why === 'nothing_open' ? [] : named([...(byLine.get(line.id) || []), ...((why === 'held' && byPlace.get(place(line))) || []), ...ofOrder]);
     return {
       line: line.id, why: why === 'held' && !has.length && !others.length ? (lacking.has(place(line)) ? 'aside' : 'changed') : why,
       order: orderOf(line).order_number, item: code, warehouse: codeOf(line.warehouse), drafts: has,

@@ -15,8 +15,9 @@ export const SalesMargin = ObjectSchema.create({
   color: 'green',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
-  nameField: 'margin_date',
-  highlightFields: ['margin_date', 'customer', 'margin', 'item', 'amount', 'cost', 'cost_missing'],
+  // The bill and the line: many are of one day. A formula cannot say it, because it reads through one record and the number stands on the second.
+  nameField: 'sales_bill_line',
+  highlightFields: ['customer', 'item', 'cost_missing', 'margin', 'margin_date', 'amount', 'cost'],
   fields: {
     margin_date: { type: 'date', label: 'Date', required: true },
     sales_bill_line: { type: 'lookup', label: 'Line of the Bill', reference: 'erp_sales_bill_line', required: true, deleteBehavior: 'restrict' },
@@ -28,8 +29,8 @@ export const SalesMargin = ObjectSchema.create({
     quantity: inBaseUnit('Quantity'),
     unit: baseUnit,
     amount: companyAmount('Amount', { required: true, inlineHelpText: 'Without tax.' }),
-    cost: companyAmount('Cost'),
-    margin: companyAmount('Margin', { inlineHelpText: 'Empty while the cost is missing.' }),
+    cost: companyAmount('Cost', { requiredPermissions: ['erp_see_costs'] }),
+    margin: companyAmount('Margin', { requiredPermissions: ['erp_see_costs'], inlineHelpText: 'Empty while the cost is missing.' }),
     cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false },
     // When the bill was posted: the costing job goes on from the newest.
     posted_at: { type: 'datetime', label: 'Posted At', required: true, hidden: true },

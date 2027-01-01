@@ -1,10 +1,11 @@
+import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { day, runCompany, UNITS } from '../fixtures/stock-company';
 import { startApp, type RunningApp, type User } from '../kit/app';
 import { INBOX } from '../kit/inbox';
 import { stockroom, type Stockroom } from '../movements/stockroom';
 
-/** Two pages of levels. Marking them takes a server some seconds: time for the other to do the same. */
+/** Two pages of levels: enough for the two servers to come upon the same ones again and again. */
 const MANY = 300;
 
 // The app as a customer runs it on two servers, except that its hourly check comes every three seconds (test/low/objectstack.config.ts).
@@ -39,11 +40,20 @@ describe('The check of reorder levels, by itself on two servers', () => {
     }, { timeout: 50_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
-  /** Fails unless two checks were at work together for a second or more after this moment. One of them may have started just before it. */
-  const expectTwoAtOnce = async (since: Date) => {
-    const times = (await runs()).map((run) => ({ from: Math.max(+run.started_at, +since), to: +(run.completed_at ?? new Date()) }));
-    const together = times.map(({ from, to }, i) => Math.max(0, ...times.slice(i + 1).map((next) => Math.min(to, next.to) - Math.max(from, next.from))));
-    expect(Math.max(...together), 'milliseconds that two checks were at work together').toBeGreaterThan(1000);
+  /** Makes a change that the checks of both servers find together: each check begins by writing to the notices, and neither gets past that until both have come to it. */
+  const foundByBoth = async (change: () => Promise<void>) => {
+    const holder = new Client({ connectionString: app.database.url });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query('lock table erp_low_stock_notice in share row exclusive mode'); // everybody may read it, and nobody write
+      await change();
+      const waiting = async () => (await app.database.query(`select 1 from pg_locks where relation = 'erp_low_stock_notice'::regclass and not granted`)).length;
+      await expect.poll(waiting, { message: 'checks that wait to write or delete a notice', timeout: 60_000, interval: 100 }).toBe(2);
+      await holder.query('commit');
+    } finally {
+      await holder.end();
+    }
   };
 
   const item = async (code: string) => {
@@ -88,20 +98,16 @@ describe('The check of reorder levels, by itself on two servers', () => {
     }
     const notices = async () => (await room.rows('erp_low_stock_notice')).filter(({ title }) => title.endsWith(' in YARD'));
 
-    let since = new Date();
-    await setActive('YARD', true);
+    await foundByBoth(() => setActive('YARD', true));
     // They come at an even pace: all 300 within 23 seconds on a quick machine, and 282 of them after 60 on a slow one.
     await vi.waitFor(async () => expect((await notices()).filter((notice) => notice.told)).toHaveLength(MANY), { timeout: 120_000, interval: 500 });
     await checked();
     const titles = (await app.database.query<{ title: string }>(`select title from ${INBOX} m where title like '% in YARD'`)).map(({ title }) => title);
     expect(titles.sort()).toEqual(codes.map((code) => `${code} runs low in YARD`).sort());
-    await expectTwoAtOnce(since); // or this has shown nothing
 
-    since = new Date();
-    await setActive('YARD', false);
+    await foundByBoth(() => setActive('YARD', false));
     await vi.waitFor(async () => expect(await notices()).toEqual([]), { timeout: 120_000, interval: 500 });
     await checked();
-    await expectTwoAtOnce(since);
   }, 360_000);
 
   it.each([

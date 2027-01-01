@@ -23,6 +23,7 @@ import { madeBatches, madeItems, makingTellers, playMaking, workshop, type Makin
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyExtra, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
 import { isOn, laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityStep, type QualitySwitches } from './quality-story';
 import { isRequest, playRequest, requestTellers, type RequestStep } from './request-story';
+import { CORRECTING_STEPS, correctingTellers, playCorrecting, type CorrectingStep } from './correcting-story';
 import { playShelves, SHELF_STEPS, type ShelfStep } from './shelves-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
@@ -150,7 +151,7 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 
 export type Who = 'clerk' | 'manager';
 /** Any step that a story may hold. */
-export type AnyStep = ShelfStep | BlanketStep | ConvertingStep | CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
+export type AnyStep = CorrectingStep | ShelfStep | BlanketStep | ConvertingStep | CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep | QualityStep;
 export type Step =
   /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
   | { do: 'next day'; day: Day }
@@ -201,9 +202,10 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
       return model.saveItem({ ...item, mayExceed, mayBeDeliveredAbove, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
-    default: return isOfShelves(step) ? playShelves(model, step) : isConverting(step) ? playConverting(model, step) : isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
+    default: return isCorrecting(step) ? playCorrecting(model, step) : isOfShelves(step) ? playShelves(model, step) : isConverting(step) ? playConverting(model, step) : isBlanket(step) ? playBlanket(model, step) : isRequest(step) ? playRequest(model, step) : isQuality(step) ? playQuality(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
   }
 }
+const isCorrecting = <T extends { do: string }>(step: T | CorrectingStep): step is CorrectingStep => CORRECTING_STEPS.has(step.do);
 const isOfShelves = <T extends { do: string }>(step: T | ShelfStep): step is ShelfStep => SHELF_STEPS.has(step.do);
 const isConverting = <T extends { do: string }>(step: T | ConvertingStep): step is ConvertingStep => CONVERTING_STEPS.has(step.do);
 const isBlanket = <T extends { do: string }>(step: T | BlanketStep): step is BlanketStep => BLANKET_STEPS.has(step.do);
@@ -253,10 +255,14 @@ export interface StoryOptions {
   blankets?: boolean;
   /** Part 7D of stage 7: conversions, left out unless asked for. */
   conversions?: boolean;
+  /** Part 7F of stage 7: *Correct* on whatever the story has posted, left out unless asked for. */
+  corrections?: boolean;
   /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
   money?: boolean | Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
   costs?: boolean | Partial<Record<CostKind, boolean>>;
+  /** Part 4C is installed: for a story with `costs` and `making`. */
+  productCosts?: boolean;
   /** Stage 4, part 4A, in the same way. */
   making?: boolean | Partial<Record<MakingKind, boolean>>;
   /** Stage 4, part 4B: goods are reserved for work orders, and these are made for somebody. It needs `making`. */
@@ -294,12 +300,13 @@ export function nameOnFailure(options: { seed: number }, teller = 'story') {
  * Most documents of a story are posted. With `refusals`, it also holds steps that break a rule, by accident or on purpose.
  * Without, every step is accepted. The seed is printed when the test fails.
  */
-export function story(options: StoryOptions & { trade?: false; blankets?: false; conversions?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): Step[];
-export function story(options: StoryOptions & { blankets?: false; conversions?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): (Step | TradeStep)[];
+export function story(options: StoryOptions & { trade?: false; blankets?: false; conversions?: false; corrections?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): Step[];
+export function story(options: StoryOptions & { blankets?: false; conversions?: false; corrections?: false; requests?: false; making?: false; money?: false; costs?: false; quality?: false }): (Step | TradeStep)[];
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, blankets = false, conversions = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, blankets = false, conversions = false, corrections = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, productCosts = false, quality = false } = options;
+  if (productCosts && !(costs && making)) throw new Error('A story of what products cost needs costs and making');
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
   if (blankets && !trade) throw new Error('A story of blanket orders needs orders: trade');
@@ -322,7 +329,7 @@ export function story(options: StoryOptions): AnyStep[] {
   const moments: number[] = [];
   let day = today;
   const now = () => Date.parse(day) + (steps.length + 1) * 1000;
-  const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false, workOrderReservations });
+  const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false, workOrderCosts: productCosts, workOrderReservations });
   settle(model, places);
 
   /** Rule 213 for returns, which a story with `quality` tells of when it is asked to. */
@@ -792,6 +799,15 @@ export function story(options: StoryOptions): AnyStep[] {
     tellers.push(...costTellers({
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, addDays, decimal,
       stockClosedThrough: () => closedThrough,
+    }));
+  }
+  if (corrections) {
+    tellers.push(...correctingTellers({
+      model, tell, between, chance, pick, slip, on, newId, today: () => day, addDays, unitsOf: (item) => itemOf(item).units ?? {}, wasPosted: (movement) => void posted.push(movement),
+      wasCorrected: (movement) => {
+        if (posted.includes(movement)) posted.splice(posted.indexOf(movement), 1);
+        reversed.push(movement);
+      },
     }));
   }
   if (quality) {

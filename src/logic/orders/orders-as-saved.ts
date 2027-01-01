@@ -1,12 +1,14 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { blanketOnOrder } from '../blanket/on-order.js';
-import type { LineHook, Saves } from '../context.js';
+import { asSavedAgain, hasOtherBaseUnit, isBackAlone, isFirstBack, rowsOf, type Ctx, type LineHook, type Row, type Saves } from '../context.js';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER, type LineOfDraft } from '../drafts.js';
+import { writeProgress } from '../goods/moving.js';
+import type { AnyOrder } from '../goods/orders.js';
 import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
 import { purchaseBillNamesLine } from '../money/supplier-bills-as-saved.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
 import { outsideOnOrderLine } from '../outside/ordering.js';
-import { requestOfLine } from '../requests/requests.js';
+import { refuseRequest, requestOfLine, takeRequestLines } from '../requests/requests.js';
 import { keptOnLine, keptOnOrder } from './confirmed-before.js';
 import { addressOnOrder, partyOnOrder } from './parties.js';
 import { priceOnLine } from './price-on-line.js';
@@ -71,15 +73,43 @@ export const purchaseOrderLineSaved = async (ctx: HookContext<'erp_purchase_orde
 };
 
 /**
+ * After a line that was confirmed is deleted from a reopened order: how far the order is delivered or received, and billed, goes by the lines that are left. The hook before it holds the order. A line that
+ * was never confirmed changes neither.
+ */
+const orderLineGone = async (hook: { previous?: unknown }, { object, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
+  const ctx = hook as unknown as Ctx;
+  const id = (hook.previous as Row | undefined)?.[field];
+  const order = id ? ((await rowsOf(ctx, object).findOne({ where: { id } })) as AnyOrder | null) : null;
+  // It is gone when the lines go with their order.
+  if (order) await writeProgress(ctx, object, [order]);
+};
+export const salesOrderLineGone = (ctx: HookContext<'erp_sales_order_line', 'afterDelete'>) => orderLineGone(ctx, SALES_ORDER);
+export const purchaseOrderLineGone = (ctx: HookContext<'erp_purchase_order_line', 'afterDelete'>) => orderLineGone(ctx, PURCHASE_ORDER);
+
+/**
  * Rule 25a of docs/stages/01/design.md: a line that comes back from the recycle bin is as one that was never confirmed. What it had ordered and reserved was given up when
- * it was deleted, and others can have it by now. So its request line needs no counting here: the deletion did that.
+ * it was deleted, and others can have it by now. So its request line needs no counting here: the deletion did that. Then the order gets its total and its tax with the line.
  */
 const NEVER_CONFIRMED = {
   confirmed: false, reopened: false, unit_changed: false, ordered_quantity: 0, open_quantity: 0, base_units_per_unit: null, base_quantity: null, to_bill_quantity: null, to_credit_quantity: null,
   confirmed_quantity: null, confirmed_unit: null, confirmed_price: null, confirmed_discount: null, confirmed_tax_rate: null, search_text: null,
   confirmed_blanket_order_line: null, takes_quantity: 0,
 };
-export const salesOrderLineRestored = (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) =>
-  ctx.api.object('erp_sales_order_line').update({ id: ctx.result!.id, ...NEVER_CONFIRMED, customer: null, reserved_quantity: 0 });
-export const purchaseOrderLineRestored = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) =>
-  ctx.api.object('erp_purchase_order_line').update({ id: ctx.result!.id, ...NEVER_CONFIRMED, supplier: null, asks_request_anew: false, not_here_quantity: null, work_to_do: null });
+export const salesOrderLineRestored = async (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) => {
+  if (ctx.result.confirmed) await ctx.api.object('erp_sales_order_line').update({ id: ctx.result.id, ...NEVER_CONFIRMED, customer: null, reserved_quantity: 0 });
+  if (isFirstBack(ctx) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, salesOrderLineSaved);
+};
+export const purchaseOrderLineRestored = async (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => {
+  if (ctx.result.confirmed) await ctx.api.object('erp_purchase_order_line').update({ id: ctx.result.id, ...NEVER_CONFIRMED, supplier: null, asks_request_anew: false, not_here_quantity: null, work_to_do: null });
+  if (isFirstBack(ctx) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, purchaseOrderLineSaved);
+  // A request that is closed by now takes no new line (rule 46). ⛔ Those of a whole order are taken together, because `takeRequestLines` takes them in the order in which Confirm does.
+  if (!isFirstBack(ctx)) return;
+  const naming = isBackAlone(ctx) ? [ctx.result] : await ctx.api.object('erp_purchase_order_line').find({
+    where: { purchase_order: ctx.result.purchase_order, purchase_request_line: { $ne: null } }, fields: ['line_number', 'purchase_request_line'], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000,
+  });
+  const { lines, requests } = await takeRequestLines(ctx, naming.map((line) => line.purchase_request_line));
+  for (const { line_number, purchase_request_line } of naming) {
+    const asked = lines.get(purchase_request_line!);
+    if (asked) refuseRequest({ line: String(line_number) }, requests.get(asked.purchase_request)!);
+  }
+};

@@ -31,8 +31,8 @@ What a line costs is explained in [Sales Prices](./erp_sales_prices.md). **Payme
 
 **Currency.** A new order is in the currency of its customer: the form fills it in when you choose them. When they have none, the field stays empty and saving fills in the currency of your
 company, the one under **Setup › Company Settings › Language & Region**. You can choose another one until the order has lines, and not afterwards, also when you delete the lines again,
-because its prices are in it. When you change the customer of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
-same. HotERP does not convert between currencies: a price in dollars is not found for an order in euros.
+because its prices are in it. When you change the customer of a draft that was saved with lines, the order keeps its currency, and the form shows that one.
+An import keeps it too. HotERP does not convert between currencies: a price in dollars is not found for an order in euros.
 
 ⚠️ A new order gets the currency that the form shows when you save it. Choosing another customer changes it, also when you have typed lines already, and the prices stay as you typed
 them. So look at the currency again after you have chosen another one.
@@ -70,12 +70,19 @@ Confirm raises the **Revision** by one, so that you and the customer can see whi
 
 Confirming also takes stock for the order: see [Reserved Stock](./erp_sales_reserving.md).
 
+**When the customer is late in paying**, the page of the draft says under *Late in Paying* how much is overdue and for how many days the longest,
+in each currency, and **Confirm** says it again. The order is confirmed all the same: call the customer, or ask Accounts. *Not used yet* beside it is money
+that you have and that no bill has used, so it can be that the customer has paid. Only who may see what customers owe reads this, such as Sales.
+The page works it out when you open it. After you choose another customer, press **Refresh** in the menu with the three dots. **Confirm** always works it out anew.
+See [Who Pays Late](./erp_money_credit_limit.md#who-pays-late).
+
 **When something is missing**, **Request What Is Missing** asks Purchasing for it: see [Requests That HotERP Writes](./erp_purchasing_requests.md#requests-that-hoterp-writes). ⚠ It asks for
 everything, also for what you make yourselves. So Production presses **Make What Is Missing** on the order first: see
 [Making or Buying What Is Missing](./erp_making_work_orders.md#making-or-buying-what-is-missing).
 
 **Many at once.** Tick the drafts in the list and press **Confirm**. They are confirmed in the order of their promised dates. An order that
 cannot be confirmed stays a draft, and the result names it: press **Confirm** on that order to see what to correct.
+It also names each customer of a confirmed order who is late in paying.
 
 | Message | What to do |
 |---|---|

@@ -15,11 +15,11 @@ const columns = [
 ];
 
 /** Rule 47. It runs once for all ticked levels. */
-const ORDER = { name: 'erp_order_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Order', icon: 'shopping-cart' };
+const ORDER = { name: 'erp_order_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_purchase_orders'], label: 'Order', icon: 'shopping-cart' };
 /** Rule 49. */
 const REQUEST = { name: 'erp_request_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Request', icon: 'hand-helping' };
 /** Rule 128 of docs/stages/04/design.md. */
-const MAKE = { name: 'erp_make_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Make', icon: 'factory' };
+const MAKE = { name: 'erp_make_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_work_orders'], label: 'Make', icon: 'factory' };
 
 export const ReorderLevelViews = defineView({
   list: {

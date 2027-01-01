@@ -1,7 +1,7 @@
-import { cel } from '@objectstack/spec';
+import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { documentsOfOrder, paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
+import { CURRENCY_STAYS, ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -35,7 +35,7 @@ export const SalesOrder = ObjectSchema.create({
       key: 'lines',
       label: 'Lines',
       relatedList: 'erp_sales_order_line',
-      amountField: 'amount',
+      amountField: 'amount_now',
       formColumns: [
         { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
@@ -52,7 +52,7 @@ export const SalesOrder = ObjectSchema.create({
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
-    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
+    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'deposit_waived_amount', 'deposit_waived_by', 'deposit_waived_at', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
@@ -68,7 +68,7 @@ export const SalesOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. Once there was a line, `CURRENCY_STAYS`
       inlineHelpText: 'When you change the customer of a draft, the prices on its lines stay as they are, except on lines that are or can be taken from a blanket order. The tax rates are chosen anew.',
     },
     customer_order_number: { type: 'text', label: 'Their Order Number', maxLength: 100, inlineHelpText: "The number on the customer's order." },
@@ -89,6 +89,7 @@ export const SalesOrder = ObjectSchema.create({
       type: 'text',
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
+      uiReadonlyWhen: CURRENCY_STAYS,
       defaultValue: cel`null`, // rule 94: else the form opens with the company's, and *New* on the page of a customer keeps it
       inlineHelpText: "That of the customer, and your company's when they have none. It cannot change once the order has lines.",
     },
@@ -122,6 +123,13 @@ export const SalesOrder = ObjectSchema.create({
       inlineHelpText: 'What the customer pays in advance, as a percentage of the total with tax.',
     },
     deposit_amount: { ...orderTotal('erp_see_sales_prices'), label: 'Deposit Amount', inlineHelpText: 'Of the total with tax. When the order was reopened, of the total that was confirmed last.' },
+    // Rule 61a: who let the order through without its deposit, and up to what deposit. What is missing of it is in `erp_order_deposit`.
+    deposit_waived_amount: {
+      ...orderTotal('erp_see_credit'), requiredPermissions: ['erp_see_credit', 'erp_see_sales_prices'], label: 'Delivered without a Deposit Of', visibleWhen: P`has(record.deposit_waived_amount) && record.deposit_waived_amount != null`,
+      inlineHelpText: 'The accounts manager lets the goods of this order leave although this deposit is not in. It holds until Confirm asks for a higher one.',
+    },
+    deposit_waived_by: { type: 'user', label: 'Let Through By', readonly: true, requiredPermissions: ['erp_see_credit'], visibleWhen: P`has(record.deposit_waived_by) && record.deposit_waived_by != null` },
+    deposit_waived_at: { type: 'datetime', label: 'Let Through At', readonly: true, requiredPermissions: ['erp_see_credit'], visibleWhen: P`has(record.deposit_waived_at) && record.deposit_waived_at != null` },
     // The deposit is a part of this. For the bodies.
     confirmed_total_with_tax: { ...orderTotal('erp_see_sales_prices'), label: 'Confirmed Total with Tax', inlineHelpText: undefined, hidden: true },
     // Rule 85. The approval holds up to this total with tax.

@@ -1,5 +1,6 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { MONTH_TEXTS } from '../../money/closing.js';
+import { mustSeeCosts } from '../context.js';
 import { dayOf } from '../days.js';
 import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
@@ -44,6 +45,8 @@ const inTables = async (say: Say, { currency, from, through, stock, customers, s
     goods: some([
       { what: await say('received_not_billed'), amount: figures.received_not_billed },
       { what: await say('billed_not_here'), amount: figures.billed_not_here },
+      ...(figures.outside_work_not_billed ? [{ what: await say('outside_work_not_billed'), amount: figures.outside_work_not_billed }] : []),
+      ...(figures.outside_work_not_received ? [{ what: await say('outside_work_not_received'), amount: figures.outside_work_not_received }] : []),
       { what: await say('delivered_not_billed_at_cost'), amount: figures.delivered_not_billed.at_cost },
       ...(figures.delivered_not_billed.came_back ? [{ what: await say('came_back_still_billed'), amount: figures.delivered_not_billed.came_back }] : []),
       { what: await say('delivered_not_billed_at_price'), amount: figures.delivered_not_billed.at_price },
@@ -65,6 +68,7 @@ const inTables = async (say: Say, { currency, from, through, stock, customers, s
 /** Since the last closing, or since a day before the days that were opened again. Worked out once, whatever is posted meanwhile: it is of this moment and nobody keeps it, and all day long somebody posts something. */
 export const showRunningMonth = async (_input: unknown, ctx: ActionContext<undefined>) => {
   mayPress(ctx, ['erp_enter_money'], 'list');
+  mustSeeCosts(ctx);
   const organization = organizationOf(ctx as Parameters<typeof organizationOf>[0]);
   const through = dayOf(ctx, Date.now());
   const before = await closingBefore(ctx, organization);
@@ -75,6 +79,7 @@ export const showRunningMonth = async (_input: unknown, ctx: ActionContext<undef
 /** As they were when the accounts were closed. */
 export const showClosedMonth = async (_input: unknown, ctx: ActionContext<'erp_accounts_closing'>) => {
   mayPress(ctx, ['erp_enter_money']);
+  mustSeeCosts(ctx);
   const closing = await ctx.api.object('erp_accounts_closing').findOne({ where: { id: ctx.recordId! }, fields: ['id', 'organization_id', 'figures'] });
   if (!closing) throw { code: 'DOCUMENT_NOT_FOUND' };
   if (!closing.figures) throw { code: 'REOPENING_WITHOUT_FIGURES' };

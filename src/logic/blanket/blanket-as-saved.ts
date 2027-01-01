@@ -1,5 +1,5 @@
 import type { HookContext } from '@objectstack/spec/data';
-import { isByPerson, rowsOf, type LineHook, type Saves } from '../context.js';
+import { asSavedAgain, hasOtherBaseUnit, isByPerson, isFirstBack, rowsOf, type LineHook, type Saves } from '../context.js';
 import { BLANKET_PURCHASE_ORDER, BLANKET_SALES_ORDER, draftOnly, itemAndUnitOfLine, lineOfDraft } from '../drafts.js';
 import { currencyOf, currencyStaysWithLines, documentAndParty, isEmpty, takesFromParty } from '../orders/parties.js';
 import { totalWithLine } from '../orders/price-on-line.js';
@@ -14,7 +14,7 @@ const blanketSaved = async (ctx: LineHook, side: BlanketSide) => {
   const kind = partyOf(side);
   if (takesFromParty(ctx)) {
     const { next, party } = await documentAndParty(ctx, before, kind);
-    currencyStaysWithLines(ctx, before, next, party);
+    await currencyStaysWithLines(ctx, before, next, party, side.object);
     if (party && isEmpty(next.currency)) ctx.input.currency = await currencyOf(ctx, party);
   }
   if (!isByPerson(ctx) || !before?.first_confirmed_at) return;
@@ -54,3 +54,15 @@ const lineSaved = async (ctx: LineHook, side: BlanketSide) => {
 };
 export const blanketSalesOrderLineSaved = (ctx: HookContext<'erp_blanket_sales_order_line', Saves>) => lineSaved(ctx, BLANKET_SALES_ORDER);
 export const blanketPurchaseOrderLineSaved = (ctx: HookContext<'erp_blanket_purchase_order_line', Saves>) => lineSaved(ctx, BLANKET_PURCHASE_ORDER);
+
+/**
+ * Rule 25a of docs/stages/01/design.md, as for the line of an order: a line that comes back from the recycle bin is as one that was never confirmed, and the blanket order gets its total with it. Nothing
+ * was taken of it: no order line named it when it was deleted.
+ */
+const NEVER_CONFIRMED = { confirmed: false, base_units_per_unit: null, base_quantity: null, agreed_quantity: 0, left_quantity: 0, currency: null, valid_from: null, valid_through: null, search_text: null };
+const lineRestored = async (ctx: LineHook & { object: string; result: any }, side: BlanketSide, saved: (ctx: any) => unknown) => {
+  if (ctx.result.confirmed) await rowsOf(ctx, ctx.object).update({ id: ctx.result.id, ...NEVER_CONFIRMED, [partyOf(side)]: null });
+  if (isFirstBack(ctx as { dispatch?: { mode: string; index: number } }) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, saved);
+};
+export const blanketSalesOrderLineRestored = (ctx: HookContext<'erp_blanket_sales_order_line', 'afterRestore'>) => lineRestored(ctx as never, BLANKET_SALES_ORDER, blanketSalesOrderLineSaved);
+export const blanketPurchaseOrderLineRestored = (ctx: HookContext<'erp_blanket_purchase_order_line', 'afterRestore'>) => lineRestored(ctx as never, BLANKET_PURCHASE_ORDER, blanketPurchaseOrderLineSaved);

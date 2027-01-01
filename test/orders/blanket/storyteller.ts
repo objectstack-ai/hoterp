@@ -23,6 +23,20 @@ const button = (word: string, action: { refusals?: object }) => async ({ blanket
   return refusedWith(await room.call(by as 'sales', 'POST', `/actions/${objectOf(side)}/erp_${word}_blanket_${side}_order/${id}`, { params: {} }), codesOf(action));
 };
 
+/** As `saveLines`, but the lines come from a file that changes those that are there and brings new ones. What a file leaves out stays. */
+const importLines: typeof saveLines = async (stage, by, object, field, id, head, lines) => {
+  const { room } = stage;
+  const saved = await room.call(by as 'sales', 'PATCH', `/data/${object.replace(/_line$/, '')}/${id}`, head);
+  if (!saved.ok) return saved;
+  const [{ last_line_number: last }] = await room.rows(object.replace(/_line$/, ''), { id });
+  let next = Number(last);
+  const answer = await room.call(by as 'sales', 'POST', `/data/${object}/import`, {
+    format: 'json', writeMode: 'upsert', matchFields: [field, 'line_number'], rows: lines.map(({ line, values }) => ({ [field]: id, line_number: line ?? ++next, ...values })),
+  });
+  expect(answer, JSON.stringify(answer.data)).toMatchObject({ ok: true, data: { errors: 0 } });
+  return answer;
+};
+
 export const blanketActs: Acts = {
   async 'save blanket'({ blanket: { id: name, kind: side, partner, from, through, currency, warehouse, note, lines }, by }, stage) {
     const { room, unitOf } = stage;
@@ -83,7 +97,9 @@ export const blanketActs: Acts = {
   },
   async 'save order from blanket'({ order, isImport, by }, stage) {
     const { room, unitOf } = stage;
-    if (!isImport) return saveOrder(order, by, stage, async ({ blanket: from }) => (from === undefined ? {} : { blanket_order_line: from && (await lineOf(stage, from)) }));
+    const changes = order.lines.some(({ line }) => line !== undefined);
+    if (!isImport || changes)
+      return saveOrder(order, by, stage, async ({ blanket: from }) => (from === undefined ? {} : { blanket_order_line: from && (await lineOf(stage, from)) }), isImport ? importLines : undefined);
     const saved = await saveOrder({ ...order, lines: [] }, by, stage);
     if (!saved.ok) return saved;
     const { id } = [...ordersTold()].find(([name]) => name === order.id)![1];

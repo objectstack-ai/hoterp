@@ -1,7 +1,7 @@
 import { cel, F } from '@objectstack/spec';
 import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { LONGEST_DESCRIPTION } from './longest-description.js';
-import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderTotal, pricedLineValidations, searchText } from './order-lines.js';
+import { CURRENCY_STAYS, ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderTotal, pricedLineValidations, searchText } from './order-lines.js';
 import { PRICE, QUANTITY } from './quantity.js';
 
 /**
@@ -57,7 +57,7 @@ export const blanketOrder = (side: Side) => ({
       key: 'lines',
       label: 'Lines',
       relatedList: `${side.object}_line`,
-      amountField: 'amount',
+      amountField: 'amount_now',
       formColumns: [
         { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
@@ -79,13 +79,14 @@ export const blanketOrder = (side: Side) => ({
       ...party(side),
       required: true,
       lookupFilters: active,
-      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. Once there was a line, `CURRENCY_STAYS`
     },
     their_number: { type: 'text' as const, label: 'Their Number', maxLength: 100, inlineHelpText: `The number that the ${side.party} gave it.` },
     valid_from: { ...from, required: true, defaultValue: cel`today()`, inlineHelpText: 'The first order date it holds for. It can lie in the past.' },
     valid_through: { ...through, required: true, inlineHelpText: 'The last order date it holds for. When the goods are delivered does not matter.' },
     currency: {
       ...currency,
+      uiReadonlyWhen: CURRENCY_STAYS,
       defaultValue: cel`null`, // as on an order
       inlineHelpText: `That of the ${side.party}, and your company's when they have none. It cannot change once there are lines.`,
     },
@@ -153,6 +154,11 @@ export const blanketOrderLine = (side: Side) => {
       },
       amount: {
         type: 'currency' as const, label: 'Amount', readonly: true, currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency` }, requiredPermissions: [side.capability],
+      },
+      // For the table of lines in the form alone: see the line of an order.
+      amount_now: {
+        type: 'formula' as const, label: 'Amount', returnType: 'currency' as const, hidden: true, currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency` },
+        expression: F`record.amount`, requiredPermissions: [side.capability],
       },
       agreed_quantity: quantity('Agreed', 'The quantity when the blanket order was last confirmed.'),
       taken_quantity: quantity('Taken', 'What confirmed orders take of it. An order that is closed takes what was delivered and kept.'),

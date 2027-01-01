@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, NOTHING_ASKED, onShelf, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
+  compare, keyOf, NOTHING_ASKED, onShelf, refuse, type Again, type Asked, type BeyondLeft, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type Kept, type Left, type LineRef, type Moved, type OrderedTwice, type Releases,
   type RequestRef, type Reserver, type Stock, type Waiting,
 } from './stock';
 
@@ -76,7 +76,7 @@ export interface Order {
   /** *When confirmed* when left out. */
   reserve?: 'when confirmed' | 'by hand';
   /** Stage 3, of a sales order: the percentage of the total with tax that is asked for in advance. */
-  deposit?: Decimal;
+  deposit?: Decimal | null;
   lines: OrderLine[];
 }
 
@@ -158,11 +158,19 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   isBeforeTax: boolean;
   /** Rule 85: the total with tax, goods that are billed at the price of their bill, at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
+  /** Rule 61: the total with tax of its last Confirm, also of lines that were deleted since. `null` where that was before stage 3. */
+  confirmedTotal: bigint | null;
+  /** Rule 61: the deposit that its last Confirm asked for, or `null` when that asked for none. */
+  askedDeposit: bigint | null;
+  /** Rule 61a: who let it be delivered without its deposit, when, and what was asked for then. */
+  withoutDeposit: { by: PermissionSet[]; at: number; deposit: bigint } | null;
+  /** Rule 46: who confirmed it anyway the last time, and what *Confirm* had named. */
+  confirmedAnyway: { who: string; at: number; named: OrderedTwice[] } | null;
 }
 /** `byHand`: added to a draft return that a button made, so it names no line of what it returns (rules 38 and 214). */
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string; byHand?: true }
 /** `base` is what it adds to *delivered*. `work` are the pieces of work done outside. */
-interface PostedDocumentLine extends StoredDocumentLine { base: bigint; work?: { good: bigint; scrapped: bigint } }
+interface PostedDocumentLine extends StoredDocumentLine { base: bigint; /** What its unit held. */ perUnit?: bigint; work?: { good: bigint; scrapped: bigint } }
 interface StoredDocument {
   id: string;
   side: Order['kind'];
@@ -200,7 +208,7 @@ export interface RequestSide {
   checkNamed: (ref: RequestRef) => void;
   itemOn: (ref: RequestRef) => string | null;
   /** Rule 46, for *Confirm*: refuses what is asked for a request line beyond what other orders have left of it. */
-  checkOrdered: (order: string, asked: { line: StoredLine; base: bigint }[]) => void;
+  checkOrdered: (order: string, asked: { line: StoredLine; base: bigint }[], anyway: boolean) => OrderedTwice[];
   /** Rule 48: open on submitted requests for the warehouse. */
   coming: (item: string, warehouse: string) => bigint;
   /** Rule 47: what draft requests ask for. */
@@ -248,7 +256,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   const requests: RequestSide = {
     checkNamed: ({ request }) => { throw new Error(`The model does not know request ${request}`); },
-    checkOrdered: () => {}, itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
+    checkOrdered: () => [], itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
   };
   const blankets: BlanketSide = {
     find: () => null, checkChosen: ({ order }) => { throw new Error(`The model does not know blanket order ${order}`); }, priceFor: () => null, checkLeft: () => {}, beyondLeft: () => [],
@@ -377,7 +385,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const isSameLine = (a: LineRef | null | undefined, b: LineRef | null | undefined) => (a?.order === b?.order && a?.line === b?.line);
   /**
    * `copyOf`: the lines that Copy brings along. Nobody enters them, so a unit that an item has lost comes along, and Confirm refuses it.
-   * `isImport`: its lines do not count each other (rule 324).
+   * `isImport`: one import of up to 200 rows, which saves what it changes first. Its new lines do not count each other (rule 324).
    */
   const saveOrder = (given: Order, by: PermissionSet[], { copyOf, isImport = false }: { copyOf?: StoredLine[]; isImport?: boolean } = {}) => {
     const isCopy = copyOf !== undefined;
@@ -404,16 +412,27 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       reserve: given.reserve ?? before?.reserve ?? 'when confirmed',
       // Rule 54.
       terms: !billing.installed ? null : given.terms !== undefined ? given.terms : before?.partner === given.partner ? before.terms : partner.terms ?? null,
-      deposit: given.deposit === undefined ? before?.deposit ?? null : formatDecimal(limitDecimals(given.deposit, 61, 'The deposit')),
+      deposit: given.deposit === undefined ? before?.deposit ?? null : given.deposit === null ? null : formatDecimal(limitDecimals(given.deposit, 61, 'The deposit')),
     } as const;
 
     const { lines: numberedLines, lastLine } = stock.numbered(given.lines, before);
     const goesToAnother = before !== undefined && before.partner !== given.partner;
     /** The lines of the order as they stand while they are saved, one after the other. Another customer or supplier takes every link off first. */
     const standing = new Map(before?.lines.filter((old) => !goesToAnother && numberedLines.some(({ line }) => line === old.line)).map((old) => [old.line, old]));
-    /** What an import finds: none of its lines is saved yet when the app looks, also not a change of a line that is there (rule 324). */
-    const found = [...standing.values()];
-    const lines = numberedLines.map((line, index): StoredLine => {
+    /** What each line of an import finds: the lines that were there, as they are after the import, and none that is new. One that gets another item names none until it has looked itself. */
+    const found = (): StoredLine[] => numberedLines.flatMap((line) => {
+      const old = before?.lines.find((one) => one.line === line.line);
+      if (!old) return [];
+      if (savedLines.has(line.line)) return [savedLines.get(line.line)!];
+      const { unit = itemOf(line.item).unit } = line;
+      const isSame = old.item === line.item;
+      return [{
+        ...old, item: line.item, unit, quantity: formatDecimal(limitDecimals(line.quantity, 1, 'The quantity')), perUnit: isSame && old.unit === unit ? old.perUnit : null,
+        blanket: line.blanket !== undefined ? line.blanket : isSame && !goesToAnother ? old.blanket : null,
+      }];
+    });
+    const savedLines = new Map<number, StoredLine>();
+    const saveLine = (line: (typeof numberedLines)[number], index: number): StoredLine => {
       const old = before?.lines.find((one) => one.line === line.line);
       const item = itemOf(line.item);
       const { unit = item.unit } = line;
@@ -463,7 +482,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       // Rule 324. A new line cannot be told to take from none: it finds one, and the field is emptied afterwards.
       const finding: Finding = { order: head, line: saved };
       const looks = old === undefined || old.item !== line.item || goesToAnother;
-      const others = (isImport ? found : [...standing.values()]).filter((one) => one.line !== line.line);
+      const others = (isImport ? found() : [...standing.values()]).filter((one) => one.line !== line.line);
       if (line.blanket && !(isSameLine(line.blanket, old?.blanket) && !looks)) blankets.checkChosen(line.blanket, finding);
       saved.blanket = line.blanket ?? (looks ? blankets.find(finding, others.filter(({ confirmedFrom }) => confirmedFrom === null)) : line.blanket === null ? null : old.blanket);
       if (saved.confirmedFrom !== null && !isSameLine(saved.confirmedFrom, saved.blanket)) refuse(324, `Line ${line.line} was confirmed for a line of ${saved.confirmedFrom.order}: it goes on naming it`);
@@ -487,15 +506,20 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (saved.blanket === null && namedOne !== null) saved.discount = hasDiscount ? discount! : 0n;
       standing.set(saved.line, saved);
       return saved;
-    });
+    };
+    const inTurn = numberedLines.map((line, index) => ({ line, index, isNew: !before?.lines.some((old) => old.line === line.line) }));
+    if (isImport) inTurn.sort((a, b) => Number(a.isNew) - Number(b.isNew));
+    for (const { line, index } of inTurn) savedLines.set(line.line, saveLine(line, index));
+    const lines = numberedLines.map(({ line }) => savedLines.get(line)!);
     if (!isCopy) stock.checkUnits(given.lines, before?.lines);
 
     const gone = before?.lines.filter((old) => !lines.some((line) => line.line === old.line)) ?? [];
     dropLines(given.id, gone);
     const order: StoredOrder = {
       number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
-      status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
+      status: 'draft', revision: before?.revision ?? 0, confirmedAnyway: before?.confirmedAnyway ?? null, firstConfirmedAt: before?.firstConfirmedAt ?? null,
       isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before && before.partner === head.partner && before.currency === head.currency ? before.approved : null,
+      confirmedTotal: before?.confirmedTotal ?? null, askedDeposit: before?.askedDeposit ?? null, withoutDeposit: before?.withoutDeposit ?? null,
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);
@@ -595,7 +619,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     for (const { ref, item, more } of named.values()) if (more > 0n) blankets.checkLeft(ref, order, item, more);
   };
 
-  const confirm = (id: string, by: PermissionSet[], anyway: boolean) => {
+  const confirm = (id: string, by: PermissionSet[], anyway: boolean): Done => {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
     if (order.status !== 'draft') refuse(30, `${id} is ${order.status}`);
@@ -639,7 +663,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (worked.every(({ base }) => base === 0n)) refuse(29, 'Nothing is ordered');
     checkBlankets(order, worked);
     // After every refusal that *Confirm anyway* does not pass.
-    if (!anyway) requests.checkOrdered(id, worked);
+    const named = requests.checkOrdered(id, worked, anyway);
+    set(order, { confirmedAnyway: named.length === 0 ? null : { who: stock.approval.actor.who, at: now(), named } });
 
     for (const { line, perUnit, base } of worked) {
       set(line, {
@@ -658,13 +683,18 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       // Rule 85: an approval holds until a Confirm has a higher total.
       if (order.approved !== null && billing.totalToApprove(id) > order.approved) set(order, { approved: null });
       if (order.approved === null) billing.checkCredit(id);
+      // Rule 61a: who let it through did so for a deposit up to that one.
+      set(order, { confirmedTotal: billing.totalOf(id) });
+      set(order, { askedDeposit: billing.depositOf(id) });
+      if (order.withoutDeposit !== null && (order.askedDeposit ?? 0n) > order.withoutDeposit.deposit) set(order, { withoutDeposit: null });
     }
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) if (isNear(line)) reserveFree(order, line);
     if (order.kind === 'purchase') stock.costs.mayConfirm(id);
-    stock.approval.confirming(id, before);
+    const approved = stock.approval.confirming(id, before);
     if (order.kind === 'purchase') stock.costs.confirmed(id);
     billing.confirmed(id);
+    return approved;
   };
 
   const reopen = (id: string, by: PermissionSet[]) => {
@@ -951,6 +981,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const servicesOnly = lines.length > 0 && lines.every((line) => isService(line.item) && workOf(line) === null);
     allow(by, side === 'purchase' ? 'post a receipt' : servicesOnly && kind === 'delivery' ? 'post a delivery of services only' : 'post a delivery');
     if (document.status !== 'draft') refuse(8, `${id} is already ${document.status}`);
+    stock.checking.checkHeld(id, lines);
     stock.checkLineCount(lines);
     stock.checkDate(date);
     if (!servicesOnly && warehouse === undefined) refuse('document', 'Goods need a warehouse');
@@ -969,8 +1000,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const shelf = stock.shelfOf(line, 'shelf', warehouse, !out);
       if (work) return { ...line, base: deliveredBy(line, work), work };
       if (kind === 'delivery' && isHeldUp(order)) refuse(85, `${partner} is on hold and ${line.order} is not approved`);
+      if (kind === 'delivery') billing.checkDeposit(line.order);
       stock.checkBatchOn(line, { type, reason, date }, by);
-      return { ...line, shelf, base: convert(line).base };
+      return { ...line, shelf, ...convert(line) };
     });
     if (kind === 'return') checkReturn(document, posted);
 
@@ -1065,7 +1097,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const again = original.kind === 'return' ? [] : inTurn(original.posted).reverse().flatMap(({ line }) => stock.outside.takeBack(`${id}/${line}`, date, `${as}/${line}`));
     const postedAt = stock.write(as, changes, (moved) => protect(moved, releases), step.kept);
     step.done();
-    const lines = original.posted.map(({ base, work, hold: _, ...line }) => ({ ...line, shelf: changes.find((one) => one.line === line.line)?.shelf, unit: undefined, quantity: formatDecimal(work?.good ?? base) }));
+    const lines = original.posted.map(({ base, work, hold: _, perUnit: _held, ...line }) => ({ ...line, shelf: changes.find((one) => one.line === line.line)?.shelf, unit: undefined, quantity: formatDecimal(work?.good ?? base) }));
     documents.set(as, { ...original, id: as, date, status: 'reversal', reverses: id, lines });
     if (original.side === 'purchase' && original.kind === 'return') reserveReceived(original.warehouse, original.posted.filter(({ hold }) => hold === undefined));
     return stock.told([...stock.markTakenBack(changes, postedAt), ...again], []);
@@ -1167,9 +1199,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         const wanted = smaller(quantity, line.reserved + there - own);
         quantity = smaller(quantity, line.reserved + notBelowZero(there - others.sum) - own);
         if (quantity < wanted) for (const id of others.ids) drafts.add(id);
-        // Rule 218: no more than is usable, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
+        // Rule 218: no more than is usable less what drafts for this order hold there, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
         const alsoGiven = [...given].reduce((sum, [other, base]) => (other.item === line.item && other.warehouse === line.warehouse ? sum + base : sum), 0n);
-        if (stock.isKeptBack(line.item, line.warehouse)) quantity = smaller(quantity, usable(line.item, line.warehouse) - own - alsoGiven);
+        const heldForOrder = held.reduce((sum, one) => (order.lines.includes(one.line) && one.line.item === line.item && one.warehouse === line.warehouse ? sum + one.base : sum), 0n);
+        if (stock.isKeptBack(line.item, line.warehouse)) quantity = smaller(quantity, usable(line.item, line.warehouse) - heldForOrder - alsoGiven);
         if (quantity < openOf(order, line) - own) {
           for (const one of stock.quality.keepers()) if (one.item === line.item && one.warehouse === line.warehouse) keepers.add(one.document);
           for (const batch of stock.blockedIn(line.item, line.warehouse)) blocked.set(keyOf(line.item, batch), { item: line.item, batch });
@@ -1365,7 +1398,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
     /** Creates an order as a draft, or replaces it with all its lines: one that is no longer given is deleted. */
     saveOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by)),
-    /** An import: its lines do not count each other when they look for a blanket order (rule 324). */
+    /** An import of up to 200 rows, with all lines of the order: the new ones do not count each other when they look for a blanket order (rule 324). One call for each 200 rows of a file. */
     importOrder: (order: Order, by = ADMINISTRATOR) => act(() => void saveOrder(order, by, { isImport: true })),
     deleteOrder: (id: string, by = ADMINISTRATOR) => act(() => deleteOrder(id, by)),
     /** `anyway`: *Confirm anyway* is ticked (rule 46). */
@@ -1429,6 +1462,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       };
     },
     orders: () => [...orders.keys()],
+    /** Rule 46: who confirmed the order anyway at its last Confirm, when, and what the message named. */
+    confirmedAnyway: (id: string) => structuredClone(orderOf(id).confirmedAnyway),
     document: (id: string) => {
       const { posted, lines, lastLine: _, ...head } = documentOf(id);
       return {

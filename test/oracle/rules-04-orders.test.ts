@@ -391,6 +391,19 @@ describe('Issue, rule 112 with reservations', () => {
     expect(linesOf('I-1')).toEqual([[1, '5']]);
     expect(model.making.proposeIssue('A', 'J')).toMatchObject({ made: [], missing: [{ quantity: '3' }], drafts: ['I-1'] });
   });
+  it('while something is held, a draft for another order takes nothing of what is reserved, however much is on it (#962)', () => {
+    furnishQuality(model);
+    holds([['LEG', 10]], { reason: 'opening stock' });
+    ok(putAside('LEG', 6));
+    without('A', 'DESK', 6, [{ item: 'LEG', ...byHand }]);
+    without('B', 'DESK', 7, [{ item: 'LEG', ...byHand }], { reserve: 'by hand' });
+    ok(model.making.saveIssue({ id: 'X', kind: 'issue', order: 'B', warehouse: 'MAIN', lines: [{ material: 1, quantity: 7 }] }));
+    // 4 are usable and all reserved for A, so none is free: the 7 of B cannot make that less, and A has its own 4.
+    expect(model.making.proposeIssue('A', 'I')).toMatchObject({ made: ['I-1'], missing: [{ quantity: '2' }] });
+    expect(linesOf('I-1')).toEqual([[1, '4']]);
+    // What a draft for A itself holds is taken off.
+    expect(model.making.proposeIssue('A', 'J')).toMatchObject({ made: [], missing: [{ quantity: '2' }], drafts: ['I-1', 'X'] });
+  });
   it('while something is held, two materials of one order share what is usable (rule 218)', () => {
     furnishQuality(model);
     holds([['LEG', 10]], { reason: 'opening stock' });

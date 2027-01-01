@@ -2,6 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { confirmPurchaseOrder, confirmPurchaseOrders, confirmSalesOrder, confirmSalesOrders } from '../logic/orders/confirm-order.js';
 import { ORDER_BUTTON_REFUSALS } from '../posting/order-buttons.js';
+import { LATE } from '../posting/late.js';
 import { refusals } from '../posting/refusals.js';
 
 const refusing = [
@@ -42,13 +43,18 @@ export const ConfirmSalesOrder = defineAction({
   successMessage: '{{ record.order_number }} is confirmed.',
   outcomeMessages: {
     later: '{{ record.order_number }} is confirmed. Nothing more is reserved yet for these lines, because their day is more than {{ result.days }} days away: {{ result.lines }}.',
+    // Rule 85a of docs/stages/03/design.md
+    late: '{{ record.order_number }} is confirmed. This customer is late in paying:\n{{ result.late }}',
+    later_and_late: '{{ record.order_number }} is confirmed. Nothing more is reserved yet for these lines, because their day is more than {{ result.days }} days away: {{ result.lines }}.\nThis customer is late in paying:\n{{ result.late }}',
   },
+  outcomeSeverity: { late: 'warning', later_and_late: 'warning' },
+  texts: LATE,
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. Lines that are due far ahead can wait for their day before they reserve: the answer names them. To change a confirmed order, reopen it and confirm it again.',
+      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. Lines that are due far ahead can wait for their day before they reserve: the answer names them. When the customer has overdue amounts, the answer says how much: tell the user. To change a confirmed order, reopen it and confirm it again.',
   },
   refusals: mayRefuseSales,
   handler: confirmSalesOrder,
@@ -97,6 +103,9 @@ export const ConfirmSalesOrders = defineAction({
   label: 'Confirm',
   objectName: 'erp_sales_order',
   ...OF_TICKED,
+  texts: { ...OF_TICKED.texts, ...LATE },
+  outcomeMessages: { late: 'Confirmed, and these customers are late in paying:\n{{ result.late }}' },
+  outcomeSeverity: { late: 'warning' },
   requiredPermissions: ['erp_keep_sales_orders'],
   description: 'Confirms the ticked drafts, the one promised earliest first.',
   refusals: mayRefuseSales,

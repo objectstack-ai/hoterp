@@ -83,6 +83,7 @@ export const MONEY_REFUSALS = {
       not_delivered_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later bill date.' },
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       other_unit: { message: 'Line {{line}}: the unit of {{goods}} holds {{held}} on this line and {{holds}} on {{order}}. Delete the line and enter it again.' },
+      unit_changed: { message: 'Line {{line}}: the unit of {{goods}} held {{held}} when the line was saved and holds {{holds}} now. Enter the quantity again and save the line.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
       credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
@@ -124,6 +125,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       more_than_comes: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} are here or still to come.' },
       higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
+      higher_price_unseen: { message: 'Line {{line}}: {{price}} for {{goods}} is more than it was ordered at.' },
       no_price: { message: 'Line {{line}}: {{goods}} has no price to compare with: none was confirmed on its order, or it came without an order and has neither a cost in the currency of this bill nor a price from this supplier.' },
       amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },
       tax_typed: { message: 'The tax {{amount}} is too far from {{expected}}, which the lines come to.' },
@@ -205,7 +207,6 @@ export const MONEY_REFUSALS = {
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
       order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
-      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate.' },
       more: MORE,
     },
   },
@@ -389,6 +390,13 @@ export const MONEY_REFUSALS = {
   },
   NO_APPROVAL_NEEDED: { message: '{{document}} needs no approval.', status: 409, params: ['document'] },
   NOT_APPROVED: { message: 'Nobody has approved {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
+  BILL_NEEDS_COSTS: { message: "Whoever enters a supplier's bill or credit needs the permission *See and enter costs*. Ask an administrator for it.", status: 403 },
+  CHANGED_SINCE_READ: {
+    message: '{{document}} has changed since this page was opened, so nothing is approved. Reload the page, read it again, and then press Approve once more.',
+    status: 409,
+    params: ['document'],
+    reasons: { not_named: { message: 'Nothing is approved: it is not known which state of {{document}} was read. Open its page, read it, and press Approve there.' } },
+  },
   DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Look at it again, and then press the button once more.', status: 409, params: ['document'] },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {
@@ -398,19 +406,37 @@ export const MONEY_REFUSALS = {
     reasons: {
       on_hold: { message: '{{customer}} is on hold until the accounts manager takes the hold off.' },
       over_limit: { message: 'With this order {{customer}} would owe {{owed}} {{currency}}, and the credit limit is {{limit}}.' },
+      over_limit_unseen: { message: 'With this order {{customer}} would owe more than the credit limit.' },
       more: MORE,
     },
   },
   CREDIT_NOT_APPROVED: { message: 'Nobody has approved the credit of {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
+    message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
     status: 409,
-    params: ['document', 'customer', 'orders'],
+    params: ['document', 'customer_name', 'orders'],
     reasons: {
-      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
+      no_order: { message: '{{document}} was not posted, because {{customer_name}} is on hold. The accounts manager can take the hold off.' },
     },
   },
+  // 61a: goods wait for the deposit. Without an amount: whoever posts deliveries may not see prices
+  DEPOSIT_NOT_IN: {
+    message: '{{document}} was not posted, because the deposit is not in yet for {{orders}}. The accounts manager can let an order through with Deliver without Deposit.',
+    status: 409,
+    params: ['document', 'orders'],
+  },
+  NO_DEPOSIT_TO_WAIVE: {
+    message: 'Nothing was changed on {{document}}.',
+    status: 409,
+    params: ['document'],
+    reasons: {
+      not_confirmed: { message: '{{document}} is not confirmed. Confirm it first.' },
+      none: { message: '{{document}} asks for no deposit, so it is delivered as it is.' },
+      off: { message: 'Goods do not wait for deposits in this company, so {{document}} is delivered as it is. That is decided in HotERP Settings.' },
+    },
+  },
+  DEPOSIT_NOT_WAIVED: { message: 'Nobody has let {{document}} through without its deposit, so there is nothing to take back.', status: 409, params: ['document'] },
   // 86: closed for accounts
   ACCOUNTS_CLOSED: {
     message: 'Accounts are closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask the accounts manager to reopen the period.',
@@ -430,6 +456,7 @@ export const MONEY_REFUSALS = {
       exported: { message: 'The costs through {{exported}} were exported, and that day is open again. Close the accounts through {{exported}} first, then through {{closed_through}}.' },
       waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
       no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate, and try again ten minutes later.' },
+      left_out: { message: 'The cost of these items could not be worked out: {{items}}. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.' },
       meanwhile: { message: 'Something with a date through {{closed_through}} was posted while the figures were worked out. Try again.' },
       job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
       more: MORE,

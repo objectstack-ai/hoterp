@@ -153,14 +153,16 @@ const nameDrafts = async (stage: Stage, model: Model) => {
 /** What a button answered in full, by its step, for those that compare what it says. */
 export const answers = new WeakMap<object, Answer>();
 
-/** With `more`: what a line has beside what every story knows. */
-export const saveOrder = async (order: Order, by: string, stage: Stage, more: (line: OrderLine) => Promise<Record<string, unknown>> = async () => ({})): Promise<Answer> => {
+/** With `more`: what a line has beside what every story knows. `changes` sends the lines of an order that was there. */
+export const saveOrder = async (
+  order: Order, by: string, stage: Stage, more: (line: OrderLine) => Promise<Record<string, unknown>> = async () => ({}), changes = saveLines,
+): Promise<Answer> => {
   const { object, field, party, due } = ORDERS[order.kind];
   const { room, unitOf } = stage;
   const old = orders.get(order.id);
   const there = new Map<number, Record<string, any>>(old ? (await room.rows(`${object}_line`, { [field]: old.id })).map((row) => [row.line_number, row]) : []);
   const lines = await Promise.all(order.lines.map(async (told) => {
-    const { line, item, quantity, unit, warehouse, price, due: day = null, for: link, request, taxRate } = told;
+    const { line, item, quantity, unit, warehouse, price, due: day = null, for: link, request, taxRate, operation, paysScrap } = told;
     const now = there.get(line!);
     // Somebody enters a discount when it is another than the line has. Left out, it stays where the line has it from a blanket order.
     const entered = told.discount ?? (!now || now.blanket_order_line ? undefined : '0');
@@ -168,10 +170,14 @@ export const saveOrder = async (order: Order, by: string, stage: Stage, more: (l
     return {
     line,
     values: {
-      item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
+      item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), // A line for outside work has the warehouse of its work order, and keeps it once confirmed.
+      ...(operation && !warehouse ? {} : { warehouse: warehouse ? room.idOf(warehouse) : null }),
       ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), ...(discount === undefined ? {} : { discount: Number(discount) }), [due]: day, ...(taxRate === undefined ? {} : { tax_rate: taxRate && room.idOf(taxRate) }),
       ...(await more(told)),
       ...(order.kind === 'purchase' ? { ...(await linksTo(stage, link)), purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
+      // A story numbers operations below zero too: 100 more in the app, as test/making/issues/storyteller.ts has them.
+      ...(operation ? { work_order_operation: (await room.rows('erp_work_order_operation', { work_order: workOrders.get(operation.order), operation_number: 100 + operation.number }))[0]!.id } : {}),
+      ...(paysScrap === undefined ? {} : { scrapped_is_paid: paysScrap }),
     },
     };
   }));
@@ -179,10 +185,11 @@ export const saveOrder = async (order: Order, by: string, stage: Stage, more: (l
     [party]: room.idOf(order.partner), order_date: order.date, ...(order.currency ? { currency: order.currency } : {}),
     ...(order.terms === undefined ? {} : { payment_terms: order.terms && room.idOf(order.terms) }),
     ...(order.reserve ? { reserve_stock: order.reserve.replace(' ', '_') } : {}), ...(order.address ? { delivery_address: order.address } : {}),
+    ...(order.kind === 'purchase' || order.deposit === undefined ? {} : { deposit_percent: order.deposit === null ? null : Number(order.deposit) }),
   };
   // The platform keeps an order in its currency as long as a deleted line of it is in the recycle bin.
   if (old && order.currency) await room.stack.kernel.getService<any>('objectql').empty(`${object}_line`, { context: { isSystem: true } });
-  if (old) return saveLines(stage, by, `${object}_line`, field, old.id, head, lines);
+  if (old) return changes(stage, by, `${object}_line`, field, old.id, head, lines);
   const made = await room.call(by as 'sales', 'POST', `/data/${object}`, head);
   if (!made.ok) return made;
   const id = (made.data.record ?? made.data).id as string;
@@ -266,9 +273,10 @@ export const orderActs: Acts = {
     const { room, unitOf } = stage;
     const side = document.kind === 'delivery' ? 'sales' : 'purchase';
     const { object, field, party, date } = DOCUMENTS[side];
-    const lines = await Promise.all(document.lines.map(async ({ line, order, orderLine: number, quantity, unit, batch }) => ({
+    const lines = await Promise.all(document.lines.map(async ({ line, order, orderLine: number, quantity, unit, batch, scrapped, reason, anyway }) => ({
       line,
-      values: { order_line: await orderLine(stage, { order, line: number }), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), batch: batch ? room.idOf(batch) : null },
+      values: { order_line: await orderLine(stage, { order, line: number }), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), batch: batch ? room.idOf(batch) : null,
+        ...(scrapped === undefined ? {} : { scrapped_quantity: Number(scrapped), scrap_reason: 'work' }), ...(anyway === undefined ? {} : { report_anyway: anyway }) },
     })));
     const head = { [party]: room.idOf(document.partner), [date]: document.date, warehouse: document.warehouse ? room.idOf(document.warehouse) : null };
     const old = documents.get(document.id);
@@ -357,13 +365,15 @@ const same: Trade['same'] = async (stage, model) => {
     }
     const { object: moved, party: partner, date } = DOCUMENTS[side];
     const own = await rowsOf(`${moved}_line`, DOCUMENTS[side].field);
+    // The second calculation counts scrap that is paid for with what a receipt of outside work brings (rule 291).
+    const paid = new Set([...lines[side].values()].flat().filter((line) => line.scrapped_is_paid).map(({ id }) => id));
     for (const line of [...own.values()].flat()) sent.set(line.id, line.line_number);
     for (const row of await room.rows(moved)) {
       inApp[[...documents].find(([, told]) => told.id === row.id)?.[0] ?? row.id] = {
         kind: row.kind, partner: room.codeOf(row[partner]), warehouse: room.codeOf(row.warehouse), date: day(row[date]), status: row.status,
         lines: (own.get(row.id) ?? []).map((line) => ({
           line: line.line_number, for: lineName.get(line.order_line), item: room.codeOf(line.item), batch: room.codeOf(line.batch), quantity: Number(line.quantity), unit: line.unit,
-          base: row.status === 'draft' ? null : number(line.base_quantity), returns: line.returned_line == null ? null : sent.get(line.returned_line), replacement: Boolean(line.replacement_wanted),
+          base: row.status === 'draft' ? null : number(line.base_quantity === null ? null : Number(line.base_quantity) + (paid.has(line.order_line) ? Number(line.scrapped_quantity ?? 0) : 0)), returns: line.returned_line == null ? null : sent.get(line.returned_line), replacement: Boolean(line.replacement_wanted),
         })),
       };
     }
