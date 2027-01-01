@@ -28,7 +28,7 @@ stage 6 does not depend on production and may run beside stage 4.
 ## Where it stands
 
 As of 2027-01-01. **0.4.0 is the second version that is published, and it is a preview like 0.3.0.** It adds what goods and work cost, margins, closing the accounts and the export
-to accounting software. What is new is accepted. Purchasing and sales, and quality, stay *being accepted* until the last acceptance: of the targets of speed that they missed in 0.3.0, one that was measured again is still missed, by little. On ObjectStack 19.0.0
+to accounting software. What is new is accepted, with the known faults of [#976](https://github.com/objectstack-ai/hoterp/issues/976) and [#989](https://github.com/objectstack-ai/hoterp/issues/989). Purchasing and sales, and quality, stay *being accepted* until the last acceptance: of the targets of speed that they missed in 0.3.0, one that was measured again is still missed, by little. On ObjectStack 19.0.0
 a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so the first
 version is built on the platform's preview version, `next`, which has the repair. A stage with open cards has a
 tracking issue, which lists them; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62),
