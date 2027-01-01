@@ -401,7 +401,7 @@ The platform signs its log about ten minutes past every hour, for some 4 to 13 s
 
 ### If you tried HotERP before this version
 
-From 0.2.0 you can go straight to 0.4.0 and keep what you entered: see [Update](https://hoterp.ai/docs/run/update). To begin with 0.3.0, start anew: stop the server, delete the folder `.objectstack` and start it again, or give it an
+From 0.2.0 you can go straight to 0.4.0: see [Update](https://hoterp.ai/docs/run/update). To begin with 0.3.0, start anew: stop the server, delete the folder `.objectstack` and start it again, or give it an
 empty database. ⚠️ This deletes what you entered.
 
 ## 0.2.0
