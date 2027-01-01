@@ -93,72 +93,6 @@ describe('Costs at the same moment', () => {
     expect((await room.rows('erp_cost_entry', { id: entry.id }))[0]).toMatchObject({ kind: 'added_cost', status: 'draft' });
   });
 
-  describe('EX-03-286: a set cost beside what empties its line or fills it again', () => {
-    /** What the goods of a document are worth by rows of the kind *price*, by day, without the days on which nothing changes. */
-    const priceByDay = async (document: string) =>
-      (await room.app.database.query<{ day: string; amount: string; quantity: string }>(`select v.value_date::text as day, sum(v.amount) as amount, sum(v.quantity) as quantity from erp_value_ledger v join erp_stock_ledger l on l.id = v.stock_ledger
-        where v.kind = 'price' and l.source_record = '${document}' group by 1 having sum(v.amount) <> 0 or sum(v.quantity) <> 0 order by 1`)).map((row) => [row.day.slice(0, 10), Number(row.amount), Number(row.quantity)]);
-    const after = async <A>(ms: number, act: () => Promise<A>) => {
-      await new Promise((resolve) => setTimeout(resolve, ms));
-      return act();
-    };
-    /** By how many milliseconds the other document is ahead of the entry, and whether no value row can be written for a while: then the first of the two has read everything and waits when the other begins. */
-    const TURNS = [[-500, true], [500, true], [0, false], [30, false], [70, false]] as const;
-    const atOnce = async ([ahead, held]: (typeof TURNS)[number], entry: { id: string }, other: () => Promise<Answer>) => {
-      const hold = held ? room.app.database.query(`begin; lock table erp_value_ledger in share mode; select pg_sleep(1.5); commit`) : null;
-      if (hold) await after(200, async () => {});
-      const [posted, moved] = await Promise.all([after(Math.max(0, ahead), () => room.postEntry(entry, 'accountsManager')), after(Math.max(0, -ahead), other)]);
-      await hold;
-      expect(moved, JSON.stringify(moved)).toMatchObject({ ok: true });
-      return posted;
-    };
-    const ordered = async () => {
-      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });
-      return room.received({ with: 'MILL', date: day(-6), lines: [{ for: order.lines[0], quantity: 10 }] });
-    };
-    const entered = (on: number, line: object) => room.entered({ kind: 'set_cost', entry_date: day(on) }, [{ ...line, unit_cost: 50 }]);
-    const refused = { ok: false, code: 'COST_ENTRY_NOT_POSTED', message: expect.stringContaining(`were sent back or reversed on ${day(-3)}`) };
-    /** Dated before the goods went it is posted, whoever was first. Dated on that day it is posted only when it was first, and then gives no cost either. */
-    const emptied = async (document: string, on: number, posted: Answer) => {
-      if (on === -5) expect(posted, JSON.stringify(posted)).toMatchObject({ ok: true });
-      else if (!posted.ok) expect(posted).toMatchObject(refused);
-      expect(await priceByDay(document)).toEqual(on === -5 ? [[day(-5), 500, 10], [day(-3), -500, -10]] : []);
-    };
-
-    it('the return of all goods of a receipt for an order', async () => {
-      for (const on of [-5, -3])
-        for (const turn of TURNS) {
-          const receipt = await ordered();
-          const back = await room.draftReturn('purchase', receipt, { ...room.some(receipt, 10), date: day(-3) });
-          await emptied(receipt.id, on, await atOnce(turn, await entered(on, { receipt_line: receipt.lines[0] }), () => room.postGoods('purchase', back)));
-        }
-      await room.valuesAddUp();
-    });
-
-    it('the reversal of a receipt without an order', async () => {
-      for (const on of [-5, -3])
-        for (const turn of TURNS) {
-          const { id, lines: [movement_line] } = await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }], { date: day(-6) });
-          await emptied(id, on, await atOnce(turn, await entered(on, { movement_line }), () => room.press('erp_stock_movement', 'erp_reverse_movement', id, 'manager', { movement_date: day(-3) })));
-        }
-      await room.valuesAddUp();
-    });
-
-    it('the reversal of the return that had emptied the line', async () => {
-      for (const on of [-5, -1])
-        for (const turn of TURNS) {
-          const receipt = await ordered();
-          const back = await room.cameBack('purchase', receipt, { ...room.some(receipt, 10), date: day(-3) });
-          const posted = await atOnce(turn, await entered(on, { receipt_line: receipt.lines[0] }), () => room.reverseGoods('purchase', back, { receipt_date: day(-2) }));
-          // Dated after the goods went it is posted only when they were here again by then.
-          if (on === -5) expect(posted, JSON.stringify(posted)).toMatchObject({ ok: true });
-          else if (!posted.ok) expect(posted).toMatchObject(refused);
-          expect(await priceByDay(receipt.id)).toEqual(on === -5 ? [[day(-5), 500, 10], [day(-3), -500, -10], [day(-2), 500, 10]] : posted.ok ? [[day(-1), 500, 10]] : []);
-        }
-      await room.valuesAddUp();
-    });
-  });
-
   it('an item that somebody else values at the moment is left to them', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 1 }]);
     await valued('SCREW');
@@ -283,5 +217,72 @@ describe('Costs at the same moment', () => {
     await room.app.database.query(`update erp_job_turn set held_until = now() - interval '1 second' where holder is not null`); // as if three minutes had passed
     await asWorkedOutAfresh(...ten);
     await room.valuesAddUp();
+  });
+
+  // ⛔ Last: it leaves desks in stock that nothing gives a cost, and then no margin of a desk is worked out.
+  describe('EX-03-286: a set cost beside what empties its line or fills it again', () => {
+    /** What the goods of a document are worth by rows of the kind *price*, by day, without the days on which nothing changes. */
+    const priceByDay = async (document: string) =>
+      (await room.app.database.query<{ day: string; amount: string; quantity: string }>(`select v.value_date::text as day, sum(v.amount) as amount, sum(v.quantity) as quantity from erp_value_ledger v join erp_stock_ledger l on l.id = v.stock_ledger
+        where v.kind = 'price' and l.source_record = '${document}' group by 1 having sum(v.amount) <> 0 or sum(v.quantity) <> 0 order by 1`)).map((row) => [row.day.slice(0, 10), Number(row.amount), Number(row.quantity)]);
+    const after = async <A>(ms: number, act: () => Promise<A>) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return act();
+    };
+    /** By how many milliseconds the other document is ahead of the entry, and whether no value row can be written for a while: then the first of the two has read everything and waits when the other begins. */
+    const TURNS = [[-500, true], [500, true], [0, false], [30, false], [70, false]] as const;
+    const atOnce = async ([ahead, held]: (typeof TURNS)[number], entry: { id: string }, other: () => Promise<Answer>) => {
+      const hold = held ? room.app.database.query(`begin; lock table erp_value_ledger in share mode; select pg_sleep(1.5); commit`) : null;
+      if (hold) await after(200, async () => {});
+      const [posted, moved] = await Promise.all([after(Math.max(0, ahead), () => room.postEntry(entry, 'accountsManager')), after(Math.max(0, -ahead), other)]);
+      await hold;
+      expect(moved, JSON.stringify(moved)).toMatchObject({ ok: true });
+      return posted;
+    };
+    const ordered = async () => {
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });
+      return room.received({ with: 'MILL', date: day(-6), lines: [{ for: order.lines[0], quantity: 10 }] });
+    };
+    const entered = (on: number, line: object) => room.entered({ kind: 'set_cost', entry_date: day(on) }, [{ ...line, unit_cost: 50 }]);
+    const refused = { ok: false, code: 'COST_ENTRY_NOT_POSTED', message: expect.stringContaining(`were sent back or reversed on ${day(-3)}`) };
+    /** Dated before the goods went it is posted, whoever was first. Dated on that day it is posted only when it was first, and then gives no cost either. */
+    const emptied = async (document: string, on: number, posted: Answer) => {
+      if (on === -5) expect(posted, JSON.stringify(posted)).toMatchObject({ ok: true });
+      else if (!posted.ok) expect(posted).toMatchObject(refused);
+      expect(await priceByDay(document)).toEqual(on === -5 ? [[day(-5), 500, 10], [day(-3), -500, -10]] : []);
+    };
+
+    it('the return of all goods of a receipt for an order', async () => {
+      for (const on of [-5, -3])
+        for (const turn of TURNS) {
+          const receipt = await ordered();
+          const back = await room.draftReturn('purchase', receipt, { ...room.some(receipt, 10), date: day(-3) });
+          await emptied(receipt.id, on, await atOnce(turn, await entered(on, { receipt_line: receipt.lines[0] }), () => room.postGoods('purchase', back)));
+        }
+      await room.valuesAddUp();
+    });
+
+    it('the reversal of a receipt without an order', async () => {
+      for (const on of [-5, -3])
+        for (const turn of TURNS) {
+          const { id, lines: [movement_line] } = await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }], { date: day(-6) });
+          await emptied(id, on, await atOnce(turn, await entered(on, { movement_line }), () => room.press('erp_stock_movement', 'erp_reverse_movement', id, 'manager', { movement_date: day(-3) })));
+        }
+      await room.valuesAddUp();
+    });
+
+    it('the reversal of the return that had emptied the line', async () => {
+      for (const on of [-5, -1])
+        for (const turn of TURNS) {
+          const receipt = await ordered();
+          const back = await room.cameBack('purchase', receipt, { ...room.some(receipt, 10), date: day(-3) });
+          const posted = await atOnce(turn, await entered(on, { receipt_line: receipt.lines[0] }), () => room.reverseGoods('purchase', back, { receipt_date: day(-2) }));
+          // Dated after the goods went it is posted only when they were here again by then.
+          if (on === -5) expect(posted, JSON.stringify(posted)).toMatchObject({ ok: true });
+          else if (!posted.ok) expect(posted).toMatchObject(refused);
+          expect(await priceByDay(receipt.id)).toEqual(on === -5 ? [[day(-5), 500, 10], [day(-3), -500, -10], [day(-2), 500, 10]] : posted.ok ? [[day(-1), 500, 10]] : []);
+        }
+      await room.valuesAddUp();
+    });
   });
 });
