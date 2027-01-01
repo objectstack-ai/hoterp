@@ -656,8 +656,8 @@ as the system (`runAs: 'system'`) and starts when *asked at* changes on a docume
 approvers are the people in *asked of*, the first answer counts, whoever asked is excluded, whoever may edit the document may take the
 request back (`recallBy: 'record_editors'`), and it writes the field *approval*. After an
 approval it copies what its own request asked for, the value the flow started with and not the field as it stands then, into *what was
-approved*, with who decided and when, and whether *their own documents too* was on when it was asked. Only this step and the press of an
-approver (rule 345) write it. Each of the four objects declares
+approved*, with who decided and when, and whether *their own documents too* was on when it was asked and whether who decided was an
+approver of the row that counted then. Only this step and the press of an approver (rule 345) write it. Each of the four objects declares
 `enable.approvalsVisibleToReaders`; without it only who asked and who is asked read a request. The platform's putting back of earlier values
 is off. So the inbox, the notice, the lock for people, handing on and the record of who decided are the platform's. This was
 [tried](trials.md#part-7c-approval-of-documents).
@@ -1593,20 +1593,21 @@ every night and lets a person put them right. It also makes a wrong document qui
      says to give the draft that date, unless it has that date already. Where in this case that day is closed for stock or for accounts,
      *Correct* is refused before anything is reversed: the draft could not get that date, a cost that is set for the reversed receipt does
      not hold beyond its reversal (rule 75 of stage 3), and what has left would cost the item's last known cost or, without one, nothing.
-     *Reverse* alone is not refused there: it says so, as rule 77 of stage 3 has it. The message says what is left to do: a wrong cost is
+     The message says what is left to do: a wrong cost is
      put right by the price of the order, confirmed
      anew, or, where the order line
      has none or the receipt is for no order, by *Set cost* on the receipt (rules 74 and 75 of stage 3), or it comes with the supplier's
      bill, and a wrong quantity is put right by a receipt or an issue of its own.
+     *Reverse* alone is not refused there: it says so, as rule 77 of stage 3 has it.
 409. **Its dates.** The window of *Correct* asks for the date of the reversal. It proposes the date of the document, so that the mistake
      disappears from the day on which it was made. It proposes today where that day is closed for the document (rule 13 for a document of
      goods, rule 86 for a bill, credit or payment), where that day or a later one would then be short of stock (rule 14), where
      the document is a bill, credit or payment that is in an export (rule 90), or where Reverse would be refused with that day and not with
      today. The window shows the day as far as it can be told without reversing. Where Reverse refuses the day that was proposed all the
      same, today is
-     taken, and the answer says so. A day that somebody typed is never replaced: where Reverse refuses it, *Correct* is refused. The draft
-     gets the date that the reversal gets. A
-     bill keeps its due date only
+     taken, and the answer says so. A day that somebody typed is never replaced: where Reverse refuses it, *Correct* is refused. A day
+     that comes with a press over the API or from an agent counts as typed; a press without a day takes the one that the window would
+     propose. The draft gets the date that the reversal gets. A bill keeps its due date only
      with its date; the draft of a supplier's bill keeps it with a later date too, where it is not before that; where it is, the
      draft is due on its date.
 410. **They name each other.** The document says *corrected by*, the draft *corrects*, on the page and in the lists, also after Post. A

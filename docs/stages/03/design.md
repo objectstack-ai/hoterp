@@ -967,9 +967,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     somebody at the form makes a new draft. A draft payment whose currency is changed keeps the number that was typed as its
     amount: nothing is converted, and 3,000 JPY become 3,000 USD. It was read from a paper or from the bank, and a wrong
     currency is corrected, not exchanged. A number with more decimals than the new currency has is refused until it is typed
-    anew. So it is with the total typed from the paper on a supplier's bill that has no line yet. A document saved
-    for the first time takes the currency the form shows,
-    that of the customer or supplier chosen last. Copy, Credit and Reverse take the currency of the document they start from. A
+    anew. So it is with the total typed from the paper on a supplier's bill or credit that has no line yet, and with the
+    amount of an *opening* draft. A document saved for the first time takes the currency the form shows, that of the customer or supplier chosen last. Copy, Credit and Reverse take the currency of the document they start from. A
     bill for order lines has the currency of its orders (rules 52 and 69).
 
 ## Who may do what
