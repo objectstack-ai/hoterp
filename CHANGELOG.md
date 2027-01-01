@@ -320,7 +320,7 @@ of your goods in the background, so that the next version can show it, but no me
 
 This takes the place of *Good to know* under 0.2.0.
 
-- **Do not update to 0.3.0 from an older version.** Go straight to 0.4.0: see [Update](https://hoterp.ai/docs/run/update).
+- **Do not update to 0.3.0 from an older version.** See [Update](https://hoterp.ai/docs/run/update).
 - **The currency of the company** is final once it is chosen, under **Setup › Company Settings › Language & Region**.
 - **Buying in another currency** needs its exchange rate first, under **Money › Exchange Rates**. Without a rate for that day or an earlier one, *Confirm*
   refuses the purchase order.
@@ -343,7 +343,7 @@ This takes the place of *Good to know* under 0.2.0.
   before you confirm.
 - **One receipt for outside work on different products.** When a receipt brings back work of work orders for different products, all production reports that posting makes show
   the product and the base unit of one of them, and so do their reversals. Pieces, stock and the work orders themselves are right. To avoid it, enter one receipt for each
-  product. 0.4.0 repairs this ([#772](https://github.com/objectstack-ai/hoterp/pull/772)).
+  product. The next version repairs this ([#772](https://github.com/objectstack-ai/hoterp/pull/772)).
 - **A purchase request for something that is no item yet** refuses a unit that you added yourself. Choose one of the units that HotERP brings.
 - **A button that takes longer than 30 seconds** is stopped. Now and then the whole server stops with it, and you have to start it again
   ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.
@@ -401,8 +401,7 @@ The platform signs its log about ten minutes past every hour, for some 4 to 13 s
 
 ### If you tried HotERP before this version
 
-From 0.2.0 you can go straight to 0.4.0: see [Update](https://hoterp.ai/docs/run/update). To begin with 0.3.0, start anew: stop the server, delete the folder `.objectstack` and start it again, or give it an
-empty database. ⚠️ This deletes what you entered.
+Start anew: stop the server, delete the folder `.objectstack` and start it again, or give it an empty database. ⚠️ This deletes what you entered.
 
 ## 0.2.0
 
