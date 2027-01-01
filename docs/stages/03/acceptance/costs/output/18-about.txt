@@ -1,0 +1,23 @@
+=== about
+ABOUT ok   evan.park computer en: above Source Code: true
+ABOUT ok   evan.park computer en: owner, licence, exception, no warranty: [true,true,true,true]
+ABOUT ok   evan.park computer en: addresses: ["hoterp/blob/main/LICENSE","hoterp/blob/main/LICENSE-EXCEPTION.md"]
+ABOUT ok   evan.park computer en: wider than the screen: 0
+ABOUT ok   evan.park computer en: errors of the server: 0
+ABOUT ok   anna.berg computer zh: above Source Code: true
+ABOUT ok   anna.berg computer zh: owner, licence, exception, no warranty: [true,true,true,true]
+ABOUT ok   anna.berg computer zh: addresses: ["hoterp/blob/main/LICENSE","hoterp/blob/main/LICENSE-EXCEPTION.md"]
+ABOUT ok   anna.berg computer zh: wider than the screen: 0
+ABOUT ok   anna.berg computer zh: errors of the server: 0
+ABOUT ok   cody.marsh phone en: above Source Code: true
+ABOUT ok   cody.marsh phone en: owner, licence, exception, no warranty: [true,true,true,true]
+ABOUT ok   cody.marsh phone en: addresses: ["hoterp/blob/main/LICENSE","hoterp/blob/main/LICENSE-EXCEPTION.md"]
+ABOUT ok   cody.marsh phone en: wider than the screen: 0
+ABOUT ok   cody.marsh phone en: errors of the server: 0
+ABOUT ok   evan.park phone zh: above Source Code: true
+ABOUT ok   evan.park phone zh: owner, licence, exception, no warranty: [true,true,true,true]
+ABOUT ok   evan.park phone zh: addresses: ["hoterp/blob/main/LICENSE","hoterp/blob/main/LICENSE-EXCEPTION.md"]
+ABOUT ok   evan.park phone zh: wider than the screen: 0
+ABOUT ok   evan.park phone zh: errors of the server: 0
+20 answers as calculated, 0 not
+

@@ -1,0 +1,89 @@
+=== turns-A
+TURNS-A      run 1: day 1 0 ok 1 true
+TURNS-A      after run 1 {"n":null,"q":8,"v":80,"waits":true,"o":true} [{"q":2,"looked":true,"p":0,"m":40}]
+TURNS-A      run 1: day 1 0 ok 1 true
+TURNS-A      after run 2 {"n":null,"q":8,"v":80,"waits":true,"o":true} [{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40}]
+TURNS-A      run 1: day 1 0 ok 1 false
+TURNS-A      after run 3 {"n":null,"q":10,"v":120,"waits":false,"o":false} [{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40}]
+TURNS-A      run 1: day 1 0 ok 0 false
+TURNS-A      after run 4 {"n":null,"q":10,"v":120,"waits":false,"o":false} [{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40}]
+TURNS-A      run 1: day 1 0 ok 0 false
+TURNS-A      after run 5 {"n":null,"q":10,"v":120,"waits":false,"o":false} [{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40}]
+TURNS-A      run 1: day 1 0 ok 0 false
+TURNS-A      after run 6 {"n":null,"q":10,"v":120,"waits":false,"o":false} [{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40},{"q":2,"looked":true,"p":0,"m":40}]
+TURNS-A ok   not left out: true
+TURNS-A ok   what the third order made is worth 20.00 each: DESK: [10,120]
+TURNS-A ok   its report: [40,0,0,0]
+TURNS-A      run day: day 999999 0 ok 0 false
+TURNS-A      days after with full time 1
+TURNS-A ok   DESK at the end: [[10,120],[18,180]]
+
+=== turns-B
+TURNS-B      run 0: day 0 0 ok 0 true
+TURNS-B      after run 1 {"n":null,"q":8,"v":80,"waits":true,"o":true}
+TURNS-B      run 0: day 0 0 ok 0 true
+TURNS-B      after run 2 {"n":null,"q":8,"v":80,"waits":true,"o":true}
+TURNS-B      run 0: day 0 0 ok 0 true
+TURNS-B      after run 3 {"n":null,"q":8,"v":80,"waits":true,"o":true}
+TURNS-B ok   not left out: true
+TURNS-B      run day: day 999999 0 ok 1 false
+TURNS-B      run day: day 999999 0 ok 0 false
+TURNS-B      {"n":null,"q":10,"v":120,"waits":false,"o":false}
+TURNS-B ok   DESK: [[10,120],[40,0,0,0]]
+
+=== turns-C
+TURNS-C      run day: day 999999 0 ok 0 false
+TURNS-C      run day: day 999999 0 failed 1 false
+TURNS-C      {"n":null,"q":5,"v":50,"waits":false,"o":true} {"n":2,"q":20,"v":200,"waits":true,"o":false}
+TURNS-C ok   cost and margin after the first run: [[540,30,510]]
+TURNS-C      run day: day 999999 0 failed 1 false
+TURNS-C      run day: day 999999 0 failed 1 false
+TURNS-C ok   and after two more: [[540,30,510]]
+TURNS-C      run nightfull: night 999999 0 ok 1 false
+TURNS-C      run nightfull: night 999999 0 ok 1 false
+TURNS-C      run day: day 999999 0 ok 0 false
+TURNS-C      run day: day 999999 0 ok 0 false
+TURNS-C      after a night: LEG, DESK, margin {"n":null,"q":18,"v":180,"waits":false,"o":false} [7,84] [[540,36,504]]
+TURNS-C ok   DESK and LEG: [[7,84],[18,180]]
+
+=== turns-D
+TURNS-D      run day: day 999999 0 ok 0 false
+TURNS-D      run day: day 999999 0 ok 0 false
+TURNS-D ok   sold: -20
+TURNS-D      run day: day 999999 0 ok 0 false
+TURNS-D      run day: day 999999 0 ok 0 false
+TURNS-D ok   a run of the day does not see it: -20
+TURNS-D      run night0: night 0 0 ok 0 true
+TURNS-D      after the night {"n":null,"q":17,"v":425,"waits":false,"o":true} [17,425] sale -50 -50 []
+TURNS-D ok   Close Accounts waits: The cost of these items is still being worked out: DESK-P0MQGC. Try again in 3 minutes.: "waits"
+TURNS-D      run day: day 999999 0 ok 1 false
+TURNS-D      after a run of the day {"n":null,"q":17,"v":425,"waits":false,"o":false} sale -50 -50
+TURNS-D ok   Close Accounts answers yes: the sale: -50
+TURNS-D      run day: day 999999 0 ok 0 false
+TURNS-D      after a run of the day {"n":null,"q":17,"v":425,"waits":false,"o":false} sale -50 -50
+TURNS-D      run day: day 999999 0 ok 0 false
+TURNS-D      after a run of the day {"n":null,"q":17,"v":425,"waits":false,"o":false} sale -50 -50
+TURNS-D ok   the sale by day -4, and today: [-50,-50]
+TURNS-D ok   DESK through -3: [18,450]
+TURNS-D      DESK today, order [17,425] [{"q":2,"looked":true,"p":25,"m":50.02}]
+TURNS-D ok   closed in the end: true
+
+=== turns-E
+TURNS-E      run day: day 999999 0 ok 4 false
+TURNS-E      reversed while a run was going
+TURNS-E      reversed while a run was going
+TURNS-E      reversed while a run was going
+TURNS-E      reversed while a run was going
+TURNS-E      reversed while a run was going
+TURNS-E      reversed while a run was going
+TURNS-E      reversed while a run was going
+TURNS-E ok   a reversal has the cost of what it reverses: 0
+TURNS-E      run day: day 999999 0 ok 0 false
+TURNS-E      run nightfull: night 999999 0 ok 0 false
+TURNS-E      run nightfull: night 999999 0 ok 0 false
+TURNS-E      run day: day 999999 0 ok 0 false
+TURNS-E      run day: day 999999 0 ok 0 false
+TURNS-E ok   the night changes nothing: true
+TURNS-E      [[576,8663.52],[192,576],-15.01,-30.04,-45.09,-15.04,-30.02,-45.06,-15.03,-30.08,-45.03,-15.02,-30.06,-45.12,-15.01,-30.04,-45.09,-15.04,-30.02,-45.06,-15.03,-30.08,-45.03,-15.02,-30.06,-45.12,[588,8825.88],[576,8651.64],[564,8477.28],[552,8302.8],[576,8663.52]]
+TURNS-E ok   on hand, all documents: 576
+

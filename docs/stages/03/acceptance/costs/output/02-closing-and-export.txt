@@ -1,0 +1,630 @@
+=== m108
+  waits 14 135 The cost of these items is still being worked out: DESK-63SEFB. Try again in 8 minutes.
+m108 ok   EX-03-190 January: added cost, end: ["50.00","1050.00"]
+  waits 14 301 The cost of these items is still being worked out: DESK-63SEFB. Try again in 6 minutes.
+m108 ok   EX-03-190 February: ["-50.00","1000.00"]
+m108 ok   EX-03-108 and 190, both months: ["2026-01-31 added_cost -50","2026-01-31 cost_of_goods -1000","2026-01-31 stock 1050","2026-02-28 added_cost 50","2026-02-28 stock -50"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+
+=== m111
+  waits 14 558 The cost of these items is still being worked out: DESK-O89HXC, DESK-O89HXD. Try again in 3 minutes.
+m111 ok   EX-03-111 and 130: month: {"bnh":"0.00","bought":"1000.00","cost":"0.00","counts":"20.00","end":"820.00","opening_stock":"100.00","price":"0.00","rnb":"0.00","sold":"-300.00","start":"0.00"}
+m111 ok   EX-03-111 and 130: journal: ["2026-12-30 cost_of_goods -700","2026-12-30 count_differences -20","2026-12-30 opening_stock -100","2026-12-30 stock 820"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m112
+  waits 14 155 The cost of these items is still being worked out: DESK-F10P4Q. Try again in 3 minutes.
+m112 ok   EX-03-112: first month: "-575.00"
+  waits 14 80 The cost of these items is still being worked out: DESK-F10P4Q. Try again in 11 minutes.
+m112 ok   second: ["230.00",null,null,false]
+m112 ok   journals: ["2026-01-31 opening_stock -1725","2026-01-31 samples 575","2026-01-31 stock 1150","2026-02-28 brought_back -230","2026-02-28 stock 230"]
+m112 ok   the account when none is entered: ["OWN"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== m131
+  waits 14 152 The cost of these items is still being worked out: DESK-S67G62. Try again in 10 minutes.
+m131 ok   EX-03-131: two journals: ["2026-01-31 cost_of_goods -660","2026-01-31 delivered_not_billed 636","2026-01-31 received_not_billed -400","2026-01-31 scrap 106","2026-01-31 stock 318","2026-02-28 delivered_not_billed 106","2026-02-28 stock -106"]
+  waits 14 131 The cost of these items is still being worked out: DESK-S67G62. Try again in 8 minutes.
+m131 ok   the third: ["2026-01-31 cost_of_goods -420","2026-01-31 delivered_not_billed 12","2026-01-31 received_not_billed 400","2026-01-31 scrap 2","2026-01-31 stock 6"]
+m131 ok   the fourth: ["2026-02-28 delivered_not_billed 2","2026-02-28 stock -2"]
+m131 ok   stock on 15 January: [[530],[530]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== m147
+m147 ok   EX-03-246: MILL, NORTH: [[[107.25,0,107.25]],[[100,7.25,107.25]]]
+m147 ok   EX-03-147: lines and tax rows: [[107.25],0,[100],[7.25]]
+m147 ok   the reversal: [[-107.25,0,-107.25]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+
+=== m153
+m153 ok   EX-03-153: [[{"currency":"EUR","owed":"0.00","deposits":"0.00"},{"currency":"USD","owed":"0.00","deposits":"136.00"}],[{"currency":"EUR","early_payment_discount":"20.00"},{"currency":"USD","bank_charge":"5.00"}]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m154
+  waits 14 723 The cost of these items is still being worked out: DESK-GPEW4K. Try again in 8 minutes.
+m154 ok   EX-03-154: closing: "1000.00"
+m154 ok   running: "1250.00"
+m154 ok   after the change: ["1125.00","1000.00"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+
+=== m155
+m155 ok   EX-03-155: credited, for goods; EX-03-251: the mark on freight: ["280.00","200.00",false]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m156
+m156 ok   EX-03-156 (with one more bill): bills in the file, documents by hand: [3,8]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m192
+m192 ok   EX-03-192: stock: [0,1050]
+m192 ok   January: []
+  waits 14 667 The cost of these items is still being worked out: DESK-1C9S6G. Try again in 8 minutes.
+m192 ok   February: ["2026-02-28 added_cost -50","2026-02-28 cost_of_goods -1000","2026-02-28 stock 1050"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+
+=== m201
+  waits 14 704 The cost of these items is still being worked out: DESK-K5DSGM. Try again in 5 minutes.
+m201 ok   EX-03-201: bills of suppliers: 1
+m201 ok   January: ["2026-01-31 cost_of_goods -1000","2026-01-31 delivered_not_billed 400","2026-01-31 stock 600"]
+m201 ok   February: ["2026-02-28 delivered_not_billed 300","2026-02-28 stock -300"]
+m201 ok   March: rows: 0
+m201      the answer {"id":"B9EzF3N7lpAx0JB5","export_number":"AE-000003","status":"made","outcome":"empty"}
+m201 ok   through tomorrow: refused, "The date 2027-01-01 is later than today, 2026-12-31."
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+16 answers as calculated, 0 not
+
+=== m205
+m205 ok   EX-03-205: ["3000.00 USD",[["MILL","2000.00"],["PAINTCO","1000.00"]],200,true]
+m205 ok   with PAINTCO: ["1000.00 USD",50]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m240a
+  waits 14 286 The cost of these items is still being worked out: DESK-KN6X3D. Try again in 5 minutes.
+m240a ok   EX-03-240, 1: ["2026-01-31 cost_of_goods -1000","2026-01-31 delivered_not_billed 600","2026-01-31 stock 400","2026-02-28 delivered_not_billed 100","2026-02-28 stock -100"]
+m240a ok   2: ["2026-01-20 cost_of_goods -1000","2026-01-20 delivered_not_billed 400","2026-01-20 stock 600","2026-01-31 cost_of_goods 1000","2026-01-31 delivered_not_billed -400","2026-01-31 stock -600"]
+m240a ok   3: []
+m240a ok   4: ["2026-02-10 delivered_not_billed 100","2026-02-10 stock -100","2026-02-28 delivered_not_billed -100","2026-02-28 stock 100"]
+m240a ok   5: []
+  waits 14 113 The cost of these items is still being worked out: DESK-KN6X3D. Try again in 3 minutes.
+m240a ok   6: ["2026-01-20 scrap 100","2026-01-20 stock -100"]
+m240a ok   7: []
+m240a ok   7: []
+m240a ok   7: []
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+20 answers as calculated, 0 not
+
+=== m240b
+  waits 14 85 The cost of these items is still being worked out: DESK-KFLWEQ. Try again in 3 minutes.
+  waits 14 581 The cost of these items is still being worked out: DESK-KFLWEQ. Try again in 11 minutes.
+m240b ok   another case, 2: ["2026-01-20 cost_of_goods -1000","2026-01-20 delivered_not_billed 400","2026-01-20 scrap 100","2026-01-20 stock 500","2026-01-31 cost_of_goods 1000","2026-01-31 delivered_not_billed -400","2026-01-31 scrap -100","2026-01-31 stock -500"]
+m240b ok   3: refused, "The costs through 2026-01-31 were exported, and that day is open again. Close the accounts through 2026-01-31 first, then through 2026-02-28."
+m240b ok   4: ["2026-01-31 scrap 100","2026-01-31 stock -100"]
+m240b ok   5: []
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== m240c
+  waits 14 81 The cost of these items is still being worked out: DESK-IIH2A2. Try again in 11 minutes.
+  waits 14 106 The cost of these items is still being worked out: DESK-IIH2A2. Try again in 9 minutes.
+m240c ok   third case: ["2026-01-20 cost_of_goods -1000","2026-01-20 delivered_not_billed 400","2026-01-20 scrap 100","2026-01-20 stock 500","2026-01-31 cost_of_goods 1000","2026-01-31 delivered_not_billed -400","2026-01-31 stock -600"]
+m240c ok   Accounts takes it back: refused, "Action 'erp_take_export_back' on 'erp_accounting_export' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+m240c ok   the accounts manager: done
+m240c ok   made again: ["2026-01-20 cost_of_goods -1000","2026-01-20 delivered_not_billed 400","2026-01-20 scrap 100","2026-01-20 stock 500","2026-01-31 cost_of_goods 1000","2026-01-31 delivered_not_billed -400","2026-01-31 stock -600"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== m240d
+  waits 14 178 The cost of these items is still being worked out: DESK-CEQPKX. Try again in 8 minutes.
+m240d ok   fourth case: ["2026-02-28 cost_of_goods -1000","2026-02-28 delivered_not_billed 700","2026-02-28 stock 300"]
+m240d ok   closed through 20 January: ["2026-01-20 cost_of_goods -1000","2026-01-20 delivered_not_billed 400","2026-01-20 stock 600","2026-02-28 cost_of_goods 1000","2026-02-28 delivered_not_billed -400","2026-02-28 stock -600"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m241
+m241      row 3 in a company where the credit is open
+m241 ok   EX-03-241: write-offs: [-49,-40,-5,-5,5,5,60]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m242a
+m242a ok   EX-03-242, 1: [null,"2026-01-30","100.00"]
+m242a ok   2: nothing is stored: 0
+m242a      true {"already":"2026-01-30"}
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m242b
+m242b ok   3, the second: [null,"2026-01-10","100.00"]
+m242b ok   3, the last: ["2026-01-11","2026-01-30","0.00"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m242c
+m242c ok   4: ["2026-01-06","2026-01-30","100.00"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m245a
+  waits 14 522 The cost of these items is still being worked out: DESK-RDZ3G0. Try again in 5 minutes.
+m245a ok   the bill of freight is exported on: [["6000",50]]
+  waits 14 832 The cost of these items is still being worked out: DESK-RDZ3G0. Try again in 3 minutes.
+m245a ok   EX-03-245: journal: [["added_cost","6000",-50],["stock","STOCK",50]]
+  waits 14 83 The cost of these items is still being worked out: DESK-RDZ3G0. Try again in 11 minutes.
+m245a ok   fifth case: next bill: [["6100",20]]
+m245a ok   fifth case: journal: [["added_cost","6000",50],["added_cost","6100",-20],["stock","STOCK",-30]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== m245b
+  waits 14 93 The cost of these items is still being worked out: DESK-5GTV67. Try again in 5 minutes.
+m245b ok   the bill of freight is exported on: [["6000",50]]
+m245b ok   EX-03-245, reversed: [["6000",-50]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m245c
+  waits 14 94 The cost of these items is still being worked out: DESK-1YD5U2. Try again in 3 minutes.
+m245c ok   the bill of freight is exported on: [["6000",50]]
+m245c ok   EX-03-245, credit: [["6000",20]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m245d
+  waits 14 137 The cost of these items is still being worked out: DESK-R5IGOZ. Try again in 10 minutes.
+  waits 14 232 The cost of these items is still being worked out: DESK-R5IGOZ. Try again in 8 minutes.
+m245d ok   EX-03-245, fourth: the reversal: [["5100",-1000]]
+m245d ok   journal: [["cost_of_goods","5100",1000],["received_not_billed","RNB",-1000]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m247
+  waits 14 88 The cost of these items is still being worked out: DESK-5YSC7I. Try again in 8 minutes.
+m247 ok   Make Export: done
+m247 ok   EX-03-247, 1: ["making",true]
+m247      insert into [statement and bound values redacted] - could not extend file: No space left on device
+m247 ok   2: Make Export again: refused, "AE-000001 is still being made: it stopped with an error, and HotERP tries again every minute. An accounts manager can take it back."
+m247 ok   5: it goes on by itself: "made"
+m247      EX-03-249: what is in it 0 []
+  waits 14 124 The cost of these items is still being worked out: DESK-5YSC7I. Try again in 5 minutes.
+m247      the next one 1 [["2026-01-31","stock","STOCK",1000],["2026-01-31","cost_of_goods","COGS",-1000]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== m260
+  waits 14 91 The cost of these items is still being worked out: DESK-CHLX44. Try again in 3 minutes.
+  waits 14 84 The cost of these items is still being worked out: DESK-CHLX44. Try again in 11 minutes.
+m260 ok   EX-03-260: ["2026-02-28 cost_of_goods 1060","2026-02-28 delivered_not_billed -212","2026-02-28 stock -848","2026-03-31 cost_of_goods -212","2026-03-31 delivered_not_billed 212"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m262
+  waits 14 121 The cost of these items is still being worked out: DESK-MUNHMR. Try again in 8 minutes.
+  waits 14 81 The cost of these items is still being worked out: DESK-MUNHMR. Try again in 6 minutes.
+  waits 29 222 done
+m262 ok   EX-03-262: ["2026-02-28 delivered_not_billed 400","2026-02-28 stock -400"]
+m262 ok   settled outside: ["2026-04-30 cost_of_goods 400","2026-04-30 delivered_not_billed -400"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m263b
+  waits 14 84 The cost of these items is still being worked out: DESK-DLMDWP. Try again in 3 minutes.
+  waits 14 98 The cost of these items is still being worked out: DESK-DLMDWP. Try again in 11 minutes.
+m263b ok   EX-03-261: ["2026-02-28 cost_of_goods 400","2026-02-28 stock -400","2026-03-31 cost_of_goods -636","2026-03-31 delivered_not_billed 636"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m68
+  waits 14 106 The cost of these items is still being worked out: DESK-BPQPN5. Try again in 4 minutes.
+m68 ok   EX-03-68: ["600.00",[600],"600.00"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== m69
+m69 ok   EX-03-69: through T-3: refused, "Stock is closed only through 2026-12-26. Ask a stock manager to close it through 2026-12-28 first."
+m69 ok   through T-5, not valued yet: refused, "The cost of these items is still being worked out: DESK-4G6CED. Try again in 12 minutes."
+  waits 14 94 The cost of these items is still being worked out: DESK-4G6CED. Try again in 11 minutes.
+  waits 29 114 The cost of these items is still being worked out: DESK-4G6CED. Try again in 10 minutes.
+m69 ok   after the next run: done
+m69 ok   stock reopened to T-8: refused, "Accounts are closed through 2026-12-26, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first."
+m69 ok   EX-03-200: the delivery of today does not hold it up: done
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+16 answers as calculated, 0 not
+
+=== m73
+m73 ok   EX-03-73: {"bnh":"0.00","bought":"1060.00","cost":"106.00","end":"530.00","price":"180.00","rnb":"400.00","scrap":"-106.00","sold":"-424.00","start":"0.00"}
+m73 ok   billed, money, owed: ["540.00","660.00",["300.00"],["240.00"],["660.00"]]
+  waits 14 500 The cost of these items is still being worked out: DESK-8D7YB6. Try again in 8 minutes.
+m73 ok   EX-03-79: ["2026-12-30 cost_of_goods -342","2026-12-30 delivered_not_billed 106","2026-12-30 received_not_billed -400","2026-12-30 scrap 106","2026-12-30 stock 530"]
+  waits 14 83 The cost of these items is still being worked out: DESK-8D7YB6. Try again in 6 minutes.
+m73 ok   EX-03-103: ["2026-12-30 cost_of_goods -400","2026-12-30 received_not_billed 400"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== m74
+m74 ok   EX-03-78: bills: [572,100]
+m74 ok   lines: [360,140,100]
+m74 ok   tax: [[72,360]]
+m74 ok   payments, matches, customers, suppliers: [[200],[200],2,0]
+m74      settled SB-000001 200.00
+m74 ok   EX-03-74: second: [-572,30]
+m74 ok   third: [-572,30]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+17 answers as calculated, 0 not
+
+=== m75
+m75 ok   EX-03-75: 205 bills: [100,100,5]
+m75 ok   90 bills of 12 lines: [996,84]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== m92
+m92 ok   EX-03-202: January: 2
+m92 ok   EX-03-202, 92: February: [[-100,"bill"],[30,"credit"]]
+m92 ok   EX-03-135: first: bills, payments with what they settled, matches: [0,[[100,null]],0]
+m92 ok   second: 0
+m92 ok   EX-03-135, opening: [0,1,["OLD-7","opening","payment"]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+16 answers as calculated, 0 not
+
+=== f_rnb964
+R964      Received, Not Billed on day -5 {"ok":true,"status":200,"data":{"day":"2026-12-26","total":"60.00 USD","suppliers":[{"supplier":"MILL-MWS6T2","amount":"60.00","lines":1}],"goods":[{"date":"2026-12-26","document":"PR-000001","item":"DESK-MWS6T1","amount":"60.00","quantity":4,"supplier":"MILL-MWS6T2","line":1,"no_cost":"✓"}]},"ms":94}
+R964      Received, Not Billed on day -4 {"ok":true,"status":200,"data":{"day":"2026-12-27","total":"45.00 USD","suppliers":[{"supplier":"MILL-MWS6T2","amount":"45.00","lines":1}],"goods":[{"date":"2026-12-26","document":"PR-000001","item":"DESK-MWS6T1","amount":"45.00","quantity":3,"supplier":"MILL-MWS6T2","line":1,"no_cost":"✓"}]},"ms":168}
+R964      Received, Not Billed on day -1 {"ok":true,"status":200,"data":{"day":"2026-12-30","total":"45.00 USD","suppliers":[{"supplier":"MILL-MWS6T2","amount":"45.00","lines":1}],"goods":[{"date":"2026-12-26","document":"PR-000001","item":"DESK-MWS6T1","amount":"45.00","quantity":3,"supplier":"MILL-MWS6T2","line":1,"no_cost":"✓"}]},"ms":167}
+R964 ok   desks: [13,195]
+  waits 14 953 The cost of these items is still being worked out: DESK-MWS6T1, LEG-MWS6T0. Try again in 10 minutes.
+R964      month {"period":"From the first document through 2026-12-30, in USD","stock":[{"what":"Stock at the start","amount":"0.00"},{"what":"Bought","amount":"60.00"},{"what":"Sent back to suppliers","amount":"-15.00"},{"what":"Opening stock","amount":"150.00"},{"what":"Stock at the end","amount":"195.00"}],"goods":[{"what":"Received, not billed","amount":"45.00"},{"what":"Billed, not here","amount":"0.00"},{"what":"Outside work received, not billed","amount":"0.00"},{"what":"Outside work billed, not received","amount":"0.00"},{"what":"Delivered, not billed, at cost","amount":"0.00"},{"what":"Came back, still billed, at cost","amount":"0.00"},{"what":"Delivered, not billed, at price","amount":"0.00"}],"billed":[{"what":"Billed, less credits","customers":"0.00","suppliers":"0.00"}],"figures":{"currency":"USD","from":null,"through":"2026-12-30","stock":{"start":"0.00","changes":{"bought":"60.00","sent_back":"-15.00","opening_stock":"150.00"},"end":"195.00"},"received_not_billed":"45.00","billed_not_here":"0.00","outside_work_not_billed":"0.00","outside_work_not_received":"0.00","delivered_not_billed":{"at_cost":"0.00","came_back":"0.00","at_price":"0.00"},"customers":{"billed":"0.00","credited":"0.00","taxes":[],"opening":"0.00","written_off":[],"open":[]},"suppliers":{"billed":"0.00","credited":"0.00","taxes":[],"opening":"0.00","written_off":[],"open":[],"credited_for_goods":"0.00","settled_outside":"0.00"},"money":[]}}
+R964 ok   month: received, not billed: 45
+R964      journal [["2026-12-30","stock","STOCK",195],["2026-12-30","received_not_billed","RNB",-45],["2026-12-30","opening_stock","OPENING",-150]]
+R964 ok   journal: received, not billed: -45
+

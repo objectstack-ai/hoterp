@@ -1,0 +1,85 @@
+=== two2
+04-63 ok   Finish: done
+04-62 ok   expected: [[2.5,0,0,0],[2.5,0,0,0],[2.5,0,0,0]]
+04-62 ok   Finish: done
+04-63 ok   material of the loss: 30
+04-63 ok   DESK: [0,0]
+04-63      the list should say 48.00 {"id":"eFMRv9xjsrGFercm","created_at":"2026-12-31T23:02:06.038Z","updated_at":"2026-12-31T23:02:21.407Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000003","work_order":"Is1Le1K-Ove1VnLG","item":"hXIwXwBreBlKi4-3","material":"30.000000000000000000000000000000","work":"18.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"48.000000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":null,"expected_material":"30.000000000000000000000000000000","expected_work":"11.400000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"1.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2026-12-31T23:02:21.236Z","__search":null}
+04-60 DIFF kept for the order: material, work, to make: [391,305,300] but calculated [300,87,10]
+04-60 ok   Check 6: [180,52.2,0,0]
+04-61 ok   settled again: [[189,54.72,0,0],[126,36.48,0,0]]
+04-62 DIFF settled: [[3.33,0,0,0],[3.34,0,0,0],[3.33,0,0,0]] but calculated [[3.33,0,0,0],[3.33,0,0,0],[3.34,0,0,0]]
+04-60 ok   Check 4: [120,34.8,0,0]
+04-60 ok   material used: 305
+04-60 ok   Finish: done
+04-64 ok   rates kept: [36,40]
+04-65 ok   Finish: done
+04-65 ok   issued, made, left DESK, OIL: [-80,[84,0,0,0],[3,124],[4.6,46]]
+04-60 ok   settled: [[183,54.72,0,0],[122,36.48,0,0]]
+04-60 ok   EX-04-149: pieces: [[[6,6]],[[4,4]]]
+04-60 ok   desks: [10,396.2]
+04-108      without batches
+04-98 ok   expected: [[66.67,0,0,0],[33.33,0,0,0]]
+04-98 ok   Finish: done
+04-108 ok   the return, used: [10,0]
+04-97 ok   Finish: done
+04-98 ok   nothing is added: [[66.67,0,0,0],[33.33,0,0,0],[3,100]]
+04-107      with a job every 5 seconds it can run in between: 180.00 + 52.20 is then right
+04-107 ok   Check 6: [180,51.9,0,0]
+04-97 ok   Check 6 has all: [305,86,0,0]
+04-131 ok   one return: [[18],-12,[34,102],6]
+04-97 ok   Reopen: done
+04-97 ok   Release: done
+04-145 ok   before: [30,[10,30]]
+04-145 ok   Reverse: done
+04-147 ok   return reversed: done
+04-147 ok   issue reversed: done
+04-97 ok   Check 4 expected: [120,34.8,0,0]
+04-131 ok   two returns: [[14,4],-12,[34,102],6]
+04-97 ok   Finish: done
+04-145 ok   after: reversal, return, on T-1, left: [20,40,30,[20,60]]
+04-147 ok   #796: return, its reversal, left: [20,-20,[20,60]]
+04-97 ok   settled: [[183,54.72,0,0],[122,36.48,0,0]]
+04-145 ok   before: [30,[10,30]]
+04-147 ok   return reversed: done
+04-145 ok   Reverse: done
+04-147 ok   issue reversed: done
+04-145 ok   after: reversal, return, on T-1, left: [40,20,30,[20,60]]
+04-147 ok   #796: return, its reversal, left: [40,-40,[20,60]]
+04-149 ok   Reverse Check 4: done
+04-150 ok   valued: [840,0,0,0]
+04-150 ok   Reverse: done
+04-149 ok   pieces: [[[6,6]],[[4,4],[-4,-4]]]
+04-149 ok   Finish: done
+04-150 ok   from T-2 on, left: [1000,[15,1800]]
+05-52 ok   not paid: 60
+05-51 ok   Finish: done
+04-149 ok   Check 6 has all: [305,86,0,0]
+05-51 ok   expected: [[140,0,120,0],120]
+05-52 ok   paid: 66
+05-51 ok   billed: [[140,0,126,0],[20,266]]
+05-53 ok   4 packed: [28,0,24,0]
+05-54 ok   4 packed: [28,0,0,0]
+05-54      says that outside work has no price? {"id":"_iHfS1nYVaFqUima","created_at":"2026-12-31T23:04:27.309Z","updated_at":"2026-12-31T23:04:53.233Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000023","work_order":"0mzSFbmOpPW5-g2Z","item":"iPbIDRZPUHqLx5ne","material":"140.000000000000000000000000000000","work":"0.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"140.000000000000000000000000000000","made_value":"28.000000000000000000000000000000","in_progress":"112.000000000000000000000000000000","expected_material":"140.000000000000000000000000000000","expected_work":"0.000000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"20.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":true,"revision":"1.000000000000000000000000000000","outside_revision":"1.000000000000000000000000000000","outside_expected_missing":true,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2026-12-31T23:04:52.816Z","__search":null}
+05-51 ok   EX-05-56: credited: [[140,0,116,0],[20,256]]
+05-57 ok   4 packed: [28,0,26.4,0]
+04-109      kept before {"id":"mSAgtsDffqujfPo7","created_at":"2026-12-31T23:05:02.476Z","updated_at":"2026-12-31T23:05:17.373Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000027","work_order":"9I8I8-SVHbUXC0ID","item":"A_CXD19nmtpRsYrY","material":"300.000000000000000000000000000000","work":"78.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"378.000000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":"378.000000000000000000000000000000","expected_material":"300.000000000000000000000000000000","expected_work":"87.000000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"10.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2026-12-31T23:05:17.035Z","__search":null}
+05-58 ok   4 packed: [28,0,24,0]
+04-109      rows of work {"n":1,"work":78,"rows":["130 min at 36"]}
+04-109      kept after {"id":"mSAgtsDffqujfPo7","created_at":"2026-12-31T23:05:02.476Z","updated_at":"2026-12-31T23:05:37.081Z","organization_id":"org_myc3znfswv3cft7o","created_by":null,"updated_by":null,"order_number":"WO-000027","work_order":"9I8I8-SVHbUXC0ID","item":"A_CXD19nmtpRsYrY","material":"0.000000000000000000000000000000","work":"0.000000000000000000000000000000","outside":"0.000000000000000000000000000000","total":"0.000000000000000000000000000000","made_value":"0.000000000000000000000000000000","in_progress":"0.000000000000000000000000000000","expected_material":"300.000000000000000000000000000000","expected_work":"87.000000000000000000000000000000","expected_outside":"0.000000000000000000000000000000","expected_quantity":"10.000000000000000000000000000000","unit":"H87","cost_missing":false,"outside_missing":false,"revision":"1.000000000000000000000000000000","outside_revision":"0.000000000000000000000000000000","outside_expected_missing":false,"making_level":"1.000000000000000000000000000000","used_later":false,"looked_at":"2026-12-31T23:05:36.780Z","__search":null}
+04-109 ok   material used, desks: [0,[0,0]]
+05-59 ok   cancelled: [28,0,24,0]
+05-59 ok   while it stands: [28,0,2400,0]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+73 answers as calculated, 2 not
+

@@ -1,0 +1,11 @@
+=== install
+createuser: error: creation of new role failed: ERROR:  role "hoterp" already exists
+28642d804632ec9e3bdc8073d0e90aeb7c0061d2
+-rw-------
+
+Done in 4.9s using pnpm v10.33.0
+  ✓ Build complete (41227ms)
+  Artifact: dist/objectstack.json (24162.1 KB)
+ready after 48 s: {"success":true,"data":{"status":"ready","state":"running","seed":"settled"}}
+console 200
+
