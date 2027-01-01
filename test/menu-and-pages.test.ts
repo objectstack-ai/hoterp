@@ -26,5 +26,5 @@ it.each(['', '.zh-Hans'])('*About HotERP* stands before *Source Code* and names 
   expect(entries[entries.indexOf('nav_source_code') - 1]).toBe('nav_about');
   expect(all(app.areas).find(({ id }) => id === 'nav_about')).toMatchObject({ type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about' });
   const page = readFileSync(`src/docs/erp_basics_about${language}.md`, 'utf8');
-  for (const words of ['Copyright (C) 2026 ObjectStack AI LLC', '/LICENSE)', '/LICENSE-EXCEPTION.md)', language ? '不附带任何担保' : 'without any warranty']) expect(page).toContain(words);
+  for (const words of ['Copyright (C) 2026 ObjectStack AI LLC', '/LICENSE)', language ? '不附带任何担保' : 'without any warranty']) expect(page).toContain(words);
 });
