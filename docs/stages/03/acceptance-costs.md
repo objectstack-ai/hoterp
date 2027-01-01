@@ -3,7 +3,7 @@
 What goods cost, margins, closing the accounts, the export for accounting software, the approval of large payments, what a product costs (part 4C) and what outside work costs (part 5C) were used as a customer uses them,
 on clean installations, by a session that had no part in their design, their code or their reviews and has never opened the source of another ERP product. It has not opened `test/oracle/`. Nothing was repaired on the way.
 
-**Result: accepted. Every amount is right, and no fault was found. One target of speed is missed, by 0.14 seconds: see [Speed](#speed).**
+**Result: accepted. Every amount is right, and no fault was found. One target of speed is missed, by 0.14 seconds: see [Speed](#speed). All times there are the answers of the server; what a page needs on top of that stands under [In a browser](#in-a-browser).**
 
 What was not tried is under [Not verified](#not-verified). Bills and payments (3A and 3B) have a [record of their own](acceptance.md); their examples ran again here.
 
@@ -108,7 +108,7 @@ The database, the server and the measuring shared one machine, and nothing else 
 | | Target | Seen |
 |---|---|---|
 | All of it valued for the first time, as after an update, while forty people work with pauses for ten minutes of every twenty | 2 h | 43 minutes: five runs, four of which stop after 8 minutes for the next |
-| *Stock Value on a Day*, today and 100 days ago | 2 s | 0.2 to 0.6 s |
+| *Stock Value on a Day*, today and 100 days ago, the answer of the server | 2 s | 0.2 to 0.6 s; in a browser [longer](#in-a-browser) |
 | *Where and at Which Cost* | 2 s | 0.07 to 0.14 s |
 | *Running Month* | 10 s | 5.1 to 5.6 s |
 | *Close Accounts*: all but the last 35 days, then a month | 30 s | 5.2 and 6.6 s |
@@ -134,7 +134,20 @@ The database, the server and the measuring shared one machine, and nothing else 
 
 **500 lines while the job works out 500 items and the platform signs its log** ([#655](https://github.com/objectstack-ai/hoterp/issues/655)): in two rounds a delivery took 3.2 to 3.5 s, a receipt without inspection 3.9 to 4.2 s and an inspected one 6.1 to 6.4 s. None was stopped. The run of the job took 81 s. [Output](acceptance/costs/output/10-start-and-signature.txt)
 
-**Ten years**, 10,000,000 ledger rows ([#850](https://github.com/objectstack-ai/hoterp/issues/850)). There is no target for this size; a button is stopped after 30 seconds. [Outputs](acceptance/costs/output/13-ten-years.txt)
+### In a browser
+
+From opening the page until its first rows stand there, on the same machine. Both reports draw every row at once: one for each of 10,000 items, or one for each item in each of its 5 warehouses, 50,000. The list of items, which draws one page, takes 1.4 to 1.7 s. [Output](acceptance/costs/output/19-in-a-browser.txt)
+
+| | 1,000,000 ledger rows | 10,000,000 ledger rows |
+|---|---|---|
+| *Stock Value on a Day* | 2.1 to 3.4 s, 0.5 to 0.6 of it the server | 4.5 to 5.4 s, 2.8 to 2.9 of it the server |
+| *Stock on a Past Date* | 7.6 to 10.9 s, 0.6 to 0.9 of it the server | 9.2 to 11.4 s, 2.3 to 2.4 of it the server |
+
+A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 to 21.0 s with 1,000,000 rows, 5.0 to 6.1 and 11.9 to 18.2 s with 10,000,000. So *Stock Value on a Day* keeps its 2 seconds as an answer of the server and not as a page with 10,000 items. *Stock on a Past Date* has no target.
+
+### Ten years
+
+10,000,000 ledger rows ([#850](https://github.com/objectstack-ai/hoterp/issues/850)). There is no target for this size; a button is stopped after 30 seconds. [Outputs](acceptance/costs/output/13-ten-years.txt)
 
 | | Seen |
 |---|---|
