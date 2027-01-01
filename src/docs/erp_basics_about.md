@@ -9,8 +9,7 @@ order: 9
 Copyright (C) 2026 ObjectStack AI LLC.
 
 HotERP is free software. You may use it, change it and hand it on under the [GNU Affero General Public License, version 3](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE), and no other
-version, with the [HotERP Exception](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE-EXCEPTION.md). For other terms
-there is a commercial licence: sales@objectstack.ai.
+version. For other terms there is a commercial licence: sales@objectstack.ai.
 
 **HotERP comes without any warranty**, to the extent the law permits: sections 15 and 16 of the licence.
 
