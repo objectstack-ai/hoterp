@@ -1,6 +1,6 @@
 # The scripts of this acceptance
 
-Kept as they were run, with the paths of that machine: everything lies in `/home/claude/acc`, the scripts in `m/`, the built app in `app/`, PostgreSQL listens on port 5433. They are made for throwing away, not for reading. What they found
+Kept as they were run, but for `behind-left.mjs`, which holds only the part of its script that check 19 used, with the paths of that machine: everything lies in `/home/claude/acc`, the scripts in `m/`, the built app in `app/`, PostgreSQL listens on port 5433. They are made for throwing away, not for reading. What they found
 stands in [`acceptance-costs.md`](../../../acceptance-costs.md). They write through the REST interface or the screen, as the person who does the work, and read the database to compare. Some load rows with SQL, because no person could type them:
 `big.py` and `late.mjs` (an item that has moved very many times), `more.sql`, and those that say so below.
 
