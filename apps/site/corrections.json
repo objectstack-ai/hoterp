@@ -1,1 +1,8 @@
-{}
+{
+  "0.4.0": {
+    "fe1146d0184ac3edfcf4f6377a4f0386a9e08c5e": [
+      "src/docs/erp_basics_agents.md",
+      "src/docs/erp_basics_agents.zh-Hans.md"
+    ]
+  }
+}

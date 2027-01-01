@@ -52,7 +52,7 @@ export const en = {
     limits: (
       <>
         The assistant signs in as you, sees what you may see, and prepares drafts. <strong className="text-fd-foreground">It cannot post them.</strong>{' '}
-        HotERP has no chat of its own: you bring the assistant, and no AI key goes into HotERP.
+        You bring the assistant you already use, and HotERP needs no AI key for that.
       </>
     ),
   },
