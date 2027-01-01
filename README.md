@@ -32,6 +32,8 @@ Begin with stock alone, and add the rest when you need it.
 - **Bills and payments.** Bill a part of an order or several deliveries at once, check the bills of your suppliers, take deposits, and match each
   payment with what it is for. You see who owes what and since when, print statements, and set a credit limit. These are business documents, not
   tax invoices.
+- **Costs and margins.** What every item, work order and sale costs, and what you earn on each line of a bill. Close a month, and give your
+  accountant its bills, payments and costs as files.
 - **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches that
   you can follow from the material to the customer.
 - **Planning and outside work.** Every night HotERP works out what to order, what to make and by which day. An operation that a supplier does for
@@ -111,7 +113,7 @@ HotERP runs on a server of your own, with its own PostgreSQL, and starts by itse
 and get used to it, but keep running your business where you run it today until HotERP has passed its final acceptance.
 
 You need a server with Linux and systemd, 4 GB of memory, 5 GB of free disk, and the rights of its administrator (`sudo`). Every step below was tried on
-Ubuntu 24.04 with version 0.3.0, whose own notes were written before these steps and still say that there is no way to install it. On another Linux the
+Ubuntu 24.04 with version 0.3.0. The steps from the database to the first sign-in were followed again with the code of 0.4.0 before its last changes to costs, but for the start by systemd. On another Linux the
 packages are installed with other commands. ⛔ Do not use the `Dockerfile` and the `docker-compose.yml` of the repository: they do not work with this
 version, because the platform has no Docker image of its preview.
 
@@ -162,10 +164,10 @@ Become that user:
 sudo -iu hoterp
 ```
 
-Get HotERP. In place of `v0.3.0` write the newest version under [Releases](https://github.com/objectstack-ai/hoterp/releases):
+Get HotERP. In place of `v0.4.0` write the newest version under [Releases](https://github.com/objectstack-ai/hoterp/releases):
 
 ```bash
-git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git app
+git clone --branch v0.4.0 https://github.com/objectstack-ai/hoterp.git app
 cd app
 ```
 
@@ -279,12 +281,12 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Part | When |
 |---|---|
-| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.3.0 |
-| Purchasing and sales, quality | being accepted, in 0.3.0 |
-| What goods cost, what a sale earns, closing a month, and the export to accounting software | in the version after it |
+| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.4.0 |
+| Purchasing and sales, quality | being accepted, in 0.4.0 |
+| What goods cost, what a sale earns, closing a month, and the export to accounting software | accepted, new in 0.4.0 |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
-on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and
+on purpose: they stay in the software you already use for them, and HotERP exports to it. The screens and
 the manual are in English and Simplified Chinese, the demo company in English.
 
 ## Change it

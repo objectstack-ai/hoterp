@@ -1,15 +1,1 @@
-{
-  "0.3.0": {
-    "417b7af631ac0b95f45ca6384167c33ab37b8e83": [
-      "README.md#Install it for your company",
-      "apps/site/content/readme/install.zh-Hans.md",
-      "apps/site/content/run",
-      "src/docs/erp_setup_start.md",
-      "src/docs/erp_setup_start.zh-Hans.md"
-    ],
-    "77dc02b7b3eab30a4c7143c553c97e29484f1e47": [
-      "apps/site/content/run/update.md",
-      "apps/site/content/run/update.zh-Hans.md"
-    ]
-  }
-}
+{}

@@ -86,7 +86,7 @@ The cost is for the item that the line shows. When the goods were still a draft 
 
 A price on the purchase order goes before a cost that is set. So correct the order when it has a price. What the supplier has billed does not change either.
 
-**When the goods have all gone back.** You can still set a cost with a date on which they were here. It counts at most through the day before the last of them went, and the message after **Post** names that day. From then on nothing is worth more or less by it, also not what was used or sold meanwhile.
+**When the goods have all gone back.** You can still set a cost with a date on which they were here. It counts at most through the day before the last of them went, and the message after **Post** names that day. From the next day on nothing is worth more or less by it, also not what was used or sold meanwhile.
 When the return is reversed, the cost counts again from that day. With the day on which they went last, or a later one, the entry is refused.
 
 ## Add Freight and Duty
