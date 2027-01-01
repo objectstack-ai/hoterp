@@ -178,13 +178,15 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    measured, and a card holds it, which has to be closed before the last acceptance. (Yibo Wang, 2026-12-27, for 0.3.0:
    「同意,只限 0.3.0」; 2026-12-30, for the version after it: 「如果有速度没达标，能照样发布。」) For a later version they are asked again.
    A second exception, for 0.4.0 alone: it may be released with the known faults of #976 and #989 open. A user can meet these: after a run of the
-   costs job that stopped, an order that is not finished can be expected to cost a wrong amount; an item or such an order can wait for its cost
-   without end, and *Close Accounts* waits with it; not every screen shows what was not worked out; and a message on a set cost can send people to
-   the order where correcting it does not help. The record and the release notes name each, and the two cards hold them, with the tests that are
-   missing. (The maintainer of the seat repo:hoterp@os-elon-musk, 2027-01-01, to 「批准 0.4.0 带着 #976、#989 剩下的小问题发布吗?」:
-   「批准,只限 0.4.0」.)
+   costs job that stopped, the expected cost of an order that is not finished can be wrong, and until it is finished what it makes is valued with
+   that cost, also in stock; an item or such an order can wait for its cost without end, and *Close Accounts* waits with it; *Item Costs* can show
+   figures that are not up to date while orders that are made from each other wait; not every screen shows what was not worked out; and a message
+   on a set cost can send people to the order where correcting it does not help. The record and the release notes name each, and the two cards hold
+   them, with the tests that are missing. (The maintainer of the seat repo:hoterp@os-elon-musk, 2027-01-01, to
+   「批准 0.4.0 带着 #976、#989 剩下的小问题发布吗?」: 「批准,只限 0.4.0」.)
    A third exception, until the first version that is not a preview: updates from an earlier preview are not tried by hand, and the record names
-   what of them was not tried. The automatic test of the update, `pnpm test:company:update`, stays. (The same maintainer, 2027-01-01.)
+   what of them was not tried. The automatic test of the update, `pnpm test:company:update`, stays, and so does every trial that rule 13 asks for.
+   (The same maintainer, 2027-01-01.)
    The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
    commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
    is sure to get one.
