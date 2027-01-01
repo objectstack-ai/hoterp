@@ -8,6 +8,8 @@ You sign this Agreement by writing this comment on your own pull request or issu
 
 > I have read the HotERP Individual Contributor License Agreement, version 1.0, and I agree to it. Full name: ____________________ Country: ____________________
 
+The Company keeps a copy of it.
+
 You accept and agree to the following terms and conditions for Your Contributions (present and future) that you submit to the Company. In return, the Company agrees that every Contribution it includes in a published version of the Work will also be made available by it under the GNU Affero General Public License, version 3, or another license approved by the Open Source Initiative. Except for the license granted herein to the Company and recipients of software distributed by the Company, You reserve all right, title, and interest in and to Your Contributions.
 
 1. Definitions.
