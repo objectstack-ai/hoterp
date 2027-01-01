@@ -104,7 +104,10 @@ export const salesOrderLineRestored = async (ctx: HookContext<'erp_sales_order_l
 export const purchaseOrderLineRestored = async (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => {
   if (ctx.result.confirmed) await ctx.api.object('erp_purchase_order_line').update({ id: ctx.result.id, ...NEVER_CONFIRMED, supplier: null, asks_request_anew: false, not_here_quantity: null, work_to_do: null });
   if (isFirstBack(ctx) || (ctx.result.blanket_order_line && ctx.result.price == null) || (await hasOtherBaseUnit(ctx))) await asSavedAgain(ctx, purchaseOrderLineSaved);
-  // A request that is closed by now takes no new line (rule 46). ⛔ Those of a whole order are taken together, because `takeRequestLines` takes them in the order in which Confirm does.
+};
+/** After it, as a hook of its own, because with it that script would be too large: a request that is closed by now takes no new line (rule 46). */
+export const purchaseOrderLineAsksAgain = async (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => {
+  // ⛔ Those of a whole order are taken together, because `takeRequestLines` takes them in the order in which Confirm does.
   if (!isFirstBack(ctx)) return;
   const naming = isBackAlone(ctx) ? [ctx.result] : await ctx.api.object('erp_purchase_order_line').find({
     where: { purchase_order: ctx.result.purchase_order, purchase_request_line: { $ne: null } }, fields: ['line_number', 'purchase_request_line'], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000,

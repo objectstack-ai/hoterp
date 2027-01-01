@@ -104,9 +104,13 @@ export const purchaseOrderLineFromBlanket = (ctx: HookContext<'erp_purchase_orde
  */
 export const salesOrderLineNamesBlanketAgain = (ctx: HookContext<'erp_sales_order_line', 'beforeRestore'>) => blanketOnLine(asEntered(ctx as never), 'erp_sales_order');
 export const purchaseOrderLineNamesBlanketAgain = (ctx: HookContext<'erp_purchase_order_line', 'beforeRestore'>) => blanketOnLine(asEntered(ctx as never), 'erp_purchase_order');
-/** After it, for one without a price, before the hook that looks for the price of rule 28: the agreed price comes first (rule 327). */
-export const salesOrderLineBackFromBlanket = (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) => asSavedAgain(ctx as never, salesOrderLineFromBlanket);
-export const purchaseOrderLineBackFromBlanket = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => asSavedAgain(ctx as never, purchaseOrderLineFromBlanket);
+/**
+ * After it, for one without a price, before the hook that looks for the price of rule 28: the agreed price comes first (rule 327). That hook also makes it a line that was never confirmed. ⛔ Here it is one already, or the
+ * agreed price would be for what its unit held when it was confirmed.
+ */
+const neverConfirmed = <C extends { result: object }>(ctx: C) => ({ ...ctx, result: { ...ctx.result, confirmed: false } }) as never;
+export const salesOrderLineBackFromBlanket = (ctx: HookContext<'erp_sales_order_line', 'afterRestore'>) => asSavedAgain(neverConfirmed(ctx), salesOrderLineFromBlanket);
+export const purchaseOrderLineBackFromBlanket = (ctx: HookContext<'erp_purchase_order_line', 'afterRestore'>) => asSavedAgain(neverConfirmed(ctx), purchaseOrderLineFromBlanket);
 
 /** What the other lines of the order ask of blanket order lines that they were never confirmed with is not left for this one. While a file is imported they cannot be read yet: Confirm counts them together. */
 const findOne = async (ctx: LineHook, order: Row, line: Row, item: Item, object: OrderObject) => {

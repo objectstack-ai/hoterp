@@ -85,6 +85,33 @@ describe('Blanket orders and the recycle bin', () => {
       expect(await room.state(side, from, 1)).toEqual({ agreed: 100, taken: 4, left: 96 });
     });
 
+    it('a line that was confirmed comes back as one that never was: for what its unit holds now, and taking nothing', async () => {
+      const from = await room.blanket(side, { with: one, lines: [{ item: 'SCREW', quantity: 10, unit: UNITS.box, price: 18 }] });
+      const { id, lines } = await room.typed(side, { with: one, lines: [{ item: 'SCREW', quantity: 1, unit: UNITS.box }, { item: 'DESK', quantity: 1, price: 5 }] });
+      await room.did(side, 'confirm', { id });
+      expect(await owner.one(line, lines[0]!)).toMatchObject({ confirmed: true, confirmed_blanket_order_line: from.lines[0], takes_quantity: 200 });
+      // Only a line that takes nothing is deleted, and the price of a confirmed one is emptied only while its blanket order does not run.
+      expect(await room.again(side, { id, lines }, 0)).toMatchObject(back);
+      await room.did(side, 'reopen', { id });
+      await room.didBlanket(side, 'reopen', from);
+      await room.change(side, lines[0]!, { price: null, quantity: 1 });
+      const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
+      await owner.change('erp_item_unit', box!.id, { base_units_per_unit: 240 });
+      try {
+        await room.didBlanket(side, 'confirm', from);
+        await owner.remove(line, lines[0]!);
+        expect(await owner.restore(line, lines[0]!)).toMatchObject(back);
+        // 18.00 for 200, so 21.60 for the 240 of today, as on a line that is typed now.
+        expect(await room.costs(side, lines[0]!)).toMatchObject({ price: 21.6, amount: 21.6, from: from.lines[0] });
+        expect(await owner.one(line, lines[0]!)).toMatchObject({ confirmed: false, confirmed_blanket_order_line: null, takes_quantity: 0 });
+        await room.did(side, 'confirm', { id });
+        expect(await total(order, id)).toBe(26.6);
+        expect(await room.takes(side, lines[0]!)).toBe(240);
+      } finally {
+        await owner.change('erp_item_unit', box!.id, { base_units_per_unit: 200 });
+      }
+    });
+
     it(`a draft takes the currency of another ${party} when its lines are gone for good, and not while they can come back`, async () => {
       await owner.change(`erp_${party}`, room.idOf(other), { currency: 'EUR' });
       const draft = await room.blanket(side, { with: one, confirm: false, lines: [{ item: 'DESK', quantity: 1, price: 1 }] });

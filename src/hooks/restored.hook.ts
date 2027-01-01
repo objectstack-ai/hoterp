@@ -12,7 +12,7 @@ import { jobStepRestored } from '../logic/maintenance/steps.js';
 import { machineShowsStandstill, standstillRestored } from '../logic/maintenance/standstills.js';
 import { taxRateGiven } from '../logic/money/tax-rates.js';
 import { customerPaymentLineApproval, purchaseBillLineApproval, supplierPaymentLineApproval } from '../logic/money/approval-of-drafts.js';
-import { purchaseOrderLineRestored, salesOrderLineRestored } from '../logic/orders/orders-as-saved.js';
+import { purchaseOrderLineAsksAgain, purchaseOrderLineRestored, salesOrderLineRestored } from '../logic/orders/orders-as-saved.js';
 import { billLineRestored, billOperationRefused, billRefused, billRestored } from '../logic/production/bills.js';
 import { issueRestored } from '../logic/production/issues-as-saved.js';
 import { materialRestored, operationRefused, operationRestored } from '../logic/production/orders-as-saved.js';
@@ -135,6 +135,9 @@ export const SalesOrderLineIsBack = defineHook({ ...after('erp_sales_order_line'
 export const PurchaseOrderLineComesBack = defineHook({ ...before('erp_purchase_order_line'), ...taxed });
 export const PurchaseOrderLineIsBack = defineHook({
   ...after('erp_purchase_order_line'), refusals: refusals(...OF_ORDER_LINE, 'REQUEST_NOT_OPEN', ...ORDERED_LINE_REFUSALS), handler: purchaseOrderLineRestored,
+});
+export const PurchaseOrderLineAsksAgain = defineHook({
+  ...after('erp_purchase_order_line'), name: 'erp_purchase_order_line_asks_again', priority: 200, refusals: refusals('REQUEST_NOT_OPEN', 'DOCUMENT_BUSY'), handler: purchaseOrderLineAsksAgain,
 });
 
 // Blanket orders (stage 7, part 7B). Hooks of their own: with the others the scripts would be too large.
