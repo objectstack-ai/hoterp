@@ -162,7 +162,7 @@ alone, before 5C: then what is made carries its material and work, and outside w
 ([stage 5](../stages/05/design.md)). That is the third set, headed **with 4C alone**. It was worked out by hand before the code of 4C was on
 `main`, by somebody who had not seen it, and a second time by the model in [`company-month.test.ts`](../../test/oracle/company-month.test.ts).
 
-The test checks the first set now, and *until 4C and 5C* for the days it tells on version 0.3.0. A pull request of its own then takes *with 4C alone* out here. Everything else is the same in all three.
+The test checks the first set. It told the days on version 0.3.0 with *until 4C and 5C*, until 0.4.0 was published. A pull request of its own takes the other two sets out here. Everything else is the same in all three.
 
 ## What the goods are worth
 
