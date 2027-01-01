@@ -1,0 +1,69 @@
+=== ag2
+AGENT      offered beside Accounts (* asks the person first): post_customer_payment*, match_payables*, post_purchase_bill*, bill_purchase_orders*, bill_purchase_lines*, bill_receipts*, match_receivables*, post_sales_bill*, bill_sales_orders*, bill_sales_lines*, bill_bought_goods*, bill_sold_goods*, bill_bought_lines*, bill_sold_lines*, post_supplier_payment*, oval_approve*
+AGENT      offered beside Sales: oval_approve*
+AGENT ok   offered: bill_sales_orders: true
+AGENT ok   offered: post_sales_bill: true
+AGENT ok   offered: match_receivables: true
+AGENT      Bill: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_bill_sales_orders' on 'erp_sales_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status"
+AGENT      drafts there after the agent pressed Bill: 0
+AGENT ok   3 at 41.15: 123.45
+AGENT      Post: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_post_sales_bill' on 'erp_sales_bill' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 4
+AGENT ok   the bill afterwards: "draft"
+AGENT      Post, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in your client when it supports elicitation and this connection can carry the question: an act
+AGENT ok   the bill afterwards: "draft"
+AGENT      sets the status itself: { "object": "erp_sales_bill", "id": "5RMBH9zLlzUZUC_l", "record": { "id": "5RMBH9zLlzUZUC_l", "created_at": "2027-01-01T05:00:45.339Z", "updated_at": "2027-01-01T05:00:45.339Z", "organization_id": "org_myc3znfswv3cft7o", "created_by": "eecH7gddLe7F0LB4IABwZBQBB2olgcWu", "updated_by": "eecH7gddLe7F0LB4IABwZBQBB2olgcWu", "bill_number": "SB-000001", "billing_address": "NORTH-6E2X6T\n1 North Street\nLeeds", "reference":
+AGENT ok   still: "draft"
+AGENT      finds what is open: { "object": "erp_receivable", "records": [ { "source_document_number": "SB-000001", "open_amount": 123.45 } ], "total": 1, "hasMore": false, "source": { "object": "erp_receivable", "filter": { "customer": "qkx1v9UqJbe12UfN" }, "scope": "visible_to_you", "records": 1, "line": "Source: Receivables (erp_receivable); filter {\"customer\":\"qkx1v9UqJbe12UfN\"}; 1 record; only records visible to you." } }
+AGENT      Match: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_match_receivables' on 'erp_receivable' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status":
+AGENT ok   open afterwards: [123.45]
+AGENT      Sales asks for what is open: { "object": "erp_receivable", "records": [ { "id": "8rpIMwGuH6S9xBqd", "created_at": "2027-01-01T05:00:47.395Z", "updated_at": "2027-01-01T05:00:47.395Z", "organization_id": "org_myc3znfswv3cft7o", "created_by": "eecH7gddLe7F0LB4IABwZBQBB2olgcWu", "updated_by": "eecH7gddLe7F0LB4IABwZBQBB2olgcWu", "customer": "qkx1v9UqJbe12UfN", "source_object": "erp_customer_payment", "source_record": "-Y-plEOJ44iSS-Ok", "source_docu
+CHINESE      Bill with nothing to bill: SO-000001 没有待开账单的内容。
+CHINESE ok   Bill with nothing to bill, English words in it: []
+CHINESE ok   Bill with nothing to bill, refused: false
+CHINESE      Reverse as Accounts: Action 'erp_reverse_sales_bill' on 'erp_sales_bill' requires capability [erp_manage_money] — caller is missing [erp_manage_money]
+CHINESE DIFF Reverse as Accounts, English words in it: ["Action","erp","reverse","sales","bill","erp","sales","bill","requires capability","erp","manage","money","caller is missing","erp","manage","money"] but calculated []
+CHINESE ok   Reverse as Accounts, refused: false
+CHINESE      more than is open: 第 1 行：500.00 超过了 SB-000001 的未结金额 123.45。
+CHINESE ok   more than is open, English words in it: []
+CHINESE ok   more than is open, refused: false
+CHINESE      lines come to more: 明细行合计 60.00，而付款金额只有 50.00。请调低明细行，或更正付款金额。
+CHINESE ok   lines come to more, English words in it: []
+CHINESE ok   lines come to more, refused: false
+CHINESE      nothing to match: 没有可以相互抵销的内容。请同时勾选账单，以及用来结清的付款或贷项。
+CHINESE ok   nothing to match, English words in it: []
+CHINESE ok   nothing to match, refused: false
+CHINESE      small difference as Accounts: 冲减原因为“小额差异”或“不再收付”时，只有财务主管可以冲减。
+CHINESE ok   small difference as Accounts, English words in it: []
+CHINESE ok   small difference as Accounts, refused: false
+CHINESE      a bill without lines: SB-000002 还没有明细行。请至少添加一行，再过账。
+CHINESE ok   a bill without lines, English words in it: []
+CHINESE ok   a bill without lines, refused: false
+CHINESE      a day to come: 日期 2027-01-04 晚于今天（2027-01-01）。
+CHINESE ok   a day to come, English words in it: []
+CHINESE ok   a day to come, refused: false
+CHINESE      no number of the supplier: 请填写供应商单据上的号码。 / 请填写纸质单据上的合计。 / PB-000001 没有过账。
+CHINESE ok   no number of the supplier, English words in it: []
+CHINESE ok   no number of the supplier, refused: false
+CHINESE      paper says something else: 纸质单据上的合计是 21.00，而这里的合计是 20.00。
+CHINESE ok   paper says something else, English words in it: []
+CHINESE ok   paper says something else, refused: false
+CHINESE      above the credit limit: 加上这张订单，NORTH-6E2X6T 将欠 104.45 USD，而信用额度是 100.00。 / SO-000002 没有确认。财务主管可以在该订单上点击“批准信用”。
+CHINESE ok   above the credit limit, English words in it: []
+CHINESE ok   above the credit limit, refused: false
+CHINESE      on hold: NORTH-6E2X6T 已被冻结，需要财务主管解除冻结。 / SO-000002 没有确认。财务主管可以在该订单上点击“批准信用”。
+CHINESE ok   on hold, English words in it: []
+CHINESE ok   on hold, refused: false
+CHINESE      beside Sales: Post: Action 'erp_post_sales_bill' on 'erp_sales_bill' requires capability [erp_enter_money] — caller is missing [erp_enter_money]
+CHINESE DIFF beside Sales: Post, English words in it: ["Action","erp","post","sales","bill","erp","sales","bill","requires capability","erp","enter","money","caller is missing","erp","enter","money"] but calculated []
+CHINESE ok   beside Sales: Post, refused: false
+SPREADSHEET      as Accounts: {"object":"erp_sales_bill","dryRun":false,"writeMode":"upsert","total":3,"ok":3,"errors":0,"created":3,"updated":0,"skipped":0,"results":[{"row":1,"ok":true,"action":"created","id":"ab22145c-d0a6-42dc-8d68-e011bf3958c0"},{"row":2,"ok":true,"action":"created","id":"bfe5ce34-d4aa-47b3-9d61-0879cddf4c45"},{"row":3,"ok":true,"action":"created","id":"e8d67385-a07c-4287-81f0-403da564328a"}]}
+SPREADSHEET ok   rows brought in: 3
+SPREADSHEET      the same again: {"created":0,"updated":3,"failed":0}
+SPREADSHEET ok   drafts: 3
+SPREADSHEET ok   Post: done
+SPREADSHEET ok   Post: done
+SPREADSHEET ok   Post: done
+SPREADSHEET ok   owed: NORTH-6E2X6Z, SOUTH-6E2X70: [1154.06,99.99]
+SPREADSHEET ok   their dates and numbers: [{"r":"B-1","d":"2026-12-12"}]
+39 answers as calculated, 2 not
+

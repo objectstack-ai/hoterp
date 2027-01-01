@@ -1,0 +1,8 @@
+#!/bin/bash
+# mkvn.sh <port> : the database vn that seal.sh wants: the valued volume, people of quality, drafts of receipts, and an hour (16:00 to 17:00 of tmp/vn-day) with 58,679 rows of the audit log, which are copies of rows that the app wrote
+cd /home/claude/acc; export PATH=/opt/node24/bin:$PATH; Q="psql -h localhost -p 5433 -U postgres"; [ $(date -u +%H) -lt 16 ] && date -u +%F > tmp/vn-day || date -ud tomorrow +%F > tmp/vn-day; DAY=$(cat tmp/vn-day)
+BUILD=real SCHED=false bash m/serve.sh vn $1 volv || exit 1; (cd q24; PORT_=$1 DB=vn node setup.mjs $1 vn; PORT_=$1 DB=vn node prepvn2.mjs) || exit 1; kill -- -$(cat tmp/$1.pid); sleep 3
+cols=$($Q vn -Atc "select string_agg(quote_ident(column_name),',') from information_schema.columns where table_name='sys_audit_log' and column_name not in ('id','created_at','updated_at')")
+# the hours in which the volume was valued hold a million rows that are not signed yet: they go, with their signatures, so that only the one hour is due
+$Q vn -v ON_ERROR_STOP=1 -Atc "create table vn_sample as select row_number() over () k,x.* from (select * from sys_audit_log where action in ('create','update') and object_name like 'erp_purchase%' order by created_at desc limit 5000) x" -c "truncate sys_audit_log, sys_audit_checkpoint" \
+ -c "insert into sys_audit_log (id,created_at,updated_at,$cols) select 'vn'||i,t,t,$cols from generate_series(1,58679) i join vn_sample r on r.k=i%5000+1, lateral (select timestamptz '$DAY 16:00Z'+i*interval '1 hour'/58680 t) x" -c "drop table vn_sample" -c "vacuum analyze sys_audit_log" -c "select count(*),min(created_at),max(created_at) from sys_audit_log"

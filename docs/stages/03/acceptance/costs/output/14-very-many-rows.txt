@@ -1,0 +1,129 @@
+=== late-q70
+ 357 s valued {"q":70017,"v":95961.07,"ended":null,"valued_through":"2026-12-31T22:47:50.408Z"} FRAME [5,42.41] runs over 3 s [["success",46.7,""],["success",4.1,""]]
+ 357 s failed runs 0
+ 357 s 1000.00 added to the receipt
+ 550 s valued
+ 572 s margins up to date after 20 s more, left {"items":0,"lines":0}
+       q70 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 70001|0|0|0|192490.26
+       q70 rows that left 70006 off by more than a cent 0 largest 0.01 left 70005.0 96256.87
+ 572 s then {"came_back":[["purchase",100,175.01],["returned_to_supplier",-40,-55.01],["sale",-20,-27.5],["returned_by_customer",7,9.63],["used_in_making",-12,-16.5],["brought_back",4,5.5]],"big":{"q":70005,"v":96256.87,"ended":null,"valued_through":"2026-12-31T22:51:45.726Z"},"sum":96256.87,"late":56691,"first_report":[27.5,15,0,0],"report_of_today":[16.5,9,0,0],"prod":[8,68],"other":[15,85]}
+ 572 s runs that failed 0 [] the last: undefined
+ 573 s Close Accounts: closed
+ 573 s Reverse the entry: done
+ 773 s margins up to date after 48 s more, left {"items":0,"lines":0}
+       q70 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 70001|0|0|0|191802.74
+       q70 rows that left 70006 off by more than a cent 0 largest 0.0045 left 70005.0 95944.62
+ 773 s reversed, 150 s later {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.44],["brought_back",4,5.48]],"big":{"q":70005,"v":95944.62,"ended":null,"valued_through":"2026-12-31T22:52:25.393Z"},"sum":95944.62,"late":113382,"first_report":[27.41,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.86],"other":[15,85]}
+ 773 s runs [["erp_work_out_costs","success",194.1,""],["erp_work_out_costs","running",null,""]]
+ 773 s Close Accounts: closed
+ 800 s valued
+ 800 s a night later, its runs []
+1034 s margins up to date after 233 s more, left {"items":0,"lines":0}
+       q70 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 70001|0|0|0|191802.74
+       q70 rows that left 70006 off by more than a cent 0 largest 0.0045 left 70005.0 95944.62
+1034 s after the night {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.44],["brought_back",4,5.48]],"big":{"q":70005,"v":95944.62,"ended":null,"valued_through":"2026-12-31T22:58:45.475Z"},"sum":95944.62,"late":113382,"first_report":[27.41,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.86],"other":[15,85]}
+1055 s Close Accounts: closed
+1112 s margins up to date after 56 s more, left {"items":0,"lines":0}
+       q70 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 70001|0|0|0|191802.74
+       q70 rows that left 70006 off by more than a cent 0 largest 0.0045 left 70005.0 95944.62
+1112 s at the end {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.44],["brought_back",4,5.48]],"big":{"q":70005,"v":95944.62,"ended":null,"valued_through":"2026-12-31T23:00:05.413Z"},"sum":95944.62,"late":113382,"first_report":[27.41,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.86],"other":[15,85]}
+1113 s month [["Stock at the start","0.00"],["Bought","174.81"],["Sent back to suppliers","-54.81"],["Sold, less what came back","-191,817.82"],["Opening stock","287,750.00"],["Made, less what was used in making","20.49"],["Stock at the end","96,072.67"]]
+
+=== late-q100
+ 500 s valued {"q":100017,"v":137061.08,"ended":null,"valued_through":"2027-01-01T02:26:15.589Z"} FRAME [5,42.41] runs over 3 s [["success",67.1,""],["success",6.6,""]]
+ 500 s failed runs 0
+ 500 s 1000.00 added to the receipt
+ 810 s valued
+ 832 s margins up to date after 20 s more, left {"items":0,"lines":0}
+       q100 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 100001|0|0|0|274669.42
+       q100 rows that left 100006 off by more than a cent 0 largest 0.0045 left 100005.0 137377.78
+ 832 s then {"came_back":[["purchase",100,174.94],["returned_to_supplier",-40,-54.94],["sale",-20,-27.47],["returned_by_customer",7,9.61],["used_in_making",-12,-16.48],["brought_back",4,5.49]],"big":{"q":100005,"v":137377.78,"ended":null,"valued_through":"2027-01-01T02:32:25.620Z"},"sum":137377.78,"late":66676,"first_report":[27.47,15,0,0],"report_of_today":[16.48,9,0,0],"prod":[8,67.95],"other":[15,85]}
+ 832 s runs that failed 0 [] the last: undefined
+ 834 s Close Accounts: closed
+ 834 s Reverse the entry: done
+1074 s margins up to date after 88 s more, left {"items":0,"lines":0}
+       q100 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 100001|0|0|0|274002.74
+       q100 rows that left 100006 off by more than a cent 0 largest 0.0045 left 100005.0 137044.64
+1074 s reversed, 150 s later {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.4],["returned_by_customer",7,9.59],["used_in_making",-12,-16.44],["brought_back",4,5.48]],"big":{"q":100005,"v":137044.64,"ended":1,"valued_through":"2027-01-01T02:33:15.555Z"},"sum":137044.64,"late":133352,"first_report":[27.41,15,0,0],"report_of_today":[16.44,9,0,0],"prod":[8,67.85],"other":[15,85]}
+1074 s runs [["erp_work_out_costs","success",226.9,""],["erp_work_out_costs","running",null,""]]
+1074 s Close Accounts: closed
+1097 s valued
+1097 s a night later, its runs []
+1353 s margins up to date after 253 s more, left {"items":0,"lines":0}
+       q100 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 100001|0|0|0|274002.74
+       q100 rows that left 100006 off by more than a cent 0 largest 0.0045 left 100005.0 137044.64
+1353 s after the night {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.4],["returned_by_customer",7,9.59],["used_in_making",-12,-16.44],["brought_back",4,5.48]],"big":{"q":100005,"v":137044.64,"ended":null,"valued_through":"2027-01-01T02:40:10.453Z"},"sum":137044.64,"late":133352,"first_report":[27.41,15,0,0],"report_of_today":[16.44,9,0,0],"prod":[8,67.85],"other":[15,85]}
+1373 s Close Accounts: closed
+1455 s margins up to date after 80 s more, left {"items":0,"lines":0}
+       q100 billed sales|without a cost|cost not that of the goods|margin not amount less cost|cost in all: 100001|0|0|0|274002.74
+       q100 rows that left 100006 off by more than a cent 0 largest 0.0045 left 100005.0 137044.64
+1455 s at the end {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.4],["returned_by_customer",7,9.59],["used_in_making",-12,-16.44],["brought_back",4,5.48]],"big":{"q":100005,"v":137044.64,"ended":null,"valued_through":"2027-01-01T02:42:00.353Z"},"sum":137044.64,"late":133352,"first_report":[27.41,15,0,0],"report_of_today":[16.44,9,0,0],"prod":[8,67.85],"other":[15,85]}
+1455 s month [["Stock at the start","0.00"],["Bought","174.81"],["Sent back to suppliers","-54.81"],["Sold, less what came back","-274,017.81"],["Opening stock","411,050.00"],["Made, less what was used in making","20.48"],["Stock at the end","137,172.67"]]
+
+=== late-rn50
+  67 s valued {"q":50018,"v":68562.42,"ended":null,"valued_through":"2027-01-01T02:34:50.672Z"} FRAME [5,42.42] runs over 3 s [["success",13.7,""],["success",13.7,""]]
+  67 s failed runs 0
+ 170 s valued
+ 170 s then {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.45],["brought_back",4,5.48]],"big":{"q":50006,"v":68545.97,"ended":null,"valued_through":"2027-01-01T02:36:45.547Z"},"sum":68545.97,"late":1,"first_report":[27.42,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.87],"other":[15,85]}
+ 170 s runs that failed 0 [] the last: undefined
+ 170 s Close Accounts: closed
+ 170 s at the end {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.45],["brought_back",4,5.48]],"big":{"q":50006,"v":68545.97,"ended":null,"valued_through":"2027-01-01T02:36:45.547Z"},"sum":68545.97,"late":1,"first_report":[27.42,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.87],"other":[15,85]}
+ 171 s month [["Stock at the start","0.00"],["Bought","174.81"],["Sent back to suppliers","-54.81"],["Sold, less what came back","-137,019.19"],["Opening stock","205,550.00"],["Made, less what was used in making","20.48"],["Stock at the end","68,671.29"]]
+
+=== late-ra50
+  72 s valued {"q":50018,"v":68562.42,"ended":null,"valued_through":"2027-01-01T02:25:05.574Z"} FRAME [5,42.42] runs over 3 s [["success",14.4,""],["success",13.6,""]]
+  72 s failed runs 0
+  72 s 1000.00 added to the receipt
+ 187 s valued
+ 187 s then {"came_back":[["purchase",100,175.08],["returned_to_supplier",-40,-55.08],["sale",-20,-27.54],["returned_by_customer",7,9.64],["used_in_making",-12,-16.53],["brought_back",4,5.51]],"big":{"q":50006,"v":68878.96,"ended":null,"valued_through":"2027-01-01T02:27:05.554Z"},"sum":68878.96,"late":50008,"first_report":[27.55,15,0,0],"report_of_today":[16.53,9,0,0],"prod":[8,68.08],"other":[15,85]}
+ 187 s runs that failed 1 [[null,""]] the last:
+ 187 s Close Accounts: closed
+ 188 s Reverse the entry: done
+ 338 s reversed, 150 s later {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.45],["brought_back",4,5.48]],"big":{"q":50006,"v":68545.97,"ended":null,"valued_through":"2027-01-01T02:29:25.925Z"},"sum":68545.97,"late":100016,"first_report":[27.42,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.87],"other":[15,85]}
+ 338 s runs [["erp_work_out_costs","success",45.1,""],["erp_work_out_costs","success",22,""],["erp_work_out_costs","success",14.5,""],["erp_work_out_costs","success",14.9,""]]
+ 338 s Close Accounts: closed
+ 548 s valued
+ 548 s a night later, its runs [["erp_work_out_costs","running",null,""]]
+ 549 s after the night {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.45],["brought_back",4,5.48]],"big":{"q":50006,"v":68545.97,"ended":null,"valued_through":"2027-01-01T02:33:05.690Z"},"sum":68545.97,"late":100016,"first_report":[27.42,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.87],"other":[15,85]}
+ 569 s Close Accounts: closed
+ 569 s at the end {"came_back":[["purchase",100,174.81],["returned_to_supplier",-40,-54.81],["sale",-20,-27.41],["returned_by_customer",7,9.59],["used_in_making",-12,-16.45],["brought_back",4,5.48]],"big":{"q":50006,"v":68545.97,"ended":null,"valued_through":"2027-01-01T02:33:05.690Z"},"sum":68545.97,"late":100016,"first_report":[27.42,15,0,0],"report_of_today":[16.45,9,0,0],"prod":[8,67.87],"other":[15,85]}
+ 569 s month [["Stock at the start","0.00"],["Bought","174.81"],["Sent back to suppliers","-54.81"],["Sold, less what came back","-137,019.19"],["Opening stock","205,550.00"],["Made, less what was used in making","20.48"],["Stock at the end","68,671.29"]]
+
+=== late-rb50
+  86 s valued {"q":50018,"v":68562.42,"ended":null,"valued_through":"2027-01-01T02:25:20.509Z"} FRAME [5,42.42] runs over 3 s [["success",13.4,""],["success",13.6,""]]
+  86 s failed runs 0
+  86 s billed at 1.38
+ 208 s valued
+ 208 s then {"came_back":[["purchase",100,175.21],["returned_to_supplier",-40,-55.21],["sale",-20,-27.61],["returned_by_customer",7,9.66],["used_in_making",-12,-16.57],["brought_back",4,5.52]],"big":{"q":50006,"v":69045.44,"ended":null,"valued_through":"2027-01-01T02:27:25.574Z"},"sum":69045.44,"late":50008,"first_report":[27.61,15,0,0],"report_of_today":[16.57,9,0,0],"prod":[8,68.18],"other":[15,85]}
+ 208 s runs that failed 1 [[null,""]] the last:
+ 209 s Close Accounts: closed
+ 209 s at the end {"came_back":[["purchase",100,175.21],["returned_to_supplier",-40,-55.21],["sale",-20,-27.61],["returned_by_customer",7,9.66],["used_in_making",-12,-16.57],["brought_back",4,5.52]],"big":{"q":50006,"v":69045.44,"ended":null,"valued_through":"2027-01-01T02:27:25.574Z"},"sum":69045.44,"late":50008,"first_report":[27.61,15,0,0],"report_of_today":[16.57,9,0,0],"prod":[8,68.18],"other":[15,85]}
+ 209 s month [["Stock at the start","0.00"],["Bought","205,674.81"],["Sent back to suppliers","-54.81"],["Sold, less what came back","-137,019.19"],["Opening stock","50.00"],["Made, less what was used in making","20.48"],["Stock at the end","68,671.29"]]
+
+=== late-rk50
+  93 s valued {"q":50018,"v":68562.42,"ended":null,"valued_through":"2027-01-01T02:29:21.024Z"} FRAME [5,42.42] runs over 3 s [["success",19.1,""],["success",17,""]]
+  93 s failed runs 0
+  94 s 100 at 9.99 dated a day after the receipt
+ 221 s valued
+ 221 s then {"came_back":[["purchase",100,175.04],["returned_to_supplier",-40,-55.04],["sale",-20,-27.51],["returned_by_customer",7,9.63],["used_in_making",-12,-16.5],["brought_back",4,5.5]],"big":{"q":50106,"v":68895.75,"ended":null,"valued_through":"2027-01-01T02:31:30.756Z"},"sum":68895.75,"late":50008,"first_report":[27.5,15,0,0],"report_of_today":[16.5,9,0,0],"prod":[8,68],"other":[15,85]}
+ 221 s runs that failed 1 [[null,""]] the last:
+ 221 s Close Accounts: The cost of these items is still being worked out: DESK-C0E1Y6. Try again in 10 minutes.
+ 221 s at the end {"came_back":[["purchase",100,175.04],["returned_to_supplier",-40,-55.04],["sale",-20,-27.51],["returned_by_customer",7,9.63],["used_in_making",-12,-16.5],["brought_back",4,5.5]],"big":{"q":50106,"v":68895.75,"ended":null,"valued_through":"2027-01-01T02:31:30.756Z"},"sum":68895.75,"late":50008,"first_report":[27.5,15,0,0],"report_of_today":[16.5,9,0,0],"prod":[8,68],"other":[15,85]}
+ 221 s month Cannot read properties of undefined (reading 'id')
+
+=== late-rk50-closed.txt
+02:38:05 closed
+
+=== late-50-checked.txt
+rb50 rows that left 50005 off by more than a cent 0 largest 0.0049 left 50006.0 69045.44
+rk50 rows that left 50005 off by more than a cent 0 largest 0.0082 left 50106.0 68895.75
+ra50 rows that left 50005 off by more than a cent 0 largest 0.0049 left 50006.0 68545.97
+rn50 rows that left 50005 off by more than a cent 0 largest 0.0049 left 50006.0 68545.97
+
+=== bad50.txt
+51250 rows in, from 2026-04-21 to 2026-12-26
+while small cannot be written: ['big'] | runs: [['failed', '28.8', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.7', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.8', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.8', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"]] 87
+valued: big, small | runs over 3 s or not finished: [['failed', '28.8', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.7', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.8', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.8', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.5', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"], ['failed', '11.8', "job 'erp_work_out_costs' threw: Error: The cost of SMALL was not worked out: insert into [statement and bound values redacted] - made to fail by the acceptance"]] 87
+big sales checked 49000 off by more than a cent or without value 0 largest difference 0.0094 | on hand by hand 3038 15759.08 | in the app [(3038.0, 15759.08)]
+small sales checked 1000 off by more than a cent or without value 0 largest difference 0.0051 | on hand by hand 1123 6167.9 | in the app [(1123.0, 6167.9)]
+

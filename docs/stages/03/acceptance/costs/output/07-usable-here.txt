@@ -1,0 +1,54 @@
+=== sp-usable-dry.txt
+◆ Migrate · stored-expressions
+────────────────────────────────────────
+  → Booting data stack (dry run)…
+2026-12-31T22:32:03.544Z WARN Plugin superseded: 'com.objectstack.platform-objects' — the later registration (v1.0.0) REPLACED the earlier one (v1.0.0). Only the later instance is initialized and started; the earlier one is discarded without ever running init(). Duplicate registration by name is last-one-wins on both kernels by declared contract — register the plugin once if that is not what you meant. {"plugin":"com.objectstack.platform-objects","supersededVersion":"1.0.0","supersedingVersion":"1.0.0"}
+[MetadataPlugin] HTTP server with getRawApp() not available — skipping HMR endpoint
+2026-12-31T22:32:09.615Z WARN CORE: Core service missing, functionality may be degraded: auth
+2026-12-31T22:32:09.615Z WARN CORE: Core service missing, functionality may be degraded: job
+2026-12-31T22:32:09.615Z WARN System started with degraded capabilities. Missing core services: auth, job
+2026-12-31T22:32:09.824Z WARN [stored-expression] stored computed field(s) hold NULL on rows no write has computed since the field was declared: erp_stock_balance.usable_here (5 of the first 5 rows). Every reader of these columns (filters, sorts, roll-ups, reports) reads NULL where the expression gives a value, until each row is next written. Run `os migrate stored-expressions` (dry run) to see every such row, then `--apply` to fill them.
+  ℹ Database: postgres://127.0.0.1:5433/u20s
+  ℹ Installed packages: none found in /home/claude/acc/srv/migr/home/installed-packages. If packages are installed on this deployment, run this again with the OS_HOME it runs with (`os start` prints it as Home).
+Scanned 6 row(s) across 4 object(s) for stored computed fields still stored as NULL.
+Would write 5 value(s) in 1 field(s):
+  • erp_stock_balance.usable_here — 5 NULL row(s)
+      e.g. 0MvwkEeYeV-l-yWn, 1m9NKJc-g-rfW67_, 5hXTAn17BZ2BEBL9, JcWoByA7oRnAr9B9, r6wxbBANcnh8mTlH
+Dry run — no row or table was written. Re-run with --apply to write.
+  ℹ Dry run only — 5 value(s) would be written. Re-run with --apply.
+  8084ms
+=== sp-usable.txt
+◆ Migrate · stored-expressions
+────────────────────────────────────────
+  → Booting data stack (APPLY mode)…
+2026-12-31T22:35:43.938Z WARN Plugin superseded: 'com.objectstack.platform-objects' — the later registration (v1.0.0) REPLACED the earlier one (v1.0.0). Only the later instance is initialized and started; the earlier one is discarded without ever running init(). Duplicate registration by name is last-one-wins on both kernels by declared contract — register the plugin once if that is not what you meant. {"plugin":"com.objectstack.platform-objects","supersededVersion":"1.0.0","supersedingVersion":"1.0.0"}
+[MetadataPlugin] HTTP server with getRawApp() not available — skipping HMR endpoint
+2026-12-31T22:35:49.698Z WARN CORE: Core service missing, functionality may be degraded: auth
+2026-12-31T22:35:49.698Z WARN CORE: Core service missing, functionality may be degraded: job
+2026-12-31T22:35:49.698Z WARN System started with degraded capabilities. Missing core services: auth, job
+2026-12-31T22:35:49.875Z WARN [stored-expression] stored computed field(s) hold NULL on rows no write has computed since the field was declared: erp_stock_balance.usable_here (5 of the first 5 rows). Every reader of these columns (filters, sorts, roll-ups, reports) reads NULL where the expression gives a value, until each row is next written. Run `os migrate stored-expressions` (dry run) to see every such row, then `--apply` to fill them.
+[schema-drift] erp_stock_count_line.__search: column exists in the database but not in metadata (orphaned) — "os migrate apply --allow-destructive" to drop it.
+[schema-drift] erp_stock_movement_line.__search: column exists in the database but not in metadata (orphaned) — "os migrate apply --allow-destructive" to drop it.
+  ℹ Database: postgres://127.0.0.1:5433/u20s
+  ℹ Installed packages: none found in /home/claude/acc/srv/migr/home/installed-packages. If packages are installed on this deployment, run this again with the OS_HOME it runs with (`os start` prints it as Home).
+Scanned 6 row(s) across 4 object(s) for stored computed fields still stored as NULL.
+Wrote 5 value(s) on 5 row(s) in 1 field(s):
+  • erp_stock_balance.usable_here — 5 NULL row(s), 5 written
+      e.g. 0MvwkEeYeV-l-yWn, 1m9NKJc-g-rfW67_, 5hXTAn17BZ2BEBL9, JcWoByA7oRnAr9B9, r6wxbBANcnh8mTlH
+  ✓ Wrote 5 row(s). Re-run any time — it only rewrites rows that still differ.
+  9935ms
+=== sp-usable-again.txt
+◆ Migrate · stored-expressions
+────────────────────────────────────────
+  → Booting data stack (dry run)…
+2026-12-31T22:35:57.580Z WARN Plugin superseded: 'com.objectstack.platform-objects' — the later registration (v1.0.0) REPLACED the earlier one (v1.0.0). Only the later instance is initialized and started; the earlier one is discarded without ever running init(). Duplicate registration by name is last-one-wins on both kernels by declared contract — register the plugin once if that is not what you meant. {"plugin":"com.objectstack.platform-objects","supersededVersion":"1.0.0","supersedingVersion":"1.0.0"}
+[MetadataPlugin] HTTP server with getRawApp() not available — skipping HMR endpoint
+2026-12-31T22:36:03.553Z WARN CORE: Core service missing, functionality may be degraded: auth
+2026-12-31T22:36:03.553Z WARN CORE: Core service missing, functionality may be degraded: job
+2026-12-31T22:36:03.553Z WARN System started with degraded capabilities. Missing core services: auth, job
+  ℹ Database: postgres://127.0.0.1:5433/u20s
+  ℹ Installed packages: none found in /home/claude/acc/srv/migr/home/installed-packages. If packages are installed on this deployment, run this again with the OS_HOME it runs with (`os start` prints it as Home).
+Scanned 6 row(s) across 4 object(s) for stored computed fields still stored as NULL.
+✓ No NULL a stored computed field's expression would fill — nothing to backfill.
+  ✓ Nothing to fill — every stored computed field already holds its expression's value.
+  7596ms

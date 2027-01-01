@@ -1,0 +1,12 @@
+=== bigfirst.txt
+== bf50 8121 50000 900
+51250 rows in, from 2026-04-21 to 2026-12-26
+valued: big, small | runs over 3 s or not finished: [['success', '30.4', '']] 1
+big sales checked 49000 off by more than a cent or without value 0 largest difference 0.0094 | on hand by hand 3038 15759.08 | in the app [(3038.0, 15759.08)]
+small sales checked 1000 off by more than a cent or without value 0 largest difference 0.0051 | on hand by hand 1123 6167.9 | in the app [(1123.0, 6167.9)]
+== bf100 8121 100000 1500
+101250 rows in, from 2026-04-21 to 2026-12-26
+valued: small, big | runs over 3 s or not finished: [['success', '59.9', ''], ['running', '', '']] 2
+big sales checked 98000 off by more than a cent or without value 0 largest difference 0.009 | on hand by hand 5709 29734.36 | in the app [(5709.0, 29734.36)]
+small sales checked 1000 off by more than a cent or without value 0 largest difference 0.0051 | on hand by hand 1123 6167.9 | in the app [(1123.0, 6167.9)]
+

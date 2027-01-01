@@ -1,0 +1,9 @@
+#!/bin/bash
+# stuck.sh <rework20|from-0.3.0-rework> <port> <seconds> : a copy of a stuck company opened with the present build, until all its orders and items are worked out; then Close Accounts, and the amounts beside an independent sum
+cd /home/claude/acc; export PATH=/opt/node24/bin:$PATH; d=st-$1; Q="psql -h localhost -p 5433 -U postgres $d -At"; BUILD=fast bash m/serve.sh $d $2 $1 >/dev/null || exit 1; T=$(date +%s); echo "$1 opened with $(git -C app rev-parse --short HEAD)"
+n=$($Q -c "select count(*) from erp_work_order where status='finished'"); ok=no
+for i in $(seq $(($3/10))); do sleep 10; w=$($Q -c "select count(*) from erp_work_order_cost where in_progress is null and looked_at is not null"); v=$($Q -c "select count(*) from erp_item_cost where valued_through is null or orders_from is not null or margins_from is not null"); [ "$w" -ge "$n" ] && [ "$v" = 0 ] && ok=yes && break; done
+echo "after $(($(date +%s)-T)) s: all worked out: $ok; orders $w of $n, items not up to date $v"
+$Q -F' | ' -c "select status,started_at::time(0),round(duration_ms/1000.0)::int,left(error,90) from sys_job_run where job_name='erp_work_out_costs' and started_at>to_timestamp($T) and (duration_ms>2000 or status<>'success') order by started_at" | awk -F' [|] ' '{k=$1 " | " $4; if(!(k in n)){o[++m]=k; f[k]=$2} n[k]++; l[k]=$2} END{for(i=1;i<=m;i++) print n[o[i]] " x " o[i] ", " f[o[i]] " to " l[o[i]]}'
+echo "item | on hand by the ledger | by the cost | value by the ledger | by the cost"; $Q -F' | ' -c "select i.code,(select sum(quantity)::float from erp_stock_ledger where item=i.id),c.quantity::float,(select sum(amount)::float from erp_value_ledger where item=i.id),c.value::float from erp_item_cost c join erp_item i on i.id=c.item order by 1"
+PORT_=$2 DB=$d timeout 300 node m/tryclose.mjs; kill -- -$(cat tmp/$2.pid)

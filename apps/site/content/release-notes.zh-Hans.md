@@ -186,7 +186,7 @@
 
 还要做的事，收货单见 [#650](https://github.com/objectstack-ai/hoterp/issues/650)，报表见 [#980](https://github.com/objectstack-ai/hoterp/issues/980)。
 
-新增的部分怎样试过、哪些没有试过，写在它们的验收记录里（英文）。 <!-- 待办：链接，等记录合并到 main 以后 -->没有用真实的手机试过任何部分。
+新增的部分怎样试过、哪些没有试过，写在它们的[验收记录](docs/stages/03/acceptance-costs.md)里（英文）。没有用真实的手机试过任何部分。
 
 ## 0.3.0
 

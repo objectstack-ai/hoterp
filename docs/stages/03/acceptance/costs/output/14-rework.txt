@@ -1,0 +1,64 @@
+=== stuck-rework20
+rework20 opened with 28642d8
+after 50 s: all worked out: yes; orders 20 of 20, items not up to date 0
+1 x success | , 22:42:50 to 22:42:50
+1 x running | , 22:43:35 to 22:43:35
+item | on hand by the ledger | by the cost | value by the ledger | by the cost
+DESK-OWSTEJ | 20119 | 20119 | 201335.93 | 201335.93
+LEG-OWSTEI | 50 | 50 | 473.1 | 473.1
+22:43:39 The cost of these items is still being worked out: DESK-OWSTEJ. Try again in 8 minutes.
+
+=== stuck-from030
+from-0.3.0-rework opened with 28642d8
+after 71 s: all worked out: yes; orders 23 of 23, items not up to date 0
+2 x success | , 22:44:00 to 22:44:50
+1 x running | , 22:45:05 to 22:45:05
+item | on hand by the ledger | by the cost | value by the ledger | by the cost
+BOOK-3BFD7B | 50 | 50 | 5000 | 5000
+DESK-1YOZPC | 76 | 76 | 104.12 | 104.12
+DESK-1YOZPG | 10 | 10 | 61 | 61
+DESK-1YOZPK | 5 | 5 | 10.75 | 10.75
+DESK-1YOZPO | 79 | 79 | 60.83 | 60.83
+DESK-3BFD6Q | 10 | 10 | 1000 | 1000
+DESK-3BFD6R | 10 | 10 | 1000 | 1000
+DESK-3BFD6S | 10 | 10 | 1000 | 1000
+DESK-3BFD6T | 10 | 10 | 1000 | 1000
+DESK-3BFD6U | 10 | 10 | 1000 | 1000
+DESK-3BFD6V | 10 | 10 | 1000 | 1000
+DESK-3BFD6W | 10 | 10 | 1000 | 1000
+DESK-3BFD6X | 10 | 10 | 1000 | 1000
+DESK-3BFD6Y | 10 | 10 | 1000 | 1000
+DESK-3BFD6Z | 10 | 10 | 1000 | 1000
+DESK-3BFD70 | 10 | 10 | 1000 | 1000
+DESK-3BFD71 | 10 | 10 | 1000 | 1000
+DESK-3BFD72 | 10 | 10 | 1000 | 1000
+DESK-3BFD73 | 10 | 10 | 1000 | 1000
+DESK-3BFD74 | 10 | 10 | 1000 | 1000
+DESK-3BFD75 | 10 | 10 | 1000 | 1000
+DESK-3BFD76 | 10 | 10 | 1000 | 1000
+DESK-3BFD77 | 10 | 10 | 1000 | 1000
+DESK-3BFD78 | 10 | 10 | 1000 | 1000
+DESK-3BFD79 | 10 | 10 | 1000 | 1000
+DESK-VIM9OK | 20119 | 20119 | 201335.93 | 201335.93
+FRAME-1YOZPD | 3 | 3 | 42.76 | 42.76
+LAMP-3BFD7C | 2 | 2 | 200 | 200
+LEG-VIM9OJ | 50 | 50 | 473.1 | 473.1
+PIPE-1YOZPP | 7 | 7 | 29.12 | 29.12
+SHELF-3BFD7E | 6 | 6 | 0 | 0
+TABLE-1YOZPH | 5 | 5 | 77 | 77
+22:45:12 The cost of these items is still being worked out: COATING-1YOZPQ, DESK-VIM9OK, FRAME-1YOZPD, PIPE-1YOZPP, TABLE-1YOZPH. Try again in 6 minutes.
+
+=== closed
+22:46:23 rework20: Close Accounts: closed
+22:47:09 from-0.3.0-rework: Close Accounts: closed
+
+=== rework-sums
+== st-rework20: what the orders for DESK took and made, in all
+made | DESK-OWSTEJ | 546.96
+used | DESK-OWSTEJ | -300.06
+used | LEG-OWSTEI | -246.90
+== st-from-0.3.0-rework: what the orders for DESK took and made, in all
+made | DESK-VIM9OK | 546.96
+used | DESK-VIM9OK | -300.06
+used | LEG-VIM9OJ | -246.90
+

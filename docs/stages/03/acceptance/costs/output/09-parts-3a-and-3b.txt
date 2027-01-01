@@ -1,0 +1,742 @@
+=== e1.mjs
+EX-03-04 ok   the draft has: 6
+EX-03-05 ok   the second press makes: 0
+EX-03-05      ""
+EX-03-01 ok   one draft: 1
+EX-03-01 ok   lines: [[10,1800]]
+EX-03-04 ok   with 7: refused, "Line 1: 7 DESK-VJBXHG are too many. 6 have been delivered, and 0 of them are billed already."
+EX-03-01 ok   post: done
+EX-03-01 ok   billed, to bill: [10,0]
+EX-03-01 ok   owes: 1800
+EX-03-03 ok   one draft: 1
+EX-03-03 ok   lines: [[4,180,720],[3,175,525]]
+EX-03-03 ok   total: 1245
+EX-03-02 ok   bills: [720,1080]
+EX-03-02 ok   open items: [720,1080]
+EX-03-07 ok   net, tax, total: [12.97,2.22,15.19]
+EX-03-07 ok   by rate: [[2.97,0.22],[10,2]]
+EX-03-11 ok   30 days: ["2026-03-02","2026-02-14"]
+EX-03-11 ok   10 days from the end of the month: ["2026-02-10","2026-02-10"]
+EX-03-05 ok   of two posted at the same moment: 1
+EX-03-05 ok   the other: refused, "Line 1: 6 DESK-VJBXHJ are too many. 6 have been delivered, and 6 of them are billed already."
+EX-03-05 ok   billed: [6]
+EX-03-08 ok   net, tax, total: [90,18,108]
+EX-03-12 ok   total: [425,0,425]
+EX-03-12 ok   reverse the movement: refused, "Line 1: DESK-VJBXHX is billed with SB-000019. Reverse that first."
+EX-03-12 ok   reverse the bill: done
+EX-03-13 ok   line: [[3.785,"LTR",7.92517,30]]
+EX-03-15 ok   Accounts presses Settled Outside: refused, "Action 'erp_settle_sales_lines' on 'erp_sales_order_line' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-12 ok   reverse the movement: done
+EX-03-12 ok   owes: 0
+EX-03-15 ok   kind: "settled_outside"
+EX-03-15 ok   Accounts posts it: refused, "Only the accounts manager posts an opening item, or what was settled outside."
+EX-03-14 ok   lines: [360,140]
+EX-03-14 ok   total: 500
+EX-03-15 ok   the accounts manager posts it: done
+EX-03-15 ok   billed, to bill: [10,0]
+EX-03-15 ok   open items: 0
+EX-03-16 ok   owes: 850
+EX-03-16 ok   open items: [700,250,-100]
+EX-03-06 ok   posted, refused: [3,7]
+EX-03-06 ok   refused with an error of the server: 0
+EX-03-06      Line 1: 3 DESK-VJBXHL are too many. 10 have been delivered, and 9 of them are billed already.
+EX-03-06 ok   billed, to bill: [9,1]
+EX-03-17 ok   to credit: [2]
+EX-03-21 ok   owes: 0
+EX-03-19 ok   credit 50: done
+EX-03-19 ok   owes, billed: [1750,10]
+EX-03-20 ok   credit with quantity 1: refused, "Line 1: 1 DESK-VJBXID are too many. At most 0 can be credited: the others are with the customer, or will be replaced."
+EX-03-18 ok   Credit makes: 0
+EX-03-17 ok   credit: 360
+EX-03-17 ok   billed, delivered, returned: [8,10,2]
+EX-03-17 ok   owes: 1440
+EX-03-21 ok   reverse: done
+EX-03-21 ok   billed, to bill: [0,10]
+EX-03-21 ok   open: bill, reversal, payment: [0,0,-1800]
+EX-03-21 ok   balance: -1800
+EX-03-19 ok   credit 1,760: refused, "Line 1: 1760.00 is too much. 1750.00 is left of line 1 of SB-000035."
+EX-03-18 ok   case 1: to credit, to bill: [0,0]
+EX-03-24 ok   open: [40]
+EX-03-24 ok   open, left of the second payment: [0,-10]
+EX-03-23 ok   open: [0,0,0,0]
+EX-03-26 ok   200 with a line of 101: refused, "Line 1: 101.00 is more than the 100.00 that is open on SB-000051."
+EX-03-25 ok   open: [0,0,0,0]
+EX-03-25 ok   the first bill is matched with: [-120,-380]
+EX-03-25 ok   the second with: [-300]
+EX-03-22 ok   reverse the bill: refused, "SB-000053 credits SB-000050. Reverse that first."
+EX-03-26 ok   90 with a line of 100: refused, "The lines come to 100.00, and the payment to only 90.00. Lower them, or correct the amount."
+EX-03-22 ok   reverse the credit: done
+EX-03-18 ok   case 2: to credit: [2]
+EX-03-22 ok   reverse the bill: done
+EX-03-22 ok   owes: 0
+EX-03-27 ok   open: [0]
+EX-03-18 ok   case 2: Credit makes: [[2,360]]
+EX-03-27 ok   Accounts writes 80 off: refused, "Only the accounts manager writes off with the reason Small Difference or Will Not Be Paid."
+EX-03-27 ok   the accounts manager does: done
+EX-03-27 ok   open: [0]
+EX-03-31 ok   status of the order, open: ["cancelled",-648]
+EX-03-32 ok   Match: done
+EX-03-32 ok   open: [0,150,0]
+EX-03-31 ok   open: [0,0]
+EX-03-34 ok   dated: ["2026-12-19","2026-12-19"]
+EX-03-34 ok   open on T-13, T-12: [100,0]
+EX-03-29 ok   total with tax, deposit: [2160,648]
+EX-03-29 ok   bills: [864,1296]
+EX-03-29 ok   open: [216,1296]
+EX-03-29 ok   owes: 1512
+EX-03-35 ok   open: [200]
+EX-03-35 ok   Accounts reverses it: refused, "Action 'erp_reverse_customer_payment' on 'erp_customer_payment' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-35 ok   reverse: done
+EX-03-35 ok   open: bill, payment, reversal: [300,0,0]
+EX-03-30 ok   first bill, left of the deposit: [0,-136]
+EX-03-30 ok   second bill: [1160]
+EX-03-36 ok   T: not due, 1-30, 31-60, not used, total: [300,200,0,-50,450]
+EX-03-36 ok   T-4: not due, 1-30, 31-60, not used, total: [300,200,100,0,600]
+EX-03-39 ok   a delivery: refused, "DL-000030 was not posted, because NORTH-VJBXJ6 is on hold. The accounts manager can take the hold off, or press Approve Credit on SO-000023."
+EX-03-39 ok   a new order: refused, "NORTH-VJBXJ6 is on hold until the accounts manager takes the hold off.
+SO-000025 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-37 ok   before, after each, at the end: [500,[300,600,550,549.99,540],540]
+EX-03-37      the write-off of T-5 came with a payment of one cent, because Write Off dates today [{"part":"moved","d":"2026-12-06","no":"CP-000035","ref":null,"kind":"payment","a":-200,"b":300},{"part":"both","d":"2026-12-11","no":"SB-000073","ref":null,"kind":"bill","a":300,"b":600},{"part":"both","d":"2026-12-21","no":"SB-000074","ref":null,"kind":"credit","a":-50,"b":550},{"part":"moved","d":"2026-12-26","no":"CP-000043","ref":null,"kind":"payment","a":-0.01,"b":549.99},{"part":"moved","d":"2026-12-26","no":"SB-000068","ref":null,"kind":"written_off","a":-9.99,"b":540}]
+EX-03-39 ok   a delivery after Approve Credit: done
+EX-03-38 ok   600 is confirmed: refused, "With this order NORTH-VJBXJ4 would owe 5100.00 USD, and the credit limit is 5000.00.
+SO-000027 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-38 ok   Accounts approves: refused, "Action 'erp_approve_credit' on 'erp_sales_order' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-38 ok   after Approve Credit: done
+EX-03-28 ok   posted, refused, errors of the server: [16,24,0]
+EX-03-28 ok   open: [2]
+EX-03-28 ok   its entries add up to: 2
+EX-03-28      Line 1: 3.00 is more than the 2.00 that is open on SB-000055.
+EX-03-38 ok   500 is confirmed: done
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+113 answers as calculated, 0 not
+
+=== e2.mjs
+EX-03-42 ok   the second of MILL: refused, "MILL-EENN5I already has INV-7, on PB-000001."
+EX-03-44 ok   11 at 100.00 without acceptance: refused, "Line 1: 11 DESK-EENN5N would be billed, and at most 10 are here or still to come.
+PB-000004 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-40 ok   post: done
+EX-03-40 ok   we owe: 1200
+EX-03-44 ok   11 at 100.00: Purchasing accepts: done
+EX-03-43 ok   the bill for 10: done
+EX-03-43 ok   total: 1000
+EX-03-43 ok   billed, not here: [2]
+EX-03-42 ok   PAINTCO's: done
+EX-03-41 ok   1,200.01 as it is: refused, "The total on the paper is 1200.01, and here it is 1200.00."
+EX-03-44 ok   10 at 102.00 without acceptance: refused, "Line 1: 102 for DESK-EENN5N is more than the 100 it was ordered at.
+PB-000008 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-43 ok   credit for 3: refused, "Line 1: 3 DESK-EENN5M are too many. At most 2 can be credited: the others were received. Send them back with Return first."
+EX-03-41 ok   with the tax typed: done
+EX-03-41 ok   we owe: 1200.01
+EX-03-44 ok   10 at 102.00: Purchasing accepts: done
+EX-03-41 ok   computed tax: 0.22
+EX-03-44 ok   changed to 101.00: refused, "Line 1: 101 for DESK-EENN5N is more than the 100 it was ordered at.
+PB-000008 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-41 ok   0.27: done
+EX-03-45 ok   400 at 0.041 without acceptance: refused, "Line 1: 0.041 for SCREW-EENN5X is more than the 0.04 it was ordered at.
+PB-000012 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-43 ok   credit for 2: done
+EX-03-43 ok   we owe: 800
+EX-03-45 ok   400 at 0.041: Purchasing accepts: done
+EX-03-41 ok   computed tax: 0.22
+EX-03-44 ok   10 at 98.00 needs nobody: done
+EX-03-41 ok   0.28: refused, "The tax 0.28 is too far from 0.22, which the lines come to.
+PB-000016 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-101 ok   33.29: done
+EX-03-41 ok   0.28 after Accept Difference: done
+EX-03-96 ok   delete the line: refused, "Line 1 of PO-000007 is not deleted, because PB-000020 names it. Set its quantity to what has been received, or to zero."
+EX-03-101 ok   33.28: refused, "Line 1: the amount 33.28 is too far from 33.34, which quantity and price come to.
+PB-000022 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-96 ok   confirm with 4: refused, "Line 1: 4 DESK-EENN6F is less than the 10 that are billed."
+EX-03-96 ok   cancel: refused, "PO-000007 is not cancelled, because 10 DESK-EENN6F of line 1 are billed. Reverse or credit the bill first."
+EX-03-96 ok   close: done
+EX-03-96 ok   billed, not here: [10]
+EX-03-140 ok   reverse the bill of a reopened order: refused, "Line 1: PO-000009 is being changed. Confirm it first."
+EX-03-96 ok   after the credit: [0]
+EX-03-105 ok   credit price only, for goods sent back: done
+EX-03-105 ok   we owe: 100
+EX-03-140 ok   after Confirm: done
+EX-03-140 ok   billed: [0]
+EX-03-140 ok   delete the line: refused, "Line 1 of PO-000009 is not deleted, because PB-000027 names it. Set its quantity to what has been received, or to zero."
+EX-03-140 ok   cancel: done
+EX-03-104 ok   50 dated T-5: refused, "Line 1: on 2026-12-28, more would be credited than line 1 of PB-000024 had left. Use a later bill date."
+EX-03-46 ok   posted: 10
+EX-03-46 ok   we owe: 1000
+EX-03-46 ok   billed, to bill: [10,0]
+EX-03-104 ok   dated T-2: done
+EX-03-144 ok   the draft: [10,20]
+EX-03-144 ok   with 21.00: 210
+EX-03-142 ok   Credit makes: 0
+EX-03-143 ok   net, tax: [1800,360]
+EX-03-143 ok   owes: 0
+EX-03-144 ok   21.00 without acceptance: refused, "Line 1: 21 for DESK-EENN7L is more than the 20 it was ordered at.
+PB-000039 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-144 ok   21.00: Purchasing accepts: done
+EX-03-142 ok   after Close: [[2,200]]
+EX-03-142 ok   the second press makes: 0
+EX-03-140 ok   reverse the credit of a cancelled order: refused, "Line 1: PO-000011 is cancelled, so nothing on it is reversed."
+EX-03-140 ok   billed: [0]
+EX-03-172b ok   the receipt is reversed: done
+EX-03-172b ok   billed, not here: [5]
+EX-03-143 ok   credit: [360,72,432]
+EX-03-143 ok   owes, billed: [-432,8]
+EX-03-144 ok   19.50 needs nobody: done
+EX-03-144 ok   total: 195
+EX-03-176 ok   on the first receipt: [[4,400]]
+EX-03-143 ok   posted without a supplier's number: done
+EX-03-143 ok   billed, we owe: [10,0]
+EX-03-176 ok   on the order: [[6,600]]
+EX-03-142 ok   three for replacement: Credit makes: 0
+EX-03-144 ok   with tax that is a cost: done
+EX-03-144 ok   total: [200,14.5,214.5]
+EX-03-177 ok   billed, not here: [5]
+EX-03-177 ok   the draft pays: 1000
+EX-03-177 ok   the answer names the second bill, the desk and 5, not the first: [true,true,true,false]
+EX-03-177      {"drafts":[{"id":"AK2_-f0FN2NhDakd","number":"SP-000001","party":"MILL-EENN7Y","lines":2,"amount":"1000.00","currency":"USD"}],"not_here":"PB-000045: 5 DESK-EENN7Z","succeeded":["icxLkcMdG-9zwrvM","KJXOzJRDngjMs4XM"],"failed":[]}
+EX-03-181 ok   2.5 desks: refused, "Line 1: DESK-EENN8H is kept in whole numbers, so 2.5 is not possible."
+EX-03-164 ok   without a number: refused, "Enter the number that stands on the supplier's paper."
+EX-03-181 ok   2 US gallons: done
+EX-03-181 ok   in the base unit: [7.571]
+EX-03-181 ok   1.2345 litres: refused, "Line 2: 1.2345 of OIL-EENN8J has more decimals than the 3 this item is kept in."
+EX-03-164 ok   with INV-778: done
+EX-03-164 ok   we owe, due: [1200,"2026-12-19"]
+EX-03-176 ok   both ticked: [[10,1000]]
+EX-03-164 ok   the paper once more: refused, "MILL-EENN8L already has INV-778, on PB-000053."
+EX-03-176 ok   without a price: [5,null]
+EX-03-179 ok   A after B: refused, "Line 1: 20 DESK-EENN8D would be billed, and at most 10 are here or still to come.
+PB-000054 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-179 ok   we owe: 1000
+EX-03-183 ok   billed, not here: [5]
+EX-03-182      {"object":"erp_purchase_bill","dryRun":false,"writeMode":"upsert","total":7,"ok":3,"errors":4,"created":2,"updated":1,"skipped":0,"results":[{"row":1,"ok":true,"action":"updated","id":"WbjmiqAx4kDNtc-8"},{"row":2,"ok":false,"action":"failed","error":"MILL-EENN8Q has INV-7 on a draft that is not an opening bill. Delete that draft, or leave out the row.","code":"OPENING_NUMBER_ON_DRAFT"},{"row":3,"ok":true,"action":"created","id":"d2b30cd6-ba51-4334-830b-bc83cdbe6a47"},{"row":4,"ok":false,"action":"failed","code":"DUPLICATE_MATCH_KEY","error":"Rows 4, 5 of this import have the same match key (Supplier + Their Bill Number + Kind), so none of them was written: keep one row per key and import again"},{"row":5,"ok":false,"action":"failed","code":"DUPLICATE_MATCH_KEY","error":"Rows 4, 5 of this import have the same match key (Supplier + Their Bill Number + Kind), so none of them was written: keep one row per key and import again"},{"row":6,"ok":true,"action":"created","id":"9e11f2e7-48e5-4be8-8499-ca912fa48f02"},{"row":7,"ok":false,"action":"failed","error":"The row has no bill date. Enter the day you start with HotERP.","code":"OPENING_DATE_MISSING"}]}
+EX-03-182 ok   MILL's: [["INV-1","opening",120],["INV-7","bill",7],["INV-8","opening",60]]
+EX-03-182 ok   PAINTCO's: [["INV-8","bill",8],["INV-9","opening",55]]
+EX-03-176 ok   95.00 without acceptance: refused, "Line 1: DESK-EENN8E has no price to compare with: none was confirmed on its order, or it came without an order and has neither a cost in the currency of this bill nor a price from this supplier.
+PB-000062 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-182 ok   NORTH's: [["bill",5],["opening",40]]
+EX-03-179 ok   accepted once more: done
+EX-03-179 ok   billed, we owe: [20,2020]
+EX-03-176 ok   95.00: Purchasing accepts: done
+EX-03-164 ok   the statement names it: true
+EX-03-183 ok   credit for 2: 184
+EX-03-183 ok   billed: [3]
+EX-03-183 ok   we owe: 276
+EX-03-164      the import once more: {"object":"erp_sales_bill","dryRun":false,"writeMode":"upsert","total":1,"ok":0,"errors":1,"created":0,"updated":0,"skipped":0,"results":[{"row":1,"ok":false,"action":"failed","error":"Bill to Customer 'SB-000079' cannot be changed or deleted in its current status, and neither can its lines","code":"RECORD_LOCKED"}]} draft false
+EX-03-164 ok   NORTH owes: 0
+EX-03-111 ok   to bill: receipt, issue: [0,0]
+EX-03-179 ok   second case: refused, "Line 1: 21 DESK-EENN90 would be billed, and at most 10 are here or still to come.
+PB-000067 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-183 ok   Credit drafts: [[5,460]]
+EX-03-76 ok   lines saved: 501
+EX-03-76 ok   501 lines: refused, "SB-000081 has 501 lines, and at most 500 are posted at once. Split it into several documents."
+EX-03-76 ok   500 lines: done
+EX-03-76 ok   owes: 500
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+116 answers as calculated, 0 not
+
+=== e3.mjs
+EX-03-81 ok   open: bill, reversal, payment: [0,0,-980]
+EX-03-81 ok   balance: -980
+EX-03-95 ok   round 1: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-83 ok   open: [0,0,0]
+EX-03-82 ok   on T-15: [0,0,-100]
+EX-03-82 ok   on T: [0,-100,0]
+EX-03-82 ok   Undo of the match of a bill with its reversal: refused, "SB-000090 and its reversal stay matched."
+EX-03-95 ok   round 2: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-83 ok   received 10: refused, "The credits and earlier payments on it come to 150.00, and what they pay to only 100.00. Lower them."
+EX-03-100 ok   dated T-3: refused, "Line 1: on 2026-12-28, more DESK-TBVNC7 would be billed than had been delivered. Use a later bill date."
+EX-03-95 ok   round 3: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-100 ok   dated T-2: done
+EX-03-94 ok   total, open, left of the deposit: [2470,2250,-780]
+EX-03-95 ok   round 4: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-106 ok   total; open: bill, deposit: [70,0,-230]
+EX-03-95 ok   round 5: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-132 ok   dated T-5: refused, "A return of DL-000041 was reversed on 2026-12-29. DL-000041 cannot be reversed as of an earlier day."
+EX-03-132 ok   dated T-2: done
+EX-03-95 ok   round 6: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-149 ok   total; open: bill, A's deposit, B's: [70,0,-10,-300]
+EX-03-133 ok   bill: [2.97,0.22,3.19]
+EX-03-110 ok   after the job: SOUTH, NORTH: [15,10]
+EX-03-136 ok   6 dated T: done
+EX-03-136 ok   4 dated T-10: done
+EX-03-134 ok   the bill for 2: 360
+EX-03-137 ok   total: [50,10,60]
+EX-03-134 ok   reverse the credit: refused, "Line 1: DESK-TBVNCS has been billed again since, with SB-000115. Reverse that first."
+EX-03-110 ok   after Approve Credit and the next run: [15,15]
+EX-03-134 ok   the second bill: done
+EX-03-134 ok   the credit: done
+EX-03-134 ok   billed, to bill, owed: [10,0,1800]
+EX-03-137 ok   credit: [100,20,120]
+EX-03-133 ok   credits: [[0.99,0.07,1.06],[0.99,0.08,1.07],[0.99,0.07,1.06]]
+EX-03-133 ok   billed, owed: [0,0]
+EX-03-136 ok   7 dated T-6: done
+EX-03-137 ok   the other case: [0,0,0]
+EX-03-137 ok   open items: []
+EX-03-136 ok   3 dated T-10: refused, "Line 1: on 2026-12-25, more DESK-TBVNCZ would be billed than had been delivered. Use a later bill date."
+EX-03-136 ok   3 dated T: done
+EX-03-139 ok   bill, open items: [0,0]
+EX-03-134 ok   other case: done
+EX-03-134 ok   billed, to credit: [10,2]
+EX-03-139 ok   credit, open items, billed, to credit: [0,0,8,0]
+EX-03-133 ok   the other case: [[1800,360,2160],[50,10,60],[1750,350,2100]]
+EX-03-133 ok   billed, owed: [0,0]
+EX-03-139 ok   price only of 0.00: refused, "Line 1: it comes to nothing. Enter an amount, or delete the line."
+EX-03-145 ok   NORTH: 2160
+EX-03-145 ok   SOUTH: [1800,130.5,1930.5]
+EX-03-141 ok   dated T-5: refused, "Line 1: on 2026-12-28, fewer DESK-TBVNDB would be billed than had been delivered. Use the day they came back, or a later one."
+EX-03-145 ok   emptied: 1800
+EX-03-138 ok   A is paid: drafts, credit; open: A, B, credit: [1,360,0,480,-240]
+EX-03-138 ok   owes: 240
+EX-03-141 ok   dated T-2: done
+EX-03-141 ok   total: 360
+EX-03-146 ok   to 19: done
+EX-03-146 ok   order: [1800,342,2142]
+EX-03-146 ok   back to 20: refused, "20 % TBVNDH is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate."
+EX-03-146 ok   the rate of a reversed bill: refused, "20 % TBVNDS is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate."
+EX-03-150 ok   Undo of 500.00: refused, "Only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid."
+EX-03-150 ok   Undo of 10.00: done
+EX-03-150 ok   open: [0,300]
+EX-03-148 ok   open: bill; what is left of the payment and for the order: [0,[-500,0]]
+EX-03-148 ok   what is left is for the order: [["deposit",true]]
+EX-03-148 ok   two lines for one order: refused, "Line 2: SO-000058 is on another line already."
+EX-03-139 ok   the other case: credit, billed: [0,8]
+EX-03-162 ok   made inactive: refused, "19 % TBVNDZ stays active while master data names it, inactive records included. Customers with it: 1. Suppliers: 0. Items: 1. Give them another tax rate first."
+EX-03-167 ok   T-5: "2027-01-25"
+EX-03-162 ok   once more: done
+EX-03-167 ok   T-3: "2027-01-27"
+EX-03-167 ok   typed: "2027-02-09"
+EX-03-167 ok   T-2: "2027-01-28"
+EX-03-167 ok   both in one save: "2027-01-10"
+EX-03-167 ok   the opening item, saved again: [true,"2026-12-19"]
+EX-03-162 ok   bill: [1800,342,2142]
+EX-03-162 ok   copy: [1800,288,2088]
+EX-03-161 ok   drafts: [[180,"2027-03-01"],[360,"2027-01-30"]]
+EX-03-157 ok   dated 20 January: refused, "A credit of SB-000147 was reversed on 2026-02-01. The bill cannot be reversed as of an earlier day."
+EX-03-138 ok   nothing is paid: drafts, credit; open: A, B, credit: [1,360,960,480,0]
+EX-03-138 ok   owes: 1440
+EX-03-157 ok   dated 1 February: done
+EX-03-157 ok   billed, owed: [0,0]
+EX-03-168 ok   open: bill, payment: [0,[-200,-10]]
+EX-03-168 ok   open: bill, payment, reversal: [300,[0,0],[0,0]]
+EX-03-168 ok   items of the reversal: [200,300]
+EX-03-168 ok   the reversal: ["reversal",500,"2026-12-31"]
+EX-03-168 ok   owes: 300
+EX-03-170 ok   the order while 200.00 is typed: total, deposit: [2000,540]
+EX-03-170 ok   the draft: [[10,180,1800]]
+EX-03-172 ok   bill: 900
+EX-03-170 ok   deposit after Confirm: 600
+EX-03-172 ok   reverse the movement: refused, "Line 1: DESK-TBVNEI is billed with SB-000159. Reverse that first."
+EX-03-170 ok   post the draft: refused, "Line 1: the price, the discount or the tax rate of DESK-TBVNEB has changed on SO-000068. Delete the line, then press Bill on the order again."
+EX-03-169 ok   with the rate: [3600,684,4284]
+EX-03-170 ok   made again: [[200,2000]]
+EX-03-171 ok   first bill: [400,80,480]
+EX-03-172 ok   after the credit: refused, "Line 1: DESK-TBVNEI is billed with SB-000159. Reverse that first."
+EX-03-171 ok   Confirm: refused, "SO-000070 was not confirmed. Line 1 is on a posted bill with the tax rate 20 % TBVNED: choose that rate again, or credit the bill first."
+EX-03-171 ok   with 20 percent: done
+EX-03-172 ok   as of T-3: refused, "Line 1: on 2026-12-28, more DESK-TBVNEI would be billed than had been delivered. Use a later date."
+EX-03-172 ok   as of T-2: done
+EX-03-172 ok   owes: 0
+EX-03-171 ok   second bill: [600,120,720]
+EX-03-171 ok   owes: 1200
+EX-03-170 ok   posted while the order is closed: done
+EX-03-170 ok   owes: 1800
+EX-03-169 ok   emptied: [3600,0,3600]
+EX-03-175 ok   Credit on the order: [[1.2,"XBX",30],[3,"LTR",15.85]]
+EX-03-175 ok   on the bill: [[1.2,"XBX",30],[3,"LTR",15.85]]
+EX-03-178 ok   while reopened: drafts, names the order: [0,true]
+EX-03-175 ok   Price Only: price only, amount: [[true,null],[true,null]]
+EX-03-178 ok   after Close: [180,1800,"2027-03-01"]
+EX-03-185 ok   back to the rate of the last Confirm: done
+EX-03-180 ok   typed by hand: "2027-01-30"
+EX-03-180 ok   for the order, for the movement: ["2027-03-01","2027-01-30"]
+EX-03-187 ok   bill: [[5,"XBX",12.5,125]]
+EX-03-185 ok   after a Confirm with the other: refused, "20 % TBVNF9 is inactive. Choose another tax rate."
+EX-03-195 ok   two issues: 2.14
+EX-03-186 ok   on the older bill: [[3,180,540]]
+EX-03-197 ok   the first says: 500
+EX-03-197 ok   the accounts manager sees it: false
+EX-03-186 ok   then on the order: drafts, names the draft: [0,true]
+EX-03-187 ok   credit: [[2,"XBX",5,50]]
+EX-03-197 ok   the accounts manager's own: 300
+EX-03-197      gone after 31 days: not waited for
+EX-03-195 ok   one bill: 2.15
+EX-03-194 ok   a 500.00: done
+EX-03-187 ok   posted: done
+EX-03-206 ok   SOUTH, in: [true,"USD",30]
+EX-03-206 ok   JPY is sent: saved, the answer shows, and it is: [true,"USD","USD"]
+EX-03-206 ok   EUR: refused, "This bill has lines in USD, so its currency stays. Make a new bill for another currency."
+EX-03-199 ok   T-5 before the change: [200,300]
+EX-03-199 ok   Change Due Date: done
+EX-03-199 ok   T-5: [500,0]
+EX-03-199 ok   T: [500,0]
+EX-03-206 ok   EUR after the line is deleted: refused, "This bill has lines in USD, so its currency stays. Make a new bill for another currency."
+EX-03-199 ok   T15: [0,500]
+EX-03-199 ok   the window says: true
+EX-03-199      without a closing: closing accounts is part 3C
+EX-03-208 ok   at first: true
+EX-03-207 ok   Post: refused, "Enter the number that it had before as the reference. For one sum of all that was owed, a word such as BALANCE."
+EX-03-208 ok   after the note: "Gate 4"
+EX-03-208 ok   SOUTH: true
+EX-03-207 ok   with the number: done
+EX-03-207 ok   owes: 700
+EX-03-207 ok   a row without a number: [0,1]
+EX-03-207      Reference is missing. It is needed in every row.
+EX-03-208 ok   in one save: "Gate 9"
+EX-03-195 ok   one to be replaced: 10.72
+EX-03-194 ok   a 500.01: refused, "With this order NORTH-TBVNFL would owe 1500.01 USD, and the credit limit is 1500.00.
+SO-000086 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-195 ok   one delivered, one open: 2.14
+EX-03-186 ok   on the newer bill: [[4,170,680]]
+EX-03-186 ok   then on the order: [[4,180,720]]
+EX-03-194 ok   b 500.00: done
+EX-03-194 ok   b 500.01: refused, "With this order NORTH-TBVNFV would owe 1500.01 USD, and the credit limit is 1500.00.
+SO-000090 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-194 ok   b, closed 500.00: done
+EX-03-194 ok   b, closed 500.01: refused, "With this order NORTH-TBVNFZ would owe 1500.01 USD, and the credit limit is 1500.00.
+SO-000094 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-194 ok   after the credit, 900.00: done
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+165 answers as calculated, 0 not
+
+=== e4.mjs
+EX-03-114 ok   first bill: 750
+EX-03-114 ok   the draft holds: 2
+EX-03-114 ok   the old draft: refused, "Line 1: the price, the discount or the tax rate of DESK-VJQNYB has changed on SO-000001. Delete the line, then press Bill on the order again."
+EX-03-114 ok   the new one: 270
+EX-03-114 ok   the last: 675
+EX-03-114 ok   the first stays: 750
+EX-03-114 ok   NORTH is billed in all: 1695
+EX-03-114 ok   the order says: 1620
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+19 answers as calculated, 0 not
+
+=== e5.mjs
+EX-03-80 ok   the bill: 84.25
+EX-03-80 ok   the seven credits: [12.04,12.04,12.03,12.04,12.03,12.04,12.03]
+EX-03-80 ok   billed: [0]
+EX-03-80 ok   owed: 0
+EX-03-80 ok   credited, price only: 50
+EX-03-80 ok   the credit of all ten: 1750
+EX-03-80 ok   billed: [0]
+EX-03-80 ok   owed: 0
+IMPORT      items: {"object":"erp_item","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":2,"updated":0,"skipped":0,"results":[{"row":1,"ok":true,"action":"created","id":"da5c3680-5c79-44f3-82c9-a8abf054235a"},{"row":2,"ok":true,"action":"created","id":"a
+IMPORT ok   items, their tax rate: ["lTp-GJEO2XzeewAI",null]
+IMPORT      erp_customer: {"object":"erp_customer","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":2,"updated":0,"skipped":0,"results":[{"row":1,"ok":true,"action":"created","id":"4119bc7d-1b1d-4949-ba7d-6a6dc62c4d55"},{"row":2,"ok":true,"action":"created","id
+IMPORT ok   erp_customer, tax number, rate and terms: [["12-345","lTp-GJEO2XzeewAI","WacgX-ttkR9nTEv8"],[null,null,null]]
+IMPORT      the same file again: {"object":"erp_customer","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":0,"updated":2,"skipped":0,"results":[{"row":1,"ok":true,"action":"updated","id":"4119bc7d-1b1d-4949-ba7d-6a6dc62c4d55"},{"row":2,"ok":true,"action":"updated","id
+IMPORT ok   still two, unchanged: [["12-345","lTp-GJEO2XzeewAI","WacgX-ttkR9nTEv8"],[null,null,null]]
+IMPORT      a rate that is not there: {"object":"erp_customer","dryRun":false,"writeMode":"upsert","total":1,"ok":0,"errors":1,"created":0,"updated":0,"skipped":0,"results":[{"row":1,"ok":false,"action":"failed","field":"tax_rate","code":"reference_not_found","error":"Tax Rate: no record matches \
+IMPORT ok   not written: 0
+IMPORT      erp_supplier: {"object":"erp_supplier","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":2,"updated":0,"skipped":0,"results":[{"row":1,"ok":true,"action":"created","id":"33e14e60-8f58-4ef3-a3e1-21a7c9f2fb64"},{"row":2,"ok":true,"action":"created","id
+IMPORT ok   erp_supplier, tax number, rate and terms: [["12-345","lTp-GJEO2XzeewAI","WacgX-ttkR9nTEv8"],[null,null,null]]
+IMPORT      the same file again: {"object":"erp_supplier","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":0,"updated":2,"skipped":0,"results":[{"row":1,"ok":true,"action":"updated","id":"33e14e60-8f58-4ef3-a3e1-21a7c9f2fb64"},{"row":2,"ok":true,"action":"updated","id
+IMPORT ok   still two, unchanged: [["12-345","lTp-GJEO2XzeewAI","WacgX-ttkR9nTEv8"],[null,null,null]]
+IMPORT      a rate that is not there: {"object":"erp_supplier","dryRun":false,"writeMode":"upsert","total":1,"ok":0,"errors":1,"created":0,"updated":0,"skipped":0,"results":[{"row":1,"ok":false,"action":"failed","field":"tax_rate","code":"reference_not_found","error":"Tax Rate: no record matches \
+IMPORT ok   not written: 0
+IMPORT ok   first bill to the imported customer: [120,8.7,128.7]
+IMPORT ok   due: "2027-01-30"
+IMPORT ok   first bill of the imported supplier: [120,8.7,128.7]
+IMPORT ok   due: "2027-01-30"
+CURRENCY ok   the company currency: "USD"
+CURRENCY ok   the owner sets "EUR": refused, "Settings for 'localization' are incomplete: currency — The default currency is locked at USD because it is in use by 4 objects (Supplier's Bill, Line of a Supplier's Bill, Bill to Customer, Bill Line). Changing it would relabel every amount already converted into it. It can change again only once no exchange rate is recorded and no object declares a home-currency amount. An object's home-currency amount is declared by the app that defines the object. Once such amounts are stored, uninstall that app together with its data to free the currency."
+CURRENCY ok   the owner sets "JPY": refused, "Settings for 'localization' are incomplete: currency — The default currency is locked at USD because it is in use by 4 objects (Supplier's Bill, Line of a Supplier's Bill, Bill to Customer, Bill Line). Changing it would relabel every amount already converted into it. It can change again only once no exchange rate is recorded and no object declares a home-currency amount. An object's home-currency amount is declared by the app that defines the object. Once such amounts are stored, uninstall that app together with its data to free the currency."
+CURRENCY ok   the owner sets "": refused, "Settings for 'localization' are incomplete: currency — Default currency must be a valid ISO 4217 currency code, e.g. CHF (got "")"
+CURRENCY ok   the owner sets null: refused, "Settings for 'localization' are incomplete: currency — The default currency is locked at USD because it is in use by 4 objects (Supplier's Bill, Line of a Supplier's Bill, Bill to Customer, Bill Line). Changing it would relabel every amount already converted into it. It can change again only once no exchange rate is recorded and no object declares a home-currency amount. An object's home-currency amount is declared by the app that defines the object. Once such amounts are stored, uninstall that app together with its data to free the currency."
+CURRENCY ok   still: "USD"
+CURRENCY ok   the same currency again: done
+CURRENCY ok   the accounts manager sets EUR: refused, "Access denied: writing to settings namespace 'localization' requires the 'setup.write' capability"
+CURRENCY ok   still: "USD"
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+39 answers as calculated, 0 not
+
+=== own.mjs
+NEW-C ok   total, tax, with tax, deposit: [1399.95,98,1497.95,599.18]
+NEW-D ok   1: [25,302.45,57.47,359.92]
+NEW-D ok   2: [362.94,68.96,431.9]
+NEW-D ok   2 post: refused, "The total on the paper is 431.93, and here it is 431.90."
+NEW-D ok   3: [362.97,68.96,431.93]
+NEW-B ok   2 with 1,250.01: refused, "Line 1: 1250.01 and 18.90 written off are more than the 1268.90 that is open on SB-000206."
+NEW-C ok   1 bill, open: [466.65,32.67,499.32,0]
+NEW-C ok   1 left of the payment: [[-100.82,-99.86]]
+NEW-D ok   3 post: done
+NEW-D ok   3 in USD: 469.49
+NEW-D ok   3 billed, not here: [5]
+NEW-D ok   4: [145.18,27.58,172.76]
+NEW-B ok   2 with the cent on the other line: refused, "The lines come to 1500.01, and the payment to only 1500.00. Lower them, or correct the amount."
+NEW-D ok   4 post: refused, "Line 1: 42 PANEL-MMYNKR would be billed, and at most 40 are here or still to come.
+PB-000072 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+NEW-E ok   1 with 1,724.37: refused, "With this order NORTH-MMYNKK would owe 5000.01 USD, and the credit limit is 5000.00.
+SO-000100 is not confirmed. The accounts manager can press Approve Credit on it."
+NEW-B ok   1 open: second, first, third, credit, payment: [0,69.2,77.77,0,0]
+NEW-B ok   1 what went to the second bill: [-1156.85,-93.15,-18.9]
+NEW-B ok   1 owed: 146.97
+NEW-C ok   2 net, tax, total, open: [657.2,43.55,700.75,600.89]
+NEW-A ok   1 lines: [1441.85,415.47,179.97]
+NEW-A ok   1 net, tax, total: [2037.29,172.04,2209.33]
+NEW-A ok   1 tax by rate: [7.2,164.84]
+NEW-D ok   4 accepted by Purchasing: done
+NEW-D ok   4 billed, not here: [17]
+NEW-E ok   2 with 1,724.36: done
+NEW-B ok   3 open again: [412.35,1268.9,77.77,-93.15,0]
+NEW-B ok   3 owed: 1665.87
+NEW-E      3 Credit Limits {"code":"NORTH-MMYNKK","customer":"NORTH-MMYNKK","on_hold":null,"missing":null,"owed":"5000.00","limit":"5000.00","left":"0.00","used":"100 %"}
+NEW-E ok   3 used, percent: [true,true]
+NEW-B ok   4 bills, credit: [1759.02,-93.15]
+NEW-B ok   4 the others: [-1500,-18.9,18.9,1500]
+NEW-B ok   4 end: 1665.87
+NEW-B ok   4 what is open adds up to: 1665.87
+NEW-C ok   3 left of the payment: [[-100.82,-99.86]]
+NEW-C ok   3 under Deposits to Give Back: [-99.86]
+NEW-E ok   4 bill, open after the deposit: [674.1,374.1]
+NEW-E ok   4 Credit Limits as before: {"code":"NORTH-MMYNKK","customer":"NORTH-MMYNKK","on_hold":null,"missing":null,"owed":"5000.00","limit":"5000.00","left":"0.00","used":"100 %"}
+NEW-C ok   4 owed, open: [0,0]
+NEW-D ok   5 lines: [[12,145.18],[8,96.79]]
+NEW-F ok   1 due: ["2026-12-15","2026-10-15","2026-09-03"]
+NEW-A ok   2 credit: [411.96,36.56,448.52]
+NEW-A ok   2 open: [1760.81]
+NEW-D ok   6 post: done
+NEW-D ok   5 tax of the lines: [27.58,18.39]
+NEW-D ok   5 total: 287.94
+NEW-D ok   6 owed: 316.75
+NEW-D ok   6 billed, not here: [22,0]
+NEW-F ok   2 on 30 November: [318.42,0,404.1,65.05,0,0,787.57]
+NEW-F ok   2 the match is dated: "2026-11-20"
+NEW-F ok   3 on 30 November: [318.42,0,404.1,65.05,0,0,787.57]
+NEW-F ok   4 today: [0,318.42,0,904.1,65.05,-500,787.57]
+NEW-A ok   3 price only: [100,8.88,108.88]
+NEW-A ok   3 open: [1651.93]
+NEW-H ok   1 the draft: [759,"USD",3]
+NEW-H ok   1 not here: true
+NEW-G ok   1 open: 250.50, 130.25, credit, payment, deposit: [29.65,0,0,0,0]
+NEW-G ok   1 what 130.25 took: [-90,-40.25]
+NEW-G ok   1 what 250.50 took: [-200,-20.85]
+NEW-G ok   2 Accounts writes off: refused, "Only the accounts manager writes off with the reason Small Difference or Will Not Be Paid."
+NEW-H ok   2 post: refused, "Enter the amount in EUR, as the bank shows it."
+NEW-G ok   3 the accounts manager does: done
+NEW-G ok   3 open: [25]
+NEW-G ok   4 undo: done
+NEW-G ok   4 open: [225,-200]
+NEW-I ok   1: refused, "Line 1: on 2026-12-27, more DESK-MMYNL7 would be billed than had been delivered. Use a later bill date."
+NEW-G ok   5 Accounts undoes the write-off: refused, "Only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid."
+NEW-H ok   3 with 698.28 EUR: done
+NEW-H ok   3 owed: 0
+NEW-A ok   4 credit: [929.89,82.53,1012.42]
+NEW-A ok   4 open: [639.51]
+NEW-I ok   2 with 5: done
+NEW-A ok   5 Credit makes: 0
+NEW-A      ""
+NEW-I ok   2: [241.25,337.75]
+NEW-I ok   3 Credit makes: 0
+NEW-H ok   4: [3426,274,3700,24.44]
+NEW-H ok   5 100.5 JPY: refused, "100.5 has decimals, and JPY has none."
+NEW-I ok   4: [[4,193,true]]
+NEW-I ok   5 dated T-2: refused, "Line 1: on 2026-12-29, fewer DESK-MMYNL7 would be billed than had been delivered. Use the day they came back, or a later one."
+NEW-J ok   posted, refused, errors of the server: [13,4,0]
+NEW-J ok   open: [25]
+NEW-J ok   left of the payments: 0
+NEW-I ok   5 dated T-1: done
+NEW-I ok   5 owed: 386
+NEW-I ok   6: refused, "SB-000229 credits SB-000227. Reverse that first."
+NEW-I ok   7 the credit: done
+NEW-I ok   7 the bill: done
+NEW-I ok   7 billed, owed: [5,241.25]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+97 answers as calculated, 0 not
+
+=== roles.mjs
+BUTTONS ok   Bill on an order: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Bill on lines: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_sales_bill: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_sales_bill: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+WRITE ok   erp_sales_bill: create: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_sales_bill: change: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_sales_bill: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Settled Outside: ["Accounts manager","HotERP Administrator"]
+READ ok   erp_sales_bill_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_sales_bill_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Credit on an order: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS      refused in other words ["Nothing on SO-000045 is to credit.","Nothing on SO-000047 is to credit."]
+READ ok   erp_customer_payment: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_customer_payment: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Credit on a bill: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Post a bill: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_customer_payment_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_customer_payment_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Post an opening bill: ["Accounts manager","HotERP Administrator"]
+WRITE DIFF erp_purchase_bill: create: ["Accounts","Accounts manager","HotERP Administrator"] but calculated ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE DIFF erp_purchase_bill: change: ["Accounts","Accounts manager","HotERP Administrator"] but calculated ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_purchase_bill: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_receivable: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_receivable: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Reverse a bill: ["Accounts manager","HotERP Administrator"]
+BUTTONS ok   Change Due Date: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_receivable_entry: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_receivable_entry: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_purchase_bill: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_purchase_bill: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Bill on a purchase order: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   erp_customer_payment: create: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_customer_payment: change: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_customer_payment: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_purchase_bill_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_purchase_bill_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Bill on a receipt: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_supplier_payment: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_supplier_payment: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Settled Outside, purchase: ["Accounts manager","HotERP Administrator"]
+READ ok   erp_supplier_payment_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_supplier_payment_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Post a supplier's bill: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_payable: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_payable: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+WRITE ok   erp_supplier_payment: create: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_supplier_payment: change: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_supplier_payment: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Reverse a supplier's bill: ["Accounts manager","HotERP Administrator"]
+READ ok   erp_payable_entry: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_payable_entry: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_payment_terms: a record: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_payment_terms: the list: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+BUTTONS ok   Accept Difference: ["Accounts manager","HotERP Administrator","Purchasing"]
+WRITE ok   erp_payment_terms: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_payment_terms: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_payment_terms: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_tax_rate: a record: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_tax_rate: the list: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+BUTTONS ok   Change Due Date, supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_bill_category: a record: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+READ ok   erp_bill_category: the list: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+BUTTONS ok   Pay: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   erp_tax_rate: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_tax_rate: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_tax_rate: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_money_account: a record: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+READ ok   erp_money_account: the list: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+BUTTONS ok   Post a payment of a customer: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   sys_exchange_rate: a record: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   sys_exchange_rate: the list: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Propose: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   the statement of Accounts: ["Accounts","administers the installation, no position"]
+BUTTONS ok   Reverse a payment of a customer: ["Accounts manager","HotERP Administrator"]
+WRITE ok   erp_bill_category: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_bill_category: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_bill_category: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Post a payment to a supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+EX-03-77 ok   Stock clerk reads NORTH's order: total, tax, total with tax, deposit: [true,null,null,null,null]
+EX-03-77 ok   Accounts opens NORTH: true
+EX-03-77 ok   NORTH's limit after Accounts tried: null
+BUTTONS ok   Reverse a payment to a supplier: ["Accounts manager","HotERP Administrator"]
+EX-03-165 ok   Accounts manager: stock account, sales account, main warehouse, rename: ["yes","yes","no","no"]
+BUTTONS ok   Match: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   erp_money_account: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_money_account: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_money_account: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+EX-03-165 ok   Master data: the same: ["no","no","yes","yes"]
+EX-03-165 ok   Accounts: second address, change it: ["yes",false]
+EX-03-165 ok   Stock clerk: on hold, credit limit: ["yes","no"]
+BUTTONS ok   Write Off, early_payment_discount: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Write Off, bank_charge: ["Accounts","Accounts manager","HotERP Administrator"]
+EX-03-165 ok   Stock clerk posts a delivery: refused, "DL-000059 was not posted, because NORTH-HLFI7V is on hold. The accounts manager can take the hold off, or press Approve Credit on SO-000050."
+EX-03-165 ok   Master data: on hold, takes it off: ["yes","no"]
+EX-03-165 ok   Sales: limit, changes it, takes the hold off: ["yes","no","no"]
+BUTTONS ok   Write Off, withheld_tax: ["Accounts","Accounts manager","HotERP Administrator"]
+EX-03-165 ok   Whoever administers: NORTH's bill and total, price on the order: ["yes","no"]
+BUTTONS ok   Write Off, small_difference: ["Accounts manager","HotERP Administrator"]
+EX-03-165 ok   posts a bill: refused, "Action 'erp_post_sales_bill' on 'erp_sales_bill' requires capability [erp_enter_money] — caller is missing [erp_enter_money]"
+EX-03-165 ok   reverses one: refused, "Action 'erp_reverse_sales_bill' on 'erp_sales_bill' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+BUTTONS ok   Write Off, will_not_be_paid: ["Accounts manager","HotERP Administrator"]
+WRITE ok   sys_exchange_rate: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   sys_exchange_rate: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   sys_exchange_rate: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+EX-03-204 ok   Purchasing reads the price on the purchase order: "yes"
+EX-03-204 ok   Purchasing presses Statement on a supplier: refused, "Action 'erp_supplier_statement' on 'erp_supplier' requires capability [erp_enter_money] — caller is missing [erp_enter_money]"
+EX-03-204      the other lines are about costs and exports, parts 3C and 3D
+WRITE ok   who can change an open amount: []
+BUTTONS ok   Undo of a match: ["Accounts","Accounts manager","HotERP Administrator"]
+EX-03-209 ok   Whoever administers: sales account, stock account, hold, limit: ["yes","yes","no","no"]
+EX-03-209 ok   Stock clerk: reads the account, writes it, hold: ["yes","no","no"]
+WRITE ok   who can change an entry: []
+BUTTONS ok   Undo of small_difference: ["Accounts manager","HotERP Administrator"]
+BUTTONS ok   Ageing of customers: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+BUTTONS ok   Ageing of suppliers: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   who can change the total of a posted bill: []
+BUTTONS ok   Statement of a customer: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+BUTTONS ok   Statement of a supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   What Is Open, customer: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+WRITE ok   who can change the status of a bill: []
+BUTTONS ok   What Is Open, supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Credit Limits: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+WRITE ok   who can delete a posted bill: []
+BUTTONS ok   Approve Credit: ["Accounts manager","HotERP Administrator"]
+WRITE ok   who can change billed: []
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+132 answers as calculated, 2 not
+

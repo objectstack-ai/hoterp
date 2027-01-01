@@ -214,7 +214,7 @@ Two targets of speed were missed in the acceptance of this version. **Every numb
 
 What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650) for the receipt, and on [#980](https://github.com/objectstack-ai/hoterp/issues/980) for the report.
 
-How the new parts were tried, and what was not tried, stands in their acceptance record. <!-- TO DO: the link, once the record is on main --> No part was tried with a real phone.
+How the new parts were tried, and what was not tried, stands in their [acceptance record](docs/stages/03/acceptance-costs.md). No part was tried with a real phone.
 
 ## 0.3.0
 
