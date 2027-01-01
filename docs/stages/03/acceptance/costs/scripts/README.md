@@ -20,7 +20,7 @@ stands in [`acceptance-costs.md`](../../../acceptance-costs.md). They write thro
 | `big`, `late`, `latecheck.py` | an item that has moved very many times |
 | `seal.sh`, `press24`, `speed`, `speed4`, `ten`, `ten2`, `speedall.sh`, `volfix.sql` | the times |
 | `crowd`, `crowdcost`, `crowdpeople` | forty people at once |
-| `miss`, `miss2`, `miss3`, `b133`, `sees` | what the first reading of the record found missing: more examples, and who reads an amount |
+| `miss`, `miss2`, `miss3`, `b133`, `sees`, `role217`, `e218` with `serve-usd.sh` and `setup0` | what the first reading of the record found missing: more examples, and who reads an amount |
 | `screen.cjs` | the missing deposit, a late customer, margins and the month in figures on a page |
 | `paid` | filling 0.3.0 with payments, and what is right after the update |
 | `agent` | Bill, Post and Match over MCP |

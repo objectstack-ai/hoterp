@@ -322,3 +322,22 @@ EX-05-133      the journal [["2026-12-29","stock","STOCK",260],["2026-12-29","re
 EX-05-133      Received, Not Billed {"day":"2026-12-31","total":"0.00 USD","suppliers":[],"goods":[]}
 2 answers as calculated, 0 not
 
+
+=== e217
+EX-03-217 ok   the stored statement: who stored it: true
+EX-03-217 ok   another person of Accounts opens it: false
+EX-03-217 ok   the administrator without a position opens it: true
+EX-03-217 ok   and presses Statement: refused, "Action 'erp_customer_statement' on 'erp_customer' requires capability [erp_see_credit] — caller is missing [erp_see_credit]"
+EX-03-217 ok   reserved for NORTH, on hold: 5
+EX-03-217      sara.lane Skip to content Sales Collapse sidebar Search… ⌘ K Overview Customers Sales Orders To Deliver Deliveries Prices Late for Customers Recent SL Sara Lane Sales Overview Refresh All Lines to Deliver This Week 0 Lines Late Lines to Deliver 0 Lines Lines to Reserve by Hand 0 Lines Orders to Confirm Again 0 Sales Orders Reserved beyond Stock Where more is reserved than can be used, as the hourly check found it. There is enough for every reservation Reserved for Customers on Hold It stays reserved until somebody releases it. The accounts manager can approve the order instead. Customer Order Item Warehouse Unit Reserved NORTH-5W5SQY SO-000001 DESK-5W5SR0 MAIN-5W5SR1 piece 5
+EX-03-217 ok   sara.lane: the list with NORTH is on the overview of Sales: true
+EX-03-217 ok   sara.lane: an error on the page: false
+EX-03-217      evan.park Skip to content Sales Collapse sidebar Search… ⌘ K Overview Customers Sales Orders To Deliver Recent EP Evan Park Sales Overview Refresh All Lines to Deliver This Week 0 Lines Late Lines to Deliver 0 Lines Lines to Reserve by Hand 0 Lines Orders to Confirm Again 0 Sales Orders
+EX-03-217 ok   evan.park: the list with NORTH is on the overview of Sales: false
+EX-03-217 ok   evan.park: an error on the page: false
+9 answers as calculated, 0 not
+
+=== e218
+EX-03-218 ok   nothing is chosen in the settings: 0
+EX-03-218 ok   10 DESK, 14.00 each: [10,140,14]
+2 answers as calculated, 0 not
