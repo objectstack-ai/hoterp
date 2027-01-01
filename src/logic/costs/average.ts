@@ -2,11 +2,12 @@ import type { AppFieldName, AppRecord, AppRecordWrite } from '@objectstack/spec/
 import { counted, fromCoins, fromCounted, inCoins, sum } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayText, later } from '../days.js';
+import { many } from '../pages.js';
 import { valueDays, type Circles, type Moved, type Pool, type Valued, type Written } from './average-days.js';
 import { circlesOf } from './circles.js';
 import { withoutThese } from './left-out.js';
 import { FOR_ORDERS, ledgerBy, madeAround, ordersBehind, valueOf } from './order-making.js';
-import { grouped, inParts, moment, pagesBy, rowsBy, sortedBy, textOf } from './reading.js';
+import { grouped, inParts, moment, numbersOf, pagesBy, rowsBy, sortedBy, textOf, writeAll } from './reading.js';
 import { inForce } from './value-rows.js';
 
 /** An item that something new was posted about. */
@@ -342,6 +343,7 @@ const workOutDays = async (ctx: Ctx, { item, from, force, through, round, withou
  * can be sold very often, and only what is made of it or comes back needs its own line. Answers how much left on each line, by the id of the first of them. Each still gets its own share, so no amount changes by it.
  */
 const together = async (ctx: Ctx, item: string, first: string | null, { ledger, returns, read, between, links }: Pick<Begun, 'ledger' | 'returns' | 'read' | 'between' | 'links'>) => {
+  const began = Date.now();
   await nameReturns(ctx, read(await links(first, null)), returns, ledger);
   await rowsOfLedger(ctx, [...ledger.values()].map(({ reverses }) => reverses), ledger);
   // ⛔ After what undoes something was read, or a return posted in between would be known and its sale still be in a row with others. And before the rest is read: what is posted from now on makes the next turn read it all anew.
@@ -354,8 +356,8 @@ const together = async (ctx: Ctx, item: string, first: string | null, { ledger, 
       let lines: bigint[] | undefined;
       let day: string | undefined;
       for (const row of inOrder(await between(since, ends ? later(ends, 1) : null))) {
-        // Posted since what undoes something was read. ⛔ Nobody knows what it brings back, so this turn is worked out as before it, and the next one reads it all anew.
-        if (!ledger.has(row.id) && (row.reverses || isReturn(row))) {
+        // Posted since what undoes something was read. ⛔ Nobody knows what it brings back, so this turn is worked out as before it, and the next one reads it all anew. And without all that was posted since, which can take what it brought.
+        if (!ledger.has(row.id) && (row.reverses || isReturn(row) || moment(row.posted_at) > began)) {
           known.count = -1;
           continue;
         }
@@ -437,7 +439,7 @@ const listLeft = async (ctx: Ctx, item: string, days: ReturnType<typeof dated>, 
   const Losses = ctx.api.object('erp_production_loss');
   const key = ({ kind, stock_ledger }: Pick<Loss, 'kind' | 'stock_ledger'>) => `${kind} ${stock_ledger}`;
   const there = new Map((await rowsBy(ctx, 'erp_production_loss', 'item', [item], ['kind', 'stock_ledger', 'quantity', 'amount'], { kind: 'at_no_cost', ...(days && { loss_date: days }) })).map((row) => [key(row), row]));
-  const orders = new Map((await rowsBy(ctx, 'erp_work_order', 'id', circled.map(({ work_order }) => work_order), ['order_number'])).map(({ id, order_number }) => [id, order_number!]));
+  const orders = await numbersOf(ctx, circled.map(({ work_order }) => work_order));
   const added: Loss[] = [];
   for (const { row, work_order, free } of circled) {
     const { id: stock_ledger, ledger_date, unit, source_object, source_record, source_document_number } = row;
@@ -450,16 +452,16 @@ const listLeft = async (ctx: Ctx, item: string, days: ReturnType<typeof dated>, 
     there.delete(key(loss));
     return false;
   });
-  for (const some of inParts([...there.values()], 200)) await Losses.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
+  await writeAll(ctx, 'erp_production_loss', [...there.values()], null);
   for (const some of inParts(missing, 100)) await Losses.insert(some);
   // What was taken off, and what of it came back, each on the day of its value row: the list of an earlier day keeps what it said (rule 73).
   const documents = await ordersBehind(ctx, off.map(({ row }) => row));
-  const numbers = new Map((await rowsBy(ctx, 'erp_work_order', 'id', documents.values(), ['order_number'])).map(({ id, order_number }) => [id, order_number!]));
+  const numbers = await numbersOf(ctx, documents.values());
   const known = new Map((await rowsBy(ctx, 'erp_production_loss', 'stock_ledger', off.map(({ row }) => row.id), ['stock_ledger', 'loss_date', 'amount'], { kind: 'taken_off' })).map((line) => [`${line.stock_ledger} ${dayText(line.loss_date)}`, line]));
   for (const { row, day, amount } of off) {
     const line = known.get(`${row.id} ${day}`);
     const total = inCoins(line?.amount ?? 0, currency) + amount;
-    if (line) await (total ? Losses.update({ amount: fromCoins(total, currency) }, { multi: true, where: { id: line.id } }) : Losses.delete({ multi: true, where: { id: line.id } }));
+    if (line) await (total ? Losses.update({ amount: fromCoins(total, currency) }, many({ id: line.id })) : Losses.delete(many({ id: line.id })));
     else {
       const work_order = documents.get(row.source_record)!;
       await Losses.insert({ loss_date: day, work_order, order_number: numbers.get(work_order)!, item, unit: row.unit, stock_ledger: row.id, kind: 'taken_off', quantity: null, amount: fromCoins(total, currency), source_object: row.source_object, source_record: row.source_record, source_document_number: row.source_document_number });
@@ -478,9 +480,9 @@ const listMissing = async (ctx: Ctx, { id: item_cost, organization_id }: AppReco
     listed.delete(row.id);
     const { ledger_date, unit, source_object, source_record, source_line_number, source_document_number } = row;
     if (!there) added.push({ item_cost, item, stock_ledger: row.id, ledger_date: dayText(ledger_date), quantity, unit, source_object, source_record, source_line_number, source_document_number, reason: row.reason as Listed['reason'], ...(organization_id && { organization_id }) });
-    else if (Number(there.quantity) !== quantity) await Goods.update({ quantity }, { multi: true, where: { id: there.id, item } });
+    else if (Number(there.quantity) !== quantity) await Goods.update({ quantity }, many({ id: there.id, item }));
   }
-  for (const some of inParts([...listed.values()], 200)) await Goods.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) }, item } });
+  await writeAll(ctx, 'erp_goods_without_cost', [...listed.values()], null, { item });
   for (const some of inParts(added, 100)) await Goods.insert(some);
 };
 

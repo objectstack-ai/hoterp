@@ -67,7 +67,11 @@ export interface Unsettled {
 }
 /** Rule 130: what reports of these orders made that the job has not met yet, and what is reversed by now and has its cost still. What was reversed before the job met it never gets one. */
 export const notMet = async (ctx: Ctx, orders: Iterable<string>): Promise<Unsettled[]> => {
-  const made = [...(await makingsOf(ctx, orders)).values()].flatMap(({ making }) => making.made.map(({ row, day, reversed }) => ({ order: making.id, row, day, reversed: reversed !== null })));
+  // ⛔ Not by `makingsOf`: nothing of what the orders used is asked for here.
+  const reports = new Map((await rowsBy(ctx, 'erp_production_report', 'work_order', orders, ['work_order'], POSTED)).map(({ id, work_order }) => [id, work_order]));
+  const rows = await rowsBy(ctx, 'erp_stock_ledger', 'source_record', reports.keys(), ['source_record', 'ledger_date'], { source_object: 'erp_production_report', reason: 'made', reverses: null });
+  const back = new Set((await rowsBy(ctx, 'erp_stock_ledger', 'reverses', rows.map(({ id }) => id), ['reverses'])).map(({ reverses }) => reverses));
+  const made = rows.map(({ id: row, source_record, ledger_date }) => ({ order: reports.get(source_record)!, row, day: dayText(ledger_date), reversed: back.has(row) }));
   const met = new Map<string, number>();
   for (const { stock_ledger, quantity } of await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', made.map(({ row }) => row), ['stock_ledger', 'quantity'], { kind: 'material' }))
     met.set(stock_ledger, (met.get(stock_ledger) ?? 0) + Number(quantity));

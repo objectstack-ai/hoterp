@@ -6,7 +6,7 @@ import { dayOf, dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { billedLines, daysOfBill, type BilledGoods } from './billed.js';
 import { entriesAbout, type Goods, type OfEntries } from './cost-entries.js';
-import { costsOfLines, keepFirstCosts } from './order-costs.js';
+import { costsWithFirst } from './order-costs.js';
 import { ledgerBy } from './order-making.js';
 import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 import { addedTo, keeps, missing, worthForOrder, worthOfFound, worthOfPlain, type CameIn, type Written } from './receipt-costs.js';
@@ -128,12 +128,7 @@ export const valueOrderLines = async (ctx: Ctx, orderLines: string[], source: So
   const { receipts, ledger } = await receivedFor(ctx, orderLines, force.currency);
   if (!receipts.length) return;
   const goods = grouped(receipts, (some) => some.goods);
-  let costs = await costsOfLines(ctx, goods.keys());
-  const without = [...goods.keys()].filter((line) => !costs.has(line));
-  if (without.length) {
-    await keepFirstCosts(ctx, without, force.currency, organization);
-    costs = new Map([...costs, ...(await costsOfLines(ctx, without))]);
-  }
+  const costs = await costsWithFirst(ctx, [...goods.keys()], () => true, force.currency, organization);
   const bills = await billedLines(ctx, 'order_line', goods.keys(), force.currency);
   const written = await writtenOf(ctx, 'price', receipts.map((some) => some.ledger), force.currency);
   const rows = [...goods].flatMap(([line, own]) => {

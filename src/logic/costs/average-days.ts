@@ -146,13 +146,15 @@ export const add = (to: Pool, { quantity, amount }: Pool, times = 1n) => {
 const size = (value: bigint) => (value < 0n ? -value : value);
 export const part = (quantity: bigint, of: Pool) => divided(quantity * of.amount, of.quantity);
 
+/** The day on which something counts that is dated on a day: never one before the first open day (rule 73). */
+export const notBefore = (open: string) => (day: string) => (day < open ? open : day);
 export const valueDays = ({ rows: moved, written, first, last: end, gone: gone_before, opening, last_known, from, open, circles }: Known): Valued => {
   const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], gone: none(), order: null, missing: none(), off: 0n, off_there: 0n, free: 0n }]));
   const orders = grouped([...rows.values()].filter(({ made_for }) => made_for), (row) => row.made_for!);
   for (const order of orders.values()) for (const row of order) row.order = order;
   const days: Day[] = [];
   const outside = ({ day }: Row) => day < first || (end !== undefined && day > end);
-  const later = (day: string) => (day < open ? open : day);
+  const later = notBefore(open);
   /** The days on which something is dated, each with the days that it changes. */
   const dated = new Map<string, Set<string>>();
   const changes = (on: string, day: string) => {
@@ -305,19 +307,14 @@ const workOut = (day: Day, on: string, all: Map<string, Row>, circles?: Circles)
       if (!row.reverses) stays_out.set(left, stays_out.get(left)! - open);
     }
     else if (left && left.day === row.day) undoneOn(row.day, row, open);
-    else if (cameBack(row)) {
-      const back = backFromOrder(row, holds);
+    else if (left || cameBack(row)) {
+      const from_order = cameBack(row);
+      const back = from_order ? backFromOrder(row, holds) : { quantity: open, amount: backAt(left!, row, holds) };
       worth.set(row, back);
       add(own, back);
       add(whole, back);
       tells ||= back.quantity > 0n;
-      undoneOn(row.day, row, circle?.some((line) => line.row.made_for === row.made_for) ? open - back.quantity : undoes(row, open - back.quantity));
-    } else if (left) {
-      const back = { quantity: open, amount: backAt(left, row, holds) };
-      worth.set(row, back);
-      add(own, back);
-      add(whole, back);
-      tells ||= back.quantity > 0n;
+      if (from_order) undoneOn(row.day, row, circle?.some((line) => line.row.made_for === row.made_for) ? open - back.quantity : undoes(row, open - back.quantity));
     } else {
       const sent_back = row.back.filter(holds);
       const sent = sum(sent_back.map(({ quantity }) => -quantity));

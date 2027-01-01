@@ -4,8 +4,8 @@ import type { Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
 import { billedLines, daysOfBill } from './billed.js';
-import { costsOfLines, keepFirstCosts } from './order-costs.js';
-import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
+import { costsWithFirst } from './order-costs.js';
+import { grouped, inParts, moment, numbersOf, rowsBy, sortedBy } from './reading.js';
 import { missing, worthForOrder, type CameIn, type Written } from './receipt-costs.js';
 import { inForce, type Source } from './value-rows.js';
 
@@ -67,12 +67,7 @@ export const valueOutsideLines = async (ctx: Ctx, orderLines: string[], source: 
   const { currency } = force;
   const received = await receivedOutside(ctx, lines);
   const goods = grouped(received, (some) => some.goods);
-  let costs = await costsOfLines(ctx, lines.keys());
-  const without = [...lines.values()].filter(({ id, confirmed }) => !costs.has(id) && (every ? confirmed : goods.has(id))).map(({ id }) => id);
-  if (without.length) {
-    await keepFirstCosts(ctx, without, currency, organization);
-    costs = new Map([...costs, ...(await costsOfLines(ctx, without))]);
-  }
+  const costs = await costsWithFirst(ctx, [...lines.keys()], (id) => (every ? lines.get(id)!.confirmed : goods.has(id)), currency, organization);
   if (!received.length) return;
   const bills = await billedLines(ctx, 'order_line', goods.keys(), currency);
   const written = grouped((await rowsBy(ctx, 'erp_outside_cost', 'receipt_line', received.map(({ ledger }) => ledger), ['receipt_line', 'value_date', 'quantity', 'amount', 'expected'])).map((row): Written => (
@@ -85,7 +80,7 @@ export const valueOutsideLines = async (ctx: Ctx, orderLines: string[], source: 
   });
   if (!rows.length) return;
   const orders = await ordersOfOperations(ctx, new Set([...lines.values()].map((line) => line.work_order_operation!)));
-  const numbers = new Map((await rowsBy(ctx, 'erp_work_order', 'id', orders.values(), ['order_number'])).map((order) => [order.id, order.order_number!]));
+  const numbers = await numbersOf(ctx, orders.values());
   await wakeOrders(ctx, rows.map((row) => orders.get(lines.get(row.goods)!.work_order_operation!)!));
   for (const some of inParts(rows, 100))
     await ctx.api.object('erp_outside_cost').insert(some.map((row) => {

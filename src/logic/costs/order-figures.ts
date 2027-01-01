@@ -4,10 +4,11 @@ import type { Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText } from '../days.js';
 import { plannedMinutesOf } from '../production/order-numbers.js';
+import { many } from '../pages.js';
 import { averageToday, averageWithout, NOT_MOVED_WITHIN } from './average.js';
 import { judgeOf, keepMadeFrom, usedLater, type Carrying } from './carrying.js';
 import { makingsOf, valueOf, type LedgerRow, type Made, type Unsettled } from './order-making.js';
-import { grouped, inParts, rowsBy, textOf } from './reading.js';
+import { grouped, inParts, rowsBy, textOf, writeAll } from './reading.js';
 import { expectedOutside, outsideOf } from './outside-expected.js';
 import { costOn, KINDS, lost, settle, type Kind, type Lost, type MadeValue } from './settling.js';
 import { inForce, todayOf } from './value-rows.js';
@@ -48,7 +49,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
   // ⛔ In the order of the database, as a write of several rows takes them (order-levels.ts). A database that sorts by a language has another one than a sort here, and two runs would wait for each other.
   const by_cost = new Map(orders.map((order) => [order.cost.id, order]));
   const taken = (await rowsBy(ctx, 'erp_work_order_cost', 'id', by_cost.keys(), [])).map(({ id }) => by_cost.get(id)!);
-  for (const { cost } of taken) await Costs.update({ work_order: cost.work_order }, { multi: true, where: { id: cost.id } });
+  for (const { cost } of taken) await Costs.update({ work_order: cost.work_order }, many({ id: cost.id }));
   const force = await inForce(ctx, organization);
   if (!force) return answer;
   const { currency } = force;
@@ -63,13 +64,14 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
       answer.released.add(order.id);
       made.delete(order.id);
     }
+  const here = [...made.values()].map(({ order }) => order);
   const work = await workOf(ctx, ids, decimalsOf(currency));
   const outside = await outsideOf(ctx, ids, force);
   const values = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', [...made.values()].flatMap(({ ledger }) => [...ledger.keys()]), ['stock_ledger', 'value_date', 'kind', 'expected', 'quantity', 'amount']), (row) => row.stock_ledger);
-  const newest = await expectedOf(ctx, [...made.values()].filter(({ order }) => costs.get(order.id)!.revision !== order.revision).map(({ order }) => order), force, round);
+  const newest = await expectedOf(ctx, here.filter(({ id, revision }) => costs.get(id)!.revision !== revision), force, round);
 
   // Rule 292 of docs/stages/05/design.md: outside work alone also after every Confirm of a purchase order for it.
-  const outsideAnew = await expectedOutside(ctx, [...made.values()].map(({ order }) => order).filter((order) => {
+  const outsideAnew = await expectedOutside(ctx, here.filter((order) => {
     const cost = costs.get(order.id)!;
     return cost.revision !== order.revision || cost.expected_outside == null || (cost.outside_revision ?? 0) !== (order.outside_revision ?? 0);
   }), force, organization);
@@ -120,7 +122,7 @@ export const workOutOrders = async (ctx: Ctx, orders: ToWorkOut[], organization:
       in_progress: finished ? null : fromCoins(left, currency), revision: order.revision, expected_material: fromCoins(expected.material, currency), expected_work: fromCoins(expected.work, currency), expected_outside: fromCoins(expected.outside, currency),
       expected_quantity: fromCounted(expected.pieces), unit: order.base_unit, cost_missing: expected.missing, outside_missing: without_price || (!finished && from_suppliers.missing), outside_expected_missing: from_suppliers.missing, outside_revision: order.outside_revision ?? 0,
       making_level, used_later: usedLater(making).size > 0,
-    }, { multi: true, where: { id } });
+    }, many({ id }));
   }
   for (const some of inParts(added, 100)) await ctx.api.object('erp_value_ledger').insert(some);
   // ⛔ Only of those that were worked out: one that was released meanwhile keeps its lines, or those of a closed month would go.
@@ -214,8 +216,8 @@ const listLosses = async (ctx: Ctx, orders: string[], losses: Loss[]) => {
     const row = there.get(key(loss));
     there.delete(key(loss));
     if (!row) added.push(loss);
-    else if (Number(row.amount) !== loss.amount) await Losses.update({ amount: loss.amount }, { multi: true, where: { id: row.id } });
+    else if (Number(row.amount) !== loss.amount) await Losses.update({ amount: loss.amount }, many({ id: row.id }));
   }
-  for (const some of inParts([...there.values()], 200)) await Losses.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
+  await writeAll(ctx, 'erp_production_loss', [...there.values()], null);
   for (const some of inParts(added, 100)) await Losses.insert(some);
 };

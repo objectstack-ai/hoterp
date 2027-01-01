@@ -74,6 +74,13 @@ export const keepConfirmedCosts = async (ctx: Ctx, order: Order, lines: OrderLin
   return writeCosts(ctx, [{ order, lines, of: lines, day: today, rate, confirmed_at: new Date().toISOString() }], company, await costsOfLines(ctx, lines.map((line) => line.id)));
 };
 
+/** What these lines cost, and their first costs of those that have none yet and for which goods `came`. */
+export const costsWithFirst = async (ctx: Ctx, lines: string[], came: (line: string) => unknown, company: string, organization: Organization) => {
+  const costs = await costsOfLines(ctx, lines);
+  const without = lines.filter((line) => !costs.has(line) && came(line));
+  await keepFirstCosts(ctx, without, company, organization);
+  return without.length ? new Map([...costs, ...(await costsOfLines(ctx, without))]) : costs;
+};
 /**
  * *Upgrading*: an order that was confirmed before costs were kept has no row. It gets one when goods for it are valued, with the price it has now and the rate of the day it was first confirmed, or else the
  * first rate after that day. Without any rate it stays without a cost until there is one.
