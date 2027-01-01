@@ -62,6 +62,7 @@ before the update: see [Update](https://hoterp.ai/docs/run/update).
 
 - **Every item has an average cost**, worked out from what suppliers charge and kept up to date by itself, also when a bill or a document with an earlier date comes later. *Costs* is a module of its own in the menu.
 - **Costs Missing** names the goods that came in without a cost, also those that a count found or that were brought back after everything that had a cost was sent back. Set it with a cost entry, or put a price on the order.
+- **Not Worked Out** on **Costs › Item Costs** marks an item whose cost could not be worked out: its figures are not up to date. A view lists these items, and HotERP tries them again every night.
 - **Freight and duty** are added to the goods they were paid for, by value or by quantity.
 - **For a day you choose:** what the stock was worth, what was received and not billed, billed and not here, and delivered and not billed.
 - **What comes back from a work order** comes back at what it left the stock at.
@@ -186,10 +187,11 @@ This takes the place of *Good to know* under 0.3.0.
 
 - **The currency of the company** is final once it is chosen, under **Setup › Company Settings › Language & Region**.
 - **Costs are not there at once.** A new cost usually shows within twelve minutes, and later while very much is waiting.
-- **An item with an unusually large number of reversed documents** can stay behind after a cost is entered late for goods that came in long ago. No wrong amount is written, but the costs of that item, and of products made from it, are not brought up to date, and the accounts cannot be
-  closed through the day of that cost or a later one. *Close Accounts* and **Setup › Audit & Data › Job Runs** name the item, and it is tried again every night. All other items get their costs.
-- **An item that goes through rework** can get its new cost only in the next night when very much is waiting, as right after the update ([#976](https://github.com/objectstack-ai/hoterp/issues/976)). No amount is wrong. Until then *Close Accounts* can wait for it.
-- **Products that are all made from each other.** Where several hundred products are all made from each other, their costs are not worked out, and *Close Accounts* refuses and names them ([#982](https://github.com/objectstack-ai/hoterp/issues/982)). Its message says that their cost is still being worked out and when to try again, but trying again does not help.
+- **An item with an unusually large number of reversed documents** can stay behind after a cost is entered late for goods that came in long ago. The costs of that item, and of products made from it, are then not brought up to date, and the accounts cannot be closed through the day of that cost or a later one. The item is marked **Not Worked Out**,
+  and until it is worked out, pages can show different figures for it. *Close Accounts* and **Setup › Audit & Data › Job Runs** name it, and it is tried again every night. All other items get their costs.
+- **The mark *Not Worked Out*** is not everywhere yet ([#976](https://github.com/objectstack-ai/hoterp/issues/976)). On a phone the list of *Item Costs* does not show it, but its view and the page of the item do. *Stock Value on a Day* and *Margins* do not show it at all. What is made from a marked item can be out of date too and has no mark: *Close Accounts* names it.
+- **A work order that is not finished** can for a time be expected to cost a little too much or too little, after a run of the job for costs that stopped before its end ([#976](https://github.com/objectstack-ai/hoterp/issues/976)). What finished orders and items cost is not wrong by this.
+- **Several hundred products that are all made from each other** are worked out, but it may need several runs of the job for costs.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
 - **Export** of a list writes up to 1,000,000 records into a file. A file above 150 MB is refused: filter the list and export it in parts.
@@ -200,8 +202,7 @@ This takes the place of *Good to know* under 0.3.0.
 - **An AI assistant that signs in as you cannot post**, close the accounts, make an export or approve. Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the assistant reads goes to the company that runs it.
 - **The demo company of an older version** does not fit this one: its costs would count twice. Stop the development server and delete the folder `.objectstack/data` before you start this version. ⛔ Only where you try HotERP, never on the server
   of your company: that folder also holds its files.
-- **Set Cost for goods that all went back** ([#975](https://github.com/objectstack-ai/hoterp/issues/975)). Where their purchase order had a price, the message can say *Use an earlier date* although every earlier date is refused too: delete the line then. With more than 20 such lines in one entry,
-  the answer of *Post* names the day through which the cost counts for the first 20 only. All costs are right.
+- **Set Cost for goods that all went back** ([#989](https://github.com/objectstack-ai/hoterp/issues/989)). Where the order line had a price on the date of the entry, but not on every day on which the goods were here, the message sends you to the order, and correcting it does not help. Use a date on which the goods were here and the order line had no price.
 
 ### Slower than it should be
 
