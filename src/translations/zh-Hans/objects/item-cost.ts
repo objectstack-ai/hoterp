@@ -49,6 +49,6 @@ export const erp_item_cost: ObjectTranslationData = {
   _views: {
     default: { label: '全部物料', emptyState: { title: '还没有成本', message: '货物入库后，系统会自动算出物料的成本。' } },
     missing: { label: '缺少成本', emptyState: { title: '没有缺少成本的物料', message: '有货物入库时没有成本的物料会列在这里。' } },
-    not_worked_out: { label: '没能算出来', emptyState: { title: '所有物料都算出来了', message: '成本没能算出来的物料会列在这里，它们显示的仍是以前的数字。' } },
+    not_worked_out: { label: '没能算出来', emptyState: { title: '没有带这个标记的物料', message: '成本没能算出来的物料会列在这里，它们显示的仍是以前的数字。' } },
   },
 };

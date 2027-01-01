@@ -4,7 +4,7 @@ import { counted } from '../../src/logic/amounts';
 import type { Ctx } from '../../src/logic/context';
 import { averageWithout } from '../../src/logic/costs/average';
 import { ProductionLossViews, WorkOrderCostViews } from '../../src/views/costs.view';
-import { IN_PARTS, NIGHT_WITHOUT_TURN, NO_TURN, ONE_TURN, OTHERS_FIRST } from './costing-room';
+import { IN_PARTS, NEVER_A_TURN, NIGHT_WITHOUT_TURN, NO_TURN, ONE_TURN, OTHERS_FIRST } from './costing-room';
 import { openOrderCosts } from './order-costs-room';
 
 /** Rules 129 to 133 of docs/stages/04/design.md, in the app. The job runs after every posting, as *Cost (part 4C)* of the examples says. */
@@ -326,6 +326,35 @@ describe('What a product costs', () => {
     await room.run();
     expect([await expectedFor(order!), await runsEnded()]).toEqual([10, 0]);
     expect(await room.inStock('DESK')).toEqual([1, 10]);
+  });
+
+  /** One order used what it had made, so that one in progress keeps its *Looked At* until a run comes to its end: each run that is stopped works it out again. Nothing is posted between the runs, so nobody else took the time. */
+  it('an item is left out also when each run does the same orders again before the first turn', async () => {
+    await room.receive(day(-8), 'DESK', 10, 10);
+    await room.run();
+    const a = await rework(2);
+    await usedAndMade(a, day(-7));
+    await room.issued(a, [{ item: 'DESK', quantity: 1 }], { date: day(-6) });
+    const c = await rework(2);
+    for (let i = 0; i < 2; i++) {
+      await room.run();
+      later();
+    }
+    await room.issued(c, [{ item: 'DESK', quantity: 1 }], { date: day(-3) });
+    await usedAndMade(await rework(1), day(-5));
+    later();
+    const ended = [];
+    for (let i = 0; i < 4; i++) {
+      await room.failing(NEVER_A_TURN);
+      ended.push(await runsEnded());
+      later();
+    }
+    // The first works out what is new of them.
+    expect(ended).toEqual([0, 1, 2, 2]);
+    // And the night does it.
+    await room.failing('erp_work_out_costs_again');
+    await room.run();
+    expect([await runsEnded(), await room.inStock('DESK')]).toEqual([0, [8, 80]]);
   });
 
   /**

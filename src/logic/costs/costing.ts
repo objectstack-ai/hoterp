@@ -314,7 +314,7 @@ const valueAll = async (run: Run) => {
 
   /** Whether a turn did something that the next run does not do again: a report got its cost, or an order its expected cost. */
   let got_on = false;
-  /** Whether an order that takes no turn was worked out, and not only settled anew. Then others took the time, and that says nothing about the items that wait for a turn. */
+  /** Whether an order was worked out that no later run does again, and not only settled anew. Then others took the time, and that says nothing about the items that wait for a turn. ⛔ Not one that keeps its *Looked At*: with it in every run, the items would wait for good and the night would never try them. */
   let others_did = false;
   // The next run goes on after what is done. ⛔ Where not even one order had time for its turn none ever has, so for these items that counts as a run that ended at them.
   const timeIsUp = async () => {
@@ -349,7 +349,7 @@ const valueAll = async (run: Run) => {
       for (const id of [...answer.failed, ...answer.released]) put_off.add(id);
       for (const { id, finished_on } of some) if (finished_on && met.has(id) && !answer.failed.has(id) && !answer.released.has(id)) at(Math.floor(level) + 0.4).orders.add(id);
       for (const { id } of some) if (!answer.failed.has(id) && !answer.released.has(id)) had.add(id);
-      if (some.some(({ id, released, settled }) => had.has(id) && (by_turns ? released : level % 1 === 0 && !settled))) by_turns ? (got_on = true) : (others_did = true);
+      if (some.some(({ id, released }) => released && had.has(id))) by_turns ? (got_on = true) : (others_did = true);
       if (answer.released.size) all = false;
       const early = new Set(run.carrying.early.keys());
       if (unmet_now().length < left) {
@@ -381,7 +381,10 @@ const valueAll = async (run: Run) => {
         for (const { id } of woken) toWork(id);
         // An order that is judged once more later stays new until the end of the run: a run that is stopped before leaves it to the next one.
         if (round.items.length || others.length || early.has(making.id)) looked.set(making.id, looked_at);
-        else plain.push(making.id);
+        else {
+          plain.push(making.id);
+          others_did ||= !order.settled;
+        }
       }
       await lookedAt(ctx, plain, looked_at);
     } else {
