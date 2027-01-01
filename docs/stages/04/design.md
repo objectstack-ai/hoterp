@@ -485,8 +485,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      88 the job has not gone through the order until it is settled again. When the run comes to the order, the item has
      stock, for the last known cost below, only as far as something of it is left without
      them; and its last known cost is then the average of the last day that has one without them, the day on which the amounts
-     are worked out included, also when there are no such reports. In a circle the order whose first Release is
-     the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. An order that has
+     are worked out included, also when there are no such reports. A circle is all the orders of which each
+     comes before every other, directly or over other orders; two rounds that share an order are one circle. In a circle the order
+     whose first Release is the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. An order that has
      had its turn, and is to be settled again because reports of a later turn have got their value, is settled again before the next order
      has its first turn; it gives no order another turn by this. An order
      outside a circle that needs something from it comes after the whole circle and what that settles anew. What was valued by

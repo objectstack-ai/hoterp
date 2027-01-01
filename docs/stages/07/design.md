@@ -1598,7 +1598,7 @@ every night and lets a person put them right. It also makes a wrong document qui
      anew, or, where the order line
      has none or the receipt is for no order, by *Set cost* on the receipt (rules 74 and 75 of stage 3), or it comes with the supplier's
      bill, and a wrong quantity is put right by a receipt or an issue of its own.
-     *Reverse* alone is not refused there: it says so, as rule 77 of stage 3 has it.
+     *Reverse* alone is not refused there: its answer names the goods and that day, as rule 77 of stage 3 has it.
 409. **Its dates.** The window of *Correct* asks for the date of the reversal. It proposes the date of the document, so that the mistake
      disappears from the day on which it was made. It proposes today where that day is closed for the document (rule 13 for a document of
      goods, rule 86 for a bill, credit or payment), where that day or a later one would then be short of stock (rule 14), where
