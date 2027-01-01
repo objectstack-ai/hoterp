@@ -6,7 +6,7 @@ order: 7
 
 # Working With an AI Assistant
 
-You connect the AI assistant you already use to HotERP, and it works under your own permissions: it sees what you see,
+Connect the AI assistant you already use to HotERP. The assistant works under your own permissions: it sees what you see,
 and enters what you may enter. Two people who ask the same question can get different answers.
 
 ⚠️ What the assistant reads for you goes to the company that runs it. Ask whoever answers for your company's data before you connect one.
