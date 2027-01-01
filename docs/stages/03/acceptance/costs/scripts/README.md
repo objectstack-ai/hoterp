@@ -17,7 +17,7 @@ stands in [`acceptance-costs.md`](../../../acceptance-costs.md). They write thro
 | `upfill`, `same`, `upcheck` | the update: filling the older version, every row compared, work afterwards |
 | `agent4`, `mcp` | the AI agent, and the refusals in Chinese |
 | `walk4.cjs`, `walk5.cjs`, `wk.sh` | the screens: `node walk4.cjs computer en` |
-| `big`, `late`, `latecheck.py` | an item that has moved very many times |
+| `big`, `late`, `latecheck.py`, `margcheck.py` | an item that has moved very many times |
 | `seal.sh`, `press24`, `speed`, `speed4`, `ten`, `ten2`, `speedall.sh`, `volfix.sql` | the times |
 | `crowd`, `crowdcost`, `crowdpeople` | forty people at once |
 | `miss`, `miss2`, `miss3`, `miss4`, `miss5`, `form163.cjs` with `walk.cjs`, `b133`, `sees`, `role217`, `e218` with `serve-usd.sh` and `setup0` | what the first reading of the record found missing: more examples, and who reads an amount |

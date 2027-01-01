@@ -1,6 +1,6 @@
 #!/bin/bash
 # seal.sh <port> <part a|b|c|d> : postings after a start, while a busy hour of the audit log is signed, and after two quiet minutes. The server's clock is moved, so that the hour is due. Database vn, copied anew for each part
-A=/home/claude/acc; cd $A; N=$1; P="psql -h localhost -p 5433 -U postgres"; export PATH=/opt/node24/bin:$PATH; V=vr$2; CK=$A/tmp/clk24; DAY=2026-12-30
+A=/home/claude/acc; cd $A; N=$1; P="psql -h localhost -p 5433 -U postgres"; export PATH=/opt/node24/bin:$PATH; V=vr$2; CK=$A/tmp/clk24; DAY=${DAY:-$(cat tmp/vn-day)}
 dn() { [ -f tmp/$N.pid ] && kill -- -$(cat tmp/$N.pid) 2>/dev/null; sleep 4; }
 fresh() { dn; $P -qc "drop database if exists $V with (force)" 2>/dev/null; $P -qc "create database $V owner objectstack template vn strategy file_copy"; rm -f tmp/r24-$V.json; cp out/tokens-vn.json out/tokens-$V.json
  $P $V -qAtc "create extension if not exists pg_prewarm" -c "select count(pg_prewarm(oid)) from pg_class where relkind in ('r','i') and relname !~ 'sys_audit_log|sys_activity|__search' and pg_relation_size(oid) between 1 and 150000000" >/dev/null; $P -qc checkpoint; sync; sleep 10; }
