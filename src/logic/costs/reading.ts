@@ -2,6 +2,7 @@ import type { AppFieldName, AppObjectName, AppRecord } from '@objectstack/spec/d
 import { fromCoins } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
+import { many } from '../pages.js';
 
 const PAGE = 1000;
 /** Every row of which `field` is one of these, however many there are. In no order that means anything. */
@@ -21,6 +22,19 @@ export const pagesBy = async <O extends AppObjectName>(ctx: Ctx, object: O, fiel
       if (rows.length < PAGE) break;
       last = rows[rows.length - 1].id;
     }
+};
+
+/** An empty map. */
+export const newMap = <K, V>() => new Map<K, V>();
+/** By the id of these work orders, their numbers. */
+export const numbersOf = async (ctx: Ctx, orders: Iterable<string>) => new Map((await rowsBy(ctx, 'erp_work_order', 'id', orders, ['order_number'])).map((order) => [order.id, order.order_number!]));
+/** Changes all of these rows, or deletes them when there is nothing to `set`, as far as the condition still selects them. In parts: the platform takes only so many in one write. */
+export const writeAll = async (ctx: Ctx, object: AppObjectName, rows: { id: string }[], set: object | null, where: object = {}) => {
+  const Rows = ctx.api.object(object as 'erp_item_cost');
+  for (const some of inParts(rows, 200)) {
+    const these = many({ ...where, id: { $in: some.map(({ id }) => id) } });
+    await (set ? Rows.update(set, these) : Rows.delete(these));
+  }
 };
 
 export const inParts = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));

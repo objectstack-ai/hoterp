@@ -48,11 +48,15 @@ describe('Closing the accounts', () => {
     expect(await room.closeAccounts(day(-3))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Stock is closed only through ${day(-5)}. Ask a stock manager to close it through ${day(-3)} first.` });
     await room.run(); // at the very moment of the posting: what may still be on its way counts as new
     expect(await room.closeAccounts(day(-5))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/^The cost of these items is still being worked out: DESK\. Try again in \d+ minutes\.$/) });
+    // *Item Costs* says so too, and lists it.
+    const notWorkedOut = async () => [(await room.itemCosts()).get('DESK')!.not_worked_out, (await room.rows('erp_item_cost', { runs_ended: { $gt: 1 } })).map(({ item_code }) => item_code)];
     // An item that the runs of the day leave out is not there in some minutes.
     const { id } = (await room.itemCosts()).get('DESK')!;
     await room.write('erp_item_cost', { id, runs_ended: 2 });
+    expect(await notWorkedOut()).toEqual([true, ['DESK']]);
     expect(await room.closeAccounts(day(-5))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: 'The cost of these items could not be worked out: DESK. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.' });
     await room.write('erp_item_cost', { id, runs_ended: null });
+    expect(await notWorkedOut()).toEqual([false, []]);
     await room.valued();
     expect(await room.closeAccounts(day(-5))).toMatchObject({ ok: true, data: { closed: day(-5) } });
     expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-8) })).toMatchObject({ ok: false, message: `Accounts are closed through ${day(-5)}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.` });

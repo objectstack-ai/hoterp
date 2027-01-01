@@ -192,6 +192,18 @@ describe('The turn of a job', () => {
     expect(warned).toHaveLength(minutes === 24 * 60 ? 1 : 0);
   });
 
+  it('the work of the night is asked of one run only, also when that run is ended from outside', async () => {
+    const { ctx, turns } = database();
+    turns.push({ key: 'costs', holder: null, held_until: null, asked_again: true });
+    const asked: boolean[] = [];
+    // A run that the platform ends says nothing any more: it stops here, and its turn is over some time later.
+    void onOneServer(ctx, 'costs', false, async (_, again) => { asked.push(again); await new Promise(() => undefined); });
+    await vi.waitFor(() => expect(asked).toEqual([true]));
+    turns[0]!.held_until = new Date(Date.now() - 1).toISOString();
+    await onOneServer(ctx, 'costs', false, async (_, again) => void asked.push(again));
+    expect(asked).toEqual([true, false]);
+  });
+
   it('is asked for also before a single write, outside every transaction of the job', async () => {
     const { ctx, turns, written } = database();
     await expect(onOneServer(ctx, 'costs', false, async (own) => {
