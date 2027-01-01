@@ -5,7 +5,7 @@ description: Move HotERP to a newer version, with a backup first.
 
 ⚠️ HotERP is a preview version until its final acceptance, and until then nobody promises that your data survives an update. The steps on this page belong to an
 installation as under [Install](/docs/install). The update to 0.4.0 was tried with four small companies, three filled with
-0.3.0, one of them with bills and payments, and one filled with 0.2.0. In these, every row of every table of HotERP was the same afterwards, but for fields that are new. The background jobs then work out the costs.
+0.3.0, one of them with bills and payments, and one filled with 0.2.0. In these, every row of every table of HotERP was the same afterwards, but for fields that are new. After the last changes to 0.4.0 this was not tried by hand again: only the automatic test ran, which updates from 0.3.0. The background jobs then work out the costs.
 
 **From a version before 0.3.0.** Go straight to 0.4.0, never to 0.3.0. Where `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`, a background job
 of 0.3.0 gives older receipt and delivery lines, posted or draft, the item and the unit of another line of the same order. What was posted before stays right
