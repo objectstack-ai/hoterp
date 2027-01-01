@@ -62,7 +62,7 @@ people in again.
   the database. Its clock is an hour after the
   old one stopped. When its jobs have run twice, none of these rows is gone and all are the same, but for a list of fields that this version adds or is meant to
   fill in, each with its reason. Of a field on that list only an empty value may change, but the moments at which the costing job last ran, and last looked at an item
-  or a work order, may change whenever that job runs. That job may add rows to the value ledger (rule 80).
+  or a work order, may move forward, never back and never to nothing, whenever that job runs. That job may add rows to the value ledger (rule 80).
 - Then the month goes on from CT-29. **The end is the same as in the main line, to the cent**, also where the published version did not work out costs yet.
 - When a version is published, its tag becomes the start by itself. The job fetches the tags and takes the highest version. Where a step has to be done
   otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.4.0 there is none. For 0.3.0 it was
