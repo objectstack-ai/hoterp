@@ -64,7 +64,7 @@ describe('Approval of orders from a blanket order', () => {
     });
 
     it('while it waits nobody changes a line, nor its blanket order line', async () => {
-      const [from, other] = [await agreed(), await agreed({ lines: [{ item: 'LEG', quantity: 100, price: 9 }] })];
+      const [from, other] = [await agreed(), await agreed()];
       const order = await typed(60);
       expect(await room.pressed(kind, order.id, 'ANNA')).toBe('asks BOSS');
       for (const values of [{ quantity: 10 }, { item: room.idOf('LEG') }, { blanket_order_line: null }, { blanket_order_line: other.lines[0] }]) expect(await change(order.lines[0], values)).toMatchObject({ ok: false, code: 'RECORD_LOCKED' });
