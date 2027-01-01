@@ -170,9 +170,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     a rate for that day cannot be saved, and the message says so: it names the currency and the day, and says that the accounts
     manager enters rates. Lines are converted with the same rate, each by itself. The company amounts of a posted document never
     change. A rate that is entered or corrected later reaches a draft when it is next saved, and Post works out the company
-    amounts of the bill and its lines anew. Every line that is posted has the rate of its bill: when somebody enters or
-    corrects a rate while Post is at work, the bill and all its lines take the newer one, or Post is refused, nothing is
-    posted, and the message asks to try again. A bill that was posted with a wrong rate is reversed, before or after the rate is
+    amounts of the bill and its lines anew. Every line that is posted has the rate of its bill, also when somebody
+    enters or corrects a rate while Post is at work: the bill and all its lines take one and the same rate, or Post is refused,
+    nothing is posted, and the message asks to try again. A bill that was posted with a wrong rate is reversed, before or after the rate is
     corrected, and is entered again once the rate is right. Everything owed is kept in the currency of the bill. The difference
     between the rate of a bill and
     of its payment is the accounting software's business; that between a bill and its credit stays on the account of the line, for

@@ -1574,7 +1574,7 @@ every night and lets a person put them right. It also makes a wrong document qui
      names what is open now and can be matched with the new document once it is posted. *Correct* of a delivery reserves for
      each order line what its draft line asks for, as far as the reversal made it open and free, whichever way the order reserves, in the
      warehouse of the order line. *Correct* of an issue of a work order does the same for the order's materials, while the order is
-     released: it reserves for each material what its draft line asks for, as far as it is still needed and as far as the reversal made it
+     released: it reserves for each material, beside what is reserved for it already, what its draft line asks for, as far as it is still needed and as far as the reversal made it
      free, whichever way the order reserves, in the material's warehouse. *Correct* of a return of a work order reserves nothing; that of a
      return to a supplier reserves what its reversal reserves (rule 40). The draft of an issue or
      return of a work order names the material of the order for which the first document was posted, also where nobody had named it, and

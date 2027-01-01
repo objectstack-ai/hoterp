@@ -450,8 +450,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      them, with something *required*, or was used by that other, itself or what it was converted into in that way, on or after
      the day of the first report that counts of the order that made it (rule 133), when that other is finished, or was converted
      into such a material, directly or over other items, by conversions in force and not with a share of 0 (*in that way*),
-     comes before that other. Of two orders of which neither comes before the other in this way, either can be first: no amount depends on
-     it. So the amounts of an order contain what such an order made, also when both are met for the first
+     comes before that other. Of two orders of which neither comes before the other in this way, the one whose first Release is older comes
+     first, then the lower order number; outside a circle (below) no amount depends on it. So the amounts of an order contain what such an order made, also when both are met for the first
      time.
      An order's amounts, and what its Finish settles, are worked out as if the reports that the run has not valued by then had
      made nothing, neither quantity nor value, also for rule 133: the
@@ -600,7 +600,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      work order used and gave back on that day, by a return or a reversal: it leaves and comes in at one amount, its quantity × the average
      at which everything else leaves that day (rule 77), so that of what is left where something goes back, and not the average with what
      goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing
-     for it. Where a return takes from several lines, each part is rounded by itself, and the return is their sum; what comes
+     for it. Two things are not such goods and are in that average like all that comes in: what came back beyond what had left, and, from the date
+     of its reversal on, a return that was reversed on a later day. Where a return takes from several lines, each part is rounded by itself, and the return is their sum; what comes
      back beyond what had left (rule 79 of stage 3) is rounded together with the part that the return takes last, that of the line of that
      day posted first, each of the two at its own average.
 

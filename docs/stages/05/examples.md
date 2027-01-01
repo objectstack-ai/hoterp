@@ -1496,8 +1496,8 @@ Rules 291 to 293; 74 of stage 3.
 
 ### EX-05-137 Billed, never received, and credited short
 
-A purchase order for the usual order has 20 COATING at 6.00. The bill of 120.00 comes, and nothing is received. A credit of all 20 takes
-back 110.00. The accounts are closed.
+A purchase order for the usual order has 20 COATING at 6.00. The bill of 120.00 comes, and nothing is received. A credit of all 20, entered
+by hand, takes back 110.00. The accounts are closed.
 
 **Answer.** They are closed without waiting for COATING. The line is listed under *Credited short* with 10.00. Nothing is *outside work
 billed, not received*, there is no value row, and the 10.00 stay on the account of production.

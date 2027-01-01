@@ -1731,7 +1731,7 @@ Rule 46; *Who may do what* of stages 2, 3 and 4 (part 4B).
 ### EX-02-157 Confirmed anyway, with many lines and two orders
 
 A submitted request has two lines: 10 DESK and 6 CHAIR. Order A has 10 DESK for the first and is confirmed. Order D has 2 DESK for the first and 6
-CHAIR for the second, and is confirmed with *Confirm anyway*. Order B has 23 lines: on its lines 1 to 22 1 DESK each for the first line of the
+CHAIR for the second, and is confirmed with *Confirm anyway*. Order B is written after that and has 23 lines: on its lines 1 to 22 1 DESK each for the first line of the
 request, on its line 23 6 CHAIR for the second. *Confirm* on B, then *Confirm* with *Confirm anyway*. Then B is reopened, line 23 is deleted, and B is
 confirmed once more.
 

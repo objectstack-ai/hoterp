@@ -2002,8 +2002,8 @@ Rule 112.
 
 ### EX-04-183 A return that was reversed has brought nothing back (4C)
 
-4 DESK are bought at 10.00 on T−5. An order for 10 DESK, DESK 1 by hand, is released on T−4 and reports 4 on T−3. Nothing has minutes, and the job does
-not run. On T−2 6 DESK are delivered. On T−1 the customer brings 2 back by a return that names the delivery. On T that return is reversed, the customer
+4 DESK are bought at 10.00 on T−5. An order for 10 DESK, DESK 1 by hand, for which nothing is reserved, is released on T−4 and reports 4 on T−3. Nothing has
+minutes, and the job does not run. On T−2 6 DESK are delivered. On T−1 the customer brings 2 back by a return that names the delivery. On T that return is reversed, the customer
 brings 3 back by another one that names the delivery, and 3 DESK are bought at 40.00. Then the job runs for the first time.
 
 **Answer.** *Material* is 250.00, and not 280.00.

@@ -3256,7 +3256,7 @@ Rules 78, 79.
 
 DESK is new. On T−3 10 are received for an order at 12.50, and a cost entry of that day adds 20.00 for freight to the line. On
 T−2 all 10 go back to the supplier. On T a count finds 3. In a second case 5 DESK are bought at 10.00 on T−4, the 10 and their
-freight come on T−3, 4 are issued on T−2, and the 10 go back on T−1.
+freight come on T−3, 4 are issued on T−2, and the 10 go back on T−1. Nothing is counted then.
 
 **Answer.** The 3 come in at 0.00, and not at 6.00, and DESK is listed under *Costs missing*. The 20.00 are taken off, dated
 T−2, and the cost entry stands under *Added to goods that are gone*. In the second case the issue is 52.00 through T−2, and
@@ -3300,7 +3300,7 @@ Rule 61a.
 
 ### EX-03-298 Made of something that never had a cost
 
-PART and LAMP are new. On T−3 a count finds 1 PART. An order for 5 LAMP takes 1 PART when reported, has no minutes, is released on T−3 and reports 5 on
+PART and LAMP are new. On T−3 a count finds 1 PART. An order for 5 LAMP takes 1 PART in all when reported, has no minutes, is released on T−3 and reports 5 on
 T−2. The job runs. On T−1 a count finds 3 more LAMP, and the job runs. On T *Set cost*, dated T, gives the line of PART 10.00, the order is
 finished, and the job runs.
 
