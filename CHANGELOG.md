@@ -173,9 +173,9 @@ Each of these was in 0.3.0:
 
 HotERP is licensed under **AGPL-3.0 only** from this version on, and no longer under Apache-2.0.
 
-- **You run it unchanged?** The licence sets no limit to that (section 2).
+- **You update and have changed nothing in HotERP?** Nothing is to do. Whoever runs it unchanged may do so without conditions (section 2).
 - **You hand HotERP to others, changed or not?** You do so under the AGPL, and its source goes with it.
-- **You change it?** Then you offer the source of your version to all who use it over a network (section 13). **Home › Source Code** in the menu leads to the source. Put the address of yours into `src/apps/source-code.ts`.
+- **You change it?** Then you offer the source of your version to all who use it over a network (section 13). Put its address into `src/apps/source-code.ts`, and **Home › Source Code** opens it.
 - **Do these terms not suit you?** There is a commercial licence: sales@objectstack.ai.
 
 The text of the [licence](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE) decides.
