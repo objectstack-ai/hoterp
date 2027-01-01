@@ -171,12 +171,14 @@ Each of these was in 0.3.0:
 
 ### A new licence
 
-HotERP is licensed under **AGPL-3.0** from this version on, with the *HotERP Exception*, and no longer under Apache-2.0.
+HotERP is licensed under **AGPL-3.0 only** from this version on, and no longer under Apache-2.0.
 
-- **You use HotERP in your own company?** Nothing is to do. You may run it for any purpose and change it for your own business without offering its source to those who use it. Your data, and the documents and reports you make, are yours.
-- **You add fields, reports or apps of your own?** They stay yours, under any terms you like, as long as nothing in them is copied, translated or adapted from HotERP and they replace none of its items.
-- **You hand HotERP to others, changed or not?** Then its source goes with it, under the AGPL. **You host a changed one for customers that are not affiliates of one another?** Then you offer its source to its users. **Home › Source Code** in the menu leads to the source. To point it at yours, change `src/apps/source-code.ts`.
-- **Do these terms not suit you?** There is a commercial licence: sales@objectstack.ai. The two texts decide: [AGPL-3.0](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE) and the [HotERP Exception](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE-EXCEPTION.md).
+- **You run it unchanged?** The licence sets no limit to that (section 2).
+- **You hand HotERP to others, changed or not?** You do so under the AGPL, and its source goes with it.
+- **You change it?** Then you offer the source of your version to all who use it over a network (section 13). **Home › Source Code** in the menu leads to the source. Put the address of yours into `src/apps/source-code.ts`.
+- **Do these terms not suit you?** There is a commercial licence: sales@objectstack.ai.
+
+The text of the [licence](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE) decides.
 
 ### Good to know
 
@@ -209,7 +211,7 @@ Two targets of speed were missed in the acceptance of this version. **Every numb
 | A receipt of 20 lines without inspection | within two seconds after a start of the server, when a busy hour of the log waits to be signed | 1 | up to 1.14 |
 | *Stock Value on a Day* | opened in a browser, with 10,000 items; the server answers within 0.6 | 2 | 2.1 to 3.4, in a first round up to 7.6 |
 
-What is left to do for the receipt is on [#650](https://github.com/objectstack-ai/hoterp/issues/650).
+What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650) for the receipt, and on [#980](https://github.com/objectstack-ai/hoterp/issues/980) for the report.
 
 How the new parts were tried, and what was not tried, stands in their acceptance record. <!-- TO DO: the link, once the record is on main --> No part was tried with a real phone.
 

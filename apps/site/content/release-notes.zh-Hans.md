@@ -147,12 +147,14 @@
 
 ### 新的许可证
 
-从这一版起，HotERP 按 **AGPL-3.0** 许可，并附 *HotERP 例外条款*，不再使用 Apache-2.0。
+从这一版起，HotERP 仅按 **AGPL-3.0** 许可，不再使用 Apache-2.0。
 
-- **在自己公司使用 HotERP？** 什么都不用做。你可以为任何目的运行它，也可以为自己的业务修改它，不必向使用者提供源代码。你的数据，以及你生成的单据和报表，都归你。
-- **添加了自己的字段、报表或应用？** 只要其中没有任何内容复制、翻译或改编自 HotERP，也不取代它的任何条目，它们就归你，许可条款由你定。
-- **把 HotERP 交给别人，不论是否修改过？** 须按 AGPL 提供，并附上源代码。**为不属于同一集团的客户托管修改过的 HotERP？** 须向它的用户提供源代码。菜单里的**首页 › 源代码**会打开源代码。要让它指向你自己的地址，请改 `src/apps/source-code.ts`。
-- **这些条款不适合你？** 可以购买商业许可：sales@objectstack.ai。以两份英文文本为准：[AGPL-3.0](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE) 和 [HotERP 例外条款](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE-EXCEPTION.md)。
+- **不加修改地运行？** 许可证对此没有限制（第 2 条）。
+- **把 HotERP 交给别人，不论是否修改过？** 须按 AGPL 提供，并附上源代码。
+- **修改了它？** 须向所有通过网络使用你这个版本的人提供它的源代码（第 13 条）。菜单里的**首页 › 源代码**会打开源代码。请把你自己的地址写进 `src/apps/source-code.ts`。
+- **这些条款不适合你？** 可以购买商业许可：sales@objectstack.ai。
+
+以[许可证](https://github.com/objectstack-ai/hoterp/blob/main/LICENSE)的英文文本为准。
 
 ### 需要知道的事
 
@@ -181,7 +183,7 @@
 | 20 行不检验的收货单 | 服务器启动后两秒内，并且有一个繁忙小时的日志等待签名 | 1 | 最多 1.14 |
 | **某日库存价值** | 在浏览器里打开，有 10,000 种物料；服务器在 0.6 秒内算完 | 2 | 2.1 到 3.4，第一轮最多 7.6 |
 
-收货单还要做什么，见 [#650](https://github.com/objectstack-ai/hoterp/issues/650)。
+还要做的事，收货单见 [#650](https://github.com/objectstack-ai/hoterp/issues/650)，报表见 [#980](https://github.com/objectstack-ai/hoterp/issues/980)。
 
 新增的部分怎样试过、哪些没有试过，写在它们的验收记录里（英文）。 <!-- 待办：链接，等记录合并到 main 以后 -->没有用真实的手机试过任何部分。
 
