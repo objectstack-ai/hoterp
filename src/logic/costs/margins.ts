@@ -4,7 +4,7 @@ import { counted, divided, fromCoins, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
-import { inPages, mixed } from '../pages.js';
+import { inPages, many, mixed } from '../pages.js';
 import { grouped, inParts, moment, rowsBy, sortedBy, textOf } from './reading.js';
 
 /**
@@ -122,7 +122,7 @@ const costsOf = async (ctx: JobContext, item: string, currency: string | null, u
       if (Date.now() > until) return false;
       await ctx.api.transaction(async () => {
         // Whoever values the item waits, or is waited for. ⛔ Read what it costs only then.
-        if (cost) await Costs.update({ item }, { multi: true, where: { id: cost.id, item } });
+        if (cost) await Costs.update({ item }, many({ id: cost.id, item }));
         const now = cost && (await Costs.findOne({ where: { id: cost.id }, fields: ['id', 'cost_missing'] }));
         await writeCosts(ctx, some, Boolean(now?.cost_missing), currency);
       }, { require: true });
@@ -141,7 +141,7 @@ const costsOf = async (ctx: JobContext, item: string, currency: string | null, u
   if (margins_from === null) return void (await every(WAITS));
   // Unless the item was valued again meanwhile: then what that changed is new too.
   const getOn = async (next: string | null) => {
-    const own = await Costs.update({ margins_from: next }, { multi: true, where: { id: cost!.id, margins_from, valued_through: cost!.valued_through ?? null } });
+    const own = await Costs.update({ margins_from: next }, many({ id: cost!.id, margins_from, valued_through: cost!.valued_through ?? null }));
     margins_from = next;
     return own === 1;
   };
@@ -207,7 +207,7 @@ const writeCosts = async (ctx: Ctx, margins: Margin[], missing: boolean, currenc
     const next = { cost: cost === null ? null : fromCoins(cost, currency), margin: cost === null ? null : fromCoins(inCoins(row.amount, currency) - cost, currency), cost_missing: missing };
     const same = (field: 'cost' | 'margin') => (row[field] ?? null) === null ? next[field] === null : next[field] !== null && Number(row[field]) === next[field];
     if (same('cost') && same('margin') && Boolean(row.cost_missing) === missing) continue;
-    await ctx.api.object('erp_sales_margin').update(next, { multi: true, where: { id: row.id, sales_bill_line: row.sales_bill_line } });
+    await ctx.api.object('erp_sales_margin').update(next, many({ id: row.id, sales_bill_line: row.sales_bill_line }));
   }
 };
 

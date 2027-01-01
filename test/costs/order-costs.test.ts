@@ -316,6 +316,13 @@ describe('What a product costs', () => {
       expect(await runsEnded()).toBe(ended);
       if (job === OTHERS_FIRST) expect([await expectedFor(id), await expectedFor(order!)]).toEqual([1, null]);
     }
+    // Also one that had its expected cost before, and only used something since (#976).
+    const { id } = await other();
+    await room.run(OTHERS_FIRST);
+    later();
+    await room.issued(id, [{ item: 'LEG', quantity: 1 }], { date: day(-2) });
+    await room.run(OTHERS_FIRST);
+    expect([await expectedFor(order!), await runsEnded()]).toEqual([null, 1]);
     await room.run();
     expect([await expectedFor(order!), await runsEnded()]).toEqual([10, 0]);
     expect(await room.inStock('DESK')).toEqual([1, 10]);
@@ -379,8 +386,10 @@ describe('What a product costs', () => {
     expect(await room.inStock('DESK')).toEqual([18, 450]);
   });
 
-  it('a night that did not get to the end looks a day back, and the next ones no further: Close Accounts would wait for what is long valued', async () => {
+  // An item that was valued before there was a *Looked At* has none (#976).
+  it.each([[false], [true]])('a night that did not get to the end looks a day back, and the next ones no further: Close Accounts would wait for what is long valued. From an earlier version: %s', async (old) => {
     const [order] = await reworked(1);
+    if (old) await room.write('erp_item_cost', { id: (await room.itemCosts()).get('DESK')!.id, looked_at: null });
     const looksFrom = [];
     for (let night = 0; night < 3; night++) {
       later();

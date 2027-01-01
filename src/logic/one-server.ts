@@ -1,4 +1,5 @@
 import type { JobContext } from '@objectstack/spec/system';
+import { many } from './pages.js';
 
 /**
  * A job that one server does at a time, whatever starts it: the servers share nothing but the database, so whose turn it is stands there, in a row of `erp_job_turn` (#925).
@@ -34,9 +35,10 @@ export const onOneServer = async (ctx: JobContext, key: string, again: boolean, 
   // Further ahead than any run writes it: by a server whose clock is wrong, and nobody waits for that.
   const ahead = ends > Date.now() + 2 * HELD;
   const free = !before || ends < Date.now() || ahead;
+  // ⛔ *Asked Again* ends here and not with the run: one that is ended from outside by what only the night tries would leave it to every run after it, and each of them would end the same way.
   // As it was read, or somebody has taken it or moved it on since.
-  if (!free || (await Turns.update({ holder, held_until: until(), taken_at: new Date().toISOString() }, { multi: true, where: { key, holder: before, held_until } })) !== 1) {
-    if (again) await Turns.update({ asked_again: true }, { multi: true, where: { key } });
+  if (!free || (await Turns.update({ holder, held_until: until(), taken_at: new Date().toISOString(), asked_again: false }, many({ key, holder: before, held_until }))) !== 1) {
+    if (again) await Turns.update({ asked_again: true }, many({ key }));
     return;
   }
   if (before && ahead) ctx.log.warn(`The job was held until ${held_until}, further ahead than any run holds it, so this one has taken it. Do the clocks of the servers agree?`);
@@ -45,7 +47,7 @@ export const onOneServer = async (ctx: JobContext, key: string, again: boolean, 
   let inside = false;
   let lost = false;
   const hold = async () => {
-    if (lost || (await Turns.update({ held_until: until() }, { multi: true, where: { key, holder } })) !== 1) {
+    if (lost || (await Turns.update({ held_until: until() }, many({ key, holder }))) !== 1) {
       lost = true;
       throw taken();
     }
@@ -78,11 +80,10 @@ export const onOneServer = async (ctx: JobContext, key: string, again: boolean, 
   };
   // Once the turn is lost, everything that is still to do fails for that one reason, which the run says in the end.
   const log = { ...ctx.log, error: (...given: Parameters<JobContext['log']['error']>) => (lost ? undefined : ctx.log.error(...given)) };
-  const asked = again || Boolean(turn.asked_again);
   try {
-    await work({ ...ctx, log, api: { object, transaction } as unknown as Api }, asked);
+    await work({ ...ctx, log, api: { object, transaction } as unknown as Api }, again || Boolean(turn.asked_again));
     if (lost) throw taken();
   } finally {
-    if (!lost) await Turns.update({ holder: null, held_until: null, ...(asked && { asked_again: false }) }, { multi: true, where: { key, holder } });
+    if (!lost) await Turns.update({ holder: null, held_until: null }, many({ key, holder }));
   }
 };
