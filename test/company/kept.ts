@@ -12,37 +12,21 @@ export const HAS_ROWS = [
   'erp_inspection', 'erp_inspection_check', 'erp_hold', 'erp_hold_decision',
 ];
 
-/** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. */
-const MAY_BE_FILLED_IN: Record<string, string> = {
-  'erp_item_cost.orders_counted': 'new: the costing job has looked at what came back from work orders, which 0.3.0 did not (rule 129)',
-  'erp_item_cost.returns_counted': 'new: the costing job has let go what went back at what it had come in at, which 0.3.0 did not (rule 77)',
-  'erp_item_cost.last_tells_cost': 'new: whether anything told the last known cost, which the first run after the update works out (rule 78)',
-  'erp_settings.deliver_after_deposit': 'new: whether goods wait for the deposit of their order, which is no until somebody switches it on (rule 61a)',
-  'erp_supplier.payments_on_hold': 'new: whether payments to the supplier are on hold, which is no for every supplier from before (rule 95a)',
-  'erp_item.may_be_delivered_above_percent': 'new: by how much a delivery may be above its order, which is 0 on every item from before and not taken from the percentage for receipts (rule 35)',
-  'erp_purchase_order_line.asks_request_anew': 'new: whether the next Confirm asks for the whole line as for a new one, which is no on every line from before (rule 46)',
-  'erp_work_order.outside_revision': 'new: the costing job counts how often what suppliers do for the order was confirmed with other prices, from 0 on (rule 292)',
-  'erp_purchase_order_line.outside_work': 'new: whether the line is for outside work, which the job marks on every line that names an operation (rule 272)',
-  'erp_purchase_receipt_line.outside_work': 'new: the same on the lines of receipts, from their order line',
+/** Fields that this version adds to rows that were there, or is meant to fill in, each with the reason. ⛔ Of these too only an empty value may change. None since 0.4.0. An entry begins with "new:" and goes when its version is published. */
+const MAY_BE_FILLED_IN: Record<string, string> = {};
+/** When a job was last at something: no part of what was posted, and written anew after a restart too. ⛔ Only such moments, never an amount, a quantity or a state. */
+const MOVES_ON: Record<string, string> = {
+  'erp_item_cost.valued_through': 'the costing job writes it whenever it values the item',
+  'erp_item_cost.looked_at': 'the same',
+  'erp_item_cost.updated_at': 'the platform writes it with the two above',
+  'erp_work_order_cost.looked_at': 'the costing job looks at an order again that was changed up to two minutes before it last did',
+  'erp_work_order_cost.updated_at': 'the platform writes it with the one above',
+  'erp_job_turn.taken_at': 'each run of the costing job takes the turn anew (#925)',
+  'erp_job_turn.updated_at': 'the platform writes it with the one above',
 };
-/** What an item costs that a work order made: 0.3.0 let it come in without a cost, and this version values it (rules 130 and 131). ⛔ Of no other item. */
-const WORKED_OUT_ANEW = ['value', 'last_value', 'last_quantity', 'cost_missing', 'missing_since'];
-/** When the costing job last valued an item. It is no part of what was posted, and the job writes it anew whenever it values the item, after a restart too. What the item costs stays the same. */
-const MOVES_ON = ['erp_item_cost.valued_through', 'erp_item_cost.looked_at', 'erp_item_cost.updated_at'];
-/** When orders with outside work were last written. The costing job takes them when it first works out what the supplier's work cost, so that nobody posts for them meanwhile (rule 291). ⛔ Of no other order. */
-const TAKEN_FOR_OUTSIDE_WORK = 'updated_at';
-/** Rows on which a job writes a field of the list above are changed then, and only on these *last changed* moves: the platform writes it with every change. ⛔ On no other row of the table. */
-const CHANGED_WITH: Record<string, string> = { 'erp_purchase_order_line.updated_at': 'outside_work', 'erp_purchase_receipt_line.updated_at': 'outside_work' };
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
-  erp_repair: 'new: how far the repair of what 0.3.0 wrote over has come (#768)',
-  erp_job_turn: 'new: which server is at the costing job (#925)',
-  erp_work_order_cost: 'new: the costing job works out what each work order cost (rule 129)',
-  erp_item_made_from: 'new: the costing job keeps which items were made from which (rule 131)',
-  erp_production_loss: 'new: the costing job lists what work orders cost and no goods carry (rule 132)',
-  erp_outside_cost: 'new: the costing job works out what suppliers\' work on work orders cost (rule 291)',
-  erp_goods_without_cost: 'new: the costing job lists which goods are behind *Costs missing* (rule 78)',
 };
 
 /** Every row of every table of the app, whatever it is. So a table that nobody thought of is looked at too. */
@@ -74,9 +58,6 @@ const nameOf = (kept: Kept, table: string, id: string): string => {
 /** One sentence for each thing that an update has changed and may not. */
 export const whatTheUpdateChanged = (before: Kept, after: Kept): string[] => {
   const found: string[] = [];
-  const made = new Set([...(before.get('erp_production_report')?.values() ?? [])].map(({ product }) => product));
-  const outside = [...(before.get('erp_purchase_order_line')?.values() ?? [])].filter((line) => line.work_order_operation);
-  const with_outside_work = new Set(outside.flatMap((line) => [line.purchase_order, before.get('erp_work_order_operation')?.get(line.work_order_operation!)?.work_order]));
   for (const [table, rows] of before) {
     const now = after.get(table);
     if (!now) {
@@ -90,14 +71,10 @@ export const whatTheUpdateChanged = (before: Kept, after: Kept): string[] => {
         found.push(`${name} is gone`);
         continue;
       }
-      const anew = table === 'erp_item_cost' && made.has(row.item);
-      const taken = (table === 'erp_work_order' || table === 'erp_purchase_order') && with_outside_work.has(id);
       for (const field of new Set([...Object.keys(row), ...Object.keys(is)])) {
         const [was, value] = [row[field] ?? '', is[field] ?? ''];
-        const filled = CHANGED_WITH[`${table}.${field}`];
-        if (filled && !row[filled] && is[filled]) continue;
         if (field in row && !(field in is)) found.push(`${name}: its ${field} is gone, which was ${was || 'empty'}`);
-        else if (was !== value && !(anew && WORKED_OUT_ANEW.includes(field)) && !(taken && field === TAKEN_FOR_OUTSIDE_WORK) && !(was === '' && `${table}.${field}` in MAY_BE_FILLED_IN) && !MOVES_ON.includes(`${table}.${field}`)) found.push(`${name}: its ${field} was ${was || 'empty'} and is ${value || 'empty'}`);
+        else if (was !== value && !(was === '' && `${table}.${field}` in MAY_BE_FILLED_IN) && !(`${table}.${field}` in MOVES_ON)) found.push(`${name}: its ${field} was ${was || 'empty'} and is ${value || 'empty'}`);
       }
     }
     if (table in MAY_GET_ROWS) continue;
