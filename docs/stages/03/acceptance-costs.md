@@ -3,7 +3,7 @@
 What goods cost, margins, closing the accounts, the export for accounting software, the approval of large payments, what a product costs (part 4C) and what outside work costs (part 5C) were used as a customer uses them,
 on clean installations, by a session that had no part in their design, their code or their reviews and has never opened the source of another ERP product. It has not opened `test/oracle/`. Nothing was repaired on the way.
 
-**Result: accepted. Every amount is right, and no fault was found. One target of speed is missed, by 0.14 seconds: see [Speed](#speed). All times there are the answers of the server; what a page needs on top of that stands under [In a browser](#in-a-browser).**
+**Result: accepted. Every amount is right, and no fault was found. Two targets of speed are missed: a receipt of 20 lines just after a start takes up to 1.14 seconds of 1 ([#650](https://github.com/objectstack-ai/hoterp/issues/650)), and the page *Stock Value on a Day* with 10,000 items 2.1 to 3.4 seconds of 2 ([#980](https://github.com/objectstack-ai/hoterp/issues/980)). See [Speed](#speed).**
 
 What was not tried is under [Not verified](#not-verified). Bills and payments (3A and 3B) have a [record of their own](acceptance.md); their examples ran again here.
 
@@ -34,7 +34,7 @@ paths of that machine.
 | 13 | A cost set for goods that all went back | passed | EX-03-280, 284, 285 and 286 over REST, 280 and 286 also on a computer and on a phone, in English and in Chinese: 13 comparisons each. [Output](acceptance/costs/output/16-goods-that-went-back.txt) |
 | 14 | The installation page | passed | Followed from the database to the first sign-in, the position *HotERP Administrator* and the menu. The source was the commit and not a tag, and systemd does not run on that machine, so the same command was started as the same user. [Output](acceptance/costs/output/17-installation.txt) |
 | 15 | *About HotERP* | passed | 20 comparisons, for three people, on both devices and in both languages. [Output](acceptance/costs/output/18-about.txt) |
-| 16 | Speed | passed, but for one target missed by little | See [below](#speed) |
+| 16 | Speed | passed, but for two missed targets, #650 and #980 | See [below](#speed) |
 
 ## Updates
 
@@ -103,12 +103,12 @@ reversed. On the volume of 1,000,000 ledger rows the same people did 228 things 
 
 ## Speed
 
-The database, the server and the measuring shared one machine, and nothing else ran. 1,000,000 ledger rows, 10,000 items, every one of them valued, 100,000 bills without goods; many margins of goods are tried [above](#an-item-that-has-moved-very-many-times). [Outputs](acceptance/costs/output/12-speed.txt)
+The database, the server and the measuring shared one machine, and nothing else ran. The times are the answers of the server, but for those under [In a browser](#in-a-browser). 1,000,000 ledger rows, 10,000 items, every one of them valued, 100,000 bills without goods; many margins of goods are tried [above](#an-item-that-has-moved-very-many-times). [Outputs](acceptance/costs/output/12-speed.txt)
 
 | | Target | Seen |
 |---|---|---|
 | All of it valued for the first time, as after an update, while forty people work with pauses for ten minutes of every twenty | 2 h | 43 minutes: five runs, four of which stop after 8 minutes for the next |
-| *Stock Value on a Day*, today and 100 days ago, the answer of the server | 2 s | 0.2 to 0.6 s; in a browser [longer](#in-a-browser) |
+| *Stock Value on a Day*, today and 100 days ago | 2 s | **missed:** the server answers in 0.2 to 0.6 s, but the page with 10,000 items shows its first rows after 2.1 to 3.4 s, see [In a browser](#in-a-browser) |
 | *Where and at Which Cost* | 2 s | 0.07 to 0.14 s |
 | *Running Month* | 10 s | 5.1 to 5.6 s |
 | *Close Accounts*: all but the last 35 days, then a month | 30 s | 5.2 and 6.6 s |
@@ -129,7 +129,7 @@ The database, the server and the measuring shared one machine, and nothing else 
 | 20 inspected lines | 1 s, beside the signature 1.3 s | 0.87 to 0.91 s | 0.37 to 0.97 s | 0.38 to 0.56 s |
 | 500 inspected lines | 15 s, the first after a start and beside the signature 18 s | 6.4 to 8.7 s | 4.7 to 6.2 s | 5.0 to 6.4 s |
 
-**One target is missed, by little:** a receipt of 20 lines without inspection, posted as the third within two seconds after a start at which an hour of the log waits to be signed, took 0.88, 1.14 and 1.11 s in three starts, and the very first of one start 1.002 s. The other 82 of 86 presses with 20 lines are within their targets.
+**The first missed target, by little:** a receipt of 20 lines without inspection, posted as the third within two seconds after a start at which an hour of the log waits to be signed, took 0.88, 1.14 and 1.11 s in three starts, and the very first of one start 1.002 s. The other 82 of 86 presses with 20 lines are within their targets.
 `43384aa2`, measured in turn with it, does the same: 1.03, 1.05 and 1.16 s for the third. Every posting is right.
 
 **500 lines while the job works out 500 items and the platform signs its log** ([#655](https://github.com/objectstack-ai/hoterp/issues/655)): in two rounds a delivery took 3.2 to 3.5 s, a receipt without inspection 3.9 to 4.2 s and an inspected one 6.1 to 6.4 s. None was stopped. The run of the job took 81 s. [Output](acceptance/costs/output/10-start-and-signature.txt)
@@ -143,7 +143,7 @@ From opening the page until its first rows stand there, on the same machine. Bot
 | *Stock Value on a Day* | 2.1 to 3.4 s, 0.5 to 0.6 of it the server | 4.5 to 5.4 s, 2.8 to 2.9 of it the server |
 | *Stock on a Past Date* | 7.6 to 10.9 s, 0.6 to 0.9 of it the server | 9.2 to 11.4 s, 2.3 to 2.4 of it the server |
 
-A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 to 21.0 s with 1,000,000 rows, 5.0 to 6.1 and 11.9 to 18.2 s with 10,000,000. So *Stock Value on a Day* keeps its 2 seconds as an answer of the server and not as a page with 10,000 items. *Stock on a Past Date* has no target.
+A first round was slower, for a reason that was not found: 6.1 to 7.6 and 16.5 to 21.0 s with 1,000,000 rows, 5.0 to 6.1 and 11.9 to 18.2 s with 10,000,000. **The second missed target:** *Stock Value on a Day* does not keep its 2 seconds ([#980](https://github.com/objectstack-ai/hoterp/issues/980)). What a person waits for is the page, and only the answer of the server is fast enough. *Stock on a Past Date* has no target.
 
 ### Ten years
 
