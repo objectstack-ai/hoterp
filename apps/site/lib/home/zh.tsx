@@ -84,7 +84,7 @@ export const zh: HomeText = {
     limits: (
       <>
         助手用你的身份登录，只能看到你有权看的内容，并为你准备草稿。<strong className="text-fd-foreground">它不能过账。</strong>
-        HotERP 没有自带的聊天功能：助手用你自己的，也不需要把 AI 密钥交给 HotERP。
+        用你已经在用的助手就行，不需要为此把 AI 密钥交给 HotERP。
       </>
     ),
   },

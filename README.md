@@ -264,7 +264,7 @@ Then open `/_console/` at your address, for example <http://localhost:4002/_cons
 
 ## Work with your AI agent
 
-HotERP has no AI of its own and needs no AI key. You connect the assistant you already use, over [MCP](https://modelcontextprotocol.io).
+You connect the AI assistant you already use, over [MCP](https://modelcontextprotocol.io). HotERP needs no AI key for that.
 It signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
 so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_basics_agents.md)
 
