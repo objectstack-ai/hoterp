@@ -328,7 +328,7 @@ describe('What a product costs', () => {
     expect(await room.inStock('DESK')).toEqual([1, 10]);
   });
 
-  /** One order used what it had made, so that one in progress keeps its *Looked At* until a run comes to its end: each run that is stopped works it out again. Nothing is posted between the runs, so nobody else took the time. */
+  /** An order in progress used DESK, so each run that is stopped is led to it again by what DESK is worth for now, and works it out again. Nothing is posted between the runs, so nobody else took the time. */
   it('an item is left out also when each run does the same orders again before the first turn', async () => {
     await room.receive(day(-8), 'DESK', 10, 10);
     await room.run();
@@ -875,6 +875,31 @@ describe('What a product costs', () => {
     for (let i = 0; i < 3; i++) await room.run();
     expect([await room.valued(made), await room.valued(top)]).toEqual([{ material: [0, 0], work: [0, 0] }, { material: [0, 0], work: [0, 0] }]);
     expect([await room.costOf(a), await room.costOf(b), await room.lost()]).toMatchObject([{ material: 0 }, { material: 10 }, [['used_again', 10]]]);
+  });
+
+  /**
+   * 10 TOP at 10.00, and 1 made of a BOARD at 10.00. Then one order makes TOP of LEG, one BOARD of TOP and one LEG of TOP, released in this order. The third used 1 TOP and made 1 LEG, and the first used that and made 1 TOP, on
+   * one day: the TOP leaves at the 10.00 of the day before, and the LEG at nothing, because there was none (rule 133). So there are 11 TOP of 100.00, and the second, which comes after the whole circle, is expected to cost
+   * 100.00 ÷ 11 = 9.09. Where it came before the third, it would be 110.00 ÷ 12 = 9.17.
+   */
+  it.each([[[]], [[ONE_TURN]], [[ONE_TURN, ONE_TURN]], [[NO_TURN]], [[NEVER_A_TURN]]] as const)('an order that needs something of a circle comes after all of it, also when the runs before were stopped: %j', async (stopped) => {
+    await room.receive(day(-6), 'BOARD', 5, 10);
+    await room.receive(day(-6), 'TOP', 10, 10);
+    await usedAndMade(await makes('TOP', 'BOARD'), day(-5), ['BOARD']);
+    for (let i = 0; i < 2; i++) {
+      await room.run();
+      later();
+    }
+    const [a, b, c] = [await makes('TOP', 'LEG'), await makes('BOARD', 'TOP'), await makes('LEG', 'TOP')];
+    await usedAndMade(c, day(-3), ['TOP']);
+    await usedAndMade(a, day(-3), ['LEG']);
+    for (const order of [a, c]) await room.good(room.press('erp_work_order', 'erp_finish_work_order', order, 'production', { finish_anyway: true }));
+    for (const job of stopped) {
+      await room.run(job);
+      later();
+    }
+    await room.run();
+    expect([await expectedFor(b), await room.inStock('TOP')]).toEqual([9.09, [11, 100]]);
   });
 
   it('EX-04-161: the report of a circle is reversed the next day', async () => {

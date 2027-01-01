@@ -54,7 +54,7 @@ export const ItemCost = ObjectSchema.create({
     // ⛔ The same 2 as `RUNS` in src/logic/costs/waiting.ts: from then on the runs of the day leave it out.
     not_worked_out: {
       type: 'formula', label: 'Not Worked Out', returnType: 'boolean',
-      inlineHelpText: 'The figures are from before: its cost could not be worked out. It is tried again every night. If it still says so tomorrow, ask an administrator to look for the item in Setup under Job Runs.',
+      inlineHelpText: 'The figures are not up to date: its cost could not be worked out. It is tried again every night. If it still says so tomorrow, ask an administrator to look for the item in Setup under Job Runs.',
       expression: F`has(record.runs_ended) && record.runs_ended != null && double(record.runs_ended) >= 2.0`,
     },
     // Since when what the item was worth to work orders has changed, and not all of them are worked out again. Empty when they are.

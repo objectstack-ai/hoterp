@@ -24,6 +24,8 @@ export const pagesBy = async <O extends AppObjectName>(ctx: Ctx, object: O, fiel
     }
 };
 
+/** An empty map. */
+export const newMap = <K, V>() => new Map<K, V>();
 /** By the id of these work orders, their numbers. */
 export const numbersOf = async (ctx: Ctx, orders: Iterable<string>) => new Map((await rowsBy(ctx, 'erp_work_order', 'id', orders, ['order_number'])).map((order) => [order.id, order.order_number!]));
 /** Changes all of these rows, or deletes them when there is nothing to `set`, as far as the condition still selects them. In parts: the platform takes only so many in one write. */

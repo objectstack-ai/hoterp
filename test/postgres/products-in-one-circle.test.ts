@@ -3,8 +3,8 @@ import { runCosts } from '../costs/costs-office';
 
 const [PRODUCTS, MATERIALS] = [500, 5];
 /**
- * Finished work orders that make several hundred products all from each other (#982), worked out by the job itself, as it runs at a customer's. One order a day, so that nothing goes round on one day
- * and every amount can be worked out beside the app, from the first order to the last. Written past the app, like the volume.
+ * Finished work orders that make several hundred products all from each other (#982), worked out by the job itself, as it runs at a customer's. One order a day, so that an item goes round on a
+ * day only where an order uses its own product, and every amount can be worked out beside the app, from the first order to the last. Written past the app, like the volume.
  */
 describe('Several hundred products that are all made from each other', () => {
   let room: Awaited<ReturnType<typeof runCosts>>;

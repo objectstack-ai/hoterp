@@ -8,7 +8,7 @@ import { inPages, many, mixed } from '../pages.js';
 import { hasMany, NOT_MOVED_WITHIN, valueItem, type LeftOut } from './average.js';
 import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
-import { grouped, moment, pagesBy, rowsBy, textOf, writeAll } from './reading.js';
+import { grouped, moment, newMap, pagesBy, rowsBy, textOf, writeAll } from './reading.js';
 import { outsideWithoutCost } from './outside-expected.js';
 import { valueOutsideLines } from './outside-costs.js';
 import { valueMovementLines, valueOrderLines, type Source } from './value-rows.js';
@@ -74,7 +74,7 @@ const workOutCostsWith = (ctx: JobContext, again: boolean) =>
 
 const workOutAll = async (ctx: JobContext, { before, again }: Pick<Run, 'before' | 'again'>) => {
   const until = Date.now() + 8 * MINUTE;
-  const run: Run = { ctx, before, again, until, currencies: new Map(), seen: new Map(), rated: await lastRate(ctx), carrying: newCarrying(), broken: new Set(), at_last: false, failure: undefined };
+  const run: Run = { ctx, before, again, until, currencies: newMap(), seen: newMap(), rated: await lastRate(ctx), carrying: newCarrying(), broken: new Set(), at_last: false, failure: undefined };
   // What did not fit into one round is found by the next one.
   while (await valueAll(run)) {
     if (Date.now() > until || run.failure) break;
@@ -87,7 +87,7 @@ const workOutAll = async (ctx: JobContext, { before, again }: Pick<Run, 'before'
   if (again) for (const [i, row] of (await putLast(ctx)).entries()) {
     // When everything else took all of the time, there is a little for one of them.
     run.until = Math.max(until, Date.now() + (i ? 0 : 1_000));
-    if (!(await valueSome(run, [row], { from: new Map(), for_now: new Map(), without: () => undefined }, async () => undefined))) failed(run, notWorkedOut(row.code!), new Error('No time was left for it.'));
+    if (!(await valueSome(run, [row], { from: newMap(), for_now: newMap(), without: () => undefined }, async () => undefined))) failed(run, notWorkedOut(row.code!), new Error('No time was left for it.'));
   }
   const { failure } = run;
   if (failure ?? other) throw failure ?? other;
@@ -106,7 +106,7 @@ const putLast = async (ctx: Ctx): Promise<ItemRow[]> => {
 /** Of these items, those of which goods have no cost and the first of them is not listed. By the item: the day on which it came in. */
 const notListed = async (ctx: Ctx, costs: ItemCost[]) => {
   const missing = costs.filter((cost) => cost.cost_missing && cost.missing_since);
-  if (!missing.length) return new Map<string, string>();
+  if (!missing.length) return newMap<string, string>();
   const rows = await ctx.api.object('erp_goods_without_cost').aggregate({ where: { item: { $in: missing.map(({ item }) => item) } }, groupBy: ['item'], aggregations: [{ function: 'min', field: 'ledger_date', alias: 'first' }] });
   const first = new Map(rows.map((row) => [row.item, dayText(row.first)]));
   return new Map(missing.map((cost) => [cost.item, dayText(cost.missing_since)] as const).filter(([item, since]) => !(first.has(item) && first.get(item)! <= since)));
@@ -243,16 +243,16 @@ const failed = (run: Run, what: string, error: any) => {
  */
 const valueAll = async (run: Run) => {
   const { ctx, before, until } = run;
-  const levels = new Map<string, number>();
-  const work = new Map<number, { orders: Set<string>; items: Set<string> }>();
+  const levels = newMap<string, number>();
+  const work = newMap<number, { orders: Set<string>; items: Set<string> }>();
   const at = (level: number) => work.get(level) ?? work.set(level, { orders: new Set(), items: new Set() }).get(level)!;
-  const orders = new Map<string, DueOrder>();
+  const orders = newMap<string, DueOrder>();
   /** The items whose *Work Orders From* is empty again once all this is done, unless another run values them meanwhile. */
-  const kept = new Map<string, string>();
+  const kept = newMap<string, string>();
   /** By the same items, the orders that their new value led the job to. And those that wait for the next run, because of something that was not worked out. */
-  const woke = new Map<string, string[]>();
+  const woke = newMap<string, string[]>();
   const put_off = new Set<string>();
-  const looked = new Map<string, string>();
+  const looked = newMap<string, string>();
   /** The lists of other orders that are worked out in this run. */
   const asked = new Set<string[]>();
   let all = true;
@@ -269,8 +269,8 @@ const valueAll = async (run: Run) => {
   /** Whether the turns are over although an order still waits for something that was not worked out. Then what was sold gets what it costs without what that order made, and not only when the order has its turn. */
   let sold = false;
   const due: Due = {
-    from: new Map(),
-    for_now: new Map(),
+    from: newMap(),
+    for_now: newMap(),
     without(item, many) {
       const left = first.has(item) && !(sold && many) ? unmet_now() : [];
       return left.length ? { ...leftOut(left), sold } : undefined;
@@ -279,7 +279,7 @@ const valueAll = async (run: Run) => {
   // ⛔ One that takes no turn is worked out before all that do: a document of it can make items go round on an earlier day, and then they are valued anew. After that it waits like those in progress.
   const toWork = (id: string) => at((levels.get(orders.get(id)!.product) ?? 1) + (!had.has(id) ? (turns.has(id) ? 0.5 : 0) : turns.has(id) && orders.get(id)!.finished_on ? 0.4 : turns.has(id) || turns.waits(id) ? 0.6 : 0)).orders.add(id);
   // What a Finish settled before is settled anew only when something that it used changes in this run: then `changes` lets it in.
-  await turns.take(ctx, [...orders.values()].filter(({ id, settled }) => !settled || unmet.has(id)));
+  await turns.take(ctx, [...orders.values()].filter(({ id, settled, looked_at }) => !settled || !looked_at || unmet.has(id)), true);
   for (const id of orders.keys()) toWork(id);
 
   /** These orders, those that the run did not know yet read anew. */
@@ -314,7 +314,7 @@ const valueAll = async (run: Run) => {
 
   /** Whether a turn did something that the next run does not do again: a report got its cost, or an order its expected cost. */
   let got_on = false;
-  /** Whether an order was worked out that no later run does again, and not only settled anew. Then others took the time, and that says nothing about the items that wait for a turn. ⛔ Not one that keeps its *Looked At*: with it in every run, the items would wait for good and the night would never try them. */
+  /** Whether an order was worked out that no later run does again, and not only settled anew. Then others took the time, and that says nothing about the items that wait for a turn. ⛔ Not one that keeps its *Looked At*, or that only the value of a material led the run to: with it in every run, the items would wait for good and the night would never try them. */
   let others_did = false;
   // The next run goes on after what is done. ⛔ Where not even one order had time for its turn none ever has, so for these items that counts as a run that ended at them.
   const timeIsUp = async () => {
@@ -437,7 +437,7 @@ const atOnce = async (ctx: Ctx, ids: string[]) => {
 /** Works these orders out, in one transaction, or each by itself when one of them fails. */
 const workSome = async (run: Run, orders: DueOrder[], levels: Map<string, number>, round: Round) => {
   const { ctx } = run;
-  const answer: WorkedOut & { failed: Set<string> } = { made: [], changed: new Set(), others: new Map(), released: new Set(), failed: new Set() };
+  const answer: WorkedOut & { failed: Set<string> } = { made: [], changed: new Set(), others: newMap(), released: new Set(), failed: new Set() };
   const Costs = ctx.api.object('erp_work_order_cost');
   for (const own of grouped(orders, ({ organization_id }) => organization_id ?? '').values()) {
     const { organization_id } = own[0];

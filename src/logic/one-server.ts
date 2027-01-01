@@ -30,18 +30,18 @@ export const onOneServer = async (ctx: JobContext, key: string, again: boolean, 
   if (!turn) throw new Error('The row that says which server does the job cannot be written.');
   const until = () => new Date(Date.now() + HELD).toISOString();
   const { holder: before = null, held_until = null } = turn;
-  const holder = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  const holder = `${Math.random()} ${Math.random()}`;
   const ends = held_until ? new Date(held_until as string).getTime() : 0;
   // Further ahead than any run writes it: by a server whose clock is wrong, and nobody waits for that.
   const ahead = ends > Date.now() + 2 * HELD;
   const free = !before || ends < Date.now() || ahead;
-  // ⛔ *Asked Again* ends here and not with the run: one that is ended from outside by what only the night tries would leave it to every run after it, and each of them would end the same way.
+  // ⛔ *Asked Again* ends here and not with the run: one that is ended from outside by what only the night tries would leave it to every run after it, and each of them would end the same way. Only when it was read as set: the night can have asked since.
   // As it was read, or somebody has taken it or moved it on since.
-  if (!free || (await Turns.update({ holder, held_until: until(), taken_at: new Date().toISOString(), asked_again: false }, many({ key, holder: before, held_until }))) !== 1) {
+  if (!free || (await Turns.update({ holder, held_until: until(), taken_at: new Date().toISOString(), ...(turn.asked_again && { asked_again: false }) }, many({ key, holder: before, held_until }))) !== 1) {
     if (again) await Turns.update({ asked_again: true }, many({ key }));
     return;
   }
-  if (before && ahead) ctx.log.warn(`The job was held until ${held_until}, further ahead than any run holds it, so this one has taken it. Do the clocks of the servers agree?`);
+  if (before && ahead) ctx.log.warn(`Taken over, though held until ${held_until}. Do the clocks of the servers agree?`);
 
   let moved = Date.now();
   let inside = false;
@@ -73,10 +73,8 @@ export const onOneServer = async (ctx: JobContext, key: string, again: boolean, 
       return real[method]!(...given);
     };
     const writes = (method: string): Method => async (...given) => (inside ? real[method]!(...given) : transaction(() => real[method]!(...given)));
-    return {
-      find: reads('find'), findOne: reads('findOne'), count: reads('count'), aggregate: reads('aggregate'),
-      insert: writes('insert'), update: writes('update'), updateById: writes('updateById'), updateEach: writes('updateEach'), delete: writes('delete'),
-    };
+    const all = (methods: string[], as: typeof reads) => methods.map((method) => [method, as(method)]);
+    return Object.fromEntries([...all(['find', 'findOne', 'count', 'aggregate'], reads), ...all(['insert', 'update', 'updateById', 'updateEach', 'delete'], writes)]);
   };
   // Once the turn is lost, everything that is still to do fails for that one reason, which the run says in the end.
   const log = { ...ctx.log, error: (...given: Parameters<JobContext['log']['error']>) => (lost ? undefined : ctx.log.error(...given)) };

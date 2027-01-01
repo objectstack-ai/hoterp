@@ -19,7 +19,7 @@ export const ItemCostViews = defineView({
     },
     not_worked_out: {
       label: 'Not Worked Out', type: 'grid', data: itemCosts, columns: costColumns, sort: [{ field: 'valued_through', order: 'desc' }], filter: [{ field: 'runs_ended', operator: 'greater_than', value: 1 }],
-      emptyState: { title: 'No item is marked', message: 'Items whose cost could not be worked out are listed here. They still show their figures from before.' },
+      emptyState: { title: 'No item is marked', message: 'Items whose cost could not be worked out are listed here. Their figures are not up to date.' },
     },
   },
 });

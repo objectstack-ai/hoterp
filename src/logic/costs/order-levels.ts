@@ -4,7 +4,7 @@ import { inPages, many } from '../pages.js';
 import { readInto, type Carrying } from './carrying.js';
 import type { Making } from './circles.js';
 import { bothOn, madeAround, notMet } from './order-making.js';
-import { grouped, inParts, moment, rowsBy, sortedBy, writeAll } from './reading.js';
+import { grouped, inParts, moment, newMap, rowsBy, sortedBy, writeAll } from './reading.js';
 
 /** Which work orders the costing job works out, and in what order: rule 133 of docs/stages/04/design.md. */
 
@@ -18,6 +18,8 @@ export type DueOrder = Pick<AppRecord<'erp_work_order'>, 'id' | 'product' | 'ord
   released: boolean;
   /** Whether the job has settled its Finish already, and nothing about the order itself is another one since. */
   settled: boolean;
+  /** Empty also after its turn in a run that was stopped. */
+  looked_at?: unknown;
 };
 const NAMED = ['product', 'order_number', 'organization_id', 'first_released_at', 'finished_on', 'made_quantity'] as const;
 
@@ -30,7 +32,7 @@ export const isOrderDue = (order: { updated_at?: unknown }, cost: { looked_at?: 
  */
 const settledOf = async (ctx: Ctx, orders: { id: string; finished_on?: unknown; revision?: unknown }[], costs: Map<string, Pick<AppRecord<'erp_work_order_cost'>, 'revision' | 'in_progress' | 'outside'>>) => {
   const settled = orders.filter(({ id, finished_on, revision }) => finished_on && costs.has(id) && costs.get(id)!.revision === revision && (costs.get(id)!.in_progress ?? null) === null).map(({ id }) => id);
-  const outside = new Map<string, number>();
+  const outside = newMap<string, number>();
   if (settled.length) for (const row of await ctx.api.object('erp_outside_cost').aggregate({ where: { work_order: { $in: settled } }, groupBy: ['work_order'], aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] })) outside.set(row.work_order, Number(row.total));
   return new Set(settled.filter((id) => Math.abs((outside.get(id) ?? 0) - Number(costs.get(id)!.outside ?? 0)) < 0.0001));
 };
@@ -47,7 +49,8 @@ export const dueOrders = async (ctx: Ctx, before: number, rated: number, each: (
     for (const order of due) {
       found++;
       const { updated_at: _, revision, ...named } = order;
-      each({ ...named, revision: revision ?? null, due: true, released: costs.get(order.id)?.revision !== revision, settled: settled.has(order.id) });
+      const cost = costs.get(order.id);
+      each({ ...named, revision: revision ?? null, due: true, released: cost?.revision !== revision, settled: settled.has(order.id), looked_at: cost?.looked_at });
     }
   });
   return found >= MOST_ORDERS;
@@ -80,7 +83,7 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   // A circle can go through what orders made that have nothing new.
   await readInto(ctx, carrying.into, new Set(from.keys()));
   for (const [item, products] of carrying.into) for (const one of products) from.set(one, (from.get(one) ?? new Set()).add(item));
-  const uses = new Map<string, Set<string>>();
+  const uses = newMap<string, Set<string>>();
   for (const some of inParts([...of.keys()], 1000))
     for (const material of await rowsBy(ctx, 'erp_work_order_material', 'work_order', some, ['work_order', 'item', 'required_quantity', 'used_quantity'])) {
       const { item } = material;
@@ -94,7 +97,7 @@ export const readLevels = async (ctx: Ctx, orders: DueOrder[], levels: Map<strin
   await levelsOf(ctx, [...new Set([...from].flatMap(([product, items]) => [product, ...items]))], levels);
   const circles = inCircles(from);
   const circle = placesIn(circles);
-  const higher = new Map<number, string[]>();
+  const higher = newMap<number, string[]>();
   for (const items of circles) {
     let level = 1;
     for (const item of items) level = Math.max(level, levels.get(item) ?? 0, ...[...from.get(item)!].filter((one) => circle.get(one) !== circle.get(item)).map((one) => 1 + (levels.get(one) ?? 0)));
@@ -132,7 +135,8 @@ const needs = ({ finished_on, made_quantity }: DueOrder, { required_quantity, us
 export const newTurns = (circles: string[][], unmet: Set<string>) => {
   const circle = placesIn(circles);
   const taken: (InCircle & { released: number; number: string })[] = [];
-  const known = new Set<string>();
+  /** Whether they take a turn, or only have their place between the others. */
+  const known = newMap<string, boolean>();
   /** Those that need something of their circle and have only their cost so far to be worked out. ⛔ They take no turn: with them orders would go round in a circle that is none, and the one released first would come before what it is made from. */
   const waiting = new Set<string>();
   const hasTurn = ({ id, released, finished_on, made_quantity }: DueOrder) => released || unmet.has(id) || Boolean(finished_on && Number(made_quantity));
@@ -141,23 +145,28 @@ export const newTurns = (circles: string[][], unmet: Set<string>) => {
   let left: Iterator<InCircle> | null = null;
   let next = 0;
   return {
-    has: (id: string) => known.has(id),
+    has: (id: string) => known.get(id) ?? false,
     waits: (id: string) => waiting.has(id),
     /**
      * Lets those of these orders in that need something of their circle, or are finished and used it, and of which the run works out the expected cost, values a report or settles the Finish. A Finish of an order that made
      * nothing takes no turn.
+     *
+     * `begins`: when a run begins, one that is settled takes none either. ⛔ But it has its place: it had its turn in a run that was stopped, and without it those that are left would come in another order than in one run.
      */
-    async take(ctx: Ctx, orders: DueOrder[]) {
-      const of = new Map(orders.filter(({ id, product }) => circle.has(product) && !known.has(id)).map((one) => [one.id, one]));
+    async take(ctx: Ctx, orders: DueOrder[], begins = false) {
+      const of = new Map(orders.filter(({ id, product }) => circle.has(product) && !known.get(id)).map((one) => [one.id, one]));
       const items = grouped((await rowsBy(ctx, 'erp_work_order_material', 'work_order', of.keys(), ['work_order', 'item', 'required_quantity', 'used_quantity']))
         .filter(({ work_order, item, required_quantity, used_quantity }) => circle.get(item) === circle.get(of.get(work_order)!.product) && needs(of.get(work_order)!, { required_quantity, used_quantity })), ({ work_order }) => work_order);
       for (const [id, some] of items) {
-        const { product, order_number, first_released_at } = of.get(id)!;
-        if (!hasTurn(of.get(id)!)) {
+        const one = of.get(id)!;
+        if (!hasTurn(one)) {
           waiting.add(id);
           continue;
         }
-        known.add(id);
+        const placed = known.has(id);
+        known.set(id, !begins || !one.settled || unmet.has(id));
+        if (placed) continue;
+        const { product, order_number, first_released_at } = one;
         taken.push({ id, product, items: [...new Set(some.map(({ item }) => item))], released: first_released_at ? moment(first_released_at) : 0, number: order_number ?? '' });
         left = null;
       }
@@ -214,7 +223,7 @@ export function* turnsOf(orders: InCircle[]): Generator<InCircle> {
 const placesIn = (circles: string[][]) => new Map(circles.flatMap((items, i) => items.map((item) => [item, i] as const)));
 /** The items that can become each other, each circle after those that it is made from: the way of Tarjan. An item that is in no circle is one by itself. */
 export const inCircles = (from: Map<string, Set<string>>) => {
-  const [seen, lowest] = [new Map<string, number>(), new Map<string, number>()];
+  const [seen, lowest] = [newMap<string, number>(), newMap<string, number>()];
   const [path, on] = [[] as string[], new Set<string>()];
   const circles: string[][] = [];
   // ⛔ No function that calls itself: a chain of some thousand items, each made from the next, is deeper than a job may go.
