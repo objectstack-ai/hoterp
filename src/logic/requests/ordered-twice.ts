@@ -81,6 +81,3 @@ export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string
   const more = found.slice(MOST_NAMED).filter(has).length;
   return [...lines, ...(more ? [`(+${more})`] : [])].join('\n') || null;
 };
-
-/** Rule 348 of docs/stages/07/design.md: with *Confirm Anyway* ticked, what the approver is told of what would have been refused, in the words that the order keeps when it is confirmed. Null when nothing would. */
-export const toldOfTwice = (found: Finding[]) => [namedOrders(found, 'orders'), namedOrders(found, 'drafts')].filter(Boolean).join('\n') || null;

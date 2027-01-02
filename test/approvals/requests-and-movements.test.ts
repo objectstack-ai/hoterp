@@ -69,6 +69,24 @@ describe('Approval of requests and movements', () => {
     expect((await room.requests('purchase_request', id)).map(({ status }) => status)).toEqual(['cancelled']);
   });
 
+  it('rule 344: a colleague stops asking about an issue and a transfer, and nobody about the purchase request of somebody else', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    await room.rules({ purchase_request: [{ approvers: ['BOSS'] }], issue: [{ approvers: ['BOSS'] }], transfer: [{ approvers: ['BOSS'] }] });
+    const lines = [{ item: 'DESK', quantity: 1 }];
+    for (const [kind, movement] of [['issue', { type: 'issue', from: 'MAIN', lines }], ['transfer', { type: 'transfer', from: 'MAIN', to: 'SHOP', lines }]] as const) {
+      const { id } = await draft(movement as unknown as MovementOf);
+      expect(await room.pressed(kind, id, 'CARL')).toBe('asks BOSS');
+      for (const other of ['ANNA', 'EVE', 'BOSS']) expect([kind, other, (await room.answer(kind, id, other, 'recall')).ok]).toEqual([kind, other, false]);
+      await room.answered(kind, id, 'DORA', 'recall');
+      expect(await room.head(kind, id)).toMatchObject({ status: 'draft', approval: 'recalled', changed_by: null });
+    }
+    const { id } = await wanted([['DESK', 1]]);
+    expect(await submit(id)).toBe('asks BOSS');
+    for (const other of ['ANNA', 'CARL', 'BOSS']) expect([other, (await room.answer('purchase_request', id, other, 'recall')).ok]).toEqual([other, false]);
+    expect(await room.head('purchase_request', id)).toMatchObject({ approval: 'pending' });
+    await room.answered('purchase_request', id, 'EVE', 'recall');
+  });
+
   it('EX-07-79: an issue and a transfer', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
     await issues();

@@ -128,13 +128,13 @@ const conversions = <R extends object>(rights: R) => ({ erp_conversion: rights, 
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
 const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
- * What the accounts manager alone writes on records that master data keeps: the credit of a customer (rule 85), from what amount an approval is needed (rule 95), whether goods wait for the deposit (rule 61a), and the accounts in the accounting
- * software. Whoever reads the record reads these too, but for the credit limit, which asks for `erp_see_credit`. The amounts of rule 95 and the switch of rule 61a ask for `erp_see_approval_limits`, which each set that reads Settings has. *On Hold* asks for `erp_see_customer_hold`, which each set that reads customers has, and
+ * What the accounts manager alone writes on records that master data keeps: the credit of a customer (rule 85), from what amount an approval is needed (rule 95), whether goods wait for the deposit (rule 61a), whether approvers decide their own documents (rule 345), and the accounts in the accounting
+ * software. Whoever reads the record reads these too, but for the credit limit, which asks for `erp_see_credit`. The amounts of rule 95 and the switches of rules 61a and 345 ask for `erp_see_approval_limits`, which each set that reads Settings has. *On Hold* asks for `erp_see_customer_hold`, which each set that reads customers has, and
  * *Hold Payments* (rule 95a) for `erp_see_supplier_hold`, which each set that reads suppliers has. Each
  * field needs an entry, because the platform lets a set that names no field write every one. Where one person holds several sets, those that name a field decide, and one that
  * lets it be written is enough: so *Master Data* names every field, and each set that only reads customers, suppliers or Settings says so of these.
  */
-const APPROVED_ABOVE = ['approve_payments_above', 'approve_bills_above', 'deliver_after_deposit'];
+const APPROVED_ABOVE = ['approve_payments_above', 'approve_bills_above', 'deliver_after_deposit', 'own_documents_too'];
 const OF_ACCOUNTS = {
   erp_customer: ['credit_limit', 'on_hold'],
   erp_supplier: ['payments_on_hold', 'payments_held_because', 'payments_held_at'],

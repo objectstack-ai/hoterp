@@ -43,8 +43,8 @@ Most companies need the approval either on requests or on purchase orders above 
 You do nothing new. Press **Confirm**, **Submit** or **Post** as always. If somebody has to approve, HotERP says who, and the document waits. They get a notice.
 
 - While it waits, nobody can change it. You can still copy it, and print it where a draft can be printed.
-- To change it after all, press **Recall** on its page. When whoever asked is away, an administrator of the organization can do that.
-- When you ticked **Confirm Anyway** on a purchase order because other orders have ordered for the same request already, the approver sees that, with the numbers of those orders and of the drafts that ask for it too. Tick it again when you press the button once more.
+- To change it after all, press **Recall** on its page. Whoever asked can do that, and everybody who may change the document: a colleague in Purchasing for a purchase order, for example. When a colleague does it, whoever asked gets a notice. Only whoever wrote a purchase request may change it, so when they are away, an administrator of the organization presses **Recall**. After an administrator, whoever asked gets no notice, so tell them.
+- When you ticked **Confirm Anyway** on a purchase order because other orders have ordered for the same request already, the approver sees that, with those orders and, apart from them, the drafts that ask for it too, each with its quantity. Tick it again when you press the button once more.
 - When it is approved, you get a notice. **Press the button once more**: only then is the order confirmed, the request submitted or the movement posted. HotERP checks the stock, the credit and everything else again.
 - When it is refused, the reason is on the tab **Approvals**. Change the document and press the button again.
 
@@ -68,7 +68,7 @@ else does not count. If you have named nobody, an administrator of the organizat
 
 Nobody approves what they wrote or changed themselves, or asked for themselves. So choose at least two people, or somebody who writes no such documents. Somebody in Purchasing who sets the item on a request has changed it, too.
 
-In a small company the owner writes orders and is also the only one who approves. Then switch on **Their Own Documents Too**: when the owner presses **Confirm**, the order is confirmed, and when somebody else presses it, the owner is asked.
+In a small company the owner writes orders and is also the only one who approves. Then the accounts manager opens **Master Data › HotERP Settings** and switches on **Their Own Documents Too**: when the owner presses **Confirm**, the order is confirmed, and when somebody else presses it, the owner is asked. It is off at first, and it counts for all kinds of documents alike: it cannot be on for issues and off for orders. When it is switched off again, what was approved or asked about before stays as it was.
 
 ## What an Approval Covers
 
@@ -91,7 +91,7 @@ What went on once counts as approved, too. So you can reopen a confirmed order t
 
 | Message | What to do |
 |---|---|
-| **… waits for the approval of …** | Wait for the answer, or press **Recall** if you asked. |
+| **… waits for the approval of …** | Wait for the answer, or press **Recall** if you asked or may change the document. |
 | **… nobody is left who can give it** | Whoever is chosen wrote the document, asks for it, or is no longer an approver. Add another person under **Master Data › Approvals**. |
 | **… needs your approval. Open it …** | You are an approver of this document. Open it, read it and press the button there. |
 | **Somebody has just changed …** | Load the page again, read the document and press once more. |

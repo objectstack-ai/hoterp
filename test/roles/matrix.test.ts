@@ -244,7 +244,7 @@ describe('Who may do what, before posting is built', () => {
       case 'erp_conversion_line':
         return [{ conversion: await seed('erp_conversion', { warehouse: warehouses.MAIN }), line_number: 1, side: 'out', item: items.DESK, quantity: 1, unit: 'H87' }, { quantity: 2 }];
       case 'erp_approval_rule':
-        return [{ kind: 'transfer', above: 0, approvers: [keeper], active: false }, { own_documents_too: true }];
+        return [{ kind: 'transfer', above: 0, approvers: [keeper], active: false }, { kind: 'issue' }];
       case 'erp_stock_count':
         return [{ warehouse: warehouses.MAIN }, { warehouse: warehouses.SHOP }];
       case 'erp_stock_count_line':
