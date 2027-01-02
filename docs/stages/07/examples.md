@@ -2048,6 +2048,27 @@ ledger row is written: A1 10, – 0.
 
 Rules 20, 393.
 
+### EX-07-206 A conversion from one shelf to another
+
+4 TOP on A1 and 6 TOP on B1, all received at 10.00. A conversion in MAIN has out 3 TOP from A1, and in 3 BOARD on A2. Nothing
+has a usual shelf, and the costing job runs after Post. Then it is reversed on the same day, and the job
+runs again. In a second case 1 of the BOARD on A2 is moved to B1 before Reverse.
+
+**Answer.** After Post: TOP A1 1, B1 6; BOARD A2 3. The 3 BOARD are worth 30.00. After Reverse: TOP A1 4, B1 6, worth 100.00;
+BOARD A2 0. In the second case Reverse is refused: A2 has 2 of the 3, and the message names B1 with 1.
+
+Rules 361, 363, 370, 383, 391.
+
+### EX-07-207 The shelf has too little, the warehouse enough
+
+As EX-07-206, before the conversion. A conversion has out 5 TOP from A1, and in 5 BOARD on A2. Post. Then the out line is changed to
+4 from A1, a second out line of 1 from B1 is added, and Post.
+
+**Answer.** Refused, although MAIN has 10: A1 has 4, and the message names B1 with 6. Nothing is posted, and A2 has 0 BOARD. Then it is
+posted: TOP A1 0, B1 5; BOARD A2 5.
+
+Rules 361, 383.
+
 ## Part 7F: checking what is kept, *Correct*, and a reminder to close
 
 "Changed underneath" means that the test writes the kept number itself, past every action. **T** is the day the test runs.

@@ -1428,7 +1428,7 @@ item as a second row.
 | 309 of part 7A | *moved within* has no value rows, as a transfer |
 | 276 | what a receipt for outside work brings in comes on the product's usual shelf; its line, and the line of a service, names no shelf, and a given one is refused |
 | 341 of part 7C | a transfer that stays in one warehouse needs no approval, also where the kind *transfer* is switched on, as *Move* needs none |
-| 361 of part 7D | lines of a conversion name shelves as those of an issue and a receipt |
+| 361 of part 7D | lines of a conversion name shelves as those of an issue and a receipt: an out line the one it takes from, an in line the one it puts on. A reversal keeps the shelves of its lines. *Convert* on a row of *On hand* names the shelf of that row on the out line. A copy names none, as it names no batch (rule 386) |
 
 Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the examples of stages 1 to 6 changes.
 
