@@ -257,6 +257,7 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
           // With their numbers, so that the hook of the lines, which does the same for a person, passes them by.
           const lines = some.map((one, i) => ({
             [SIDE.field]: draft.id, line_number: i + 1, order_line: one.line.id, [SIDE.of]: one.line[SIDE.of], item: one.line.item, base_unit: items.get(one.line.item)!.base_unit, ...inUnitOfLine(one),
+            ...(one.line.work_order_operation ? { outside_work: true } : {}), // on receipts alone
           }));
           // Rule 386 of docs/stages/07/design.md: what comes in is put on its usual shelf. What goes out names none: Fill In does that.
           const placed = SIDE.fromStock ? [] : await usualOnLines(ctx, lines, warehouse);

@@ -1,0 +1,134 @@
+=== f_v4
+  waits 14 93 The cost of these items is still being worked out: DESK-52TY6P. Try again in 10 minutes.
+READ ok   erp_item_cost: a record: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_item_cost: the list: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_value_ledger: a record: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_value_ledger: the list: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_goods_without_cost: a record: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_goods_without_cost: the list: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_cost_entry: a record: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_cost_entry: the list: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_sales_margin: a record: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_sales_margin: the list: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_accounting_export: a record: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_accounting_export: the list: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_stock_count: a record: ["Accounts manager","HotERP Administrator","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_stock_count: the list: ["Accounts manager","HotERP Administrator","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_accounts_closing: a record: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_accounts_closing: the list: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_export_file: a record: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_export_file: the list: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_stock_count_line: a record: ["Accounts manager","HotERP Administrator","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_stock_count_line: the list: ["Accounts manager","HotERP Administrator","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_export_row: a record: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_export_row: the list: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_cost_entry_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+READ ok   erp_cost_entry_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+WRITE ok   EX-03-204: Accounts reads that 2 of the count have no cost: [2]
+WRITE ok   erp_item_cost: who can change or delete: []
+WRITE ok   erp_item_cost: rows added by hand: 0
+WRITE ok   erp_value_ledger: who can change or delete: []
+WRITE ok   erp_value_ledger: rows added by hand: 0
+WRITE ok   erp_sales_margin: who can change or delete: []
+WRITE ok   erp_sales_margin: rows added by hand: 0
+WRITE ok   erp_accounts_closing: who can change or delete: []
+WRITE ok   erp_accounts_closing: rows added by hand: 0
+WRITE ok   erp_accounting_export: who can change or delete: []
+WRITE ok   erp_accounting_export: rows added by hand: 0
+WRITE ok   erp_export_row: who can change or delete: []
+WRITE ok   erp_export_row: rows added by hand: 0
+WRITE ok   erp_export_file: who can change or delete: []
+WRITE ok   erp_export_file: rows added by hand: 0
+WRITE ok   erp_goods_without_cost: who can change or delete: []
+WRITE ok   erp_goods_without_cost: rows added by hand: 0
+WRITE      who can write a draft of set cost ["Accounts manager","HotERP Administrator","Stock manager","administers the installation, no position"]
+WRITE      who can write a draft of added cost ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   set_cost: who posts it: ["Accounts manager","HotERP Administrator","Stock manager"]
+WRITE ok   added_cost: who posts it: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   who reverses a cost entry: ["Accounts manager","HotERP Administrator"]
+BUTTONS ok   Where and at Which Cost: ["Accounts","Accounts manager","HotERP Administrator","Stock manager"]
+BUTTONS ok   Received, Not Billed on a Day: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Billed, Not Here on a Day: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Delivered, Not Billed on a Day: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Running month: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Month in Figures: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   reads the value of an item cost: ["Accounts","Accounts manager","HotERP Administrator","Stock manager"]
+BUTTONS      closes the accounts ["Accounts manager","HotERP Administrator"]
+BUTTONS ok   nobody but the managers closes: true
+BUTTONS ok   who reopens: ["Accounts manager","HotERP Administrator"]
+BUTTONS ok   who makes an export: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   who downloads a file, csv: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS      and whoever administers false
+BUTTONS ok   who downloads a file, xlsx: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS      and whoever administers false
+BUTTONS ok   who takes an export back: ["Accounts manager","HotERP Administrator"]
+EX-03-77 ok   Stock clerk: average, margin: [false,false]
+EX-03-77 ok   Stock manager: average, margin: [true,false]
+EX-03-77 ok   Accounts: average, margin: [true,false]
+EX-03-77 ok   Accounts manager: average, margin: [true,true]
+EX-03-77 ok   Purchasing: average, margin: [false,false]
+EX-03-77 ok   Sales: average, margin: [false,false]
+EX-03-77 ok   Stock manager reads the price on the bill: false
+EX-03-77 ok   EX-03-204: Accounts opens the count: false
+EX-03-77 ok   EX-03-204: the accounts manager makes a count: false
+EX-03-217 ok   Sales: Take Approval Back: false
+EX-03-217 ok   Accounts: Take Approval Back: false
+EX-03-217 ok   Accounts manager: Take Approval Back: true
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+80 answers as calculated, 0 not
+
+=== m8
+WIP      people ["olive","mark","anna","cody","martin","sara","keira","ada","evan","petra","paul"]
+WIP ok   in progress, the list of Accounts: [["WO-000001",32.88,38.38,71.26,54.81,16.45],["WO-000004",6.45,0,6.45,0,6.45]]
+WIP ok   the order that has used nothing is not in it: false
+WIP ok   losses: [["WO-000002","nothing_made",24.5]]
+WIP      erp_work_order_cost (Production also holds Sees costs) {"Employee":"403, 403","Stock clerk":"403, 403","Stock manager":"record and amount, 4 rows","Master data":"403, 403","Sales":"403, 403","Purchasing":"403, 403","Production":"record and amount, 4 rows","Accounts":"record and amount, 4 rows","Accounts manager":"record and amount, 4 rows","HotERP Administrator":"record and amount, 4 rows","administers the installation":"record, no amount, 4 rows"}
+WIP ok   erp_work_order_cost (Production also holds Sees costs): nobody writes: []
+WIP      erp_production_loss (Production also holds Sees costs) {"Employee":"403, 403","Stock clerk":"403, 403","Stock manager":"record and amount, 1 rows","Master data":"403, 403","Sales":"403, 403","Purchasing":"403, 403","Production":"record and amount, 1 rows","Accounts":"record and amount, 1 rows","Accounts manager":"record and amount, 1 rows","HotERP Administrator":"record and amount, 1 rows","administers the installation":"record, no amount, 1 rows"}
+WIP ok   erp_production_loss (Production also holds Sees costs): nobody writes: []
+WIP      erp_work_order_cost (Production alone) {"Employee":"403, 403","Stock clerk":"403, 403","Stock manager":"record and amount, 4 rows","Master data":"403, 403","Sales":"403, 403","Purchasing":"403, 403","Production":"403, 403","Accounts":"record and amount, 4 rows","Accounts manager":"record and amount, 4 rows","HotERP Administrator":"record and amount, 4 rows","administers the installation":"record, no amount, 4 rows"}
+WIP ok   erp_work_order_cost (Production alone): nobody writes: []
+WIP      erp_production_loss (Production alone) {"Employee":"403, 403","Stock clerk":"403, 403","Stock manager":"record and amount, 1 rows","Master data":"403, 403","Sales":"403, 403","Purchasing":"403, 403","Production":"403, 403","Accounts":"record and amount, 1 rows","Accounts manager":"record and amount, 1 rows","HotERP Administrator":"record and amount, 1 rows","administers the installation":"record, no amount, 1 rows"}
+WIP ok   erp_production_loss (Production alone): nobody writes: []
+WIP      picks and sorts by the amount: Employee [403,"PERMISSION_DENIED"]
+WIP      picks and sorts by the amount: Stock clerk [403,"PERMISSION_DENIED"]
+WIP      picks and sorts by the amount: Stock manager 1
+WIP      picks and sorts by the amount: Master data [403,"PERMISSION_DENIED"]
+WIP      picks and sorts by the amount: Sales [403,"PERMISSION_DENIED"]
+WIP      picks and sorts by the amount: Purchasing [403,"PERMISSION_DENIED"]
+WIP      picks and sorts by the amount: Production [403,"PERMISSION_DENIED"]
+WIP      picks and sorts by the amount: Accounts 1
+WIP      picks and sorts by the amount: Accounts manager 1
+WIP      picks and sorts by the amount: HotERP Administrator 1
+WIP      picks and sorts by the amount: administers the installation [403,"PERMISSION_DENIED"]
+OUT ok   8 at 4.50 came back: 36
+OUT ok   order: material, work, outside, total, made, in progress: [60,0,36,96,52.5,43.5]
+OUT      Received, Not Billed on a Day {"day":"2027-01-01","total":"0.00 USD","suppliers":[],"goods":[]}
+OUT      who reads {"Employee":"403, 403","Stock clerk":"403, 403","Stock manager":"amount, 1 rows","Master data":"403, 403","Sales":"403, 403","Purchasing":"403, 403","Production":"403, 403","Accounts":"amount, 1 rows","Accounts manager":"amount, 1 rows","HotERP Administrator":"amount, 1 rows","administers the installation":"no amount, 1 rows"}
+OUT ok   nobody writes: []
+OUT      Accounts of Outside Work [["Accounts",{"production":"","services":[{"service":"COATING-NAOMI2","name":"COATING-NAOMI2","group":"","account":""}]}],["Accounts manager",{"production":"","services":[{"service":"COATING-NAOMI2","name":"COATING-NAOMI2","group":"","account":""}]}],["HotERP Administrator",{"production":"","services":[{"service":"COATING-NAOMI2","name":"COATING-NAOMI2","group":"","account":""}]}]]
+OUT ok   billed at 5.00: 8 received: 40
+OUT      after the bill {"day":"2027-01-01","total":"0.00 USD","suppliers":[],"goods":[]}
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+22 answers as calculated, 0 not
+

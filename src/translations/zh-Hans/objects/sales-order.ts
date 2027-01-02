@@ -3,9 +3,11 @@ import {
   ApproveCredit, AskForDepositAgain, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
   Deliver, DeliverWithoutDeposit, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock, TakeApprovalBack,
 } from '../../../actions/index.js';
+import { withLate } from '../../../posting/late.js';
 import { requestOutcomes } from '../../../actions/make-request.action.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, LATE_WORDS, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, MAKE_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
+import { approvalFields, approvalSection, approvalViews, approvedByPressing, asked, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
 
@@ -17,10 +19,12 @@ export const erp_sales_order: ObjectTranslationData = {
   pluralLabel: '销售订单',
   description: '客户订购的货物和服务，以及已经发出多少。',
   fields: {
+    ...approvalFields,
+    ...wentOnField,
     ...orderFields,
     ...orderMoney,
     delivered: { label: '发货进度', help: '待补发的数量不计算在内。', options: { nothing: '未发', partly: '部分发货', all: '全部发货' } },
-    customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变，税率重新选取。' },
+    customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变（从框架订单取货的行除外），税率重新选取。' },
     customer_order_number: { label: '客户订单号', help: '客户订单上的号码。' },
     customer_address: { label: '送货地点', help: '客户的其他地址。留空时使用客户自己的收货地址。' },
     delivery_address: { label: '收货地址', help: '留空时自动填入，可以修改。' },
@@ -59,18 +63,19 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_confirm_sales_order: {
       ...CONFIRM,
-      outcomeMessages: {
+      outcomeMessages: withLate({
+        ...asked('order_number', '确认'),
         later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
-        late: '{{ record.order_number }} 已确认。该客户有逾期款项：\n{{ result.late }}',
-        later_and_late: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。\n该客户有逾期款项：\n{{ result.late }}',
-      },
+        ...approvedByPressing,
+        approved_later: '你已批准 {{ record.order_number }}，含税合计 {{ result.total }}，订单已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+      }, '{{ record.order_number }} 已确认。', '该客户有逾期款项：\n{{ result.late }}'),
       texts: LATE_WORDS,
       refusals: refusalsOf(ConfirmSalesOrder),
     },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
       texts: { ...CONFIRM_TICKED.texts, ...LATE_WORDS },
-      outcomeMessages: { late: '已确认。以下客户有逾期款项：\n{{ result.late }}' },
+      outcomeMessages: { late: '已确认。以下客户有逾期款项：\n{{ result.late }}', late_and_waiting: '以下客户有逾期款项：\n{{ result.late }}' },
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',
       refusals: refusalsOf(ConfirmSalesOrders),
     },
@@ -157,7 +162,7 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。' },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },
   },
-  _views: { default: { label: '全部销售订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
-  _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
+  _views: { ...approvalViews, default: { label: '全部销售订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
+  _sections: { ...approvalSection, order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
   _relatedLists: { erp_sales_order_line: { label: '明细' }, ...documentsOfOrder('sales'), ...paidInAdvance('sales') },
 };

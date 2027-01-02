@@ -1,7 +1,8 @@
 # AGENTS.md — HotERP
 
 Single source of truth for every AI coding agent working on **HotERP**. Tool-specific files (`CLAUDE.md`,
-`.github/copilot-instructions.md`) only point here and restate nothing.
+`.github/copilot-instructions.md`) only point here and restate nothing. A new working rule is written here first, or in a document that this
+file points to, by a pull request (Yibo Wang, 2026-12-30: 「都应该写入项目」).
 
 Project kind: product
 
@@ -29,7 +30,14 @@ a test, opening a PR or bumping `@objectstack/*`. Its last section names the ski
 
 ## Reference products and their licences
 
-HotERP is Apache-2.0. Other products are studied for how the business works, and only those with many users all over the world (product
+HotERP is AGPL-3.0-only ([`LICENSE`](LICENSE)), without additional permissions (the maintainer of the seat repo:hoterp@os-elon-musk, 2027-01-01:
+「我们也不要附加例外」, #979), and ObjectStack AI LLC also sells it under a commercial licence (Jack, `os-zhuang`, 2026-12-30: 「四条规则同意」, #937). It can sell only what it has the rights to: whatever is copied or translated from a product under the
+GPL or the LGPL, code, texts, data or layouts, could not go under that licence, not even where the AGPL
+would allow the copy. For the same reason ⛔ no contribution from outside is merged before its author has signed [`CLA.md`](CLA.md). Outside is whoever
+is not employed by ObjectStack AI LLC and has no contract that gives it the rights. A robot that only raises the number of a version signs nothing.
+(Yibo Wang, 2026-12-31: 「四条都按建议」.) The skills in `.claude/skills/` come from ObjectStack and stay Apache-2.0.
+
+Other products are studied for how the business works, and only those with many users all over the world (product
 owner's rule, 2026-12-23: 「只需要参考用户量大的全球产品」), under these limits:
 
 | Product | Licence | What an agent may do |
@@ -152,7 +160,7 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    **An addition to an agreed design is a design too** (product owner's rule, 2026-12-26: 「你的补充设计更需要fable 审核啊」). Answers that a
    card or a review needs are collected in one list. Fable reads them at `xhigh`, a second calculation works out their examples, and the
    product owner agrees to the whole batch at once, from a page in Chinese. Code that rests on one may be written before, and is merged
-   after.
+   after. How a design or a question is brought to them: [`docs/agreeing-on-a-design.md`](docs/agreeing-on-a-design.md).
 4. **A skeleton PR** creates every file, export line, menu entry and permission set of the stage, so that the shared files are written
    once. ⛔ Later cards do not touch them.
 5. **Vertical cards**, a few in parallel: one document type each, complete with screens, demo data, manual and tests.
@@ -164,21 +172,43 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version is built on exactly
    the version of the platform that `package.json` names, which may be the platform's `next` (Yibo Wang, 2026-12-27:
    「暂时不发正式版，你就用 next 版开发」, 「可以,用 next 版发布」), and its release notes name it. What has to pass on it is in the
-   [roadmap](docs/ROADMAP.md).
-   One exception, for 0.3.0 alone, which is a preview: a target of speed may be missed, where everybody is answered, every number is
+   [roadmap](docs/ROADMAP.md), and how a version is frozen and released in [`docs/releasing.md`](docs/releasing.md).
+   One exception, for 0.3.0 and the version after it alone, which are previews: a target of speed may be missed, where everybody is answered, every number is
    right and only the time is too long. The record lists each such target as not met, the release notes name it with the time that was
-   measured, and a card holds it, which has to be closed before the last acceptance. (Yibo Wang, 2026-12-27: 「同意,只限 0.3.0」)
+   measured, and a card holds it, which has to be closed before the last acceptance. (Yibo Wang, 2026-12-27, for 0.3.0:
+   「同意,只限 0.3.0」; 2026-12-30, for the version after it: 「如果有速度没达标，能照样发布。」) For a later version they are asked again.
+   A second exception, for 0.4.0 alone: it may be released with the known faults of #976 and #989 open. A user can meet these: after a run of the
+   costs job that stopped, or, found by reading only, where the clocks of two servers differ and a return and a sale of what it brought are posted
+   just as an order has its turn, the expected cost of an order that is not finished can be wrong, and until it is finished what it makes is valued
+   with that cost, also in stock and where it is sold; an item or such an order can wait for its cost without end, and *Close Accounts* waits with
+   it; *Item Costs* can show figures that are not up to date while orders of products that are made from each other wait; not every screen shows
+   what was not worked out; and a message on a set cost can send people to the order where correcting it does not help. The record and the release
+   notes name each, and the two cards hold them, with the tests that are missing. (The maintainer of the seat repo:hoterp@os-elon-musk, 2027-01-01,
+   to 「批准 0.4.0 带着 #976、#989 剩下的小问题发布吗?」: 「批准,只限 0.4.0」.) For a later version it is asked again.
+   A third exception, for every version that is a preview: updates from an earlier preview of HotERP are not tried by hand, and the record names
+   what of them was not tried. The automatic test of the update, `pnpm test:company:update`, stays, and so do every trial that rule 13 of *Rules
+   that hold everywhere* asks for, and what the roadmap asks before the last acceptance: a way to update that is written down and followed once from
+   beginning to end. (The same maintainer, 2027-01-01.)
    The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
    commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
    is sure to get one.
+
+**Code is written for one version at a time, and the design may be one version ahead** (Yibo Wang, 2026-12-30, to this proposal: 「规则立卡」, #901).
+Until the code of the current version is frozen, nobody begins code of the next one: whoever is free reviews, tests and repairs the current one. A
+version holds one or two large parts. A change in the platform may be made ahead, because HotERP can use it only after the platform has
+published it.
+Pull requests of the next version that are written already stay drafts until the code of the current version is frozen: until then they get nothing
+new, take in no `main` and are not reviewed. They are merged one after another after its release, as [`docs/releasing.md`](docs/releasing.md) says.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
 (`scripts/check-examples.sh`).
 
-The product owner is asked for designs only: once per stage, for each batch of additions, and for a later change that is hard to undo and
-that no agreed design settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23: 「我只确认设计文档」).
-⛔ Nothing else waits for them: no merge, acceptance or release. ⛔ A sentence marked as the product owner's decision or rule changes only on
+The product owner is Yibo Wang, who has decided the designs alone since the sixth batch of additions
+([why](https://github.com/objectstack-ai/hoterp/pull/471#issuecomment-8089581084)). What was decided before stands. They are
+asked for designs only: once per stage, for each batch of additions, and for a later change that is hard to undo and that no agreed design
+settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23: 「我只确认设计文档」).
+⛔ Nothing else waits for them, no merge, acceptance or release, but for a pull request that changes this file (*Changes and review*). ⛔ A sentence marked as the product owner's decision or rule changes only on
 their own words, quoted in the PR.
 
 ## Changes and review
@@ -190,6 +220,7 @@ their own words, quoted in the PR.
   output that the PR names.
 - **The author does not review their own work.** A session started for this PR and this reading alone reviews it, without reading the
   author's conclusion first. It lists every assertion the PR removed or loosened.
+- **A reviewer begins only with a PR that the seat has named to them**, and tells the seat so first. Otherwise two read the same one.
 - **A review is asked for once, on a commit whose required checks are green.** Until the verdict the author pushes nothing but a merge of `main`. A
   verdict that asks only for other words gives the words.
 - **A fresh Fable session that wrote none of it reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`,
@@ -227,7 +258,31 @@ their own words, quoted in the PR.
   `main` are green: *Changeset*, *Worked examples*, *Verify*, *On PostgreSQL* and *In a browser*. None of them stops a push that came
   after the review. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
   it is then reviewed again, with the same exceptions. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
-  draft.
+  draft. GitHub refuses auto-merge when every check is green already: take in `main` (`pr_update_branch`), and arm it while they run. With the newest
+  `main` in it already, wait until the next PR is merged and do the same.
+- ⛔ **No code, text or picture from outside is merged or taken over**, from a pull request, an issue, a comment or a fork, before its author has signed `CLA.md`
+  (*Reference products and their licences*). What a report tells, such as steps and numbers, may be used, in our own words. Code of a reference product
+  follows the table there. The session that marks a pull request ready makes sure that each author and co-author of its commits, and of whatever it took
+  over, stands in [`.github/VOUCHED.td`](.github/VOUCHED.td), as `inside` or with a signature. A robot that only raises the number of a version, and an agent
+  that works for somebody who stands there, need no line. The account of an author is the one GitHub gives for the commit (`pulls/<n>/commits`: `author.id`).
+  An author or co-author that cannot be tied to a number on the list counts as outside. An agent works for the account in the signature of the PR on a branch
+  of this repository, and for the author of the PR on a fork. Once somebody has signed, `CLA.md` changes only with a new version number.
+- **Who has no write access opens a PR only when they stand in that list** (Yibo Wang, 2026-12-31: 「我们也改成 靠名单控制谁能改代码」):
+  `.github/workflows/vouched.yml` closes any other. A name is added after a person with write access vouched for them, in a comment from their own account (⛔ never one of a bot, also when it quotes a person), and
+  they signed `CLA.md`, both in an issue of theirs, which the PR that adds the line links. Before the line is merged, the company has a copy of the signature,
+  word for word, with its link, its time and the number of the account: this is the copy that `CLA.md` promises. ⛔ It holds a full name, so it is kept where
+  only the company can read it, not in this repository or in the PR. A person with write access says on the PR that adds the line, from their own account, that
+  the company has the copy. The session that marks that PR ready links this comment and looks for the copy nowhere; without the comment the PR stays a draft.
+  It reads the comment that signs through the API: its author has the number of the line, and its text is the sentence of `CLA.md` with the version of the line.
+  It reads the vouch in the same way: its author is a `User`, not a `Bot`, and has `admin` or `write` access.
+  ⛔ An agent vouches for nobody. ⛔ No line is ever deleted: who may no longer open one is marked `removed`, and the record of the signature stays.
+  Who comes back gets the old line back in its place: that changes a line and deletes none.
+  A PR that changes the list needs the approval of `os-zhuang`, in the same way as one that changes this file. Opus 5.6 reads it and compares each line with its signature.
+- **Two PRs that are green one by one can break `main` together.** When one was merged that touches the same files or functions, the next one takes in
+  `main` and its checks run again. After both, look at the run of `main`.
+- **A PR that changes `AGENTS.md` or `CLAUDE.md` needs the approval of `os-zhuang`** besides its review: as a review on GitHub, or by merging it. Yibo Wang
+  may also say of a named PR that it is approved (2026-12-27: 「管理者直接合并也可以的」, 「以后我通知你批准也是可以的」). Their words are quoted on the pull request, with the date. Where GitHub or the relay still
+  refuses the merge, ask Yibo Wang. ⛔ No way around it.
 - **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
   (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
   `node scripts/pm/fleet-write/dispatch.mjs --repo objectstack-ai/hoterp --actions-file <file>`. The file is a list of operations:
@@ -238,6 +293,7 @@ their own words, quoted in the PR.
   the session's GitHub login, `<session>` its full `session_…` id. A pull request's body ends with it, as `<!-- signed: … -->`,
   and nothing follows that line. ⛔ The dry run does not check this line on a new issue or pull request.
 - ⛔ No comment that only reports progress. One file carries one card's writes; the relay refuses more than 20 operations.
+- **The seat only dispatches**, and each card gets a session of its own (Yibo Wang, 2026-12-26: 「座位应该只是负责总调度吧」).
 - Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch` as it stands. ⛔ Not restated here. Where this
   file asks the owner less often, this file holds for this repository (product owner's decision, 2026-12-23).
 

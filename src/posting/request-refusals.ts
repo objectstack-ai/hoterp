@@ -82,11 +82,11 @@ export const REQUEST_REFUSALS = {
     // The same request line on two orders. orders: 'PO-000001: 10, PO-000004: 3', drafts: 'PO-000003: 4', all in the item's base unit
     message: 'Nothing was confirmed. Lower the quantity or take the request off the line. If all of it is wanted all the same, tick Confirm Anyway.',
     status: 409,
-    params: ['request', 'request_line', 'item', 'unit', 'requested', 'quantity', 'orders', 'drafts', 'count'],
+    params: ['request', 'request_line', 'item', 'unit', 'requested', 'quantity', 'lines', 'orders', 'drafts', 'count'],
     reasons: {
-      ordered: { message: 'Line {{request_line}} of {{request}} asks for {{requested}} {{item}} ({{unit | unit}}). Ordered already: {{orders}}. This order asks for {{quantity}}.' },
+      ordered: { message: 'Line {{request_line}} of {{request}} asks for {{requested}} {{item}} ({{unit | unit}}). Ordered already: {{orders}}. This order asks for {{quantity}} (its lines: {{lines}}).' },
       with_drafts: {
-        message: 'Line {{request_line}} of {{request}} asks for {{requested}} {{item}} ({{unit | unit}}). Ordered already: {{orders}}. This order asks for {{quantity}}. These drafts ask for it too: {{drafts}}.',
+        message: 'Line {{request_line}} of {{request}} asks for {{requested}} {{item}} ({{unit | unit}}). Ordered already: {{orders}}. This order asks for {{quantity}} (its lines: {{lines}}). These drafts ask for it too: {{drafts}}.',
       },
       more: MORE,
     },

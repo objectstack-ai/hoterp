@@ -40,5 +40,7 @@ export const SHELVES = {
   },
 };
 export const FILLING_REFUSALS = refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES');
+/** For an issue or a transfer, which can wait for an approval (rule 346). */
+export const FILLING_MOVEMENT_REFUSALS = refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES', 'WAITS_FOR_APPROVAL');
 /** For a delivery and a return to a supplier, which can be without a warehouse and have lines for no line of their order. */
 export const FILLING_TRADE_REFUSALS = refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES', 'WAREHOUSE_MISSING', 'ORDER_LINE_MISSING');

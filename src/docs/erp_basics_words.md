@@ -14,7 +14,7 @@ The tables follow the chapters of this manual. The first one holds what every pa
 |---|---|
 | Base unit | The unit in which HotERP keeps an item: screws by the piece, glue by the kilogram. You may enter [other units](./erp_setup_master_data.md#other-units), and HotERP converts them. |
 | Batch | Goods of one item that were made or bought together, with one number and often one expiry date. See [Batches](./erp_stock_batches.md). |
-| Closing | A day up to which nothing more is posted, unless a stock manager opens the period again. See [Closing a Period](./erp_stock_movements.md#closing-a-period). |
+| Closing | A day up to which nothing more is posted, unless a stock manager opens the period again. See [Closing a Period](./erp_stock_movements.md#closing-a-period). The accounts have a closing of their own: see [Bills and Payments](#bills-and-payments). |
 | Count | What you found on the shelf, and the correction of what HotERP holds. See [Counting](./erp_stock_counting.md). |
 | Draft | A document that is still being written. It changes no stock, and it can still be changed. |
 | Issue | Goods leave a warehouse and the company's stock: sold, used up, thrown away. |
@@ -61,7 +61,18 @@ The tables follow the chapters of this manual. The first one holds what every pa
 | Release | To tell the workshop that it may begin. Before that nothing can be issued or reported. |
 | Report | How many pieces are good, how many are scrap, and how long it took. See [Reporting What Was Made](./erp_making_reporting.md). |
 | Work center | Where operations are done: a machine, a bench or a group of people. |
+| Work in progress | What unfinished work orders have cost so far, less what the pieces they made are valued at. See [What a Work Order Costs](./erp_making_costs.md#work-in-progress). |
 | Work order | What is to be made, how many, and of what. See [Work Orders](./erp_making_work_orders.md). |
+
+## Bills and Payments
+
+| Word | Meaning |
+|---|---|
+| Average cost | What one of an item costs: the value of the stock and of what came in on a day, divided by the quantity. See [What Goods Cost](./erp_money_costs.md). |
+| Closing the accounts | A day up to which no bill, payment or cost entry is posted any more, and whose figures are kept. The accounts manager does it, after stock is closed. See [Closing the Accounts](./erp_money_closing.md). |
+| Cost entry | Sets the cost of goods that came in without one, or adds freight and duty to it. See [What Goods Cost](./erp_money_costs.md#set-a-cost). |
+| Export | The files with everything new for the accounting software. See [To Your Accounting Software](./erp_money_export.md). |
+| Margin | What was billed without tax, less what the goods cost when they left. See [Margins](./erp_money_margins.md). |
 
 ## Planning
 

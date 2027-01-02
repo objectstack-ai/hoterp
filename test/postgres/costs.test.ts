@@ -6,6 +6,8 @@ import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 
 const T = day();
+/** What the run says whose connection the last test ends. */
+const ENDED = 'terminating connection due to administrator command';
 /** What costs come to when several people post, and two servers work them out, at the same moment. */
 describe('Costs at the same moment', () => {
   let room: Awaited<ReturnType<typeof runCosts>>;
@@ -27,7 +29,7 @@ describe('Costs at the same moment', () => {
   const valued = async (...codes: string[]) => {
     const now = new Date();
     await vi.waitFor(async () => {
-      expect(await room.app.database.query(`select error from sys_job_run where job_name = 'erp_work_out_costs' and status not in ('success', 'running')`)).toEqual([]);
+      expect(await room.app.database.query(`select error from sys_job_run where job_name = 'erp_work_out_costs' and status not in ('success', 'running') and error not like '%${ENDED}%'`)).toEqual([]);
       const rows = await room.rows('erp_item_cost');
       for (const code of codes) expect(Number(new Date(rows.find(({ item }) => item === room.idOf(code))?.valued_through ?? 0)), code).toBeGreaterThan(Number(now));
     }, { timeout: 40_000, interval: 300 });
@@ -194,32 +196,93 @@ describe('Costs at the same moment', () => {
     await room.valuesAddUp();
     await asWorkedOutAfresh('DESK', 'SCREW');
 
-    // Both servers are about to write the rows of an item, and are kept from it. Then one is no more. Each goes through the items in an order of its own: where both begin with the same one, one of them only waits for
-    // the other, and it is tried again. With ten items that is one time in ten; with two it was every other time, and now and then six times in a row.
+    // A server is about to write the rows of an item, and is kept from it. The other one leaves the work to it, until it is no more.
     const ten = ['DESK', 'SCREW', ...Array.from({ length: 8 }, (_, i) => `PART${i}`)];
     for (const code of ten.slice(2)) room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: 'H87', kind: 'stock' })).id);
     await room.receive('MAIN', ten.slice(2).map((item) => ({ item, quantity: 100, unit_cost: 3 })), { date: day(-4) });
     await valued(...ten);
-    const bothAreWriting = async () => {
-      await room.issue('MAIN', ten.map((item) => ({ item, quantity: 1 })), { date: day(-4) });
-      const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(11); commit`);
-      const both = await vi.waitFor(async () => {
-        const [{ waiting }] = await room.app.database.query<{ waiting: string }>(`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
-        expect(Number(waiting)).toBe(2);
-      }, { timeout: 6_000, interval: 100 }).then(() => true, () => false);
-      // Read now: while the two wait, nobody can write. The lock itself waits for a server that is in the middle of an item, so what is read before it can be out of date.
-      if (both) return { before: await averages(), kept };
-      await kept;
-      await valued(...ten);
-      return null;
-    };
-    let writing: Awaited<ReturnType<typeof bothAreWriting>> = null;
-    for (let tries = 0; !writing && tries < 6; tries++) writing = await bothAreWriting();
-    expect(writing, 'both servers at work on an item').not.toBeNull();
+    await room.issue('MAIN', ten.map((item) => ({ item, quantity: 1 })), { date: day(-4) });
+    const waiting = async () => Number((await room.app.database.query<{ n: string }>(`select count(*) as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`))[0].n);
+    const ended = async () => Number((await room.app.database.query<{ n: string }>(`select count(*) as n from sys_job_run where job_name = 'erp_work_out_costs' and completed_at is not null`))[0].n);
+    const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(20); commit`);
+    await vi.waitFor(async () => expect(await waiting()).toBe(1), { timeout: 10_000, interval: 100 });
+    const [before, runs] = [await averages(), await ended()];
+    await vi.waitFor(async () => expect(await ended()).toBeGreaterThan(runs + 1), { timeout: 9_000, interval: 100 });
+    expect(await waiting()).toBe(1);
+    // Whichever of the two it is, its transaction ends with its connection, and nothing of it is there.
+    await room.app.database.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
     await room.app.kill(another);
-    expect(await averages()).toEqual(writing!.before);
-    await writing!.kept;
+    expect(await averages()).toEqual(before);
+    await kept;
+    await room.app.database.query(`update erp_job_turn set held_until = now() - interval '1 second' where holder is not null`); // as if three minutes had passed
     await asWorkedOutAfresh(...ten);
     await room.valuesAddUp();
+  });
+
+  // ⛔ Last: it leaves desks in stock that nothing gives a cost, and then no margin of a desk is worked out.
+  describe('EX-03-286: a set cost beside what empties its line or fills it again', () => {
+    /** What the goods of a document are worth by rows of the kind *price*, by day, without the days on which nothing changes. */
+    const priceByDay = async (document: string) =>
+      (await room.app.database.query<{ day: string; amount: string; quantity: string }>(`select v.value_date::text as day, sum(v.amount) as amount, sum(v.quantity) as quantity from erp_value_ledger v join erp_stock_ledger l on l.id = v.stock_ledger
+        where v.kind = 'price' and l.source_record = '${document}' group by 1 having sum(v.amount) <> 0 or sum(v.quantity) <> 0 order by 1`)).map((row) => [row.day.slice(0, 10), Number(row.amount), Number(row.quantity)]);
+    const after = async <A>(ms: number, act: () => Promise<A>) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return act();
+    };
+    /** By how many milliseconds the other document is ahead of the entry, and whether no value row can be written for a while: then the first of the two has read everything and waits when the other begins. */
+    const TURNS = [[-500, true], [500, true], [0, false], [30, false], [70, false]] as const;
+    const atOnce = async ([ahead, held]: (typeof TURNS)[number], entry: { id: string }, other: () => Promise<Answer>) => {
+      const hold = held ? room.app.database.query(`begin; lock table erp_value_ledger in share mode; select pg_sleep(1.5); commit`) : null;
+      if (hold) await after(200, async () => {});
+      const [posted, moved] = await Promise.all([after(Math.max(0, ahead), () => room.postEntry(entry, 'accountsManager')), after(Math.max(0, -ahead), other)]);
+      await hold;
+      expect(moved, JSON.stringify(moved)).toMatchObject({ ok: true });
+      return posted;
+    };
+    const ordered = async () => {
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });
+      return room.received({ with: 'MILL', date: day(-6), lines: [{ for: order.lines[0], quantity: 10 }] });
+    };
+    const entered = (on: number, line: object) => room.entered({ kind: 'set_cost', entry_date: day(on) }, [{ ...line, unit_cost: 50 }]);
+    const refused = { ok: false, code: 'COST_ENTRY_NOT_POSTED', message: expect.stringContaining(`were sent back or reversed on ${day(-3)}`) };
+    /** Dated before the goods went it is posted, whoever was first. Dated on that day it is posted only when it was first, and then gives no cost either. */
+    const emptied = async (document: string, on: number, posted: Answer) => {
+      if (on === -5) expect(posted, JSON.stringify(posted)).toMatchObject({ ok: true });
+      else if (!posted.ok) expect(posted).toMatchObject(refused);
+      expect(await priceByDay(document)).toEqual(on === -5 ? [[day(-5), 500, 10], [day(-3), -500, -10]] : []);
+    };
+
+    it('the return of all goods of a receipt for an order', async () => {
+      for (const on of [-5, -3])
+        for (const turn of TURNS) {
+          const receipt = await ordered();
+          const back = await room.draftReturn('purchase', receipt, { ...room.some(receipt, 10), date: day(-3) });
+          await emptied(receipt.id, on, await atOnce(turn, await entered(on, { receipt_line: receipt.lines[0] }), () => room.postGoods('purchase', back)));
+        }
+      await room.valuesAddUp();
+    });
+
+    it('the reversal of a receipt without an order', async () => {
+      for (const on of [-5, -3])
+        for (const turn of TURNS) {
+          const { id, lines: [movement_line] } = await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }], { date: day(-6) });
+          await emptied(id, on, await atOnce(turn, await entered(on, { movement_line }), () => room.press('erp_stock_movement', 'erp_reverse_movement', id, 'manager', { movement_date: day(-3) })));
+        }
+      await room.valuesAddUp();
+    });
+
+    it('the reversal of the return that had emptied the line', async () => {
+      for (const on of [-5, -1])
+        for (const turn of TURNS) {
+          const receipt = await ordered();
+          const back = await room.cameBack('purchase', receipt, { ...room.some(receipt, 10), date: day(-3) });
+          const posted = await atOnce(turn, await entered(on, { receipt_line: receipt.lines[0] }), () => room.reverseGoods('purchase', back, { receipt_date: day(-2) }));
+          // Dated after the goods went it is posted only when they were here again by then.
+          if (on === -5) expect(posted, JSON.stringify(posted)).toMatchObject({ ok: true });
+          else if (!posted.ok) expect(posted).toMatchObject(refused);
+          expect(await priceByDay(receipt.id)).toEqual(on === -5 ? [[day(-5), 500, 10], [day(-3), -500, -10], [day(-2), 500, 10]] : posted.ok ? [[day(-1), 500, 10]] : []);
+        }
+      await room.valuesAddUp();
+    });
   });
 });

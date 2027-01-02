@@ -251,7 +251,7 @@ export const orderTotal = (capability: string) => ({
 });
 
 /**
- * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
+ * How far an order is delivered. Confirm, Post, Reverse and the hook of a deleted line write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
  * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is `billedOf` there: Close and Reopen write it too.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
@@ -304,6 +304,12 @@ export const POSTED_CLOSED_STATES = { status: ['posted', 'reversed', 'reversal']
 /** When a receipt, a delivery or a return was posted. Services have no ledger row that would say so. Post writes it, with the time that `postRows`
  * gives to its `atPosting`. */
 export const postedAt = { type: 'datetime' as const, label: 'Posted At', readonly: true };
+
+/**
+ * Rule 94 of docs/stages/03/design.md, on the currency of an order, a bill and a payment: once the document has had a line, the form keeps the currency, also when another customer or supplier is chosen. For the
+ * form alone: `readonlyWhen` would drop another currency that a program sends without a word, and it is to be refused.
+ */
+export const CURRENCY_STAYS = P`record.last_line_number != null && record.last_line_number > 0`;
 
 /** The fields for the bodies, on every document. */
 export const forBodies = {
@@ -437,13 +443,13 @@ export const orderLineGroups = (order: string, party: string, more: string[], qu
   {
     key: 'line',
     label: 'Line',
-    fields: [order, party, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more],
+    fields: [order, party, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more, 'blanket_order_line', 'blanket_order'],
   },
   { key: 'price', label: 'Price', fields: ['price', 'discount', 'delivered_at_price', 'amount', 'tax_rate'] },
   {
     key: 'quantities',
     label: 'In Base Units',
-    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', ...(party === 'supplier' ? ['not_here_quantity'] : [])],
+    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'takes_quantity', 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', ...(party === 'supplier' ? ['not_here_quantity'] : [])],
   },
 ];
 /** The group on the page of a receipt or delivery line. */

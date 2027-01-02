@@ -87,6 +87,18 @@ test('an inspector accepts what only needs a look, several at a time, and splits
   expect((await room.inspections({ source_record: third.source_record })).map(({ quantity }) => quantity)).toEqual([15, 5]);
 });
 
+test('in All Inspections several stay ticked, and are accepted together', async ({ page }) => {
+  const both = [await waiting('OIL', 7), await waiting('OIL', 8)];
+  await openAs(page, room.app, room.users.inspector, 'erp_inspection/view/default');
+  const boxes = both.map(({ inspection_number }) => page.getByRole('row').filter({ hasText: inspection_number }).getByRole('checkbox'));
+  for (const box of boxes) await box.click();
+  for (const box of boxes) await expect(box).toBeChecked();
+  await button(page, 'Accept').click();
+  await expect(page.getByRole('dialog').getByText('Accept 2 inspections, with nothing rejected?')).toBeVisible();
+  await button(page.getByRole('dialog'), 'Run').click();
+  await expect(page.getByText('Accepted: 2. What was accepted can be used now.')).toBeVisible();
+});
+
 // Goods whose inspection or hold is gone would wait or be held for good, and no permission set stops whoever registered first.
 test('the owner of the installation has no button that makes or deletes an inspection or held goods', async ({ page }) => {
   const { id } = await waiting('PANEL', 10);

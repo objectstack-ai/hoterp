@@ -37,6 +37,7 @@ export const ReverseMovement = defineAction({
       'Reverses a posted stock movement: posts a new movement with the opposite quantities and marks the original as reversed. Neither can be undone. When it answers `count_again`, the goods it names have to be counted again. When it answers `right_date`, the receipt that takes the place of this one has to be dated that day.',
   },
   refusals: refusals(
+    'WAITS_FOR_APPROVAL',
     'DOCUMENT_NOT_FOUND',
     'NOT_ALLOWED',
     'REASON_NOT_ALLOWED',

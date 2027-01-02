@@ -36,8 +36,8 @@ const checks = inspectionPlans.flatMap(({ records }) => records as Record<string
 
 /** The panels and the edging that each report took, in the order of the materials of the work order. */
 const TOOK: [report: string, number: string, posted_at: ReturnType<typeof yesterday>, taken: [item: string, unit: string, quantity: number][]][] = [
-  [SAWN, 'RP-000021', yesterday('11h'), [['BRD-OAK-18', 'H87', 3], ['EDG-OAK-22', 'MTR', 17.01]]],
-  [SAWN_LATER, 'RP-000022', yesterday('15h30m'), [['BRD-OAK-18', 'H87', 1], ['EDG-OAK-22', 'MTR', 5.67]]],
+  [SAWN, 'RP-000022', yesterday('11h'), [['BRD-OAK-18', 'H87', 3], ['EDG-OAK-22', 'MTR', 17.01]]],
+  [SAWN_LATER, 'RP-000023', yesterday('15h30m'), [['BRD-OAK-18', 'H87', 1], ['EDG-OAK-22', 'MTR', 5.67]]],
 ];
 /** What ../posted-stock.ts has less in the workshop. */
 export const takenForTops = (item: string) => TOOK.flatMap(([, , , taken]) => taken).reduce((sum, [one, , quantity]) => (one === item ? sum + quantity : sum), 0);

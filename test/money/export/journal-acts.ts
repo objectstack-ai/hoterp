@@ -58,6 +58,21 @@ export const openJournals = async () => {
       await engine.update('erp_bill_category', { id: room.idOf('Freight'), account: 'freight' }, system);
     },
     journals: async (id: string) => journalsIn(await exports.sheet(id, 'cost_journal')),
+    /** What the lines of all bills of suppliers and all journals of these exports come to, by account. */
+    async booked(...ids: string[]) {
+      const sums: Record<string, number> = {};
+      const add = (account: string, amount: number) => {
+        sums[account] = Math.round(((sums[account] ?? 0) + amount) * 100) / 100 || 0;
+      };
+      for (const id of ids) {
+        for (const { lines } of journalsIn(await exports.sheet(id, 'cost_journal'))) {
+          expect(Math.round(Object.values(lines).reduce((sum, amount) => sum + amount * 100, 0)) + 0).toBe(0);
+          for (const [account, amount] of Object.entries(lines)) add(account, amount);
+        }
+        for (const { kind, account, amount } of await exports.sheet(id, 'purchase_bill_lines')) add(account, kind === 'credit' ? -Number(amount) : Number(amount));
+      }
+      return sums;
+    },
   };
 };
 export type JournalOffice = Awaited<ReturnType<typeof openJournals>>;

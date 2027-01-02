@@ -57,13 +57,15 @@ export function productCostStory({ seed, today, outside = false, length = outsid
   settle(model, places);
   const newId = (letter: string) => `${letter}${String(++documents).padStart(4, '0')}`;
   /** Only what is accepted is told. */
-  const tell = (step: ProductCostStep) => {
-    if (!play(model, step, moments, places).ok) return false;
+  const tell = (step: ProductCostStep) => ask(step).ok;
+  const ask = (step: ProductCostStep) => {
+    const answer = play(model, step, moments, places);
+    if (!answer.ok) return answer;
     moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000;
     moments.push(moment);
     steps.push(step);
     look(model, step);
-    return true;
+    return answer;
   };
   const date = () => (kind === 'one day' ? day : addDays(day, -pick([0, 0, 0, 1, 1, 2])));
   /** What can still leave on a day. */
@@ -223,10 +225,12 @@ export function productCostStory({ seed, today, outside = false, length = outsid
     const bill = { id, side: 'purchase', kind: 'bill', partner: model.order(order).partner, date: on, number: `inv-${id}` } as const;
     if (!tell({ do: 'save money bill', bill: { ...bill, lines: [line] }, by: 'accounts manager' })) return;
     tell({ do: 'save money bill', bill: { ...bill, paper: money.showBill(id).total, lines: [{ ...line, line: 1 }] }, by: 'accounts manager' });
-    const posted = () => tell({ do: 'post money bill', bill: id, by: 'accounts manager' });
-    // Rule 71 does not say what the button answers where there is no difference, so it is pressed only where Post asks for it.
-    if (posted()) return;
-    if (!tell({ do: 'accept difference', bill: id, by: 'accounts manager' }) || !posted()) tell({ do: 'delete money bill', bill: id, by: 'accounts manager' });
+    const post = () => ask({ do: 'post money bill', bill: id, by: 'accounts manager' });
+    const answer = post();
+    if (answer.ok) return;
+    // Rule 71 does not say what the button answers where there is no difference, so it is pressed only where Post asks for it, and not where the day is closed.
+    if (answer.rule === 71 && tell({ do: 'accept difference', bill: id, by: 'accounts manager' }) && post().ok) return;
+    tell({ do: 'delete money bill', bill: id, by: 'accounts manager' });
   };
   const correctBill = () => {
     const posted = pick(money.bills().map((id) => money.showBill(id)).filter(({ status, kind }) => status === 'posted' && kind !== 'credit'));

@@ -1,0 +1,512 @@
+=== miss6: EX-03-265, both cases
+EX-03-265 ok   found on T-1: the return, the delivery, what was found: [-66.67,-600,24]
+EX-03-265 ok   found on T-3: the return, what was found: [-66.67,22.22]
+EX-03-265      the delivery of that day, of which the example says nothing in this case -598.29
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss6: EX-03-90
+EX-03-90 ok   the return, the credit, left: [-66.67,100,[25,600]]
+  waits 14 78 The cost of these items is still being worked out: DESK-9NQEOO. Try again in 9 minutes.
+EX-03-90 ok   cost journal, line for goods sent back: "none"
+EX-03-90      [["2026-12-31","stock","STOCK",600],["2026-12-31","opening_stock","OPENING",-500],["2026-12-31","cost_of_goods","COGS",-100]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss6: EX-03-254
+EX-03-254 ok   the delivery on T-4, before the return: -583.33
+EX-03-254 ok   delivery, return, left: [-555.56,-111.11,[0,0]]
+EX-03-254 ok   the rows of the delivery: [["2026-12-28",-583.33],["2026-12-29",27.77]]
+  waits 14 81 The cost of these items is still being worked out: DESK-7OPB3Z. Try again in 6 minutes.
+EX-03-254 ok   cost journal, line for goods sent back: 44.44
+EX-03-254 ok   the whole journal: {"cost_of_goods":-100,"delivered_not_billed":555.56,"opening_stock":-500,"sent_back":44.44}
+EX-03-254      [["2026-12-31","delivered_not_billed",null,555.56],["2026-12-31","opening_stock","OPENING",-500],["2026-12-31","cost_of_goods","COGS",-100],["2026-12-31","sent_back",null,44.44]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+16 answers as calculated, 0 not
+
+=== miss7 34
+EX-03-34 ok   EX-03-34, closed through T-10: both entries are dated: ["2026-12-23","2026-12-23"]
+EX-03-34 ok   open on T-13, T-10, T-9: [100,100,0]
+EX-03-34 ok   EX-03-199, closed through T-10: Change Due Date of a bill of T-40: done
+EX-03-34 ok   T-5, T, T+15: [[500,0],[500,0],[0,500]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+
+=== miss7 115
+  waits 14 286 The cost of these items is still being worked out: DESK-6ZAB85. Try again in 3 minutes.
+EX-03-115 ok   the journal through T-4: 100.00 on their own line: ["2026-12-28 cost_of_goods -100","2026-12-28 credited_short 100","2026-12-28 opening_stock -100","2026-12-28 stock 100"]
+EX-03-115 ok   the next one: after the second credit nothing is left: ["2026-12-31 cost_of_goods 100","2026-12-31 credited_short -100"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss7 116
+EX-03-116      the category has the account 6000
+EX-03-116 ok   a cost entry names line 2: done
+EX-03-116 ok   a cost entry names line 3: done
+  waits 14 971 The cost of these items is still being worked out: DESK-FR0NS3. Try again in 4 minutes.
+EX-03-116 ok   the journal: [["added_cost","6000",-50],["added_cost","6500",-30],["cost_of_goods","COGS",-1000],["stock","STOCK",1080]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+
+=== miss7 124
+  waits 14 769 The cost of these items is still being worked out: DESK-IGMKWP. Try again in 10 minutes.
+EX-03-124 ok   the journal: freight 80.00: ["2026-12-31 added_cost -80","2026-12-31 cost_of_goods -1000","2026-12-31 stock 1080"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== miss7 126
+EX-03-126 ok   received when one USD buys 0.80 EUR: [10,1000]
+EX-03-126 ok   confirmed again, unchanged, when it buys 0.784: the day before, today: [[10,1000],[10,1020.41]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss7 200
+EX-03-200 ok   other case, before the next run: refused, "The cost of these items is still being worked out: DESK-MY9XSP, OIL-MY9XSR. Try again in 10 minutes."
+EX-03-200 ok   it names OIL: true
+  waits 14 738 The cost of these items is still being worked out: DESK-MY9XSP, OIL-MY9XSR. Try again in 8 minutes.
+EX-03-200 ok   after the next run: done
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+
+=== miss7 241
+EX-03-241 ok   rows 1 and 5: [[-40,false],[5,false]]
+EX-03-241 ok   rows 8 and 9, in the next export: [[-5,true],[40,true]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss7 251
+EX-03-251 ok   the marks after saving: [true,false,false]
+EX-03-251 ok   credited, of that for goods: ["170.00","100.00"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss7 260
+  waits 14 941 The cost of these items is still being worked out: DESK-DN0HJX. Try again in 6 minutes.
+  waits 14 98 The cost of these items is still being worked out: DESK-DN0HJX. Try again in 4 minutes.
+  waits 14 160 The cost of these items is still being worked out: DESK-DN0HJX. Try again in 12 minutes.
+EX-03-260 ok   2 others instead of the credit: both journals: ["2026-12-02 cost_of_goods 1060","2026-12-02 delivered_not_billed -212","2026-12-02 stock -848","2026-12-31 delivered_not_billed 212","2026-12-31 stock -212"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+
+=== miss7 145
+EX-04-145 ok   EX-04-145, third case, before: the return, LEG left: [30,[10,30]]
+EX-04-145 ok   Reverse the report of T-4: done
+EX-04-145 ok   after: the reversal, the return, the return on T-1, left: [20,40,30,[20,60]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+
+=== miss7 55
+  waits 14 991 The cost of these items is still being worked out: COATING-4CKW9O, DESK-4CKW9K, DESK-4CKW9L, FRAME-4CKW9M. Try again in 5 minutes.
+EX-05-55 ok   EX-05-55, billed in the next month: first month: production without the bill, received not billed, billed not received: [0,"120.00","0.00"]
+  waits 14 460 The cost of these items is still being worked out: COATING-4CKW9O. Try again in 3 minutes.
+EX-05-55 ok   the next month; with the bill of 120.00 production is at 0 again: [-120,"0.00","0.00"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss7 60
+  waits 14 1166 The cost of these items is still being worked out: DESK-FFGGCD, DESK-FFGGCE, FRAME-FFGGCF. Try again in 10 minutes.
+EX-05-60 ok   EX-05-60: first month: [140,"0.00","120.00"]
+  waits 14 671 The cost of these items is still being worked out: COATING-FFGGCH, FRAME-FFGGCF. Try again in 8 minutes.
+EX-05-60 ok   the next month, when the pieces came: [-260,"0.00","0.00"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== miss197
+EX-03-197 ok   there on the day: true
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+12 answers as calculated, 0 not
+1
+EX-03-197 ok   31 days later it is gone: true
+EX-03-197      after 55 s
+EX-03-197 ok   who asked looks for it: refused, "Record Odejqyu8I1lt9ARr not found in erp_statement"
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+13 answers as calculated, 0 not
+
+=== sets-209
+4:export const site=(port,db)=>{ const origin='http://localhost:'+port, f=`${A}/out/tokens-${db}.json`; const tokens=fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):{};
+POST /packages/app.objectstack.hoterp/ensure-customization true 
+PUT /meta/permission/own_groups?package=app.objectstack.hoterp.custom&mode=draft true 
+PUT /meta/permission/own_holds?package=app.objectstack.hoterp.custom&mode=draft true 
+POST /packages/app.objectstack.hoterp.custom/publish-drafts true 
+POST /auth/admin/create-user true 
+POST /data/sys_user_position true 
+POST /data/sys_user_permission_set true 
+POST /auth/admin/create-user true 
+POST /data/sys_user_position true 
+POST /data/sys_user_permission_set true 
+POST /auth/admin/create-user true 
+POST /data/sys_user_position true 
+POST /data/sys_user_permission_set true 
+POST /auth/admin/create-user true 
+POST /data/sys_user_permission_set true 
+35:await k.run(E,'05-roles.txt',3);
+BUTTONS ok   Bill on an order: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Bill on lines: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_sales_bill: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_sales_bill: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+WRITE ok   erp_sales_bill: create: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_sales_bill: change: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_sales_bill: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Settled Outside: ["Accounts manager","HotERP Administrator"]
+READ ok   erp_sales_bill_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_sales_bill_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Credit on an order: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS      refused in other words ["Nothing on SO-000041 is to credit.","Nothing on SO-000042 is to credit."]
+READ ok   erp_customer_payment: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_customer_payment: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Credit on a bill: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Post a bill: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_customer_payment_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_customer_payment_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Post an opening bill: ["Accounts manager","HotERP Administrator"]
+READ ok   erp_receivable: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_receivable: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+WRITE DIFF erp_purchase_bill: create: ["Accounts","Accounts manager","HotERP Administrator"] but calculated ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE DIFF erp_purchase_bill: change: ["Accounts","Accounts manager","HotERP Administrator"] but calculated ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_purchase_bill: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Reverse a bill: ["Accounts manager","HotERP Administrator"]
+BUTTONS ok   Change Due Date: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_receivable_entry: a record: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+READ ok   erp_receivable_entry: the list: ["Accounts","Accounts manager","HotERP Administrator","Sales","administers the installation, no position"]
+BUTTONS ok   Bill on a purchase order: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_purchase_bill: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_purchase_bill: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Bill on a receipt: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   erp_customer_payment: create: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_customer_payment: change: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_customer_payment: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_purchase_bill_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_purchase_bill_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_supplier_payment: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_supplier_payment: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Settled Outside, purchase: ["Accounts manager","HotERP Administrator"]
+READ ok   erp_supplier_payment_line: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_supplier_payment_line: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Post a supplier's bill: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_payable: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_payable: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+BUTTONS ok   Reverse a supplier's bill: ["Accounts manager","HotERP Administrator"]
+WRITE ok   erp_supplier_payment: create: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_supplier_payment: change: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_supplier_payment: delete: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Accept Difference: ["Accounts manager","HotERP Administrator","Purchasing"]
+READ ok   erp_payable_entry: a record: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_payable_entry: the list: ["Accounts","Accounts manager","HotERP Administrator","Purchasing","administers the installation, no position"]
+READ ok   erp_payment_terms: a record: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_payment_terms: the list: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+BUTTONS ok   Change Due Date, supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   erp_payment_terms: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_payment_terms: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_payment_terms: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   erp_tax_rate: a record: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+READ ok   erp_tax_rate: the list: ["Accounts","Accounts manager","Employee","HotERP Administrator","Master data","Production","Purchasing","Sales","Stock clerk","Stock manager","administers the installation, no position"]
+BUTTONS ok   Pay: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_bill_category: a record: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+READ ok   erp_bill_category: the list: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+BUTTONS ok   Post a payment of a customer: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   erp_tax_rate: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_tax_rate: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_tax_rate: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Propose: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   erp_money_account: a record: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+READ ok   erp_money_account: the list: ["Accounts","Accounts manager","HotERP Administrator","Master data","Purchasing","Sales","administers the installation, no position"]
+BUTTONS ok   Reverse a payment of a customer: ["Accounts manager","HotERP Administrator"]
+READ ok   sys_exchange_rate: a record: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+READ ok   sys_exchange_rate: the list: ["Accounts","Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Post a payment to a supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+READ ok   the statement of Accounts: ["Accounts","administers the installation, no position"]
+BUTTONS ok   Reverse a payment to a supplier: ["Accounts manager","HotERP Administrator"]
+WRITE ok   erp_bill_category: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_bill_category: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_bill_category: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Match: ["Accounts","Accounts manager","HotERP Administrator"]
+EX-03-77 ok   Stock clerk reads NORTH's order: total, tax, total with tax, deposit: [true,null,null,null,null]
+EX-03-77 ok   Accounts opens NORTH: true
+EX-03-77 ok   NORTH's limit after Accounts tried: null
+BUTTONS ok   Write Off, early_payment_discount: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Write Off, bank_charge: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Write Off, withheld_tax: ["Accounts","Accounts manager","HotERP Administrator"]
+EX-03-165 ok   Accounts manager: stock account, sales account, main warehouse, rename: ["yes","yes","no","no"]
+WRITE ok   erp_money_account: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_money_account: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   erp_money_account: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   Write Off, small_difference: ["Accounts manager","HotERP Administrator"]
+EX-03-165 ok   Master data: the same: ["no","no","yes","yes"]
+EX-03-165 ok   Accounts: second address, change it: ["yes",false]
+EX-03-165 ok   Stock clerk: on hold, credit limit: ["yes","no"]
+BUTTONS ok   Write Off, will_not_be_paid: ["Accounts manager","HotERP Administrator"]
+EX-03-165 ok   Stock clerk posts a delivery: refused, "DL-000046 was not posted, because NORTH-PAY3JH is on hold. The accounts manager can take the hold off, or press Approve Credit on SO-000046."
+EX-03-165 ok   Master data: on hold, takes it off: ["yes","no"]
+EX-03-165 ok   Sales: limit, changes it, takes the hold off: ["yes","no","no"]
+BUTTONS ok   Undo of a match: ["Accounts","Accounts manager","HotERP Administrator"]
+EX-03-165 ok   Whoever administers: NORTH's bill and total, price on the order: ["yes","no"]
+BUTTONS ok   Undo of small_difference: ["Accounts manager","HotERP Administrator"]
+BUTTONS ok   Ageing of customers: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+EX-03-165 ok   posts a bill: refused, "Action 'erp_post_sales_bill' on 'erp_sales_bill' requires capability [erp_enter_money] — caller is missing [erp_enter_money]"
+EX-03-165 ok   reverses one: refused, "Action 'erp_reverse_sales_bill' on 'erp_sales_bill' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+BUTTONS ok   Ageing of suppliers: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Statement of a customer: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+BUTTONS ok   Statement of a supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+WRITE ok   sys_exchange_rate: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   sys_exchange_rate: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   sys_exchange_rate: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+BUTTONS ok   What Is Open, customer: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+BUTTONS ok   What Is Open, supplier: ["Accounts","Accounts manager","HotERP Administrator"]
+BUTTONS ok   Credit Limits: ["Accounts","Accounts manager","HotERP Administrator","Sales"]
+WRITE ok   who can change an open amount: []
+BUTTONS ok   Approve Credit: ["Accounts manager","HotERP Administrator"]
+EX-03-204 ok   Purchasing reads the price on the purchase order: "yes"
+EX-03-204 ok   Purchasing presses Statement on a supplier: refused, "Action 'erp_supplier_statement' on 'erp_supplier' requires capability [erp_enter_money] — caller is missing [erp_enter_money]"
+EX-03-204      the other lines are about costs and exports, parts 3C and 3D
+WRITE ok   who can change an entry: []
+EX-03-209 ok   Whoever administers: sales account, stock account, hold, limit: ["yes","yes","no","no"]
+WRITE ok   who can change the total of a posted bill: []
+EX-03-209 ok   Stock clerk: reads the account, writes it, hold: ["yes","no","no"]
+WRITE ok   who can change the status of a bill: []
+EX-03-209 ok   with.groups1 clerk writes sales_account: "yes"
+WRITE ok   who can delete a posted bill: []
+EX-03-209 ok   with.groups2 md writes sales_account: "no"
+EX-03-209 ok   with.holds1 clerk writes on_hold: "yes"
+EX-03-209 ok   with.holds2 alone writes on_hold: "no"
+WRITE ok   who can change billed: []
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+136 answers as calculated, 2 not
+=== v2 m247
+  waits 14 84 The cost of these items is still being worked out: DESK-AEIVOU. Try again in 3 minutes.
+m247 ok   Make Export: done
+m247 ok   EX-03-247, 1: ["making",true]
+m247      insert into [statement and bound values redacted] - could not extend file: No space left on device
+m247 ok   2: Make Export again: refused, "AE-000001 is still being made: it stopped with an error, and HotERP tries again every minute. An accounts manager can take it back."
+m247 ok   3: Take Back: done
+m247 ok   it is: "taken_back"
+m247 ok   4: ["2026-01-31 received_not_billed -1000","2026-01-31 stock 1000"]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+17 answers as calculated, 0 not
+  waits 14 1076 The cost of these items is still being worked out: DESK-BM3WLQ. Try again in 10 minutes.
+m247 ok   Make Export: done
+m247 ok   EX-03-247, 1: ["making",true]
+m247      insert into [statement and bound values redacted] - could not extend file: No space left on device
+m247 ok   2: Make Export again: refused, "AE-000001 is still being made: it stopped with an error, and HotERP tries again every minute. An accounts manager can take it back."
+m247 ok   5: it goes on by itself: "made"
+m247      EX-03-249: what is in it 0 []
+  waits 14 98 The cost of these items is still being worked out: DESK-BM3WLQ. Try again in 7 minutes.
+m247      the next one 1 [["2026-01-31","stock","STOCK",1000],["2026-01-31","cost_of_goods","COGS",-1000]]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+15 answers as calculated, 0 not
+=== miss8: EX-04-99
+04-99 ok   before Check 6: cost so far, output, work in progress: [383,0,383]
+04-99 ok   after Check 6: [391,232.2,158.8]
+04-99 ok   after Check 4: [396.2,387,9.2]
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+14 answers as calculated, 0 not
+

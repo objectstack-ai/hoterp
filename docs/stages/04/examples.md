@@ -1895,3 +1895,120 @@ released, and the job runs.
 Rule 130; 365 of stage 7.
 
 *Worked:* a = b = 33.33…; the 2 DESK go into the ring at 66.67 and 1 comes back at 33.33, so 2 worth 66.66 are left.
+
+### EX-04-175 A product that goes into another one, sold before anything is finished (4C)
+
+D is the day of the run. On D−20 100 STEEL are on hand at 1.37 and 3 TOP at 18.25. FRAME takes 4 STEEL when reported, and *Weld* 7 minutes a piece at 47.00 an hour. TABLE takes 1 FRAME and 1 TOP when reported and has no
+operation. An order for 6 FRAME is released, and the job runs. On D−10 it reports 4 good and 1 scrapped in 40 minutes, on D−8 1 good in 9 minutes. The job runs. An order for 2 TABLE is released, the job runs, and it
+reports 2 on D−9. On D−5 1 TABLE is sold. Accounts are closed through D−1. On D both orders are finished.
+
+**Answer.** Before Finish:
+
+| | Material | Work |
+|---|---|---|
+| 4 FRAME | 21.92 | 21.93 |
+| 1 FRAME | 5.48 | 5.48 |
+| 2 TABLE | 58.42 | 0.00 |
+
+The TABLE sold cost 29.21. The work in progress is 16.45 of the order for FRAME and 0.01 of that for TABLE. The closing starts with 0.00 and ends with 184.46: opening stock 191.75, production 21.92, sold −29.21.
+
+Finish adds 4.38 and 8.77 to the 4 FRAME and 1.10 and 2.20 to the 1, all dated D. From D on the TABLE are worth 65.00 and the one sold cost 32.50; on D−1 everything stands as before. Nothing is in progress and nothing is a loss.
+3 FRAME worth 42.76, 76 STEEL worth 104.12, 1 TOP and 1 TABLE worth 32.50 are left.
+
+Rules 129 to 132; 73, 77 and 89 of stage 3.
+
+*Worked:* expected for 6 is 24 × 1.37 = 32.88 and 42 minutes, 32.90. The order cost 32.88 and 38.38 for 5 good pieces.
+
+### EX-04-176 Everything was scrap, and then one is made after all (4C)
+
+10 CLOTH at 2.15 are on hand. LAMP takes 3 CLOTH by hand, and *Sew* 8 minutes a piece at 33.00 an hour. An order for 3 LAMP is issued 7 CLOTH, scraps 3 in 25 minutes, brings 2 CLOTH back and is finished. Then it is reopened and released,
+reports 1 good in 10 minutes and is finished again.
+
+**Answer.** Before the first Finish 24.50 is in progress; after it 24.50 is a loss in production. In the end the LAMP is worth 30.00, 10.75 of material and 19.25 of work, and no loss is listed any more.
+
+Rules 129 to 132; 79 of stage 3.
+
+*Worked:* 15.05 less 15.05 × 2 ÷ 7 = 4.30 is 10.75; 25 minutes are 13.75. The LAMP comes in at 6.45 and 4.40, and Finish adds 4.30 and 14.85.
+
+### EX-04-177 A product that is made from itself, with one bought between the Release and the issue (4C)
+
+On D−10 5 LAMP are on hand at 40.00 and 10 SOCKET at 1.15. An order for 2 LAMP without a bill needs 2 LAMP, issued by hand, and 2 SOCKET, taken when reported; *Repair* takes 5 minutes a piece at 30.00 an hour. It is released, and the job runs.
+On D−4 1 LAMP is bought at 46.00, 2 are issued, and 2 are reported in 12 minutes. On D−2 1 is sold. On D the order is finished.
+
+**Answer.** The 2 that go in are worth 80.00 and the 2 that come out 87.30. The one sold cost 42.22, and from D on 42.38. 5 LAMP worth 211.92 and 8 SOCKET worth 9.20 are left.
+
+Rule 133.
+
+*Worked:* expected are 82.30 and 5.00. 120.00 + 46.00 + 87.30 = 253.30 for 6. The 12 minutes are 6.00, so Finish adds 1.00.
+
+### EX-04-178 A report is reversed after Finish (4C)
+
+20 BOARD at 6.10 are on hand. TABLE takes 2 BOARD when reported, and *Assemble* 8 minutes a piece at 24.00 an hour. An order for 5 reports 3 in 20 minutes and 2 in 15, and is finished. Then it is reopened, the first report is reversed, and it is
+released and finished again.
+
+**Answer.** After the first Finish the reports are worth 45.00 and 30.00. In the end the second is worth 30.40, and the first and its reversal nothing together. 2 TABLE worth 30.40 and 16 BOARD worth 97.60 are left.
+
+Rules 130, 131.
+
+*Worked:* the reports come in at 36.60 and 9.60, and at 24.40 and 6.40. The order cost 14.00 of work, so −1.20 and −0.80 are added. Afterwards it cost 24.40 and 6.00.
+
+### EX-04-179 Settled again before the next one in the circle (4C)
+
+On T−6 5 TOP are received at 10.00 and 1 DESK at 100.00. Order A makes 1 DESK from 1 TOP; orders B and C make 1 TOP each from 1 DESK. All
+take their material by hand, have no minutes, and are released on T−6 in this order. A reports 1 on T−5. B is issued 1 DESK and reports 1 on
+T−4. A is issued 2 TOP on T−3 and is finished. Only then the job runs, once.
+
+**Answer.** *Material* of B is 60.00 and that of C 55.00, and not 60.00. A is not settled: its report stays at 10.00, and 26.67 are listed
+beside the losses.
+
+Rules 130, 131, 133.
+
+### EX-04-180 A return that only the report makes possible (4C)
+
+On T−3 10 DESK are bought at 10.00, on T−2 10 are received for an order at 40.00, on T−1 12 are sold, and the job runs. On T an order for 10
+DESK, DESK 1 by hand, is released and reports 10. The 10 of the receipt go back to the supplier. Nothing has minutes. The job runs.
+
+**Answer.** *Material* is 150.00, and not 100.00.
+
+Rule 130; 77 of stage 3.
+
+*Worked:* 8 of the others are there, so 8 of what goes back are of them and 2 are of the report. For these amounts the receipt keeps 2 at
+40.00, and the other 8 came in at the average of T−2 without them, (100.00 + 80.00) ÷ 12 = 15.00. The 8 that are there are worth 120.00 and
+go back at that. Nothing is left, so the last known cost counts: 15.00 × 10.
+
+### EX-04-181 A return for goods that came back already (4C)
+
+As EX-04-171 with every date a day earlier, up to the return to the supplier: on T−1 20 LEG worth 500.00 are left, and with what goes back
+30 worth 600.00. An order is issued 2 LEG on T−1. 1 comes back by a return dated T−1, which is reversed on T. Then a return of 2 is posted,
+dated T−1.
+
+**Answer.** The return of 2 is worth 44.76 through T−1 and 49.52 from T on.
+
+Rule 133; 78 of stage 3.
+
+*Worked:* through T−1 one of the 2 comes back like the one before it, and one is more than had left: it comes in at 20.00, the average with
+what goes back. With it 21 LEG worth 520.00 are there, so everything else leaves at 24.7619…, and the first of the 2 is worth 24.76. From T
+on the first return is reversed: it is worth 20.00 on T−1 (rule 78 of stage 3), so 21 LEG are again worth 520.00, and both of the 2 come
+back at 24.7619….
+
+### EX-04-182 Issue is pressed once more
+
+MAIN holds 10 LEG. A released order needs 12, by hand. *Issue* is pressed, the draft is not posted, and *Issue* is pressed again.
+
+**Answer.** The first press makes a draft of 10 and says that 2 LEG are missing. The second makes none, names the draft, and says again that
+2 are missing.
+
+Rule 112.
+
+### EX-04-183 A return that was reversed has brought nothing back (4C)
+
+4 DESK are bought at 10.00 on T−5. An order for 10 DESK, DESK 1 by hand, for which nothing is reserved, is released on T−4 and reports 4 on T−3. Nothing has
+minutes, and the job does not run. On T−2 6 DESK are delivered. On T−1 the customer brings 2 back by a return that names the delivery. On T that return is reversed, the customer
+brings 3 back by another one that names the delivery, and 3 DESK are bought at 40.00. Then the job runs for the first time.
+
+**Answer.** *Material* is 250.00, and not 280.00.
+
+Rule 130; 79 of stage 3.
+
+*Worked:* without the report 4 left at 10.00 on T−2, and the other 2 were of the report. The first return is reversed, so none of the 4 has come back
+before, and the 3 of the second return are all of them: 30.00. With the 3 bought there are 6 worth 150.00, and 25.00 × 10 is 250.00.

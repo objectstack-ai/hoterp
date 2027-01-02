@@ -202,6 +202,7 @@ export const ORDER_REFUSALS = {
       not_low: { message: '以下物料库存不低，不需要订购：{{items}}。' },
       drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
       not_open: { message: '已经没有未订数量：{{items}}。' },
+      waits: { message: '以下明细所在的采购申请正在等待贵公司自己设置的审批：{{items}}。审批人：{{people}}。' },
       no_item: { message: '以下明细还没有物料：{{items}}。请逐行按“指定物料”。' },
       item_inactive: { message: '以下明细的物料已停用，订单无法确认：{{items}}。如果还没有订单对应该明细，请按“指定物料”换成其他物料；也可以重新启用原物料，或关闭申请。' },
       no_warehouse: { message: '以下明细还没有仓库：{{items}}。请在按“订购”时选择一个，或逐行按“指定物料”。' },

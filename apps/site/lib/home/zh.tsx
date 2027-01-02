@@ -84,7 +84,7 @@ export const zh: HomeText = {
     limits: (
       <>
         助手用你的身份登录，只能看到你有权看的内容，并为你准备草稿。<strong className="text-fd-foreground">它不能过账。</strong>
-        HotERP 没有自带的聊天功能：助手用你自己的，也不需要把 AI 密钥交给 HotERP。
+        用你已经在用的助手就行，不需要为此把 AI 密钥交给 HotERP。
       </>
     ),
   },
@@ -146,7 +146,7 @@ export const zh: HomeText = {
       'Planning and subcontracting': ['每天夜里算出该订什么、该做什么、最晚哪一天。交给供应商做的工序，也用采购订单来订。', '/planning/start'],
       'Quality and equipment': ['检验不合格的货，有人作出决定之前谁也不能动用。设备到期自动生成维护工单，谁都可以报故障。', '/quality/start'],
     }, zhOf),
-    later: '货物的成本和毛利、关账，以及导出到财务软件，放在 0.3.0 之后的那一版。',
+    later: '货物的成本和毛利、关账，以及导出到财务软件，是 0.4.0 新增的。',
     leftOut: '总账、报税和工资是有意不做的，继续用你现在的软件处理。',
     full: '完整路线图',
   },
@@ -154,7 +154,7 @@ export const zh: HomeText = {
   yours: {
     title: '自己部署，也可以自己改',
     parts: [
-      ['在你自己的服务器上', '数据存放在你自己的 PostgreSQL 里，留在你手里。Apache-2.0 许可证允许你使用和修改全部代码。', '在自己的电脑上试用', '/try'],
+      ['在你自己的服务器上', '数据存放在你自己的 PostgreSQL 里，留在你手里。HotERP 按 AGPL-3.0 开源，你可以使用和修改全部代码；修改后，要向使用者提供源代码。', '在自己的电脑上试用', '/try'],
       [
         '一句话就能改',
         '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。你也可以自己改：定义写在文件里，看得懂。',
@@ -164,5 +164,5 @@ export const zh: HomeText = {
     ],
   },
 
-  footer: { licence: 'HotERP，Apache-2.0', tell: '告诉我们你的公司怎么运作', platform: '基于 ObjectStack 构建' },
+  footer: { licence: 'HotERP，AGPL-3.0', tell: '告诉我们你的公司怎么运作', platform: '基于 ObjectStack 构建' },
 };

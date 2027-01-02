@@ -236,14 +236,16 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
       expect([person, await reads(person, at.north, 'credit_limit'), await writes(person, at.north, 'credit_limit', 900)]).toEqual([person, ...answer]);
   });
 
-  it('whoever reads Settings reads from what amount an approval is needed, and only the accounts manager writes it: not whoever administers the installation', async () => {
-    await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: 5000, approve_bills_above: 5000 });
-    for (const field of ['approve_payments_above', 'approve_bills_above']) {
+  it('whoever reads Settings reads from what amount an approval is needed and whether goods wait for the deposit, and only the accounts manager writes it: not whoever administers the installation', async () => {
+    await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: 5000, approve_bills_above: 5000, deliver_after_deposit: false });
+    for (const [field, value] of [['approve_payments_above', 900], ['approve_bills_above', 900], ['deliver_after_deposit', true]] as const) {
       for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts'] as const)
-        expect([person, field, await reads(person, at.settings, field), await writes(person, at.settings, field, 900)]).toEqual([person, field, true, false]);
-      expect([field, await reads('installer', at.settings, field), await writes('installer', at.settings, field, 900)]).toEqual([field, false, false]);
-      expect([field, await reads('accountsManager', at.settings, field), await writes('accountsManager', at.settings, field, 900)]).toEqual([field, true, true]);
+        expect([person, field, await reads(person, at.settings, field), await writes(person, at.settings, field, value)]).toEqual([person, field, true, false]);
+      expect([field, await reads('installer', at.settings, field), await writes('installer', at.settings, field, value)]).toEqual([field, false, false]);
+      expect([field, await reads('accountsManager', at.settings, field), await writes('accountsManager', at.settings, field, value)]).toEqual([field, true, true]);
     }
+    // Nor beside a set of the customer's own that edits Settings and names no field.
+    for (const set of ['erp_stock_clerk', 'erp_sales', 'erp_accounts']) expect([set, await writes(await newcomer(set, 'test_pays'), at.settings, 'deliver_after_deposit', true)]).toEqual([set, false]);
   });
 
   it('a set of a customer that does not see that amount is held by it all the same', async () => {

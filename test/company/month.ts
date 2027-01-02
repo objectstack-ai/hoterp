@@ -7,12 +7,13 @@ export type Row = Record<string, any>;
 type Values = Record<string, unknown>;
 
 /** What only jobs write, or write too. They run beside whoever is refused, so they say nothing about what a refusal has changed. */
-const WRITTEN_BY_JOBS = ['erp_plan', 'erp_plan_item', 'erp_plan_late_line', 'erp_plan_message', 'erp_planning_run', 'erp_suggestion', 'erp_item_cost', 'erp_goods_without_cost', 'erp_value_ledger', 'erp_sales_margin'];
+const WRITTEN_BY_JOBS = ['erp_plan', 'erp_plan_item', 'erp_plan_late_line', 'erp_plan_message', 'erp_planning_run', 'erp_suggestion', 'erp_item_cost', 'erp_goods_without_cost', 'erp_value_ledger', 'erp_sales_margin', 'erp_job_turn', 'erp_work_order_cost', 'erp_outside_cost', 'erp_production_loss', 'erp_item_made_from'];
 const FIELDS_OF_JOBS = ['updated_at', 'reserved_quantity'];
 /**
- * What says that somebody lacks the right: the platform's word where the whole button is not theirs, and the app's where the button is, but not for a delivery with goods.
+ * What says that somebody lacks the right: the platform's word where the whole button is not theirs, and the app's where the button is, but not for a delivery with goods. Whether somebody has a button whose window shows a field
+ * which they may not read is not even said: to them there is no such action. ⚠ A misspelt one answers the same, so somebody else presses it with success right after.
  */
-const MISSING_RIGHT = { PERMISSION_DENIED: 403, GOODS_ON_DELIVERY: 403 };
+const MISSING_RIGHT = { PERMISSION_DENIED: 403, GOODS_ON_DELIVERY: 403, RESOURCE_NOT_FOUND: 404 };
 export type MissingRight = keyof typeof MISSING_RIGHT;
 
 const explain = ({ status, code, message }: Answer) => `${status} ${code} ${message}`;

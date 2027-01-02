@@ -15,7 +15,7 @@ describe('Deliver only after the deposit', () => {
   let office: CreditOffice;
   let tax: string | undefined;
   beforeAll(async () => {
-    office = await openWithOwnSellers({ sees_deposits: NAMED, lets_through: { ...NAMED, systemPermissions: [...NAMED.systemPermissions, 'erp_manage_money'] } });
+    office = await openWithOwnSellers({ sees_deposits: NAMED, sees_credit: { ...NAMED, systemPermissions: ['erp_see_credit'] }, lets_through: { ...NAMED, systemPermissions: [...NAMED.systemPermissions, 'erp_manage_money'] } });
   });
   afterAll(() => office?.close());
   beforeEach(async () => {
@@ -158,6 +158,11 @@ describe('Deliver only after the deposit', () => {
       const record = ((await office.call(role, 'GET', `/data/${ORDER}/${order.id}`)).data as { record: Record<string, unknown> }).record;
       expect([role, await missing(order, role), record.deposit_waived_amount != null, record.deposit_waived_by != null]).toEqual([role, sees ? 648 : 'not for them', sees, sees]);
     }
+    const own = ((await office.call(personOf('own_sales'), 'GET', `/data/${ORDER}/${order.id}`)).data as { record: Record<string, unknown> }).record;
+    expect([own.deposit_amount != null, own.deposit_waived_amount != null, own.deposit_waived_by != null, own.deposit_waived_at != null]).toEqual([true, false, false, false]);
+    // The amount asks for both rights.
+    const credit = ((await office.call(personOf('sees_credit'), 'GET', `/data/${ORDER}/${order.id}`)).data as { record: Record<string, unknown> }).record;
+    expect([credit.deposit_amount != null, credit.deposit_waived_amount != null, credit.deposit_waived_by != null]).toEqual([false, false, true]);
     // Nothing is stored, and no list has them.
     expect(await office.rows('erp_order_deposit')).toEqual([]);
     expect((await office.call('accounts', 'GET', '/data/erp_order_deposit')).data).toMatchObject({ records: [] });
@@ -218,6 +223,31 @@ describe('Deliver only after the deposit', () => {
     expect(refused.message).toContain(`not in yet for ${b.number}.`);
     await pays(b, 648);
     expect(await office.tried('sales', goods)).toMatchObject(POSTED);
+  });
+
+  it('yen and dinars: one coin less is not enough', async () => {
+    await office.desks(4);
+    for (const [currency, price, deposit, coin] of [['JPY', 1005, 335, 1], ['KWD', 100.005, 33.332, 0.001]] as const) {
+      const order = (await office.ordered({ currency, deposit_percent: 33.33, lines: [{ item: 'DESK', quantity: 1, price }] })) as Order;
+      const pay = async (amount: number) => office.desk.postPayment((await office.desk.draftPayment({ currency, amount, account_currency: 'USD', account_amount: 1, lines: [{ order: order.id, amount }] })).id);
+      expect(await pay(Math.round((deposit - coin) * 1000) / 1000)).toMatchObject(POSTED);
+      expect([currency, await missing(order)]).toEqual([currency, coin]);
+      expect(await deliver(order, 1)).toMatchObject(REFUSED);
+      expect(await pay(coin)).toMatchObject(POSTED);
+      expect(await deliver(order, 1)).toMatchObject(POSTED);
+    }
+  });
+
+  it('a Confirm with the same deposit keeps it, a closed order gives it back, and a draft that was never confirmed says nothing', async () => {
+    const order = await ordered();
+    expect(await letThrough(order)).toMatchObject(POSTED);
+    await office.did('sales', 'reopen', order);
+    await office.did('sales', 'confirm', order);
+    expect(Number((await head(order)).deposit_waived_amount)).toBe(648);
+    expect(await office.press(ORDER, 'erp_close_sales_order', order.id, 'sales')).toMatchObject(POSTED);
+    expect(await askAgain(order)).toMatchObject(POSTED);
+    const draft = await office.draftOrder('sales', { with: 'NORTH', deposit_percent: 30, lines: [{ item: 'DESK', quantity: 1, price: 10 }] } as never);
+    expect((await missing(draft as Order)) ?? null).toBe(null);
   });
 
   it('the approval of credit does not stand for it, and a copy of the order does not take it', async () => {

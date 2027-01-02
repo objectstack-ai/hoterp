@@ -10,8 +10,8 @@ export const KeepRequestWithDraft = defineHook({
   object: 'erp_purchase_request',
   events: ['beforeUpdate', 'beforeDelete'],
   // What a saved line writes to its request needs none of this. A person cannot pass it by: the field is read-only.
-  condition: P`previous == null || record.last_line_number == previous.last_line_number`,
-  refusals: refusals('REQUEST_JUST_CHANGED'),
+  condition: P`previous == null || (record.last_line_number == previous.last_line_number && record.changed_by == previous.changed_by)`,
+  refusals: refusals('REQUEST_JUST_CHANGED', 'WAITS_FOR_APPROVAL'),
   runAs: 'system', // the status is read-only for a person
   handler: requestSaved,
   capabilities: ['api.read', 'api.write'],

@@ -16,7 +16,7 @@ The first pass found three faults in outside work. They are repaired, with [#552
   *Outside: Not Needed Any More*, and its *Not Needed* stayed 0 (EX-05-116).
 - [#547](https://github.com/objectstack-ai/hoterp/issues/547): *Work to Do* on a draft purchase order left out the instructions of the operation (EX-05-112).
 
-What was not tried is under [Not verified](#not-verified). What outside work costs (part 5C) is not accepted here.
+What was not tried is under [Not verified](#not-verified). What outside work costs (part 5C) is not accepted here but in the [record of costs](../03/acceptance-costs.md).
 
 - **Commits:** `2fe02376d912ef5986e4616018e8062ef499d93f`. While it was being tried, [#516](https://github.com/objectstack-ai/hoterp/pull/516) changed the
   calculation of the plan. So the examples, a week of nights, the screens, many at once, the speed and the demo company were done again on `e4d2c4cd739f11f77163820a00b82b3b1037f5be`, which has it.

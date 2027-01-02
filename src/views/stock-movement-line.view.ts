@@ -1,5 +1,6 @@
 import { defineView } from '@objectstack/spec';
 import { movementLineLists } from '../money/to-bill-lists.js';
+import { buttonsOf, DELETE_TICKED } from './buttons-of-all.js';
 
 /** No menu opens the first. The lines on a movement's page take their order from it. */
 export const StockMovementLineViews = defineView({
@@ -16,6 +17,7 @@ export const StockMovementLineViews = defineView({
       { field: 'base_quantity' },
     ],
     sort: [{ field: 'line_number', order: 'asc' }],
+    bulkActionDefs: [...buttonsOf(movementLineLists), DELETE_TICKED],
   },
   listViews: movementLineLists,
 });

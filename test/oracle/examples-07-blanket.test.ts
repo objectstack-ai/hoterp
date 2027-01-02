@@ -610,6 +610,18 @@ describe('part 7B', () => {
       expect(priced('A', 2)).toEqual(expected);
     });
 
+  it('EX-07-188 one import, more than 200 rows', () => {
+    ba();
+    drafts('A', [['DESK', 100]]);
+    // What is saved together: the first 200 rows of the file, and then row 201.
+    const others: OrderLine[] = Array.from({ length: 199 }, (_, index) => ({ line: index + 3, item: 'SCREW', quantity: 1, price: 1, warehouse: 'MAIN' }));
+    const brought: OrderLine = { line: 2, item: 'DESK', quantity: 5, warehouse: 'MAIN' };
+    const imports = (first: OrderLine) => expect(model.importOrder({ id: 'A', kind: 'sales', partner: 'NORTH', lines: [first, brought, ...others] })).toEqual(OK);
+    imports({ line: 1, item: 'DESK', quantity: 100, warehouse: 'MAIN' });
+    imports({ line: 1, item: 'SCREW', quantity: 100, price: 1, warehouse: 'MAIN' });
+    expect(priced('A', 2)).toEqual(['120', '0', null]);
+  });
+
   it('EX-07-187 a return is reversed after the blanket order was cancelled', () => {
     ba();
     orders('A', [['DESK', 10]]);

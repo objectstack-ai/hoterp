@@ -38,9 +38,10 @@ afterAll(async () => {
   await built?.remove();
 });
 
-/** A value as SQL. An export or a warehouse stands as its name in brackets. */
+/** A value as SQL. An export, a warehouse or an item stands as its name in brackets. */
 const literal = (value: Value) => {
-  const [, name] = /^\((AE-\d+|SHOP)\)$/.exec(String(value)) ?? [];
+  const [, name] = /^\((AE-\d+|SHOP|SCREW)\)$/.exec(String(value)) ?? [];
+  if (name === 'SCREW') return of('erp_item', 'code', name);
   if (name) return name === 'SHOP' ? of('erp_warehouse', 'code', name) : of('erp_accounting_export', 'export_number', name);
   return value === null ? 'null' : `'${String(value).replaceAll(`'`, `''`)}'`;
 };
@@ -228,7 +229,15 @@ describe('7. tax and totals', () => each([
 ]));
 
 const valued = (document: string, line: number, day: string) => `source_document_number = '${document}' and source_line_number = ${line} and value_date = '${day}'`;
-describe('8. value', () => each([
+describe('8. value', () => {
+  // Rule 133. The first value row of the screws that a report used, from before the day had an average of its own. How much that is depends on what had come in when the job was first at it: 0.82, or 0.88 a moment later.
+  it('what is taken off without need', async () => {
+    const first = `quantity = -16 and ${valued('RP-000007', 1, '2027-04-01')}`;
+    const [{ amount }] = await company.database.query<{ amount: string }>(`select amount::text as amount from erp_value_ledger where ${first}`);
+    expect(await foundWith([['erp_value_ledger', first, { kind: 'taken_off' }]], { costsAreWorkedOut: true })).toEqual([`Value: SCREW: ${-Number(amount)} is taken off on 2027-04-01, and a circle that took the last of it leaves 0`]);
+  });
+
+  each([
   ['a movement that is not valued in full', [['erp_value_ledger', valued('MI-000001', 2, '2027-03-09'), { quantity: -7 }]], ['Value: TUBE on MI-000001 line 2: -7.8 moved, and -7 is valued']],
   // 4 metres are left, at 3.10.
   ['the value of an item', [['erp_item_cost', item('TUBE'), { value: 12.5 }]], ['Value: TUBE: its stock is worth 12.5, and its value rows add up to 12.4']],
@@ -240,7 +249,17 @@ describe('8. value', () => each([
   // The first two tops that went back to MILL.
   ['a cent of what went back', [['erp_value_ledger', `kind = 'average' and quantity = -2 and stock_ledger = (select id from erp_stock_ledger where item = ${of('erp_item', 'code', 'TOP')} and quantity = -2 and source_object = 'erp_purchase_receipt' order by posted_at limit 1)`,
     { amount: (was) => String(Number(was) - 0.01) }]], ['Value: TOP on PR-000004 line 1: went back at 40.63, and it had come in at 40.62', 'Value: TOP: its stock is worth 155.07, and its value rows add up to 155.06']],
-], { costsAreWorkedOut: true }));
+  // The screw that went to the desks for rework and came back on the same day.
+  ['a cent of what came back on the day it left', [['erp_value_ledger', `quantity = 1 and ${valued('MI-000005', 1, '2027-04-01')}`, { amount: 0.06 }]],
+    ['Value: SCREW on MI-000005 line 1: came back at 0.06, and what had left on 2027-04-01 gives 0.05', 'Value: SCREW: its stock is worth 49.43, and its value rows add up to 49.44']],
+  // Rule 133: an order that made screws of 16 screws takes them round. They leave at the average of the day before and not at that of the day, 0.86.
+  ['what went round in a circle', [['erp_work_order', `order_number = 'WO-000003'`, { product: '(SCREW)' }]],
+    ['Value: SCREW on RP-000007 line 1: left at 0.86, and the average before 2027-04-01, on which it went round in a circle, gives 0.82']],
+  // Rule 132: what an order cost is on what it made, in progress or lost. Of 40 metres worth 124 it took 37.8 and gave 1.8 back, and nobody entered a rate for its minutes: 93 + 24.18 - 5.58. The supplier coated 13 at 6.00.
+  ['what a work order cost', [['erp_work_order_cost', `order_number = 'WO-000001'`, { material: (was) => String(Number(was) + 1) }]], ['Value: WO-000001: it cost 190.6, and 189.6 is on what it made, in progress or lost']],
+  ['what a work order made', [['erp_work_order_cost', `order_number = 'WO-000001'`, { made_value: (was) => String(Number(was) - 1), in_progress: 1 }]], ['Value: WO-000001: what it made is said to be worth 188.6, and its value rows add up to 189.6']],
+  ], { costsAreWorkedOut: true });
+});
 
 const exported = (made: string, sheet: string, rest: string) => `export_file in (select id from erp_export_file where sheet = '${sheet}' and accounting_export = ${of('erp_accounting_export', 'export_number', made)}) and ${rest}`;
 /** What the stock was worth on 31 March: 572.00 at the opening, 390.14 bought, 13.00 of freight, less 380.80 for production, 2.56 sold and 0.36 used. */
@@ -252,7 +271,7 @@ describe('9. the books', () => each([
   ['the end of a month', [['erp_accounts_closing', 'turn = 4', { figures: (was) => was.replaceAll(`"${WORTH}"`, '"591.43"') }]], [
     `Books: The month in figures through 2027-03-31: 591.43 at the end, and the value rows through that day add up to ${WORTH}`, `Books: The month in figures through 2027-03-31: 591.43 at the start, and the value rows before it add up to ${WORTH}`,
   ]],
-  ['a journal that does not balance', [['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'own_use'`), { debit: 0.37 }]], ['Books: AE-000001: the cost journal of 2027-03-31 through 2027-03-31 has 975.15 of debit and 975.14 of credit']],
+  ['a journal that does not balance', [['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'own_use'`), { debit: 0.37 }]], ['Books: AE-000001: the cost journal of 2027-03-31 through 2027-03-31 has 1053.15 of debit and 1053.14 of credit']],
   ['a journal with another stock value', [['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'stock'`), { debit: 592.42 }], ['erp_export_row', exported('AE-000001', 'cost_journal', `booked_for = 'cost_of_goods'`), { credit: 351.14 }]],
     [`Books: The cost journals through 2027-03-31 book 592.42 of stock, and it is worth ${WORTH}`]],
   ['a bill that is in no export', [['erp_purchase_bill', `bill_number = 'PB-000002'`, { accounting_export: null }]],

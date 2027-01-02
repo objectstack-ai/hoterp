@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { fillInMovement } from '../logic/stock/fill-in-batches.js';
-import { BATCHES, FILLING_REFUSALS, SHELVES } from './fill-in.js';
+import { BATCHES, FILLING_MOVEMENT_REFUSALS, SHELVES } from './fill-in.js';
 
 export const FillInBatches = defineAction({
   ...BATCHES,
@@ -9,7 +9,7 @@ export const FillInBatches = defineAction({
   objectName: 'erp_stock_movement',
   requiredPermissions: ['erp_enter_stock'],
   visible: P`record.status == 'draft' && record.movement_type in ['issue', 'transfer'] && record.on_shelves != true`,
-  refusals: FILLING_REFUSALS,
+  refusals: FILLING_MOVEMENT_REFUSALS,
   handler: fillInMovement,
 });
 
@@ -19,6 +19,6 @@ export const FillInMovement = defineAction({
   objectName: 'erp_stock_movement',
   requiredPermissions: ['erp_enter_stock'],
   visible: P`record.status == 'draft' && record.movement_type in ['issue', 'transfer'] && record.on_shelves == true`,
-  refusals: FILLING_REFUSALS,
+  refusals: FILLING_MOVEMENT_REFUSALS,
   handler: fillInMovement,
 });

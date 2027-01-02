@@ -39,6 +39,21 @@ describe('Ordering outside work', () => {
     await room.good(room.call('production', 'PATCH', `/data/erp_work_order/${id}`, values));
   };
 
+  it('a line for outside work that is typed with its operation alone finds the blanket order of the service (rules 272 and 324)', async () => {
+    const { id: blanket } = await room.create('purchasing', 'erp_blanket_purchase_order', { supplier: room.idOf('Bright Coating'), currency: 'USD', valid_from: day(-5), valid_through: day(50) });
+    const { id: from } = await room.create('purchasing', 'erp_blanket_purchase_order_line', { blanket_purchase_order: blanket, item: room.idOf('COATING'), quantity: 100, price: 5, discount: 10 });
+    await room.good(room.press('erp_blanket_purchase_order', 'erp_confirm_blanket_purchase_order', blanket, 'purchasing'));
+    const lineOf = async (id: string) => (await room.rows('erp_purchase_order_line', { id })).map(({ item, price, discount, amount, blanket_order_line }) => [item, Number(price), Number(discount ?? 0), Number(amount), blanket_order_line])[0];
+    const typed = await room.purchase('Bright Coating', [{ for: [work], quantity: 8 }]);
+    expect(await lineOf(typed.lines[0]!)).toEqual([room.idOf('COATING'), 5, 10, 36, from]);
+    const other = await room.purchase('Bright Coating', [{ for: [work], item: 'BOARD', quantity: 2 }]);
+    expect(await lineOf(other.lines[0]!)).toEqual([room.idOf('COATING'), 5, 10, 9, from]);
+    const later = await room.purchase('Bright Coating', [{ item: 'BOARD', quantity: 1, price: 3, warehouse: room.idOf('MAIN') }]);
+    await room.good(room.editLine(later.lines[0]!, { work_order_operation: (await room.operation(work, 20)).id }));
+    expect(await lineOf(later.lines[0]!)).toEqual([room.idOf('COATING'), 5, 10, 4.5, from]);
+    for (const { id } of [typed, other, later]) await room.good(room.cancelOrder(id)).catch(() => undefined);
+  });
+
   describe('Order Outside Work', () => {
     it('EX-05-31 a draft for what is left to do, and nothing the second time', async () => {
       const { drafts, made, ...rest } = await room.orderOutside([work]);

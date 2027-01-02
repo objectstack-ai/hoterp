@@ -5,3 +5,10 @@ export const LATE = {
     message: '{{overdue}} {{currency}} overdue, the longest for {{days}} days. Not used yet: {{not_used}} {{currency}}.', params: ['overdue', 'currency', 'days', 'not_used'],
   },
 };
+
+/** The answers of Confirm, and each of them once more with what is overdue behind it. `plain` stands before it where Confirm says nothing of its own. */
+export const withLate = <T extends Record<string, string>>(answers: T, plain: string, late: string): Record<string, string> => ({
+  ...answers,
+  late: plain + late,
+  ...Object.fromEntries(Object.entries(answers).map(([outcome, said]) => [`${outcome}_and_late`, `${said}\n${late}`])),
+});

@@ -374,7 +374,7 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_ORDER: {
     message: 'Nothing was ordered.',
     status: 409,
-    params: ['items', 'drafts', 'supplier', 'warehouse'],
+    params: ['items', 'drafts', 'supplier', 'warehouse', 'people'],
     reasons: {
       // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
       planned: { message: 'Planned by need, so the plan says what to order: {{items}}. See Suggestions, view To Order.' },
@@ -382,6 +382,8 @@ export const ORDER_REFUSALS = {
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
       // On lines of requests. items: 'RQ-000012 · 1 DESK, RQ-000012 · 3'
       not_open: { message: 'Nothing is open any more: {{items}}.' },
+      // An approval that the company has built itself: rule 351 of docs/stages/07/design.md
+      waits: { message: 'The requests of these lines wait for an approval that your company has set up: {{items}}. Asked: {{people}}.' },
       no_item: { message: 'These lines have no item yet: {{items}}. Press Set Item on each of them.' },
       item_inactive: { message: 'The items of these lines are inactive, so an order for them could not be confirmed: {{items}}. Press Set Item to choose another one if no order names the line yet. Or make the item active again, or close the request.' },
       no_warehouse: { message: 'These lines have no warehouse yet: {{items}}. Choose one when you press Order, or press Set Item on each of them.' },

@@ -67,11 +67,11 @@ export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
       return found.length === 1 ? found[0] : found;
     },
     /** What a customer owes, or a supplier is owed: rule 83. */
-    balance: async (code: string) => cents((await rows(`erp_${item}`, { [party]: idOf(code) })).map(({ open_amount }) => open_amount)),
+    balance: async (code: string) => added((await rows(`erp_${item}`, { [party]: idOf(code) })).map(({ open_amount }) => open_amount)),
     /** What was open on a document's item at the end of a day. */
     async openOn(document: string, date: string) {
       const entries = await rows(`erp_${item}_entry`, { [item]: await itemOf(document) });
-      return cents(entries.filter(({ entry_date }) => dayOf(entry_date) <= date).map(({ amount }) => amount));
+      return added(entries.filter(({ entry_date }) => dayOf(entry_date) <= date).map(({ amount }) => amount));
     },
     /**
      * What holds after every test, whatever was pressed: the open amount is the sum of the entries, on no day more than the item or with the other sign, and a match adds up to nothing. What was paid, credited
@@ -84,25 +84,25 @@ export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
       const isMoney = (kind: string) => kind === 'payment' || kind === 'deposit';
       for (const { id, kind, amount, open_amount, item_date, source_document_number: number, ...parts } of items) {
         const own = entries.filter((entry) => entry[item] === id);
-        assert.equal(cents(own.map((entry) => entry.amount)), Number(open_amount), `what is open on ${number}`);
+        assert.equal(added(own.map((entry) => entry.amount)), Number(open_amount), `what is open on ${number}`);
         assert.deepEqual(own.filter(({ kind }) => kind === 'posted').map((entry) => [Number(entry.amount), dayOf(entry.entry_date)]), [[Number(amount), dayOf(item_date)]], `how ${number} was posted`);
-        const settled = (as: (entry: Record<string, any>) => boolean) => cents(own.filter(as).map((entry) => -entry.amount));
+        const settled = (as: (entry: Record<string, any>) => boolean) => added(own.filter(as).map((entry) => -entry.amount));
         const matched = own.filter((entry) => entry.kind === 'matched');
         for (const { settled_with } of matched) assert.ok(kindOf(settled_with), `${number} says what it was matched with`);
         const others = matched.filter((entry) => kind !== 'reversal' && kindOf(entry.settled_with) !== 'reversal');
         const withMoney = (entry: Record<string, any>) => others.includes(entry) && (isMoney(kind) || isMoney(kindOf(entry.settled_with)));
         const [paid, credited, written_off] = [settled(withMoney), settled((entry) => others.includes(entry) && !withMoney(entry)), settled((entry) => entry.kind === 'written_off')];
-        assert.deepEqual([parts.paid_amount, parts.credited_amount, parts.written_off_amount].map((part) => cents([part ?? 0])), [paid, credited, written_off], `what settled ${number}`);
-        if (others.length === matched.length) assert.equal(cents([open_amount, paid, credited, written_off]), Number(amount), `the parts of ${number}`);
+        assert.deepEqual([parts.paid_amount, parts.credited_amount, parts.written_off_amount].map((part) => added([part ?? 0])), [paid, credited, written_off], `what settled ${number}`);
+        if (others.length === matched.length) assert.equal(added([open_amount, paid, credited, written_off]), Number(amount), `the parts of ${number}`);
         for (const date of new Set(own.map((entry) => dayOf(entry.entry_date)))) {
-          const then = cents(own.filter((entry) => dayOf(entry.entry_date) <= date).map((entry) => entry.amount));
+          const then = added(own.filter((entry) => dayOf(entry.entry_date) <= date).map((entry) => entry.amount));
           assert.ok(then * Number(amount) >= 0 && Math.abs(then) <= Math.abs(Number(amount)), `${number} on ${date}: ${then} of ${amount}`);
         }
       }
       const matches = new Map<string, Record<string, any>[]>();
       for (const entry of entries.filter(({ kind }) => kind === 'matched')) matches.set(entry.match_number, [...(matches.get(entry.match_number) ?? []), entry]);
       for (const [number, both] of matches) {
-        assert.equal(cents(both.map(({ amount }) => amount)), 0, `the match ${number}`);
+        assert.equal(added(both.map(({ amount }) => amount)), 0, `the match ${number}`);
         assert.ok([2, 4].includes(both.length), `the match ${number} has ${both.length} entries`);
       }
     },
@@ -129,4 +129,5 @@ export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
 export type Till = ReturnType<typeof till>;
 
 const dayOf = (date: unknown) => (date instanceof Date ? new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString() : String(date)).slice(0, 10);
-const cents = (amounts: unknown[]) => Math.round(amounts.reduce((sum: number, amount) => sum + Number(amount) * 100, 0)) / 100 || 0;
+/** To a thousandth, the smallest coin there is: dinars have three decimals. */
+const added = (amounts: unknown[]) => Math.round(amounts.reduce((sum: number, amount) => sum + Number(amount) * 1000, 0)) / 1000 || 0;

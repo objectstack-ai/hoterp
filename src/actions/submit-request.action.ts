@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { submitRequest, withdrawRequest } from '../logic/requests/request-buttons.js';
+import { approvedLines, ASKING_REFUSALS, asked, shownOnPage } from '../posting/approvals.js';
 import { refusals } from '../posting/refusals.js';
 import { REQUEST_BUTTON_REFUSALS } from '../posting/requests.js';
 
@@ -15,10 +16,13 @@ export const SubmitRequest = defineAction({
   order: 1,
   locations: ['record'],
   visible: P`record.status == 'draft' && record.owner_id == current_user.id`,
-  confirmText: 'Submit {{ record.request_number }}? Purchasing can order it then. Until they do, you can withdraw it.',
+  description: 'Submit {{ record.request_number }}? Purchasing can order it then. Until they do, you can withdraw it.',
+  submitText: 'Submit',
+  params: shownOnPage('line_count'),
   successMessage: '{{ record.request_number }} is submitted.',
+  outcomeMessages: { ...asked('request_number', 'Submit'), approved: approvedLines('request_number', 'submitted') },
   refreshAfter: true,
-  refusals: refusals(...REQUEST_BUTTON_REFUSALS, 'NOT_YOUR_REQUEST', 'REQUEST_WITHOUT_LINES', 'REQUEST_TOO_LONG'),
+  refusals: refusals(...REQUEST_BUTTON_REFUSALS, 'NOT_YOUR_REQUEST', 'REQUEST_WITHOUT_LINES', 'REQUEST_TOO_LONG', ...ASKING_REFUSALS),
   handler: submitRequest,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

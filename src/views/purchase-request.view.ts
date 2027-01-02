@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { approvalViews } from './approval-views.js';
 
 const data = { provider: 'object' as const, object: 'erp_purchase_request' };
 const columns = [{ field: 'request_number', link: true }, { field: 'status' }, { field: 'owner_id' }, { field: 'note' }, { field: 'created_at' }];
@@ -10,5 +11,6 @@ export const PurchaseRequestViews = defineView({
   listViews: {
     submitted: { label: 'Submitted', type: 'grid', data, columns, sort, filter: [{ field: 'status', operator: 'equals', value: 'submitted' }] },
     mine: { label: 'My Requests', type: 'grid', data, columns, sort, filter: [{ field: 'owner_id', operator: 'equals', value: '{current_user_id}' }] },
+    ...approvalViews(data, 'request_number', ['owner_id'], ['status', 'note']),
   },
 });

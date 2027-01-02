@@ -193,7 +193,13 @@ a line that breaks rule 1 or 2 counts for nothing.
     was delivered; purchase order lines that were for the old line are then pointed at the new one by Purchasing.
 32. Close sets *open* to zero and releases the reservations. On a reopened order the changes not yet confirmed stay on the lines and
     count at the next Confirm. Cancel does the same as Close, for good, and is refused when any line has something delivered;
-    reversed deliveries do not count. Drafts of receipts and deliveries that name such an order stay and cannot be posted.
+    reversed deliveries do not count. Drafts of receipts and deliveries that name such an order stay and cannot be posted. A
+    cancelled order is not edited or deleted, and no button of the order or of its lines changes it. A button that makes a
+    document from several orders or lines, as *Deliver* and *Bill* do, passes it over (rule 36, and rules 51, 58 and 69 of
+    stage 3); every other one is refused. Copy stays, and nothing that only reads is refused. Money that names the order is
+    still reversed, written off or paid back (rules 62, 64, 67 and 68 of stage 3): that changes the money, not the order. A
+    rule that lets a button change a cancelled order says so by name; the only one is *Ask for the Deposit Again* (rule 61a
+    of stage 3).
 
 **Receiving and delivering**
 
@@ -292,16 +298,20 @@ a line that breaks rule 1 or 2 counts for nothing.
     for a cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering
     more than was requested is allowed. When other orders count for something in the *ordered* of a request line already,
     though, *Confirm* of a purchase order is refused if the lines of this order that name it ask together for more than the
-    others have left of it: its base quantity less what the others count there, never below zero. The message names each such
-    request line with what was requested, the other orders with what each counts for it, and the other orders on which a line
-    never confirmed asks for it too, with how much; one whose quantity is zero in the base unit asks for nothing and is not
-    named. With *Confirm anyway* ticked, which stands in the window from the start, it is confirmed all the same, and the order
-    keeps who did so, when, and the orders that the message named, each with its quantity, until it is next confirmed.
-    Nothing is asked
-    where no other order counts for anything, however much this one orders: that number was entered on purpose. Nor is anything
-    asked where the lines ask together for no more than the *ordered* of those of them that were last confirmed for this request
-    line. A confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a
-    mark that it asks anew. An order that was closed and reopened before the update has no mark. Reopen of a closed order sets
+    others have left of it: its base quantity less what the others count there, never below zero. The message names each
+    such request line with what was requested, the lines of this order that are for it, the other orders with what each
+    counts for it, and the other orders on which a line never confirmed asks for it too, with how much; one whose quantity
+    is zero in the base unit asks for nothing and is not named. With *Confirm anyway* ticked, which stands in the window
+    from the start, it is confirmed all the same, and the order keeps who did so and when, and for each such request line
+    the numbers of its own lines that are for it, their item, and the orders that the message named, each with its
+    quantity, until it is next confirmed: also when one of its lines is deleted after a Reopen. Of each of these lists, the
+    request lines, the own lines, the other orders and the drafts, the message and what the order keeps name 20, and say
+    behind them how many more there are, as in `(+5)`. What the order keeps names no request and no line of one: whoever may
+    open the request gets there from the order's line, which names its request line. Nothing is asked where no other order counts
+    for anything, however much this one orders: that number was entered on purpose. Nor is anything asked where the lines
+    ask together for no more than the *ordered* of those of them that were last confirmed for this request line. A
+    confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a mark
+    that it asks anew. An order that was closed and reopened before the update has no mark. Reopen of a closed order sets
     the mark, and so does saving the line with another request line or with none. A line that was deleted and comes back from
     the recycle bin asks for all of its quantity, because it comes back as one that was never confirmed (rule 25a). Confirm
     takes the
@@ -349,7 +359,9 @@ a line that breaks rule 1 or 2 counts for nothing.
     never confirmed that names no request line, its base quantity; one whose quantity rule 2 would refuse counts as in rule 47;
     as in rule 45, one for another item than the line has by now counts for nothing). *Needed by* is the day the sales line is
     promised for. Lines with nothing missing are left out, and without any line no request is made. The quantities are in the
-    base unit, rounded up to the item's decimals, as a draft may hold a part that nobody can order.
+    base unit, rounded up to the item's decimals, as a draft may hold a part that nobody can order. *Request what is
+    missing* is for a live sales order, that is one confirmed or reopened; on one that is closed, cancelled or was never
+    confirmed it is refused.
 50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. An item with reorder
     levels does not become a service until they are deleted: the change is refused and says so. The kind of an item cannot
     change once an order line, a request line or a ledger row names it, and neither can its base unit and decimals. The ledger
@@ -385,7 +397,6 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   the supplier's code of its item, whether a line asks for its request line anew (which no page shows), *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
   administrator included.
 - *HotERP Administrator* holds the two new sets too.
-- There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
 - Export of orders is for Sales and Purchasing, each for its own side. The stock manager exports everything they can read, as in
   stage 1, without the prices they do not see.
 - The window of an action that a clerk or a stock manager may press names no price field of its own object, or the button is gone for
@@ -394,6 +405,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - Whoever may read a purchase order but not the request that a line of it is for sees *Restricted record* in that field and gets
   its id; it says nothing about the request and opens nothing. The field is not hidden from them, because it would then be hidden
   from the writer of the request too, whose way back from the order it is.
+  What an order keeps of *Confirm anyway* names its own lines and other orders, never a request (rule 46).
 
 ## Screens
 
@@ -644,7 +656,7 @@ check of 10,000 reorder levels takes 4 seconds at most. These are targets, not m
    disadvantages: after the update the second is 0 for every item, so a company that delivers more than ordered enters it again; and nobody
    can let a single delivery through, only change the item or the order.
 7. A return names the delivery it comes from and says whether a replacement is owed.
-8. Any employee can ask for goods; Purchasing decides. No approval steps are built in.
+8. Any employee can ask for goods; Purchasing decides. No approval steps are built in, unless the company switches them on (part 7C of docs/stages/07/design.md).
 9. Stock clerks receive and deliver without seeing prices.
 10. Prices are simple: a price list per item, with a price for a customer where agreed, and what each supplier asks.
 11. *Running low* counts what is on order and what is promised to customers.

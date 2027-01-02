@@ -54,6 +54,17 @@ export const SalesHome: Dashboard = {
       layout: { x: 9, y: 0, w: 3, h: 2 },
     },
     {
+      // Reopened and not confirmed since: orders made meanwhile find no agreed price and are not counted (rule 322 of docs/stages/07/design.md).
+      id: 'blanket_sales_orders_reopened',
+      type: 'metric',
+      title: 'Blanket Orders Being Changed',
+      dataset: 'erp_blanket_sales_order',
+      values: ['blanket_sales_orders'],
+      filter: { status: 'draft', first_confirmed_at: { $ne: null } },
+      colorVariant: 'warning',
+      layout: { x: 0, y: 2, w: 3, h: 2 },
+    },
+    {
       // Rule 42: what the hourly check has found. Which orders hold it, and how much, the button Reserved beyond Stock works out at that moment.
       id: 'reserved_beyond_stock',
       type: 'table',
@@ -65,8 +76,8 @@ export const SalesHome: Dashboard = {
       values: ['found_at'],
       // With a limit the table has no line of totals, which would be the latest of these moments.
       options: { sortBy: 'found_at', sortOrder: 'desc', limit: 500 },
-      layout: { x: 0, y: 2, w: 12, h: 4 },
+      layout: { x: 0, y: 4, w: 12, h: 4 },
     },
-    reservedOnHold(6),
+    reservedOnHold(8),
   ],
 };

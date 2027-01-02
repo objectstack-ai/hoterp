@@ -13,6 +13,7 @@ import { MAKING_BUTTONS } from '../making/who-may-press';
 import { COST_BUTTONS } from '../costs/who-may-press';
 import { PRESSED } from '../money/who-may-press';
 import { PLANNING_BUTTONS } from '../planning/who-may-press';
+import { BLANKET_BUTTONS } from '../orders/blanket/who-may-press';
 import { ORDER_BUTTONS } from '../orders/who-may-press';
 import { OUTSIDE_BUTTONS } from '../outside/who-may-press';
 import { SHELF_BUTTONS } from '../shelves/who-may-press';
@@ -142,7 +143,7 @@ describe('Who may do what', () => {
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
   it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality, test/money, test/costs and test/shelves', () => {
-    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...SHELF_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED), ...COST_BUTTONS].includes(name));
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...BLANKET_BUTTONS, ...SHELF_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED), ...COST_BUTTONS].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
@@ -307,7 +308,7 @@ describe('Who may do what', () => {
   it('no printed page names what a role is not shown', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
-      'erp_complaint', 'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_payment_receipt', 'erp_picking_slip',
+      'erp_blanket_purchase_order_print', 'erp_blanket_sales_order_print', 'erp_complaint', 'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_payment_receipt', 'erp_picking_slip',
       'erp_purchase_order_print', 'erp_sales_bill_print', 'erp_sales_order_print', 'erp_shelf_label', 'erp_shipping_note', 'erp_statement_print', 'erp_waiting_label',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);

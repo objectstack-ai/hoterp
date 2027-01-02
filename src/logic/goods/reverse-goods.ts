@@ -1,3 +1,4 @@
+import { takeAtMove } from '../blanket/taken.js';
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Row } from '../context.js';
 import { dayText } from '../days.js';
@@ -77,6 +78,8 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       return { line_number, order_line: named.get(order_line)!, order: orders.get(named.get(order_line)![DOC.order_field])!, item: items.get(item)!, ...change };
     }), warehouse);
 
+    const blankets = await takeAtMove(ctx, DOC.order, orders, moved);
+
     if (kind === 'delivery') await billedAtReversal(ctx, { lines, named, moved, items, date, today, document, isReturn });
 
     // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
@@ -112,6 +115,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     let reversal!: Row;
     const write = async () => {
       await writeOrderLines(ctx, linesOfOrders, moved);
+      await blankets.write();
       if (requested) await writeRequested(ctx, requested);
       if (reports) await outside.writeReportsBack(ctx, reports);
       await writeReservations(ctx, isReturn ? toReserve(meant) : afterRelease(meant, given));
@@ -122,9 +126,9 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       await Line.update({ document_status: 'reversed' }, { multi: true, where: { [DOC.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {
-        const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted, scrapped_quantity, scrap_reason, batch_number }) => (
+        const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted, scrapped_quantity, scrap_reason, batch_number, outside_work }) => (
           { [DOC.field]: reversal.id, document_status: 'reversal', line_number, order_line, [DOC.order_field]: named.get(order_line)![DOC.order_field], item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity, ...placed(shelfOf.get(line_number) ?? null),
-            ...(outside ? { scrapped_quantity, scrap_reason, batch_number } : {}) })));
+            ...(outside ? { scrapped_quantity, scrap_reason, batch_number, outside_work } : {}) })));
         for (const line of saved) lineIds.set(line.line_number, line.id);
       }
       rows.forEach((row, i) => {

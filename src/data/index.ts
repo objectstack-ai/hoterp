@@ -21,6 +21,7 @@ import { payments } from './money/payments.js';
 import { purchaseBills } from './money/purchase-bills.js';
 import { salesBills } from './money/sales-bills.js';
 import { draftMovements } from './movements.js';
+import { blanketOrders } from './orders/blanket-orders.js';
 import { goods } from './orders/goods.js';
 import { orders } from './orders/orders.js';
 import { prices } from './orders/prices.js';
@@ -65,6 +66,7 @@ export const demoCompany: Seed[] = withShelves(withExport(withApprovals([
   ...postedStock,
   ...draftMovements,
   ...draftCounts,
+  ...blanketOrders,
   ...orders,
   ...goods,
   ...returns,

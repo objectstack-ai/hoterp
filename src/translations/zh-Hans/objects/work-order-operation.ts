@@ -4,7 +4,9 @@ import { BASE_UNIT, operationFields, operationValidations, reportOutcomes } from
 import { orderOutsideWork } from '../outside/ordering.js';
 import { sendOutsideWork } from '../outside/sending.js';
 import { refusalsOf } from '../refusals.js';
+import { DELETE_TICKED } from '../words.js';
 
+const bulkActions = { erp_order_outside_work: { label: '订购外协' } };
 const FROM_ORDER = '从工单带入。';
 
 export const erp_work_order_operation: ObjectTranslationData = {
@@ -73,9 +75,9 @@ export const erp_work_order_operation: ObjectTranslationData = {
   },
   _validations: operationValidations,
   _views: {
-    default: { label: '全部工序' },
+    default: { label: '全部工序', bulkActions: { ...bulkActions, ...DELETE_TICKED } },
     to_do: { label: '待办工序' },
-    outside_to_order: { label: '外协：待订购', bulkActions: { erp_order_outside_work: { label: '订购外协' } } },
+    outside_to_order: { label: '外协：待订购', bulkActions },
     outside_to_send: { label: '外协：待发出' },
     outside_at_supplier: { label: '外协：在供应商处' },
     outside_not_needed: { label: '外协：不再需要' },

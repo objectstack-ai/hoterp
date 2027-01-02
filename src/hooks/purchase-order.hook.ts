@@ -12,7 +12,7 @@ export const KeepPurchaseOrderWithDraft = defineHook({
   object: 'erp_purchase_order',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: orderWrittenByHand,
-  refusals: refusals('ORDER_JUST_CHANGED', 'ORDER_WAS_CONFIRMED', 'ORDER_KEEPS_PARTY', 'CURRENCY_MISSING'),
+  refusals: refusals('ORDER_JUST_CHANGED', 'WAITS_FOR_APPROVAL', 'ORDER_WAS_CONFIRMED', 'ORDER_KEEPS_PARTY', 'CURRENCY_MISSING'),
   runAs: 'system', // the status is read-only for a person
   handler: purchaseOrderSaved,
   capabilities: ['api.read', 'api.write'],

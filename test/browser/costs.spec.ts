@@ -56,7 +56,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       // A line is made here, on its document.
       if (screen === 'computer') await expect(page.getByRole('main').getByRole('button', { name: 'New', exact: true }).first()).toBeVisible();
       await press(page, 'Post');
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Post', exact: true }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post', exact: true }).click();
       const main = page.getByRole('main');
       await expect(main.getByText('Posted', { exact: true }).first()).toBeVisible();
       await expect(main.getByText('$50.00').first()).toBeVisible();
@@ -121,7 +121,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       const [entry] = await room.rows('erp_cost_entry', { kind: 'set_cost', status: 'draft' });
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_cost_entry/record/${entry.id}`);
       await press(page, 'Post');
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Post', exact: true }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post', exact: true }).click();
       await expect(page.getByRole('main').getByText('Posted', { exact: true }).first()).toBeVisible();
       await expect(async () => {
         const worth = await room.rows('erp_value_ledger', { source_record: entry.id });

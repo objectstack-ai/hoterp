@@ -3,6 +3,7 @@ import { CORRECTIONS as CORRECTING } from '../../objects/stock-reasons.js';
 import type { Ctx, Row } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { newestClosing } from '../newest-closing.js';
+import { isOnlyMoved } from '../only-moved.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { allOf, byId, compare, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
@@ -475,7 +476,7 @@ export const refuseBlocked = async (
 
 /** Rule 215, once more: a batch that was blocked while the document was read, or while it waited for the balances. */
 const refuseBlockedSince = async (ctx: Ctx, rows: PostingRow[], items: Map<string, { code: string }>) => {
-  const used = rows.filter(({ batch, quantity, reason, reverses }) => batch && quantity < 0 && !reverses && !LEAVES_UNUSED[reason] && reason !== 'transfer' && reason !== 'moved_within' && reason !== 'count');
+  const used = rows.filter(({ batch, quantity, reason, reverses }) => batch && quantity < 0 && !reverses && !LEAVES_UNUSED[reason] && !isOnlyMoved(reason) && reason !== 'count');
   const batches = await byId(ctx, 'erp_batch', used.map(({ batch }) => batch), ['batch_number', 'blocked_since', 'blocked_because', 'blocked_by']);
   for (const { batch, item, source } of used)
     if (batches.get(batch!)!.blocked_since) await refuseBlocked(ctx, { line_number: source.line_number, item: items.get(item)! }, batches.get(batch!)!);

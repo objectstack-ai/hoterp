@@ -10,7 +10,8 @@ const beside = (status: string, then: string[]) => {
     order.status = fits ? values.status : (then.shift() ?? order.status);
     return fits ? 1 : 0;
   };
-  return { api: { object: () => ({ update, findOne: async () => ({ ...order }) }) } } as unknown as Ctx;
+  // Nobody is asked about it.
+  return { api: { object: (name: string) => (name === 'sys_approval_request' ? { find: async () => [], findOne: async () => null } : { update, findOne: async () => ({ ...order }) }) } } as unknown as Ctx;
 };
 
 it('Confirm goes on when a closed order is reopened between its two looks at it', async () => {

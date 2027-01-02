@@ -1,4 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { ServicesElsewhere } from '../../../actions/index.js';
+import { refusalsOf } from '../refusals.js';
 
 export const erp_settings: ObjectTranslationData = {
   label: 'HotERP 设置',
@@ -34,6 +36,20 @@ export const erp_settings: ObjectTranslationData = {
     brought_back_account: { label: '自用退回科目', help: '自用后退回的货物。留空时使用自用科目。' },
     opening_stock_account: { label: '期初库存科目' },
     production_account: { label: '生产科目', help: '生产中耗用的和产出的。' },
+  },
+  _actions: {
+    erp_services_elsewhere: {
+      label: '外协加工的科目',
+      description: '列出外协工序的服务中，账单没有计入生产科目的那些。',
+      resultDialog: {
+        title: '外协加工的科目',
+        description: '外协加工的成本计入生产科目，所以它的账单也应当计入这个科目。请把下列每项服务所在物料组的采购科目改为生产科目。没有列出任何服务，表示外协工序的服务都已计入生产科目。',
+        acknowledge: '关闭',
+        fields: { production: '生产科目', services: '计入其他科目的服务' },
+        columns: { services: { service: '服务', name: '名称', group: '物料组', account: '采购科目' } },
+      },
+      refusals: refusalsOf(ServicesElsewhere),
+    },
   },
   _views: { default: { label: '设置' } },
   _sections: { planning: { label: '计划' }, approvals: { label: '审批' }, accounts: { label: '会计软件中的科目' } },

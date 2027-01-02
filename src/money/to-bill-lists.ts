@@ -4,7 +4,7 @@
  */
 type LineObject = 'erp_sales_order_line' | 'erp_purchase_order_line' | 'erp_stock_movement_line';
 
-const list = (object: LineObject, label: string, names: string[], filters: string[], quantity: string, buttons: { name: string; label: string; icon: string }[], more: { field: string }[] = []) => ({
+const list = (object: LineObject, label: string, names: string[], filters: string[], quantity: string, buttons: { name: string; label: string; icon: string; requiredPermissions: string[] }[], more: { field: string }[] = []) => ({
   label,
   type: 'grid' as const,
   data: { provider: 'object' as const, object },
@@ -20,10 +20,10 @@ const list = (object: LineObject, label: string, names: string[], filters: strin
   bulkActionDefs: buttons.map((button) => ({ ...button, operation: 'custom' as const, execution: 'aggregate' as const })),
 });
 
-const bill = (name: string, label = 'Bill') => ({ name, label, icon: 'receipt' });
+const bill = (name: string, label = 'Bill') => ({ name, label, icon: 'receipt', requiredPermissions: ['erp_enter_money'] });
 /** For the accounts manager: what was billed in the old system, or is given away (rule 60). */
-const outside = (name: string) => ({ name, label: 'Settled Outside', icon: 'archive' });
-const credit = (name: string) => ({ name, label: 'Credit', icon: 'receipt-text' });
+const outside = (name: string) => ({ name, label: 'Settled Outside', icon: 'archive', requiredPermissions: ['erp_manage_money'] });
+const credit = (name: string) => ({ name, label: 'Credit', icon: 'receipt-text', requiredPermissions: ['erp_enter_money'] });
 
 /** On the lines of orders. */
 export const orderLineLists = (side: 'sales' | 'purchase') => {

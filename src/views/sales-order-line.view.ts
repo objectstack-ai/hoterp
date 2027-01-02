@@ -1,5 +1,6 @@
 import { defineView } from '@objectstack/spec';
 import { orderLineLists } from '../money/to-bill-lists.js';
+import { buttonsOf, DELETE_TICKED } from './buttons-of-all.js';
 
 const data = { provider: 'object' as const, object: 'erp_sales_order_line' };
 // The order, whose it is and the item first: a phone shows those.
@@ -14,7 +15,13 @@ const columns = [
   { field: 'warehouse' },
 ];
 const filters = [{ field: 'customer' }, { field: 'item' }, { field: 'warehouse' }, { field: 'promised_on', type: 'date-range' as const }];
-const release = { name: 'erp_release_lines', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Release', icon: 'lock-open' };
+const release = { name: 'erp_release_lines', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_reserve_stock'], label: 'Release', icon: 'lock-open' };
+const ofLines = [
+  { name: 'erp_deliver_lines', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_deliveries'], label: 'Deliver', icon: 'truck' },
+  { name: 'erp_change_sales_dates', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_sales_orders'], label: 'Change Dates', icon: 'calendar' },
+  release,
+];
+const toBill = orderLineLists('sales');
 
 /**
  * *To Deliver*: what is open, late lines first and lines without a date last. *Reserved*: which orders hold the stock of an item. The buttons run once for
@@ -22,7 +29,7 @@ const release = { name: 'erp_release_lines', operation: 'custom' as const, execu
  */
 export const SalesOrderLineViews = defineView({
   // No menu opens this one. The lines on an order's page take their order from it.
-  list: { label: 'All Lines', type: 'grid', data, columns, sort: [{ field: 'line_number', order: 'asc' }] },
+  list: { label: 'All Lines', type: 'grid', data, columns, sort: [{ field: 'line_number', order: 'asc' }], bulkActionDefs: [...ofLines, ...buttonsOf(toBill), DELETE_TICKED] },
   listViews: {
     to_deliver: {
       label: 'To Deliver',
@@ -33,11 +40,7 @@ export const SalesOrderLineViews = defineView({
       userFilters: { element: 'dropdown', fields: filters },
       sort: [{ field: 'promised_on', order: 'asc' }],
       userActions: { editInline: false },
-      bulkActionDefs: [
-        { name: 'erp_deliver_lines', operation: 'custom', execution: 'aggregate', label: 'Deliver', icon: 'truck' },
-        { name: 'erp_change_sales_dates', operation: 'custom', execution: 'aggregate', label: 'Change Dates', icon: 'calendar' },
-        release,
-      ],
+      bulkActionDefs: ofLines,
     },
     reserved: {
       label: 'Reserved',
@@ -58,6 +61,6 @@ export const SalesOrderLineViews = defineView({
       userActions: { editInline: false },
       bulkActionDefs: [release],
     },
-    ...orderLineLists('sales'),
+    ...toBill,
   },
 });

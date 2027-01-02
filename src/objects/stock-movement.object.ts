@@ -1,5 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { approvalFields, approvalGroup } from './approval-fields.js';
 import { QUALITY_LISTS } from './quality-fields.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
@@ -26,12 +27,12 @@ export const StockMovement = ObjectSchema.create({
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['movement_number', 'movement_type', 'status', 'reverses', 'reason', 'movement_date'],
   searchableFields: ['movement_number', 'party_document_number', 'note'],
-  enable: { files: true, clone: false }, // our own Copy brings the lines along,
+  enable: { files: true, clone: false, approvalsVisibleToReaders: true }, // our own Copy brings the lines along,
   fieldGroups: [
     {
       key: 'movement',
       label: 'Movement',
-      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'reverses', 'goods_at', 'on_shelves', 'slip_with_shelves'],
+      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'line_count', 'reverses', 'goods_at', 'on_shelves', 'slip_with_shelves'],
     },
     {
       key: 'lines',
@@ -50,6 +51,7 @@ export const StockMovement = ObjectSchema.create({
       ],
     },
     { key: 'party', label: 'Supplier or Customer', fields: ['supplier', 'customer', 'party_document_number', 'note'] },
+    approvalGroup,
   ],
   relatedLists: [
     { list: 'erp_stock_movement_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'] },
@@ -179,6 +181,8 @@ export const StockMovement = ObjectSchema.create({
     note: { type: 'textarea', label: 'Note', maxLength: 2000, inlineHelpText: 'With the reason Other, say what happened: such a movement is not posted without a note.' },
     // Written by Post as its last write, and by Reverse on the reversal: the hook of src/hooks/costs.hook.ts waits for it, and what is valued has its order from it.
     posted_at: { type: 'datetime', label: 'Posted At', readonly: true, hidden: true },
+    // The window of the button names it: rule 345 of docs/stages/07/design.md.
+    line_count: { type: 'summary', label: 'Number of Lines', summaryOperations: { object: 'erp_stock_movement_line', function: 'count' } },
     // The highest number a line has had. The line hook gives a new line the next one.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
     // For the bodies that post. A body is not told what day it is where the company is, but a formula knows.
@@ -191,6 +195,7 @@ export const StockMovement = ObjectSchema.create({
       deleteBehavior: 'restrict',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
+    ...approvalFields(),
   },
   // The options of `reason` are checked when it is written, not when only the type changes.
   validations: [

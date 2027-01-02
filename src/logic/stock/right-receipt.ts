@@ -1,10 +1,8 @@
 import type { Ctx } from '../context.js';
 import { rowsBy } from '../costs/reading.js';
+import { isOnlyMoved, NOT_MOVED_WITHIN } from '../only-moved.js';
 import { whole } from '../quantities.js';
 import { compare, inChunks } from '../records.js';
-
-/** Goods that only changed their place: to another warehouse, or to another shelf of the same one (rule 384 of docs/stages/07/design.md). */
-const ONLY_MOVED = ['transfer' as const, 'moved_within' as const];
 
 /**
  * Rule 77 of docs/stages/03/design.md, for *Reverse* of a receipt, after it was posted: the items that have left since the receipt came, while there was nothing else of them on its day, neither on hand nor
@@ -21,7 +19,7 @@ export const leftSince = async (ctx: Ctx, { source_object, source_record, day }:
   const found: string[] = [];
   for (const some of inChunks([...new Set(own.map(({ item }) => item!))], 200)) {
     const came = (await rowsBy(ctx, 'erp_stock_ledger', 'item', some, ['item', 'reason', 'source_object', 'source_record', 'reverses'], { ledger_date: day, quantity: { $gt: 0 } }))
-      .filter((row) => !ONLY_MOVED.some((reason) => reason === row.reason) && !(row.source_object === source_object && row.source_record === source_record));
+      .filter((row) => !isOnlyMoved(row.reason) && !(row.source_object === source_object && row.source_record === source_record));
     const reversed = new Set((await rowsBy(ctx, 'erp_stock_ledger', 'reverses', came.map(({ id }) => id), ['reverses'])).map(({ reverses }) => reverses));
     const leftThatDay = new Set((await rowsBy(ctx, 'erp_stock_ledger', 'id', came.flatMap(({ reverses }) => reverses ?? []), ['id'], { ledger_date: day })).map(({ id }) => id));
     const others = new Set(came.filter(({ id, reverses }) => !reversed.has(id) && !leftThatDay.has(reverses!)).map(({ item }) => item));
@@ -32,8 +30,8 @@ export const leftSince = async (ctx: Ctx, { source_object, source_record, day }:
       new Map(((await Ledger.aggregate({ where: { item: { $in: alone }, ...where }, groupBy: ['item', 'unit'], aggregations: [{ function: 'sum', field: 'quantity', alias: 'quantity' }] })) as { item: string; quantity: number }[])
         .map(({ item, quantity }) => [item, whole(quantity)]));
     const before = await sumsOf({ ledger_date: { $lt: day } });
-    const went = await sumsOf({ ledger_date: { $gte: day }, quantity: { $lt: 0 }, reason: { $nin: ONLY_MOVED }, reverses: null });
-    const cameBack = await sumsOf({ quantity: { $gt: 0 }, reason: { $nin: ONLY_MOVED }, reverses: { ledger_date: { $gte: day }, quantity: { $lt: 0 } } });
+    const went = await sumsOf({ ledger_date: { $gte: day }, quantity: { $lt: 0 }, ...NOT_MOVED_WITHIN, reverses: null });
+    const cameBack = await sumsOf({ quantity: { $gt: 0 }, ...NOT_MOVED_WITHIN, reverses: { ledger_date: { $gte: day }, quantity: { $lt: 0 } } });
     found.push(...alone.filter((item) => !before.get(item) && (went.get(item) ?? 0) + (cameBack.get(item) ?? 0) < 0));
   }
   if (!found.length) return [];

@@ -4,6 +4,8 @@ import { cameInWith, goods, source, upToUsable, where_they_stand } from '../qual
 import { refusalsOf } from '../refusals.js';
 import { MOVE } from '../shelf-words.js';
 
+const bulkActions = { erp_accept_inspections: { label: '验收', confirmText: '确定验收 {{ count }} 张检验单，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。' } };
+
 export const erp_inspection: ObjectTranslationData = {
   label: '检验单',
   pluralLabel: '检验单',
@@ -90,8 +92,8 @@ export const erp_inspection: ObjectTranslationData = {
   },
   _validations: { erp_status_of_inspection: { message: '{{ record.inspection_number }} 已完成或已取消，状态不能再改。' } },
   _views: {
-    default: { label: '全部检验单' },
-    to_inspect: { label: '待检验', bulkActions: { erp_accept_inspections: { label: '验收', confirmText: '确定验收 {{ count }} 张检验单，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。' } } },
+    default: { label: '全部检验单', bulkActions },
+    to_inspect: { label: '待检验', bulkActions },
   },
   _sections: { inspection: { label: '检验单' }, checks: { label: '检验项目' }, result: { label: '结果' }, origin: { label: '来源' } },
 };
