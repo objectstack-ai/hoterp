@@ -4,7 +4,8 @@ import { openShelfroom } from '../shelves/shelfroom';
 import { converting, day, type ConversionOf } from './conversion-room';
 
 /**
- * Lines of a conversion name shelves as those of an issue and a receipt: rule 361 of docs/stages/07/design.md with rules 381 to 391. The examples have none of both, so these say only where the goods are that a line names.
+ * Lines of a conversion name shelves as those of an issue and a receipt: rule 361 of docs/stages/07/design.md with rules 381 to 391. EX-07-206 and 207 have both, and what those goods are worth is as without
+ * shelves (posting.test.ts). The others say only where the goods are that a line names.
  * Stories of both against the second calculation: test/shelves/stories.test.ts.
  */
 const openBoth = async () => {
@@ -24,6 +25,29 @@ describe('Conversions in a warehouse with shelves', () => {
   const drafted = (out: On[], into: On[], values?: ConversionOf) => room.drafted(on(out), on(into), values);
   const said = (message: RegExp) => ({ ok: false, message: expect.stringMatching(message) });
   const placesOf = async (draft: { id: string }) => (await room.conversionLines(draft)).map(({ side, quantity, shelf, shelf_place }) => [side, Number(quantity), room.codeOfShelf(shelf), shelf_place !== '000000']);
+
+  it('EX-07-206: a conversion from one shelf to another, reversed', async () => {
+    await room.put('TOP', { A1: 4, B1: 6 });
+    const draft = await drafted([['3 TOP', 'A1']], [['3 BOARD', 'A2']]);
+    expect(await room.postConversion(draft)).toMatchObject({ ok: true });
+    expect([await room.on('TOP'), await room.on('BOARD')]).toEqual([{ A1: 1, B1: 6 }, { A2: 3 }]);
+    // The second case: one of them was moved before.
+    await room.carried(['BOARD', 1, 'A2', 'B1']);
+    expect(await room.reverse(draft)).toMatchObject(said(/A2[^]*2[^]*B1[^]*1/));
+    await room.carried(['BOARD', 1, 'B1', 'A2']);
+    await room.undone(draft);
+    expect([await room.on('TOP'), await room.on('BOARD')]).toEqual([{ A1: 4, B1: 6 }, {}]);
+    await room.allAddsUp();
+  });
+
+  it('EX-07-207: the shelf has too little, the warehouse enough', async () => {
+    await room.put('TOP', { A1: 4, B1: 6 });
+    expect(await room.postConversion(await drafted([['5 TOP', 'A1']], [['5 BOARD', 'A2']]))).toMatchObject(said(/A1[^]*4[^]*B1[^]*6/));
+    expect([await room.on('TOP'), await room.on('BOARD')]).toEqual([{ A1: 4, B1: 6 }, {}]);
+    expect(await room.postConversion(await drafted([['4 TOP', 'A1'], ['1 TOP', 'B1']], [['5 BOARD', 'A2']]))).toMatchObject({ ok: true });
+    expect([await room.on('TOP'), await room.on('BOARD')]).toEqual([{ B1: 5 }, { A2: 5 }]);
+    await room.allAddsUp();
+  });
 
   it('takes from the shelf of each line and puts onto it, and a reversal goes back shelf for shelf', async () => {
     await room.put('DESK', { A1: 5, B1: 4, '–': 3 });
