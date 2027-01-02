@@ -31,7 +31,7 @@ describe('The check of what is kept', () => {
   });
 
   const OBJECTS: Record<KindName, string> = {
-    on_hand: 'erp_stock_balance', waiting: 'erp_stock_balance', held: 'erp_stock_balance', delivered: 'erp_sales_order_line', returned: 'erp_purchase_order_line', to_replace: 'erp_sales_order_line', billed: 'erp_purchase_order_line',
+    on_hand: 'erp_stock_balance', waiting: 'erp_stock_balance', held: 'erp_stock_balance', delivered: 'erp_sales_order_line', returned: 'erp_purchase_order_line', to_replace: 'erp_sales_order_line', taken: 'erp_blanket_sales_order_line', billed: 'erp_purchase_order_line',
     open_amount: 'erp_receivable', paid: 'erp_payable', credited: 'erp_receivable', written_off: 'erp_payable', cost_quantity: 'erp_item_cost', cost_value: 'erp_item_cost', document_line: 'erp_stock_movement_line',
   };
   /** Changes one record of each kind of number underneath, by one, and answers what it was. */
@@ -77,7 +77,7 @@ describe('The check of what is kept', () => {
     expect(await press('manager', 'stock')).toMatchObject({ ok: false });
     expect((await press('accountsManager', 'stock', 'Counted')).data).toMatchObject({ rebuilt: 0, not_rebuilt: listed.filter(({ whose }) => whose === 'stock').map(() => ({ why: expect.stringContaining('by a stock manager') })) });
     const about = { number: 'Line of a Document', why: expect.stringContaining('neither is a sum') };
-    expect((await press('manager', 'stock', 'Counted the shelf')).data).toEqual({ rebuilt: 6, not_rebuilt: [{ where: expect.stringContaining('SM-'), ...about }] });
+    expect((await press('manager', 'stock', 'Counted the shelf')).data).toEqual({ rebuilt: 7, not_rebuilt: [{ where: expect.stringContaining('SM-'), ...about }] });
     expect((await press('accountsManager', 'money', 'Asked the customer for a statement')).data).toEqual({ rebuilt: 5, costs: 2 });
     for (const { kind, object, id, field, was } of spoiled.filter(({ object }) => object !== 'erp_item_cost')) expect([kind, Number((await room.rows(object, { id }))[0][field])]).toEqual([kind, Number(was)]);
     expect(await room.run()).toBeUndefined();

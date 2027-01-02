@@ -4,6 +4,7 @@ import { rowsOf, type Ctx } from '../context.js';
 import { dayOf } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { askForCheck, checkNow, lastDone, LATE, own, type Check } from './asking.js';
+import { Checks, end, failStopped, giveUp, inForce, isSilent, now } from './ending.js';
 import { VERSION } from '../version.js';
 import { FAMILIES, familyOf, LINES, type Family } from './families.js';
 import { numbersOf, openKey, rowOf } from './noting.js';
@@ -21,16 +22,11 @@ import { tellNews, tellThatNoneEnds } from './telling.js';
 type Difference = AppRecord<'erp_difference'>;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const LONGEST_SILENCE = 10 * MINUTE;
-const MOST_TRIES = 3;
 /** A posting says when it was made and can be seen only when it is done: the lines of what was posted so long before the last check began are looked at again. */
 const STILL_NEW = 2 * MINUTE;
 /** Thrown by an attempt that is no longer the one in force. It just stops. */
 const GIVEN_UP = { givenUp: true };
-const now = () => new Date().toISOString();
 const ago = (time: number) => new Date(Date.now() - time).toISOString();
-const Checks = (ctx: Ctx) => ctx.api.object('erp_check');
-const inForce = (check: Check) => ({ id: check.id, slot: 'now', attempt: check.attempt });
 
 /** The companies of the installation. A job runs for none of them. */
 export const organizations = async (ctx: Ctx): Promise<Organization[]> => {
@@ -67,29 +63,13 @@ export const askAtNight = async (ctx: JobContext) => {
 
 // ---- One check at a time ----
 
-/** Ends the check, whatever came of it, and asks for the one that is to follow. False when somebody else has it by now. */
-const end = async (ctx: Ctx, check: Check, organization: Organization, outcome: object) => {
-  const ended = await Checks(ctx).update({ ...outcome, slot: null, ended_at: now(), attempt: check.attempt! + 1 }, { multi: true, where: inForce(check) });
-  if (ended !== 1) return false;
-  const { followed, followed_for } = (await Checks(ctx).findOne({ where: { id: check.id }, fields: ['id', 'followed', 'followed_for'] }))!;
-  if (followed) await askForCheck(ctx, { organization, why: 'button', by: followed_for ?? null });
-  return true;
-};
-/** After the third beginning the check has failed. Before that the next run of the job begins it again. */
-const giveUp = async (ctx: JobContext, check: Check, organization: Organization, why: { failed_because: 'stopped' | 'error'; error?: string }) => {
-  if (check.tries! < MOST_TRIES) return void (await Checks(ctx).update({ sign_of_life: null, attempt: check.attempt! + 1 }, { multi: true, where: inForce(check) }));
-  if (await end(ctx, check, organization, { status: 'failed', ...why })) await tellThatNoneEnds(ctx, check, organization, 'failed');
-};
 /** The check to work on, taken for this run, or null when there is nothing to do or somebody else is at it. */
 const takeCheck = async (ctx: JobContext, organization: Organization): Promise<Check | null> => {
   const check = await checkNow(ctx, organization);
   if (!check) return null;
   if (check.status === 'running') {
-    if (check.sign_of_life && Date.now() - new Date(check.sign_of_life).getTime() <= LONGEST_SILENCE) return null;
-    if (check.tries! >= MOST_TRIES) {
-      await giveUp(ctx, check, organization, { failed_because: 'stopped' });
-      return null;
-    }
+    if (!isSilent(check)) return null;
+    if (await failStopped(ctx, check, organization)) return null;
   }
   const taken = { status: 'running' as const, attempt: check.attempt! + 1, tries: check.tries! + 1, began_at: now(), sign_of_life: now(), app_version: VERSION };
   return (await Checks(ctx).update(taken, { multi: true, where: inForce(check) })) === 1 ? { ...check, ...taken } : null;

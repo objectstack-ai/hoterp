@@ -3,7 +3,7 @@ import { defineView } from '@objectstack/spec';
 /** Rules 401 to 407 of docs/stages/07/design.md. */
 const differences = { provider: 'object' as const, object: 'erp_difference' };
 const columns = [
-  { field: 'record_name', link: true, width: 260 }, { field: 'kind' }, { field: 'kept' }, { field: 'worked_out' }, { field: 'unit' }, { field: 'currency' }, { field: 'differs' }, { field: 'found_at' }, { field: 'whose' },
+  { field: 'record_name', link: true, width: 260 }, { field: 'kind' }, { field: 'kept' }, { field: 'worked_out' }, { field: 'value_kept' }, { field: 'value_worked_out' }, { field: 'unit' }, { field: 'currency' }, { field: 'differs' }, { field: 'found_at' }, { field: 'whose' },
 ];
 const userFilters = { element: 'dropdown' as const, fields: [{ field: 'whose' }, { field: 'kind' }, { field: 'item' }, { field: 'found_at', type: 'date-range' as const }] };
 const sort = [{ field: 'found_at', order: 'desc' as const }];
@@ -15,7 +15,7 @@ export const DifferenceViews = defineView({
     emptyState: { title: 'No differences', message: 'Everything that is kept agrees with the ledgers and documents. It is checked every night.' },
   },
   listViews: {
-    all: { label: 'All', type: 'grid', data: differences, sort, userFilters, columns: [...columns.slice(0, 4), { field: 'status' }, ...columns.slice(4), { field: 'rebuilt_by' }, { field: 'rebuilt_at' }, { field: 'note' }] },
+    all: { label: 'All', type: 'grid', data: differences, sort, userFilters, columns: [...columns.slice(0, 6), { field: 'status' }, ...columns.slice(6), { field: 'rebuilt_by' }, { field: 'rebuilt_at' }, { field: 'note' }] },
   },
 });
 export const CheckViews = defineView({

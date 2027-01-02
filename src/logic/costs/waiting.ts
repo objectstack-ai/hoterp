@@ -4,7 +4,7 @@ import { dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
 import { NOT_MOVED_WITHIN } from '../only-moved.js';
 import { inPages } from '../pages.js';
-import { allOf } from '../records.js';
+import { allOf, inChunks } from '../records.js';
 import { nameReturns } from './average.js';
 import { isOrderDue } from './order-levels.js';
 import { moment, pagesBy, rowsBy } from './reading.js';
@@ -82,10 +82,10 @@ export const isDue = (cost: Valued | undefined, last: number, before: number) =>
  * product: when the order changed last. An order that only goes on in the next month holds up nothing. And the services of outside work of which something changed the cost since, as rule 293 of docs/stages/05/design.md has it.
  * `due`: every order that the job still has to work out, with its product and with what waits for it here: the product, if it does, and such services.
  */
-const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
+const waitingOrders = async (ctx: Ctx, own: object, through: string, whose: object = {}) => {
   const waiting = new Map<string, number>();
   const due_orders = new Map<string, Due>();
-  await inPages(ctx, 'erp_work_order', { ...own, revision: { $gt: 0 } }, ['product', 'finished_on', 'updated_at'], async (orders) => {
+  await inPages(ctx, 'erp_work_order', { ...own, ...whose, revision: { $gt: 0 } }, ['product', 'finished_on', 'updated_at'], async (orders) => {
     const looked = new Map((await rowsBy(ctx, 'erp_work_order_cost', 'work_order', orders.map(({ id }) => id), ['work_order', 'looked_at', 'in_progress'])).map((cost) => [cost.work_order, cost]));
     const due = orders.filter((order) => isOrderDue(order, looked.get(order.id), STILL_NEW));
     for (const { id, product } of due) due_orders.set(id, { product, waits: [] });
@@ -110,6 +110,14 @@ const waitingOrders = async (ctx: Ctx, own: object, through: string) => {
     }
   });
   return { waiting, due: due_orders };
+};
+/** Of these items, a condition on their ids, those that wait for such an order, whatever its dates: as its product, or as a service that it was given outside for. For the check of what is kept (src/logic/checks/looking.ts). */
+export const itemsOfDueOrders = async (ctx: Ctx, own: object, item: object) => {
+  const ALWAYS = '9999-12-31';
+  const waiting = new Set((await waitingOrders(ctx, own, ALWAYS, { product: item })).waiting.keys());
+  const outside = await ctx.api.object('erp_outside_cost').aggregate({ where: { ...own, item }, groupBy: ['work_order'], aggregations: [{ function: 'count', alias: 'rows' }] });
+  for (const some of inChunks(outside.map(({ work_order }) => work_order as string), 100)) for (const one of (await waitingOrders(ctx, own, ALWAYS, { $and: [{ id: { $in: some } }] })).waiting.keys()) waiting.add(one);
+  return waiting;
 };
 type Due = { product: string; waits: string[] };
 

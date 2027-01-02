@@ -15,26 +15,28 @@ export const inWords = ({ kind, currency }: Pick<Looked, 'kind' | 'currency'>, n
   number === null ? null : KIND[kind].isAmount ? fromCoins(number, currency ?? null).toFixed(decimalsOf(currency ?? null)) : String(fromWhole(Number(number)));
 const listed = (said: Partial<Record<Said, string>>) => Object.values(said).join(' · ');
 
-/** What a person knows the record by: the document and its line, the open item, the item, or for a balance its item, warehouse and batch. */
-const nameOf = async (ctx: Ctx, { object, record, item, warehouse, batch }: Looked) => {
+/** What a person knows the record by: the document and its line, the open item, the item, or for a balance its item, warehouse, batch and shelf. */
+const nameOf = async (ctx: Ctx, { object, record, item, warehouse, batch, shelf }: Looked) => {
   if (object === 'erp_stock_balance') {
-    const names = [(await byId(ctx, 'erp_item', [item], ['code'])).get(item!)?.code, (await byId(ctx, 'erp_warehouse', [warehouse], ['code'])).get(warehouse!)?.code, batch && (await byId(ctx, 'erp_batch', [batch], ['batch_number'])).get(batch)?.batch_number];
+    const names = [(await byId(ctx, 'erp_item', [item], ['code'])).get(item!)?.code, (await byId(ctx, 'erp_warehouse', [warehouse], ['code'])).get(warehouse!)?.code, batch && (await byId(ctx, 'erp_batch', [batch], ['batch_number'])).get(batch)?.batch_number, shelf && (await byId(ctx, 'erp_shelf', [shelf], ['code'])).get(shelf)?.code];
     return names.filter(Boolean).join(' · ');
   }
   const field = object === 'erp_receivable' || object === 'erp_payable' ? 'source_document_number' : 'name';
   return record && ((await rowsOf(ctx, object).findOne({ where: { id: record }, fields: ['id', field] })) as Row | null)?.[field];
 };
 
-/** Both numbers, and the record that keeps the one. */
-export const numbersOf = (found: Looked) => ({
-  record: found.record,
-  kept: found.said ? listed(found.said.kept) : inWords(found, found.kept),
-  worked_out: found.said ? found.said.worked_out && listed(found.said.worked_out) : inWords(found, found.worked_out),
-  differs: found.said ? (Object.keys(found.said.kept) as Said[]) : null,
-});
+/** Both numbers, and the record that keeps the one. What an item is worth stands in fields of its own, which ask for *Sees costs*. */
+export const numbersOf = (found: Looked) => {
+  const kept = found.said ? listed(found.said.kept) : inWords(found, found.kept);
+  const worked_out = found.said ? found.said.worked_out && listed(found.said.worked_out) : inWords(found, found.worked_out);
+  return {
+    record: found.record, differs: found.said ? (Object.keys(found.said.kept) as Said[]) : null,
+    ...(found.kind === 'cost_value' ? { kept: null, worked_out: null, value_kept: kept, value_worked_out: worked_out } : { kept, worked_out }),
+  };
+};
 /** A new difference, but for its status. */
 export const rowOf = async (ctx: Ctx, organization: Organization, found: Looked) => {
-  const { kind, key, object, item = null, warehouse = null, batch = null, customer = null, supplier = null, unit = null, currency = null } = found;
+  const { kind, key, object, item = null, warehouse = null, batch = null, shelf = null, customer = null, supplier = null, unit = null, currency = null } = found;
   const at = new Date().toISOString();
-  return { ...own(organization), ...numbersOf(found), kind, whose: KIND[kind].whose, object, key, record_name: (await nameOf(ctx, found)) || key, item, warehouse, batch, customer, supplier, unit, currency, found_at: at, looked_at: at };
+  return { ...own(organization), ...numbersOf(found), kind, whose: KIND[kind].whose, object, key, record_name: (await nameOf(ctx, found)) || key, item, warehouse, batch, shelf, customer, supplier, unit, currency, found_at: at, looked_at: at };
 };

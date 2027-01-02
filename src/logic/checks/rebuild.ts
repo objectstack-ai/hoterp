@@ -1,6 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { fromCoins, inCoins } from '../amounts.js';
+import { holdForMove, takeAtMove } from '../blanket/taken.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayOf } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
@@ -52,6 +53,7 @@ const writeOrderLine = async (ctx: Ctx, side: 'sales' | 'purchase', key: string,
   const [order] = [...orders.values()];
   const requested = side === 'purchase' ? await requestedOfClosed(ctx, new Map([[key, first]]), orders) : null;
   const outside = first.work_order_operation ? await takeOutside(ctx, [order.id]) : null;
+  await holdForMove(ctx, order_object, order, first);
   if (side === 'sales' && first.warehouse && whole(first.reserved_quantity ?? 0)) await lockStock(ctx, placesOf([first as never]), dayOf(ctx, new Date()));
   const looked = await look();
   const line = (await read())!;
@@ -61,11 +63,22 @@ const writeOrderLine = async (ctx: Ctx, side: 'sales' | 'purchase', key: string,
   change.open_quantity = fromWhole(open);
   Object.assign(change, toBillOn({ ...line, ...change }));
   if (line.reserved_quantity !== undefined && whole(line.reserved_quantity ?? 0) > open) change.reserved_quantity = fromWhole(open);
+  // Of a closed order the line takes of its blanket order what was delivered and kept (rule 325).
+  const taken = await takeAtMove(ctx, order_object, orders, [{ order_line: line, change }]);
   await rowsOf(ctx, object).update({ id: key, ...change });
+  await taken.write();
   if (requested) await writeRequested(ctx, requested);
   await writeProgress(ctx, order_object, [order]);
   if (outside) await writeOnOrder(ctx, outside);
   return looked;
+};
+
+/** Of a line of a blanket order, whose order is held: what is taken, and what is left while it is confirmed (rule 325). More than agreed can be right. */
+const writeTaken = async (ctx: Ctx, object: 'erp_blanket_sales_order_line' | 'erp_blanket_purchase_order_line', key: string, looked: Looked[]) => {
+  const taken = of(looked, 'taken');
+  if (taken < 0) throw not('wrong_source');
+  const line = (await rowsOf(ctx, object).findOne({ where: { id: key } }))!;
+  await rowsOf(ctx, object).update({ id: key, taken_quantity: fromWhole(taken), left_quantity: line.document_status === 'confirmed' ? fromWhole(Math.max(0, whole(line.agreed_quantity ?? 0) - taken)) : 0 });
 };
 
 /** Of an open item: what is open and what the rest was settled with, and whether a bill is paid. */
@@ -82,7 +95,7 @@ const writeOpenItem = async (ctx: Ctx, object: 'erp_receivable' | 'erp_payable',
 /** Puts right what `some` say, which are of one record, and answers which of them are done, or why nothing was. */
 const rebuildRecord = async (ctx: Ctx, own: Own, some: Difference[], note: string): Promise<Why | null> => {
   const [first] = some;
-  const { kind, key, item, warehouse, batch, unit } = first;
+  const { kind, key, item, warehouse, batch, shelf, unit } = first;
   const object = first.object as keyof typeof FAMILIES;
   if (kind === 'document_line') return 'line';
   const family: Family = familyOf(first as never);
@@ -93,7 +106,7 @@ const rebuildRecord = async (ctx: Ctx, own: Own, some: Difference[], note: strin
   if (isBalance) {
     const { base_unit } = (await byId(ctx, 'erp_item', [item], ['base_unit'])).get(item!) ?? {};
     if (!base_unit || !warehouse) return 'missing';
-    await createMissingBalances(ctx, [{ item: item!, warehouse, batch: batch ?? null, unit: unit ?? base_unit, quantity: 1 } as PostingRow]);
+    await createMissingBalances(ctx, [{ item: item!, warehouse, batch: batch ?? null, shelf: shelf ?? null, unit: unit ?? base_unit, quantity: 1 } as PostingRow]);
   }
   const currency = await companyCurrency(ctx, own.organization_id ?? null);
   const by = { rebuilt_by: ctx.user!.id!, rebuilt_at: new Date().toISOString(), note };
@@ -111,6 +124,7 @@ const rebuildRecord = async (ctx: Ctx, own: Own, some: Difference[], note: strin
         if (worked_out! < 0n) throw not('wrong_source');
         await writeBilled(ctx, object as 'erp_sales_order_line', new Map([[key, fromWhole(Number(worked_out! - kept!))]]));
       } else if (isBalance) await writeBalance(ctx, looked);
+      else if (object === 'erp_blanket_sales_order_line' || object === 'erp_blanket_purchase_order_line') await writeTaken(ctx, object, key, looked);
       else if (object === 'erp_item_cost') await ctx.api.object('erp_item_cost').update({ valued_through: null }, { multi: true, where: { id: key } });
       else await writeOpenItem(ctx, object as 'erp_receivable' | 'erp_payable', key, looked);
     }

@@ -18,7 +18,7 @@ const checkNow = {
   refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
   handler: pressCheckNow,
-  capabilities: ['api.read' as const, 'api.write' as const],
+  capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
 };
 export const CheckNow = defineAction({ ...checkNow, name: 'erp_check_now', objectName: 'erp_check', variant: 'primary' });
 /** On the list of closings, which ask for a check (rule 403). */

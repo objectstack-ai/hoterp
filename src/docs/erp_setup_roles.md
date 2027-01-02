@@ -113,7 +113,7 @@ Whoever administers the installation and holds no position sees what *Employee* 
 
 A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it: whoever reads suppliers' bills reads the prices on them. Whoever administers the installation and holds no position cannot enter or change these bills either, until they give themselves a position that holds the capability.
 
-A set that opens **Differences** shows all of them, those with costs and with what is owed too.
+A set that opens **Differences** shows all of them, those with what is owed too. The value of an item in the costs is shown only with **See and enter costs**.
 
 Let a set of your own that writes or confirms purchase orders read everybody's purchase requests too: messages of saving a line and of **Confirm** name the request, for example when it is ordered twice.
 

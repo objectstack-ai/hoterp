@@ -48,8 +48,8 @@ export const tellNews = async (ctx: Ctx, check: Check, organization: Organizatio
       const theirs = (['stock', 'money'] as Whose[]).filter((whose) => as.has('administrator') || as.has(whose));
       const count = theirs.reduce<number>((sum, whose) => sum + counts[whose], 0);
       if (!count) continue;
-      // Whoever only administers reads no amounts of money in a notice.
-      const lines = firsts[theirs.length > 1 ? 'both' : theirs[0]].map(({ kind, whose, record_name, kept, worked_out }) => ({ kind, record_name, ...(whose === 'stock' || as.has('money') ? { kept, worked_out } : {}) }));
+      // Whoever only administers reads no amounts of money in a notice, and nobody what an item is worth.
+      const lines = firsts[theirs.length > 1 ? 'both' : theirs[0]].map(({ kind, whose, record_name, kept, worked_out }) => ({ kind, record_name, ...(kind !== 'cost_value' && (whose === 'stock' || as.has('money')) ? { kept, worked_out } : {}) }));
       await ctx.api.object('erp_check_notice').insert({ ...own(organization), recipient, what: 'differences', check: check.id, count, lines });
     }
   }, { require: true });

@@ -1,6 +1,6 @@
 import { inCoins } from '../amounts.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
-import { isBehind, lastPosted, firstBack, firstGone } from '../costs/waiting.js';
+import { firstBack, firstGone, isBehind, itemsOfDueOrders, lastPosted } from '../costs/waiting.js';
 import { OPEN_ITEMS, type MoneySide } from '../money/open-items.js';
 import { fromWhole, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
@@ -21,7 +21,7 @@ export type Own = { organization_id?: string };
 /** One number, as it is kept and as its source gives it. */
 export interface Looked {
   kind: KindName;
-  /** The same for the same number in every check: the id of the record, and of a balance its item, warehouse and batch, because its row may be missing. */
+  /** The same for the same number in every check: the id of the record, and of a balance its item, warehouse, batch and shelf, because its row may be missing. */
   key: string;
   object: string;
   /** Null where there is no such record. */
@@ -33,6 +33,7 @@ export interface Looked {
   item?: string | null;
   warehouse?: string | null;
   batch?: string | null;
+  shelf?: string | null;
   customer?: string | null;
   supplier?: string | null;
   unit?: string | null;
@@ -64,24 +65,25 @@ const adding = () => {
 // ---- On hand, waiting and held ----
 
 const POSITIONS = ['on_hand', 'waiting', 'held'] as const;
-export const placeKey = ({ item, warehouse, batch }: Record<string, any>) => `${item}|${warehouse}|${batch || '-'}`;
+interface LyingAt { item: string; warehouse: string; batch: string | null; shelf: string | null; unit: string | null }
+export const placeKey = ({ item, warehouse, batch, shelf }: Record<string, any>) => `${item}|${warehouse}|${batch || '-'}${shelf ? `|${shelf}` : ''}`;
 /** `which` are items. */
 export const lookAtStock = async (ctx: Ctx, own: Own, item: Which): Promise<Looked[]> => {
-  const by = ['item', 'warehouse', 'batch', 'unit'];
+  const by = ['item', 'warehouse', 'batch', 'shelf', 'unit'];
   const [on_hand, waiting, held] = [adding(), adding(), adding()];
-  const places = new Map<string, { item: string; warehouse: string; batch: string | null; unit: string | null }>();
+  const places = new Map<string, LyingAt>();
   const take = (rows: Awaited<ReturnType<typeof sums>>, into: ReturnType<typeof adding>) => {
     for (const row of rows) {
       const key = placeKey(row);
       into.add(key, count(row.total));
-      if (!places.has(key)) places.set(key, { item: row.item, warehouse: row.warehouse, batch: row.batch || null, unit: row.unit });
+      if (!places.has(key)) places.set(key, { item: row.item, warehouse: row.warehouse, batch: row.batch || null, shelf: row.shelf || null, unit: row.unit });
     }
   };
   take(await sums(ctx, 'erp_stock_ledger', { ...own, item }, by, 'quantity'), on_hand);
   take(await sums(ctx, 'erp_inspection', { ...own, item, warehouse: { $ne: null }, status: { $in: ['open', 'in_progress'] } }, by, 'quantity'), waiting);
   take(await sums(ctx, 'erp_hold', { ...own, item, warehouse: { $ne: null }, status: 'open' }, by, 'left_quantity'), held);
   const looked: Looked[] = [];
-  const put = (place: { item: string; warehouse: string; batch: string | null; unit: string | null }, balance: Row | null) => {
+  const put = (place: LyingAt, balance: Row | null) => {
     const key = placeKey(place);
     const sources = { on_hand: on_hand.of(key), waiting: waiting.of(key), held: held.of(key) };
     // Goods that came and went have no balance row where somebody deleted it, and are not missed: there is nothing to keep.
@@ -91,8 +93,8 @@ export const lookAtStock = async (ctx: Ctx, own: Own, item: Which): Promise<Look
       looked.push({ kind, key, object: 'erp_stock_balance', record: balance?.id ?? null, kept, worked_out: sources[kind], same: kept === sources[kind], ...place });
     }
   };
-  for (const balance of await every(ctx, 'erp_stock_balance', { ...own, item }, ['item', 'warehouse', 'batch', 'unit', ...POSITIONS])) {
-    put({ item: balance.item, warehouse: balance.warehouse, batch: balance.batch || null, unit: balance.unit }, balance);
+  for (const balance of await every(ctx, 'erp_stock_balance', { ...own, item }, [...by, ...POSITIONS])) {
+    put({ item: balance.item, warehouse: balance.warehouse, batch: balance.batch || null, shelf: balance.shelf || null, unit: balance.unit }, balance);
     places.delete(placeKey(balance));
   }
   for (const place of places.values()) put(place, null);
@@ -175,6 +177,28 @@ export const lookAtMovementLines = async (ctx: Ctx, own: Own, which: Which): Pro
   });
 };
 
+// ---- Blanket orders ----
+
+const BLANKETS = {
+  sales: { object: 'erp_blanket_sales_order_line', line: 'erp_sales_order_line', party: 'customer' },
+  purchase: { object: 'erp_blanket_purchase_order_line', line: 'erp_purchase_order_line', party: 'supplier' },
+} as const;
+/** What orders take of each line (rule 325): of an order line the blanket order line counts that it named when its order was last confirmed. `which` are lines of blanket orders. */
+export const lookAtBlanketLines = async (ctx: Ctx, own: Own, side: MoneySide, which: Which): Promise<Looked[]> => {
+  const { object, line, party } = BLANKETS[side];
+  const taken = adding();
+  for (const row of await sums(ctx, line, { ...own, confirmed_blanket_order_line: which }, ['confirmed_blanket_order_line', 'base_unit'], 'takes_quantity')) taken.add(row.confirmed_blanket_order_line, count(row.total));
+  const lines = await every(ctx, object, { ...own, id: which }, ['item', 'base_unit', party, 'taken_quantity']);
+  const there = new Set(lines.map(({ id }) => id));
+  return [
+    ...lines.map(({ id, item, base_unit: unit, taken_quantity, [party]: whose }): Looked => {
+      const [kept, worked_out] = [count(taken_quantity), taken.of(id)];
+      return { kind: 'taken', key: id, object, record: id, kept, worked_out, same: kept === worked_out, item, unit, [party]: whose ?? null };
+    }),
+    ...[...taken.keys()].filter((id) => !there.has(id) && taken.of(id)).map((id): Looked => ({ kind: 'taken', key: id, object, record: null, kept: null, worked_out: taken.of(id), same: false })),
+  ];
+};
+
 // ---- Open items ----
 
 /** `which` are receivables or payables. */
@@ -212,15 +236,16 @@ export const lookAtOpenItems = async (ctx: Ctx, own: Own, side: MoneySide, which
 
 // ---- Costs ----
 
-/** Of these items those whose cost says all that is posted. The costing job may not have seen the others yet, and nobody looks at them (rule 401). */
+/** Of these items those whose cost says all that is posted, also by the work orders that make or use them. The costing job may not have been at the others yet, and nobody looks at them (rule 401). */
 export const valuedItems = async (ctx: Ctx, own: Own, item: Which): Promise<Row[]> => {
-  const costs = await every(ctx, 'erp_item_cost', { ...own, item }, ['item', 'unit', 'quantity', 'value', 'valued_through', 'cost_missing', 'orders_counted', 'returns_counted']);
+  const costs = await every(ctx, 'erp_item_cost', { ...own, item }, ['item', 'unit', 'quantity', 'value', 'valued_through', 'cost_missing', 'orders_counted', 'returns_counted', 'orders_from']);
   if (!costs.length) return [];
   const last = await lastPosted(ctx, { ...own, item });
-  const newest = costs.filter((cost) => cost.valued_through && !isBehind(cost as never, last.get(cost.item) ?? 0));
+  const newest = costs.filter((cost) => cost.valued_through && cost.orders_from == null && !isBehind(cost as never, last.get(cost.item) ?? 0));
   const back = newest.some(({ orders_counted }) => !orders_counted) ? await firstBack(ctx, { ...own, item }) : new Map();
   const gone = await firstGone(ctx, newest.filter(({ returns_counted }) => !returns_counted).map((cost) => cost.item));
-  return newest.filter((cost) => !(back.has(cost.item) && !cost.orders_counted) && !gone.has(cost.item));
+  const due = newest.length ? await itemsOfDueOrders(ctx, own, item) : new Set<string>();
+  return newest.filter((cost) => !due.has(cost.item) && !(back.has(cost.item) && !cost.orders_counted) && !gone.has(cost.item));
 };
 /** `which` are items. `currency` is the company's own: without one nothing has a cost. */
 export const lookAtCosts = async (ctx: Ctx, own: Own, item: Which, currency: string | null): Promise<Looked[]> => {

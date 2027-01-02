@@ -19,6 +19,7 @@ export const KINDS = [
   { value: 'delivered', label: 'Delivered or Received', whose: 'stock', field: 'delivered_quantity' },
   { value: 'returned', label: 'Returned', whose: 'stock', field: 'returned_quantity' },
   { value: 'to_replace', label: 'To Be Replaced', whose: 'stock', field: 'to_replace_quantity' },
+  { value: 'taken', label: 'Taken of a Blanket Order', whose: 'stock', field: 'taken_quantity' },
   { value: 'billed', label: 'Billed', whose: 'money', field: 'billed_quantity' },
   { value: 'open_amount', label: 'Open Amount', whose: 'money', field: 'open_amount', isAmount: true },
   { value: 'paid', label: 'Paid', whose: 'money', field: 'paid_amount', isAmount: true },

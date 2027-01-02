@@ -26,13 +26,13 @@ export const Difference = ObjectSchema.create({
   highlightFields: ['kind', 'kept', 'worked_out', 'status', 'found_at'],
   searchableFields: ['record_name'],
   fieldGroups: [
-    { key: 'difference', label: 'Difference', fields: ['record_name', 'record', 'kind', 'differs', 'kept', 'worked_out', 'unit', 'currency', 'status', 'whose'] },
-    { key: 'of', label: 'Of', fields: ['item', 'warehouse', 'batch', 'customer', 'supplier'] },
+    { key: 'difference', label: 'Difference', fields: ['record_name', 'record', 'kind', 'differs', 'kept', 'worked_out', 'value_kept', 'value_worked_out', 'unit', 'currency', 'status', 'whose'] },
+    { key: 'of', label: 'Of', fields: ['item', 'warehouse', 'batch', 'shelf', 'customer', 'supplier'] },
     { key: 'found', label: 'Found', fields: ['found_at', 'found_by', 'looked_at'] },
     { key: 'rebuilt', label: 'Rebuilt', fields: ['rebuilt_by', 'rebuilt_at', 'note'] },
   ],
   fields: {
-    record_name: { type: 'text', label: 'Where', required: true, readonly: true, maxLength: 500, inlineHelpText: 'The item and its warehouse, the document and its line, or the item in the costs.' },
+    record_name: { type: 'text', label: 'Where', required: true, readonly: true, maxLength: 500, inlineHelpText: 'The item and where it lies, the document and its line, or the item in the costs.' },
     object: { type: 'text', label: 'Object', required: true, readonly: true, hidden: true, maxLength: 100 },
     record: { type: 'text', label: 'Record', readonly: true, maxLength: 100, referenceVia: 'object', inlineHelpText: 'Empty when it is missing.' },
     kind: { type: 'select', label: 'Number', required: true, readonly: true, options: KINDS.map(({ value, label }) => ({ value, label })) },
@@ -41,14 +41,18 @@ export const Difference = ObjectSchema.create({
       options: [{ value: 'stock', label: 'Stock', color: 'blue' }, { value: 'money', label: 'Money', color: 'purple' }],
     },
     // Texts, in the decimals of the item or the currency, because those of a line of a document are names too.
-    kept: { type: 'text', label: 'Kept', readonly: true, maxLength: 1000, inlineHelpText: 'Empty when there is no record that keeps it.' },
-    worked_out: { type: 'text', label: 'Worked Out', readonly: true, maxLength: 1000, inlineHelpText: 'What the ledger or the documents give. Empty for a line that has no row in the ledger.' },
+    kept: { type: 'text', label: 'Kept', readonly: true, maxLength: 1000, inlineHelpText: 'Empty when there is no record that keeps it, and for what an item is worth, which has fields of its own.' },
+    worked_out: { type: 'text', label: 'Worked Out', readonly: true, maxLength: 1000, inlineHelpText: 'What the ledger or the documents give. Empty for a line that has no row in the ledger, and for what an item is worth.' },
+    // What goods cost is for whoever sees costs (rule 401, and stage 3, *Who may do what*). Without that the difference is read with its item.
+    value_kept: { type: 'text', label: 'Value Kept', readonly: true, maxLength: 100, requiredPermissions: ['erp_see_costs'], visibleWhen: P`record.kind == 'cost_value'` },
+    value_worked_out: { type: 'text', label: 'Value Worked Out', readonly: true, maxLength: 100, requiredPermissions: ['erp_see_costs'], visibleWhen: P`record.kind == 'cost_value'` },
     differs: { type: 'multiselect', label: 'What Differs', readonly: true, options: SAID.map(({ value, label }) => ({ value, label })), visibleWhen: P`record.kind == 'document_line'` },
     unit: { type: 'text', label: 'Unit', readonly: true, maxLength: 20 },
     currency: { type: 'text', label: 'Currency', valueDomain: 'iso_4217_currency', readonly: true, maxLength: 10 },
     item: { ...link('Item', 'erp_item'), descriptionField: 'code' },
     warehouse: link('Warehouse', 'erp_warehouse'),
     batch: link('Batch', 'erp_batch'),
+    shelf: { ...link('Shelf', 'erp_shelf'), descriptionField: 'path' },
     customer: link('Customer', 'erp_customer'),
     supplier: link('Supplier', 'erp_supplier'),
     status: {

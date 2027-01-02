@@ -6,7 +6,7 @@ order: 7
 
 # Checking What Is Kept
 
-HotERP keeps some numbers beside the ledgers, so that a page opens quickly: what is on hand, what is delivered and billed on an order, what is open on a bill, what an item costs. Every night at three it works
+HotERP keeps some numbers beside the ledgers, so that a page opens quickly: what is on hand, what is delivered and billed on an order, what is taken of a blanket order, what is open on a bill, what an item costs. Every night at three it works
 them out again from the ledgers and documents and compares. When all is well, you never hear of it.
 
 ## The Lists
@@ -16,9 +16,9 @@ them out again from the ledgers and documents and compares. When all is well, yo
 | **Differences** | Each number that is not what the ledger or the documents give: **Kept** beside **Worked Out** | **Stock › Reports**, or **Money › Ledgers** if you do not work with stock |
 | **Checks** | Each check: who asked for it, how it went, and how many differences it found | The same places |
 
-A stock clerk sees the differences in stock and a stock manager too. Accounts and the accounts manager see all of them. How many are open stands on **Home**, and those in money on the overview of **Money**.
+A stock clerk sees the differences in stock and a stock manager too. Accounts and the accounts manager see all of them. Of the value of an item in the costs, **Value Kept** and **Value Worked Out** are shown only to whoever sees costs. How many are open stands on **Home**, and those in money on the overview of **Money**.
 
-A new difference is told in the inbox to the stock managers, or to the accounts managers when it is about money. It is told once.
+A new difference is told in the inbox to the stock managers, or to the accounts managers when it is about money. It is told once. For the value of an item in the costs the notice names the item and no amount.
 
 **It is not your mistake.** You cannot make a difference by posting something wrong. If somebody posted 10 where it was 1, the ledger says 10 as well, and there is no difference. Only
 [counting](./erp_stock_counting.md) finds that, and the document is [corrected](./erp_stock_reversing.md).
@@ -63,5 +63,5 @@ In the last two cases you can tick **Close Anyway**. The closing then keeps that
 
 ## When a Check Fails
 
-A check that stops begins again by itself, three times at most. Then it has **failed**, and the administrators of the installation are told, as well as when a check does not end within two hours. Mostly the scheduled work is off or the
+A check that stops begins again by itself, three times at most. It counts as stopped when it has shown no sign of life for ten minutes. After the third time it has **failed**, and the stock managers, the accounts managers and the administrators of the installation are told, as well as when a check does not end within two hours. Mostly the scheduled work is off or the
 server stopped. Press **Check Now** when that is solved.

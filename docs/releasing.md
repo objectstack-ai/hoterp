@@ -16,7 +16,7 @@ merged after the release.
 It is opened early, stays a draft, and is merged last. The merge makes the tag and the page under Releases by itself, and a session cannot change that page afterwards. So everything has
 to be right before.
 
-1. **The version** in `package.json` and `objectstack.config.ts`. The one in `test/trials/orders/next-version/` is later again.
+1. **The version** in `package.json` and `src/logic/version.ts`. The one in `test/trials/orders/next-version/` is later again.
 2. **`CHANGELOG.md`** gets a section `## <version>`, written by hand from all changesets, for the customer's administrator. It names the exact version of the platform, each known fault
    that a user can meet, and what to do then. The section of a preview begins with `**A preview`: by that the page under Releases is marked as one.
 3. **The changesets are deleted**, and one new one is added, with empty front matter and a sentence of its own below, as in #643. It must not resemble a deleted one, or git takes it for a renamed file and the check *Changeset* fails.
