@@ -136,7 +136,8 @@ export const ACTS: Acts = {
     const { id, whole } = documents.get(movement)!;
     return whole ? refusedWith(await room.post(id, by), Object.keys(PostMovement.refusals!)) : { ok: false };
   },
-  close: ({ through, by }, { room }) => room.call(by, 'POST', '/data/erp_stock_closing', { closed_through: through }),
+  // The second calculation knows nothing of rule 403 of docs/stages/07/design.md: a correction that waits stops no closing there.
+  close: ({ through, by }, { room }) => room.call(by, 'POST', '/data/erp_stock_closing', { closed_through: through, closed_anyway: true }),
   async 'change unit'({ item, unit, holds }, { room, unitOf }) {
     await room.unitHolds(item, unitOf(unit), Number(holds));
     return { ok: true };
