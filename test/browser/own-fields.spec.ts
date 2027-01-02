@@ -102,7 +102,7 @@ test.describe('with a field of the company', () => {
   test.beforeAll(async () => {
     const { owner } = room.app;
     expect(await owner.call('POST', `/packages/${APP}/ensure-customization`, {})).toMatchObject({ ok: true });
-    // As a person's agent does it, and App Studio (README.md, "Change it").
+    // As a person's agent does it, and App Studio (apps/site/content/readme/change.md).
     for (const extend of Object.keys(DOCUMENTS))
       expect(await owner.call('PUT', `/meta/object_extension/${extend}?package=${APP}.custom&mode=draft`, { extend, fields: { project__c: { type: 'text', label: 'Project', maxLength: 80 } } })).toMatchObject({ ok: true });
     expect(await owner.call('POST', `/packages/${APP}.custom/publish-drafts`, {})).toMatchObject({ ok: true });
