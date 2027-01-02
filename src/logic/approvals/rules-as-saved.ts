@@ -1,4 +1,6 @@
 import type { HookContext } from '@objectstack/spec/data';
+import { takeTurn } from '../accounts/taking-turns.js';
+import { organizationOf } from '../exchange-rates.js';
 import { compare, rowsById } from '../records.js';
 import { approversAmong } from './people.js';
 import { namesOf, peopleOf } from './waiting.js';
@@ -23,6 +25,8 @@ export const approvalRuleSaved = async (ctx: HookContext<'erp_approval_rule', 'b
     const missing = inactive.length ? inactive : people.filter((id) => !approvers.includes(id));
     throw { code: 'NOT_AN_APPROVER', reason: inactive.length ? 'inactive' : 'position', params: { people: await namesOf(ctx, missing) } };
   }
+  // Of two people who save the same row at once the second waits here, and then finds the row of the first. Without this only the unique key would refuse it, in the words of the platform.
+  await takeTurn(ctx, organizationOf(ctx));
   const [other] = await ctx.api.object('erp_approval_rule').find({ where: { active_key: ctx.input.active_key, ...(ctx.previous ? { id: { $ne: ctx.previous.id } } : {}) }, fields: ['id'], limit: 1 });
   if (other) throw { code: 'APPROVAL_ROW_TAKEN' };
 };
