@@ -90,7 +90,7 @@ describe('What waits for inspection and what is held (rule 204)', () => {
     it('what is held: its holds', async () => {
       await posted({ quantity: 100, held: 0 }, { quantity: 0, held: 8 });
       const { hold_number } = await holds(8);
-      await holds(5, { status: 'decided' });
+      await holds(5, { status: 'decided', shelf: null });
       const { name } = await person('inspector');
       expect((await post({ quantity: -93 })).message).toBe(`Not enough DESK in MAIN: 93 asked, 100 on hand, and 8 of them are held (${hold_number}, ask ${name}).`);
     });
