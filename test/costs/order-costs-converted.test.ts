@@ -4,7 +4,7 @@ import { day } from '../fixtures/stock-company';
 import { later } from './order-costs-acts';
 import { openOrderCosts } from './order-costs-room';
 
-/** Rules 130 to 133 of docs/stages/04/design.md where goods are converted too: rules 364 and 365 of docs/stages/07/design.md. The answers are those of the examples. */
+/** Rules 130 to 133 of docs/stages/04/design.md where goods are converted too: rules 364 and 365 of docs/stages/07/design.md. The answers are those of the examples, or worked out beside the test. */
 describe('What an order costs when goods are converted', () => {
   let room: Awaited<ReturnType<typeof openOrderCosts>> & Pick<ReturnType<typeof converting>, 'converted'>;
   const T = day(0);
