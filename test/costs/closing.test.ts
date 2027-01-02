@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { settings } from '../../src/data/settings';
+import { turn } from '../../src/data/turn';
 import { dayAfter } from '../../src/logic/accounts/closed';
 import { deliveredNotBilled } from '../../src/logic/accounts/not-billed';
 import type { Ctx } from '../../src/logic/context';
@@ -61,6 +63,16 @@ describe('Closing the accounts', () => {
     expect(await room.closeAccounts(day(-5))).toMatchObject({ ok: true, data: { closed: day(-5) } });
     expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-8) })).toMatchObject({ ok: false, message: `Accounts are closed through ${day(-5)}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.` });
     expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-5) })).toMatchObject({ ok: true });
+  });
+
+  it('whoever had Settings open before a closing saves it afterwards, and is not told that it was changed', async () => {
+    await room.stack.seed('erp_turn', turn[0].records); // as every installation has it
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-9) });
+    await room.stack.seed('erp_settings', settings[0].records);
+    const [{ id, updated_at: expectedVersion }] = await room.rows('erp_settings');
+    await room.closedThrough(day(-5));
+    expect(await room.call('accountsManager', 'PATCH', `/data/erp_settings/${id}`, { own_documents_too: false, expectedVersion })).toMatchObject({ ok: true });
+    for (const object of ['erp_settings', 'erp_turn']) await room.remove(object);
   });
 
   it('rule 87: a closing of stock is for the company of whoever enters it, and one that names another company is refused', async () => {

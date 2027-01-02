@@ -3,7 +3,7 @@ import type { Organization } from './exchange-rates.js';
 
 /**
  * The closing in force is the one that was entered last, whatever its day, for stock (rule 13) and for the accounts (rule 86). ⛔ Not by `created_at`: two servers write it, each by its own clock. Whoever adds a
- * closing has the settings of the company until it is saved (`takeTurn` in accounts/closing.ts) and gives it the next `turn`. Several of stock in one
+ * closing has the turn of the company until it is saved (`takeTurn` in accounts/closing.ts) and gives it the next `turn`. Several of stock in one
  * request share one, and `created_at` decides between them: one server wrote them, one after another. Those from before there were turns have none, and are older than all that have one.
  */
 export const newestClosing = async (ctx: Ctx, object: 'erp_stock_closing' | 'erp_accounts_closing', organization: Organization) => {
