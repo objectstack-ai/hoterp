@@ -21,7 +21,7 @@ You received 50 desks and entered 500, on a receipt of thirty lines:
 
 What *Correct* does on every kind of document is on the page [Correcting a Posted Document](./erp_basics_correcting.md).
 
-If some of the goods have left already, *Correct* is refused, because it would take out more than is there. Enter the difference as an
+If so many of the goods have left already that fewer are there than the receipt brought in, *Correct* is refused. Enter the difference as an
 issue or a receipt of its own. Or press **Copy**, post the corrected copy first, and reverse the wrong receipt after it.
 
 ## Reversing
