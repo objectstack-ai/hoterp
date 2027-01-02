@@ -202,6 +202,10 @@ const REFUSALS: Translated = {
     reasons: {
       held: { message: '{{document}} 的第 {{line}} 行执行的是 {{hold}} 上的处理决定。请冲销 {{document}}，再到扣留单上重新处理。' },
       order_closed: { message: '以下订单已关闭：{{orders}}。请先重新打开并确认，再更正 {{document}}。' },
+      left_since: {
+        message:
+          '{{goods}} 在 {{day}} 随 {{document}} 入库，当时没有其他同样的货物，之后已有出库。那一天已经关账，所以 {{document}} 没有更正：否则已经出库的货物会失去成本。如果成本有误，请在订单上改正价格并重新确认；没有订单或没有价格时，请用类型为“设定成本”的成本单，或等供应商的账单。如果数量有误，请把差额另外录入一张入库单或出库单。',
+      },
       billed: { message: '{{document}} 的货物已经开了账单：{{bills}}。请先冲销那张单据，更正 {{document}}，再为新的单据重新录入账单。' },
     },
   },

@@ -5,7 +5,7 @@ import { answerDraft, correct, insertDraft, refuseHeld, taken } from './correcti
 
 /** What a person enters on an issue or a return of materials, and on its line. */
 export const ISSUE_FIELDS = ['kind', 'work_order', 'warehouse', 'work_order_operation', 'pieces_quantity', 'base_unit', 'note'] as const;
-export const ISSUE_LINE_FIELDS = ['line_number', 'material', 'item', 'batch', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'base_quantity'] as const;
+export const ISSUE_LINE_FIELDS = ['line_number', 'material', 'item', 'batch', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'base_quantity', 'shelf', 'shelf_place'] as const;
 
 /** The button **Correct** of an issue of materials and of a return. */
 export const correctIssue = (input: { date?: string }, ctx: ActionContext<'erp_material_issue', unknown>) => {

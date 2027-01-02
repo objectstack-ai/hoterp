@@ -3,10 +3,11 @@ import { accountsClosedThrough } from '../accounts/closed.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { whole } from '../quantities.js';
-import { byId, inChunks } from '../records.js';
-import { closedThrough, daysBelowZero } from '../stock/posting.js';
+import { allOf, byId, inChunks } from '../records.js';
+import { balanceKey, closedThrough, daysBelowZero, groupKey } from '../stock/posting.js';
 import { leftSince } from '../stock/right-receipt.js';
 import { namesOf } from '../stock/names.js';
+import { isClosed } from './correcting.js';
 
 /** The field with the date of each document that can be corrected, and whether it moves goods. */
 const DOCUMENTS: Record<string, { dated: string; goods: boolean }> = {
@@ -14,6 +15,8 @@ const DOCUMENTS: Record<string, { dated: string; goods: boolean }> = {
   erp_material_issue: { dated: 'issue_date', goods: true }, erp_sales_bill: { dated: 'bill_date', goods: false }, erp_purchase_bill: { dated: 'bill_date', goods: false },
   erp_customer_payment: { dated: 'payment_date', goods: false }, erp_supplier_payment: { dated: 'payment_date', goods: false },
 };
+
+type Balance = { item: string; warehouse: string; batch: string | null; shelf: string | null; on_hand?: number | null; last_counted_at?: string | null; last_stocktake?: string | null };
 
 /** What the window asks for. The platform may put more conditions beside its own. */
 const askedFor = (where: unknown, field: string): string | undefined => {
@@ -23,20 +26,22 @@ const askedFor = (where: unknown, field: string): string | undefined => {
   return typeof asked === 'string' ? asked : ((($and as unknown[] | undefined) ?? []).map((one) => askedFor(one, field)).find(Boolean));
 };
 
-/** What a document moved, by item, warehouse and batch, each with its balance. */
+/** What a document moved, by balance: item, warehouse, batch and shelf. And all balances of these goods in these warehouses. */
 const movedBy = async (ctx: Ctx, object: string, id: string) => {
   const rows = await ctx.api.object('erp_stock_ledger').find({ where: { source_object: object, source_record: id }, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 1000 });
-  const balances: Row[] = [];
+  const warehouses = [...new Set(rows.map(({ warehouse }) => warehouse!))];
+  const balances: Balance[] = [];
   for (const some of inChunks([...new Set(rows.map(({ item }) => item!))], 100))
-    balances.push(...(await ctx.api.object('erp_stock_balance').find({ where: { item: { $in: some }, warehouse: { $in: [...new Set(rows.map(({ warehouse }) => warehouse!))] } }, limit: 5000 })));
-  const key = ({ item, warehouse, batch }: Row) => [item, warehouse, batch ?? ''].join('|');
-  const moved = new Map<string, { item: string; warehouse: string; batch: string | null; moved: number; balance?: Row }>();
-  for (const row of rows) {
-    const { item, warehouse, batch, quantity } = row;
-    const one = moved.get(key(row)) ?? { item: item!, warehouse: warehouse!, batch: batch ?? null, moved: 0, balance: balances.find((balance) => key(balance) === key(row)) };
-    moved.set(key(row), { ...one, moved: one.moved + whole(quantity) });
+    balances.push(...((await allOf(ctx, 'erp_stock_balance', { item: { $in: some }, warehouse: { $in: warehouses } }, ['item', 'warehouse', 'batch', 'shelf', 'on_hand', 'last_counted_at', 'last_stocktake'])) as Balance[]));
+  const there = new Map(balances.map((balance) => [balanceKey(balance), balance]));
+  const moved = new Map<string, Pick<Balance, 'item' | 'warehouse' | 'batch' | 'shelf'> & { moved: number; on_hand: number }>();
+  for (const row of rows as (typeof rows[number] & Balance)[]) {
+    const { item, warehouse, batch, shelf, quantity } = row;
+    const key = balanceKey(row);
+    const before = moved.get(key)?.moved ?? 0;
+    moved.set(key, { item, warehouse, batch: batch ?? null, shelf: shelf ?? null, moved: before + whole(quantity), on_hand: whole(there.get(key)?.on_hand ?? 0) });
   }
-  return [...moved.values()];
+  return { moved: [...moved.values()], balances };
 };
 
 /**
@@ -55,19 +60,25 @@ export const showCorrection = async (ctx: Ctx & { input?: unknown; result?: unkn
   const document = (await rowsOf(ctx, object as AppObjectName).findOne({ where: { id } })) as Row | null;
   if (document?.status !== 'posted') return;
   const [day, today] = [dayText(document[kind.dated]), dayText(document.today)];
-  const moved = kind.goods ? await movedBy(ctx, object, id) : [];
+  const { moved, balances } = kind.goods ? await movedBy(ctx, object, id) : { moved: [], balances: [] };
   const closed = kind.goods ? await closedThrough(ctx) : await accountsClosedThrough(ctx);
-  const back = moved.filter((row) => row.moved > 0).map((row) => ({ ...row, date: day, change: -row.moved, after: whole(row.balance?.on_hand ?? 0) - row.moved }));
+  // With what goes back to its place too: goods that only went to another shelf are still in the warehouse, and a day is short by warehouse (rule 390).
+  const back = moved.map((row) => ({ ...row, date: day, change: -row.moved, after: row.on_hand - row.moved }));
   const proposed_date = document.accounting_export || (closed && day <= closed) || (await daysBelowZero(ctx, back)).length ? today : day;
 
-  // Rule 77 of docs/stages/03/design.md, which the answer of *Correct* says again, with what to do.
+  // Rule 77 of docs/stages/03/design.md. *Correct* says it again, with what to do, and is refused where that day is closed (rule 408).
   const brings = document.kind === 'receipt' || document.movement_type === 'receipt';
   const left = kind.goods && brings && proposed_date !== day ? await leftSince(ctx, { source_object: object, source_record: id, day }) : [];
 
-  const counted = moved.filter(({ balance }) => balance?.last_counted_at && dayOf(ctx, balance.last_counted_at) >= day);
+  const refused = left.length > 0 && (await isClosed(ctx, day));
+
+  // On whatever shelf: the goods may have been put there since.
+  const goods = [...new Set(moved.map(groupKey))];
+  const counted = balances.filter((one) => one.last_counted_at && goods.includes(groupKey(one)) && dayOf(ctx, one.last_counted_at) >= day)
+    .sort((a, b) => goods.indexOf(groupKey(a)) - goods.indexOf(groupKey(b)));
   const names = await namesOf(ctx, counted);
-  const counts = await byId(ctx, 'erp_stock_count', counted.map(({ balance }) => balance!.last_stocktake), ['count_number']);
-  const listed = names.map(({ item, batch, warehouse }, i) => `${item}${batch ? ` (${batch})` : ''} @ ${warehouse} (${counts.get(counted[i].balance!.last_stocktake)?.count_number ?? ''})`);
+  const counts = await byId(ctx, 'erp_stock_count', counted.map(({ last_stocktake }) => last_stocktake), ['count_number']);
+  const listed = names.map(({ item, batch, warehouse }, i) => `${item}${batch ? ` (${batch})` : ''} @ ${warehouse} (${counts.get(counted[i].last_stocktake!)?.count_number ?? ''})`);
   const some = (all: string[]) => (all.length ? all.slice(0, 10).join(', ') + (all.length > 10 ? ', …' : '') : null);
-  ctx.result = [{ document_object: object, document: id, proposed_date, left_since: some(left), counted: some(listed) }];
+  ctx.result = [{ document_object: object, document: id, proposed_date, left_since: refused ? null : some(left), left_since_closed: refused ? some(left) : null, counted: some(listed) }];
 };

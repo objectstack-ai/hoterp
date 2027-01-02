@@ -415,11 +415,16 @@ const REFUSALS = {
   NOT_CORRECTED: {
     message: '{{document}} is not corrected.',
     status: 409,
-    params: ['document', 'line', 'hold', 'orders', 'bills'],
+    params: ['document', 'line', 'hold', 'orders', 'bills', 'goods', 'day'],
     reasons: {
       held: { message: 'Line {{line}} of {{document}} carries out a decision on {{hold}}. Reverse {{document}}, and decide again on the hold.' },
       // orders: 'SO-000012, SO-000013'
       order_closed: { message: 'These orders are closed: {{orders}}. Reopen and confirm them, then correct {{document}}.' },
+      // goods: codes of items
+      left_since: {
+        message:
+          '{{goods}} came with {{document}} on {{day}}, when nothing else of it was there, and some has left since. That day is closed, so {{document}} is not corrected: what left would lose its cost. If the cost is wrong, correct the price on the order and confirm it again; where there is no order or no price, ask for a cost entry of the kind Set Cost, or wait for the bill of the supplier. If the quantity is wrong, enter the difference as a receipt or an issue of its own.',
+      },
       // bills: numbers of suppliers' bills and of what was settled outside
       billed: { message: 'Goods of {{document}} are billed on {{bills}}. Reverse that first, correct {{document}}, and then enter the bill again for the new movement.' },
     },

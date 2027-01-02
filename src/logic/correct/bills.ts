@@ -111,9 +111,11 @@ const correctBill = (ctx: ActionContext<'erp_sales_bill' | 'erp_purchase_bill', 
       // The hook said it when the draft had no lines yet, and leaves the lines of a button to the button.
       if (side === 'purchase') await sayApproval(ctx, APPROVED_PURCHASE_BILL, draft.id);
       const differs = (field: string, i: number) => String(lines[i][field] ?? '') !== String(before[i][field] ?? '') && (field === 'tax_rate' || Number(lines[i][field] ?? NaN) !== Number(before[i][field] ?? NaN));
-      const other_prices = before.filter((_, i) => ['price', 'discount', 'tax_rate', 'base_units_per_unit'].some((field) => differs(field, i))).map(({ line_number }) => line_number).join(', ');
+      const other_prices = before.filter((_, i) => ['price', 'discount', 'tax_rate'].some((field) => differs(field, i))).map(({ line_number }) => line_number).join(', ');
+      // Rule 408: quantity or amount changes with what the unit holds, so both numbers are named.
+      const other_units = before.flatMap((line, i) => (differs('base_units_per_unit', i) ? [`${line.line_number} (${Number(line.base_units_per_unit)} → ${Number(lines[i].base_units_per_unit)})`] : [])).join(', ');
       return answerDraft(of.object, draft, 'bill_number', done, {
-        other_prices: other_prices || undefined, to_match: undone.matches.join(', ') || undefined, written_off: undone.written_off ? original.bill_number : undefined,
+        other_prices: other_prices || undefined, other_units: other_units || undefined, to_match: undone.matches.join(', ') || undefined, written_off: undone.written_off ? original.bill_number : undefined,
       });
     }));
 };

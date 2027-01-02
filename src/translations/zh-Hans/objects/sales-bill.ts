@@ -26,7 +26,7 @@ export const erp_sales_bill: ObjectTranslationData = {
     erp_number_from_spreadsheet: { message: '缺少参考号，每一行都要写。' },
   },
   _actions: {
-    erp_correct_sales_bill: { ...correct('bill_number', ['other_prices', 'to_match', 'written_off']), refusals: refusalsOf(CorrectSalesBill) },
+    erp_correct_sales_bill: { ...correct('bill_number', ['other_prices', 'other_units', 'to_match', 'written_off']), refusals: refusalsOf(CorrectSalesBill) },
     erp_post_sales_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostSalesBill) },
     erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReverseSalesBill) },
     erp_receive_for_sales_bill: {

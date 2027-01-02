@@ -3,11 +3,11 @@ import type { Ctx, Row } from '../context.js';
 import { rowsNaming } from '../money/goods-days.js';
 import { rowsById } from '../records.js';
 import { takeBackMovement } from '../stock/reverse-movement.js';
-import { answerDraft, correct, costEntriesOn, insertDraft, leftBehind, NOT_CORRECTED, refuseHeld, taken, type Reversed } from './correcting.js';
+import { answerDraft, correct, costEntriesOn, insertDraft, leftSinceThen, NOT_CORRECTED, refuseHeld, taken, type Reversed } from './correcting.js';
 
 /** What a person enters on a movement and on its line. The base quantity comes with it as it was: Post compares what the unit holds now. */
 export const MOVEMENT_FIELDS = ['movement_type', 'reason', 'from_warehouse', 'to_warehouse', 'supplier', 'customer', 'party_document_number', 'equipment', 'maintenance_job', 'note'] as const;
-export const MOVEMENT_LINE_FIELDS = ['line_number', 'item', 'batch', 'quantity', 'unit', 'unit_cost', 'base_units_per_unit', 'base_quantity'] as const;
+export const MOVEMENT_LINE_FIELDS = ['line_number', 'item', 'batch', 'quantity', 'unit', 'unit_cost', 'base_units_per_unit', 'base_quantity', 'shelf', 'to_shelf', 'shelf_place'] as const;
 
 /** Goods that a supplier billed, or that were settled outside, would be billed on the new movement once more, while the first bill names the old one. */
 const refuseBilled = async (ctx: Ctx, { original, lines }: Reversed) => {
@@ -24,10 +24,11 @@ export const correctMovement = (input: { date?: string }, ctx: ActionContext<'er
     takeBackMovement({ movement_date }, ctx, async (done) => {
       await refuseHeld(ctx, done, 'movement_number');
       await refuseBilled(ctx, done);
+      const left = await leftSinceThen(ctx, done, 'movement_number');
       const { original, lines, date } = done;
       const draft = await insertDraft(ctx, {
         object, field: 'stock_movement', original, header: { ...taken(original, MOVEMENT_FIELDS), movement_date: date }, lines: () => (lines as Row[]).map((line) => taken(line, MOVEMENT_LINE_FIELDS)),
       });
-      return answerDraft(object, draft, 'movement_number', done, { ...(await leftBehind(ctx, done)), cost_entries: await costEntriesOn(ctx, 'movement_line', lines) });
+      return answerDraft(object, draft, 'movement_number', done, { ...left, cost_entries: await costEntriesOn(ctx, 'movement_line', lines) });
     }));
 };

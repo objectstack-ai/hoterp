@@ -24,7 +24,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
     accepted_differences: { label: '接受的差异' },
   },
   _actions: {
-    erp_correct_purchase_bill: { ...correct('bill_number', ['other_prices', 'to_match', 'written_off']), refusals: refusalsOf(CorrectPurchaseBill) },
+    erp_correct_purchase_bill: { ...correct('bill_number', ['other_prices', 'other_units', 'to_match', 'written_off']), refusals: refusalsOf(CorrectPurchaseBill) },
     erp_approve_purchase_bill: {
       ...approve('bill_number', '账单'), description: '批准 {{ record.bill_number }} 中不含货物的部分。批准只对现在的金额有效，改成更高的金额后需要重新批准。',
       successMessage: '{{ record.bill_number }} 中不含货物的部分已批准，含税共 {{ result.amount }}。', refusals: refusalsOf(ApprovePurchaseBill),

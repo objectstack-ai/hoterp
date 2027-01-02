@@ -23,6 +23,7 @@ export const Correction = ObjectSchema.create({
     document: { type: 'text', label: 'Document', maxLength: 100, required: true },
     proposed_date: { type: 'date', label: 'Proposed Date' },
     left_since: { type: 'textarea', label: 'Left Since Then' },
+    left_since_closed: { type: 'textarea', label: 'Left Since Then, and That Day Is Closed' },
     counted: { type: 'textarea', label: 'Counted Since Then' },
   },
 });

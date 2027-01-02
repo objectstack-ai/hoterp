@@ -1,5 +1,6 @@
 import type { AppObjectName } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import { accountsClosedThrough } from '../accounts/closed.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { pressedBy } from '../pressed.js';
@@ -53,8 +54,9 @@ type OnDocument = Pick<ActionContext<AppObjectName>, 'user' | 'record' | 'record
 const withTheWayOn = (refusal: { code?: string; reason?: string; reasons?: Finding[]; params?: Record<string, string> }) => {
   if (!['NOT_ENOUGH_STOCK', 'NOT_ENOUGH_STOCK_THEN'].includes(refusal.code!)) return refusal;
   const { code, reason, params, reasons = [{ reason: reason!, params }] } = refusal;
-  // What waits for inspection or is held is there still, and the message says whom to ask.
-  if (reasons.every((one) => /^(waiting|held)/.test(one.reason))) return refusal;
+  // What waits for inspection or is held is there still, and the message says whom to ask. So is what lies on another shelf: the finding after it says where (rule 383).
+  const there = (one: Finding, i: number) => /^(waiting|held|elsewhere|loose|more)/.test(one.reason) || /^(elsewhere|loose)/.test(reasons[i + 1]?.reason ?? '');
+  if (reasons.every(there)) return refusal;
   return { code, params, reasons: [...reasons, { reason: 'correcting', params: {} }] };
 };
 
@@ -109,14 +111,18 @@ export const insertDraft = async (
   return draft;
 };
 
+/** Whether this day is closed for stock or for accounts. */
+export const isClosed = async (ctx: Ctx, day: string): Promise<boolean> =>
+  [await closedThrough(ctx), await accountsClosedThrough(ctx)].some((closed) => closed && day <= closed);
+
 /**
- * Rule 77 of docs/stages/03/design.md: goods of a receipt that left before it was corrected get their cost from the draft only when that has the day of the receipt. Where the day is closed for stock, no draft
- * can have it, and a cost entry puts it right (rule 76). ⛔ It only says so: the draft has the date of the reversal (rule 409), and whoever has it open changes that.
+ * Rule 77 of docs/stages/03/design.md: goods of a receipt that left before it was corrected get their cost from the draft only when that has the day of the receipt. ⛔ It only says so: the draft has the date of
+ * the reversal (rule 409), and whoever has it open changes that. Where the day is closed no draft can have it, and nothing else would give what left its cost, so the document is not corrected (rule 408).
  */
-export const leftBehind = async (ctx: Ctx, { date, left_since, right_date }: Reversed): Promise<Record<string, string | undefined>> => {
+export const leftSinceThen = async (ctx: Ctx, { original, date, left_since, right_date }: Reversed, number: string): Promise<Record<string, string | undefined>> => {
   if (!left_since || right_date === date) return {};
-  const closed = await closedThrough(ctx);
-  return closed && right_date! <= closed ? { left_since_closed: left_since } : { left_since, right_date };
+  if (await isClosed(ctx, right_date!)) throw { code: NOT_CORRECTED, reason: 'left_since', params: { document: original[number], goods: left_since, day: right_date! } };
+  return { left_since, right_date };
 };
 
 /** What the button answers. The draft is opened, and the dialog stands over it and says what else there is to say. */
