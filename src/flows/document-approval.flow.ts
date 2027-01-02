@@ -28,6 +28,8 @@ const approvalOf = (object: string, label: string) =>
           approvers: [{ type: 'field', value: 'asked_of' }],
           behavior: 'first_response',
           excludeSubmitter: true,
+          // Rule 344: whoever asked can be away.
+          recallBy: 'record_editors',
           lockRecord: true,
           approvalStatusField: 'approval',
           restorePriorValues: false,

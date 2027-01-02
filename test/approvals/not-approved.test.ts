@@ -79,7 +79,8 @@ describe('What does not count as approved', () => {
 
   it('rule 345: Their Own Documents Too is for the approvers of the row, not for a writer who the request was handed on to', async () => {
     await room.person('WILL', ['erp_purchasing']);
-    await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'], own_documents_too: true }] });
+    await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'] }] });
+    await room.ownDocumentsToo(true);
     const { id } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'WILL' as Role);
     expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS');
     const [request] = await room.requests('purchase_order', id);

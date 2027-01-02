@@ -89,11 +89,12 @@ describe('Random approvals agree with the second calculation', () => {
         return { ok: true, status: 200 } as Answer;
       }
       case 'save row': {
-        const { kind, above, approvers, ownToo = false, active = true } = step.rule;
-        const values = { kind: KIND[kind], above: Number(above), approvers: approvers.map(room.personId), own_documents_too: ownToo, active };
+        const { kind, above, approvers, active = true } = step.rule;
+        const values = { kind: KIND[kind], above: Number(above), approvers: approvers.map(room.personId), active };
         const [old] = await room.rows('erp_approval_rule', { kind: values.kind, above: values.above });
         return room.call('accountsManager', old ? 'PATCH' : 'POST', `/data/erp_approval_rule${old ? `/${old.id}` : ''}`, values);
       }
+      case 'save settings': await room.ownDocumentsToo(step.ownToo); return { ok: true, status: 200 } as Answer;
       case 'save exchange rate': {
         const [old] = await room.rows('sys_exchange_rate', { currency: 'EUR' });
         return room.call('accountsManager', old ? 'PATCH' : 'POST', `/data/sys_exchange_rate${old ? `/${old.id}` : ''}`, { currency: 'EUR', effective_date: step.from, rate: Number(step.buys) });

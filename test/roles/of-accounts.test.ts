@@ -39,7 +39,7 @@ const WRITTEN_BY = {
   erp_settings: {
     masterData: ['key', 'main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'],
     accountsManager: [
-      'approve_payments_above', 'approve_bills_above', 'deliver_after_deposit', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'delivered_not_billed_account', 'production_account', 'opening_stock_account', 'count_differences_account',
+      'approve_payments_above', 'approve_bills_above', 'deliver_after_deposit', 'own_documents_too', 'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'delivered_not_billed_account', 'production_account', 'opening_stock_account', 'count_differences_account',
       'scrap_account', 'own_use_account', 'samples_account', 'brought_back_account',
     ],
   },
@@ -236,9 +236,9 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
       expect([person, await reads(person, at.north, 'credit_limit'), await writes(person, at.north, 'credit_limit', 900)]).toEqual([person, ...answer]);
   });
 
-  it('whoever reads Settings reads from what amount an approval is needed and whether goods wait for the deposit, and only the accounts manager writes it: not whoever administers the installation', async () => {
-    await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: 5000, approve_bills_above: 5000, deliver_after_deposit: false });
-    for (const [field, value] of [['approve_payments_above', 900], ['approve_bills_above', 900], ['deliver_after_deposit', true]] as const) {
+  it('whoever reads Settings reads from what amount an approval is needed and whether goods wait for the deposit and whether approvers decide their own documents, and only the accounts manager writes it: not whoever administers the installation', async () => {
+    await office.write('erp_settings', { id: at.settings.split('/')[1], approve_payments_above: 5000, approve_bills_above: 5000, deliver_after_deposit: false, own_documents_too: false });
+    for (const [field, value] of [['approve_payments_above', 900], ['approve_bills_above', 900], ['deliver_after_deposit', true], ['own_documents_too', true]] as const) {
       for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts'] as const)
         expect([person, field, await reads(person, at.settings, field), await writes(person, at.settings, field, value)]).toEqual([person, field, true, false]);
       expect([field, await reads('installer', at.settings, field), await writes('installer', at.settings, field, value)]).toEqual([field, false, false]);

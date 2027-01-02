@@ -1,6 +1,7 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { companyCurrency, organizationOf, rateOn } from '../exchange-rates.js';
 import { inCompanyCurrency } from '../money/currency.js';
+import { decidedOnce } from '../money/decided-once.js';
 import { approversAmong, mayDecide } from './people.js';
 import type { Asked, Version } from './versions.js';
 import { askedNames, askedNow, namesOf, openRequest, ours, peopleOf, refuseHeld, refuseWaiting } from './waiting.js';
@@ -85,12 +86,12 @@ interface AtPress {
   read(): Promise<string>;
 }
 
-type Rule = Row & { above: number; approvers: string[]; own_documents_too: boolean };
+type Rule = Row & { above: number; approvers: string[] };
 /** Rule 342: the row that counts, of those that are active. */
 const rowFor = async (ctx: Ctx, kind: Kind, amount: AtPress['amount']): Promise<Rule | undefined> => {
   const organization_id = organizationOf(ctx);
   const rules = (await rowsOf(ctx, 'erp_approval_rule').find({ where: { kind, active: true, ...(organization_id ? { organization_id } : {}) }, orderBy: [{ field: 'above', order: 'desc' }], limit: 200 }))
-    .map((rule) => ({ ...rule, above: Number(rule.above), approvers: peopleOf(rule.approvers), own_documents_too: Boolean(rule.own_documents_too) })) as Rule[];
+    .map((rule) => ({ ...rule, above: Number(rule.above), approvers: peopleOf(rule.approvers) })) as Rule[];
   if (!rules.length || amount === undefined) return rules[0];
   const { total, currency, day } = amount ?? {};
   const company = amount && (await companyCurrency(ctx, organization_id));
@@ -147,8 +148,9 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   const before: Version | undefined = document.went_on_version ?? (await wentOnBefore?.());
   if (before && covers(before)) return goesOn;
 
-  // Rule 345: the row by which it is approved goes on counting for whose own documents it lets through.
-  const kept = row.own_documents_too ? { ...version, own: row.approvers } : version;
+  // Rule 345: who may approve their own document is kept with the approval, as the switch and the row are now.
+  const ownToo = Boolean(await decidedOnce(ctx, 'own_documents_too'));
+  const kept = ownToo ? { ...version, own: row.approvers } : version;
   const writers = new Set([document.created_by, ...peopleOf(document.changed_by)].filter(Boolean).map(String));
   const approved = document.approved_version as Asked | null;
   const not_counted = approved && document.approved_by ? await whyNotCounted(ctx, { object: of.object, id: document.id, approver: document.approved_by, asked_by: approved.asked_by, own: approved.own }, writers) : undefined;
@@ -157,14 +159,14 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
 
   const presser = ctx.user!.id!;
   const present = await approversAmong(ctx, row.approvers);
-  const byPressing = present.includes(presser) && (row.own_documents_too || !writers.has(presser));
+  const byPressing = present.includes(presser) && (ownToo || !writers.has(presser));
   if (byPressing && !press.byAgent) {
     await refuseUnshown(ctx, press, document, of, shows);
     press.approvedByPressing = true;
     return { ...goesOn, approved_version: kept, approved_by: presser, approved_at: new Date().toISOString() };
   }
 
-  const people = present.filter((id) => id !== presser && (row.own_documents_too || !writers.has(id)));
+  const people = present.filter((id) => id !== presser && (ownToo || !writers.has(id)));
   const names = { document: document[of.number] };
   await lastCheck?.();
   if (!people.length) throw { code: 'NO_OTHER_APPROVER', ...(byPressing ? { reason: 'agent' } : {}), params: names };

@@ -41,7 +41,7 @@ export interface MovementVersion {
   items: Record<string, Quantity>;
 }
 export type Version = OrderVersion | RequestVersion | MovementVersion;
-/** A request also keeps who asked, because whoever asks does not decide, and `own`: whose own documents the row let through then. */
+/** A request also keeps who asked, because whoever asks does not decide, and `own`: the approvers of the row that counted, where *Their Own Documents Too* was on then. */
 export type Asked<V = Version> = V & { asked_by?: string; own?: string[] };
 
 const sums = (lines: { item: string; base_quantity: unknown }[]) => {

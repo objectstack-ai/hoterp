@@ -200,7 +200,7 @@ export const SeeHoldOfSupplier = defineCapability({
 export const SeeApprovalLimits = defineCapability({
   name: 'erp_see_approval_limits',
   label: 'See from what amount an approval is needed',
-  description: "See above what amount the accounts manager approves payments and suppliers' bills, and whether goods wait for the deposit. Whoever may also change every setting of HotERP can then set it.",
+  description: "See above what amount the accounts manager approves payments and suppliers' bills, whether goods wait for the deposit, and whether approvers may approve their own documents. Whoever may also change every setting of HotERP can then set it.",
   scope: 'org',
 });
 export const SeeMargins = defineCapability({
