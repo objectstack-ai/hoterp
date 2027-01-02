@@ -15,14 +15,18 @@ import { onDay } from './not-billed.js';
 /**
  * Closing the accounts: rules 86 to 89 of docs/stages/03/design.md. Card 14 of stage 3 owns this file.
  *
- * Whoever closes the accounts, or closes and reopens stock, first takes the settings of the company, `takeTurn`: so the second of two waits, and finds what the first has done. What is posted does not take them. A
+ * Whoever closes the accounts, or closes and reopens stock, first takes the one row of `erp_turn`, `takeTurn`: so the second of two waits, and finds what the first has done. What is posted does not take it. A
  * posting in the same instant is let through, as the design has it, and the figures are worked out once more when something came in between, and refused when it did again.
  */
 type Closing = { id: string; closed_through: string; figures: MonthInFigures };
 
-/** The closings of the accounts and those of stock come one after another. Inside a transaction only. A company without settings has no turns: its row is there from the installation on. */
-export const takeTurn = (ctx: Ctx, organization: Organization) =>
-  ctx.api.object('erp_settings').update({ key: 'settings' }, { multi: true, where: { key: 'settings', ...(organization && { organization_id: organization }) } });
+/** The closings of the accounts and those of stock come one after another. Inside a transaction only. ⛔ Not by a row that somebody can have open: they would read that it was changed (#1019). */
+export const takeTurn = async (ctx: Ctx, organization: Organization) => {
+  const of = organization && { organization_id: organization };
+  if (await ctx.api.object('erp_turn').update({ key: 'closing' }, { multi: true, where: { key: 'closing', ...of } })) return;
+  // The row is there from the installation on, src/data/turn.ts. A company that has come by another way takes its settings, and one without those has no turns.
+  await ctx.api.object('erp_settings').update({ key: 'settings' }, { multi: true, where: { key: 'settings', ...of } });
+};
 
 /**
  * Rule 89: every closing, the oldest first. One counts no more once the accounts were opened after it to a day before its own; `opened` is that day, and `turn` its place in the order. Opened to its own day, it still counts. So the days of those

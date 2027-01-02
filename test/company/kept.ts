@@ -42,6 +42,7 @@ const MOVES_ON: Record<string, string> = {
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
+  erp_turn: 'the one row that closings take their turn by comes with the version that adds it (#1019)',
 };
 
 /** Every row of every table of the app, whatever it is. So a table that nobody thought of is looked at too. */

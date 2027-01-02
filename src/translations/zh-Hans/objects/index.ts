@@ -68,6 +68,7 @@ export { erp_purchase_request_line } from './purchase-request-line.js';
 export { erp_receivable } from './receivable.js';
 export { erp_receivable_entry } from './receivable-entry.js';
 export { erp_job_turn } from './job-turn.js';
+export { erp_turn } from './turn.js';
 export { erp_repair } from './repair.js';
 export { erp_reorder_level } from './reorder-level.js';
 export { erp_order_deposit } from './order-deposit.js';

@@ -44,6 +44,7 @@ import { inspectedPieces } from './quality/workshop.js';
 import { reorderLevels } from './reorder-levels.js';
 import { withShelves } from './shelves/shelves.js';
 import { settings } from './settings.js';
+import { turn } from './turn.js';
 
 /**
  * The demo company, in the order it is loaded. It is one list, because the exports of a module reach objectstack.config.ts by the
@@ -101,4 +102,4 @@ export const demoCompany: Seed[] = withShelves(withExport(withApprovals([
 ])));
 
 /** What every installation has, a customer's too. */
-export { plan, settings };
+export { plan, settings, turn };
