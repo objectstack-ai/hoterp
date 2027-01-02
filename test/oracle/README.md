@@ -327,7 +327,7 @@ It leaves out the place text on printed pages, labels and screens. The races of 
 
 ## Checking what is kept, and *Correct*
 
-`examples-07-balances.test.ts` holds the model to EX-07-261 to 282, `rules-07-balances.test.ts` to EX-07-283 and points of rules 401 to 411 beside them.
+`examples-07-balances.test.ts` holds the model to EX-07-261 to 282 and 288 to 290, `rules-07-balances.test.ts` to EX-07-283 and points of rules 401 to 411 beside them.
 
 The model keeps none of the numbers of rule 401: it works each out when it is asked. So what is *kept* is that, and what a test has changed past every action:
 
@@ -351,10 +351,17 @@ model.keeping.rebuild([1], 'A script went wrong');
   in the unit of the line it names is worked out with what the unit held there (the order line as last confirmed, the line of the movement, or that of the bill), its price is the one for that unit, and nobody is asked.
   Where the first document was posted with another number for that unit, the answer of *Correct* names the line, as it does for another price. *Settled outside* is treated in the same way.
   This holds for each line of such a draft, also one that was changed or added. A unit that the item has lost since is refused at Post, as on a copy. In any other unit but the base unit rule 51 refuses it, with both numbers; `savedAnew` on the line saves it anew. A draft that
-  *Correct* did not make goes by what its units hold now, as before. The words of the rule come with the fifteenth batch of the design.
+  *Correct* did not make goes by what its units hold now, as before: the same words about every bill in rule 51, of the fifteenth batch of the design, are not in the model yet.
+  Where the order is confirmed with another number for the unit before Post, the line is refused with both numbers until it is saved anew. `otherUnits` has both numbers of a line that `corrected` names because of its unit.
+- **Goods of a receipt that have left** (rule 408): where nothing else of the item was there on the day of the receipt, `leftWithout` in `corrected` names the goods and that day, and `giveDate` the date to give the draft,
+  `null` where it has that date already. Where that day is closed, *Correct* is refused with `leftWithout`, and nothing is reversed; *Reverse* alone is not. Accounts are never closed further than stock (rule 87), so a day that is
+  closed for accounts is closed for stock too. What *Reverse* itself refuses, for want of stock above all, has the words of *Reverse*.
+- **The date** (rule 409): one that is given is never replaced. Without one it is that of `window`, which has tried both days, so `correct` never has to fall back to today; an app whose window could not tell takes today, and
+  has the same date in the end.
+- The shelf and the *to shelf* of each line come along, also where somebody left a line without the usual one.
 - **An issue of a work order that is corrected** reserves its material again for that order, whichever way the order reserves, while it is released: for each material no more than the draft asks for, than is
   still needed and not reserved, and than the reversal made free in the material's warehouse. An issue from another warehouse frees nothing there. The draft of an issue or a return names on each line the material that the first document was posted on, also where nobody had named one.
-  A return reserves nothing. The words of the rule come with the fifteenth batch of the design.
+  A return reserves nothing.
 - `story({ …, corrections: true })` corrects what the story has posted, `CORRECTING_STEPS` are its steps. A seed without the switch tells what it told before.
 
 **Where the design does not say:**

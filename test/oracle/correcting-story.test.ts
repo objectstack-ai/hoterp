@@ -56,6 +56,7 @@ describe('random corrections', () => {
   it.each(SEEDS)('seed %i leaves what the design promises', (seed) => {
     let state = '';
     let window: Day | undefined;
+    let left: ReturnType<Model['costs']['leftWithout']> = [];
     let free = new Map<string, bigint>();
     let reserved = 0n;
     let last: { document: string; as: string; reversal: string; date: Day } | undefined;
@@ -66,6 +67,8 @@ describe('random corrections', () => {
         reserved = reservedOf(now);
         state = stateOf(now);
         const all = Object.values(correctable(now)).flat();
+        const isReceipt = now.documents().includes(step.document) ? now.document(step.document).kind === 'receipt' : now.movements().includes(step.document) && now.movement(step.document).type === 'receipt';
+        left = isReceipt ? now.costs.leftWithout(step.document) : [];
         window = all.some(({ id, status, isReversal }) => id === step.document && status === 'posted' && !isReversal) ? now.correcting.window(step.document, [step.by]).date : undefined;
         expect(stateOf(now), 'the window writes nothing').toBe(state);
       },
@@ -74,6 +77,7 @@ describe('random corrections', () => {
         if (step.do === 'correct') {
           last = undefined;
           meet(answer.ok ? 'corrected' : `refused ${answer.rule}`);
+          if (!answer.ok && answer.leftWithout) meet('goods have left, and the day is closed');
           if (!answer.ok) return expect(stateOf(now), say).toBe(state);
           const { document, as } = step;
           const reversal = `${document}, reversed for ${as}`;
@@ -85,6 +89,9 @@ describe('random corrections', () => {
           const date = step.date ?? window!;
           expect([back.date, draft.date, answer.corrected!.date], say).toEqual([date, date, date]);
           if (date !== old.date) meet('on another day');
+          // Rule 408: what has left without anything else being there gets the day of the receipt, or there is no correction.
+          expect([answer.corrected!.leftWithout, answer.corrected!.giveDate], say).toEqual([left, left.length > 0 && date !== old.date ? old.date : null]);
+          if (left.length > 0) meet('goods have left');
           expect(net(now.ledger().filter((row) => row.document === document || row.document === reversal)), say).toEqual([]);
           expect(now.ledger().filter((row) => row.document === as), say).toEqual([]);
           expect(now.correcting.links(as).corrects).toBe(document);
@@ -144,7 +151,7 @@ describe('random corrections', () => {
   it('are of every kind of document, and meet most of what refuses them', () => {
     const often = ['movement', 'document', 'bill', 'payment', 'issue', 'conversion', 'on another day', 'posted again as it was', 'draft deleted'];
     // Rights, too little there, a reversal before its document, already reversed, a date that is closed or too early, and what only *Correct* refuses.
-    const seldom = ['refused role', 'refused 6', 'refused 18', 'refused 40', 'refused 42', 'refused 59', 'refused 408', 'to be saved anew', 'reserved for a work order again'];
+    const seldom = ['refused role', 'refused 6', 'refused 18', 'refused 40', 'refused 42', 'refused 59', 'refused 408', 'to be saved anew', 'reserved for a work order again', 'goods have left', 'goods have left, and the day is closed'];
     expect(often.filter((what) => (met.get(what) ?? 0) < 10)).toEqual([]);
     expect(seldom.filter((what) => !met.has(what))).toEqual([]);
   });

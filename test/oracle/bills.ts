@@ -530,7 +530,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       }
       const { goods, unit } = line;
       checkBehind(goods, bill);
-      checkHolds(line, unitOfNamed(line)!.unit);
+      checkHolds(line, unitOfNamed(line)!.unit, corrects);
       const { base, perUnit } = convert({ item: line.item!, quantity: line.quantity!, unit: unit! }, holdsAsNamed(line, unit, corrects));
       const all = asked.get(nameOf(goods)) ?? { goods, base: 0n, line: line.line };
       all.base += base;
@@ -572,10 +572,15 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     }
     return { lines, differs };
   };
-  /** Rule 51: the paper says so many of a unit that by now holds something else. That of the line it names may, and the base unit always is one. */
-  const checkHolds = ({ line, item, unit, held }: StoredBillLine, ofNamed: string) => {
-    const holds = perUnitOf(item!, unit!);
-    if (unit === ofNamed || unit === itemOf(item!).unit || held === null || holds === null || held === holds) return;
+  /**
+   * Rule 51: the paper says so many of a unit that by now holds something else. That of the line it names may, and the base unit always is one.
+   * Rule 408: on what *Correct* made, that of the line it names holds what it holds there, until the order is confirmed with another number.
+   */
+  const checkHolds = (billLine: StoredBillLine, ofNamed: string, corrects: boolean) => {
+    const { line, item, unit, held } = billLine;
+    const asNamed = holdsAsNamed(billLine, unit, corrects);
+    const holds = asNamed ?? perUnitOf(item!, unit!);
+    if ((unit === ofNamed && asNamed === undefined) || unit === itemOf(item!).unit || held === null || holds === null || held === holds) return;
     refuse(51, `Line ${line} is in ${unit}, which held ${formatDecimal(held)} ${itemOf(item!).unit} when it was saved and holds ${formatDecimal(holds)} now: save it with its quantity anew`, { billLine: line });
   };
   /** Rule 57: what a credit takes of the tax that is left on a bill line, over what is left of its amount. */
@@ -618,7 +623,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         if (billLine.goods === null) refuse(57, `Line ${billLine.line} of ${bill.id} has no goods to give back`);
         const goods = billLine.goods!;
         if (side === 'sales' && (isService(line.item!) || !('order' in goods))) refuse(58, 'A service, and goods sold without an order, are credited price only');
-        checkHolds(line, billLine.unit!);
+        checkHolds(line, billLine.unit!, corrects);
         base = convert({ item: line.item!, quantity: line.quantity, unit: line.unit! }, holdsAsNamed(line, line.unit, corrects)).base;
         if (base > left.base) refuse(57, `${formatDecimal(base)} asked of line ${billLine.line} of ${bill.id}, ${formatDecimal(left.base)} left`);
         amount = line.typed === null ? divide(left.amount * base, left.base, cent(currency)) : amountIn(currency, line.typed, 69);

@@ -216,6 +216,8 @@ export type Answer =
       closing?: { differences: number; corrections: string[]; noCheck: boolean; asked: boolean };
       /** Rule 406: each ticked difference that is refused. */
       notRebuilt?: { difference: number; why: string }[];
+      /** Rule 408: what has left of a receipt although nothing else of it was there on its day, which is closed. */
+      leftWithout?: LeftWithout[];
       /** Rule 344: who is asked about the document that waits. */
       askedOf?: string[];
       /** Rule 345: whose approval would cover the document and does not count, where nobody else is left to ask. */
@@ -232,9 +234,16 @@ export interface Corrected {
   draft: string;
   date: Day;
   lines: number[];
+  /** Those of `lines` in a unit that holds something else on the line that they name than the first document counted with. */
+  otherUnits: { line: number; held: string; holds: string }[];
   costEntries: string[];
   open: { item: string; open: string }[];
+  /** Rule 77: of a receipt, what has left since although nothing else of it was there on its day, and that day. */
+  leftWithout: LeftWithout[];
+  /** The date to give the draft for that, `null` where there is nothing of it or the draft has that date. */
+  giveDate: Day | null;
 }
+export interface LeftWithout { item: string; date: Day }
 /** Rule 345: whose approval does not count, and why. */
 export interface NotCounted { who: string; why: 'inactive' | 'no approver' | 'wrote it' | 'handed on' }
 /** Rule 345: what the page of a document showed when it was read, as the window of an asking button carries it. `changes` stands for *last changed*; an order has a total with tax. */

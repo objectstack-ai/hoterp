@@ -10,7 +10,7 @@ import { formatDecimal, parseDecimal } from './decimal';
 import type { Making } from './making';
 import type { Owed } from './money';
 import { ADMINISTRATOR, type Act, type PermissionSet } from './roles';
-import { keyOf, Refusal, refuse, Tried, type Answer, type Corrected, type Day, type Row, type Stock } from './stock';
+import { keyOf, Refusal, refuse, Tried, type Answer, type Corrected, type Day, type LeftWithout, type Row, type Stock } from './stock';
 import type { Trade } from './trade';
 
 interface Correction { document: string; draft: string; reversal: string; date: Day; isMoney: boolean }
@@ -30,7 +30,7 @@ interface Kind {
   reverse: (as: string, date: Day, by: PermissionSet[]) => Answer;
   attempt: (date: Day, by: PermissionSet[]) => Answer;
   /** Writes the draft, and says which lines of a bill differ. */
-  draft: (id: string, date: Day) => number[] | void;
+  draft: (id: string, date: Day) => Pick<Corrected, 'lines' | 'otherUnits'> | void;
   delete: (id: string) => void;
   /** The lines of the draft as they stand. */
   lines: () => { line: number }[];
@@ -198,15 +198,20 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
       reverse: (as, day, by) => bills.calls.reverseBill(id, as, { date: day, by }), attempt: attemptMoney(bills.inside.tryReverse, id),
       draft: (as, day) => {
         const different: number[] = [];
+        const otherUnits: Corrected['otherUnits'] = [];
         const lines = bill.lines.map((line) => {
           const { goods: named, unit } = line;
           // Rule 51: what the unit held then stays with the line until it is saved anew. In that of the line it names nobody asks.
           const first = bill.posted.find((one) => one.line === line.line);
-          const perUnit = first?.perUnit ?? line.held;
+          const heldThen = first?.perUnit ?? line.held;
           // The first document was posted with another number for the unit than the line it names has: so much more or less is billed now.
           const asNamed = bills.inside.holdsAsNamed(line, unit, true);
           const isOther = first !== undefined && asNamed !== undefined && stock.baseOf({ item: line.item!, quantity: line.quantity!, unit: unit! }, asNamed) !== first.base;
-          if (isOther) different.push(line.line);
+          if (isOther) {
+            different.push(line.line);
+            otherUnits.push({ line: line.line, held: formatDecimal(heldThen!), holds: formatDecimal(asNamed!) });
+          }
+          const perUnit = asNamed ?? heldThen;
           if (side !== 'sales' || kind !== 'bill' || named === null || !('order' in named)) return { ...line, held: line.held === null ? null : perUnit };
           const anew = { price: bills.inside.priceFrom(named, unit!, { ...bill, corrects: true }), discount: bills.inside.agreedOn(named).discount, taxRate: bills.inside.taxRateFrom(named, side, partner) };
           if (!isOther && (anew.price !== line.price || anew.discount !== line.discount || anew.taxRate !== line.taxRate)) different.push(line.line);
@@ -219,7 +224,7 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
           status: 'draft' as const, reverses: null, corrects: true, accepted: null, approval: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
         };
         bills.inside.put({ ...draft, approvalState: approvals.stateOf(null, bills.inside.askedOf(draft)) });
-        return different;
+        return { lines: different, otherUnits };
       },
       delete: (as) => void bills.calls.deleteBill(as),
       lines: () => bill.lines,
@@ -275,6 +280,17 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     return isShort(id) || kind.attempt(today(), by).ok ? today() : kind.date;
   };
 
+  const isReceipt = (id: string) => documents.get(id)?.kind === 'receipt' || movements.get(id)?.type === 'receipt';
+  /**
+   * Rule 408: what has left of a receipt would have no cost where its draft cannot get the day of the receipt, because that day is closed for stock
+   * or for accounts. What Reverse refuses itself is for Reverse to say.
+   */
+  const checkLeft = (id: string, { date: itsDay, attempt }: Kind, date: Day, by: PermissionSet[], left: LeftWithout[]) => {
+    if (left.length === 0 || date === itsDay || !(stock.isClosed(itsDay) || itsDay <= stock.accountsClosedThrough()) || !attempt(date, by).ok) return;
+    refuse(408, `${left.map(({ item }) => item).join(', ')} of ${id} left, nothing else of it was there on ${itsDay}, and that day is closed. `
+      + 'Put a wrong cost right by the price of the order, confirmed anew, by Set cost, or with the supplier\'s bill, and a wrong quantity by a receipt or an issue of its own', { leftWithout: left });
+  };
+
   /** Rule 408: what was matched with the document, is open now, and is not matched again when the draft is posted. */
   const whatIsOpen = (id: string, matches: number[]) => {
     const { books, itemOf: itemOn, open } = owed.inside;
@@ -297,23 +313,27 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     for (const right of kind.rights) allow(by, right);
     if (kind.status === 'posted') kind.check();
     const date = given ?? proposed(id, kind, by);
+    const leftWithout = kind.status === 'posted' && isReceipt(id) ? costs.leftWithout(id) : [];
+    checkLeft(id, kind, date, by, leftWithout);
     const reserve = documents.has(id) ? reserveAgain(id) : issues.has(id) ? making.inside.reserveAgain(id) : () => {};
     const matches = kind.isMoney ? owed.inside.books.matches.filter(({ undone, items }) => undone === null && items.some((item) => owed.inside.itemOf(item).document === id)).map(({ number }) => number) : [];
     const costEntries = kind.isMoney ? [] : costs.entriesOn(id);
     const reversal = `${id}, reversed for ${as}`;
     const done = kind.reverse(reversal, date, by);
     if (!done.ok) {
-      const isGone = (done.rule === 6 || done.rule === 14) && (documents.get(id)?.kind === 'receipt' || movements.get(id)?.type === 'receipt');
+      const isGone = (done.rule === 6 || done.rule === 14) && isReceipt(id);
       return isGone ? { ...done, says: `${done.says}. Enter the difference as a receipt or an issue of its own` } : done;
     }
-    const lines = kind.draft(as, date) ?? [];
+    const differing = kind.draft(as, date) ?? { lines: [], otherUnits: [] };
     reserve(as);
     if (kind.held.length > 0) {
       const wrote = new Map(find(as)!.lines().map((line) => [line.line, written(line)]));
       held.set(as, new Map(kind.held.map(({ line, perUnit }) => [line, { wrote: wrote.get(line)!, perUnit }])));
     }
     corrections.push({ document: id, draft: as, reversal, date, isMoney: kind.isMoney });
-    const corrected: Corrected = { draft: as, date, lines, costEntries, open: kind.isMoney ? whatIsOpen(id, matches) : [] };
+    const corrected: Corrected = {
+      draft: as, date, ...differing, costEntries, open: kind.isMoney ? whatIsOpen(id, matches) : [], leftWithout, giveDate: leftWithout.length > 0 && date !== kind.date ? kind.date : null,
+    };
     return { ...done, corrected };
   };
 
