@@ -181,6 +181,37 @@ describe('Converting items: what is posted and what is refused', () => {
     expect(JSON.stringify(inside.data)).toContain(receipt.number);
   });
 
+  it('where a batch went that was converted twice, the second time beside what came of the first', async () => {
+    const { room } = its;
+    await room.batch('GLUE', 'G1', day(100));
+    await room.bought('GLUE', 10, 4, { batch: 'G1' });
+    const first = await room.converted([['5 GLUE', { batch: 'G1' }]], [['10 GLUEB', { new_batch: 'B1' }]]);
+    await room.knowBatches();
+    const second = await room.converted([['5 GLUE', { batch: 'G1' }], ['5 GLUEB', { batch: 'B1' }]], ['1 SECOND'], {}, 'manager');
+    const went = await room.press('erp_batch', 'erp_where_did_it_go', room.idOf('G1'), 'clerk');
+    expect(went).toMatchObject(ok);
+    expect(went.data.orders ?? []).toEqual([]);
+    const said = went.data.conversions.map((line: Record<string, string>) => [line.conversion, line.level, line.item, line.went_out, line.came_in]);
+    expect(said).toHaveLength(5);
+    expect(said).toEqual(expect.arrayContaining([
+      [first.number, '1', 'GLUE', '5', null], [first.number, '1', 'GLUEB', null, '10'],
+      [second.number, '1', 'GLUE', '5', null], [second.number, '1', 'GLUEB', '5', null], [second.number, '1', 'SECOND', null, '1'],
+    ]));
+  });
+
+  it('keeps for the costing job what became what, also where a work order made the same before, and not what came in for nothing', async () => {
+    const { room } = its;
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const pairs = async () => (await room.rows('erp_item_made_from', { item: room.idOf('DESK') })).map(({ product, converted }) => [room.codeOf(product), Boolean(converted)]).sort();
+    await engine.delete('erp_item_made_from', { where: { item: room.idOf('DESK') }, multi: true, context: { isSystem: true } });
+    const [{ organization_id }] = await room.rows('erp_item', { id: room.idOf('DESK') });
+    await engine.insert('erp_item_made_from', { item: room.idOf('DESK'), product: room.idOf('NEW'), ...(organization_id && { organization_id }) }, { context: { isSystem: true } });
+    expect(await pairs()).toEqual([['NEW', false]]);
+    await room.bought('DESK', 10, 100);
+    await room.converted(['10 DESK'], [['10 NEW', { share: 3 }], ['1 SECOND', { share: 1 }], ['4 EMPTY', { share: 0 }]], { share_by: 'shares' });
+    expect(await pairs()).toEqual([['NEW', true], ['SECOND', true]]);
+  });
+
   it('EX-07-125: the same item on both sides, out lines only, and too many lines', async () => {
     const { room } = its;
     await glue(['G1', 100, 10]);

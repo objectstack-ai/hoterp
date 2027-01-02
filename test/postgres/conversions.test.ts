@@ -50,6 +50,25 @@ describe('Conversions with two people at once', () => {
     }
   });
 
+  it('both into one new batch, of goods that expire on different days: it never expires later than what is in it', async () => {
+    for (let round = 0; round < 8; round++) {
+      const [glue, bottle] = [await newItem('GLUE', { batch_tracked: true }), await newItem('GLUEB', { batch_tracked: true })];
+      const new_batch = `B9-${bottle}`;
+      const drafts: { id: string }[] = [];
+      for (const expires of [100, 50]) {
+        const drum = `G${expires}-${glue}`;
+        await room.batch(glue, drum, day(expires));
+        await room.receive('MAIN', [{ item: glue, batch: drum, quantity: 5 }]);
+        drafts.push(await room.drafted([[`5 ${glue}`, { batch: drum }]], [[`10 ${bottle}`, { new_batch }]]));
+      }
+      const [late, soon] = await allAtOnce(two, (by, i) => room.postConversion(drafts[i], by));
+      const [{ expires_on }] = await room.rows('erp_batch', { item: room.idOf(bottle) });
+      const on = String(expires_on instanceof Date ? expires_on.toISOString() : expires_on).slice(0, 10);
+      // The one that is first dates the batch. What lives longer may go into it then, and what expires sooner may not.
+      expect([late.ok, soon.ok || soon.code, on]).toEqual(soon.ok ? [true, true, day(50)] : [true, 'EXPIRES_AFTER_WHAT_GOES_IN', day(100)]);
+    }
+  });
+
   it('one conversion is posted once and reversed once', async () => {
     const [desk, fresh] = [await newItem('DESK'), await newItem('NEW')];
     await room.receive('MAIN', [{ item: desk, quantity: 10 }]);

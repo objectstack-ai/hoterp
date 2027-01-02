@@ -139,6 +139,8 @@ const goesOut = (day: Day, on: string, { whole, worth, gone, circle, tells }: Ca
   const others = day.rows.filter((row) => row.quantity < 0n && !back.has(row) && !fixed.has(row) && !used.has(row));
   day.beside_ring = less(rest, fixed);
   const amounts = shareOut(day.beside_ring, others.map(({ quantity }) => [-quantity]));
+  // ⛔ Only now: what was used and given back is among the others, and takes its share. The expected cost of an order (rule 130) is worked out without it, as the day's average is.
+  add(day.beside_ring, given_back, -1n);
   const out = new Map([...back, ...fixed, ...others.map((row, i) => [row, amounts[i]] as const)]);
   for (const [row, amount] of out) worth.set(row, { quantity: row.quantity, amount: -amount });
   for (const { row, amount, free, undone_by } of circle ?? []) {

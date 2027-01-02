@@ -81,13 +81,16 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
     };
   };
 
+  /** What became what. What comes in with a share of 0 has nothing of what went out. */
+  const pairsOf = ({ conversion, out, came }: Read) => ({ out: out.map(({ item }) => item.id), came: came.filter(({ line }) => conversion.share_by !== 'shares' || counted(line.share ?? 0) > 0n).map(({ item }) => item.id) });
+  let kept: ReturnType<typeof pairsOf> = { out: [], came: [] };
   // Batches and balance rows are made before the transaction. A conversion that is refused by what is known now makes none.
   if (ctx.record!.status === 'draft') {
     const draft = await read().catch((refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; });
     if (draft) {
       await createMissingBalances(ctx, rowsOfIt(draft, await makeBatches(ctx, draft.wanted)).rows);
-      const { conversion, out, came } = draft;
-      await keepConverted(ctx, out.map(({ item }) => item.id), came.filter(({ line }) => conversion.share_by !== 'shares' || counted(line.share ?? 0) > 0n).map(({ item }) => item.id), conversion.organization_id);
+      kept = pairsOf(draft);
+      await keepConverted(ctx, kept.out, kept.came, draft.conversion.organization_id);
     }
   }
   return ctx.api.transaction(async () => {
@@ -98,8 +101,9 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
     const now = await read();
     const { conversion, document, date, today, wanted, lost } = now;
     const batches = await findBatches(ctx, wanted);
-    // Somebody changed the draft in the same instant, so that it needs a batch only now.
-    if ([...wanted.keys()].some((key) => !batches.has(key))) throw { code: 'DOCUMENT_BUSY', params: { document } };
+    // Somebody changed the draft in the same instant, so that it needs a batch only now, or a pair that the costing job is to know of.
+    const pairs = pairsOf(now);
+    if ([...wanted.keys()].some((key) => !batches.has(key)) || pairs.out.some((item) => !kept.out.includes(item)) || pairs.came.some((item) => !kept.came.includes(item))) throw { code: 'DOCUMENT_BUSY', params: { document } };
     await holdBatches(ctx, [...batches.values()]);
     const replaced = await dateBatches(ctx, wanted, batches);
     const { lines, rows } = rowsOfIt(now, batches);

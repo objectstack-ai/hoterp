@@ -36,7 +36,9 @@ export const copyConversion = async (_input: unknown, ctx: ActionContext<'erp_co
  */
 export const convertStock = async (_input: unknown, ctx: ActionContext<'erp_stock_balance', unknown>) => {
   pressedBy(ctx, 'erp_enter_stock');
-  const { item, warehouse, batch, shelf, on_hand, waiting, held } = (await ctx.api.object('erp_stock_balance').findOne({ where: { id: ctx.recordId! } }))! as AppRecord<'erp_stock_balance'>;
+  const row = (await ctx.api.object('erp_stock_balance').findOne({ where: { id: ctx.recordId! } })) as AppRecord<'erp_stock_balance'> | null;
+  if (!row) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const { item, warehouse, batch, shelf, on_hand, waiting, held } = row;
   const usable = whole(on_hand) - whole(waiting || 0) - whole(held || 0);
   const { code, base_unit } = (await ctx.api.object('erp_item').findOne({ where: { id: item! }, fields: ['id', 'code', 'base_unit'] }))!;
   const shelf_place = shelf ? (await ctx.api.object('erp_shelf').findOne({ where: { id: shelf }, fields: ['id', 'place'] }))!.place : NO_PLACE;

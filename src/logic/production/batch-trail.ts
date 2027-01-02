@@ -140,7 +140,8 @@ export const follow = async (ctx: Ctx, { id, item }: { id: string; item: string 
     if (way === 'where_it_went') {
       putUsed(await linesWith(ctx, next));
       const these = new Set(next);
-      reached = [...moved.values()].filter(({ batch, used }) => used > 0 && these.has(batch!)).map(({ order }) => order);
+      // A conversion of a level before stands among them too, when it took one of these batches beside another one.
+      reached = [...moved.values()].filter(({ order, batch, used }) => used > 0 && these.has(batch!) && !conversions.has(order)).map(({ order }) => order);
     } else reached = (await madeBy('batch', next)).map(({ work_order }) => work_order);
     // An order that is reached on two levels stands on the first.
     const orders = [...new Set(reached)].filter((order) => !levels.has(order));
