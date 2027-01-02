@@ -3249,3 +3249,90 @@ STEEL: 10 on D−20 at 3.33. On D−15 a work order takes 7. On D−14 5 are bou
 Rules 78, 79.
 
 *Worked:* 23.31 × 2 ÷ 7 = 6.66, not the average of that day; then 23.31 less 6.66 for the 5 still out, ÷ 5.
+
+## What the fifteenth batch adds
+
+### EX-03-297 Freight on goods that all went back
+
+DESK is new. On T−3 10 are received for an order at 12.50, and a cost entry of that day adds 20.00 for freight to the line. On
+T−2 all 10 go back to the supplier. On T a count finds 3. In a second case 5 DESK are bought at 10.00 on T−4, the 10 and their
+freight come on T−3, 4 are issued on T−2, and the 10 go back on T−1. Nothing is counted then.
+
+**Answer.** The 3 come in at 0.00, and not at 6.00, and DESK is listed under *Costs missing*. The 20.00 are taken off, dated
+T−2, and the cost entry stands under *Added to goods that are gone*. In the second case the issue is 52.00 through T−2, and
+40.00 from T−1 on. The 10 go back at 100.00, and 1 DESK worth 10.00 is left.
+
+Rules 73, 76, 77, 78.
+
+### EX-03-281 What comes back of goods that tell no cost
+
+DESK is new. On T−4 10 are received for an order at 12.50, on T−3 3 are delivered, and on T−2 the customer brings the 3 back by
+a return that names the delivery. The receipt is reversed on T−1. On T a count finds 3 more. In a second case DESK and NEW are
+new. On T−4 10 DESK are received for an order at 12.50, and on T−3 10 DESK → 10 NEW. On T−2 20 other DESK are received at 14.00,
+and the first receipt is reversed. On T a count finds 3 more NEW.
+
+**Answer.** In the first case the 3 come in at 0.00, and DESK is listed under *Costs missing*. In the second the 3 NEW come in
+at 0.00, and NEW is listed.
+
+Rules 78, 79; 364 of stage 7.
+
+### EX-03-282 Accept Difference shows what it accepts
+
+PO 1 has 10 DESK at 100.00, received. A supplier's bill for them has the price 110.00. Somebody whose set posts suppliers' bills
+and does not give *Sees costs* presses Post, then the bookkeeper. Purchasing presses *Accept Difference*. While the window is
+open the bookkeeper sets the price to 120.00; then Purchasing confirms the window, opens it anew and confirms it.
+
+**Answer.** Both presses of Post are refused. The first message names the line and PO 1 and no price of the order; the
+bookkeeper's also has 100.00 and 110.00. The window names the line, PO 1, 100.00 and 110.00. Confirmed after the change it is
+refused as *just changed*, and nothing is accepted. The new one shows 100.00 and 120.00, and accepts that.
+
+Rule 71.
+
+### EX-03-283 Let through as it was read
+
+*Deliver only after the deposit* is on. An order of 1,000.00 with a deposit of 30 percent is confirmed, and nothing is
+collected. The accounts manager opens it. Then Sales reopens it, sets the deposit to 50 percent and confirms it again. The
+manager presses *Deliver without Deposit* on the page that is still open, then reads the order again and presses.
+
+**Answer.** The first press is refused as *just changed*. The second lets it through and keeps 500.00 as the deposit asked for.
+
+Rule 61a.
+
+### EX-03-298 Made of something that never had a cost
+
+PART and LAMP are new. On T−3 a count finds 1 PART. An order for 5 LAMP takes 1 PART in all when reported, has no minutes, is released on T−3 and reports 5 on
+T−2. The job runs. On T−1 a count finds 3 more LAMP, and the job runs. On T *Set cost*, dated T, gives the line of PART 10.00, the order is
+finished, and the job runs.
+
+**Answer.** Through T−1 the 5 and the 3 LAMP are worth 0.00. PART and LAMP are both listed under *Costs missing*, and the order says that its expected
+cost misses a value. From T on the 5 LAMP are worth 10.00 and the 3 found 6.00, and neither item is listed any more.
+
+Rules 75, 78; 130 and 131 of stage 4.
+
+### EX-03-299 A box that holds less, and the credit limit
+
+NORTH has a limit of 1,000.10 and owes nothing. An order of 100 boxes of SCREW at 10.00 without tax, box = 600, is confirmed. Then box is set to 500. A
+second order of NORTH, for 1 SCREW at 0.05, is confirmed.
+
+**Answer.** It is refused. 1,000.25 count: 0.05, and 1,000.20 for the first order, because *Bill* would ask for 60,000 SCREW at 0.01667. Had box stayed
+as it was, 1,000.05 would count, and the second order would go through.
+
+Rules 36, 51, 85.
+
+### EX-03-300 A rate that is corrected while a bill is posted
+
+The company currency is USD. A bill in EUR has two lines of 50.00 without tax. One USD buys 0.90 EUR on its date. While Post is at work somebody corrects
+the rate to 0.80.
+
+**Answer.** One of three things, and nothing between them. The bill is 111.11 and each line 55.56. Or the bill is 125.00 and each line 62.50. Or Post is
+refused, nothing is posted, and the message asks to try again.
+
+Rule 55.
+
+### EX-03-301 A payment that was drafted in the wrong currency
+
+A customer pays in JPY. A draft payment of 3,000 JPY without lines is saved. The currency is changed to USD, and the draft is saved and posted.
+
+**Answer.** The payment is 3,000.00 USD, and 3,000.00 USD are open on it.
+
+Rules 63, 94.

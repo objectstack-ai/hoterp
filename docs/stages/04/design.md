@@ -255,7 +255,8 @@ stage 1. A reversal cannot be reversed.
      material counts with its whole quantity, also when Post would refuse it because the stock is not there: somebody is at work on it, and
      the answer names its draft. A line whose quantity rules 1 and 2 refuse, such as 2.5 pieces, has no base quantity and counts for nothing.
      Drafts for a finished or cancelled order count nowhere. Lines are in the base unit. Nothing left, no draft: the user is told which
-     materials are missing, or which drafts hold them. What a draft could not cover is named too. Two people who press at once on one order
+     materials are missing, or which drafts hold them. What a draft could not cover is named too, and so it is when *Issue* is pressed
+     again: the answer names the drafts that are there and what is still missing beyond them. Two people who press at once on one order
      are served one after the other; on two orders both can be offered the same stock, and posting stops the second. **Fill in Batches** (rule
      17) works on such a draft.
 113. **Return** on a released order makes a draft return for the order's warehouse for materials, with a line for each material and batch
@@ -449,7 +450,10 @@ amount below is rounded half away from zero to the decimals of the organization'
      them, with something *required*, or was used by that other, itself or what it was converted into in that way, on or after
      the day of the first report that counts of the order that made it (rule 133), when that other is finished, or was converted
      into such a material, directly or over other items, by conversions in force and not with a share of 0 (*in that way*),
-     comes before that other; so the amounts of an order contain what such an order made, also when both are met for the first
+     comes before that other. Whenever more than one order could have the next turn, because no order that has
+     not had its turn yet comes before it in this way or is of a circle that it comes after (below), the one of them whose first
+     Release is the oldest has it, then the lower order number; outside a circle (below) no amount depends on it. So the amounts of an order contain what such an order made, also when both
+     are met for the first
      time.
      An order's amounts, and what its Finish settles, are worked out as if the reports that the run has not valued by then had
      made nothing, neither quantity nor value, also for rule 133: the
@@ -465,12 +469,15 @@ amount below is rounded half away from zero to the decimals of the organization'
      changes no average, and a conversion that took any part of the rest is left out too, with all that it brought in. Where conversions
      lead back to an item, all this is worked out first with no conversion left out, and then again without those found, until no further
      one is found. What a return or a reversal brings back on a later day counts first as come back of the others among what it takes back
-     from, as far as they have not come back before: the line that it names, or, for a return from a work order, everything that left for
+     from, as far as they have not come back before, where a return that is reversed counts as having brought nothing
+     back from the date of its reversal on: the line that it names, or, for a return from a work order, everything that left for
      the order on earlier days of that item and batch (rule 79). Beyond their quantity it is of what is left out, and is left out too. What
      goes back (rule 77 of stage 3) is taken before the other lines of its day, and only of what the line that it sends back or undoes had
      brought: a return to a supplier that names its receipt, and the reversal of a receipt, of a conversion or of a report, take of the
      others; but the reversal of a report that has no value yet, or of a conversion whose goods are left out, takes nothing of them; the
-     reversal of a return takes as many of them as that return had brought. What it takes beyond that is left out too. What a Finish settles
+     reversal of a return takes as many of them as that return had brought. Where its day has fewer of the others than that, it takes those
+     and the rest is of these reports; for these amounts the line that had brought it keeps that rest. What it takes beyond what that line
+     had brought is left out too. What a Finish settles
      in this way is
      settled again by the documents alone as soon as the run has valued those reports, also where the order is then not settled
      (rule 131); whether the first of the two is written and taken back in the run or never written makes no difference, because
@@ -478,8 +485,11 @@ amount below is rounded half away from zero to the decimals of the organization'
      88 the job has not gone through the order until it is settled again. When the run comes to the order, the item has
      stock, for the last known cost below, only as far as something of it is left without
      them; and its last known cost is then the average of the last day that has one without them, the day on which the amounts
-     are worked out included, also when there are no such reports. In a circle the order whose first Release is
-     the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. An order
+     are worked out included, also when there are no such reports. A circle is all the orders of which each
+     comes before every other, directly or over other orders; two rounds that share an order are one circle. In a circle the order
+     whose first Release is the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. An order that has
+     had its turn, and is to be settled again because reports of a later turn have got their value, is settled again before the next order
+     has its first turn; it gives no order another turn by this. An order
      outside a circle that needs something from it comes after the whole circle and what that settles anew. What was valued by
      an earlier run is in the average like all other stock, also for a later Release of the same order. An order that is
      reopened when the job first meets it has
@@ -520,7 +530,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      not at all when it was undone on its own day (rule 133). A use of an
      item and batch counts no longer from the day on which the order that used it has brought back all of that item and batch that it took,
      for as long
-     as those returns stand; a part brought back changes nothing. All this is judged for each day from the documents dated through it (rule
+     as those returns stand; a part brought back changes nothing. That is so for each day by itself: from the day on which the order takes
+     more of that item and batch, not everything is brought back any more, and the earlier use counts again. All this is judged for each day
+     from the documents dated through it (rule
      73), so a document of another order, or a conversion, that is posted later can change it, and the job then puts the order right at its
      next run.
 
@@ -536,12 +548,11 @@ amount below is rounded half away from zero to the decimals of the organization'
      in progress.
 
      **How the job finds such orders.** The pairs below only say where the job need not look; whether an order is settled is decided by the
-     documents, as above. The job keeps, for each pair of items of which one was converted into the other, or was used by a work order that
-     reported the other, the earliest day by which that was so: the day of the conversion, or the later of the use and the order's first
-     report. Every document ever posted counts for this, also one that was reversed or brought back since. On a day the pairs lead from one
-     item to another when a chain of them, each with a day on or before that day and in whatever order of time, joins the two. For a day the
-     job looks at single documents only where an order used, after the day of its first report, an item to which the pairs lead from its
-     product on that day. In ordinary production they never do. A document that is posted has the pairs of its items brought up to date.
+     documents, as above. The job keeps each pair of items of which one was converted into the other, or was used by a work order that
+     reported the other, without a day. Every document ever posted counts for this, also one that was reversed or brought back since. The
+     pairs lead from one item to another when a chain of them joins the two, in whatever order of time. The job looks at single documents
+     only where an order used, after the day of its first report, an item to which the pairs lead from its product. In ordinary production
+     they never do. The job writes the pairs that new documents add before it judges by them.
 132. If nothing was made when the order is finished, its cost is a loss in production and is listed as such. Until an order is finished,
      the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and
      is listed too. On an order that was finished before, or that has cost less so far than its reports are expected to cost, it can be
@@ -551,7 +562,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      production, each on a line of its own, are: that difference of a reversed return, what rule 133 takes off, what it lets go out at zero,
      what an order that rule 131 does not settle cost less what its reports are valued at, and what the reversal of a report left at, less
      what its pieces had come in at, above zero or below, which is nothing but in the two cases of rule 77. A loss is above zero in the
-     list, a gain below.
+     list, a gain below. The quantity that went out at zero stands in the list of a day as the amounts do, by the documents dated through
+     that day: a document with a later date leaves it as it is, and one that is entered late for that day or an earlier one changes it.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on the
      day or are settled on it, not from the bills. An order takes an item round on a day only when it used the item on that day and, on the
      same day, made something or is settled. For this a report counts only if it is of the last operation and has good pieces, and no longer
@@ -591,7 +603,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      work order used and gave back on that day, by a return or a reversal: it leaves and comes in at one amount, its quantity × the average
      at which everything else leaves that day (rule 77), so that of what is left where something goes back, and not the average with what
      goes back at which rule 78 brings other goods in. That average is worked out without either, and the order has cost nothing
-     for it. Where a return takes from several lines, each part is rounded by itself, and the return is their sum; what comes
+     for it. Two things are not such goods and are in that average like all that comes in: what came back beyond what had left, and, from the date
+     of its reversal on, a return that was reversed on a later day. Where a return takes from several lines, each part is rounded by
+     itself, and the return is their sum; what comes
      back beyond what had left (rule 79 of stage 3) is rounded together with the part that the return takes last, that of the line of that
      day posted first, each of the two at its own average.
 

@@ -304,8 +304,10 @@ a line that breaks rule 1 or 2 counts for nothing.
     is zero in the base unit asks for nothing and is not named. With *Confirm anyway* ticked, which stands in the window
     from the start, it is confirmed all the same, and the order keeps who did so and when, and for each such request line
     the numbers of its own lines that are for it, their item, and the orders that the message named, each with its
-    quantity, until it is next confirmed. What the order keeps names no request and no line of one: whoever may open the
-    request gets there from the order's line, which names its request line. Nothing is asked where no other order counts
+    quantity, until it is next confirmed: also when one of its lines is deleted after a Reopen. Of each of these lists, the
+    request lines, the own lines, the other orders and the drafts, the message and what the order keeps name 20, and say
+    behind them how many more there are, as in `(+5)`. What the order keeps names no request and no line of one: whoever may
+    open the request gets there from the order's line, which names its request line. Nothing is asked where no other order counts
     for anything, however much this one orders: that number was entered on purpose. Nor is anything asked where the lines
     ask together for no more than the *ordered* of those of them that were last confirmed for this request line. A
     confirmed line was last confirmed for the request line it names, also one from before an update, unless it has a mark

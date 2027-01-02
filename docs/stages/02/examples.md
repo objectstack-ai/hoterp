@@ -1727,3 +1727,18 @@ first line of the request.
 | 5 | The purchaser, and somebody of Production where part 4B of stage 4 is installed, open B | they read row 3, and *For Request Line* of line 1 opens the first line of the request |
 
 Rule 46; *Who may do what* of stages 2, 3 and 4 (part 4B).
+
+### EX-02-157 Confirmed anyway, with many lines and two orders
+
+A submitted request has two lines: 10 DESK and 6 CHAIR. Order A has 10 DESK for the first and is confirmed. Order D has 2 DESK for the first and 6
+CHAIR for the second, and is confirmed with *Confirm anyway*. Order B is written after that and has 23 lines: on its lines 1 to 22 1 DESK each for the first line of the
+request, on its line 23 6 CHAIR for the second. *Confirm* on B, then *Confirm* with *Confirm anyway*. Then B is reopened, line 23 is deleted, and B is
+confirmed once more.
+
+**Answer.** The first press is refused and names two request lines. 10 DESK were requested, A has ordered 10 and D 2, and B asks for 22 on its lines 1
+to 20 `(+2)`. 6 CHAIR were requested, D has ordered 6, and B asks for 6 on its line 23. Confirmed anyway, *ordered* is 34 on the first line of the
+request and 12 on the second, and *Ordered Already* of B has two lines, with the numbers of A and D in the place of the letters:
+`1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 (+2) · DESK: A: 10, D: 2` and `23 · CHAIR: D: 6`. Both stay while line 23 is
+gone. The last Confirm asks nothing, and B keeps nothing of it any more.
+
+Rule 46.
