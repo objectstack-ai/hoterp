@@ -13,7 +13,7 @@ export interface ApprovalBooks {
       /** Whether *their own documents too* was on, and whoever approved was an approver of the row that counted. Left out, it is not looked at. */
       ownToo?: boolean;
     } | null;
-    requests: { version: Version; outcome: string; by: string | null; /** Of the row that counted when it was asked, and the switch then. */ approvers?: string[]; ownToo?: boolean }[];
+    requests: { version: Version; outcome: string; by: string | null; /** Those of the row that counted who were active and held *Approver* when it was asked, and the switch then. */ approvers?: string[]; ownToo?: boolean }[];
   }[];
 }
 

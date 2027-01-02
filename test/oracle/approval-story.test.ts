@@ -64,6 +64,21 @@ describe('random approvals', () => {
     }
   });
 
+  it('hand on moves one place: of somebody else who is asked, or their own', () => {
+    let askedOf: string[] = [];
+    for (const seed of SEEDS) retell(seed, (model, step, answer) => {
+      if (step.do !== 'hand on') return;
+      const whose = step.of ?? step.who;
+      expect(step.of).not.toBe(step.who);
+      expect(askedOf).toContain(whose);
+      const after = answer.ok ? askedOf.map((one) => (one === whose ? step.to : one)) : askedOf;
+      expect(model.approval.of(step.id).askedOf, JSON.stringify([seed, step])).toEqual([...new Set(after)]);
+      if (step.of && step.who !== 'ADA') expect(answer.ok).toBe(false);
+    }, (model, step) => {
+      if (step.do === 'hand on') askedOf = model.approval.of(step.id).askedOf;
+    });
+  });
+
   it('what an approval keeps of the switch stays as it was', () => {
     const isOwn = (model: Model, id: string) => model.approval.kept(id).approved?.ownToo;
     for (const seed of SEEDS) {
@@ -86,13 +101,16 @@ describe('random approvals', () => {
   it('come to everything that the rules tell apart', () => {
     const seen = new Map<string, number>();
     const count = (what: string) => seen.set(what, (seen.get(what) ?? 0) + 1);
-    const earlier = { approval: null as string | null, askedBy: null as string | null, isOwn: false };
+    const earlier = { approval: null as string | null, askedBy: null as string | null, isOwn: false, askedOf: [] as string[] };
     for (const seed of SEEDS) retell(seed, (model, step, answer) => {
       if (step.do === 'stop asking') count(answer.ok ? (step.who === earlier.askedBy ? 'stopped by who asked' : 'stopped by somebody else') : 'not stopped');
       if (step.do === 'save settings') count(`turned ${step.ownToo ? 'on' : 'off'}`);
       if (!answer.ok) return count(answer.toRead ?? `refused by ${answer.rule}`);
       if (answer.asked) count(`${step.do} asks`);
       if (answer.notCounted) count(answer.notCounted.why);
+      if (answer.notCounted?.why === 'handed on' && model.approval.settings().ownToo) count('handed on, the switch is on');
+      if (answer.notCounted?.why === 'no approver' && 'id' in step && model.approval.kept(step.id).approved!.ownToo && earlier.isOwn) count(`no approver any more, their own${answer.notCounted.who === 'ADA' ? ', an administrator' : ''}`);
+      if (step.do === 'hand on') count(step.of ? (earlier.askedOf.includes(step.who) ? 'moved beside their own place' : 'moved as administrator') : 'handed on their own place');
       if (!isButton(step) || !('id' in step) || answer.asked) return;
       const { byPressing, requests } = model.approval.of(step.id);
       if (byPressing) count('approved by pressing');
@@ -101,10 +119,11 @@ describe('random approvals', () => {
       if (requests.length > 0 && earlier.approval === 'approved') count(`${step.do} after an approval`);
     }, (model, step) => {
       const of = 'id' in step && model.approval.documents().includes(step.id) ? model.approval.of(step.id) : null;
-      Object.assign(earlier, { approval: of?.approval ?? null, askedBy: of?.askedBy ?? null, isOwn: of !== null && of.approval === 'approved' && of.writers.includes(of.approvedBy!) });
+      Object.assign(earlier, { approval: of?.approval ?? null, askedBy: of?.askedBy ?? null, askedOf: of?.askedOf ?? [], isOwn: of !== null && of.approval === 'approved' && of.writers.includes(of.approvedBy!) });
     });
     for (const what of ['refused by 341', 'refused by 344', 'refused by 345', 'confirm asks', 'submit asks', 'post asks', 'wrote it', 'no approver', 'inactive', 'handed on', 'just changed', 'not opened', 'approved by pressing', 'goes on after a rejection', 'confirm after an approval', 'submit after an approval', 'post after an approval',
-      'turned on', 'turned off', 'stopped by who asked', 'stopped by somebody else', 'not stopped', 'their own goes on, the switch is on', 'their own goes on, the switch is off']) {
+      'turned on', 'turned off', 'stopped by who asked', 'stopped by somebody else', 'not stopped', 'their own goes on, the switch is on', 'their own goes on, the switch is off',
+      'handed on, the switch is on', 'no approver any more, their own, an administrator', 'moved beside their own place', 'moved as administrator', 'handed on their own place']) {
       expect(seen.get(what) ?? 0, `${what}: ${JSON.stringify([...seen])}`).toBeGreaterThan(0);
     }
   });

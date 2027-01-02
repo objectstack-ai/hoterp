@@ -1076,3 +1076,93 @@ describe('one switch for what approvers write themselves, and colleagues stop as
     expect(agent('BEN')).toEqual(OK);
   });
 });
+
+/** Rule 345 for somebody who administers the organization, with *their own documents too* on and off. */
+describe('an administrator who wrote it or asked for it', () => {
+  const ada = (approver: boolean) => colleague('ADA', { administrator: true, approver });
+  const handsOn = (from: string, to: string, of?: string) => model.approval.handOn('P', from, to, of);
+  /** ADA's order for 2,000.00, for which ANNA presses. */
+  const adas = (...asked: string[]) => {
+    buys('ADA', 'P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(asks(...asked));
+  };
+  const notCounted = (who: string, why: string) => expect.objectContaining({ ok: true, notCounted: { who, why } });
+
+  it.each([false, true])('without the position when it was asked, and with it at the press: %s', (gets) => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    ada(false);
+    adas('BOSS');
+    approve('P', 'ADA');
+    if (gets) ada(true);
+    expect(press('ANNA', 'P')).toEqual(notCounted('ADA', 'wrote it'));
+  });
+  it('the position has ended after the approval', () => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    approve('P', 'ADA');
+    ada(false);
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'ADA', why: 'no approver' } });
+  });
+  it('with the position at the approval and at the press it counts', () => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    approve('P', 'ADA');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+  it.each([true, false])('hands on as administrator, without the position, the switch is on: %s', (isOn) => {
+    ownToo(isOn);
+    ada(false);
+    adas('BOSS');
+    expect(handsOn('ADA', 'CHIEF', 'BOSS')).toEqual(OK);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'CHIEF', why: 'handed on' } });
+  });
+  it.each([undefined, 'ADA'])('hands on their own place, of: %s', (of) => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    expect(handsOn('ADA', 'CHIEF', of)).toEqual(OK);
+    expect(state('P').askedOf).toEqual(['BOSS', 'CHIEF']);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+  it('moves the place of somebody else beside their own, in the row with the switch on', () => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    expect(handsOn('ADA', 'CHIEF', 'BOSS')).toEqual(OK);
+    expect(state('P').askedOf).toEqual(['CHIEF', 'ADA']);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS', 'ADA'), notCounted: { who: 'CHIEF', why: 'handed on' } });
+  });
+  it.each([['wrote it', true], ['wrote it', false], ['asked', true], ['asked', false], ['neither', true], ['neither', false]] as const)(
+    'moves the place of somebody else beside one that was handed to them: %s, the switch is on: %s', (what, isOn) => {
+      ownToo(isOn);
+      ada(false);
+      colleague('BEN');
+      SMALL(['BOSS', 'BEN']);
+      buys(what === 'wrote it' ? 'ADA' : 'ANNA', 'P', DESKS(20));
+      expect(press(what === 'asked' ? 'ADA' : 'ANNA', 'P')).toEqual(asks('BOSS', 'BEN'));
+      expect(handsOn('BOSS', 'ADA')).toEqual(OK);
+      expect(handsOn('ADA', 'CHIEF', 'BEN')).toEqual(OK);
+      expect(state('P').askedOf).toEqual(['ADA', 'CHIEF']);
+      approve('P', 'CHIEF');
+      expect(press('ANNA', 'P')).toEqual(what === 'neither' ? OK : { ...asks('BOSS', 'BEN'), notCounted: { who: 'CHIEF', why: 'handed on' } });
+    });
+  it('nobody else moves a place that is not their own, nor one of somebody who is not asked', () => {
+    colleague('BEN');
+    ada(false);
+    SMALL(['BOSS', 'BEN']);
+    adas('BOSS', 'BEN');
+    expect([handsOn('BEN', 'CHIEF', 'BOSS'), handsOn('ADA', 'CHIEF', 'EVE')]).toEqual([refusedBy(345), refusedBy(345)]);
+    expect(state('P').askedOf).toEqual(['BOSS', 'BEN']);
+  });
+});

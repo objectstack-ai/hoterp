@@ -56,17 +56,17 @@ interface Approved {
   version: Version; by: string; at: number;
   /** By pressing, without a request. */
   byPressing: boolean;
-  /** Whether *their own documents too* was on, and whoever approved it was an approver of the row that counted, when the button approved it or asked for it. */
+  /** Whether *their own documents too* was on, and whoever approved it was in the row that counted and held *Approver*, when the button approved it or asked for it. */
   ownToo: boolean;
   /** Of the request that was approved. */
   request?: Pick<ApprovalRequest, 'askedBy' | 'handedOnBy'>;
 }
 interface ApprovalRequest {
   askedBy: string; askedOf: string[];
-  /** Administrators who were not asked and handed it on. */
+  /** Administrators who moved the place of somebody else. */
   handedOnBy: string[];
   at: number; outcome: ApprovalAnswer | 'deleted'; by: string | null; words: string | null; version: Version;
-  /** Those of the row that counted when it was asked, and whether *their own documents too* was on then. */
+  /** Those of the row that counted who were active and held *Approver* when it was asked, and whether *their own documents too* was on then. */
   approvers: string[]; ownToo: boolean;
 }
 interface State {
@@ -240,7 +240,7 @@ export function createDocumentApprovals(
     const askedOf = row.approvers.filter((one) => one !== who && mayDecide(row, state, one));
     if (askedOf.length === 0) refuse(345, canPress ? `${who} has to press it, and not an agent` : `The row of ${row.kind}s above ${formatDecimal(row.above)} needs another approver`, saysOf);
     throw new Waits(() => {
-      const request: ApprovalRequest = { askedBy: who, askedOf, handedOnBy: [], at: now(), outcome: 'pending', by: null, words: null, version, approvers: [...row.approvers], ownToo: settings.ownToo };
+      const request: ApprovalRequest = { askedBy: who, askedOf, handedOnBy: [], at: now(), outcome: 'pending', by: null, words: null, version, approvers: row.approvers.filter(isApprover), ownToo: settings.ownToo };
       set(state, { answer: 'pending', changes: state.changes + 1, requests: [...state.requests, request] });
       return { asked: [...askedOf], ...saysOf };
     });
@@ -349,15 +349,15 @@ export function createDocumentApprovals(
     stopAsking: (id: string, who: string, by = ADMINISTRATOR) => act(() => stopAsking(id, who, by)),
     /** What the page of a document shows, for whoever presses later. */
     page: pageOf,
-    /** Somebody who is asked hands the request on, or a substitute stands in for them. An administrator does it for `of`, the first who is asked when it is left out. */
+    /** Somebody who is asked hands the request on, or a substitute stands in for them. An administrator moves the place of `of`, also beside one of their own. Left out, it is their own place or, when they have none, that of the first who is asked. */
     handOn: (id: string, from: string, to: string, of?: string) => act(() => {
       const { request } = waiting(id);
-      const isAsked = request.askedOf.includes(from);
-      if (!isAsked && !administers(from)) refuse(345, `${from} is not asked`);
-      const whose = isAsked ? from : of ?? request.askedOf[0];
+      const whose = of ?? (request.askedOf.includes(from) ? from : request.askedOf[0]);
+      const isOwn = whose === from;
+      if (!isOwn && !administers(from)) refuse(345, `${from} hands on no place but their own`);
       if (!request.askedOf.includes(whose)) refuse(345, `${whose} is not asked`);
       // The platform does not stop one who wrote it or asked: then no answer counts.
-      set(request, { askedOf: [...new Set(request.askedOf.map((one) => (one === whose ? to : one)))], ...(isAsked ? {} : { handedOnBy: [...request.handedOnBy, from] }) });
+      set(request, { askedOf: [...new Set(request.askedOf.map((one) => (one === whose ? to : one)))], ...(isOwn ? {} : { handedOnBy: [...request.handedOnBy, from] }) });
     }),
     /** Several ticked orders: each by itself (rule 349). */
     confirmTicked: (ids: string[], confirm: (id: string) => ReturnType<typeof act>) => ids.map((id) => ({ id, ...confirm(id) })),

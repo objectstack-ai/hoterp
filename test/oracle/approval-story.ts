@@ -26,7 +26,7 @@ export type ApprovalStep = { who: string; agent?: boolean } & (
   /** *Stop asking* also by a colleague, who is refused where they may not change the document: everybody here writes orders and movements, and a request only who wrote it (rule 344). */
   | { do: 'approve' | 'stop asking'; id: string }
   | { do: 'reject'; id: string; words: string }
-  /** `of`: whose place it is, when an administrator does it who was not asked. */
+  /** `of`: an administrator moves the place of somebody else, who is asked then. Left out, `who` hands on their own. */
   | { do: 'hand on'; id: string; to: string; of?: string }
   | { do: 'save exchange rate'; buys: string; from: string }
 );
@@ -207,10 +207,11 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
     const roll = between(1, 100);
     if (roll <= 8) {
       const to = pick(['BOSS', 'CHIEF', someone()]);
-      tell({ who: 'ADA', do: 'hand on', id, to, of: pick(askedOf) });
+      const of = pick(askedOf);
+      tell({ who: 'ADA', do: 'hand on', id, to, ...(of === 'ADA' ? {} : { of }) });
       tell({ who: to, do: 'approve', id });
     }
-    else if (roll <= 15) tell({ who, do: 'hand on', id, to: someone() });
+    else if (roll <= 15) tell({ who, do: 'hand on', id, to: someone(), ...(askedOf.includes(who) ? {} : { of: pick(askedOf) }) });
     // Somebody inactive does not sign in, so only an active colleague comes to it.
     else if (roll <= 30) tell({ who: chance(0.4) || active.size === 0 ? askedBy! : pick([...active]), do: 'stop asking', id });
     else if (roll <= 43) tell({ who, do: 'reject', id, words: chance(0.9) ? 'too dear' : '' });
@@ -222,11 +223,32 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
       tell({ who: id[0] === 'R' || chance(0.6) ? askedBy! : someone(), do: again, id });
     }
   };
+  /** Rule 345 for an administrator who wrote the order and is in the row: what chance alone seldom comes to. */
+  const tellAdministrator = () => {
+    const ada = (approver: boolean) => saves({ who: 'ADA', approver, active: true, administrator: true });
+    for (const who of ['BOSS', 'CHIEF']) saves({ who, approver: true, active: true });
+    ada(true);
+    tell({ who: 'ADA', do: 'save row', rule: { id: 'purchase order 2', kind: 'purchase order', above: 2000, approvers: ['BOSS', 'ADA'], active: true } });
+    tell({ who: 'ADA', do: 'save settings', ownToo: chance(0.8) });
+    const [id, before] = [newId('P'), chance(0.25)];
+    tell({ who: 'ADA', do: 'save order', order: { id, kind: 'purchase', partner: 'MILL', lines: [{ item: 'DESK', quantity: between(20, 40), price: between(110, 150), warehouse: 'MAIN' }] } });
+    if (before) ada(false);
+    tell({ who: 'ANNA', do: 'confirm', id });
+    const isAsked = model.approval.of(id).askedOf.includes('ADA');
+    if (chance(0.5)) {
+      tell({ who: 'ADA', do: 'hand on', id, to: 'CHIEF', ...(isAsked && chance(0.4) ? {} : { of: 'BOSS' }) });
+      tell({ who: 'CHIEF', do: 'approve', id });
+    } else {
+      tell({ who: 'ADA', do: 'approve', id });
+      ada(before);
+    }
+    tell({ who: 'ANNA', do: 'confirm', id });
+  };
   const tellRate = () => void tell({ who: 'ADA', do: 'save exchange rate', from: DAY, buys: `0.${between(5, 9)}` });
 
   for (const who of PEOPLE) tellColleague(who);
   for (let i = 0; i < 6; i++) tellRow();
-  const tellers: [weight: number, teller: () => void][] = [[1, tellColleague], [2, tellRow], [2, tellSwitch], [8, tellOrder], [10, tellChange], [2, tellEnd], [7, tellRequest], [7, tellMovement], [16, tellAnswer], [1, tellRate]];
+  const tellers: [weight: number, teller: () => void][] = [[1, tellColleague], [2, tellRow], [2, tellSwitch], [8, tellOrder], [10, tellChange], [2, tellEnd], [7, tellRequest], [7, tellMovement], [16, tellAnswer], [1, tellAdministrator], [1, tellRate]];
   const bag = tellers.flatMap(([weight, teller]) => Array<() => void>(weight).fill(() => teller()));
   while (steps.length < length) pick(bag)();
   return steps;
