@@ -325,6 +325,15 @@ describe('Approval of orders', () => {
       expect(await room.requests('purchase_order', id)).toHaveLength(1);
     });
 
+    it('rule 344: of a sales order a colleague in Sales stops asking, and nobody in Purchasing', async () => {
+      await room.person('SUE', ['erp_sales'], false);
+      const { id } = await sell([desks(60)]);
+      expect(await confirmSale(id)).toBe('asks BOSS');
+      for (const other of ['ANNA', 'CARL', 'BOSS']) expect([other, await room.answer('sales_order', id, other, 'recall')]).toMatchObject([other, { ok: false, status: 403 }]);
+      await room.answered('sales_order', id, 'SUE', 'recall');
+      expect(await room.head('sales_order', id)).toMatchObject({ status: 'draft', approval: 'recalled', changed_by: null });
+    });
+
     it('EX-07-100: who approved is judged at the press', async () => {
       await both();
       const some = [await buy([desks(20)], 'BEN'), await buy([desks(20)], 'BEN')];
@@ -511,8 +520,10 @@ describe('Approval of orders', () => {
   it('rule 348: an order that goes on without the tick no longer says that it was ticked', async () => {
     const { lines: [asked] } = await room.requested([['DESK', 10]]);
     expect(await confirm((await buy([{ ...desks(8, 10), purchase_request_line: asked }])).id)).toBe('went on');
+    await buy([{ ...desks(3, 10), purchase_request_line: asked }]);
     const { id, lines: [only] } = await buy([{ ...desks(20, 100), purchase_request_line: asked }]);
     expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway: true })).toMatchObject({ ok: true, data: { outcome: 'asked' } });
+    expect(await order(id)).toMatchObject({ asked_although: expect.stringContaining(': 8'), asked_although_drafts: expect.stringContaining(': 3') });
     await room.answered('purchase_order', id, 'ANNA', 'recall');
     await line(only!, { purchase_request_line: null, quantity: 2 });
     expect(await confirm(id)).toBe('went on');
