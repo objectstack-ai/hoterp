@@ -95,6 +95,7 @@ export const playInspections = async (company: Company) => {
     const { id } = await company.create('clerk', 'erp_material_issue', { kind: 'issue', work_order: order, warehouse: WORKSHOP, issue_date: new Date(now).toISOString().slice(0, 10) });
     await company.create('clerk', 'erp_material_issue_line', { material_issue: id, item: idOf(GLUE), batch: idOf(batch), quantity });
     await good(press('erp_material_issue', 'erp_post_material_issue', id, 'clerk'));
+    return id;
   };
   const moved = (type: 'issue' | 'receipt', reason: string, customer: string, warehouse: string, quantity: number, note: string) =>
     company.moved({ type, reason, customer: idOf(customer), [type === 'issue' ? 'from' : 'to']: warehouse, note, lines: [{ item: DESK, quantity }] }, 'clerk');
@@ -276,7 +277,7 @@ export const playInspections = async (company: Company) => {
   at(4, '15:20');
   await company.did(running, 10, 6, 0, { minutes: 165 });
   later(10);
-  await glued(running, 'CA-97', 2.4);
+  const tooMuch = await glued(running, 'CA-97', 2.4);
   at(3, '11:10');
   const oneBack = await moved('receipt', 'returned_by_customer', 'C-2003', 'RETURNS', 1, 'It does not fit through the door of the reading room.');
   await stand(await waiting(oneBack.id), 'By the door of the returns');
@@ -302,5 +303,8 @@ export const playInspections = async (company: Company) => {
   await stand(last.id, 'By the loading door');
   at(1, '15:45');
   await stand(await assembled(running, 3, 95), 'Bench 1');
+  // The can was still a third full. The draft waits for the clerk to weigh it.
+  at(1, '16:10');
+  await good(press('erp_material_issue', 'erp_correct_material_issue', tooMuch, 'manager'));
   at(0, '00:01'); // whoever reads it reads it today
 };

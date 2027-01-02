@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, beginOn, bought, confirm, countOf, deliver, draftDocument, free, holds, line, model, move, moveTo, next, OK, onDay, onHand, receive, refusedBy, reopen, sendBack, setLine, sold, start, T, takeBack } from './bench';
 import { addCost, begin as beginCosts, credited, plain, received, setCost } from './cost-bench';
 import { beginConverting, converted } from './converting-bench';
-import { beginMaking, bringBack, full, issueFor, material, toMake } from './making-bench';
+import { beginMaking, bringBack, full, issueFor, material, toMake, without } from './making-bench';
 import { createModel } from './model';
-import { asSaved, beginMoney, billed, goodwill, open, owes, paid, pay, startMoney, taxRate, write } from './money-bench';
+import { beginShelves, carried, enterShelves, lie, linesOf, save, shelf, where } from './shelves-bench';
+import { asSaved, beginMoney, billed, edit, goodwill, open, owes, paid, pay, pressBill, startMoney, taxRate, write } from './money-bench';
 import { beginOutside, orderOutside, receiveWork, send } from './outside-bench';
 import { beginQuality, came, decide, finish, putAside } from './quality-bench';
 import type { PermissionSet } from './roles';
@@ -570,6 +571,152 @@ describe('*Correct*, goods (rule 408)', () => {
     model.costs.run();
     expect(model.costs.onDay('NEW')).toEqual({ quantity: '4', value: '400' });
   });
+  describe('408: an issue of a work order reserves again', () => {
+    /** So many DESK, each from a TOP that is issued by hand. */
+    const tops = (id: string, quantity: number, reserve: 'when released' | 'by hand' = 'by hand') => without(id, 'DESK', quantity, [{ item: 'TOP', quantity: 1, how: 'by hand' }], { reserve });
+    const reserved = (order = 'A') => material('TOP', order).reserved;
+    beforeEach(() => {
+      beginMaking();
+      model.making.install();
+    });
+    it('what its draft asks for, also where the order reserves by hand', () => {
+      full({ TOP: 10 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 6]], { id: 'I' })).toEqual(OK);
+      expect(reserved()).toBe('0');
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('6');
+      // Posting the draft uses it up.
+      expect(model.making.postIssue('NEW')).toEqual(OK);
+      expect([reserved(), material('TOP').issued]).toEqual(['0', '6']);
+    });
+    it('beside what the order has reserved already, so another order does not get it', () => {
+      full({ TOP: 10 });
+      tops('A', 10, 'when released');
+      expect(issueFor('A', [['TOP', 6]], { id: 'I' })).toEqual(OK);
+      expect(reserved()).toBe('4');
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('10');
+      tops('B', 5, 'when released');
+      expect(reserved('B')).toBe('0');
+    });
+    it('no more than is still needed', () => {
+      full({ TOP: 30 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 8]], { id: 'I' })).toEqual(OK);
+      expect(issueFor('A', [['TOP', 7]])).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('3');
+    });
+    it('a material that reports take is needed all the same after an extra issue, so that is reserved too', () => {
+      full({ TOP: 30 });
+      toMake('A', 10, 'DESK', { reserve: 'by hand' });
+      expect(issueFor('A', [['TOP', 8]], { id: 'I' })).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('8');
+    });
+    it('no more than the reversal made free: what comes back and has expired gives nothing, also where another batch is free', () => {
+      batch('OLD', T());
+      batch('GOOD', T(90));
+      holds([['GLUE', 5, 'OLD'], ['GLUE', 5, 'GOOD']]);
+      without('A', 'DESK', 5, [{ item: 'GLUE', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      expect(issueFor('A', [['GLUE', 5, 'OLD']], { id: 'I' })).toEqual(OK);
+      moveTo(T(1));
+      expect(correct('I')).toMatchObject(OK);
+      expect([material('GLUE').reserved, free('GLUE')]).toEqual(['0', '5']);
+    });
+    it('no more than is free now, where more was reserved than is usable', () => {
+      batch('OLD', T());
+      batch('GOOD', T(90));
+      holds([['GLUE', 5, 'OLD'], ['GLUE', 6, 'GOOD']]);
+      without('A', 'DESK', 6, [{ item: 'GLUE', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      expect(issueFor('A', [['GLUE', 6, 'GOOD']], { id: 'I' })).toEqual(OK);
+      without('B', 'DESK', 4, [{ item: 'GLUE', quantity: 1, how: 'by hand' }]);
+      moveTo(T(1));
+      expect(correct('I')).toMatchObject(OK);
+      expect([material('GLUE').reserved, material('GLUE', 'B').reserved]).toEqual(['2', '4']);
+    });
+    it('where nobody named a material the draft names the one that the issue was posted on, and that one is reserved for', () => {
+      holds([['TOP', 8]]);
+      without('A', 'DESK', 4, [{ item: 'TOP', quantity: 1, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      for (const id of ['K', 'I']) {
+        expect(model.making.saveIssue({ id, kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ item: 'TOP', quantity: 4 }] })).toEqual(OK);
+        expect(model.making.postIssue(id)).toEqual(OK);
+      }
+      expect(bringBack('A', [['TOP', 4]])).toEqual(OK);
+      sold('S', [['TOP', 4]]);
+      expect(line('S').reserved).toBe('4');
+      expect(correct('I')).toMatchObject(OK);
+      expect(model.making.issue('NEW').lines).toMatchObject([{ material: 2, item: 'TOP', quantity: '4' }]);
+      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['0', '4']);
+      expect(model.making.postIssue('NEW')).toEqual(OK);
+      expect(model.making.order('A').materials.map((one) => one.issued)).toEqual(['4', '4']);
+    });
+    it('the draft of a return names it too', () => {
+      full({ TOP: 10 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 6]])).toEqual(OK);
+      expect(model.making.saveIssue({ id: 'B', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [{ item: 'TOP', quantity: 2 }] })).toEqual(OK);
+      expect(model.making.postIssue('B')).toEqual(OK);
+      expect(correct('B')).toMatchObject(OK);
+      expect(model.making.issue('NEW').lines).toMatchObject([{ material: 1, item: 'TOP', quantity: '2' }]);
+    });
+    it('counts what the unit of the line holds', () => {
+      full();
+      without('A', 'DESK', 10, [{ item: 'SCREW', quantity: 50, how: 'by hand' }], { reserve: 'by hand' });
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: 1, quantity: 2, unit: 'box' }] })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(material('SCREW').reserved).toBe('400');
+    });
+    it('what came free is given once: of two materials of one item the second gets what the first left', () => {
+      batch('OLD', T());
+      batch('GOOD', T(90));
+      holds([['GLUE', 5, 'OLD'], ['GLUE', 10, 'GOOD']]);
+      without('A', 'DESK', 5, [{ item: 'GLUE', quantity: 1, how: 'by hand' }, { item: 'GLUE', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      const lines = ['OLD', 'GOOD'].map((number, at) => ({ material: at + 1, quantity: 5, batch: number }));
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      moveTo(T(1));
+      expect(correct('I')).toMatchObject(OK);
+      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['5', '0']);
+    });
+    it('two materials of one item share what came free in the order of their lines', () => {
+      full({ TOP: 10 });
+      without('A', 'DESK', 5, [{ item: 'TOP', quantity: 1, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }], { reserve: 'by hand' });
+      const [first, second] = model.making.order('A').materials;
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [first, second].map((one, at) => ({ material: one.line, item: 'TOP', quantity: at + 3 })) })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(model.making.order('A').materials.map((one) => one.reserved)).toEqual(['3', '4']);
+    });
+    it('two lines for one material together, also one that names none', () => {
+      full({ TOP: 10 });
+      tops('A', 10);
+      const lines = [{ material: material('TOP').line, item: 'TOP', quantity: 2 }, { item: 'TOP', quantity: 3 }];
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines })).toEqual(OK);
+      expect(model.making.postIssue('I')).toEqual(OK);
+      expect(correct('I')).toMatchObject(OK);
+      expect(reserved()).toBe('5');
+    });
+    it('nothing for a return, and for a material of another warehouse; for a reopened order it is refused', () => {
+      full({ TOP: 20 });
+      tops('A', 10);
+      expect(issueFor('A', [['TOP', 6]], { id: 'I' })).toEqual(OK);
+      expect(bringBack('A', [['TOP', 2]], { id: 'B' })).toEqual(OK);
+      expect(correct('B')).toMatchObject(OK);
+      expect(reserved()).toBe('0');
+      expect(model.correcting.deleteDraft('NEW')).toEqual(OK);
+      expect(model.making.reopen('A')).toEqual(OK);
+      expect(correct('I')).toEqual(refusedBy(107));
+
+      expect(move('receipt', [['TOP', 5]], { reason: 'opening stock', to: 'SHOP' })).toEqual(OK);
+      tops('C', 5);
+      expect(issueFor('C', [['TOP', 5]], { id: 'J', warehouse: 'SHOP' })).toEqual(OK);
+      expect(correct('J', {}, 'NEW J')).toMatchObject(OK);
+      expect(reserved('C')).toBe('0');
+    });
+  });
   it('a unit that holds something else: of an issue and of a conversion', () => {
     beginMaking();
     full();
@@ -639,6 +786,156 @@ describe('*Correct*, goods (rule 408)', () => {
     expect(correct('M')).toMatchObject({ ok: false, says: expect.not.stringContaining('of its own') });
     desks(5, 'S');
     expect(correct('S', { date: T(-1) })).toMatchObject({ rule: 18, says: expect.not.stringContaining('of its own') });
+  });
+  describe('408: goods of a receipt have left, and nothing else of them was there', () => {
+    const LEFT = [{ item: 'DESK', date: T(-5) }];
+    const use = (quantity: number, day: number) => expect(move('issue', [['DESK', quantity]], { id: `I${day}`, reason: 'own use', note: 'As told', date: T(day) })).toEqual(OK);
+    /** 10 DESK on T-5, of which 3 are used on T-4, and 20 more on T-3. */
+    const gone = () => {
+      received('R', [['DESK', 10, 100]], { date: T(-5) });
+      use(3, -4);
+      received('S', [['DESK', 20, 60]], { date: T(-3) });
+    };
+    const refused = (answer: unknown) => {
+      expect(answer).toMatchObject({ ok: false, rule: 408, leftWithout: LEFT, says: expect.stringMatching(/DESK.*Set cost.*a receipt or an issue of its own/) });
+      expect([model.movement('R').status, model.correcting.notPosted(), model.ledger().length]).toEqual(['posted', [], 3]);
+    };
+    beforeEach(() => beginCosts());
+
+    it('a stock movement too: the answer names the goods and the day', () => {
+      gone();
+      expect(correct('R')).toMatchObject({ corrected: { date: T(), leftWithout: LEFT, giveDate: T(-5) } });
+    });
+    it.each([false, true])('it is refused where that day is closed, also with a day that is typed; for accounts too: %s', (isForAccounts) => {
+      gone();
+      model.costs.run();
+      expect(model.close(T(-5))).toEqual(OK);
+      if (isForAccounts) expect(model.closeAccounts(T(-5))).toEqual(OK);
+      refused(correct('R'));
+      refused(correct('R', { date: T(-1) }));
+      // Reverse alone is not.
+      expect(model.reverse('R', 'back')).toMatchObject(OK);
+      expect(model.costs.leftWithout('R')).toEqual(LEFT);
+    });
+    it('not where nothing has left', () => {
+      received('R', [['DESK', 10, 100]], { date: T(-5) });
+      expect(model.close(T(-5))).toEqual(OK);
+      expect(correct('R')).toMatchObject({ corrected: { date: T(), leftWithout: [], giveDate: null } });
+    });
+    it('not where something else was there', () => {
+      received('O', [['DESK', 1, 100]], { date: T(-6) });
+      gone();
+      expect(model.close(T(-5))).toEqual(OK);
+      expect(correct('R')).toMatchObject({ corrected: { leftWithout: [], giveDate: null } });
+    });
+    it('not where what left is back', () => {
+      gone();
+      expect(model.reverse('I-4', 'I-4 back')).toMatchObject(OK);
+      expect(model.close(T(-5))).toEqual(OK);
+      expect(correct('R')).toMatchObject({ corrected: { leftWithout: [], giveDate: null } });
+    });
+    it('the draft has the day of the receipt already: the goods are named and no date is asked for', () => {
+      received('R', [['DESK', 10, 100]], { date: T(-5) });
+      received('S', [['DESK', 20, 60]], { date: T(-4) });
+      use(3, -3);
+      expect(model.close(T(-6))).toEqual(OK);
+      expect(model.correcting.window('R').date).toBe(T(-5));
+      expect(correct('R')).toMatchObject({ corrected: { date: T(-5), leftWithout: LEFT, giveDate: null } });
+    });
+    it('what Reverse refuses for want of stock keeps its own words', () => {
+      received('R', [['DESK', 10, 100]], { date: T(-5) });
+      use(3, -4);
+      expect(model.close(T(-5))).toEqual(OK);
+      expect(correct('R')).toMatchObject({ ok: false, rule: 6, says: expect.stringContaining('a receipt or an issue of its own') });
+    });
+    it('a day that somebody typed is not replaced', () => {
+      gone();
+      expect(model.correcting.window('R').date).toBe(T());
+      expect(correct('R', { date: T(-5) })).toMatchObject({ ok: false, rule: 14 });
+      expect(model.close(T(-5))).toEqual(OK);
+      expect(correct('R', { date: T(-5) })).toEqual(refusedBy(13));
+      expect(model.movement('R').status).toBe('posted');
+    });
+    it('a conversion and a return are no receipts', () => {
+      beginConverting();
+      received('O', [['DESK', 10, 100]], { date: T(-5) });
+      converted('C', [['DESK', 2]], [['NEW', 4]], { date: T(-5) });
+      expect(move('issue', [['NEW', 1]], { reason: 'own use', date: T(-4) })).toEqual(OK);
+      received('S', [['NEW', 9, 10]], { date: T(-3) });
+      expect(model.close(T(-5))).toEqual(OK);
+      expect(correct('C', {}, 'C2')).toMatchObject({ corrected: { date: T(), leftWithout: [], giveDate: null } });
+    });
+  });
+  describe('408: the shelves of a corrected document come along', () => {
+    const shelvesOf = (lines: { shelf?: string | null; toShelf?: string | null }[]) => lines.map(({ shelf: from, toShelf }) => [from ?? null, toShelf ?? null]);
+    beforeEach(beginShelves);
+
+    it('of a receipt, an issue and a transfer', () => {
+      lie([['DESK', 10, 'A1'], ['DESK', 2]], { id: 'R', date: T(-1) });
+      expect(correct('R', {}, 'R2')).toMatchObject(OK);
+      expect(shelvesOf(model.movement('R2').lines)).toEqual([['A1', null], [null, null]]);
+      expect([model.post('R2'), where()]).toEqual([OK, { '–': 2, A1: 10 }]);
+
+      expect(save('issue', [['DESK', 4, 'A1']], { id: 'I' }).answer).toEqual(OK);
+      expect([model.post('I'), correct('I', {}, 'I2'), model.post('I2')]).toMatchObject([OK, OK, OK]);
+      expect([shelvesOf(model.movement('I2').lines), where()]).toEqual([[['A1', null]], { '–': 2, A1: 6 }]);
+
+      carried([['DESK', 6, 'A1', 'B1']], { id: 'M' });
+      expect(correct('M', {}, 'M2')).toMatchObject(OK);
+      expect([shelvesOf(model.movement('M2').lines), where()]).toEqual([[['A1', 'B1']], { '–': 2, A1: 6 }]);
+      expect([model.post('M2'), where()]).toEqual([OK, { '–': 2, B1: 6 }]);
+    });
+    it('a line that somebody left without the usual shelf stays without, and an inactive shelf is refused at Post', () => {
+      expect(model.shelves.setUsual('DESK', 'MAIN', 'B1')).toEqual(OK);
+      expect(save('receipt', [['DESK', 3], ['DESK', 5, 'A1']], { id: 'R' }).answer).toEqual(OK);
+      const { reverses: _, status: _status, ...draft } = model.movement('R');
+      expect(linesOf(draft.lines)).toEqual([[3, 'B1'], [5, 'A1']]);
+      expect([model.save({ ...draft, lines: draft.lines.map((one, at) => (at === 0 ? { ...one, shelf: null } : one)) }), model.post('R')]).toEqual([OK, OK]);
+      expect(correct('R')).toMatchObject(OK);
+      expect(linesOf(model.movement('NEW').lines)).toEqual([[3, '–'], [5, 'A1']]);
+      expect(shelf('A1', 'A', { active: false })).toEqual(OK);
+      expect(model.post('NEW')).toMatchObject({ ok: false });
+    });
+    it('goods that have been put away since are brought back first (rule 391)', () => {
+      lie([['DESK', 5, 'A1']], { id: 'R' });
+      carried([['DESK', 5, 'A1', 'B1']], { id: 'M' });
+      expect(correct('R')).toMatchObject({ ok: false, rule: 6, short: [{ shelf: 'A1' }] });
+      expect(model.reverse('M', 'M back')).toMatchObject(OK);
+      expect(correct('R')).toMatchObject(OK);
+    });
+    it('of receipts, deliveries and returns', () => {
+      bought('P', [['DESK', 10]]);
+      expect(receive([['P', 1, 10, { shelf: 'A1' }]], { id: 'R' })).toMatchObject(OK);
+      expect(correct('R', {}, 'R2')).toMatchObject(OK);
+      expect(shelvesOf(model.document('R2').lines)).toEqual([['A1', null]]);
+      expect(model.postDocument('R2')).toMatchObject(OK);
+      sold('N', [['DESK', 4]]);
+      expect(deliver([['N', 1, 4, { shelf: 'A1' }]], { id: 'D' })).toEqual(OK);
+      expect(correct('D', {}, 'D2')).toMatchObject(OK);
+      expect(shelvesOf(model.document('D2').lines)).toEqual([['A1', null]]);
+      expect([model.postDocument('D2'), where()]).toMatchObject([OK, { A1: 6 }]);
+      expect(sendBack('D2', [[1, 1, { shelf: 'B1' }]], { id: 'F' })).toMatchObject(OK);
+      expect(correct('F', {}, 'F2')).toMatchObject(OK);
+      expect(shelvesOf(model.document('F2').lines)).toEqual([['B1', null]]);
+    });
+    it('of an issue of a work order and of a conversion', () => {
+      beginMaking();
+      enterShelves();
+      lie([['TOP', 10, 'A1']]);
+      without('A', 'DESK', 5, [{ item: 'TOP', quantity: 1, how: 'by hand' }]);
+      expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: material('TOP').line, quantity: 5, shelf: 'A1' }] })).toEqual(OK);
+      expect([model.making.postIssue('I'), correct('I')]).toMatchObject([OK, OK]);
+      expect(shelvesOf(model.making.issue('NEW').lines)).toEqual([['A1', null]]);
+      expect([model.making.postIssue('NEW'), where('TOP')]).toEqual([OK, { A1: 5 }]);
+
+      beginConverting();
+      enterShelves();
+      lie([['DESK', 5, 'A1']]);
+      converted('C', [['DESK', 2, { shelf: 'A1' }]], [['NEW', 4, { shelf: 'B1' }]]);
+      expect(correct('C', {}, 'C2')).toMatchObject(OK);
+      expect(shelvesOf(model.converting.conversion('C2')!.lines)).toEqual([['A1', null], ['B1', null]]);
+      expect([model.converting.post('C2'), where(), where('NEW')]).toEqual([OK, { A1: 3 }, { B1: 4 }]);
+    });
   });
   it('410: *Replaces* only for the same customer or supplier, and what is posted is not deleted', () => {
     beginOn(start());
@@ -789,31 +1086,205 @@ describe('*Correct*, bills and payments (rules 408 and 409)', () => {
     expect(model.money.match([bill, 'Y/O'])).toEqual(OK);
     expect(correct(bill)).toMatchObject({ corrected: { open: [{ item: 'Y/O', open: '-20' }] } });
   });
-  it('a unit of a bill that holds something else is refused too, until its line is saved anew', () => {
-    sold('N', [['DESK', 1, { price: 5 }], ['SCREW', 2, { unit: 'box', price: 20 }]]);
-    holds([['SCREW', 1000], ['DESK', 1]]);
-    expect(deliver([['N', 1, 1], ['N', 2, 2, { unit: 'box' }]])).toEqual(OK);
-    const bill = billed('N');
-    expect(line('N', 2).billed).toBe('400');
-    expect(model.saveUnit('SCREW', 'box', 250)).toEqual(OK);
-    expect(correct(bill)).toMatchObject(OK);
-    expect(model.money.postBill('NEW')).toMatchObject({ rule: 408, says: expect.stringMatching(/Line 2.*200.*250/) });
-    const { lines, ...draft } = asSaved('NEW');
-    expect(model.money.saveBill({ ...draft, lines: [lines![0], { line: 2, goods: { order: 'N', line: 2 }, unit: 'piece', quantity: 400 }] })).toEqual(OK);
-    expect(model.money.postBill('NEW')).toEqual(OK);
-    expect(line('N', 2).billed).toBe('400');
+  describe('408: a unit on a bill or a credit that holds something else by now', () => {
+    const box = (holds: number) => expect(model.saveUnit('SCREW', 'box', holds)).toEqual(OK);
+    const post = (id = 'NEW') => model.money.postBill(id);
+    /** Two boxes of 200 at 20 on an order, delivered. */
+    const twoBoxes = () => {
+      sold('N', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+      holds([['SCREW', 1000]]);
+      expect(deliver([['N', 1, 2, { unit: 'box' }]], { id: 'D' })).toEqual(OK);
+    };
+    const inUnit = (id: string) => model.money.showBill(id).lines.map(({ quantity, unit, price }) => [quantity, unit, price]);
 
-    bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
-    expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);
-    const paper = billed('P', { number: 'M-1', paper: 40 });
-    expect(model.saveUnit('SCREW', 'box', 200)).toEqual(OK);
-    expect(correct(paper, {}, 'NEW P')).toMatchObject(OK);
-    expect(model.money.postBill('NEW P')).toMatchObject({ rule: 408 });
-    const again = asSaved('NEW P');
-    expect(model.money.saveBill({ ...again, lines: again.lines!.map((one) => ({ ...one, savedAnew: true })) })).toEqual(OK);
-    // Two boxes are fewer pieces by now, so each costs more than was agreed.
-    expect([model.money.acceptDifference('NEW P'), model.money.postBill('NEW P')]).toEqual([OK, OK]);
-    expect(line('P').billed).toBe('400');
+    it('in the unit of its order line it is posted with what that line holds, at the price of the order', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(250);
+      expect(correct(bill)).toMatchObject({ ...OK, corrected: { lines: [] } });
+      expect(model.money.showBill('NEW')).toMatchObject({ total: '40', lines: [{ quantity: '2', unit: 'box', price: '20' }] });
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('400');
+      expect(model.money.showBill('NEW').lines).toMatchObject([{ base: '400', amount: '40' }]);
+      // What was corrected can be corrected again.
+      expect(correct('NEW', {}, 'NEWER')).toMatchObject(OK);
+      expect(post('NEWER')).toEqual(OK);
+      expect(line('N').billed).toBe('400');
+    });
+    it('that holds also where the quantity of the line is changed', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(250);
+      expect(correct(bill)).toMatchObject(OK);
+      const { lines, ...draft } = asSaved('NEW');
+      const to = (quantity: number) => expect(model.money.saveBill({ ...draft, lines: [{ line: 1, goods: lines![0].goods, quantity, unit: 'box' }] })).toEqual(OK);
+      to(3);
+      expect(post()).toMatchObject({ rule: 52, asked: '600', toBill: '400' });
+      to(1);
+      expect(inUnit('NEW')).toEqual([['1', 'box', '20']]);
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('200');
+    });
+    it('the draft holds what it will bill, so *Bill* makes no second one', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(100);
+      expect(correct(bill)).toMatchObject(OK);
+      expect(pressBill('N')).toEqual([]);
+    });
+    it('what does not come out is asked of the box of the order line too when the draft is saved', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(25);
+      expect(correct(bill)).toMatchObject(OK);
+      edit('NEW', {}, { quantity: '0.5' });
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('100');
+    });
+    it('the order line counts as last confirmed, also when somebody typed another unit and closed the order', () => {
+      twoBoxes();
+      const bill = billed('N');
+      box(250);
+      reopen('N');
+      setLine('N', 1, { unit: 'piece', quantity: 400 });
+      expect(model.closeOrder('N')).toEqual(OK);
+      expect(correct(bill)).toMatchObject(OK);
+      expect(inUnit('NEW')).toEqual([['2', 'box', '20']]);
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('400');
+    });
+    it('the answer names a line whose first document was posted with another number for the unit', () => {
+      twoBoxes();
+      const bill = billed('N');
+      expect(sendBack('D', [[1, 200]])).toEqual(OK);
+      box(100);
+      expect(model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill, line: 1 }, quantity: 1, unit: 'box' }] })).toEqual(OK);
+      expect(post('C')).toEqual(OK);
+      expect(model.money.showBill('C')).toMatchObject({ total: '10', lines: [{ base: '100' }] });
+      expect(correct('C')).toMatchObject({ ...OK, corrected: { lines: [1], otherUnits: [{ line: 1, held: '100', holds: '200' }] } });
+      expect(post()).toEqual(OK);
+      expect(model.money.showBill('NEW')).toMatchObject({ total: '20', lines: [{ base: '200' }] });
+      expect(correct('NEW', {}, 'NEWER')).toMatchObject({ corrected: { lines: [] } });
+    });
+    it('a line with another quantity and another price is named once', () => {
+      twoBoxes();
+      box(100);
+      const [bill] = pressBill('N');
+      edit(bill, {}, { quantity: 1, unit: 'box' });
+      expect(post(bill)).toEqual(OK);
+      expect(correct(bill)).toMatchObject({ ...OK, corrected: { lines: [1] } });
+      expect(post()).toEqual(OK);
+      expect(model.money.showBill('NEW')).toMatchObject({ total: '20', lines: [{ base: '200' }] });
+    });
+    it.each(['bill', 'settled outside'] as const)("a supplier's %s keeps what was typed, and the answer names the line that brings more goods", (kind) => {
+      bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+      expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);
+      box(100);
+      const paper = kind === 'bill' ? { number: 'M-1', paper: 10 } : {};
+      expect(model.money.saveBill({ id: 'B', side: 'purchase', kind, partner: 'MILL', ...paper, lines: [{ goods: { order: 'P', line: 1 }, quantity: 1, unit: 'box', price: 10 }] })).toEqual(OK);
+      expect(post('B')).toEqual(OK);
+      expect(line('P').billed).toBe('100');
+      expect(correct('B')).toMatchObject({ corrected: { lines: [1] } });
+      expect(model.money.showBill('NEW')).toMatchObject({ total: '10' });
+      expect(post()).toEqual(OK);
+      expect(line('P').billed).toBe('200');
+    });
+    it('a unit that the item has lost is refused at Post, on a bill and on a credit', () => {
+      twoBoxes();
+      const bill = billed('N');
+      expect(sendBack('D', [[1, 200]])).toEqual(OK);
+      expect(model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill, line: 1 }, quantity: 1, unit: 'box' }] })).toEqual(OK);
+      expect(post('C')).toEqual(OK);
+      bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+      expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);
+      const paper = billed('P', { number: 'M-1', paper: 40 });
+      expect(model.deleteUnit('SCREW', 'box')).toEqual(OK);
+      expect(correct('C', {}, 'NEW C')).toMatchObject(OK);
+      expect(post('NEW C')).toEqual(refusedBy(2));
+      expect(correct(paper, {}, 'NEW P')).toMatchObject(OK);
+      expect(post('NEW P')).toEqual(refusedBy(2));
+      // The price of a customer's bill comes anew from the order, and there is none for a unit that is gone.
+      expect(correct(bill)).toMatchObject(OK);
+      expect(post()).toEqual(refusedBy(27));
+    });
+    it('a draft that *Correct* did not make goes by what the unit holds now', () => {
+      twoBoxes();
+      const [bill] = pressBill('N');
+      box(250);
+      expect(post(bill)).toMatchObject({ ok: false, rule: 52 });
+    });
+    it('in another unit than that of the line it names it is refused with both numbers, until it is saved anew', () => {
+      sold('N', [['SCREW', 400, { price: 1 }]]);
+      holds([['SCREW', 1000]]);
+      expect(deliver([['N', 1, 400]])).toEqual(OK);
+      const [bill] = pressBill('N');
+      edit(bill, {}, { quantity: 2, unit: 'box' });
+      expect(post(bill)).toEqual(OK);
+      box(100);
+      expect(correct(bill)).toMatchObject(OK);
+      expect(post()).toMatchObject({ rule: 51, billLine: 1, says: expect.stringMatching(/Line 1.*200.*100/) });
+      edit('NEW', {}, { savedAnew: true });
+      expect(inUnit('NEW')).toEqual([['2', 'box', '100']]);
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('200');
+    });
+    it.each(['sales', 'purchase'] as const)('a %s order that is confirmed with another number before Post: refused with both numbers, until the line is saved anew', (side) => {
+      const order = side === 'sales' ? sold : bought;
+      holds([['SCREW', 1000]]);
+      order('N', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+      expect(side === 'sales' ? deliver([['N', 1, 2, { unit: 'box' }]]) : receive([['N', 1, 2, { unit: 'box' }]])).toEqual(OK);
+      const bill = billed('N', side === 'sales' ? {} : { number: 'M-1', paper: 40 });
+      box(100);
+      expect(correct(bill)).toMatchObject(OK);
+      reopen('N');
+      // In another unit and back: from now on the line has what a box holds today.
+      setLine('N', 1, { quantity: 400, unit: 'piece', price: '0.2' });
+      setLine('N', 1, { quantity: 4, unit: 'box', price: 20 });
+      confirm('N');
+      expect(post()).toMatchObject({ rule: 51, billLine: 1, says: expect.stringMatching(/Line 1.*200.*100/) });
+      // Something else on the bill does not save the line.
+      edit('NEW', { reference: 'Our number' });
+      expect(post()).toMatchObject({ rule: 51, billLine: 1 });
+      edit('NEW', {}, { savedAnew: true });
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('200');
+    });
+    it("a supplier's bill for an order", () => {
+      bought('P', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+      expect(receive([['P', 1, 2, { unit: 'box' }]])).toEqual(OK);
+      const paper = billed('P', { number: 'M-1', paper: 40 });
+      box(100);
+      expect(correct(paper)).toMatchObject(OK);
+      // The price is that of the order for that box, so nobody has to accept it.
+      expect(post()).toEqual(OK);
+      expect(line('P').billed).toBe('400');
+    });
+    it('a bill for goods that were sold without an order takes what the line of the movement held', () => {
+      holds([['SCREW', 1000]]);
+      expect(model.save({ id: 'M', type: 'issue', reason: 'sale', from: 'MAIN', partner: 'NORTH', lines: [{ item: 'SCREW', quantity: 2, unit: 'box' }] })).toEqual(OK);
+      expect(model.post('M')).toEqual(OK);
+      const [bill] = pressBill('M');
+      edit(bill, {}, { price: 30 });
+      expect(post(bill)).toEqual(OK);
+      box(250);
+      expect(correct(bill)).toMatchObject(OK);
+      expect(post()).toEqual(OK);
+      expect(model.money.showBill('NEW').lines).toMatchObject([{ base: '400', price: '30', amount: '60' }]);
+      expect(model.money.toBill({ movement: 'M', line: 1 })).toBe('0');
+    });
+    it('a credit takes what the line of the bill held', () => {
+      twoBoxes();
+      const bill = billed('N');
+      expect(sendBack('D', [[1, 200]])).toEqual(OK);
+      expect(model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill, line: 1 }, quantity: 1, unit: 'box' }] })).toEqual(OK);
+      expect(post('C')).toEqual(OK);
+      expect(line('N').billed).toBe('200');
+      box(250);
+      expect(correct('C')).toMatchObject(OK);
+      expect(model.money.showBill('NEW').total).toBe('20');
+      expect(post()).toEqual(OK);
+      expect(line('N').billed).toBe('200');
+    });
   });
   it('409: closed accounts, and a bill to a customer that is dated today gets the due date of its terms', () => {
     expect(model.money.saveTerms({ code: 'net 10', days: 10 })).toEqual(OK);

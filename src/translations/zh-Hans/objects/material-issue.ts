@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { FillInIssue, FillInIssueBatches, PostMaterialIssue, ReverseMaterialIssue } from '../../../actions/index.js';
+import { CorrectMaterialIssue, FillInIssue, FillInIssueBatches, PostMaterialIssue, ReverseMaterialIssue } from '../../../actions/index.js';
+import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { BASE_UNIT, LAST_LINE, NOTE, POSTED_STATUS, REVERSES, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
@@ -10,6 +11,8 @@ export const erp_material_issue: ObjectTranslationData = {
   pluralLabel: '领料与退料',
   description: '为生产工单领用的用料，或从工单退回的用料。',
   fields: {
+    ...correctionFields,
+    ...replacesField,
     issue_number: { label: '单号' },
     status: POSTED_STATUS,
     posted_at: { label: '过账时间' },
@@ -30,6 +33,7 @@ export const erp_material_issue: ObjectTranslationData = {
     ...onShelves,
   },
   _actions: {
+    erp_correct_material_issue: { ...correct('issue_number', ['count_again']), refusals: refusalsOf(CorrectMaterialIssue) },
     erp_fill_in_issue: { ...FILL_IN, refusals: refusalsOf(FillInIssue) },
     erp_print_shipping_note: { label: '打印外协发料单', description: '随工件和用料一起交给供应商的单据。' },
     erp_post_material_issue: {
@@ -61,7 +65,7 @@ export const erp_material_issue: ObjectTranslationData = {
     },
   },
   _validations: { erp_pieces_quantity_decimals: atMostFiveDecimals('件数') },
-  _views: { default: { label: '全部领料与退料' }, drafts: { label: '草稿' } },
+  _views: { default: { label: '全部领料与退料' }, drafts: { label: '草稿' }, corrections: CORRECTIONS },
   _sections: { issue: { label: '领料或退料' }, lines: { label: '明细' } },
   _relatedLists: { erp_material_issue_line: { label: '明细' }, erp_material_issue: { label: '冲销单' } },
 };

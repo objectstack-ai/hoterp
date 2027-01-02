@@ -124,6 +124,9 @@ item says how many percent more may be delivered. It is zero unless whoever keep
 
 ## A Delivery That Was a Mistake
 
+**Correct** is for a delivery with a mistake on it, such as a wrong quantity. It reverses the delivery and opens a draft with the same content: see [Correcting a Posted Document](./erp_basics_correcting.md). **Reverse** is for
+one that should never have been posted.
+
 Only stock managers see **Reverse**, on a posted delivery. It posts a new document with the opposite effect: the goods are in stock again, and they
 are open on the order again. Leave the date empty for today.
 

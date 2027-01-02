@@ -11,7 +11,7 @@ export const KeepIssueWithDraft = defineHook({
   label: 'An issue or a return changes only while it is a draft',
   object: 'erp_material_issue',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous != null || record.posted_at == null`, // not one of the demo company that was posted long ago
+  condition: P`previous == null ? record.posted_at == null : record.corrected_by == previous.corrected_by`, // not one of the demo company that was posted long ago
   refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED', 'HELD_LINE_STAYS', ...SENT_ISSUE_REFUSALS),
   runAs: 'system', // the status is read-only for a person
   handler: issueSaved,

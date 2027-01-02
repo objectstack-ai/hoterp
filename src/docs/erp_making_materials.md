@@ -69,7 +69,8 @@ which the goods really came back. When that day is right and the return is refus
 
 ## A Mistake
 
-A posted issue or return is not edited any more. A stock manager opens it and presses **Reverse**. That is for a document that should never have been posted. Materials that
+A posted issue or return is not edited any more. A stock manager opens it and presses **Correct** for one with a mistake on it, such as a wrong quantity: see
+[Correcting a Posted Document](./erp_basics_correcting.md). **Reverse** is for a document that should never have been posted. Materials that
 were issued and really came back are a **Return**.
 
 An issue can be reversed only as long as nothing of it has come back. Reverse the return first, then the issue. A return that brought goods back to held goods is reversed only

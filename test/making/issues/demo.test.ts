@@ -10,6 +10,8 @@ const open = async () => {
   const jobs = await openJobs({ ...config, data: [staff, ...demoCompany] } as typeof config);
   return { ...jobs, ...issueRoom(jobs) };
 };
+/** What *Correct* left: test/mixed/maple-lane-quality.ts. */
+const CORRECTION = 'maple_lane_mi_000024';
 let shop: Awaited<ReturnType<typeof open>>;
 beforeAll(async () => {
   shop = await open();
@@ -18,11 +20,11 @@ afterAll(() => shop?.close());
 
 it('are drafts with their lines, and all of them can be posted', async () => {
   const drafts = await shop.rows('erp_material_issue', { status: 'draft' });
-  expect(drafts.map(({ id, status, issue_number }) => [id, status, Boolean(issue_number)]).sort()).toEqual([['demo-issue-late', 'draft', true], ['demo-issue-library', 'draft', true], ['demo-issue-tops', 'draft', true], ['demo-return-waiting', 'draft', true]]);
+  expect(drafts.map(({ id, status, issue_number }) => [id, status, Boolean(issue_number)]).sort()).toEqual([['demo-issue-late', 'draft', true], ['demo-issue-library', 'draft', true], ['demo-issue-tops', 'draft', true], ['demo-return-waiting', 'draft', true], [CORRECTION, 'draft', true]]);
   expect((await shop.lines('demo-issue-tops')).map(({ line_number, material }) => [line_number, material ?? null])).toEqual([[1, null], [2, null]]);
   expect(await shop.post('demo-issue-library')).toMatchObject({ code: 'BATCH_MISSING' });
   expect(await shop.fillIn('demo-issue-library')).not.toHaveProperty('code');
-  for (const id of ['demo-issue-library', 'demo-issue-late', 'demo-issue-tops', 'demo-return-waiting']) expect(await shop.post(id), id).not.toHaveProperty('code');
+  for (const id of ['demo-issue-library', 'demo-issue-late', 'demo-issue-tops', 'demo-return-waiting', CORRECTION]) expect(await shop.post(id), id).not.toHaveProperty('code');
   await shop.workAddsUp();
   const numbers = async (order: string) => (await shop.materials(`demo-work-order-${order}`)).filter((line) => Number(line.issued_quantity)).map((line) => [line.item, Number(line.issued_quantity), Number(line.still_needed_quantity)]);
   const itemOf = new Map((await shop.rows('erp_item')).map(({ id, code }) => [id, code]));

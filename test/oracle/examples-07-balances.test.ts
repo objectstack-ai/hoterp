@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { begin, beginOn, bought, confirm, deliver, line, model, move, moveTo, OK, onDay, onHand, receive, refusedBy, reopen, setLine, sold, start, T, takeBack } from './bench';
-import { asSaved, beginMoney, edit, open, owes, paid, startMoney, taxRate, write } from './money-bench';
+import { begin, beginOn, bought, confirm, deliver, holds, line, model, move, moveTo, OK, onDay, onHand, receive, refusedBy, reopen, setLine, sold, start, T, takeBack } from './bench';
+import { beginMaking, issueFor, material, without } from './making-bench';
+import { asSaved, beginMoney, billed, edit, open, owes, paid, startMoney, taxRate, write } from './money-bench';
 import type { PermissionSet } from './roles';
 
-// The model against EX-07-261 to 282 of docs/stages/07/examples.md, part 7F. Each number below is the example's.
+// The model against EX-07-261 to 282 and 288 to 290 of docs/stages/07/examples.md, part 7F. Each number below is the example's.
 
 const HOUR = 3_600_000;
 const [STOCK, MONEY, CLERK, ACCOUNTS]: PermissionSet[][] = [['manager'], ['accounts manager'], ['clerk'], ['accounts']];
@@ -362,5 +363,82 @@ describe('part 7F, *Correct*', () => {
       expect(closes(true)).toEqual(OK);
       expect(keeping().closings().at(-1)).toEqual({ what, through: T(-1), anyway: 'MIA', differences: 0, corrections: 1, noCheck: false });
     }
+  });
+
+  describe('EX-07-288 on an issue of a work order', () => {
+    const LEG = (quantity: number) => ({ item: 'LEG', quantity, how: 'by hand' as const });
+    beforeEach(() => {
+      beginMaking();
+      model.making.install();
+    });
+    it('what it gives back is reserved, also when the draft is deleted', () => {
+      holds([['LEG', 5]]);
+      without('A', 'DESK', 1, [LEG(4)], { reserve: 'by hand' });
+      expect(model.making.reserve('A')).toMatchObject(OK);
+      expect(issueFor('A', [['LEG', 3]], { id: 'I' })).toEqual(OK);
+      const there = () => [onHand('LEG'), material('LEG').reserved];
+      expect(there()).toEqual(['2', '1']);
+      expect(correct('I')).toMatchObject(OK);
+      expect(there()).toEqual(['5', '4']);
+      expect(model.correcting.deleteDraft('NEW')).toEqual(OK);
+      expect(there()).toEqual(['5', '4']);
+    });
+    it('two lines of one item', () => {
+      holds([['LEG', 6]]);
+      without('A', 'DESK', 1, [LEG(4), LEG(2)], { reserve: 'by hand' });
+      const [first, second] = model.making.order('A').materials;
+      for (const [id, quantity] of [['I', 4], ['J', 2]] as const) {
+        expect(model.making.saveIssue({ id, kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ item: 'LEG', quantity }] })).toEqual(OK);
+        expect(model.making.postIssue(id)).toEqual(OK);
+      }
+      expect(correct('J')).toMatchObject(OK);
+      expect(model.making.issue('NEW').lines).toMatchObject([{ material: second.line, quantity: '2' }]);
+      expect(model.making.order('A').materials.map(({ line: number, reserved }) => [number, reserved])).toEqual([[first.line, '0'], [second.line, '2']]);
+    });
+  });
+
+  it.each([false, true])('EX-07-289 a box that holds less by now, and is deleted before Post: %s', (isDeleted) => {
+    holds([['SCREW', 1000]]);
+    sold('N', [['SCREW', 2, { unit: 'box', price: 20 }]]);
+    expect(deliver([['N', 1, 2, { unit: 'box' }]])).toEqual(OK);
+    const bill = billed('N');
+    expect(model.saveUnit('SCREW', 'box', 100)).toEqual(OK);
+    expect(correct(bill)).toMatchObject({ ...OK, corrected: { lines: [], otherUnits: [] } });
+    expect(model.money.showBill('NEW')).toMatchObject({ total: '40', lines: [{ quantity: '2', unit: 'box' }] });
+    if (isDeleted) {
+      expect(model.deleteUnit('SCREW', 'box')).toEqual(OK);
+      return expect(model.money.postBill('NEW')).toMatchObject({ ok: false, says: expect.stringContaining('box') });
+    }
+    expect(model.money.postBill('NEW')).toEqual(OK);
+    expect(model.money.showBill('NEW').lines).toMatchObject([{ base: '400' }]);
+    expect(model.money.toBill({ order: 'N', line: 1 })).toBe('0');
+  });
+
+  describe('EX-07-290 on a receipt of which goods have left', () => {
+    beforeEach(() => {
+      ten();
+      sold('N', [['DESK', 3]]);
+      expect(deliver([['N', 1, 3]], { id: 'D', date: T(-2) })).toEqual(OK);
+      bought('Q', [['DESK', 5, { price: 60 }]], { date: T(-1) });
+      expect(receive([['Q', 1, 5]], { id: 'S', date: T(-1) })).toEqual(OK);
+    });
+    const LEFT = [{ item: 'DESK', date: T(-3) }];
+    it.each([[undefined, 0], [T(-3), -300]])('the draft is given the date %s', (date, cost) => {
+      expect(model.correcting.window('R').date).toBe(T());
+      expect(correct('R')).toMatchObject({ ok: true, corrected: { date: T(), leftWithout: LEFT, giveDate: T(-3) } });
+      if (date !== undefined) {
+        const { kind, partner, warehouse, lines } = model.document('NEW');
+        expect(model.saveDocument({ id: 'NEW', kind: kind as 'receipt', partner, warehouse, date, lines })).toEqual(OK);
+      }
+      expect(model.postDocument('NEW')).toEqual(OK);
+      expect(Number(model.costs.worth('D'))).toBe(cost);
+    });
+    it('the day is closed', () => {
+      check();
+      expect(model.close(T(-3))).toEqual(OK);
+      const before = [model.ledger(), model.documents(), model.document('R')];
+      expect(correct('R')).toMatchObject({ ok: false, rule: 408, leftWithout: LEFT });
+      expect([model.ledger(), model.documents(), model.document('R')]).toEqual(before);
+    });
   });
 });

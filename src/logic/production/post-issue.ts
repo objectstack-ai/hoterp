@@ -3,6 +3,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
 import { takeDocument } from '../goods/orders.js';
 import { outChanges, piecesToMove, refusePiecesBack, textsOfIssue } from '../outside/sending.js';
+import type { AfterReverse } from '../correct/correcting.js';
 import { pressedBy } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { decideLines, fromHolds, giveBack, takeHeldLines } from '../quality/held.js';
@@ -12,7 +13,7 @@ import { byId, inChunks } from '../records.js';
 import { checkLines, linesToPost, type CheckedLine } from '../stock/lines.js';
 import { checkShelvesOfLines } from '../shelves/shelf-on-line.js';
 import { NO_PLACE } from '../shelves/shelves.js';
-import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
+import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostingRow } from '../stock/posting.js';
 import { refuseBackTooEarly } from './back-in-time.js';
 import { bookOf, itemsOf, updateAll, usedOfBatches } from './issuing.js';
 import { writeNumbers } from './order-numbers.js';
@@ -52,7 +53,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
     // Rule 274 of docs/stages/05/design.md: with pieces for a supplier it may have no lines.
     const pieces = await piecesToMove(ctx, issue, now);
     const saved = pieces && !(await IssueLine.findOne({ where: { material_issue: id }, fields: ['id'] })) ? [] : await linesToPost(ctx, 'erp_material_issue_line', { material_issue: id }, document!);
-    const lines = await checkLines(ctx, saved as IssueLine[], { date, today, reason: 'used_in_making', issue: kind === 'issue' });
+    const lines = await checkLines(ctx, saved as IssueLine[], { date, today, reason: 'used_in_making', issue: kind === 'issue', corrects: issue.corrects });
 
     await refuseOtherKind(ctx, lines, kind);
     await checkShelvesOfLines(ctx, lines.map(({ line }) => line), { warehouse, comesIn: kind === 'return' });
@@ -174,7 +175,9 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
  * *Reverse* of one, rules 18, 113 and 120. What goes back in stock is read from the original's ledger rows, and what goes back on the materials from its lines, so a unit that holds
  * something else by now changes nothing. Everything posted for an order waits for it, so what is used cannot change in between.
  */
-export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueButton) => {
+export const reverseIssue = (input: { issue_date?: string }, ctx: IssueButton) => takeBackIssue(input, ctx);
+/** `after` is what *Correct* does then, in the same transaction. */
+export const takeBackIssue = async (input: { issue_date?: string }, ctx: IssueButton, after?: AfterReverse) => {
   pressedBy(ctx, 'erp_reverse_movement');
   const id = ctx.recordId;
   const Issue = ctx.api.object('erp_material_issue');
@@ -258,7 +261,11 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
         row.source = { object: 'erp_material_issue', record: reversal.id, line: lineIds.get(line_number)!, line_number, document_number: reversal.issue_number! };
       });
     };
-    const overtaken = await postRows(ctx, { today, date, rows, releases: book.releases(), check: write, atPosting: async (posted_at) => { await Issue.update({ id: reversal.id, posted_at }); } });
-    return { id: reversal.id, issue_number: reversal.issue_number, ...(await countAgainAnswer(ctx, overtaken)) };
+    // What *Correct* reserves again for the order: these places have to be held for that, as for goods that come in for somebody.
+    const locks = after && kind === 'issue' ? lines.flatMap(({ material, item, base_unit }) => (material ? [{ item, warehouse, unit: base_unit }] : [])) as Lock[] : [];
+    const overtaken = await postRows(ctx, { today, date, rows, locks, releases: book.releases(), check: write, atPosting: async (posted_at) => { await Issue.update({ id: reversal.id, posted_at }); } });
+    const again_counted = await countAgainAnswer(ctx, overtaken);
+    if (after) return after({ original, lines, date, today, reversal: reversal.issue_number!, count_again: again_counted.count_again });
+    return { id: reversal.id, issue_number: reversal.issue_number, ...again_counted };
   }, { require: true });
 };

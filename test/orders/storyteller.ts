@@ -39,6 +39,8 @@ export const know = (stage: Stage, name: string, side: Side, id: string) => {
   documents.set(name, { id, side });
   stage.documents.set(name, { id, whole: true });
 };
+/** A draft that is deleted by another card's act. */
+export const forget = (name: string) => void documents.delete(name);
 /** Who writes requests in a story, by the id of the user. */
 export const writers = new Map<string, string>();
 /** The purchase requests of the story in the app, which `test/requests/story-acts.ts` tells. */

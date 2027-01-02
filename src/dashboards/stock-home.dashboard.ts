@@ -1,6 +1,7 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { correctionsNotPosted } from './corrections.js';
 
-/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, and goods to be counted again. */
+/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted again, and corrections not posted. */
 export const StockHome: Dashboard = {
   name: 'erp_stock_home',
   label: 'Home',
@@ -63,5 +64,7 @@ export const StockHome: Dashboard = {
       options: { sortBy: 'last_counted', sortOrder: 'desc', limit: 500 },
       layout: { x: 0, y: 2, w: 12, h: 4 },
     },
+    // Below the list, which is to be in sight on a phone.
+    ...correctionsNotPosted(6, { movements: 'erp_stock_movement', receipts: 'erp_purchase_receipt', deliveries: 'erp_delivery', material_issues: 'erp_material_issue' }, 'kpi'),
   ],
 };

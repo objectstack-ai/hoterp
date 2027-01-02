@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { deliverySaved } from '../logic/goods/deliveries-as-saved.js';
 import { refusals } from '../posting/refusals.js';
@@ -8,6 +9,7 @@ export const KeepDeliveryWithDraft = defineHook({
   label: 'A delivery changes only while it is a draft',
   object: 'erp_delivery',
   events: ['beforeUpdate', 'beforeDelete'],
+  condition: P`record.corrected_by == previous.corrected_by`,
   refusals: refusals('JUST_POSTED'),
   runAs: 'system', // the status is read-only for a person
   handler: deliverySaved,

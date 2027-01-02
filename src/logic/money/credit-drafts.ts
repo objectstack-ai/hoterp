@@ -2,7 +2,6 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
-import { dayText } from '../days.js';
 import { openTheOnly } from '../only-draft.js';
 import { fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';

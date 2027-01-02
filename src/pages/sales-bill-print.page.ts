@@ -41,6 +41,7 @@ export const SalesBillPrint = definePage({
         details(['billing_address', 'customer', 'bill_date', 'reference', 'currency'], "record.status != 'reversal' && record.kind == 'credit'"),
         // Which one it takes back stands where the terms of payment do on a bill.
         details(['billing_address', 'customer', 'bill_date', 'reverses', 'reference', 'currency'], TAKES_BACK),
+        details(['replaces'], '!isBlank(record.replaces)'),
         table('erp_reversed_by', { childObject: 'erp_sales_bill', relationshipField: 'reverses', title: 'Reversed By', sort: ['bill_number'] }, ['bill_number', 'bill_date', 'paper_total'], REVERSED),
         // A line without goods may be below zero, so no line is left off.
         table('erp_lines', { ...LINES, title: 'Lines' }, LINE, "record.kind != 'credit'"),

@@ -125,6 +125,11 @@ export const openBooks = async (ctx: Ctx, object: OpenItemObject, ids: (string |
   return booksOf(ctx, object, items, entries, await accountsClosedThrough(ctx));
 };
 export type Books = Awaited<ReturnType<typeof openBooks>>;
+/** What a reversal undoes and Post of the same document does not do again (rule 408 of docs/stages/07/design.md): the documents that are open again, and whether something was written off. */
+export interface Undone {
+  matches: string[];
+  written_off: boolean;
+}
 
 /**
  * Step 3 for who reverses a document: holds its open items, those they are matched with, and those that its posting matched or wrote off (rule 68). Then `reverse`. Only within `settle`, which gives
@@ -147,8 +152,15 @@ export const booksOfDocument = async (ctx: Ctx, object: OpenItemObject, document
   const numbers = new Set([...ofDocument].map(({ match_number }) => match_number).filter(Boolean));
   const toUndo = standing.filter((entry) => ofDocument.has(entry) || numbers.has(entry.match_number));
   if (toUndo.filter(({ kind }) => kind === 'matched').length !== 2 * numbers.size) startAgain();
+  const isMatch = ({ kind }: Row) => kind === 'matched';
   return {
     ...books,
+    undone: {
+      // The other item of each match that nobody's posting of this document made: the document matched by itself what it names, and does so again.
+      matches: [...new Set(toUndo.filter((entry) => isMatch(entry) && !isOwn(entry)).map((entry) => books.items.get(entry[field])!).filter((item) => !isOwn(item)).map((item) => item.source_document_number as string))].sort(),
+      // A posting writes off on what its lines name, and never on its own item: that was the button, whose entries have the source of the item.
+      written_off: toUndo.some((entry) => !isMatch(entry) && (!isOwn(entry) || isOwn(books.items.get(entry[field])!))),
+    },
     /**
      * Rules 59 and 68: undoes, as of today, every match and write-off that still stands, and then sets each item of the document off against a new one of its reversal, which is dated `date`.
      * A document without an open item, such as a bill of zero, gets none.

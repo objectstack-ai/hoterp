@@ -1,4 +1,5 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { correctionsNotPosted } from './corrections.js';
 import { reservedOnHold } from './reserved-on-hold.js';
 
 const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
@@ -20,7 +21,7 @@ const overdue = { open_amount: { $gt: 0 }, due_date: { $lt: '{today}' } };
 export const AccountsHome: Dashboard = {
   name: 'erp_accounts_home',
   label: 'Accounts Overview',
-  description: 'What is to be billed, what is overdue, which drafts wait, which need an approval, which deposits are left over, and where a cost needs a look.',
+  description: 'What is to be billed, what is overdue, which drafts wait, which need an approval, which deposits are left over, which corrections are not posted, and where a cost needs a look.',
   columns: 12,
   widgets: [
     {
@@ -87,6 +88,7 @@ export const AccountsHome: Dashboard = {
       id: 'credited_short', type: 'metric', title: 'Credited Short by Suppliers', dataset: 'erp_purchase_bill_line', values: ['purchase_bill_lines'], filter: { credited_short: { $gt: 0 } }, colorVariant: 'warning',
       layout: tile(6, 8),
     },
-    reservedOnHold(10),
+    ...correctionsNotPosted(10, { sales_bills: 'erp_sales_bill', purchase_bills: 'erp_purchase_bill', customer_payments: 'erp_customer_payment', supplier_payments: 'erp_supplier_payment' }),
+    reservedOnHold(12),
   ],
 };

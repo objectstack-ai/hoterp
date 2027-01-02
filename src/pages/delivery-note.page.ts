@@ -28,6 +28,7 @@ export const DeliveryNote = definePage({
       name: 'main',
       components: [
         details(['delivery_date', 'customer', 'delivery_address', 'note']),
+        details(['replaces'], '!isBlank(record.replaces)'),
         linesOf('erp_lines', 'erp_delivery_line', 'delivery', ['order_line', 'item', 'batch', 'quantity', 'unit']),
         openLinesOf('${record.customer.id}', DELIVERY),
       ],
