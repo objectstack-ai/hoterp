@@ -178,7 +178,7 @@ export class Desk {
       await this.toMenu();
       if (!(await modules.isVisible())) await trigger.click({ timeout: 2_000 });
       // Everybody has this one: the list is there.
-      await expect(modules.getByTitle(this.words.menu('home'), { exact: true })).toBeVisible({ timeout: 2_000 });
+      await expect(modules.getByTitle(this.words.menu('stock'), { exact: true })).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 45_000 });
     const isOffered = Boolean(await offered.count());
     await this.page.keyboard.press('Escape');

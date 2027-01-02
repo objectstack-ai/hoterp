@@ -12,7 +12,7 @@ installation, an administrator adds a field in **Studio**. After the first such 
 too, [connected by signing in](/docs/basics/agents), and a person publishes them in Studio. Changes made this way are kept apart
 from HotERP's own files, so an update leaves them in place.
 
-**Home › Source Code** in the menu leads everybody to the source of the version they use. If you change HotERP, put the address of your own source into
+**Master Data › Source Code** in the menu leads everybody to the source of the version they use. If you change HotERP, put the address of your own source into
 [`src/apps/source-code.ts`](https://github.com/objectstack-ai/hoterp/blob/main/src/apps/source-code.ts).
 
 ```

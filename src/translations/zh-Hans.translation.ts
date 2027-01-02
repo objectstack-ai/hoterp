@@ -29,9 +29,8 @@ export const zhHans: TranslationData = {
     erp_app: {
       label: 'HotERP',
       navigation: {
-        home: { label: '首页' },
-        nav_home: { label: '首页' },
         stock: { label: '库存' },
+        nav_stock_home: { label: '概览' },
         nav_movements: { label: '出入库单' },
         nav_counts: { label: '盘点单' },
         nav_stock_reports: { label: '报表' },
@@ -234,7 +233,7 @@ export const zhHans: TranslationData = {
       },
     },
     erp_stock_home: {
-      label: '首页',
+      label: '库存概览',
       description: '今天库存中需要处理的事项。',
       widgets: {
         running_low: { title: '低库存' },

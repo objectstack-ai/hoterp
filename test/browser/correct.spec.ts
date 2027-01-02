@@ -27,7 +27,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
   test.describe(`on ${screen}`, () => {
     test.use(use);
 
-    test('a receipt with a wrong quantity is corrected, and its draft is counted on Home, listed and posted', async ({ page }) => {
+    test('a receipt with a wrong quantity is corrected, and its draft is counted on the overview, listed and posted', async ({ page }) => {
       const receipt = await office.receive('MAIN', [{ item: 'DESK', quantity: 50 }], { date: day(-3) });
       const before = (await office.onHand())['DESK MAIN'] ?? 0;
       await openAs(page, office.app, office.users.manager, `erp_stock_movement/record/${receipt.id}`);

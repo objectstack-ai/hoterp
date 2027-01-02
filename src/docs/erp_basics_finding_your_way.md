@@ -11,12 +11,15 @@ order: 3
 HotERP is divided into modules, such as **Sales**, **Stock** and **Money**. The name at the top left says which one is open. Press it and choose another. On a computer HotERP opens the page you last had open there, or the first one; on a phone, the menu of the module.
 You see only what your position lets you open, so a colleague may have more modules than you.
 
-The menu on the left has the pages of the module that is open. What is under **Reports**, **Ledgers** or **Settings** shows when you press that name. The module **Home** shows what needs attention today, and has your tasks,
-your notes, this manual, **About HotERP** with its licence, and **Source Code**, which opens the source of the released version you are using in a new tab. Items, groups and warehouses are in **Master Data**, customers in **Sales**, suppliers in **Purchasing**.
+The menu on the left has the pages of the module that is open. What is under **Reports**, **Ledgers** or **Settings** shows when you press that name. Most modules begin with an **Overview**, which shows what needs attention today. Items, groups and warehouses are in **Master Data**, customers in **Sales**, suppliers in **Purchasing**.
 
 Where this manual says **Money › Settings › Tax Rates**, choose the module **Money**, open **Settings** in its menu, and press **Tax Rates**.
 
 The name at the top left also leads to the other apps: the start page, and **Setup** for administrators. The button beside it folds the menu away when you need the room.
+
+**Your tasks and notes** are on the start page, which the mark at the far top left opens: see [Tasks, Notes, Comments and Notices](./erp_basics_tasks.md).
+
+**This manual** opens from the question mark at the top right, with **This app's docs**. It also stands under **Master Data**, as **User Manual**. Below it are [**About HotERP**](./erp_basics_about.md), with the licence, and **Source Code**, which opens the source of the released version you are using in a new tab.
 
 **A kind of record has one entry, and its other lists are views.** Press the name of the view at the top left of a list to see them: above **To Deliver**, for example, there is **Reserved**. Where this manual says
 "the view", look there.
@@ -45,5 +48,6 @@ Press **Edit**, change it and press **Save**. A movement or a count opens in a w
 
 ## On a Phone
 
-HotERP opens with the menu of the module you used last. Press the name at the top to choose another. At the bottom are **Home**, **Notifications**, **Approvals** and the search, and the circle at the top right
+HotERP opens with the menu of the module you used last. Press the name at the top to choose another. At the bottom are **Home**, which opens the start page with your tasks and notes, **Notifications**, **Approvals** and the search, and the circle at the top right
 is your account. **Approvals** shows what waits for your approval. It stays empty unless your company has [switched approvals on](./erp_setup_approvals.md) or built one of its own.
+This manual is under **Master Data**, as **User Manual**.

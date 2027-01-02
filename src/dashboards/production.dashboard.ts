@@ -5,9 +5,9 @@ const live = { status: 'released' };
 const tile = (x: number, y: number) => ({ x, y, w: 4, h: 2 });
 
 /**
- * What needs attention in production: docs/stages/04/design.md, *Screens*, *Home*. Card 8 of stage 4 owns this file.
+ * What needs attention in production: docs/stages/04/design.md, *Screens*, *Production Overview*. Card 8 of stage 4 owns this file.
  *
- * It opens first for whoever plans production (`landing` in src/apps/main.app.ts). ⛔ Not on Home itself: a phone shows all numbers of a dashboard before its first list, so these would push the goods to be counted again off the
+ * It opens first for whoever plans production (`landing` in src/apps/main.app.ts). ⛔ Not on the *Stock Overview*: a phone shows all numbers of a dashboard before its first list, so these would push the goods to be counted again off the
  * screen of a stock clerk (`test/browser/counts.spec.ts`).
  */
 export const ProductionHome: Dashboard = {

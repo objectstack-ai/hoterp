@@ -1,6 +1,6 @@
 import { defineDataset } from '@objectstack/spec/ui';
 
-/** What the overviews of Purchasing and Production count of the plan: docs/stages/05/design.md, *Screens*, *Home*. */
+/** What the overviews of Purchasing and Production count of the plan: docs/stages/05/design.md, *Screens*. */
 export const SuggestionDataset = defineDataset({
   name: 'erp_suggestion',
   label: 'Suggestions of the Plan',

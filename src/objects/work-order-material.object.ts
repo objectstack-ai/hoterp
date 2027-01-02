@@ -102,7 +102,7 @@ export const WorkOrderMaterial = ObjectSchema.create({
     { fields: ['warehouse'] }, // rule 11
     { fields: ['operation'] },
     { fields: ['still_needed_quantity'] }, // what still waits for stock
-    { fields: ['owed_quantity'] }, // Home: orders that owe materials
+    { fields: ['owed_quantity'] }, // Production Overview: orders that owe materials
     { fields: ['finished_on'] }, // used against planned
   ],
 });

@@ -1,6 +1,6 @@
 ---
 title: Looking Things Up
-description: On hand, free and on order, the ledger, stock on a past date, the home page and printing.
+description: On hand, free and on order, the ledger, stock on a past date, the overview and printing.
 order: 6
 ---
 
@@ -10,7 +10,7 @@ Every quantity HotERP shows is the sum of what was posted. Drafts are never in i
 
 | To find out | Open | Who sees it |
 |---|---|---|
-| what needs attention today | **Home** | everyone, each their own part |
+| what needs attention today | **Overview**, the first entry of **Stock** | everyone, each their own part |
 | how much there is, and where | **On Hand** | everyone |
 | how much of an item you can still promise, and how much is on its way | the item, button **Stock by Warehouse** | Sales, Purchasing, Production, Shop Floor, Fetches Materials, stock clerks and stock managers |
 | everything about one item | the item, in **Items** | everyone |
@@ -19,7 +19,7 @@ Every quantity HotERP shows is the sum of what was posted. Drafts are never in i
 
 On a phone HotERP opens with the menu of the module you used last. The arrow at the top left leads back to it.
 
-## Home
+## Overview
 
 Each tile is a number of things to look at. Press it to see them.
 

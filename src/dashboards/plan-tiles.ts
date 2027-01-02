@@ -1,5 +1,5 @@
 /**
- * The tiles of the plan and of outside work on the overviews of Purchasing and of Production: docs/stages/05/design.md, *Screens*, *Home*. ⛔ Not on Home itself, for the reason
+ * The tiles of the plan and of outside work on the overviews of Purchasing and of Production: docs/stages/05/design.md, *Screens*. ⛔ Not on the *Stock Overview*, for the reason
  * that production.dashboard.ts gives. Who may not read the plan does not get its tiles.
  */
 type At = { x: number; y: number; w: number; h: number };

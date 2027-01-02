@@ -48,7 +48,7 @@ test('Production enters operations and materials of a bill, and an operation kee
   expect([Number(saved.operation_number), saved.name, Number(saved.minutes), saved.work_center]).toEqual([10, 'Assemble', 12.5, await room.workCenter('BENCH')]);
 });
 
-test('HotERP opens for Production on the overview, for Shop Floor on To Do, and for others on Home', async ({ browser }) => {
+test('HotERP opens for Production on the overview, for Shop Floor on To Do, and for the stock clerk on that of Stock', async ({ browser }) => {
   for (const [user, position, opens] of [
     [room.users.production, 'erp_production', /dashboard\/erp_production_home/],
     [room.users.shopFloor, 'erp_shop_floor', /erp_work_order_operation.*to_do/],

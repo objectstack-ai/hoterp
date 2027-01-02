@@ -16,15 +16,16 @@ None of them changes stock.
 
 ## Tasks
 
-Open **Tasks** in the module **Home** and press **New Task**. Enter a **Title**, the day it is **Due** and the **Assignee**. The assignee is
-you until you choose someone else.
+Your tasks are on the start page. On a computer, press the mark at the far top left and then **Tasks** in the menu. On a phone, press **Home** at the bottom and then **Tasks**, below the apps.
+
+Press **New Task**, on a phone **New**. Enter a **Title**, the day it is **Due** and the **Assignee**. The assignee is you until you choose someone else.
 
 Whoever gets a task finds it in their notifications and in their own list. Colleagues who have nothing to do with it do not see it. The list
 opens with your own open tasks. When one is finished, set its **Status** to *Done*, and it leaves that list.
 
 ## Notes
 
-**Notes** in the module **Home** keeps what you want to remember. Your colleagues do not see your notes. The administrator of the installation can, so
+**Notes**, beside **Tasks** on the start page, keeps what you want to remember. Your colleagues do not see your notes. The administrator of the installation can, so
 write no password there.
 
 ## Comments

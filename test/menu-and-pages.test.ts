@@ -21,9 +21,9 @@ it('*Source Code* leads to the tag of the version that is running', () => {
 });
 
 /** The notices that the AGPL asks a program to show (sections 0 and 5 (d)): whose it is, under which licence, that there is no warranty, and where the licence is to read. */
-it.each(['', '.zh-Hans'])('*About HotERP* stands before *Source Code* and names the owner, the licence and that there is no warranty (%s)', (language) => {
-  const entries = all(app.areas).map(({ id }) => id).filter((id) => typeof id === 'string' && id.startsWith('nav_'));
-  expect(entries[entries.indexOf('nav_source_code') - 1]).toBe('nav_about');
+it.each(['', '.zh-Hans'])('*About HotERP* and *Source Code* stand last in the menu, and the page names the owner, the licence and that there is no warranty (%s)', (language) => {
+  const { id, navigation } = app.areas!.at(-1)!;
+  expect([id, ...navigation.slice(-2).map((entry) => entry.id)]).toEqual(['master_data', 'nav_about', 'nav_source_code']);
   expect(all(app.areas).find(({ id }) => id === 'nav_about')).toMatchObject({ type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about' });
   const page = readFileSync(`src/docs/erp_basics_about${language}.md`, 'utf8');
   for (const words of ['Copyright (C) 2026 ObjectStack AI LLC', '/LICENSE)', language ? '不附带任何担保' : 'without any warranty']) expect(page).toContain(words);

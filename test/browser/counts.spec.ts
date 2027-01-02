@@ -185,7 +185,7 @@ test('a manager works out the differences of a draft count, and a clerk sees not
   expect(await room.postCount(id)).toMatchObject({ ok: true });
 });
 
-test('goods whose count a reversal has overtaken are named to the manager, and on Home to the clerk, on a phone too', async ({ page, browser }) => {
+test('goods whose count a reversal has overtaken are named to the manager, and on the overview to the clerk, on a phone too', async ({ page, browser }) => {
   const receipt = await room.receive('SHOP', [{ item: 'SCREW', quantity: 5 }]);
   const count = async (quantity: number) => {
     const { id, number } = await room.startCount('SHOP');
@@ -208,9 +208,8 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
     await home.close();
   }
   await count(0);
-  await openModule(page, 'Home');
-  // ⛔ Not the first link of that name: at the far top left is the platform's own *Home*, which leaves HotERP.
-  await page.getByRole('navigation', { name: 'App navigation' }).getByRole('link', { name: 'Home', exact: true }).click();
+  await openModule(page, 'Stock');
+  await page.getByRole('navigation', { name: 'App navigation' }).getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page.getByText('To Be Counted Again', { exact: true })).toBeVisible();
   await expect(page.getByText('Nothing has to be counted again')).toBeVisible();
   await expect(page.getByText(number)).toBeHidden();

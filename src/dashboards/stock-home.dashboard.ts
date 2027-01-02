@@ -1,10 +1,10 @@
 import type { Dashboard } from '@objectstack/spec/ui';
 import { correctionsNotPosted } from './corrections.js';
 
-/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted again, and corrections not posted. */
+/** Where HotERP opens for whoever works with stock, and for everybody whose position has no page of its own: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted again, and corrections not posted. */
 export const StockHome: Dashboard = {
   name: 'erp_stock_home',
-  label: 'Home',
+  label: 'Stock Overview',
   description: 'What needs attention in stock today.',
   columns: 12,
   widgets: [

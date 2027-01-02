@@ -1,6 +1,6 @@
 import { defineDataset } from '@objectstack/spec/ui';
 
-// What Home and the reports of production count. Card 8 of stage 4 owns this file. Quantities are added per unit only, so whatever shows a quantity shows the
+// What the *Production Overview* and the reports of production count. Card 8 of stage 4 owns this file. Quantities are added per unit only, so whatever shows a quantity shows the
 // unit too, and without a format a sum is cut to two decimals: a quantity has up to five.
 const quantity = { aggregate: 'sum' as const, format: '0,0.[00000]' };
 const unit = (description: string) => ({ name: 'unit', field: 'base_unit', type: 'string' as const, label: 'Unit', description, synonyms: ['unit of measure'] });
