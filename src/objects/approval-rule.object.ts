@@ -13,7 +13,7 @@ export const ApprovalRule = ObjectSchema.create({
   nameField: 'kind',
   highlightFields: ['kind', 'above', 'approvers', 'active'],
   enable: { clone: false },
-  fieldGroups: [{ key: 'approval', label: 'Approval', fields: ['kind', 'above', 'approvers', 'own_documents_too', 'active'] }],
+  fieldGroups: [{ key: 'approval', label: 'Approval', fields: ['kind', 'above', 'approvers', 'active'] }],
   fields: {
     kind: {
       type: 'select',
@@ -44,12 +44,6 @@ export const ApprovalRule = ObjectSchema.create({
       required: true,
       relatedList: false,
       inlineHelpText: 'One of them decides. Each of them holds the position Approver.',
-    },
-    own_documents_too: {
-      type: 'boolean',
-      label: 'Their Own Documents Too',
-      defaultValue: false,
-      inlineHelpText: 'An approver may then approve what they wrote themselves. Otherwise somebody else has to.',
     },
     active: { type: 'boolean', label: 'Active', defaultValue: true },
     // Kind and amount of an active row, and empty on any other: two people who enter the same one at once.

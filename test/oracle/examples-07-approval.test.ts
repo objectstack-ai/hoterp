@@ -4,7 +4,7 @@ import { covers, type Version } from './document-approvals';
 import { may, type PermissionSet } from './roles';
 import type { Answer, ApprovalRule, Colleague } from './model';
 
-// The model against EX-07-61 to 100 and 241 to 245 of docs/stages/07/examples.md, part 7C. Each number below is the example's.
+// The model against EX-07-61 to 100, 241 to 245 and 284 to 286 of docs/stages/07/examples.md, part 7C; 96 and 242 are withdrawn. Each number below is the example's.
 
 const SETS: Record<string, PermissionSet[]> = { ANNA: ['purchasing'], BEN: ['purchasing'], CARA: ['purchasing'], SAM: ['sales'], CARL: ['clerk'], EVE: ['employee'], BOSS: ['purchasing'], CHIEF: [] };
 const as = <R>(who: string, work: () => R) => model.approval.as(who, work);
@@ -12,6 +12,9 @@ const colleague = (who: string, more: Omit<Colleague, 'who'> = { approver: true 
 const tryRow = (id: string, kind: ApprovalRule['kind'], above: number | string, approvers: string[], more: Partial<ApprovalRule> = {}) => model.approval.saveRule({ id, kind, above, approvers, ...more });
 const row = (...given: Parameters<typeof tryRow>) => expect(tryRow(...given)).toEqual(OK);
 const SMALL = (approvers = ['BOSS'], more: Partial<ApprovalRule> = {}) => row('P1', 'purchase order', 1000, approvers, more);
+/** The switch in Settings. */
+const ownToo = (isOn: boolean) => expect(model.approval.saveSettings({ ownToo: isOn })).toEqual(OK);
+const stops = (who: string, id = 'P') => model.approval.stopAsking(id, who, SETS[who] ?? []);
 
 /** Drafts, and what Confirm answers. */
 const buys = (who: string, id: string, lines: Goods[], rest?: Rest) => as(who, () => buy(id, lines, rest));
@@ -79,8 +82,7 @@ describe('part 7C', () => {
     expect(as('ANNA', () => model.cancel('P'))).toEqual(refusedBy(344));
     expect(press('BEN', 'P')).toEqual(refusedBy(344));
     expect(state('P').requests).toHaveLength(1);
-    expect(model.approval.stopAsking('P', 'BEN')).toEqual(refusedBy(344));
-    expect(model.approval.stopAsking('P', 'ANNA')).toEqual(OK);
+    expect(stops('ANNA')).toEqual(OK);
     expect(state('P').approval).toBe('withdrawn');
     edits('ANNA', 'P', { quantity: 5 });
     expect(press('ANNA', 'P')).toEqual(OK);
@@ -183,7 +185,7 @@ describe('part 7C', () => {
     expect(press('BOSS', 'P')).toEqual(refusedBy(345));
     buys('ANNA', 'Q', DESKS(20));
     expect(press('BOSS', 'Q')).toEqual(pressed('BOSS', '2000'));
-    SMALL(['BOSS'], { ownToo: true });
+    ownToo(true);
     expect(press('BOSS', 'P')).toMatchObject({ ...OK, byPressing: { who: 'BOSS' } });
     for (const id of ['P', 'Q']) expect([model.order(id).status, state(id).approvedBy, state(id).requests]).toEqual(['confirmed', 'BOSS', []]);
   });
@@ -331,7 +333,7 @@ describe('part 7C', () => {
     expect(press('ANNA', 'B')).toEqual(asks('CHIEF'));
     SMALL(['CHIEF'], { active: false });
     isWaiting('B', 'CHIEF');
-    expect(model.approval.stopAsking('B', 'ANNA')).toEqual(OK);
+    expect(stops('ANNA', 'B')).toEqual(OK);
     expect(press('ANNA', 'B')).toEqual(OK);
   });
 
@@ -421,8 +423,7 @@ describe('part 7C', () => {
     expect(receive([['P', 1, 60]])).toEqual(refusedBy(34));
     if (approves) approve('P', 'CHIEF');
     else {
-      colleague('ADA', { administrator: true });
-      expect(model.approval.stopAsking('P', 'ADA')).toEqual(OK);
+      expect(stops('BEN')).toEqual(OK);
       expect(as('BEN', () => change('P', (lines) => lines.slice(0, 1)))).toEqual(OK);
     }
     expect(press('BEN', 'P')).toEqual(OK);
@@ -435,14 +436,6 @@ describe('part 7C', () => {
     buys('BEN', 'P', DESKS(1));
     edits('ANNA', 'P', { quantity: 90 });
     expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
-  });
-
-  it("EX-07-96 the owner's order, confirmed by somebody else", () => {
-    SMALL(['BOSS'], { ownToo: true });
-    buys('BOSS', 'P', DESKS(20));
-    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
-    approve('P');
-    expect(press('ANNA', 'P')).toEqual(OK);
   });
 
   it('EX-07-97 handed on to somebody who is no approver', () => {
@@ -747,22 +740,24 @@ describe('while an approval holds', () => {
     approve('P');
     expect(model.money.saveExchangeRate({ currency: 'EUR', from: T(), buys: '0.98019' })).toEqual(OK);
   };
-  it('EX-07-242 the rate moves after the approval', () => {
-    SMALL(['BOSS'], { ownToo: true });
+  it('EX-07-284 (c) the rate moves after the approval', () => {
+    ownToo(true);
     inEuros();
     expect(press('BEN', 'P')).toEqual(OK);
     expect(state('P').requests).toHaveLength(1);
   });
-  it('345: the row it was approved by says whether a writer may, as it was then', () => {
-    SMALL(['BOSS'], { ownToo: true });
+  it('345: nor does it change anything when the switch is turned off and BOSS leaves the row', () => {
+    ownToo(true);
     inEuros();
-    SMALL(['BOSS'], { ownToo: false });
+    ownToo(false);
+    SMALL(['CHIEF']);
     expect(press('BEN', 'P')).toEqual(OK);
   });
   it('345: *their own documents too* also holds for what an approver approved by pressing', () => {
-    SMALL(['BOSS'], { ownToo: true });
+    ownToo(true);
     buys('ANNA', 'P', DESKS(20));
     expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
+    ownToo(false);
     reopen('P');
     edits('ANNA', 'P', { quantity: 15 });
     expect(press('ANNA', 'P')).toEqual(OK);
@@ -773,7 +768,7 @@ describe('while an approval holds', () => {
     expect(state('P').requests).toEqual([]);
   });
   it('345: an administrator who is not in the row has none of *their own documents too*', () => {
-    SMALL(['BOSS'], { ownToo: true });
+    ownToo(true);
     colleague('ANNA', { administrator: true });
     buys('BEN', 'P', DESKS(20));
     expect(press('BEN', 'P')).toEqual(asks('BOSS'));
@@ -897,7 +892,8 @@ describe('what the page showed, and a request that an administrator hands on', (
     expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'CHIEF', why: 'handed on' } });
   });
   it('345: Submit answers what was approved', () => {
-    row('R', 'purchase request', 0, ['BOSS'], { ownToo: true });
+    ownToo(true);
+    row('R', 'purchase request', 0, ['BOSS']);
     as('BOSS', () => ask('R', [['DESK', 2], ['SCREW', 5]], { who: 'BOSS' }));
     expect(as('BOSS', () => model.submit('R'))).toEqual({ ...OK, byPressing: { who: 'BOSS', lines: 2 } });
     const { changes } = model.approval.page('R');
@@ -918,7 +914,7 @@ describe('what the page showed, and a request that an administrator hands on', (
       expect(state('P').askedOf).toEqual([to]);
       approve('P', to);
       expect(press('ANNA', 'P')).toEqual(answer);
-      expect(state('P').approvedBy).toBe(to);
+      expect(state('P').approvedBy).toBe(answer === OK ? to : null);
     });
   it('345: an administrator who asked for it and hands it on: no answer counts; nobody else hands on', () => {
     colleague('CARA', { administrator: true });
@@ -929,5 +925,472 @@ describe('what the page showed, and a request that an administrator hands on', (
     colleague('BEN', { approver: true });
     approve('P', 'BEN');
     expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'BEN', why: 'handed on' } });
+  });
+});
+
+/** The fifteenth batch. */
+describe('one switch for what approvers write themselves, and colleagues stop asking', () => {
+  const notCounted = { who: 'BOSS', why: 'wrote it' };
+
+  it('EX-07-284 (a) and (b): the owner writes, and is in the row that counts or not', () => {
+    ownToo(true);
+    buys('BOSS', 'A', DESKS(20));
+    expect(press('ANNA', 'A')).toEqual(asks('BOSS'));
+    approve('A');
+    expect(press('ANNA', 'A')).toEqual(OK);
+    buys('BOSS', 'B', DESKS(120));
+    expect(press('BOSS', 'B')).toEqual(asks('CHIEF'));
+  });
+
+  it('EX-07-285 the switch is turned off again', () => {
+    ownToo(true);
+    for (const id of ['A', 'B']) {
+      buys('BOSS', id, DESKS(20));
+      expect(press('BEN', id)).toEqual(asks('BOSS'));
+      if (id === 'A') approve('A');
+    }
+    ownToo(false);
+    approve('B');
+    expect([press('BEN', 'A'), press('BEN', 'B')]).toEqual([OK, OK]);
+    buys('BOSS', 'C', DESKS(20));
+    expect(press('BOSS', 'C')).toEqual(refusedBy(345));
+  });
+
+  it('EX-07-286 a colleague stops asking', () => {
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    expect(stops('SAM')).toEqual(refusedBy(344));
+    isWaiting('P', 'BOSS');
+    expect(stops('ANNA')).toEqual(OK);
+    expect([state('P').approval, state('P').askedOf, state('P').writers]).toEqual(['withdrawn', [], ['BEN']]);
+    edits('ANNA', 'P', { quantity: 9 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    expect([model.order('P').total, state('P').requests.length]).toEqual(['900', 1]);
+  });
+
+  it('345: turned on after the answer, it changes nothing: whoever wrote it since does not count', () => {
+    approved('P', DESKS(20));
+    edits('BOSS', 'P', { quantity: 19 });
+    SMALL(['CHIEF']);
+    ownToo(true);
+    expect(press('ANNA', 'P')).toEqual({ ...asks('CHIEF'), notCounted });
+  });
+  it('345: turned on between the question and the answer, it counts as it was when it was asked', () => {
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    ownToo(true);
+    approve('P');
+    edits('BOSS', 'P', { quantity: 19 });
+    SMALL(['CHIEF']);
+    expect(press('ANNA', 'P')).toEqual({ ...asks('CHIEF'), notCounted });
+  });
+  it('345: pressed while it was off, and turned on later', () => {
+    buys('ANNA', 'P', DESKS(20));
+    expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
+    ownToo(true);
+    reopen('P');
+    edits('ANNA', 'P', { quantity: 15 });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    reopen('P');
+    // More than what went on last, and no more than BOSS approved.
+    edits('BOSS', 'P', { quantity: 18 });
+    ownToo(false);
+    expect(press('ANNA', 'P')).toEqual(expect.objectContaining({ ok: false, rule: 345, notCounted }));
+  });
+  it('345: who was in the row is read as it was when it was asked, and a new approver of it has nothing of the switch', () => {
+    ownToo(true);
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    expect(model.approval.handOn('P', 'BOSS', 'CHIEF')).toEqual(OK);
+    SMALL(['BOSS', 'CHIEF']);
+    approve('P', 'CHIEF');
+    edits('CHIEF', 'P', { quantity: 19 });
+    SMALL(['BOSS']);
+    expect(press('BEN', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'CHIEF', why: 'wrote it' } });
+  });
+  it('345: it is one switch for all kinds, and off at first', () => {
+    expect(model.approval.settings()).toEqual({ ownToo: false });
+    ISSUES();
+    holds([['DESK', 10]]);
+    const issue = (id: string) => as('BOSS', () => model.save({ id, type: 'issue', reason: 'sample', from: 'MAIN', lines: [{ line: 1, item: 'DESK', quantity: 1 }] }));
+    for (const id of ['A', 'B']) expect(issue(id)).toEqual(OK);
+    expect(posts('A', 'BOSS')).toEqual(refusedBy(345));
+    ownToo(true);
+    expect(posts('A', 'BOSS')).toEqual({ ...OK, byPressing: { who: 'BOSS', lines: 1 } });
+    expect(posts('B')).toEqual(asks('BOSS'));
+  });
+  it('role table: the accounts manager turns the switch, and not who keeps master data or administers the installation', () => {
+    const tries = (by: PermissionSet[]) => model.approval.saveSettings({ ownToo: true }, by);
+    for (const by of [['master data'], ['accounts'], ['approver'], ['administers'], []] as PermissionSet[][]) expect(tries(by)).toEqual(refusedBy('role'));
+    expect(model.approval.settings().ownToo).toBe(false);
+    expect(tries(['accounts manager'])).toEqual(OK);
+  });
+
+  const SEVERAL: PermissionSet[] = ['employee', 'sales', 'purchasing', 'clerk', 'manager', 'master data', 'accounts', 'accounts manager', 'production', 'approver'];
+  const waits = (kind: ApprovalRule['kind']) => {
+    if (kind === 'purchase order' || kind === 'sales order') {
+      as('BEN', () => (kind === 'sales order' ? sell : buy)('P', DESKS(60)));
+      expect(as('BEN', () => model.confirm('P'))).toEqual(asks('BOSS'));
+      return;
+    }
+    row('0', kind, 0, ['BOSS']);
+    holds([['DESK', 10]]);
+    if (kind === 'purchase request') ask('P', [['DESK', 2]], { who: 'BEN' });
+    else draftIssue('P', [['DESK', 2]], kind === 'issue' ? 'sample' : undefined, kind === 'issue' ? {} : { type: 'transfer', reason: undefined, to: 'SHOP' });
+    expect(as('BEN', () => (kind === 'purchase request' ? model.submit('P') : model.post('P')))).toEqual(asks('BOSS'));
+  };
+  it.each<[ApprovalRule['kind'], PermissionSet[]]>([
+    ['sales order', ['sales']], ['purchase order', ['purchasing']], ['purchase request', []], ['issue', ['clerk', 'manager']], ['transfer', ['clerk', 'manager']],
+  ])('344: who of the others stops asking about a %s: %j', (kind, allowed) => {
+    waits(kind);
+    for (const set of SEVERAL.filter((one) => !allowed.includes(one))) expect(model.approval.stopAsking('P', 'DORA', [set]), set).toEqual(refusedBy(344));
+    expect(state('P').approval).toBe('pending');
+    const { writers } = state('P');
+    for (const set of allowed) {
+      expect(model.approval.stopAsking('P', 'DORA', [set]), set).toEqual(OK);
+      expect(state('P')).toMatchObject({ approval: 'withdrawn', writers });
+      expect(as('BEN', () => (writers[0] === 'CARL' ? model.post('P') : model.confirm('P')))).toEqual(asks('BOSS'));
+    }
+    // Whoever asked needs no right for it, nor does an administrator of the organization.
+    colleague('ADA', { administrator: true });
+    expect(model.approval.stopAsking('P', 'ADA', [])).toEqual(OK);
+    expect(state('P')).toMatchObject({ writers, requests: expect.arrayContaining([expect.objectContaining({ by: 'ADA', outcome: 'withdrawn' })]) });
+  });
+  it('344: whoever holds every set of HotERP, and wrote nothing of a purchase request, does not take it back', () => {
+    waits('purchase request');
+    expect(model.approval.stopAsking('P', 'DORA')).toEqual(refusedBy(344));
+    expect(model.approval.stopAsking('P', 'BEN', [])).toEqual(OK);
+  });
+  it('344: taking it back makes nobody a writer: an approver who did so approves by pressing', () => {
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    expect(stops('BOSS')).toEqual(OK);
+    expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
+  });
+  it('344: an agent takes back only what the person it works for asked', () => {
+    colleague('ADA', { administrator: true });
+    buys('BEN', 'P', DESKS(20));
+    expect(press('BEN', 'P')).toEqual(asks('BOSS'));
+    const agent = (who: string) => model.approval.as(who, () => model.approval.stopAsking('P', who), { agent: true });
+    expect([agent('ANNA'), agent('ADA')]).toEqual([refusedBy(344), refusedBy(344)]);
+    expect(agent('BEN')).toEqual(OK);
+  });
+});
+
+/** Rule 345 for somebody who administers the organization, with *their own documents too* on and off. */
+describe('an administrator who wrote it or asked for it', () => {
+  const ada = (approver: boolean) => colleague('ADA', { administrator: true, approver });
+  const handsOn = (from: string, to: string, of?: string) => model.approval.handOn('P', from, to, of);
+  /** ADA's order for 2,000.00, for which ANNA presses. */
+  const adas = (...asked: string[]) => {
+    buys('ADA', 'P', DESKS(20));
+    expect(press('ANNA', 'P')).toEqual(asks(...asked));
+  };
+  const notCounted = (who: string, why: string) => expect.objectContaining({ ok: true, notCounted: { who, why } });
+
+  it.each([false, true])('without the position when it was asked, and with it at the press: %s', (gets) => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    ada(false);
+    adas('BOSS');
+    approve('P', 'ADA');
+    if (gets) ada(true);
+    expect(press('ANNA', 'P')).toEqual(notCounted('ADA', 'wrote it'));
+  });
+  it('the position has ended after the approval', () => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    approve('P', 'ADA');
+    ada(false);
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'ADA', why: 'no approver' } });
+  });
+  it('with the position at the approval and at the press it counts', () => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    approve('P', 'ADA');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+  it.each([true, false])('hands on as administrator, without the position, the switch is on: %s', (isOn) => {
+    ownToo(isOn);
+    ada(false);
+    adas('BOSS');
+    expect(handsOn('ADA', 'CHIEF', 'BOSS')).toEqual(OK);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS'), notCounted: { who: 'CHIEF', why: 'handed on' } });
+  });
+  it.each([undefined, 'ADA'])('hands on their own place, of: %s', (of) => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    expect(handsOn('ADA', 'CHIEF', of)).toEqual(OK);
+    expect(state('P').askedOf).toEqual(['BOSS', 'CHIEF']);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+  it('moves the place of somebody else beside their own, in the row with the switch on', () => {
+    ownToo(true);
+    ada(true);
+    SMALL(['BOSS', 'ADA']);
+    adas('BOSS', 'ADA');
+    expect(handsOn('ADA', 'CHIEF', 'BOSS')).toEqual(OK);
+    expect(state('P').askedOf).toEqual(['CHIEF', 'ADA']);
+    approve('P', 'CHIEF');
+    expect(press('ANNA', 'P')).toEqual({ ...asks('BOSS', 'ADA'), notCounted: { who: 'CHIEF', why: 'handed on' } });
+  });
+  it.each([['wrote it', true], ['wrote it', false], ['asked', true], ['asked', false], ['neither', true], ['neither', false]] as const)(
+    'moves the place of somebody else beside one that was handed to them: %s, the switch is on: %s', (what, isOn) => {
+      ownToo(isOn);
+      ada(false);
+      colleague('BEN');
+      SMALL(['BOSS', 'BEN']);
+      buys(what === 'wrote it' ? 'ADA' : 'ANNA', 'P', DESKS(20));
+      expect(press(what === 'asked' ? 'ADA' : 'ANNA', 'P')).toEqual(asks('BOSS', 'BEN'));
+      expect(handsOn('BOSS', 'ADA')).toEqual(OK);
+      expect(handsOn('ADA', 'CHIEF', 'BEN')).toEqual(OK);
+      expect(state('P').askedOf).toEqual(['ADA', 'CHIEF']);
+      approve('P', 'CHIEF');
+      expect(press('ANNA', 'P')).toEqual(what === 'neither' ? OK : { ...asks('BOSS', 'BEN'), notCounted: { who: 'CHIEF', why: 'handed on' } });
+    });
+  it('nobody else moves a place that is not their own, nor one of somebody who is not asked', () => {
+    colleague('BEN');
+    ada(false);
+    SMALL(['BOSS', 'BEN']);
+    adas('BOSS', 'BEN');
+    expect([handsOn('BEN', 'CHIEF', 'BOSS'), handsOn('ADA', 'CHIEF', 'EVE')]).toEqual([refusedBy(345), refusedBy(345)]);
+    expect(state('P').askedOf).toEqual(['BOSS', 'BEN']);
+  });
+});
+
+/** Rule 345: "the document then has no approval, an older one included". */
+describe('an approval that does not count at a press never counts again', () => {
+  const BOTH = asks('BOSS', 'CARA');
+  /** BEN's order for 20 DESK. Above 1,000.00 BOSS and CARA are asked, and ANNA presses. */
+  const begins = () => {
+    colleague('CARA');
+    SMALL(['BOSS', 'CARA']);
+    buys('BEN', 'P', DESKS(20));
+  };
+  const isApproved = (by = 'BOSS') => {
+    expect(press('ANNA', 'P')).toEqual(BOTH);
+    approve('P', by);
+  };
+  const quantity = (many: number) => edits('BEN', 'P', { quantity: many });
+  const reopened = (many: number) => {
+    reopen('P');
+    quantity(many);
+    return press('ANNA', 'P');
+  };
+  const hasNone = (approval: string | null) => {
+    expect(state('P')).toMatchObject({ approvedBy: null, byPressing: false, approval });
+    expect(model.approval.kept('P')).toMatchObject({ approved: null, isGone: true });
+  };
+  /** It is spent, and the page still says who approved. */
+  const isHistory = (by: string, approval: string | null) => {
+    has(by, approval);
+    expect(model.approval.kept('P')).toMatchObject({ approved: { by, isSpent: true }, isGone: false });
+  };
+  const has = (by: string, approval: string | null = 'approved') => expect(state('P')).toMatchObject({ approvedBy: by, approval });
+
+  /** What makes it not count, what the press says and whom it asks, and what makes it count again once the order has gone on. */
+  const CASES: [string, () => void, Answer, () => void][] = [
+    ['whoever approved has written it', () => {
+      isApproved();
+      edits('BOSS', 'P', { due: T(9) });
+    }, { ...asks('CARA'), notCounted: { who: 'BOSS', why: 'wrote it' } } as Answer, () => {}],
+    ['a handing on that did not count', () => {
+      colleague('ADA', { administrator: true });
+      edits('ADA', 'P', { due: T(9) });
+      expect(press('ANNA', 'P')).toEqual(BOTH);
+      expect(model.approval.handOn('P', 'ADA', 'CHIEF', 'BOSS')).toEqual(OK);
+      approve('P', 'CHIEF');
+    }, { ...BOTH, notCounted: { who: 'CHIEF', why: 'handed on' } } as Answer, () => {}],
+    ['the position has ended, and is given back', () => {
+      isApproved();
+      colleague('BOSS', {});
+    }, { ...asks('CARA'), notCounted: { who: 'BOSS', why: 'no approver' } } as Answer, () => colleague('BOSS')],
+    ['whoever approved is inactive, and active again', () => {
+      isApproved();
+      colleague('BOSS', { approver: true, active: false });
+    }, { ...asks('CARA'), notCounted: { who: 'BOSS', why: 'inactive' } } as Answer, () => colleague('BOSS')],
+  ];
+  it.each(CASES)('asked again, withdrawn, lowered, gone on, reopened and raised: %s', (_, happens, answer, mends) => {
+    begins();
+    happens();
+    expect(press('ANNA', 'P')).toEqual(answer);
+    hasNone('pending');
+    expect(stops('ANNA')).toEqual(OK);
+    hasNone('withdrawn');
+    quantity(5);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone('withdrawn');
+    mends();
+    expect(reopened(20)).toEqual(BOTH);
+  });
+  it.each(CASES)('lowered below the row, gone on, reopened and raised: %s', (_, happens, _answer, mends) => {
+    begins();
+    happens();
+    quantity(5);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone(null);
+    mends();
+    expect(reopened(20)).toEqual(BOTH);
+  });
+  it.each(CASES)('gone on without a row: %s', (_, happens, _answer, mends) => {
+    begins();
+    happens();
+    SMALL(['CARA'], { active: false });
+    quantity(10);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone(null);
+    mends();
+    SMALL(['BOSS', 'CARA']);
+    expect(reopened(20)).toEqual(BOTH);
+  });
+
+  it('gone on because what went on last covers it', () => {
+    begins();
+    isApproved();
+    quantity(15);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('BOSS');
+    reopen('P');
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    isHistory('BOSS', 'approved');
+    expect(reopened(18)).toEqual(BOTH);
+    hasNone('pending');
+  });
+  it('asked again and rejected: *rejected* stays when it goes on', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toMatchObject(asks('CARA'));
+    expect(model.approval.reject('P', 'CARA', 'too dear')).toEqual(OK);
+    quantity(5);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone('rejected');
+  });
+  it.each([['asked for', 'approved'], ['by pressing', null]] as const)('approved, gone on, reopened, and whoever approved changes a note: %s', (how, answer) => {
+    begins();
+    if (how === 'asked for') {
+      isApproved();
+      expect(press('ANNA', 'P')).toEqual(OK);
+    } else expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
+    reopen('P');
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    isHistory('BOSS', answer);
+    // Lowered it goes on and the name stays, and raised again, within the 20 of then, it asks.
+    expect(reopened(12)).toEqual(OK);
+    isHistory('BOSS', answer);
+    expect(reopened(18)).toEqual(BOTH);
+    hasNone('pending');
+    expect(stops('ANNA')).toEqual(OK);
+    hasNone('withdrawn');
+  });
+  it('an approver presses on one whose approval is history: the name is theirs, and the answer stays', () => {
+    begins();
+    isApproved();
+    quantity(15);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    reopen('P');
+    edits('BOSS', 'P', { quantity: 18 });
+    expect(press('CARA', 'P')).toEqual(pressed('CARA', '1800'));
+    has('CARA', 'approved');
+    expect(model.approval.kept('P').approved).toMatchObject({ byPressing: true, isSpent: false });
+  });
+  it('a press that is refused leaves it as it was, also after it has gone on', () => {
+    begins();
+    isApproved();
+    expect(press('ANNA', 'P')).toEqual(OK);
+    reopen('P');
+    edits('BOSS', 'P', { quantity: 25 });
+    colleague('CARA', { approver: true, active: false });
+    expect(press('ANNA', 'P')).toEqual(refusedBy(345));
+    has('BOSS');
+    expect(model.approval.kept('P').approved).toMatchObject({ isSpent: false });
+  });
+  it('an approval by pressing stays too, and does not count when the position is given back', () => {
+    begins();
+    expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
+    colleague('BOSS', {});
+    expect(reopened(5)).toEqual(OK);
+    isHistory('BOSS', null);
+    colleague('BOSS');
+    expect(reopened(20)).toEqual(BOTH);
+  });
+  it('an approver presses: the new approval is theirs, and no answer of the old one is left', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('CARA', 'P')).toEqual(pressed('CARA', '2000'));
+    has('CARA', null);
+    expect(model.approval.kept('P').isGone).toBe(false);
+  });
+  it('also one that did not cover the order at that press', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { quantity: 25 });
+    expect(press('ANNA', 'P')).toEqual(asks('CARA'));
+    hasNone('pending');
+  });
+  it('a new approval counts as any other', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toMatchObject(asks('CARA'));
+    approve('P', 'CARA');
+    has('CARA');
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('CARA');
+  });
+
+  it('a press that is refused changes nothing', () => {
+    begins();
+    isApproved();
+    colleague('BOSS', {});
+    colleague('CARA', { approver: true, active: false });
+    const before = [state('P'), model.approval.kept('P'), model.approval.page('P')];
+    expect(press('ANNA', 'P')).toEqual(refusedBy(345));
+    expect([state('P'), model.approval.kept('P'), model.approval.page('P')]).toEqual(before);
+    colleague('BOSS');
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('BOSS');
+  });
+  it('without a press in between, a position that is given back counts', () => {
+    begins();
+    isApproved();
+    colleague('BOSS', {});
+    colleague('BOSS');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+  it.each([['below the row', () => quantity(5)], ['without a row', () => {
+    SMALL(['BOSS'], { active: false });
+    quantity(10);
+  }]])('one that counts stays at a press that does not need it: %s', (_, happens) => {
+    begins();
+    isApproved();
+    happens();
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('BOSS');
+    SMALL(['BOSS', 'CARA']);
+    expect(reopened(20)).toEqual(OK);
+    expect(state('P').requests).toHaveLength(1);
+  });
+  it('one that counts and does not cover it stays when somebody is asked', () => {
+    begins();
+    isApproved();
+    quantity(25);
+    expect(press('ANNA', 'P')).toEqual(BOTH);
+    has('BOSS', 'pending');
+    expect(stops('ANNA')).toEqual(OK);
+    quantity(20);
+    expect(press('ANNA', 'P')).toEqual(OK);
   });
 });

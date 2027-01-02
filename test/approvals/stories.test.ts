@@ -89,11 +89,12 @@ describe('Random approvals agree with the second calculation', () => {
         return { ok: true, status: 200 } as Answer;
       }
       case 'save row': {
-        const { kind, above, approvers, ownToo = false, active = true } = step.rule;
-        const values = { kind: KIND[kind], above: Number(above), approvers: approvers.map(room.personId), own_documents_too: ownToo, active };
+        const { kind, above, approvers, active = true } = step.rule;
+        const values = { kind: KIND[kind], above: Number(above), approvers: approvers.map(room.personId), active };
         const [old] = await room.rows('erp_approval_rule', { kind: values.kind, above: values.above });
         return room.call('accountsManager', old ? 'PATCH' : 'POST', `/data/erp_approval_rule${old ? `/${old.id}` : ''}`, values);
       }
+      case 'save settings': await room.ownDocumentsToo(step.ownToo); return { ok: true, status: 200 } as Answer;
       case 'save exchange rate': {
         const [old] = await room.rows('sys_exchange_rate', { currency: 'EUR' });
         return room.call('accountsManager', old ? 'PATCH' : 'POST', `/data/sys_exchange_rate${old ? `/${old.id}` : ''}`, { currency: 'EUR', effective_date: step.from, rate: Number(step.buys) });
@@ -140,7 +141,7 @@ describe('Random approvals agree with the second calculation', () => {
       case 'approve': case 'reject': case 'stop asking': case 'hand on': {
         const open = (await room.requests(kindOf(model, step.id), ids.get(step.id)!)).find(({ status }) => status === 'pending');
         if (!open) return { ok: false, status: 404, code: 'WAITS_FOR_APPROVAL', message: 'nobody is asked' } as Answer;
-        const [door, body] = step.do === 'hand on' ? ['reassign', { to: room.personId(step.to), ...(step.of && !open.pending_approvers.includes(room.personId(who)) ? { from: room.personId(step.of) } : {}) }] : step.do === 'reject' ? ['reject', { comment: step.words }] : [step.do === 'approve' ? 'approve' : 'recall', {}];
+        const [door, body] = step.do === 'hand on' ? ['reassign', { to: room.personId(step.to), ...(step.of ? { from: room.personId(step.of) } : {}) }] : step.do === 'reject' ? ['reject', { comment: step.words }] : [step.do === 'approve' ? 'approve' : 'recall', {}];
         return room.call(by, 'POST', `/approvals/requests/${open.id}/${door}`, body);
       }
     }
@@ -205,8 +206,8 @@ describe('Random approvals agree with the second calculation', () => {
       if (step.do === 'save row' && isNotTaken(step.rule, model)) continue;
       // The platform hands nothing on to somebody who is asked already, or to whoever asked.
       if (step.do === 'hand on' && [...model.approval.of(step.id).askedOf, model.approval.of(step.id).askedBy].includes(step.to)) continue;
-      // For somebody who is not asked, the platform lets an administrator put the new one in the place of all.
-      if (step.do === 'hand on' && step.of && ![step.who, step.of].some((who) => model.approval.of(step.id).askedOf.includes(who))) continue;
+      // Of a place that nobody has the platform lets an administrator put the new one in the place of all.
+      if (step.do === 'hand on' && !model.approval.of(step.id).askedOf.includes(step.of ?? step.who)) continue;
       assistant = step.agent === true;
       // Whoever is switched off cannot sign in, and the platform lets an administrator decide what they asked themselves: the next press says that it does not count.
       if (IN_THE_INBOX.includes(step.do) && 'id' in step && step.who === 'ADA' && (inactive.has('ADA') || (step.do !== 'stop asking' && model.approval.of(step.id).askedBy === 'ADA'))) continue;

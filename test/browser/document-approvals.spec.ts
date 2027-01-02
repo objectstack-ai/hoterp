@@ -95,10 +95,21 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', second.id, 'ANNA' as Role, { confirm_anyway: true })).toMatchObject({ ok: true });
       await openAs(page, room.app, user('BOSS'), 'system/approvals');
       await page.getByText(second.number).filter({ visible: true }).first().click();
-      await expect(page.getByText('Confirm Anyway Was Ticked: Other Orders and Drafts for the Same Request').filter({ visible: true }).first()).toBeVisible();
+      await expect(page.getByText('Confirm Anyway Was Ticked: Other Orders for the Same Request').filter({ visible: true }).first()).toBeVisible();
       await expect(page.getByText(`DESK: ${first.number}`).filter({ visible: true }).first()).toBeVisible();
       if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-${screen.slice(2)}.png` });
       await room.answered('purchase_order', second.id, 'ANNA', 'recall');
+    });
+
+    test('EX-07-286: a colleague who may change the order stops asking on its page', async ({ page }) => {
+      const { id } = await buy();
+      expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS');
+      await openAs(page, room.app, user('CHIEF'), `erp_purchase_order/record/${id}`);
+      await expect(waits(page)).toBeVisible();
+      if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-colleague-${screen.slice(2)}.png` });
+      await press(page, 'Recall');
+      await dialog(page).getByRole('button', { name: /^(Recall|Confirm)$/ }).click();
+      await expect.poll(async () => (await order(id)).approval).toBe('recalled');
     });
 
     test('an order is refused with words, asked about again and no longer asked', async ({ page, browser }) => {

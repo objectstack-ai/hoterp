@@ -67,5 +67,5 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* A heading that a link leads to stands below the fixed bars, the banner included. */
-.prose :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top: calc(7rem + var(--fd-banner-height, 0px)); }
+/* A heading that a link leads to stands below the fixed bars. */
+.prose :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top: 7rem; }

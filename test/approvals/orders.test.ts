@@ -73,7 +73,7 @@ describe('Approval of orders', () => {
     const { id, number, lines } = await buy([desks(20)]);
     expect(await confirm(id)).toBe('asks BOSS');
     expect(await room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { quantity: 5 })).toMatchObject({ ok: false, code: 'RECORD_LOCKED' });
-    const waits = { ok: false, code: 'WAITS_FOR_APPROVAL', message: `${number} waits for the approval of boss, so nothing on it can change. Whoever asked can press Recall.` };
+    const waits = { ok: false, code: 'WAITS_FOR_APPROVAL', message: `${number} waits for the approval of boss, so nothing on it can change. Whoever asked or may change it can press Recall.` };
     expect(await room.confirm('purchase_order', id, 'ANNA')).toMatchObject(waits);
     expect(await room.press('erp_purchase_order', 'erp_cancel_purchase_order', id, 'ANNA' as Role)).toMatchObject(waits);
     expect(await room.confirm('purchase_order', id, 'BEN')).toMatchObject(waits);
@@ -213,7 +213,7 @@ describe('Approval of orders', () => {
       const annas = await buy([desks(20)]);
       expect(await confirm(annas.id, 'BOSS')).toBe('went on');
       expect(await order(annas.id)).toMatchObject({ status: 'confirmed', approved_by: room.personId('BOSS') });
-      await room.changeRule({ kind: 'purchase_order', above: 1000 }, { own_documents_too: true });
+      await room.ownDocumentsToo(true);
       expect(await confirm(own.id, 'BOSS')).toBe('went on');
       expect(await order(own.id)).toMatchObject({ status: 'confirmed', approved_by: room.personId('BOSS') });
       expect([...(await room.requests('purchase_order', own.id)), ...(await room.requests('purchase_order', annas.id))]).toEqual([]);
@@ -291,12 +291,47 @@ describe('Approval of orders', () => {
       expect(await confirm(id)).toBe('asks BOSS');
     });
 
-    it("EX-07-96: the owner's order, confirmed by somebody else", async () => {
-      await room.changeRule({ kind: 'purchase_order', above: 1000 }, { own_documents_too: true });
+    it('EX-07-284: one switch for what approvers write themselves', async () => {
+      await room.ownDocumentsToo(true);
       const { id } = await buy([desks(20)], 'BOSS');
       expect(await confirm(id)).toBe('asks BOSS');
       await room.approve('purchase_order', id);
       expect(await confirm(id)).toBe('went on');
+      expect(await confirm((await buy([desks(120)], 'BOSS')).id, 'BOSS')).toBe('asks CHIEF');
+      // (c), where the rate moves, is in shown.test.ts.
+    });
+
+    it('EX-07-285: the switch is turned off again', async () => {
+      await room.ownDocumentsToo(true);
+      const [first, second, third] = [await buy([desks(20)], 'BOSS'), await buy([desks(20)], 'BOSS'), await buy([desks(20)], 'BOSS')];
+      expect(await confirm(first.id, 'BEN')).toBe('asks BOSS');
+      await room.approve('purchase_order', first.id);
+      expect(await confirm(second.id, 'BEN')).toBe('asks BOSS');
+      await room.ownDocumentsToo(false);
+      await room.approve('purchase_order', second.id);
+      expect([await confirm(first.id, 'BEN'), await confirm(second.id, 'BEN')]).toEqual(['went on', 'went on']);
+      expect(await confirm(third.id, 'BOSS')).toBe('NO_OTHER_APPROVER');
+    });
+
+    it('EX-07-286: a colleague stops asking, and is no writer by that', async () => {
+      const { id, lines } = await buy([desks(20)], 'BEN');
+      expect(await confirm(id, 'BEN')).toBe('asks BOSS');
+      expect(await room.answer('purchase_order', id, 'SAM', 'recall')).toMatchObject({ ok: false, status: 403 });
+      expect(await order(id)).toMatchObject({ approval: 'pending' });
+      await room.answered('purchase_order', id, 'ANNA', 'recall');
+      expect(await order(id)).toMatchObject({ status: 'draft', approval: 'recalled', changed_by: null });
+      await line(lines[0], { quantity: 9 });
+      expect(await confirm(id)).toBe('went on');
+      expect(await room.requests('purchase_order', id)).toHaveLength(1);
+    });
+
+    it('rule 344: of a sales order a colleague in Sales stops asking, and nobody in Purchasing', async () => {
+      await room.person('SUE', ['erp_sales'], false);
+      const { id } = await sell([desks(60)]);
+      expect(await confirmSale(id)).toBe('asks BOSS');
+      for (const other of ['ANNA', 'CARL', 'BOSS']) expect([other, await room.answer('sales_order', id, other, 'recall')]).toMatchObject([other, { ok: false, status: 403 }]);
+      await room.answered('sales_order', id, 'SUE', 'recall');
+      expect(await room.head('sales_order', id)).toMatchObject({ status: 'draft', approval: 'recalled', changed_by: null });
     });
 
     it('EX-07-100: who approved is judged at the press', async () => {
@@ -472,25 +507,27 @@ describe('Approval of orders', () => {
     expect(await press(false)).toMatchObject({ ok: false, code: 'ORDERED_TWICE' });
     expect(await room.requests('purchase_order', id)).toEqual([]);
     expect(await press(true)).toMatchObject({ ok: true, data: { outcome: 'asked' } });
-    const told = `1 · DESK: ${first.number}: 8\n1 · DESK: ${draft.number}: 3`;
-    expect((await order(id)).asked_although).toBe(told);
+    const told = { asked_although: `1 · DESK: ${first.number}: 8`, asked_although_drafts: `1 · DESK: ${draft.number}: 3` };
+    expect(await order(id)).toMatchObject(told);
     const [{ payload_json }] = await room.requests('purchase_order', id);
-    expect((typeof payload_json === 'string' ? JSON.parse(payload_json) : payload_json).asked_although).toBe(told);
+    expect(typeof payload_json === 'string' ? JSON.parse(payload_json) : payload_json).toMatchObject(told);
     await room.approve('purchase_order', id);
     expect(await press(false)).toMatchObject({ ok: false, code: 'ORDERED_TWICE' });
     expect(await press(true)).toMatchObject({ ok: true });
-    expect(await order(id)).toMatchObject({ status: 'confirmed', ordered_already: `1 · DESK: ${first.number}: 8`, drafts_asking_too: `1 · DESK: ${draft.number}: 3` });
+    expect(await order(id)).toMatchObject({ status: 'confirmed', ordered_already: told.asked_although, drafts_asking_too: told.asked_although_drafts });
   });
 
   it('rule 348: an order that goes on without the tick no longer says that it was ticked', async () => {
     const { lines: [asked] } = await room.requested([['DESK', 10]]);
     expect(await confirm((await buy([{ ...desks(8, 10), purchase_request_line: asked }])).id)).toBe('went on');
+    await buy([{ ...desks(3, 10), purchase_request_line: asked }]);
     const { id, lines: [only] } = await buy([{ ...desks(20, 100), purchase_request_line: asked }]);
     expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway: true })).toMatchObject({ ok: true, data: { outcome: 'asked' } });
+    expect(await order(id)).toMatchObject({ asked_although: expect.stringContaining(': 8'), asked_although_drafts: expect.stringContaining(': 3') });
     await room.answered('purchase_order', id, 'ANNA', 'recall');
     await line(only!, { purchase_request_line: null, quantity: 2 });
     expect(await confirm(id)).toBe('went on');
-    expect(await order(id)).toMatchObject({ status: 'confirmed', asked_although: null });
+    expect(await order(id)).toMatchObject({ status: 'confirmed', asked_although: null, asked_although_drafts: null });
   });
 
   it('rule 348: ticked where nothing has been ordered already, it tells nothing', async () => {
@@ -507,8 +544,12 @@ describe('Approval of orders', () => {
     const [purchase, sale, movement] = [await saved(read(`erp_purchase_order/${bought.id}`)), await saved(read(`erp_sales_order/${sold.id}`)), await saved(read(`erp_stock_movement/${issue.id}`))];
     expect([Number(purchase.total), Number(sale.total), movement.movement_number]).toEqual([200, 240, issue.number]);
     expect([Number((await saved(read(`erp_purchase_order_line/${bought.lines[0]}`))).price), Number((await saved(read(`erp_sales_order_line/${sold.lines[0]}`))).price)]).toEqual([100, 120]);
-    for (const object of ['erp_sales_margin', 'erp_value_ledger', 'erp_customer_payment', 'erp_supplier_payment', 'erp_sales_bill', 'erp_stock_ledger'])
+    for (const object of ['erp_sales_margin', 'erp_value_ledger', 'erp_customer_payment', 'erp_supplier_payment', 'erp_sales_bill', 'erp_stock_ledger', 'erp_blanket_sales_order', 'erp_blanket_sales_order_line', 'erp_blanket_purchase_order', 'erp_blanket_purchase_order_line'])
       expect([object, (await read(object)).status]).toEqual([object, 403]);
+    // Nor the blanket order that a line is taken from, which whoever entered the line sees.
+    const namesBlanket = async (by: string, path: string) => Object.keys(await saved(room.call(by as Role, 'GET', `/data/${path}`))).filter((field) => /blanket/.test(field)).sort();
+    for (const [by, path] of [['ANNA', `erp_purchase_order_line/${bought.lines[0]}`], ['SAM', `erp_sales_order_line/${sold.lines[0]}`]] as const)
+      expect([path, await namesBlanket(by, path), await namesBlanket('CHIEF', path)]).toEqual([path, ['blanket_order', 'blanket_order_line', 'confirmed_blanket_order_line'], []]);
     expect(await room.call('CHIEF' as Role, 'PATCH', `/data/erp_purchase_order/${bought.id}`, { note: 'x' })).toMatchObject({ ok: false, status: 403 });
   });
 

@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { runApprovalRoom } from '../approvals/approval-room';
 import type { Role } from '../fixtures/stock-company';
 import { User } from '../kit/app';
+import { blankets } from '../orders/blanket/acts';
+import type { Orderroom } from '../orders/orderroom';
 import { askOverMcp } from '../reverse/reversing';
 
 /** Part 7C of docs/stages/07/design.md, *Order of writes*: what several people do at once with an order that needs an approval, and a server that stops in between. */
@@ -35,6 +37,25 @@ it('is asked about once, answered once and confirmed once', async () => {
     expect(again).toEqual(approved ? ['ORDER_ALREADY_CONFIRMED', 'went on'] : ['WAITS_FOR_APPROVAL', 'asks BOSS, CHIEF']);
     const { status, revision } = await order(id);
     if (approved) expect([status, Number(revision)]).toEqual(['confirmed', 1]);
+  }
+});
+
+it('of two approved orders that want the same pieces of a blanket order one goes on', async () => {
+  const { blanket, typed, state, didBlanket } = blankets(room as unknown as Orderroom);
+  for (let round = 0; round < 5; round++) {
+    const from = await blanket('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 100, price: 90 }] });
+    const orders = [];
+    for (let i = 0; i < 2; i++) {
+      const { id, lines } = await typed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 60 }] });
+      expect((await room.rows('erp_purchase_order_line', { id: lines[0] }))[0].blanket_order_line).toBe(from.lines[0]);
+      expect(await confirm(id)).toBe('asks BOSS, CHIEF');
+      await room.approve('purchase_order', id);
+      orders.push(id);
+    }
+    expect((await Promise.all([confirm(orders[0]), confirm(orders[1], 'BEN')])).sort()).toEqual(['BLANKET_NOT_ENOUGH', 'went on']);
+    expect((await Promise.all(orders.map(order))).map(({ status, approval }) => [status, approval]).sort()).toEqual([['confirmed', 'approved'], ['draft', 'approved']]);
+    expect(await state('purchase', from)).toEqual({ agreed: 100, taken: 60, left: 40 });
+    await didBlanket('purchase', 'close', from);
   }
 });
 

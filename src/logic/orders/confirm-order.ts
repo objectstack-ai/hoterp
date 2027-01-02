@@ -20,7 +20,7 @@ import { toBillOn } from '../money/to-bill.js';
 import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
-import { MOST_NAMED, namedOrders, orderedTwice, toldOfTwice } from '../requests/ordered-twice.js';
+import { MOST_NAMED, namedOrders, orderedTwice } from '../requests/ordered-twice.js';
 import { refuseRequest, requestedBy, writeRequested, type TakenRequests } from '../requests/requests.js';
 import { createMissingBalances, lockStock, refuseFuture } from '../stock/posting.js';
 import { dayOfLine, daysAhead, placesOf, shareFree, waitsFor, waitsForDay } from '../stock/reserving.js';
@@ -260,9 +260,9 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
   };
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
-  Object.assign(onOrder, await approvalOfOrder(ctx, press, PURCHASE_ORDER, { order, confirmed, onOrder, today, alsoOrdered: toldOfTwice(twice) }));
+  Object.assign(onOrder, await approvalOfOrder(ctx, press, PURCHASE_ORDER, { order, confirmed, onOrder, today, tell: { asked_although: confirmed_anyway.ordered_already, asked_although_drafts: confirmed_anyway.drafts_asking_too } }));
   // What an earlier request has told the approver is not true of an order that goes on without the tick.
-  if (!anyway && order.asked_although) Object.assign(onOrder, { asked_although: null });
+  if (!anyway && order.asked_although) Object.assign(onOrder, { asked_although: null, asked_although_drafts: null });
   await writeLines(ctx, side, confirmed);
   await blankets.write();
   await writeRequested(ctx, requested);

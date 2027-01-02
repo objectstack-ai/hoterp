@@ -157,8 +157,8 @@ describe('What a press approves', () => {
 
   it('a request and an issue go by the number of their lines, one from before this version too', async () => {
     const emptied = (object: string, id: string) => room.stack.kernel.getService<any>('objectql').update(object, { id, line_count: null }, { context: { isSystem: true } });
-    await room.rules({ transfer: [{ approvers: ['BOSS'], own_documents_too: true }] });
-    await room.changeRule({ kind: 'purchase_request' }, { own_documents_too: true });
+    await room.rules({ transfer: [{ approvers: ['BOSS'] }] });
+    await room.ownDocumentsToo(true);
     await stocked();
     const documents = [
       ['purchase_request', 'erp_purchase_request', (await room.wanted([['DESK', 1], ['DESK', 2]], 'BOSS' as Role)).id],
@@ -201,18 +201,19 @@ describe('What a press approves', () => {
     await room.stopApprover('ANNA');
   });
 
-  describe('whose own documents a row lets through is said by the row of the approval', () => {
+  describe('who may approve their own document is kept with the approval', () => {
     const rateIs = async (rate: number) => {
       const [old] = await room.rows('sys_exchange_rate', { currency: 'EUR' });
       expect(await room.call('accountsManager', old ? 'PATCH' : 'POST', `/data/sys_exchange_rate${old ? `/${old.id}` : ''}`, { currency: 'EUR', effective_date: '2020-01-01', rate })).toMatchObject({ ok: true });
     };
     const inEuros = (by: string) => room.draftOrder('purchase', { with: 'MILL', currency: 'EUR', lines: [{ item: 'DESK', quantity: 90, price: 100 }] }, by as Role);
     const rows = async (small: string[]) => {
-      await room.changeRule({ kind: 'purchase_order' }, { approvers: small, own_documents_too: true });
+      await room.changeRule({ kind: 'purchase_order' }, { approvers: small });
+      await room.ownDocumentsToo(true);
       await room.rules({ purchase_order: [{ above: 10_000, approvers: ['CHIEF'] }] });
     };
 
-    it('EX-07-242: the rate moves after the approval', async () => {
+    it('EX-07-284: the rate moves after the approval', async () => {
       await rows(['BOSS']);
       await rateIs(0.91);
       const { id } = await inEuros('BOSS');
@@ -222,15 +223,17 @@ describe('What a press approves', () => {
       expect(await room.pressed('purchase_order', id, 'BEN')).toBe('went on');
     });
 
-    it('an approval by a row without it does not count once the approver has changed the document', async () => {
+    it('an approval that was asked for with the switch off does not count once the approver has changed the document, also when it is on by now', async () => {
       await room.stack.seed('sys_user_permission_set', [{ user_id: room.personId('CHIEF'), permission_set: 'erp_purchasing' }]);
       await rows(['BOSS', 'CHIEF']);
+      await room.ownDocumentsToo(false);
       await rateIs(0.85);
       const { id } = await inEuros('BEN');
       expect(await room.pressed('purchase_order', id, 'BEN')).toBe('asks CHIEF');
       await room.approve('purchase_order', id, 'CHIEF');
       expect(await change('erp_purchase_order', id, { note: 'by CHIEF' }, 'CHIEF')).toMatchObject({ ok: true });
       await rateIs(0.91);
+      await room.ownDocumentsToo(true);
       expect(await room.pressed('purchase_order', id, 'BEN')).toBe('asks BOSS, CHIEF (again_writer: CHIEF)');
     });
   });

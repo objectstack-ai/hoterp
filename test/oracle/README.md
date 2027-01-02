@@ -216,7 +216,7 @@ It leaves out the search, the prints, exports, the notes that a page shows, the 
 ## Checking approvals of documents
 
 The buttons stay `confirm`, `submit` and `post`. Where somebody is asked they answer `{ ok: true, asked: [who, …] }`. `examples-07-approval.test.ts`
-holds the model to EX-07-61 to 100 and 241 to 245, and to points of rules 341 to 351 beside them.
+holds the model to EX-07-61 to 100, 241 to 245 and 284 to 286, without 96 and 242, which are withdrawn, and to points of rules 341 to 351 beside them.
 
 ```ts
 model.approval.saveColleague({ who: 'BOSS', approver: true });
@@ -231,12 +231,23 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - **What the page showed (rule 345).** `page(id)` is what a reader has before them; given back as `as(who, work, { page })` it is what their button carries. Left out, they have just
   opened it, and `null` is a press in a list or over the API. An approver who would approve by pressing is refused with `toRead`: `just changed` or `not opened`. An answer that has
   approved something says so in `byPressing`: who, and the total with its currency (`withoutPrice`: the first ten lines of a purchase order without a price) or the number of lines.
-- `handOn(id, from, to, of)`: an administrator who is not asked hands on for `of`. If they asked for it or wrote the document, no answer to it counts: `notCounted` with `handed on`.
-- `of(id)` is what the page of a document says: the answer, who is asked, the writers, who approved, and the requests. `handOn`, `stopAsking` and `reject` are the inbox.
+- `saveSettings({ ownToo })` is *their own documents too*, one switch for all kinds, off at first; `settings()` reads it. An approval keeps in `kept(id).approved.ownToo` whether it was on,
+  and whoever approved was in the row that counted, active and *Approver*, when the button asked or approved. The switch is for whoever holds *Approver*, then and at every press after that:
+  the answer of an administrator without the position does not count on a document that they wrote, also with the switch on.
+- `stopAsking(id, who, by)`: `by` are the sets of `who`, all of them when left out. Whoever asked and an administrator of the organization need none. For the others a sales order wants *Sales*, a
+  purchase order *Purchasing*, an issue or a transfer a stock clerk or a stock manager, and a purchase request that they wrote it. An agent takes back only what its person asked.
+- `handOn(id, from, to, of)`: with `of` an administrator moves the place of `of`, also when they have a place themselves. If they asked for it or wrote the document, no answer to it counts, with
+  the switch on or off: `notCounted` with `handed on`. Without `of` somebody hands on their own place, and whoever gets it is judged as everybody.
+- `of(id)` is what the page of a document says: the answer, who is asked, the writers, who approved, and the requests. `handOn` and `reject` are the inbox; `stopAsking` is on the page too.
 - `notCounted` in an answer: whose approval would cover the document and does not count, and why. `askedOf` in a refusal by rule 344: who is asked already.
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
   that lines keep of their last Confirm, for the lines that the order still has.
-- `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each.
+- **An approval that does not count at a press never counts again**, whether the press asks or the document goes on without a question. Where the document has gone on since it was given and
+  goes on now, the name of who approved and the answer stay as its history: `kept(id).approved.isSpent`. Otherwise `of(id)` names no approver then, and `approval` is not *approved*;
+  *rejected* and *withdrawn* stay, and `kept(id).isGone` says so until the next approval. A press that is refused changes nothing, and an approval that counts stays.
+- `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each. The steps `save settings`, done by
+  the accounts manager, turn the switch on and off. Everybody of `PEOPLE` writes orders, requests and movements, so each needs the sets for it: with them `stop asking` by a colleague goes
+  through on orders and movements, and is refused on a purchase request that somebody else wrote, unless ADA does it, who administers the organization. Only active people are colleagues there.
 - **Where the design does not say:** *Release*, *Change Dates* on a
   confirmed order, and the approval of a credit, make nobody a writer; *Fill in
   Batches* does; a save that changes nothing does not, and moves *last changed* only when it changes the total with tax. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.

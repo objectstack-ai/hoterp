@@ -28,6 +28,8 @@ const approvalOf = (object: string, label: string) =>
           approvers: [{ type: 'field', value: 'asked_of' }],
           behavior: 'first_response',
           excludeSubmitter: true,
+          // Rule 344: whoever asked can be away. From 19.1.0 on the platform tells them also when an administrator recalls: two sentences of *Ask for an Approval* in erp_setup_approvals, in both languages, go with that version.
+          recallBy: 'record_editors',
           lockRecord: true,
           approvalStatusField: 'approval',
           restorePriorValues: false,

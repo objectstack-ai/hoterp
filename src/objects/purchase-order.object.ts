@@ -58,7 +58,7 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
-    { ...approvalGroup, fields: [...approvalGroup.fields, 'asked_although'] },
+    { ...approvalGroup, fields: [...approvalGroup.fields, 'asked_although', 'asked_although_drafts'] },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'has_outside_work', 'first_confirmed_at'] },
     { key: 'anyway', label: 'Confirmed Anyway', fields: ['confirmed_anyway_by', 'confirmed_anyway_at', 'ordered_already', 'drafts_asking_too'], visibleWhen: CONFIRMED_ANYWAY },
   ],
