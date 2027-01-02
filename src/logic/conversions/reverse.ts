@@ -3,6 +3,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
 import { pressedBy } from '../pressed.js';
 import { byId, inChunks } from '../records.js';
+import { NO_PLACE } from '../shelves/shelves.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 
 /**
@@ -14,7 +15,7 @@ export const reverseConversion = async (input: { conversion_date?: string }, ctx
   const id = ctx.recordId!;
   const Conversions = ctx.api.object('erp_conversion');
   const taken = { source_object: 'erp_conversion', source_record: id };
-  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...taken, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 500 });
+  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...taken, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }], quantity: { $gt: 0 } }, limit: 500 });
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
   return ctx.api.transaction(async () => {
     const reversed = await Conversions.update({ status: 'reversed' }, { multi: true, where: { id, status: 'posted' } });
@@ -32,17 +33,18 @@ export const reverseConversion = async (input: { conversion_date?: string }, ctx
     const posted = await ctx.api.object('erp_stock_ledger').find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
     const lines = await byId(ctx, 'erp_conversion_line', posted.map((row) => row.source_line));
     const rows = posted.map((row) => ({
-      item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason, reverses: { id: row.id, posted_at: row.posted_at },
+      item: row.item, warehouse: row.warehouse, batch: row.batch, shelf: row.shelf, quantity: -row.quantity, unit: row.unit, date, reason: row.reason, reverses: { id: row.id, posted_at: row.posted_at },
     })) as PostingRow[]; // their `source` is written with the reversal
+    const shelves = await byId(ctx, 'erp_shelf', posted.map(({ shelf }) => shelf), ['place']);
     let reversal!: AppRecord<'erp_conversion'>;
     const write = async () => {
       const { warehouse, share_by, compare_in, note, items_out, items_in } = original;
       reversal = await Conversions.insert({ status: 'reversal', reverses: id, conversion_date: date, warehouse, share_by, compare_in, note, items_out, items_in, last_line_number: posted[posted.length - 1].source_line_number });
       const lineIds = new Map<number, string>();
       for (const some of inChunks(posted, 100)) {
-        const saved = await ctx.api.object('erp_conversion_line').insert(some.map(({ source_line, source_line_number, item, batch, quantity, unit }) => {
+        const saved = await ctx.api.object('erp_conversion_line').insert(some.map(({ source_line, source_line_number, item, batch, shelf, quantity, unit }) => {
           const base_quantity = Math.abs(quantity);
-          return { conversion: reversal.id, line_number: source_line_number, side: quantity < 0 ? 'out' as const : 'in' as const, item, batch, unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity, share: lines.get(source_line)?.share };
+          return { conversion: reversal.id, line_number: source_line_number, side: quantity < 0 ? 'out' as const : 'in' as const, item, batch, shelf, shelf_place: shelf ? shelves.get(shelf)!.place : NO_PLACE, unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity, share: lines.get(source_line)?.share };
         }));
         for (const line of saved) lineIds.set(line.line_number!, line.id);
       }

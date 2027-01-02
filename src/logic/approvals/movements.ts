@@ -11,10 +11,10 @@ const HEAD = ['movement_type', 'reason', 'customer', 'supplier', 'from_warehouse
 const LINE = ['line_number', 'item', 'quantity', 'unit'] as const;
 const asText = (movement: Row, lines: Line[]) => JSON.stringify([HEAD.map((field) => movement[field] ?? null), lines.map((line) => LINE.map((field) => line[field] ?? null))]);
 
-/** `lines` with the base quantities that are posted. Answers what goes on the movement; a receipt needs no approval. */
+/** `lines` with the base quantities that are posted. Answers what goes on the movement. A receipt needs no approval, and neither does a transfer that stays in its warehouse, from shelf to shelf (rule 341). */
 export const approvalOfMovement = async (ctx: Ctx, press: Press, movement: Row, lines: { line: Line; base_quantity: number }[]): Promise<Record<string, unknown>> => {
   const { movement_type: type } = movement;
-  if (type === 'receipt') return movement.to_go_on ? { to_go_on: false } : {};
+  if (type === 'receipt' || (type === 'transfer' && movement.from_warehouse === movement.to_warehouse)) return movement.to_go_on ? { to_go_on: false } : {};
   const version = versionOfMovement(
     { type, reason: movement.reason ?? null, customer: movement.customer ?? null, supplier: movement.supplier ?? null, from: movement.from_warehouse ?? null, to: movement.to_warehouse ?? null },
     lines.map(({ line, base_quantity }) => ({ item: line.item, base_quantity })),

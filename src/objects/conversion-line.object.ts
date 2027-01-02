@@ -1,6 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
+import { onShelf, shelfPlace } from './shelf-fields.js';
 
 /** A field that only a line for goods that come in has. */
 const COMES_IN = P`has(record.side) && record.side == 'in'`;
@@ -53,6 +54,8 @@ export const ConversionLine = ObjectSchema.create({
       dependsOn: ['item'],
       inlineHelpText: 'Of goods that come in: a batch that is there already. Leave it empty for a new one.',
     },
+    shelf: { ...onShelf('conversion.warehouse'), inlineHelpText: 'Where it is taken from, or put when it comes in. Fill In fills in the lines that go out.' },
+    shelf_place: shelfPlace,
     quantity: { ...QUANTITY, label: 'Quantity', required: true, unitConfig: { unitMode: 'record', unitField: 'unit' } },
     unit: { type: 'text', label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
     base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when the conversion was posted.' },

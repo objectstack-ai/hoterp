@@ -96,8 +96,8 @@ test('EX-07-117: a clerk chooses a batch that is there, and posts', async ({ pag
   await open(page, room.users.clerk, `erp_conversion/record/${id}`);
   const form = await openForm(page, {});
   const line = linesIn(form).nth(1);
-  // The last picker of a line is that of its batch.
-  await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).last().getByRole('button').first().click();
+  // The last picker of a line is that of its shelf, the one before that of its batch.
+  await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(-2).getByRole('button').first().click();
   await page.getByRole('option', { name: 'B8' }).click();
   await form.getByRole('button', { name: 'Update' }).click();
   await expect(form).toBeHidden();
@@ -110,6 +110,15 @@ test('EX-07-117: a clerk chooses a batch that is there, and posts', async ({ pag
   expect(Number(balance.on_hand)).toBe(12);
 });
 
+/** How far each table runs over the edge of the paper: the width is that of A4 without its margins. */
+const overTheEdge = async (page: Page) => {
+  await page.emulateMedia({ media: 'print' });
+  return page.locator('[data-print-page]').evaluate((paper: HTMLElement, width) => {
+    paper.style.width = `${width}px`;
+    return [...paper.querySelectorAll('table:not([data-print-running])')].map((table) => table.scrollWidth - table.parentElement!.clientWidth);
+  }, Math.floor((186 / 25.4) * 96));
+};
+
 test('the sheet has both tables with a place to tick, and no shares', async ({ page }) => {
   const { id, number } = await drum();
   await open(page, room.users.clerk, `erp_conversion/record/${id}`);
@@ -120,13 +129,7 @@ test('the sheet has both tables with a place to tick, and no shares', async ({ p
   await expect(sheet.getByRole('cell', { name: '☐' })).toHaveCount(3);
   for (const text of ['Out', 'In', 'GLUE', 'EMPTY', 'GLUEB', 'G1']) await expect(sheet).toContainText(text);
   await expect(sheet).not.toContainText('Share');
-  // Nothing runs over the edge of the paper: the width is that of A4 without its margins.
-  await page.emulateMedia({ media: 'print' });
-  const over = await page.locator('[data-print-page]').evaluate((paper: HTMLElement, width) => {
-    paper.style.width = `${width}px`;
-    return [...paper.querySelectorAll('table:not([data-print-running])')].map((table) => table.scrollWidth - table.parentElement!.clientWidth);
-  }, Math.floor((186 / 25.4) * 96));
-  expect(over).toEqual([0, 0]);
+  expect(await overTheEdge(page)).toEqual([0, 0]);
   await page.screenshot({ path: test.info().outputPath('sheet.png'), fullPage: true });
 });
 
@@ -162,4 +165,26 @@ test.describe('on a phone', () => {
     await press(page, 'Convert');
     await expect(page.getByText(/^CV-\d+ is a new draft\. Add what comes in\.$/)).toBeVisible();
   });
+});
+
+// The last one, because from here on the warehouse has shelves. Rules 361 and 385 of docs/stages/07/design.md.
+test('in a warehouse with shelves Fill In says where to take the goods, and the page and the sheet show it', async ({ page }) => {
+  const shelf = async (code: string) => (await room.create('manager', 'erp_shelf', { warehouse: room.idOf('MAIN'), code })).id as string;
+  const [drums, bottles] = [await shelf('D-01'), await shelf('F-02')];
+  await room.batch('GLUE', 'G7', day(5));
+  await room.receive('MAIN', [{ item: 'GLUE', quantity: 25, batch: 'G7', shelf: drums } as never]);
+  const { id } = await room.drafted(['25 GLUE'], [['48 GLUEB', { shelf: bottles }]], { compare_in: UNITS.kilogram });
+  await open(page, room.users.clerk, `erp_conversion/record/${id}`);
+  await expect(page.getByRole('main').getByText('Glue in a bottle').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Fill in Batches' })).toBeHidden();
+  await press(page, 'Fill In');
+  await expect(page.getByText('Batches and shelves are filled in.')).toBeVisible();
+  for (const code of ['D-01', 'F-02']) await expect(page.getByRole('main').getByText(code).first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('with-shelves.png'), fullPage: true });
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_conversion/record/${id}/page/erp_conversion_sheet`);
+  const sheet = page.getByRole('main');
+  for (const text of ['D-01', 'F-02', 'G7']) await expect(sheet).toContainText(text, { timeout: 20_000 });
+  await expect(sheet.getByRole('columnheader', { name: /^Shelf/ })).toHaveCount(2);
+  expect(await overTheEdge(page)).toEqual([0, 0]);
+  await page.screenshot({ path: test.info().outputPath('sheet-with-shelves.png'), fullPage: true });
 });

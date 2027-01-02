@@ -14,7 +14,7 @@ export const erp_goods_without_cost: ObjectTranslationData = {
     ledger_date: { label: '日期', help: '货物入库的日期。' },
     quantity: { label: '数量', help: '其中仍在库或已用掉的数量。已退给供应商的不需要成本。' },
     unit: { label: '单位' },
-    reason: { label: '原因', options: { purchase, returned_by_customer, made, brought_back, opening_stock, found, other, count: '盘点', transfer: '调拨', converted: '转换' } },
+    reason: { label: '原因', options: { purchase, returned_by_customer, made, brought_back, opening_stock, found, other, count: '盘点', transfer: '调拨', converted: '转换', moved_within: '仓库内移动' } },
     stock_ledger: { label: '台账记录' },
     source_object: { label: '来源类型' },
     source_record: { label: '来源记录' },

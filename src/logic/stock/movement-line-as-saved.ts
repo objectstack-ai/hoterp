@@ -3,6 +3,7 @@ import { noteChangedBy, refuseWaiting } from '../approvals/waiting.js';
 import { isByPerson, type Saves } from '../context.js';
 import { partsOfDeletedLine } from '../maintenance/parts.js';
 import { heldLineStays } from '../quality/held-line.js';
+import { shelfSavedOnLine } from '../shelves/shelf-on-line.js';
 import { baseQuantity } from '../quantities.js';
 import { refuseUnitEntered } from '../units-entered.js';
 import { scannedOn } from './scanned.js';
@@ -84,6 +85,14 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
   item = item || (await Item.findOne({ where: { id: line.item } }));
   if (!item) return; // the platform refuses a line of an item that does not exist
   if (item.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { ...params, item: item.code } };
+  const joins = line.stock_movement !== ctx.previous?.stock_movement;
+  if (joins || 'shelf' in ctx.input || 'to_shelf' in ctx.input) {
+    const movement = await Movement.findOne({ where: { id: line.stock_movement } });
+    if (!movement) return; // the platform refuses a line of a movement that does not exist
+    const { movement_type, from_warehouse, to_warehouse } = movement;
+    const comesIn = movement_type === 'receipt';
+    await shelfSavedOnLine(ctx, line, { warehouse: comesIn ? to_warehouse : from_warehouse, comesIn, ...(movement_type === 'transfer' ? { to: to_warehouse } : {}) }, { joins });
+  }
   if (!line.unit) line.unit = ctx.input.unit = item.base_unit;
   const unit = line.unit === item.base_unit ? undefined : await Unit.findOne({ where: { item: line.item, unit: line.unit } });
   if (!unit) await refuseUnitEntered(ctx, line, item);

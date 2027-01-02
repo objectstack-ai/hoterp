@@ -32,7 +32,7 @@ export const StockMovement = ObjectSchema.create({
     {
       key: 'movement',
       label: 'Movement',
-      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'line_count', 'reverses'],
+      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'line_count', 'reverses', 'goods_at', 'on_shelves', 'slip_with_shelves'],
     },
     {
       key: 'lines',
@@ -45,6 +45,8 @@ export const StockMovement = ObjectSchema.create({
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'batch', width: 140 },
+        { name: 'shelf', width: 140 },
+        { name: 'to_shelf', width: 140 },
         { name: 'unit_cost', width: 100 },
       ],
     },
@@ -107,6 +109,10 @@ export const StockMovement = ObjectSchema.create({
       defaultValue: cel`today()`,
       inlineHelpText: 'The day the goods moved. It may be earlier than today, not later.',
     },
+    // For the button Fill In (rule 385 of docs/stages/07/design.md).
+    on_shelves: { type: 'formula', label: 'Warehouse Has Shelves', returnType: 'boolean', hidden: true, expression: F`record.from_warehouse.?has_shelves.orValue(false)` },
+    // Whether the slip has the column *shelf*.
+    slip_with_shelves: { type: 'formula', label: 'Slip With Shelves', returnType: 'boolean', hidden: true, expression: F`record.from_warehouse.?has_shelves.orValue(false) || record.to_warehouse.?has_shelves.orValue(false)` },
     from_warehouse: {
       type: 'lookup',
       label: 'From Warehouse',
@@ -127,6 +133,8 @@ export const StockMovement = ObjectSchema.create({
       visibleWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'transfer']`,
       requiredWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'transfer']`,
     },
+    // The warehouse of the line's *shelf*: on a receipt the one that the goods come into.
+    goods_at: { type: 'formula', label: 'Goods At', returnType: 'text', hidden: true, expression: F`record.movement_type == 'receipt' ? record.to_warehouse : record.from_warehouse` },
     supplier: {
       type: 'lookup',
       label: 'Supplier',

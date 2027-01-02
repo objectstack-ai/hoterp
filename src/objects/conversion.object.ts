@@ -43,15 +43,16 @@ export const Conversion = ObjectSchema.create({
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'batch', width: 140, autofill: false },
+        { name: 'shelf', width: 140 },
         { name: 'new_batch', width: 120 },
         { name: 'expires_on', width: 130 },
         { name: 'share', width: 90 },
       ],
     },
-    { key: 'more', label: 'More', fields: ['note', 'items_out', 'items_in', 'listed_loss'] },
+    { key: 'more', label: 'More', fields: ['note', 'items_out', 'items_in', 'listed_loss', 'on_shelves'] },
   ],
   relatedLists: [
-    { list: 'erp_conversion_line', label: 'Lines', columns: ['line_number', 'side', 'item', 'batch', 'quantity', 'base_quantity', 'share', 'share_percentage'] },
+    { list: 'erp_conversion_line', label: 'Lines', columns: ['line_number', 'side', 'item', 'batch', 'shelf', 'quantity', 'base_quantity', 'share', 'share_percentage'] },
     { list: 'erp_conversion', label: 'Reversed By' },
     '*',
   ],
@@ -86,6 +87,8 @@ export const Conversion = ObjectSchema.create({
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       inlineHelpText: 'The goods leave it, and what they become comes into it.',
     },
+    // For the button Fill In and the printed sheet (rule 385 of docs/stages/07/design.md).
+    on_shelves: { type: 'formula', label: 'Warehouse Has Shelves', returnType: 'boolean', hidden: true, expression: F`record.warehouse.?has_shelves.orValue(false)` },
     share_by: {
       type: 'select',
       label: 'Share Cost By',

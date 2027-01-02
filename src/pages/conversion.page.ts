@@ -21,8 +21,8 @@ export const ConversionPage = definePage({
   slots: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'conversion' }, { group: 'loss' }] } },
-      side('out', { en: 'Out', 'zh-Hans': '转出' }, ['line_number', 'item', 'batch', 'quantity', 'base_quantity']),
-      side('in', { en: 'In', 'zh-Hans': '转入' }, ['line_number', 'item', 'batch', 'new_batch', 'expires_on', 'quantity', 'base_quantity', 'share', 'share_percentage']),
+      side('out', { en: 'Out', 'zh-Hans': '转出' }, ['line_number', 'item', 'batch', 'shelf', 'quantity', 'base_quantity']),
+      side('in', { en: 'In', 'zh-Hans': '转入' }, ['line_number', 'item', 'batch', 'new_batch', 'expires_on', 'shelf', 'quantity', 'base_quantity', 'share', 'share_percentage']),
       { type: 'record:details', properties: { sections: [{ group: 'more' }] } },
       ownFieldsOf(Conversion),
     ],
@@ -31,8 +31,12 @@ export const ConversionPage = definePage({
 
 const NUMBER = '${record.conversion_number}';
 const DRAFT = "record.status == 'draft'";
-const lines = (id: string, value: string, title: string, columns: string[]) =>
-  table(id, { childObject: 'erp_conversion_line', relationshipField: 'conversion', title, only: [{ field: 'side', operator: 'in', value: [value] }], sort: ['line_number'] }, columns);
+/** One table for a warehouse without shelves and one with them: an empty column cannot be left out (rule 392 of docs/stages/07/design.md). */
+const lines = (value: string, title: string, before: string[], after: string[]) =>
+  [false, true].map((shelves) => table(
+    `erp_${value}${shelves ? '_shelves' : ''}`, { childObject: 'erp_conversion_line', relationshipField: 'conversion', title, only: [{ field: 'side', operator: 'in', value: [value] }], sort: ['line_number'] },
+    [...before, ...(shelves ? ['shelf'] : []), ...after], `record.on_shelves ${shelves ? '==' : '!='} true`,
+  ));
 
 /** For whoever fills the bottles: what to take and what to bring in, each with a place to tick. ⛔ Never what it costs, and no shares. Opened by *Print Sheet*. */
 export const ConversionSheet = definePage({
@@ -56,8 +60,8 @@ export const ConversionSheet = definePage({
       name: 'main',
       components: [
         details(['conversion_date', 'warehouse', 'note']),
-        lines('erp_out', 'out', 'Out', ['line_number', 'item_code', 'item', 'batch', 'quantity', 'unit', 'to_tick']),
-        lines('erp_in', 'in', 'In', ['line_number', 'item_code', 'item', 'batch', 'new_batch', 'expires_on', 'quantity', 'unit', 'to_tick']),
+        ...lines('out', 'Out', ['line_number', 'item_code', 'item', 'batch'], ['quantity', 'unit', 'to_tick']),
+        ...lines('in', 'In', ['line_number', 'item_code', 'item', 'batch', 'new_batch', 'expires_on'], ['quantity', 'unit', 'to_tick']),
       ],
     },
   ],

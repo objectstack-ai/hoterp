@@ -4,7 +4,7 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import type { Making } from './circles.js';
 import { asMakings, CONVERSION } from './lines-of-conversions.js';
-import { grouped, moment, rowsBy, sortedBy } from './reading.js';
+import { AS_POSTED, grouped, rowsBy, sortedBy } from './reading.js';
 
 /** What work orders used and made, read from the documents of each: for order-figures.ts, and for the circles of average.ts. */
 
@@ -44,7 +44,7 @@ export const makingsOf = async (ctx: Ctx, ids: Iterable<string>, more: AppFieldN
     for (const { id, work_order } of documents) of.set(id, work_order);
     rows.push(...(await ledgerBy(ctx, 'source_record', documents.map(({ id }) => id), { source_object: object })));
   }
-  const byOrder = grouped(sortedBy(rows, (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number), (row) => row.id), (row) => of.get(row.source_record)!);
+  const byOrder = grouped(sortedBy(rows, ...AS_POSTED, (row) => row.id), (row) => of.get(row.source_record)!);
   return new Map(orders.map((order) => {
     const own = byOrder.get(order.id) ?? [];
     const reversed = new Map(own.flatMap((row) => (row.reverses ? [[row.reverses, dayText(row.ledger_date)] as const] : [])));

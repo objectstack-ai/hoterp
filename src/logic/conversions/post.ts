@@ -7,6 +7,7 @@ import { refuseUnseen } from '../pressed.js';
 import { holdBatches } from '../production/report-plan.js';
 import { whole } from '../quantities.js';
 import { byId } from '../records.js';
+import { checkShelvesOfLines } from '../shelves/shelf-on-line.js';
 import { checkLines, linesToPost, type CheckedLine, type LineToCheck } from '../stock/lines.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 import { batchKey, dateBatches, earliestExpiry, findBatches, makeBatches, wantedOf } from './batches.js';
@@ -56,6 +57,7 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
     const out = await checkLines(ctx, leaving, { ...checks, issue: true });
     // A line for goods with batches may name none: which it is, `wanted` says.
     const came = await checkLines(ctx, coming, { ...checks, activeItems: true, makesBatch: (line, item) => Boolean(item.batch_tracked && !line.batch) });
+    await checkShelvesOfLines(ctx, lines, { warehouse: conversion.warehouse, comesIn: 'by side' });
     checkShares(document, conversion.share_by, came);
     const earliest = earliestExpiry(out);
     const wanted = wantedOf(came, { document, date, earliest });
@@ -73,7 +75,7 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
     return {
       lines,
       rows: lines.map(({ line, item, base_quantity, batch_id }) => ({
-        item: line.item, warehouse: conversion.warehouse!, batch: batch_id, quantity: line.side === 'out' ? -base_quantity : base_quantity, unit: item.base_unit, date, reason: 'converted',
+        item: line.item, warehouse: conversion.warehouse!, batch: batch_id, shelf: line.shelf, quantity: line.side === 'out' ? -base_quantity : base_quantity, unit: item.base_unit, date, reason: 'converted',
         source: { object: 'erp_conversion', record: id, line: line.id, line_number: line.line_number, document_number: document },
       })),
     };

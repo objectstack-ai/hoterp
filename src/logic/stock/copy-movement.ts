@@ -41,19 +41,22 @@ export const copyMovement = async (_input: unknown, ctx: ActionContext<'erp_stoc
     const computed: NewLine[] = [];
     const refused: NewLine[] = [];
     for (const [i, line] of lines.entries()) {
-      const { item, batch, quantity, unit } = line;
+      const { item, batch, shelf, to_shelf, shelf_place, quantity, unit } = line;
       const unit_cost = callerMay(ctx, 'erp_see_costs') ? line.unit_cost : null;
       const base = baseQuantity(line, items.get(item!)!, units.get(item + '|' + unit));
       const { base_units_per_unit = null, base_quantity = null } = base;
       (base.refusal ? refused : computed).push({
-        stock_movement: copy.id, line_number: i + 1, item, batch, quantity, unit, unit_cost, base_units_per_unit, base_quantity,
+        stock_movement: copy.id, line_number: i + 1, item, batch, shelf, to_shelf, shelf_place, quantity, unit, unit_cost, base_units_per_unit, base_quantity,
       });
     }
     for (const some of inChunks(computed, 100)) await ctx.api.object('erp_stock_movement_line').insert(some);
     // A line without a base quantity, which posting will refuse, goes through the line hook, and that gives it the number after the last one.
     for (const line of refused) {
       await ctx.api.object('erp_stock_movement').update({ id: copy.id, last_line_number: line.line_number! - 1 });
-      await ctx.api.object('erp_stock_movement_line').insert(line);
+      // Its shelves without the hook, which looks at them as it does when a person enters them.
+      const { shelf, to_shelf, shelf_place, ...rest } = line;
+      const { id } = await ctx.api.object('erp_stock_movement_line').insert(rest);
+      if (shelf || to_shelf) await ctx.api.object('erp_stock_movement_line').update({ shelf, to_shelf, shelf_place }, { multi: true, where: { id } });
     }
     if (refused.length) await ctx.api.object('erp_stock_movement').update({ id: copy.id, last_line_number: lines.length });
     return { id: copy.id, movement_number: copy.movement_number };

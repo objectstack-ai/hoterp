@@ -2,6 +2,7 @@ import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { madeQuantity } from './making.js';
 import { lineValidations, movedLine, movedLineGroups, ofDocument, orderOfLine } from './order-lines.js';
+import { onShelf, shelfPlace } from './shelf-fields.js';
 import { holdOfLine } from './quality-fields.js';
 import { scrapReasons } from './production-report.object.js';
 import { atMostFiveDecimals } from './quantity.js';
@@ -18,7 +19,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'order_line'],
+  highlightFields: ['line_number', 'item', 'batch', 'shelf', 'quantity', 'unit', 'order_line'],
   fieldGroups: movedLineGroups('purchase_receipt', ['scrapped_quantity', 'scrap_reason', 'batch_number', 'report_anyway', 'production_report']),
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_receipt.receipt_number + ' · ' + string(record.line_number)` },
@@ -35,6 +36,8 @@ export const PurchaseReceiptLine = ObjectSchema.create({
     ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line', { field: 'supplier', from: 'purchase_receipt.supplier' }),
     purchase_order: orderOfLine('erp_purchase_order'),
     ...ofDocument('purchase_receipt', 'receipt_date'),
+    shelf: { ...onShelf('purchase_receipt.warehouse'), inlineHelpText: 'Where it is put. A new line proposes the usual shelf of the item.' },
+    shelf_place: shelfPlace,
     hold: holdOfLine,
     // Whether the order line is for outside work, for the fields below. Whatever writes `order_line` writes it too. ⛔ Not a formula: quality reads receipts and not the order line, and a rule over a formula that
     // names a field which the reader may not see is dropped, so its fields would always show. Empty or no on lines of goods. ⛔ No default, as on the order line.

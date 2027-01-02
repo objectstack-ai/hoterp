@@ -81,6 +81,8 @@ const PURCHASING: Entry[] = [
 ];
 const STOCK: Entry[] = [
   { id: 'nav_on_hand', type: 'object', objectName: 'erp_stock_balance', icon: 'boxes' },
+  // After On Hand: Warehouses, which docs/stages/07/design.md names, has moved to Master Data since.
+  { id: 'nav_shelves', type: 'object', objectName: 'erp_shelf', viewName: 'tree', label: 'Shelves', icon: 'layers' },
   { id: 'nav_movements', type: 'object', objectName: 'erp_stock_movement', label: 'Movements', icon: 'arrow-left-right' },
   { id: 'nav_conversions', type: 'object', objectName: 'erp_conversion', label: 'Conversions', icon: 'replace' },
   { id: 'nav_counts', type: 'object', objectName: 'erp_stock_count', label: 'Counts', icon: 'clipboard-check' },

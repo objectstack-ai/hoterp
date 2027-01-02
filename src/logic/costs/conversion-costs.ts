@@ -5,6 +5,7 @@ import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText, later } from '../days.js';
 import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
+import { NOT_MOVED_WITHIN } from '../only-moved.js';
 import { allOf, byId, compare } from '../records.js';
 import type { Pool } from './average-days.js';
 import { hidesItsAverage } from './average.js';
@@ -18,7 +19,6 @@ import { inForce } from './value-rows.js';
  * nothing of it is stored. An action has the system's rights, so it asks for the right itself.
  */
 const SHOWN = 200;
-const WITHOUT_TRANSFERS = { reason: { $ne: 'transfer' as const } };
 interface Asked { from_date?: string | null; to_date?: string | null; item?: string | null }
 
 /** A line that a conversion brought in, and what one of it was worth before. */
@@ -119,10 +119,10 @@ const worthBefore = async (ctx: Ctx, asked: { item: string; day: string }[], fro
   for (const some of inParts(items, 200)) {
     const where = { item: { $in: some } };
     const total = (field: 'quantity' | 'amount') => [{ function: 'sum' as const, field, alias: 'total' }];
-    for (const { item, total: quantity } of await Stock.aggregate({ where: { ...where, ...WITHOUT_TRANSFERS, ledger_date: { $lt: from } }, groupBy: ['item', 'unit'], aggregations: total('quantity') as never })) opening.get(item as string)!.quantity += counted(quantity);
+    for (const { item, total: quantity } of await Stock.aggregate({ where: { ...where, ...NOT_MOVED_WITHIN, ledger_date: { $lt: from } }, groupBy: ['item', 'unit'], aggregations: total('quantity') as never })) opening.get(item as string)!.quantity += counted(quantity);
     for (const { item, total: amount } of await Value.aggregate({ where: { ...where, value_date: { $lt: from } }, groupBy: ['item'], aggregations: total('amount') as never })) opening.get(item as string)!.amount += inCoins(amount, currency);
-    for (const { item, day } of await Stock.aggregate({ where: { ...where, ...WITHOUT_TRANSFERS, ledger_date: { $lt: from } }, groupBy: ['item'], aggregations: [{ function: 'max', field: 'ledger_date', alias: 'day' }] })) moved.get(item as string)!.push(dayText(day));
-    for (const { item, ledger_date, total: quantity } of await Stock.aggregate({ where: { ...where, ...WITHOUT_TRANSFERS, ledger_date: { $gte: from, $lt: last } }, groupBy: ['item', 'unit', 'ledger_date'], aggregations: total('quantity') as never })) {
+    for (const { item, day } of await Stock.aggregate({ where: { ...where, ...NOT_MOVED_WITHIN, ledger_date: { $lt: from } }, groupBy: ['item'], aggregations: [{ function: 'max', field: 'ledger_date', alias: 'day' }] })) moved.get(item as string)!.push(dayText(day));
+    for (const { item, ledger_date, total: quantity } of await Stock.aggregate({ where: { ...where, ...NOT_MOVED_WITHIN, ledger_date: { $gte: from, $lt: last } }, groupBy: ['item', 'unit', 'ledger_date'], aggregations: total('quantity') as never })) {
       dayOfItem(item as string, dayText(ledger_date)).quantity += counted(quantity);
       moved.get(item as string)!.push(dayText(ledger_date));
     }
@@ -150,7 +150,7 @@ const worthBefore = async (ctx: Ctx, asked: { item: string; day: string }[], fro
   }
   if (without.length) {
     // All that there was left on that day, so what left it then is what it was worth, unless only the day itself knows its average.
-    const moves = grouped((await rowsBy(ctx, 'erp_stock_ledger', 'item', without.map(({ item }) => item), ['item', 'ledger_date', 'quantity', 'reason', 'reverses', 'source_object'], { ...WITHOUT_TRANSFERS, ledger_date: { $in: [...new Set(without.map((one) => one.last))] } })),
+    const moves = grouped((await rowsBy(ctx, 'erp_stock_ledger', 'item', without.map(({ item }) => item), ['item', 'ledger_date', 'quantity', 'reason', 'reverses', 'source_object'], { ...NOT_MOVED_WITHIN, ledger_date: { $in: [...new Set(without.map((one) => one.last))] } })),
       (row) => `${row.item} ${dayText(row.ledger_date)}`);
     const left = new Map([...moves].map(([key, rows]) => [key, rows.filter((row) => Number(row.quantity) < 0)]));
     const rows = without.flatMap((one) => left.get(`${one.item} ${one.last}`) ?? []);

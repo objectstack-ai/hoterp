@@ -9,13 +9,14 @@ import { lookAtReports, meantAfter, outsideReports, stampReports, takeWithReport
 import { countsAsDelivered, mayBeZero, onlyTakesOwed, refusePiecesReturned } from '../outside/receiving.js';
 import { refuseUnseen } from '../pressed.js';
 import { untilHeld } from '../production/made-for.js';
-import { decideLines, takeHeldLines } from '../quality/held.js';
+import { decideLines, fromHolds, takeHeldLines } from '../quality/held.js';
 import { makeInspections } from '../quality/inspecting.js';
 import { leftBehind, refuseLeftBehind } from '../quality/left-behind.js';
 import { takeSource } from '../quality/locks.js';
 import { inspectionsOf, plansFor, postedAnswer, waitsBy } from '../quality/what-is-inspected.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, rowsById } from '../records.js';
+import { checkShelvesOfLines } from '../shelves/shelf-on-line.js';
 import { requestedOfClosed, writeRequested } from '../requests/requests.js';
 import { checkLines, linesToPost, refuseLine, type CheckedLine } from '../stock/lines.js';
 import { createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
@@ -26,7 +27,7 @@ import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './mo
 import { orderLines, takeDocument, takeOrders, type OrderLine, type OrderStatus, type TakenOrder } from './orders.js';
 
 /** What posting a receipt or its return needs for goods that wait or lie on a hold. */
-const HELD = { takeHeldLines, takeSource, leftBehind, refuseLeftBehind };
+const HELD = { fromHolds, takeHeldLines, takeSource, leftBehind, refuseLeftBehind };
 /** What a receipt needs for lines of outside work: rules 276 and 277 of docs/stages/05/design.md. */
 const OUTSIDE = {
   countsAsDelivered, lookAtReports, mayBeZero, meantAfter, onlyTakesOwed, outsideReports, refusePiecesReturned, stampReports, takeWithReports, withReports, writeReports,
@@ -38,9 +39,9 @@ const LEAVING = { holdAtDelivery, depositAtDelivery };
  * Posts one receipt, delivery or return: rules 33 to 35, 38, 39, 42, 44 and 45 of docs/stages/02/design.md, in its *Order of writes*. Whatever it
  * refuses, it refuses by what it reads after its status has changed and its orders are taken.
  * Sales, who enters deliveries, posts one of services only. Only of a receipt do goods wait or lie on a hold, so only that one comes with `held`,
- * and only it can bring outside work, so with `outside`.
+ * and only it can bring outside work, so with `outside`. Only to a customer nothing is delivered while they are on hold, so that one comes with `holdAtDelivery`.
  */
-const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outside?: typeof OUTSIDE, leaving?: typeof LEAVING) => {
+const post = async (ctx: GoodsContext, kind: GoodsKind, { held, outside, leaving }: { held?: typeof HELD; outside?: typeof OUTSIDE; leaving?: typeof LEAVING } = {}) => {
   refuseUnseen(ctx);
   const { DOC, isReturn, comesIn, id, Document, Line, linesOfOrders } = documentOf(ctx, kind);
   const postsGoods = callerMay(ctx, 'erp_post_movement');
@@ -153,6 +154,8 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     for (const { line, item } of checked) if (line.base_unit && line.base_unit !== item.base_unit) refuseLine(line, item, 'BASE_UNIT_CHANGED');
     if (isReturn) await refuseReturn(checked, orders, named, date);
     const goods = checked.filter(({ item }) => item.kind !== 'service');
+    const bring = new Set(goods.map(({ line }) => line.id));
+    await checkShelvesOfLines(ctx, lines, { warehouse, comesIn }, ({ id }) => !bring.has(id));
     if (goods.length) {
       if (!postsGoods)
         throw { code: 'GOODS_ON_DELIVERY', ...(isReturn ? { reason: 'returned' } : {}), params: {
@@ -169,7 +172,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     }), warehouse);
     const plans = await plansFor(ctx, reason, document.supplier, goods.map(({ item }) => item));
     const rows = goods.map(({ line, item, base_quantity }): PostingRow => ({
-      item: line.item, warehouse: warehouse!, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, held: line.hold ? -base_quantity : 0, unit: item.base_unit, date, reason, ...waitsBy(plans, line.item, base_quantity),
+      item: line.item, warehouse: warehouse!, batch: line.batch, shelf: line.shelf, quantity: comesIn ? base_quantity : -base_quantity, held: line.hold ? -base_quantity : 0, unit: item.base_unit, date, reason, ...waitsBy(plans, line.item, base_quantity),
       source: { object: DOC.object, record: id, line: line.id, line_number: line.line_number, document_number: document[DOC.number] },
     }));
     // For the lines of sales orders and the materials of work orders that purchase order lines name. A line of a sales order names none.
@@ -180,7 +183,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
   // Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A document that is refused gets none, or its item
   // could not be deleted any more.
   const needsBalances = async () =>
-    comesIn || Boolean(await Line.findOne({ where: { [DOC.field]: id, batch: { $ne: null } }, fields: ['id'] }));
+    comesIn || Boolean(await Line.findOne({ where: { [DOC.field]: id, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }] }, fields: ['id'] }));
   if (ctx.record!.status === 'draft' && (await needsBalances())) {
     const unlessRefused = (refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; };
     const draft = await read(false).catch(unlessRefused);
@@ -208,6 +211,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     const given = isReturn ? toRelease(meant) : [];
     const blankets = await takeAtMove(ctx, DOC.order, orders, moved);
     const taken = held ? await held.takeHeldLines(ctx, checked, { stays: isReturn, warehouse }) : [];
+    held?.fromHolds(now.rows, checked, taken);
     // Rule 276 of docs/stages/05/design.md: a line for outside work is a report of it. The goods come in first, so that a report can take of them.
     const reports = outside && (await outside.outsideReports(ctx, now, works!));
     const [rows, locks] = [[...now.rows, ...(reports?.rows ?? [])], [...now.locks, ...(reports?.locks ?? [])]];
@@ -237,5 +241,5 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
 };
 
 /** The buttons *Post* of a delivery and of a receipt, which their returns have too. */
-export const postDelivery = (_input: unknown, ctx: ActionContext<'erp_delivery', unknown>) => post(ctx, 'delivery', undefined, undefined, LEAVING);
-export const postReceipt = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => post(ctx, 'receipt', HELD, OUTSIDE);
+export const postDelivery = (_input: unknown, ctx: ActionContext<'erp_delivery', unknown>) => post(ctx, 'delivery', { leaving: LEAVING });
+export const postReceipt = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => post(ctx, 'receipt', { held: HELD, outside: OUTSIDE });

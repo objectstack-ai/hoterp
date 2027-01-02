@@ -46,6 +46,19 @@ const waiting = {
   },
 };
 
+/** The table cannot leave out a column that is empty, so there is one for each: a warehouse without shelves shows none (rule 392 of docs/stages/07/design.md). */
+const lines = (shelves: string[], visibleWhen: string) => ({
+  type: 'record:line_items' as const,
+  visibleWhen,
+  properties: {
+    childObject: 'erp_stock_movement_line',
+    relationshipField: 'stock_movement',
+    readonly: true,
+    sort: [{ field: 'line_number', order: 'asc' as const }],
+    columns: ['line_number', 'item_code', 'item', 'batch', ...shelves, 'quantity', 'unit'].map((name) => ({ name })),
+  },
+});
+
 /** The receipt, issue or transfer slip that goes with the goods. ⛔ Never what they cost. Opened by *Print Slip*. */
 export const MovementSlip = definePage({
   name: 'erp_movement_slip',
@@ -64,16 +77,9 @@ export const MovementSlip = definePage({
         details(['customer', 'party_document_number', 'note'], 'isBlank(record.supplier) && !isBlank(record.customer)'),
         details(['supplier', 'customer', 'party_document_number', 'note'], '!isBlank(record.supplier) && !isBlank(record.customer)'),
         details(['party_document_number', 'note'], 'isBlank(record.supplier) && isBlank(record.customer)'),
-        {
-          type: 'record:line_items',
-          properties: {
-            childObject: 'erp_stock_movement_line',
-            relationshipField: 'stock_movement',
-            readonly: true,
-            sort: [{ field: 'line_number', order: 'asc' }],
-            columns: [{ name: 'line_number' }, { name: 'item_code' }, { name: 'item' }, { name: 'batch' }, { name: 'quantity' }, { name: 'unit' }],
-          },
-        },
+        lines([], 'record.slip_with_shelves != true'),
+        lines(['shelf'], "record.slip_with_shelves == true && record.movement_type != 'transfer'"),
+        lines(['shelf', 'to_shelf'], "record.slip_with_shelves == true && record.movement_type == 'transfer'"),
         waiting,
       ],
     },

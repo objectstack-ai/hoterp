@@ -4,6 +4,7 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { onOneServer } from '../one-server.js';
+import { NOT_MOVED_WITHIN } from '../only-moved.js';
 import { inPages, many, mixed } from '../pages.js';
 import { hasMany, JOINED, valueItem, type Figures, type LeftOut } from './average.js';
 import { fromEarlierVersions, SAYS_ITS_VERSION } from './earlier-versions.js';
@@ -560,7 +561,7 @@ type Came = AppRecord<'erp_stock_ledger'>[];
 /** What came in of the item and has no price, or none yet: a part at a time, until `take` answers false. */
 const cameWithoutPrice = async (ctx: Ctx, item: string, take: (came: Came) => Promise<boolean>) => {
   let goes_on = true;
-  await inPages(ctx, 'erp_stock_ledger', { item, reverses: null, quantity: { $gt: 0 }, reason: { $ne: 'transfer' } }, ['source_object', 'source_record', 'source_line'], async (rows) => {
+  await inPages(ctx, 'erp_stock_ledger', { item, reverses: null, quantity: { $gt: 0 }, ...NOT_MOVED_WITHIN }, ['source_object', 'source_record', 'source_line'], async (rows) => {
     if (!goes_on) return;
     const priced = new Set((await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', rows.map(({ id }) => id), ['stock_ledger'], { kind: 'price' })).map((row) => row.stock_ledger));
     const came = rows.filter(({ id }) => !priced.has(id));

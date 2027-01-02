@@ -24,7 +24,7 @@ export const KeepConversionLineWithDraft = defineHook({
   object: 'erp_conversion_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'),
   runAs: 'system',
   handler: conversionLineSaved,
   capabilities: ['api.read', 'api.write'],

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../../../objectstack.config';
+import { withoutShelves } from '../../../src/data/shelves/shelves';
 import { day } from '../../fixtures/stock-company';
 import { confirming } from '../confirming/acts';
 import { goods } from '../goods/acts';
@@ -10,7 +11,8 @@ import { returning } from './acts';
 describe('The return of the demo company', () => {
   const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
   const open = async () => {
-    const room = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
+    // It was before the shelves, so the handles did not lie on one yet.
+    const room = await openOrderroom({ ...config, data: [staff, ...withoutShelves(config.data!)] } as typeof config);
     const { moved, ...acts } = goods(room);
     for (const [object, code] of [['erp_item', 'code'], ['erp_warehouse', 'code'], ['erp_customer', 'code'], ['erp_supplier', 'code'], ['erp_batch', 'batch_number']])
       for (const row of await room.rows(object)) room.know(row[code], row.id);

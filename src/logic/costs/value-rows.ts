@@ -4,11 +4,12 @@ import { counted, fromCoins, fromCounted, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
+import { isOnlyMoved } from '../only-moved.js';
 import { billedLines, daysOfBill, type BilledGoods } from './billed.js';
 import { entriesAbout, type Goods, type OfEntries } from './cost-entries.js';
 import { costsWithFirst } from './order-costs.js';
 import { ledgerBy } from './order-making.js';
-import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
+import { AS_POSTED, grouped, inParts, rowsBy, sortedBy } from './reading.js';
 import { addedTo, keeps, missing, worthForOrder, worthOfFound, worthOfPlain, type CameIn, type Written } from './receipt-costs.js';
 
 /**
@@ -29,7 +30,7 @@ type LedgerRow = AppRecord<'erp_stock_ledger'>;
 
 /** The ledger rows of these lines, in the order in which they were posted. A line has one, a service none. */
 const ledgerOf = async (ctx: Ctx, object: string, lines: string[]) =>
-  sortedBy(await ledgerBy(ctx, 'source_line', lines, { source_object: object }), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number));
+  sortedBy(await ledgerBy(ctx, 'source_line', lines, { source_object: object }), ...AS_POSTED);
 const cameIn = (row: LedgerRow, reversed: string | undefined, entries?: OfEntries): CameIn => ({
   ledger: row.id, line: row.source_line, item: row.item, day: dayText(row.ledger_date), quantity: counted(row.quantity), reversed: reversed ?? null, returns: [], ...(entries ?? { set: [], added: [] }),
 });
@@ -99,7 +100,7 @@ export const receivedFor = async (ctx: Ctx, orderLines: string[], currency: stri
 };
 /** What these lines of movements or counts brought in. A transfer brings nothing in (rule 73), and what the reversal of an issue brings back is worth what it left with (rule 79). */
 const broughtBy = async (ctx: Ctx, goods: Exclude<Goods, 'erp_purchase_receipt_line'>, lines: string[], currency: string, reversed = new Map<string, string>()) => {
-  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && !row.reverses);
+  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0 && !isOnlyMoved(row.reason) && !row.reverses);
   const entries = await entriesAbout(ctx, goods, rows.map((row) => row.source_line), currency);
   return { came: rows.map((row) => ({ ...cameIn(row, reversed.get(row.source_line), entries.get(row.source_line)), goods: row.source_line })), ledger: new Map(rows.map((row) => [row.id, row])) };
 };

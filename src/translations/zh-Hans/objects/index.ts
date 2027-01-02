@@ -114,3 +114,5 @@ export { erp_work_order_cost } from './work-order-cost.js';
 export { erp_outside_cost } from './outside-cost.js';
 export { erp_production_loss } from './production-loss.js';
 export { erp_item_made_from } from './item-made-from.js';
+export { erp_shelf } from './shelf.js';
+export { erp_usual_shelf } from './usual-shelf.js';

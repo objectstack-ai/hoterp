@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { AddCostToConversion, ConversionCosts, CopyConversion, FillInConversionBatches, PostConversion, ReverseConversion, WhatAConversionIsWorth } from '../../../actions/index.js';
+import { AddCostToConversion, ConversionCosts, CopyConversion, FillInConversion, FillInConversionBatches, PostConversion, ReverseConversion, WhatAConversionIsWorth } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
+import { FILL_IN, onShelves } from '../shelf-words.js';
 
 const POSTED = '{{ record.conversion_number }} 已过账。';
 const COUNT_AGAIN = '这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。';
@@ -19,6 +20,7 @@ export const erp_conversion: ObjectTranslationData = {
     status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
     conversion_date: { label: '日期', help: '实际转换的日期。可以早于今天，不能晚于今天。' },
     warehouse: { label: '仓库', help: '货物从这里转出，转成的物料也进入这里。' },
+    ...onShelves,
     share_by: {
       label: '成本分摊方式',
       help: '转入多种物料时必须选择。只有它们的基本单位都相同，才能按数量分摊。选择“填写份额”时，每一行转入写明自己的份额，例如 3 和 1，边角料填 0。',
@@ -74,9 +76,15 @@ export const erp_conversion: ObjectTranslationData = {
       outcomeMessages: { partly: '还有 {{ result.left }} 行转出没有批次。', nothing: '没有需要分配批次的行。' },
       refusals: refusalsOf(FillInConversionBatches),
     },
+    erp_fill_in_conversion: {
+      ...FILL_IN,
+      description: '把没有批次或货架的转出行分配到现有库存：先到期的批次先用，同一批次先取未上架的，再按货架顺序取。转入的物料在过账时得到批次。',
+      outcomeMessages: { partly: '库存不够每一行转出使用，数量不足的行数：{{ result.left }}。', nothing: '每一行转出都已填好从哪里取货。' },
+      refusals: refusalsOf(FillInConversion),
+    },
     erp_copy_conversion: {
       label: '复制',
-      description: '新建一张物料、数量和份额相同的草稿，日期为今天。不复制批次。',
+      description: '新建一张物料、数量和份额相同的草稿，日期为今天。不复制批次和货架。',
       successMessage: '已新建草稿 {{ result.conversion_number }}，明细相同。',
       refusals: refusalsOf(CopyConversion),
     },

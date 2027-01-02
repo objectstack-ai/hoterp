@@ -31,6 +31,7 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'active' | 
   erp_issue_materials: { on: 'erp_work_order', status: 'released', may: ISSUES },
   erp_return_materials: { on: 'erp_work_order', status: 'released', may: ISSUES },
   erp_fill_in_issue_batches: { on: 'erp_material_issue', status: 'draft', may: ISSUES },
+  erp_fill_in_issue: { on: 'erp_material_issue', status: 'draft', may: ISSUES },
   erp_post_material_issue: { on: 'erp_material_issue', status: 'draft', may: ['clerk', 'manager', 'fetchesMaterials'] },
   erp_reverse_material_issue: { on: 'erp_material_issue', status: 'posted', may: ['manager'] },
   erp_start_operation: { on: 'erp_work_order_operation', status: 'released', may: REPORTS },

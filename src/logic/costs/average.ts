@@ -2,13 +2,14 @@ import type { AppFieldName, AppRecord, AppRecordWrite } from '@objectstack/spec/
 import { counted, fromCoins, fromCounted, inCoins, sum } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayText, later } from '../days.js';
+import { NOT_MOVED_WITHIN } from '../only-moved.js';
 import { many } from '../pages.js';
 import { valueDays, type Circles, type Moved, type Pool, type Valued, type Written } from './average-days.js';
 import { circlesOf } from './circles.js';
 import { withoutThese } from './left-out.js';
 import { CONVERSION } from './lines-of-conversions.js';
 import { FOR_ORDERS, ledgerBy, madeAround, ordersBehind, valueOf } from './order-making.js';
-import { grouped, inParts, moment, numbersOf, pagesBy, rowsBy, sortedBy, textOf, writeAll } from './reading.js';
+import { AS_POSTED, grouped, inParts, moment, numbersOf, pagesBy, rowsBy, sortedBy, textOf, writeAll } from './reading.js';
 import { inForce } from './value-rows.js';
 
 /** An item that something new was posted about. */
@@ -23,8 +24,6 @@ export interface ToValue {
 /** What the item costs in the end, for its row of `erp_item_cost`. The job writes `valued_through` itself. */
 export type Figures = Pick<AppRecordWrite<'erp_item_cost'>, 'quantity' | 'unit' | 'value' | 'last_value' | 'last_quantity' | 'last_tells_cost' | 'cost_missing' | 'missing_since'>;
 type LedgerRow = AppRecord<'erp_stock_ledger'>;
-/** Goods that only change their place have no value. */
-export const NOT_MOVED_WITHIN = { reason: { $ne: 'transfer' as const } };
 /** What a line of these names: the line with which the goods had come or gone. */
 const RETURNS = { erp_purchase_receipt: 'erp_purchase_receipt_line', erp_delivery: 'erp_delivery_line' } as const;
 /** Whether it went back to a supplier or came back from a customer, or is the reversal of a delivery or a receipt, which moves goods the same way. */
@@ -415,7 +414,7 @@ const together = async (ctx: Ctx, item: string, first: string | null, { ledger, 
 /** What `together` read of these items in this run: with the next order's turn it is asked for again, and is the same unless something was posted. Never more than a few thousand rows of all of them. */
 const readBefore = new Map<string, { first: string | null; count: number; rows: LedgerRow[]; each: Map<string, bigint[]> }>();
 /** In the order in which rule 77 of docs/stages/03/design.md shares. */
-const inOrder = (rows: LedgerRow[]) => sortedBy(rows, (row) => dayText(row.ledger_date), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number), (row) => row.id);
+const inOrder = (rows: LedgerRow[]) => sortedBy(rows, (row) => dayText(row.ledger_date), ...AS_POSTED, (row) => row.id);
 
 /**
  * Rule 130 of docs/stages/04/design.md: the average that an item has today as if these reports were not there, or its last known one. `rows`: what they made, by row of the stock ledger. `costs`: rows of reports that are

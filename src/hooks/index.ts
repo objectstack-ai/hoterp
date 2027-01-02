@@ -73,10 +73,11 @@ export { ShowLeftOverOfCustomerPayment, ShowLeftOverOfSupplierPayment, ShowSuppl
 export { KeepConversionLineWithDraft, KeepConversionWithDraft } from './conversion.hook.js';
 // Blanket orders (stage 7, part 7B)
 export { KeepBlanketPurchaseOrderLineWithDraft, KeepBlanketPurchaseOrderWithDraft, KeepBlanketSalesOrderLineWithDraft, KeepBlanketSalesOrderWithDraft, TakePurchaseOrderLineFromBlanket, TakeSalesOrderLineFromBlanket } from './blanket-order.hook.js';
+export { DeleteUnusedShelf, KeepFullCodes, KeepShelf, KeepUsualShelf } from './shelf.hook.js';
 export {
   ItemComesBack, ItemUnitComesBack, BatchComesBack, CustomerComesBack, SupplierComesBack,
   PriceComesBack, PriceIsBack, SupplierItemComesBack, SupplierItemIsBack, ReorderLevelComesBack,
-  ReorderLevelIsBack, CountLineComesBack, CountLineIsBack, MeterReadingComesBack, MeterReadingIsBack,
+  ReorderLevelIsBack, ShelfComesBack, ShelfIsBack, UsualShelfComesBack, CountLineComesBack, CountLineIsBack, MeterReadingComesBack, MeterReadingIsBack,
   StandstillComesBack, StandstillIsBack, MaintenancePlanComesBack, MaintenancePlanIsBack, MaintenancePlanPartComesBack,
   MaintenancePlanPartIsBack, MaintenancePlanStepIsBack, InspectionPlanCheckIsBack, MovementLineIsBack, ConversionLineIsBack, DeliveryLineIsBack, ReceiptLineIsBack, IssueLineIsBack, CostEntryLineIsBack, MovementLineComesBack, ConversionLineComesBack, DeliveryLineComesBack,
   ReceiptLineComesBack, IssueLineComesBack, RequestLineComesBack, RequestLineIsBack, SalesOrderLineComesBack,

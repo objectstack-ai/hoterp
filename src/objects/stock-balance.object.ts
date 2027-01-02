@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { QUANTITY } from './quantity.js';
+import { keptShelf } from './shelf-fields.js';
 import { storedItemCode } from './stored-item-code.js';
 
 /** A row stays when its stock is used up. The pages of an item, a warehouse and a batch leave it out, as the list does. */
@@ -9,12 +10,12 @@ const IN_STOCK = { on_hand: { $ne: 0 } };
 /** A part of what is on hand. */
 const PART_OF_IT = { ...QUANTITY, min: 0, defaultValue: 0, readonly: true, unitConfig: { unitMode: 'record' as const, unitField: 'unit' } };
 
-/** What is on hand: the sum of the ledger for one item, warehouse and batch, kept so that checking stock is one read. */
+/** What is on hand: the sum of the ledger for one item, warehouse, batch and shelf, kept so that checking stock is one read. */
 export const StockBalance = ObjectSchema.create({
   name: 'erp_stock_balance',
   label: 'On Hand',
   pluralLabel: 'On Hand',
-  description: 'What is in stock, by item, warehouse and batch.',
+  description: 'What is in stock, by item, warehouse, batch and shelf.',
   icon: 'boxes',
   color: 'teal',
   managedBy: 'engine-owned',
@@ -24,14 +25,14 @@ export const StockBalance = ObjectSchema.create({
   enable: { activities: false, feeds: false },
   nameField: 'name',
   // A phone shows the first three after what is in the name, but only where a list declares no columns: a card follows the columns of its list. The quantity is one of them.
-  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand', 'usable_here', 'waiting', 'held', 'batch_blocked'],
+  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand', 'shelf', 'usable_here', 'waiting', 'held', 'batch_blocked'],
   fields: {
     name: {
       type: 'formula',
       label: 'Name',
       returnType: 'text',
-      // A phone cuts it off at the end: whatever the length of the item's name, its code and the warehouse stay readable.
-      expression: F`record.item.code + ' · ' + record.warehouse.name + ' · ' + record.item.name`,
+      // A phone cuts it off at the end: whatever the length of the item's name, its code, the warehouse and the shelf stay readable. The card of the list has no room for a column more.
+      expression: F`record.item.code + ' · ' + record.warehouse.name + (record.shelf.?code.orValue('') == '' ? '' : ' · ' + record.shelf.code) + ' · ' + record.item.name`,
     },
     item: {
       type: 'lookup',
@@ -59,6 +60,10 @@ export const StockBalance = ObjectSchema.create({
       deleteBehavior: 'restrict',
       relatedListFilter: IN_STOCK,
     },
+    // Rule 381 of docs/stages/07/design.md. Empty: not on a shelf.
+    shelf: { ...keptShelf, relatedListFilter: IN_STOCK },
+    // For the view Not on a Shelf (rule 386) and its button.
+    warehouse_has_shelves: { type: 'formula', label: 'Warehouse Has Shelves', returnType: 'boolean', hidden: true, expression: F`record.warehouse.?has_shelves.orValue(false)` },
     on_hand: {
       ...QUANTITY,
       label: 'On Hand',
@@ -107,8 +112,8 @@ export const StockBalance = ObjectSchema.create({
       label: 'Batch Key',
       hidden: true,
       readonly: true,
-      expression: F`has(record.batch) && record.batch != null ? record.batch : '-'`,
+      expression: F`(has(record.batch) && record.batch != null ? record.batch : '-') + (has(record.shelf) && record.shelf != null ? '|' + record.shelf : '')`,
     },
   },
-  indexes: [{ fields: ['item', 'warehouse', 'batch_key'], unique: 'organization' }, { fields: ['warehouse'] }, { fields: ['item_code'] }],
+  indexes: [{ fields: ['item', 'warehouse', 'batch_key'], unique: 'organization' }, { fields: ['warehouse'] }, { fields: ['item_code'] }, { fields: ['shelf'] }],
 });

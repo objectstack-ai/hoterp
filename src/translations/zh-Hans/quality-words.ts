@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { SHELF } from './shelf-words.js';
 
 /** What the objects of quality have in common: the Chinese of `src/objects/quality-fields.ts`. The terms are listed in words.ts. */
 type Fields = NonNullable<ObjectTranslationData['fields']>;
@@ -7,6 +8,7 @@ export const goods = {
   item: { label: '物料' },
   warehouse: { label: '仓库' },
   batch: { label: '批次' },
+  shelf: SHELF,
   unit: { label: '单位' },
   supplier: { label: '供应商' },
   work_order: { label: '生产工单' },

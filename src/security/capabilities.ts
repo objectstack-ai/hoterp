@@ -247,6 +247,13 @@ export const HoldGoods = defineCapability({
   description: 'Put goods aside that are not OK, so that nobody uses them.',
   scope: 'org',
 });
+/** Rule 389 of docs/stages/07/design.md. */
+export const MoveGoods = defineCapability({
+  name: 'erp_move_goods',
+  label: 'Move goods that wait or are held',
+  description: 'Put goods that wait for inspection or are held on another shelf of their warehouse.',
+  scope: 'org',
+});
 export const DecideOnHeldGoods = defineCapability({
   name: 'erp_decide_on_held_goods',
   label: 'Decide on held goods',

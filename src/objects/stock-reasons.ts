@@ -20,6 +20,7 @@ export const LEDGER_ONLY_REASONS = [
   { value: 'count', label: 'Count' },
   { value: 'transfer', label: 'Transfer' },
   { value: 'converted', label: 'Converted' },
+  { value: 'moved_within', label: 'Moved Within' },
 ];
 
 /**

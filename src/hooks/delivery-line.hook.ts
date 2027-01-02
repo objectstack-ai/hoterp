@@ -9,7 +9,7 @@ export const KeepDeliveryLineWithDraft = defineHook({
   object: 'erp_delivery_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: goodsLineWrittenByHand('sales_order'),
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT', 'SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'),
   runAs: 'system', // the status of the delivery is read-only for a person
   handler: deliveryLineSaved,
   capabilities: ['api.read', 'api.write'],

@@ -7,6 +7,7 @@ import { fillInConversion } from '../logic/stock/fill-in-batches.js';
 import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
+import { BATCHES, SHELVES } from './fill-in.js';
 
 /** The buttons of a conversion: rules 361 to 370 of docs/stages/07/design.md, and *Screens* there. */
 const ofConversion = { objectName: 'erp_conversion', type: 'script' as const, locations: ['record' as const], capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const], timeoutMs: 30_000 };
@@ -67,18 +68,28 @@ export const ReverseConversion = defineAction({
   handler: reverseConversion,
 });
 
+const FILLING = refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'TOO_MANY_LINES');
 export const FillInConversionBatches = defineAction({
-  ...ofConversion,
+  ...BATCHES,
   name: 'erp_fill_in_conversion_batches',
-  label: 'Fill in Batches',
-  icon: 'layers',
+  objectName: 'erp_conversion',
   requiredPermissions: ['erp_enter_stock'],
-  visible: P`record.status == 'draft'`,
+  visible: P`record.status == 'draft' && record.on_shelves != true`,
   description: 'Splits each line that goes out without a batch over the batches on hand, the one that expires first coming first. What comes in gets its batch when the conversion is posted.',
-  successMessage: 'Batches are filled in.',
-  outcomeMessages: { partly: 'Not every line that goes out has a batch. Lines still without one: {{ result.left }}.', nothing: 'No line needs a batch.' },
-  refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'TOO_MANY_LINES'),
+  outcomeMessages: { ...BATCHES.outcomeMessages, partly: 'Not every line that goes out has a batch. Lines still without one: {{ result.left }}.' },
+  refusals: FILLING,
+  handler: fillInConversion,
+});
+
+export const FillInConversion = defineAction({
+  ...SHELVES,
+  name: 'erp_fill_in_conversion',
+  objectName: 'erp_conversion',
+  requiredPermissions: ['erp_enter_stock'],
+  visible: P`record.status == 'draft' && record.on_shelves == true`,
+  description: 'Splits each line that goes out without a batch or a shelf over what is there: the batch that expires first, then what is not on a shelf, then in walking order. What comes in gets its batch when the conversion is posted.',
+  outcomeMessages: { partly: 'There is not enough for every line that goes out. Lines with too little: {{ result.left }}.', nothing: 'Every line that goes out says where its goods are taken from.' },
+  refusals: FILLING,
   handler: fillInConversion,
 });
 
@@ -90,7 +101,7 @@ export const CopyConversion = defineAction({
   icon: 'copy',
   order: 10,
   requiredPermissions: ['erp_enter_stock'],
-  description: 'Makes a new draft with the same items, quantities and shares, dated today. Batches are left out.',
+  description: 'Makes a new draft with the same items, quantities and shares, dated today. Batches and shelves are left out.',
   successMessage: '{{ result.conversion_number }} is a new draft with the same lines.',
   onSuccess: { navigate: OPEN },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
@@ -111,7 +122,7 @@ export const ConvertStock = defineAction({
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Makes a draft conversion with everything that can be used of this item, batch and warehouse on the side that goes out. The quantity can be changed and the lines for what comes in are added afterwards. Posts nothing.',
+    description: 'Makes a draft conversion with everything that can be used of this item, batch, warehouse and shelf on the side that goes out. The quantity can be changed and the lines for what comes in are added afterwards. Posts nothing.',
   },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_CONVERT'),
   handler: convertStock,

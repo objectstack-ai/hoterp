@@ -9,7 +9,7 @@ import { inChunks } from '../records.js';
 
 /** What an inspection says of its goods, and takes over from whatever they were before. */
 const SAME_GOODS = [
-  'item', 'warehouse', 'batch', 'unit', 'supplier', 'customer', 'work_order', 'operation', 'source_object', 'source_record', 'source_line', 'source_line_number',
+  'item', 'warehouse', 'batch', 'shelf', 'unit', 'supplier', 'customer', 'work_order', 'operation', 'source_object', 'source_record', 'source_line', 'source_line_number',
   'source_document_number', 'where_they_stand',
 ] as const;
 

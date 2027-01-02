@@ -104,7 +104,7 @@ export const jobsIn = (room: Awaited<ReturnType<typeof openWorkshop>>) => {
       for (const [object, patch] of patches) await write(object, patch);
     },
     async moves(item: string, quantity: number, source: Row, batch: string | null = null) {
-      const place = { item, warehouse: idOf('MAIN'), batch };
+      const place = { item, warehouse: idOf('MAIN'), batch, shelf: room.shelfIn(idOf('MAIN')) };
       const balance = (await rows('erp_stock_balance')).find((held) => held.item === item && held.warehouse === place.warehouse && (held.batch ?? null) === batch);
       const { base_unit: unit, code: item_code } = await row('erp_item', item);
       if (balance) await write('erp_stock_balance', { id: balance.id, on_hand: numbers.fromWhole(numbers.whole(balance.on_hand) + numbers.whole(quantity)) });

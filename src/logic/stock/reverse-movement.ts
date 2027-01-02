@@ -7,6 +7,7 @@ import { billedOnMovement } from '../money/sales-bills.js';
 import { pressedBy } from '../pressed.js';
 import { endAllOf, giveBack } from '../quality/held.js';
 import { byId, inChunks } from '../records.js';
+import { NO_PLACE } from '../shelves/shelves.js';
 import { CORRECTIONS, countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from './posting.js';
 import { reversedAnswer } from './right-receipt.js';
 
@@ -19,7 +20,7 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
   pressedBy(ctx, 'erp_reverse_movement');
   const id = ctx.recordId!;
   const taken = { source_object: 'erp_stock_movement', source_record: id };
-  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...taken, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 1000 });
+  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...taken, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }], quantity: { $gt: 0 } }, limit: 1000 });
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
   return ctx.api.transaction(async () => {
     const reversed = await ctx.api.object('erp_stock_movement').update({ status: 'reversed' }, { multi: true, where: { id, status: 'posted' } });
@@ -55,13 +56,20 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
       where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 1000,
     });
     const rows = posted.map((row) => ({
-      item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
+      item: row.item, warehouse: row.warehouse, batch: row.batch, shelf: again.has(row.source_line) ? again.get(row.source_line) : row.shelf, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
       ...(again.has(row.source_line) ? { held: -row.quantity } : endedOf(row.source_line)),
       reverses: { id: row.id, posted_at: row.posted_at },
     })) as PostingRow[]; // their `source` is written with the reversal
     // The reversal is written after the balances, which take most of the time: from its number on, nobody else can save a new movement until
     // this transaction ends.
     let reversal!: AppRecord<'erp_stock_movement'>;
+    // Shelf for shelf: a transfer goes back from where it had put the goods. For the prints each line gets the place too.
+    const shelfOf = new Map(rows.map((row, i) => [posted[i].source_line_number + (row.quantity > 0 && transfer ? ' to' : ''), row.shelf || null]));
+    const shelves = await byId(ctx, 'erp_shelf', [...shelfOf.values()], ['place']);
+    const shelvesOf = (line: number) => {
+      const shelf = shelfOf.get(String(line)) ?? null;
+      return { shelf, shelf_place: shelf ? shelves.get(shelf)!.place : NO_PLACE, to_shelf: shelfOf.get(line + ' to') ?? null };
+    };
     const write = async () => {
       const lines = [...new Map(posted.map((row) => [row.source_line_number, row])).values()];
       reversal = await ctx.api.object('erp_stock_movement').insert({
@@ -73,7 +81,7 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
       for (const some of inChunks(lines, 100)) {
         const saved = await ctx.api.object('erp_stock_movement_line').insert(some.map(({ source_line_number, item, batch, quantity, unit }) => ({
           stock_movement: reversal.id, line_number: source_line_number, item, batch, unit,
-          quantity: Math.abs(quantity), base_units_per_unit: 1, base_quantity: Math.abs(quantity),
+          quantity: Math.abs(quantity), base_units_per_unit: 1, base_quantity: Math.abs(quantity), ...shelvesOf(source_line_number!),
         })));
         for (const line of saved) lineIds.set(line.line_number!, line.id);
       }

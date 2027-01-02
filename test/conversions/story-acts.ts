@@ -14,7 +14,8 @@ const codes = (action: { refusals?: object }) => [...Object.keys(action.refusals
 const SHARED = { quantity: 'quantity', 'typed shares': 'shares' } as const;
 const press = ({ room }: Stage, action: string, id: string, by: 'clerk' | 'manager', params = {}) => converting(room).pressed(action, id, by, params);
 
-export const conversionActs: Acts = {
+/** `placed`: the shelf that a line names, in a story of a warehouse with shelves. `fill`: the button that fills in the lines there. */
+export const conversionActsWith = ({ placed = () => ({}), fill = FillInConversionBatches }: { placed?: (line: { shelf?: string | null }) => object; fill?: { name: string; refusals?: object } } = {}): Acts => ({
   async 'save conversion'({ conversion: { id, date, warehouse, shareBy, compareIn, note, lines }, by }, { room, documents, unitOf }) {
     const old = documents.get(id);
     // A story saves one a second time only to give it another date.
@@ -23,11 +24,17 @@ export const conversionActs: Acts = {
       warehouse: room.idOf(warehouse), conversion_date: date, note, ...(shareBy && { share_by: SHARED[shareBy] }), ...(compareIn && { compare_in: unitOf(compareIn) }),
     });
     let whole = true;
-    for (const { side, item, batch, quantity, unit, newBatch, expires, share } of lines) {
+    for (const line of lines) {
+      const { side, item, batch, quantity, unit, newBatch, expires, share } = line;
       const saved = await room.call(by, 'POST', '/data/erp_conversion_line', {
         conversion: draft.id, side, item: room.idOf(item), quantity: Number(quantity), ...(batch && { batch: room.batchOf(batch, item) }), ...(unit && { unit: unitOf(unit) }), new_batch: newBatch, expires_on: expires,
-        ...(share !== undefined && { share: Number(share) }),
+        ...(share !== undefined && { share: Number(share) }), ...placed(line),
       });
+      // A draft that names a shelf which it cannot is refused as a whole by the second calculation, as the form saves it.
+      if (!saved.ok && line.shelf && /shel(f|ves) /.test(saved.message ?? '')) {
+        expect(await room.call('manager', 'DELETE', `/data/erp_conversion/${draft.id}`)).toMatchObject({ ok: true });
+        return saved;
+      }
       // The second calculation takes any quantity into a draft and refuses it at posting; the app has no field for more than 5 decimals.
       if (!saved.ok) expect(quantity, saved.message).toMatch(/\.\d{6,}$/);
       whole &&= saved.ok;
@@ -35,7 +42,7 @@ export const conversionActs: Acts = {
     documents.set(id, { id: draft.id, whole });
     return { ok: true };
   },
-  'fill conversion': async ({ conversion, by }, stage) => refusedWith(await press(stage, 'erp_fill_in_conversion_batches', stage.documents.get(conversion)!.id, by), codes(FillInConversionBatches)),
+  'fill conversion': async ({ conversion, by }, stage) => refusedWith(await press(stage, fill.name, stage.documents.get(conversion)!.id, by), codes(fill)),
   async 'post conversion'({ conversion, by }, stage) {
     const { id, whole } = stage.documents.get(conversion)!;
     return whole ? refusedWith(await press(stage, 'erp_post_conversion', id, by), codes(PostConversion)) : { ok: false };
@@ -61,7 +68,8 @@ export const conversionActs: Acts = {
     else expect(await room.call(by, 'DELETE', `/data/erp_cost_entry/${id}`)).toMatchObject({ ok: true });
     return refusedWith(posted, codes(PostCostEntry));
   },
-};
+});
+export const conversionActs = conversionActsWith();
 /** All that a story with conversions and costs does. */
 export const convertingActs: Acts = { ...costActs, ...conversionActs };
 
@@ -87,7 +95,7 @@ const nameBatches = async ({ room, documents }: Stage, model: Model) => {
 
 const ofReversal = (status: string, lines: { line: number; side: string; item: string | null; batch: string | null }[]) => (status === 'reversal' ? lines.map(({ line, side, item, batch }) => ({ line, side, item, batch })) : lines);
 /** Every conversion is the same in both, with what its page says about the loss. Where nothing is compared at all, only the second calculation names every item as left out; and only there a reversal keeps on its lines the unit, the new batch and the expiry of what it reverses. What it moves is compared in the ledger. */
-const expectSameConversions = async (stage: Stage, model: Model) => {
+export const expectSameConversions = async (stage: Stage, model: Model) => {
   await nameBatches(stage, model);
   const { room, documents, unitOf } = stage;
   const names = new Map([...documents].map(([name, { id }]) => [id, name]));

@@ -118,3 +118,5 @@ export { BlanketSalesOrderContract } from './blanket-sales-order-contract.object
 export { BlanketPurchaseOrder } from './blanket-purchase-order.object.js';
 export { BlanketPurchaseOrderLine } from './blanket-purchase-order-line.object.js';
 export { BlanketPurchaseOrderContract } from './blanket-purchase-order-contract.object.js';
+export { Shelf } from './shelf.object.js';
+export { UsualShelf } from './usual-shelf.object.js';

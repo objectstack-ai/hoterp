@@ -34,7 +34,10 @@ The page shows the lines in two tables, *Out* and *In*. **Print Sheet** prints b
 What goes out follows the rules of an issue: nothing that is reserved, held, waiting for inspection, blocked or expired. **Fill in Batches** chooses the batches of
 the out lines, those that expire first. What comes in is free stock. It is not inspected by itself: press **Inspect Goods** on **On Hand** if it has to be.
 
-**Copy** makes a new draft with the same items, quantities and shares. A conversion that you copy again and again is your recipe.
+**Shelves.** Where the warehouse has [shelves](./erp_stock_shelves.md), each line names one: where the goods are taken from, or where they are put. Left empty, they are not on a shelf. A new line for goods
+that come in proposes the item's usual shelf. The button is then called **Fill In**, and fills in the shelves of the out lines as well. **Convert** takes the goods from the shelf of the row you pressed it on.
+
+**Copy** makes a new draft with the same items, quantities and shares, and without batches and shelves. A conversion that you copy again and again is your recipe.
 
 ## How the Cost Is Shared
 
@@ -95,6 +98,8 @@ because something was posted later with an earlier date, the window says *Cost N
 
 A stock manager presses **Reverse** on a posted conversion. What came in goes out again, and what went out comes back. It is refused when something that came in is gone, reserved, held or waiting
 for inspection. Then convert what is left back with a new conversion.
+
+In a warehouse with shelves the goods go back to the shelves they were taken from, and what came in has to be where the conversion put it. If you have put it away since, bring it back first.
 
 The goods go back at what they came in at, also when the item was bought dearer or cheaper since. So no value is made or lost, but the pieces of the item that stay can be worth more or less apiece than
 before. Only when too little value would be left for them do all leave at the average.

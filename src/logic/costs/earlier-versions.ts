@@ -1,7 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
-import { NOT_MOVED_WITHIN } from './average.js';
+import { NOT_MOVED_WITHIN } from '../only-moved.js';
 import { newMap, writeAll } from './reading.js';
 import { firstBack, firstGone } from './waiting.js';
 
