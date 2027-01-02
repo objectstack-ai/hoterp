@@ -517,7 +517,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     confirmed. It asks for *Sees costs* beside its own right, so nothing in it is left out. When the bill was changed after the
     window was opened, or what would be accepted is no longer what the window showed, because another bill was posted or the
     order was confirmed anew, the press is refused as *just changed*. A press that does not say what the window showed accepts
-    nothing.
+    nothing. Where the bill has no difference, the press is refused, says so, and keeps nothing.
 72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of
     the bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53.
     Its date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods
@@ -1247,7 +1247,9 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
   installation must keep their clocks within 60 seconds of each other, and the installation guide says so; valuing an item twice
   changes nothing. A document that is dated before others changes all days from its own on, so the item is worked out again for
   each later date on which a document changed an earlier cost. A run also takes an item that waits for an exchange rate, when a
-  rate was entered or corrected since. Once a night every item with a posting newer than a day before
+  rate was entered or corrected since. As long as the rate is missing, the item counts as never valued: a run that finds something
+  new for it works it out from its first day, also through days that are closed, in which it writes nothing (rule 73). That costs time
+  and changes no amount. Once a night every item with a posting newer than a day before
   its *valued through*, and every item under *Costs missing*, is valued again. A run stops after eight minutes and the next goes
   on. When no run has finished for an hour, the item page and the closing say that scheduled work is off.
 - Two people who press Bill, Credit or Pay at the same moment get two drafts. Posting stops the second.

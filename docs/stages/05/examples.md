@@ -1503,3 +1503,14 @@ by hand, takes back 110.00. The accounts are closed.
 billed, not received*, there is no value row, and the 10.00 stay on the account of production.
 
 Rules 88, 293; 74 of stage 3.
+
+### EX-05-138 The supplier's price in a currency without a rate (5C)
+
+The company keeps its books in USD. COATING is done outside by COATCO, whose price is 2.00 EUR a piece. Nobody has entered a rate for EUR. An
+order for 10 DESK with this operation is released, and the job runs. Then a rate is entered, one EUR is 1.25 USD, and the job runs. Then
+the purchase order for the operation is confirmed with 10 at 2.00 EUR, and the job runs.
+
+**Answer.** After the first run *outside* is expected at 0.00, and the order says that a value is missing. After the second nothing has
+changed. After the third it is 25.00, and nothing is missing.
+
+Rule 292.

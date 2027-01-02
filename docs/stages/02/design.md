@@ -193,7 +193,9 @@ a line that breaks rule 1 or 2 counts for nothing.
     was delivered; purchase order lines that were for the old line are then pointed at the new one by Purchasing.
 32. Close sets *open* to zero and releases the reservations. On a reopened order the changes not yet confirmed stay on the lines and
     count at the next Confirm. Cancel does the same as Close, for good, and is refused when any line has something delivered;
-    reversed deliveries do not count. Drafts of receipts and deliveries that name such an order stay and cannot be posted. A
+    reversed deliveries do not count. Drafts of receipts and deliveries that name such an order stay and cannot be posted. They hold nothing: rule 36
+    takes nothing off for them, so *Deliver* and *Request what is missing* (rule 49) give the goods to other orders. When a closed
+    order is reopened, its drafts hold again. A
     cancelled order is not edited or deleted, and no button of the order or of its lines changes it. A button that makes a
     document from several orders or lines, as *Deliver* and *Bill* do, passes it over (rule 36, and rules 51, 58 and 69 of
     stage 3); every other one is refused. Copy stays, and nothing that only reads is refused. Money that names the order is
@@ -219,8 +221,7 @@ a line that breaks rule 1 or 2 counts for nothing.
 36. **Deliver** on an order makes one draft delivery for each warehouse from which something can leave now, and **Receive**
     makes one draft receipt for each warehouse with something open. A line's quantity is what is open, less what other drafts
     already hold for it; when delivering a stock item, also not more than its reservation plus what is free (if above zero),
-    less the same drafts. From what is free of the item in a warehouse, Deliver first takes off, for every other order line,
-    what the draft deliveries from that warehouse together hold for it beyond what it has reserved there, down to zero and no
+    less the same drafts. From what is free of the item in a warehouse, Deliver first takes off, for every other line of a live order, what the draft deliveries from that warehouse together hold for it beyond what it has reserved there, down to zero and no
     further. A line of the same order is another line, and a line whose own warehouse is another has nothing reserved there.
     Lines share the rest in order of order number and line number. A line with nothing left is not on the draft. A line of an
     order that is not confirmed at that moment, whether a draft, reopened, closed or cancelled, is passed over and named in the
@@ -422,13 +423,12 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - **Sales Overview**, first under Sales: order lines to deliver this week, late ones, the notice rows of *Reserved beyond
   stock*, live orders left in draft, and lines of stock items on orders that reserve *by hand* and are not fully reserved.
   **Purchasing Overview**, first under Purchasing: late order lines, submitted requests with something open, live orders left in
-  draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **Home stays as
-  stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
+  draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **The *Stock Overview* stays as stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
   stock clerk has to count again out of sight. After the first sign-in the platform's start page comes first; later the app
   that was open last does. When **HotERP** is opened, the people of Sales and of Purchasing see their own Overview first,
-  and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment);
-  everybody else Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales,
-  Purchasing, Equipment that they hold.
+  and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment, Quality);
+  the stock clerk, the stock manager and everybody else the *Stock Overview*. Who holds several of these positions sees the first of
+  Production, Shop Floor, Accounts, Sales, Purchasing, Stock, Equipment, Quality that they hold.
 - Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order, on one line, or on several ticked lines. A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
   item on the confirmed orders of that supplier or customer, those for the document's warehouse first, then by order number and

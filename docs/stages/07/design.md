@@ -253,7 +253,8 @@ The end of the period changes no status and no number. *Left* then says what was
      the app looks; Confirm settles it
      (rule 326). A line that was there before counts as it is after the change when the same import changes it, when both stand
      in the same 200 rows of the file, which an import saves together, changes first; later changes are not seen, earlier new
-     lines count as saved ([tried](trials.md#part-7b-blanket-orders)). The app looks again only when
+     lines count as saved ([tried](trials.md#part-7b-blanket-orders)).
+     A line that comes back from the recycle bin and names none comes back as it was: the app looks for none, and a person can choose one. The app looks again only when
      the item is changed, and when the customer or supplier of a draft is (below). A person can
      choose another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save
      unless its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item.
@@ -628,7 +629,7 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 ### Screens
 
 - **Menu:** *Approvals*, the rows, stands beside *HotERP Settings* under *Master Data*. What waits for somebody is in the platform's inbox
-  of approvals; the Homes of HotERP get no list of their own.
+  of approvals; the overviews of HotERP get no list of their own.
 - The page of a document that waits says at its top who is asked and since when. *Approve* and *Reject* are in the inbox, where the notice
   leads. *Stop Asking*, which the platform calls *Recall*, stands on the page of the document for everybody who may press it, and in the
   inbox for whoever asked. The requests of the document, with their words, are on its tab *Approvals*.
@@ -1217,7 +1218,8 @@ reason *moved within*.
      goods on every shelf and those not on a shelf, in walking order, and on one shelf by item code and batch number. Once a line has a
      counted quantity, the shelf of the count and of the line cannot change. Goods that lie on the wrong shelf are missing on one and found
      on the other; what is missing leaves at the average of its day (rule 77) and what is found comes in by the first step of rule 78;
-     counted on one day, that is as a rule the same amount.
+     counted on one day, that is as a rule the same amount. Between two shelves nothing is asked;
+     between a shelf and what is *not on a shelf* Post asks first (rule 393).
 389. **What waits or is held** does so on its shelf: rule 204 holds for each. A transfer does not take it. **Move** on an inspection that is
      open or in progress, or on an open hold, of goods in stock puts all that waits on it, or is left on it, on another shelf of the same
      warehouse, or takes it off its shelf. The shelf it puts them on is a lowest and active one of that warehouse and becomes *used*. It
@@ -1244,9 +1246,27 @@ reason *moved within*.
      has changed: every document goes on without naming one. Transfers bring the goods to their shelves, one after the other or by import.
      Or a count does: a count of the warehouse in which each item is counted where it lies, with 0 for what is not on a shelf. What waits or
      is held is put on its shelf with *Move* first. Such a count is posted before anything of its items is issued; otherwise rule 23 refuses
-     it and every line of that item is counted again (rule 388); one *counted at* keeps both sides on one day. The stock summary shows it as
+     it and every line of that item is counted again (rule 388); one *counted at* keeps both sides on one day. A count or a printed sheet from before the shelves has lines
+     without a shelf. Once goods are put away, such a line is for what is *not on a shelf* alone: what was counted on it before is posted
+     as it is, and nobody counts on with it after. Where somebody did, or where the 0 is missing, the goods would be there twice, and Post
+     asks first (rule 393). The stock summary shows it as
      out and in of the whole quantity; who does not want that uses transfers. A list shows what is still *not on a shelf*. To stop using
      shelves, everything is moved off them and they are made inactive.
+
+393. **The same goods on the other side.** A warehouse with shelves has two sides: what is on shelves and what is *not on a shelf*. A
+     count can find on one side what the system has on the other, and posting it would have the goods twice. Post therefore asks first, in
+     two cases. One: on a line without a shelf more was counted than the system held there, and the system held goods of that item and
+     batch on shelves for which this count has no counted line. Somebody may have counted them all on that line, as on a sheet from before
+     the shelves, or taken some down. Two: on a line that names a shelf more was counted than the system held there, and the system held
+     goods of that item and batch *not on a shelf*, for which this count has no counted line. They may have been put away without a
+     transfer, or the 0 of rule 392 is missing. What the system held is what was on hand at the line's counting time (rule 20), with what
+     waits or is held. Post makes every other check first, so that nobody is asked about a count that is refused anyway. Then it is
+     refused. The message names each such line with what was counted, what the system held there, and what it held on the other side, in the
+     first case with the shelves; of more than 20 lines it names 20 and says how many more there are, as in `(+5)`. With *Post anyway*
+     ticked, which stands in the window from the start where the warehouse has shelves, the count is posted all the same and keeps that it
+     was. Another count does not help here, posted or not: what a line without a shelf was meant to hold, only whoever counted knows. So a
+     count that was made before the goods were put away and is posted after asks nothing, a line on which less was counted never does, and
+     neither does a warehouse without shelves. *Work Out Differences* names all these lines and refuses nothing (rule 20).
 
 ### Who may do what
 
@@ -1278,17 +1298,21 @@ reason *moved within*.
   Labels with the code of a shelf, as text and as a barcode.
 - A phone scans the label into the field *shelf*. That takes the code as somebody would type it.
 - An AI agent uses *Fill In*, *Move* and transfers as a person does.
+- **Post** of a count opens a window, as Post of a movement does. Where the warehouse of the count has shelves, it has the tick *Post
+  anyway* (rule 393). An AI agent shows the person the lines that the refusal names, and ticks it only on their word.
+- On the counting sheet of a warehouse with shelves a line without a shelf has *–* in the column *shelf*, and the sheet says what *–* is.
 - **Demo data:** *Maple Lane Furniture* gets three rows with four shelves each in its main warehouse, with some goods still *not on a
   shelf*. Its shop has none.
-- **Manual:** a page *Shelves*: the start with a count, putting away, picking, counting one shelf, and that codes sort as text: 01 and 02,
-  or walk numbers.
+- **Manual:** a page *Shelves*: the start with a count, a sheet from before the shelves, putting away, picking, counting one shelf, what
+  Post of a count asks and what it cannot notice (a line that found less, or exactly what the system had), and that codes sort as text: 01
+  and 02, or walk numbers.
 
 ### Built from metadata
 
 Objects, views, permissions, prints and the two new fields on lines are declared. Hooks: the path, the walking order and the full code of a
 shelf, the path and the walking order of those under it, the full code of every shelf of a warehouse that gets a new code, what goes with a
-shelf that is deleted, the usual shelf of a line, and the checks of rule 381. Action bodies: *Move*, *Put Away*, *What Lies Here*, and the
-changed *Fill In*.
+shelf that is deleted, the usual shelf of a line, and the checks of rule 381. Action bodies: *Move*, *Put Away*, *What Lies Here*, the changed *Fill In*, and the changed Post and
+*Work Out Differences* of a count.
 
 **What the stock balance changes.** Its key is item, warehouse and the text `batch_key`. For a row with a shelf that text is the batch's id
 or `-`, then `|` and the shelf's id. The key of a line of a count gets the same. A row without a shelf keeps the key it has, so that no row
@@ -1307,7 +1331,8 @@ shelf writes it first, on the same condition; a posting whose write of *used* hi
 gone. A late movement or a reversal that marks balances of other shelves (rule 388) reads beforehand whether a counting asks for it, and has
 those rows in its one sorted list, each written on condition of its last counting. A count of another shelf that is posted, or a line that
 is first counted, in that instant is let through. A shelf made inactive in the instant goods come onto it is let through, as stage 1 lets a
-warehouse through. Rows of shelves without stock stay, so that a large installation reaches sooner the 1,000 rows above which stage 1
+warehouse through. Post of a count reads the balance rows of the other side for rule 393 after it has written its own, and does not hold
+them: what is posted there in that instant can be missed or change a number in the message, and that is let through. Rows of shelves without stock stay, so that a large installation reaches sooner the 1,000 rows above which stage 1
 refuses a new item code.
 
 One gap is known: a list is sorted by a stored column of its own object only. *By Shelf* is therefore the list of shelves in walking order,
@@ -1325,7 +1350,8 @@ a barcode on a label; a print sorted by the place; that a line without a shelf, 
 on PostgreSQL with the collations `C`, `en_US.utf8`, `cs_CZ.utf8` and ICU; *Move* beside Finish, beside a decision and beside Post of a line
 that names the hold, 20 rounds each; the column *shelf* on the page of a document; a scan into the field; a filter for a shelf with all
 under it in a list; the tree of 1,000 shelves on a phone; moving a row of 200 shelves under another room; the key above on PostgreSQL with
-two people who put the first goods on one shelf.
+two people who put the first goods on one shelf; the tick in the window of Post of a
+count, there only where the count's warehouse has shelves. If that does not work, it stands there for everybody, with a help text.
 
 **For the test kit.** After every test: the balance of each item, warehouse, batch and shelf is the sum of its ledger rows; only lowest
 shelves of the row's own warehouse have stock; the open inspections and holds of a shelf add up to what waits and is held on it; the place,
@@ -1353,6 +1379,7 @@ item as a second row.
 |---|---|
 | 6, 7, 19 to 23 with 22a, 204, 217 | by shelf as well; a late paper is looked at for the whole warehouse (rule 388) |
 | 9 | a transfer may stay in one warehouse when its shelves differ; the reason *moved within* |
+| 20, 21 | Post of a count has a window and asks by rule 393; *Work Out Differences* names those lines too and refuses nothing |
 | 16, 73, 215 | *moved within* is treated as a transfer: no value rows, and expired or blocked batches can be moved. Every place that tests the reason *transfer* is looked at |
 | 17, 37, 112 | *Fill In* also fills in shelves; rule 10 stays, and *Fill In* is refused as today where a draft would get more than 500 lines |
 | 18, 120 | the opposite rows are on the same shelves, but for lines that name a hold (rule 389) |
@@ -1425,6 +1452,14 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
     whole warehouse. That is more counting than needed most of the time, but nobody can know from which shelf the goods were taken that day.
 11. Moving goods within one warehouse never waits for an approver, also where a company has switched approvals on for transfers: whoever
     puts goods away should not have to ask.
+
+12. A count that finds more on one side of a warehouse than the system had there, while the system had the same goods on the other side
+    and the count left that side out, is posted only with *Post anyway* (rule 393). To refuse it outright would stop every count of a part
+    that really finds goods, and a count for one shelf can have no line for what is not on a shelf. A word in the manual alone would let a
+    sheet from before the shelves, a forgotten 0 or goods put away without a transfer double the stock, and a count is never reversed.
+    Business Central has no stock without a bin where bins are used; for the rest it
+    [tells its users](https://learn.microsoft.com/en-us/dynamics365/business-central/inventory-how-count-adjust-reclassify) to count an item in
+    all the bins that contain it, and asks nothing.
 
 ## Part 7F: checking what is kept, *Correct*, and a reminder to close
 
@@ -1615,7 +1650,7 @@ every night and lets a person put them right. It also makes a wrong document qui
      the document stays reversed and *corrected by*
      is empty. A document has one correction at a time; a posted correction can be corrected again. Counts are not corrected but counted
      again, a report of work is reversed and entered again, and an order is reopened.
-411. **A reminder to close.** *Home* shows the stock manager since which day stock is open, and the *Accounts Overview* shows the accounts
+411. **A reminder to close.** The *Stock Overview* shows the stock manager since which day stock is open, and the *Accounts Overview* shows the accounts
      manager the same for accounts,
      when the day it is closed through is more days back than Settings say: *remind to close stock after* for the one, *remind
      to close accounts after* for the other. Where nothing was ever closed, the days count
@@ -1641,10 +1676,9 @@ posted documents is added for anybody. Differences and checks are written by the
 ### Screens
 
 - *Stock*, *Ledgers*: **Differences**, with **Checks** as a view beside it; for people of Money who have no stock, under *Money*, *Ledgers*.
-  The number of open ones stands on *Home*, and for money on the *Accounts Overview*, for whoever may rebuild them, and nothing stands there
+  The number of open ones stands on the *Stock Overview*, and for money on the *Accounts Overview*, for whoever may rebuild them, and nothing stands there
   when there is none.
-- The lists of the documents of rule 408 get the view *Corrections Not Posted*: drafts that *correct* a document. Their number stands on
-  *Home*, and for bills and payments on the *Accounts Overview*, for whoever reads these documents, and 0 stands there when there is none.
+- The lists of the documents of rule 408 get the view *Corrections Not Posted*: drafts that *correct* a document. Their number stands on the *Stock Overview*, and for bills and payments on the *Accounts Overview*, for whoever reads these documents, and 0 stands there when there is none.
 - *Correct* stands beside *Reverse*. The manual says when to use which: *Reverse* when it should never have been, *Correct* when it was
   right but for a mistake.
 - **Manual:** what a difference is, that it is not the user's mistake, what to look at before *Rebuild*, and that a yearly count stays
@@ -1659,7 +1693,7 @@ posted documents is added for anybody. Differences and checks are written by the
 | Rules 110 and 124 of stage 4 | *Correct* of an issue reserves for the order's materials again (rule 408) |
 | Rules 18, 59, 68 and 370 | the date that *Correct* proposes for the reversal is that of the document (rule 409) |
 | Stage 1, *Document states*; stages 2, 3 and 4, the same; part 7D | posted: *Correct*, to reversed, with a reversal and a draft |
-| Stage 1, *Home*; stage 3, *Accounts Overview* | days open, open differences, and corrections that are not posted |
+| Stage 1, *Stock Overview*; stage 3, *Accounts Overview* | days open, open differences, and corrections that are not posted |
 
 ### Built from metadata
 
@@ -1702,7 +1736,7 @@ These are targets, not measurements.
    kept. To stop it would be safer; but then a
    company could not close its month until whoever looks after the system has time.
 3. *Correct* reverses at once. Until the draft is posted the goods or the money are missing in the books, and a draft that is forgotten
-   leaves them missing; its number stands on *Home* (*Screens*). Business Central does it the same way.
+   leaves them missing; its number stands on the *Stock Overview* (*Screens*). Business Central does it the same way.
 4. The reversal has the date of the mistake where that day is open. Figures of that day change by it. A bill, credit or payment that is in
    an export already is taken back today, because the accountant may have reported that month. Reverse alone keeps today as its date (rule
    18).

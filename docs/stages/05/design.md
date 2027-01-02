@@ -433,7 +433,9 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
      *outside*, beside *material* and *work*. The expected amount of rule 130 is the sum over its outside operations of *to make* × the cost
      of one on the purchase order line for the operation that was confirmed last, open or not, as rule 74 has it for an order line, one that
      was deleted, whose *ordered* is 0 or whose order is cancelled left out; if there is none or it has no price, the supplier's price (rule
-     28), without tax, at today's rate; else zero, in which case the order says so. It is worked out after a Release and it alone again
+     28), without tax, at today's rate; else zero, in which case the order says so. A supplier's price in a currency that has
+     no rate on that day counts as no price: nobody guesses a rate, and the Confirm of the purchase order, which is refused without one
+     (rule 55 of stage 3), has the amount worked out. It is worked out after a Release and it alone again
      after every Confirm of a line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep
      theirs, and a run that meets such a Confirm, deletion or cancellation together with a report that it has not valued yet works out the
      amount first, as it does for a new Release (rule 130). Both hold also when a price is corrected after the work is done: then the
@@ -514,7 +516,7 @@ No set is added.
 - **To print:** the purchase order for outside work names the work order, the operation, its instructions and the product. The shipping
   note for a supplier is the print of the issue: pieces, materials with their batches, the supplier's address, the purchase order.
 - **Receive** (rule 36) and *To receive* show outside lines like goods. On a phone good and scrapped pieces are typed on the line.
-- **Home:** suggestions that should be ordered or started by today, late ones, outside work of which something is on order and that was
+- ***Purchasing Overview* and *Production Overview*:** suggestions that should be ordered or started by today, late ones, outside work of which something is on order and that was
   expected before today, a plan that is older than two days or failed.
 - *Calculate*, the lists of the plan, *Order*, *Make* and *Order Outside Work* are offered to an AI agent through MCP as in stage 1.
 - **Manual:** how to choose between level and need; that a plan is as good as the dates on the orders; the first run (most items get *too

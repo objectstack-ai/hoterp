@@ -2012,3 +2012,18 @@ Rule 130; 79 of stage 3.
 
 *Worked:* without the report 4 left at 10.00 on T−2, and the other 2 were of the report. The first return is reversed, so none of the 4 has come back
 before, and the 3 of the second return are all of them: 30.00. With the 3 bought there are 6 worth 150.00, and 25.00 × 10 is 250.00.
+
+### EX-04-184 A return to the supplier that is reversed later (4C)
+
+On T−5 5 DESK are received for a purchase order at 10.00, and on T−4 2 more for another one, at 10.00 too. An order for 10 DESK, DESK 1 by hand, for which nothing is
+reserved, is released on T−4 and reports 5 on T−3. Nothing has minutes, and the job does not run. On T−2, in this order, 8 DESK are scrapped
+and the 2 of the second receipt go back to the supplier by a return that names it. On T that return is reversed, and 3 DESK are bought at
+40.00. Then the job runs for the first time.
+
+**Answer.** *Material* is 400.00, and not 280.00.
+
+Rule 130; 77 and 79 of stage 3.
+
+*Worked:* without the report there are 7 on T−2. The return is reversed, so on T it is a line like any other, and the 8 that were scrapped
+before it take all 7. The 2 that went back were of the report, and so are the 2 that the reversal brings back. Left are the 3 bought at
+40.00, and 40.00 × 10 is 400.00.

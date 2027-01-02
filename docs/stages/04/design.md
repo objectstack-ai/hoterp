@@ -473,8 +473,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      back from the date of its reversal on: the line that it names, or, for a return from a work order, everything that left for
      the order on earlier days of that item and batch (rule 79). Beyond their quantity it is of what is left out, and is left out too. What
      goes back (rule 77 of stage 3) is taken before the other lines of its day, and only of what the line that it sends back or undoes had
-     brought: a return to a supplier that names its receipt, and the reversal of a receipt, of a conversion or of a report, take of the
-     others; but the reversal of a report that has no value yet, or of a conversion whose goods are left out, takes nothing of them; the
+     brought: a return to a supplier that names its receipt, as long as it is not reversed (from the date of its reversal on it is a line that
+     took the item, like any other), and the reversal of a receipt, of a conversion or of a report, take of the others; but the reversal of a report that has no value yet, or of a conversion whose goods are left out, takes nothing of them; the
      reversal of a return takes as many of them as that return had brought. Where its day has fewer of the others than that, it takes those
      and the rest is of these reports; for these amounts the line that had brought it keeps that rest. What it takes beyond what that line
      had brought is left out too. What a Finish settles
@@ -489,8 +489,12 @@ amount below is rounded half away from zero to the decimals of the organization'
      comes before every other, directly or over other orders; two rounds that share an order are one circle. In a circle the order
      whose first Release is the oldest comes first, then the lower order number, and the rest follows as if that order were not in the circle. An order that has
      had its turn, and is to be settled again because reports of a later turn have got their value, is settled again before the next order
-     has its first turn; it gives no order another turn by this. An order
-     outside a circle that needs something from it comes after the whole circle and what that settles anew. What was valued by
+     has its first turn; it gives no order another turn by this. An order outside a circle that needs something from it comes after the whole circle and
+     what that settles anew. Of an order that is in progress and has no new Release and no report without a value the run works out only what it
+     has cost so far. Such an order has no turn: it is gone through when everything that it used is valued, so after the turns of a
+     circle from which it used something, and no amount of another order depends on it. A run that is stopped goes on in the next one:
+     an order that has had its turn keeps its place before the others of its circle, so that the amounts of the others are those of
+     one run. What was valued by
      an earlier run is in the average like all other stock, also for a later Release of the same order. An order that is
      reopened when the job first meets it has
      *required* as it stands then, and the *to make* of its last Release. These rows stay until a Finish, also while the order is
@@ -566,10 +570,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      that day: a document with a later date leaves it as it is, and one that is entered late for that day or an earlier one changes it.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on the
      day or are settled on it, not from the bills. An order takes an item round on a day only when it used the item on that day and, on the
-     same day, made something or is settled. For this a report counts only if it is of the last operation and has good pieces, and no longer
-     from the date of its reversal on; a Finish counts only for an order that has such a report, of that day or of an earlier one, and only
-     while it stands: one that a Reopen has undone counts for no day. An order
-     that is finished with nothing made takes nothing round:
+     same day, made something. For this a report counts only if it is of the last operation and has good pieces, and no longer
+     from the date of its reversal on. A Finish takes nothing round: an order that used, after the day of its first report, what it had
+     made itself is not settled (rule 131). An order that is finished with nothing made takes nothing round:
      what it used leaves at the day's average and is its loss in production (rule 132). On a day on which it only used the item, that leaves
      at the day's average like any other
      issue.
@@ -588,14 +591,13 @@ amount below is rounded half away from zero to the decimals of the organization'
      129),
      and rule 79 of stage 3 leaves it out: what comes back from that line on a later day comes in at its share of what the order was
      charged, also when that is nothing, and this alone changes nothing of the loss. It counts under *production* in rules 89 and 91 and is
-     listed beside the losses of rule 132. When a report by which an order took items round is reversed on a later day, or a Finish by which
-     it did so is undone by a Reopen, it counts no more for the circle of that day from the date of the reversal, or of the Reopen, on, and
-     the day is valued anew (rule 73); the pieces of the reversed report stay in the day at what rule 130 gives them. Where no circle is
+     listed beside the losses of rule 132. When a report by which an order took items round is reversed on a later day, it counts no more for the circle of that day from the date
+     of the reversal on, and the day is valued anew (rule 73); the pieces of the reversed report stay in the day at what rule 130 gives them. Where no circle is
      left, what the order used that day leaves at the day's average like any other issue, also what had gone out at zero, and what had been
-     taken off comes back; where one is left, what is taken off is worked out anew. All of this is dated the day of the reversal or of the
-     Reopen. Every item that was in the circle of that day before the reversal or the Reopen counts for rule 80 as touched by it, also one
+     taken off comes back; where one is left, what is taken off is worked out anew. All of this is dated the day of the reversal. Every item that was in the circle of that day before the reversal
+     counts for rule 80 as touched by it, also one
      that it does not move, and closing accounts waits for all of them (rule 88). So does every item of a circle that a posting
-     or a Finish brings about, widens, narrows or ends, as the circle was before and as it is after, from its date on; the
+     brings about, widens, narrows or ends, as the circle was before and as it is after, from its date on; the
      reversal of an issue, or a return, that is dated the day of the issue is such a posting. What is undone on its own day is
      worth its quantity × the
      average that then comes out for
@@ -660,7 +662,7 @@ the person has the set that sees them.
   does the same over all released orders, by item and warehouse, and has the same rights. Both are worked out when they are opened.
 - **Item page:** its bills, the bills it is used in, open work orders. **Batch page:** *Where did it go*, *What is in it*.
 - **Production Overview**, first under Production: work orders that start or are due this week, late ones, reopened ones, those
-  ready to finish, those with nothing posted for 14 days, those that owe materials, scrap of the last 30 days by reason. Home
+  ready to finish, those with nothing posted for 14 days, those that owe materials, scrap of the last 30 days by reason. The *Stock Overview*
   stays as stage 1 made it, for the reason stage 2 gives. When HotERP is opened, whoever plans production sees this page first, and the people
   of *Shop Floor* see *To do*.
 - **Report:** used against planned, for finished work orders: materials and minutes.
@@ -713,7 +715,7 @@ in by rule 78.
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made, and *taken off* (rule 133) | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |
-| Rule 80 | an item is valued after the items it was made from (rule 133), the items of a circle count as touched by a reversal or a Reopen that takes a report or a Finish out of it, and by a posting or a Finish that changes a circle (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
+| Rule 80 | an item is valued after the items it was made from (rule 133), the items of a circle count as touched by a reversal that takes a report out of it, and by a posting that changes a circle (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
 | Rule 88 | closing accounts also waits until the job has gone through every order finished in the period or changed by a document dated in it: settled it, or found that rule 131 does not settle it; it waits as well for the items of a circle that rule 133 counts as touched | 4C |
 | Rules 89 and 91, *production* | what was made counts with its work. No supplier's bill brings that work, so it stays on the account of production, and the accountant sets it against wages | 4C |
 | Rules 77, 78, 79, 89 and 91 | an item that work orders take round in a circle is valued with what they leave of it, which can be below zero, and rule 78 then finds nothing else there; the row *taken off* counts under *production* and stays out of what comes back later (rule 133) | 4C |

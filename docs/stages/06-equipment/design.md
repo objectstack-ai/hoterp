@@ -353,7 +353,7 @@ capability adds no right of its own: the table says what the two sets may do. *S
   **Coming up** lists the active plans by *next due on*, those past their date first.
 - Next to a *due at* stands what the meter will show then, after a replacement too.
 - **Equipment Overview**, first under Maintenance: machines standing still, open repairs, overdue maintenance, and meters not
-  read for 30 days on active machines that have an active plan with a run. Home stays as stage 1 made it, for the reason stage
+  read for 30 days on active machines that have an active plan with a run. The *Stock Overview* stays as stage 1 made it, for the reason stage
   2 gives. When HotERP is opened, technicians and whoever plans maintenance see this page first.
 - **Reports:** standstill hours and number of breakdowns by machine and month; parts taken, and parts brought back, by machine
   and item; done jobs by machine with hours worked; and, for those who see it, the cost of outside work by machine, as a

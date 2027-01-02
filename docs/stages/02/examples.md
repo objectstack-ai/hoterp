@@ -1742,3 +1742,14 @@ request and 12 on the second, and *Ordered Already* of B has two lines, with the
 gone. The last Confirm asks nothing, and B keeps nothing of it any more.
 
 Rule 46.
+
+### EX-02-158 A draft for an order that was closed
+
+MAIN has 10 DESK. Order A for 6 is confirmed, *Deliver* makes a draft of 6, and A is closed. Order B for 10 reserves *by hand* and is confirmed;
+nothing is reserved for it. *Request what is missing* and *Deliver* are pressed on B. In a second case A is reopened before the two are pressed,
+and not confirmed. In a third A is cancelled instead of closed.
+
+**Answer.** In the first and the third case nothing is missing, no request is made, and the draft for B has 10. In the second 6 DESK are
+requested, and the draft for B has 4.
+
+Rules 32, 36, 49.
