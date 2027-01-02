@@ -8,6 +8,7 @@ docker run -d --name hoterp-test -p 5433:5432 -e POSTGRES_PASSWORD=test postgres
 export TEST_POSTGRES_URL=postgres://postgres:test@localhost:5433/postgres
 
 pnpm test:postgres     # test/postgres: several people at once
+pnpm test:shelves      # the tests of stages 1 to 6 once more, with all goods on shelves (test/shelves/all-on-shelves.ts)
 pnpm test:company      # test/company: one company on days of a story, with a server of its own for each day (docs/company-test/design.md)
 pnpm test:company:update   # the same month, begun on the version published last, which it builds from its tag (git fetch --tags) and keeps in ~/.cache/hoterp-published
 pnpm test:company:stories  # random stories of a whole company, 20 new ones and the seeds that ever failed; every night on five machines (.github/workflows/nightly.yml). One of them: STORIES=1 FROM_SEED=77
@@ -100,5 +101,8 @@ export TEST_POSTGRES_URL=postgres://postgres@localhost:5433/postgres
   at the seed in the name of the test that ran. Where the length is set too (`LENGTH`, `DAYS`, `STORY_DAYS`), the seed gives the same story only with the same length.
 - **A story in which everything is refused proves nothing.** When you write one or give it new steps, count how many of its steps were accepted, and choose seeds in which
   reversals, returns and decisions do happen. `test/mixed/mixed.test.ts` checks that its seeds have what they were chosen for.
+- **After a change of the posting routine, or of anything that reads or writes a balance row, run `pnpm test:shelves <file>` too.** Every test says there what it says without shelves, and the kit puts the
+  goods on a shelf of each warehouse before a document is posted. A test that writes a balance, a ledger row, an inspection or a hold beneath the app names the shelf that `room.shelfIn(warehouse)` answers.
+  CI runs all of them on `main`.
 - **When a new column or a new demo document changes an expected number,** work the new number out by hand and say in the pull request why it changed. ⛔ Never take it from
   the output of the program.

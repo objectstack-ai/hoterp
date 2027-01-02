@@ -4,6 +4,7 @@ import { ENTER_BILLS, ENTER_CREDITS, MAKE_BILLS, NOT_HERE, notHere, SETTLE, SETT
 import { refusalsOf } from '../refusals.js';
 import { holdOfLine } from '../quality-words.js';
 import { atMostFiveDecimals, DELETE_TICKED } from '../words.js';
+import { shelfOfLine } from '../shelf-words.js';
 
 const enterBill = { label: '录入供应商账单' };
 const billCustomer = { label: '向客户开账单' };
@@ -23,6 +24,8 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     item: { label: '物料' },
     item_code: { label: '物料编码' },
     batch: { label: '批次' },
+    ...shelfOfLine('从哪个货架取货；入库时是放到哪个货架。未上架的货物请留空。'),
+    to_shelf: { label: '目标货架', help: '只用于调拨：放到哪个货架。' },
     hold: holdOfLine,
     quantity: { label: '数量' },
     unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },

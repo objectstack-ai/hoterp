@@ -1,7 +1,9 @@
 import { definePage } from '@objectstack/spec/ui';
-import { companyHeader, details, heading, linesOf, onPaper } from './on-paper.js';
+import { companyHeader, details, heading, linesOf, onPaper, table } from './on-paper.js';
 
 const TO_PICK = "record.status == 'draft' && record.kind == 'delivery'";
+
+const COLUMNS = ['item_code', 'item', 'batch', 'quantity', 'unit', 'order_line'];
 
 /** What to fetch from the warehouse for a draft delivery. ⛔ Never a price. Opened by *Print Picking Slip*. */
 export const PickingSlip = definePage({
@@ -24,7 +26,14 @@ export const PickingSlip = definePage({
       name: 'main',
       components: [
         details(['delivery_date', 'warehouse', 'customer', 'delivery_address', 'note']),
-        linesOf('erp_lines', 'erp_delivery_line', 'delivery', ['item_code', 'item', 'batch', 'quantity', 'unit', 'order_line'], TO_PICK),
+        linesOf('erp_lines', 'erp_delivery_line', 'delivery', COLUMNS, `${TO_PICK} && record.on_shelves != true`),
+        // As somebody walks past the shelves, what is on none first: rule 382 of docs/stages/07/design.md.
+        table(
+          'erp_lines_on_shelves',
+          { childObject: 'erp_delivery_line', relationshipField: 'delivery', title: 'Lines', above: 'quantity', sort: ['shelf_place', 'line_number'] },
+          ['shelf', ...COLUMNS],
+          `${TO_PICK} && record.on_shelves == true`,
+        ),
       ],
     },
   ],

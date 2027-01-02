@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import { rowsOf, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
+import { NOT_MOVED_WITHIN } from '../only-moved.js';
 import { inPages } from '../pages.js';
 import { allOf } from '../records.js';
 import { nameReturns } from './average.js';
@@ -54,7 +55,7 @@ export const firstGone = async (ctx: Ctx, items: string[], through?: string) => 
   const FIELDS = ['item', 'ledger_date', 'quantity', 'reverses', 'source_object', 'source_line'] as const;
   const first = new Map<string, string>();
   await pagesBy(ctx, 'erp_stock_ledger', 'item', items, [...FIELDS], {
-    quantity: { $lt: 0 }, reason: { $ne: 'transfer' }, $or: [{ reverses: { $ne: null } }, { source_object: 'erp_purchase_receipt' }], ...(through && { ledger_date: { $lte: through } }),
+    quantity: { $lt: 0 }, ...NOT_MOVED_WITHIN, $or: [{ reverses: { $ne: null } }, { source_object: 'erp_purchase_receipt' }], ...(through && { ledger_date: { $lte: through } }),
   }, async (back) => {
     const [returns, came] = [new Map<string, string>(), new Map((await rowsBy(ctx, 'erp_stock_ledger', 'id', back.flatMap(({ reverses }) => reverses ?? []), ['ledger_date'])).map((row) => [row.id, row]))];
     await nameReturns(ctx, back, returns, came);

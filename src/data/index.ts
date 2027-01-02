@@ -42,6 +42,7 @@ import { heldGoods } from './quality/holds.js';
 import { inspectionsOfTheCompany } from './quality/inspections.js';
 import { inspectedPieces } from './quality/workshop.js';
 import { reorderLevels } from './reorder-levels.js';
+import { withShelves } from './shelves/shelves.js';
 import { settings } from './settings.js';
 
 /**
@@ -51,10 +52,10 @@ import { settings } from './settings.js';
  * What is made is in the same order. Its work centers, bills and batches come before the posted documents, which name them, and what the workshop has made before the
  * orders, issues and reports that wait.
  * Bills and payments follow, which stand on the orders and goods before them. Then machines and their maintenance, for the same reason,
- * then what is done outside, what is inspected and held of all this, and what is planned of it. The costs of all this, the month that is closed and its export come last.
+ * then what is done outside, what is inspected and held of all this, and what is planned of it. The costs of all this, the month that is closed and its export come next, and last the shelves and what lies on them.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
-export const demoCompany: Seed[] = withExport(withApprovals([
+export const demoCompany: Seed[] = withShelves(withExport(withApprovals([
   ...withCredit(masterData),
   ...moneyMasterData,
   ...batches,
@@ -97,7 +98,7 @@ export const demoCompany: Seed[] = withExport(withApprovals([
   ...qualityOfTheCompany,
   ...planningOfTheCompany,
   ...closedMonth,
-]));
+])));
 
 /** What every installation has, a customer's too. */
 export { plan, settings };

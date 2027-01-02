@@ -12,4 +12,6 @@ export const POSTING_REFUSALS = [
   'SERVICE_NOT_IN_STOCK',
   'RESERVED_FOR_OTHERS',
   'BATCH_BLOCKED',
+  'SHELF_NOT_POSSIBLE',
+  'SHELF_ON_LINE',
 ] satisfies RefusalCode[];

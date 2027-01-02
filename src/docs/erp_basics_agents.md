@@ -41,6 +41,8 @@ HotERP as you, and that includes posting.
 | "Enter an order of South for 10 desks, promised on Friday." | prepares it as a draft |
 | "What is still to come from Mill?" | lists the open lines of their purchase orders |
 | "Hold 3 of the oak chairs in the Shop. The legs are scratched." | puts them aside after you have said yes: see [Held Goods](./erp_quality_held_goods.md) |
+| "Fill in delivery DL-000012 from the shelves." | says on each line of the draft from which [shelf](./erp_stock_shelves.md#picking) to take the goods |
+| "Move the held panels to shelf B-01." | puts them there after you have said yes, and they stay held |
 | "Start inspection IN-000012 and enter what I tell you." | starts it after you have said yes, and fills in the results |
 | "What do I have to order this week, and for whom?" | reads the [plan](./erp_planning_reading.md), when you buy or make |
 | "What has to go out for coating, and what is late there?" | lists the [operations that suppliers do](./erp_making_outside_start.md) |

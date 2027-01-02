@@ -6,14 +6,14 @@ order: 2
 
 # Who May Do What
 
-What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses, what is on hand, and the machines with
+What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses, shelves, what is on hand, and the machines with
 their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_requests.md) and reports faults. The other rights come with a position:
 
 | Position | For whoever |
 |---|---|
-| Stock Clerk | receives, issues, moves, delivers and counts goods, and holds goods that are not OK. Orders are shown without prices. Issues materials for work orders |
-| Stock Manager | also corrects stock, sets reorder levels, reserves materials for work orders, posts counts, reverses movements, closes periods, sees what goods cost, sets a [cost that is missing](./erp_money_costs.md) and reads the plan |
-| Master Data Keeper | keeps items, warehouses, batches, customers, suppliers, sales prices and the HotERP Settings |
+| Stock Clerk | receives, issues, moves, delivers and counts goods, says which [shelf](./erp_stock_shelves.md) an item is usually on, and holds goods that are not OK. Orders are shown without prices. Issues materials for work orders |
+| Stock Manager | also corrects stock, enters shelves, sets reorder levels, reserves materials for work orders, posts counts, reverses movements, closes periods, sees what goods cost, sets a [cost that is missing](./erp_money_costs.md) and reads the plan |
+| Master Data Keeper | keeps items, warehouses, shelves, batches, customers, suppliers, sales prices and the HotERP Settings |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices and which orders will be late |
 | Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, prepares receipts, chooses how an item is [planned](./erp_planning_start.md), and works with the plan |
 | Production | keeps work centers, bills of materials and work orders, reserves materials for them, has made or asks for what is missing, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan. Sees sales orders, deliveries, purchase orders and receipts without prices, all customers with their addresses, all suppliers, and all purchase requests |

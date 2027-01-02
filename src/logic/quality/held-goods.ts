@@ -19,8 +19,8 @@ import { decideOnPieces, type NewInspection } from './workshop/decisions.js';
 /** The buttons of src/actions/held-goods.action.ts. */
 
 /** What changes on the row of on hand. The ledger gets a row only when goods leave. */
-const rowOf = ({ item, warehouse, batch, unit }: Pick<Hold, 'item' | 'warehouse' | 'batch' | 'unit'>, date: string, change: Partial<PostingRow>): PostingRow => ({
-  item, warehouse: warehouse!, batch, unit: unit!, quantity: 0, date, reason: 'other', source: {} as PostingRow['source'], ...change,
+const rowOf = ({ item, warehouse, batch, shelf, unit }: Pick<Hold, 'item' | 'warehouse' | 'batch' | 'shelf' | 'unit'>, date: string, change: Partial<PostingRow>): PostingRow => ({
+  item, warehouse: warehouse!, batch, shelf, unit: unit!, quantity: 0, date, reason: 'other', source: {} as PostingRow['source'], ...change,
 });
 
 interface ToHold {

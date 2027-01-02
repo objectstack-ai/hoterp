@@ -16,7 +16,7 @@ export const MaterialIssuePage = definePage({
       linesToRead({
         objectName: 'erp_material_issue_line',
         relationshipField: 'material_issue',
-        columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'material'],
+        columns: ['line_number', 'item', 'batch', 'shelf', 'quantity', 'base_quantity', 'material'],
       }),
     ],
   },

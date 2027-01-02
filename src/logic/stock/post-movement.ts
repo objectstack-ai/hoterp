@@ -9,10 +9,11 @@ import { dayText } from '../days.js';
 import { holdAtIssue } from '../money/credit-limit.js';
 import { plainToBill } from '../money/to-bill.js';
 import { refuseUnseen } from '../pressed.js';
-import { decideLines, takeHeldLines } from '../quality/held.js';
+import { decideLines, fromHolds, takeHeldLines } from '../quality/held.js';
 import { makeInspections } from '../quality/inspecting.js';
 import { inspectionsOf, plansFor, postedAnswer, waitsBy } from '../quality/what-is-inspected.js';
 import { whole } from '../quantities.js';
+import { checkShelvesOfLines } from '../shelves/shelf-on-line.js';
 import { byId } from '../records.js';
 import { checkLines, linesToPost, type LineToCheck } from './lines.js';
 import { unusedOn, type MovementAsIs } from './movement-as-saved.js';
@@ -49,22 +50,27 @@ export const postMovement = async (input: ShownLines, ctx: ActionContext<'erp_st
     const to = type === 'issue' ? null : movement.to_warehouse;
     if ((!from && type !== 'receipt') || (!to && type !== 'issue')) throw { code: 'WAREHOUSE_MISSING', params: { document } };
     const warehouses = await byId(ctx, 'erp_warehouse', [from, to]);
-    if (from === to) throw { code: 'SAME_WAREHOUSE', params: { warehouse: warehouses.get(from!)!.code } };
+    const lines_ = await linesToPost(ctx, 'erp_stock_movement_line', { stock_movement: id }, document) as Line[];
+    // Rule 383 of docs/stages/07/design.md: a transfer may stay in one warehouse when every line goes from one shelf to another, or onto or off one.
+    const within = from === to;
+    const stays = within ? lines_.find(({ shelf, to_shelf }) => (shelf || null) === (to_shelf || null)) : undefined;
+    if (stays) throw { code: 'SAME_WAREHOUSE', ...(lines_.some(({ shelf, to_shelf }) => shelf || to_shelf) ? { reason: 'shelf' } : {}), params: { warehouse: warehouses.get(from!)!.code, line: String(stays.line_number) } };
     refuseInactive(warehouses);
     refuseFuture(date, today);
 
-    const lines = await checkLines(ctx, await linesToPost(ctx, 'erp_stock_movement_line', { stock_movement: id }, document) as Line[], {
+    const lines = await checkLines(ctx, lines_, {
       date, today, reason, issue: type === 'issue', activeItems: type === 'receipt',
     });
     const plans = await plansFor(ctx, type === 'receipt' ? reason : null, movement.supplier, lines.map(({ item }) => item));
+    await checkShelvesOfLines(ctx, lines_, { warehouse: from ?? to, comesIn: !from, ...(from && to ? { to } : {}) });
     const rows: PostingRow[] = [];
     for (const { line, item, base_quantity } of lines) {
       const row = {
-        item: line.item, batch: line.batch!, unit: item.base_unit, date, reason: type === 'transfer' ? 'transfer' : reason,
+        item: line.item, batch: line.batch!, unit: item.base_unit, date, reason: within ? 'moved_within' : type === 'transfer' ? 'transfer' : reason,
         source: { object: 'erp_stock_movement', record: id, line: line.id, line_number: line.line_number, document_number: document },
       };
-      if (from) rows.push({ ...row, warehouse: from, quantity: -base_quantity, held: line.hold ? -base_quantity : 0 });
-      if (to) rows.push({ ...row, warehouse: to, quantity: base_quantity, ...waitsBy(plans, line.item, base_quantity) });
+      if (from) rows.push({ ...row, warehouse: from, shelf: line.shelf, quantity: -base_quantity, held: line.hold ? -base_quantity : 0 });
+      if (to) rows.push({ ...row, warehouse: to, shelf: from ? line.to_shelf : line.shelf, quantity: base_quantity, ...waitsBy(plans, line.item, base_quantity) });
     }
     const inspections = inspectionsOf(rows, plans, movement);
     // Rule 214: what *Return to Supplier* made.
@@ -74,7 +80,7 @@ export const postMovement = async (input: ShownLines, ctx: ActionContext<'erp_st
   // Goods that come in may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such
   // rows. A movement that is refused gets none, or its item could not be deleted any more.
   const needsBalances = async () =>
-    ctx.record!.movement_type !== 'issue' || Boolean(await ctx.api.object('erp_stock_movement_line').findOne({ where: { stock_movement: id, batch: { $ne: null } }, fields: ['id'] }));
+    ctx.record!.movement_type !== 'issue' || Boolean(await ctx.api.object('erp_stock_movement_line').findOne({ where: { stock_movement: id, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }] }, fields: ['id'] }));
   if (ctx.record!.status === 'draft' && (await needsBalances())) {
     const draft = await read().catch((refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; });
     if (draft) await createMissingBalances(ctx, draft.rows);
@@ -94,6 +100,7 @@ export const postMovement = async (input: ShownLines, ctx: ActionContext<'erp_st
     let approval: Record<string, unknown> = {};
     await holdAtIssue(ctx, movement);
     const taken = await takeHeldLines(ctx, lines, heldFrom);
+    fromHolds(rows, lines, taken);
     const overtaken = await postRows(ctx, { today, date, rows, atPosting: async (posted_at) => { await ctx.api.object('erp_stock_movement').update({ id, posted_at }); }, check: async () => {
       approval = await approvalOfMovement(ctx, press, movement, lines);
       await decideLines(ctx, taken, {

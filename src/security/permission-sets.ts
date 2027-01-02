@@ -30,6 +30,8 @@ const masterData = {
   erp_item_group: read,
   erp_item_unit: read,
   erp_warehouse: read,
+  erp_shelf: read,
+  erp_usual_shelf: read,
   erp_batch: read,
   erp_reorder_level: read,
   // Items, partners and orders name them. Without the right to read these, a person has *Restricted record* there, on the prints for a customer too.
@@ -297,6 +299,7 @@ export const StockClerkPermissions = defineSet({
   objects: {
     ...masterData,
     erp_batch: { allowRead: true, allowCreate: true },
+    erp_usual_shelf: { ...enter, ...remove },
     ...orders,
     ...deliveries,
     ...receipts,
@@ -315,11 +318,11 @@ export const StockClerkPermissions = defineSet({
   fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS, ...READS_NO_BILLS },
   systemPermissions: [
     'erp_enter_stock', 'erp_post_movement', 'erp_enter_deliveries', 'erp_enter_receipts', 'erp_see_free_stock',
-    'erp_enter_issues', 'erp_post_issues', 'erp_trace_batches', 'erp_see_short_materials', 'erp_hold_goods',
+    'erp_enter_issues', 'erp_post_issues', 'erp_trace_batches', 'erp_see_short_materials', 'erp_hold_goods', 'erp_move_goods',
     'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits',
   ],
   // A draft issue is deleted by whoever may make one.
-  rowLevelSecurity: deletesAll('erp_material_issue'),
+  rowLevelSecurity: deletesAll('erp_material_issue', 'erp_usual_shelf'),
 });
 
 export const StockManagerPermissions = defineSet({
@@ -331,6 +334,8 @@ export const StockManagerPermissions = defineSet({
     erp_item_group: { ...read, ...exportable },
     erp_item_unit: { ...read, ...exportable },
     erp_warehouse: { ...read, ...exportable },
+    erp_shelf: { ...enter, ...exportable },
+    erp_usual_shelf: { ...enter, ...remove, ...exportable },
     ...exported({ ...orders, ...deliveries, ...receipts, erp_supplier_item: read }),
     erp_batch: { ...enter, ...exportable },
     erp_reorder_level: { ...enter, ...remove, ...exportable },
@@ -364,11 +369,11 @@ export const StockManagerPermissions = defineSet({
     'erp_trace_batches',
     'erp_see_short_materials',
     'erp_see_plan',
-    'erp_hold_goods',
+    'erp_hold_goods', 'erp_move_goods',
     'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits',
   ],
   // `closedStates` keeps posted and reversed documents from being deleted by anyone.
-  rowLevelSecurity: [...deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue'), ...costEntriesOf('set_cost', "kind == 'set_cost'")],
+  rowLevelSecurity: [...deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_usual_shelf', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue'), ...costEntriesOf('set_cost', "kind == 'set_cost'")],
 });
 
 export const MasterDataPermissions = defineSet({
@@ -380,6 +385,8 @@ export const MasterDataPermissions = defineSet({
     erp_item_group: { ...enter, ...remove },
     erp_item_unit: { ...enter, ...remove },
     erp_warehouse: { ...enter, ...remove },
+    erp_shelf: { ...enter, ...remove },
+    erp_usual_shelf: { ...enter, ...remove },
     erp_batch: { ...enter, ...remove },
     erp_customer: { ...enter, ...remove, ...exportable },
     erp_supplier: { ...enter, ...remove, ...exportable },
@@ -398,6 +405,8 @@ export const MasterDataPermissions = defineSet({
     'erp_item',
     'erp_item_group',
     'erp_warehouse',
+    'erp_shelf',
+    'erp_usual_shelf',
     'erp_batch',
     'erp_customer',
     'erp_supplier',
@@ -617,7 +626,7 @@ export const InspectorPermissions = defineSet({
   description: 'Inspects goods, and puts goods aside that are not OK.',
   objects: inspecting,
   fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_NO_BILLS },
-  systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_see_customer_hold', 'erp_see_supplier_hold'],
+  systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_move_goods', 'erp_see_customer_hold', 'erp_see_supplier_hold'],
 });
 
 export const QualityManagerPermissions = defineSet({
@@ -642,7 +651,7 @@ export const QualityManagerPermissions = defineSet({
   },
   fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_HOLD, ...writes('erp_item', 'plans'), ...writes('erp_supplier_item', 'plans'), ...plansOperations },
   // Whoever blocks a batch has to find out who got it. The two lists name customers and suppliers, and no price.
-  systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_decide_on_held_goods', 'erp_trace_batches', 'erp_see_customer_hold', 'erp_see_supplier_hold'],
+  systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_move_goods', 'erp_decide_on_held_goods', 'erp_trace_batches', 'erp_see_customer_hold', 'erp_see_supplier_hold'],
   rowLevelSecurity: deletesAll('erp_inspection_plan'),
 });
 

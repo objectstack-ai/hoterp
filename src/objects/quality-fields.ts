@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+import { keptShelf } from './shelf-fields.js';
 
 /** What the objects of docs/stages/06-quality/design.md have in common. */
 
@@ -67,6 +68,7 @@ export const goods = {
   item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', required: true, readonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
   warehouse: { type: 'lookup' as const, label: 'Warehouse', reference: 'erp_warehouse', readonly: true, deleteBehavior: 'restrict' as const, relatedList: false as const },
   batch: { type: 'lookup' as const, label: 'Batch', reference: 'erp_batch', readonly: true, deleteBehavior: 'restrict' as const },
+  shelf: keptShelf,
   unit: { type: 'text' as const, label: 'Unit', readonly: true, hidden: true },
   supplier: supplierOf,
 };

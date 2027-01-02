@@ -94,6 +94,11 @@ const REFUSALS: Translated = {
     reasons: {
       item: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。' },
       batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。' },
+      not_on_a_shelf: { message: '{{warehouse}} 未上架的 {{item}} 不足：需要 {{asked}}，现有 {{on_hand}}。' },
+      not_on_a_shelf_batch: { message: '{{warehouse}} 未上架的 {{item}} 批次 {{batch}} 不足：需要 {{asked}}，现有 {{on_hand}}。' },
+      elsewhere: { message: '{{item}} 在这些货架上：{{shelves}}。' },
+      loose: { message: '未上架的 {{item}}：{{loose}}。' },
+      elsewhere_and_loose: { message: '{{item}} 在这些货架上：{{shelves}}；未上架：{{loose}}。' },
       waiting: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}，请联系 {{ask}}）。' },
       waiting_batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}，请联系 {{ask}}）。' },
       held: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{held}} 已扣留（{{holds}}，请联系 {{ask}}）。' },
@@ -117,12 +122,15 @@ const REFUSALS: Translated = {
   DOCUMENT_BUSY: { message: '现在有很多人在修改 {{document}}，你的修改没有保存。请重试。' },
   ITEM_CHANGED: { message: '{{item}} 的基本单位、小数位数或批次管理设置刚刚被修改，本次没有过账。请重试。' },
 
-  SAME_WAREHOUSE: { message: '调拨需要两个不同的仓库，现在两边都是 {{warehouse}}。' },
+  SAME_WAREHOUSE: { message: '调拨需要两个不同的仓库，现在两边都是 {{warehouse}}。', reasons: { shelf: { message: '在 {{warehouse}} 内部调拨，要从一个货架移到另一个货架。第 {{line}} 行两边相同。' } } },
 
   NO_LINES: { message: '{{document}} 还没有明细行。请至少添加一行，再过账。' },
   TOO_MANY_LINES: {
     message: '{{document}} 有 {{lines}} 行，一次最多过账 500 行。请拆分成几张单据。',
-    reasons: { filled: { message: '分配批次后，{{document}} 会有 {{lines}} 行，而一次最多过账 500 行。请先拆分成几张单据。' } },
+    reasons: {
+      filled: { message: '分配批次后，{{document}} 会有 {{lines}} 行，而一次最多过账 500 行。请先拆分成几张单据。' },
+      filled_shelves: { message: '填好批次和货架后，{{document}} 会有 {{lines}} 行，而一次最多过账 500 行。请先拆分成几张单据。' },
+    },
   },
 
   ITEM_INACTIVE: { message: '第 {{line}} 行：{{item}} 已停用，不能入库。' },
@@ -171,7 +179,10 @@ const REFUSALS: Translated = {
 
   NOTHING_TO_FILL: {
     message: '只有草稿状态的出库单和调拨单可以分配批次。',
-    reasons: { returned: { message: '退回的货物沿用发出时的批次。只有发货单可以分配批次。' } },
+    reasons: {
+      returned: { message: '退回的货物沿用发出时的批次。只有发货单可以分配批次。' },
+      received: { message: '收货单是把货物放上货架。只有退给供应商的单据可以自动填写货架。' },
+    },
   },
 
   NOT_POSTED: { message: '{{document}} 还是草稿，请直接修改或删除。' },
@@ -228,7 +239,7 @@ const REFUSALS: Translated = {
       unknown: { message: '没有记录 {{document}} 第 {{line}} 行是在哪个仓库盘点的，不能恢复。请重新盘点。' },
     },
   },
-  WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
+  WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。', reasons: { shelf: { message: '{{document}} 已填写盘点数量，不能更换货架。请为另一个货架新建盘点单。' } } },
   NOTHING_COUNTED: { message: '{{document}} 还没有填写任何盘点数量。' },
   COUNT_AGAIN: {
     message: '请在 {{warehouse}} 重新盘点以上物料。',
@@ -259,6 +270,54 @@ const REFUSALS: Translated = {
   },
   BARCODE_TAKEN: { message: '条码 {{barcode}} 已被 {{item}} 使用。' },
 
+  SHELF_NOT_POSSIBLE: {
+    message: '这里不能使用货架 {{shelf}}。',
+    reasons: {
+      gone: { message: '这个货架刚刚被删除，请另选一个。' },
+      elsewhere: { message: '货架 {{shelf}} 在另一个仓库里。' },
+      not_lowest: { message: '{{shelf}} 里面还有货架，货物只能放在最里层的货架上。' },
+      inactive: { message: '货架 {{shelf}} 已停用，不能再放货。' },
+      same: { message: '货物已经在那里了，请另选一个货架。' },
+      pieces: { message: '这些工件还在工序上，没有放到任何货架。' },
+      space: { message: '编码 {{shelf}} 中间有空格，请去掉，例如 01-02。' },
+      warehouse_stays: { message: '{{shelf}} 不能换仓库。请在另一个仓库新建货架。' },
+      used: { message: '{{shelf}} 上放过货物，里面不能再设货架。请把新货架建在它旁边。' },
+      inside_itself: { message: '{{shelf}} 不能放在自己里面，也不能放在它里面的货架里。' },
+      inactive_above: { message: '{{shelf}} 不能启用，因为它所在的 {{other}} 已停用。' },
+      has_active: { message: '{{shelf}} 不能停用，因为里面的 {{other}} 还在使用。' },
+      holds_stock: { message: '{{shelf}} 上还有库存，不能停用。{{item}} 现有 {{on_hand}}。' },
+      deep: { message: '{{shelf}} 会超过五层。货架最多五层。' },
+      too_many: { message: '{{shelf}} 里面的货架超过 1,000 个，不能一次修改。' },
+      was_used: { message: '{{shelf}} 上放过货物，不能删除。请改为停用。' },
+      has_shelves: { message: '{{shelf}} 里面还有货架，请先删除它们。' },
+    },
+  },
+  SHELF_ON_LINE: {
+    message: '第 {{line}} 行：这里不能使用货架 {{shelf}}。',
+    reasons: {
+      gone: { message: '第 {{line}} 行：这个货架刚刚被删除，请另选一个。' },
+      elsewhere: { message: '第 {{line}} 行：货架 {{shelf}} 不在这张单据的仓库里。' },
+      not_lowest: { message: '第 {{line}} 行：{{shelf}} 里面还有货架，请选其中一个。' },
+      inactive: { message: '第 {{line}} 行：货架 {{shelf}} 已停用，不能再放货。' },
+      hold: { message: '第 {{line}} 行取用扣留的货物，货架以扣留单为准。请把货架留空。' },
+      no_goods: { message: '第 {{line}} 行是服务或外协加工，不填货架。请把货架留空。' },
+      no_transfer: { message: '第 {{line}} 行：只有调拨才有目标货架。请把货架填在“货架”里。' },
+      not_counted: { message: '第 {{line}} 行：{{shelf}} 不在本次盘点的 {{other}} 里。' },
+      which_counted: { message: '第 {{line}} 行：请填写是在 {{other}} 里的哪个货架上盘到的。这张盘点单只盘 {{other}}。' },
+      counted: { message: '第 {{line}} 行已填写盘点数量，不能更换货架。请删除这一行，或为另一个货架新增一行。' },
+    },
+  },
+  GOODS_WERE_MOVED: {
+    message: '请先移回原处，再冲销。',
+    reasons: {
+      moved: { message: '{{document}} 的货物已从 {{was}} 移到 {{shelf}}。' },
+      put_on: { message: '{{document}} 的货物收到时没有上架，现在已放到 {{shelf}}。' },
+      taken_off: { message: '{{document}} 的货物已从 {{was}} 取下。' },
+      more: MORE,
+    },
+  },
+  WAREHOUSE_CODE_ON_SHELVES: { message: '{{warehouse}} 的货架超过 1,000 个，不能更改编码。' },
+  NOTHING_TO_PUT_AWAY: { message: '所选的行没有可以上架的货物：已经在货架上，或全部待检或已扣留。' },
   GROUP_INSIDE_ITSELF: {
     message: '{{group}} 不能属于自己。',
     reasons: { through: { message: '{{group}} 不能属于 {{parent}}，因为 {{parent}} 已经直接或间接属于 {{group}}。' } },

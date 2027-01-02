@@ -7,7 +7,7 @@ import { reversedReceipt } from '../posting/reversed.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { GOODS_REFUSALS } from './post-goods.action.js';
 
-const REVERSE_REFUSALS = [...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN', 'GOODS_ARE_BILLED', 'HELD_GOODS_TAKEN'] satisfies RefusalCode[];
+const REVERSE_REFUSALS = [...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN', 'GOODS_ARE_BILLED', 'HELD_GOODS_TAKEN', 'GOODS_WERE_MOVED'] satisfies RefusalCode[];
 
 export const ReverseDelivery = defineAction({
   name: 'erp_reverse_delivery',

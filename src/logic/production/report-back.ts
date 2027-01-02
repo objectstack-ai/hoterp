@@ -58,15 +58,17 @@ export const takeBack = async (
     throw { code: 'MORE_THAN_GIVEN', reason: 'reversing', params };
   }
   await refuseSentBefore(ctx, original, { order, operations });
-  const changed: OrderChanges['materials'] = [];
+  // By material: what was taken from several shelves has a row for each.
+  const back = new Map<string, OrderChanges['materials'][number]>();
   for (const { source_line, quantity } of posted.filter((row) => row.quantity! < 0)) {
     const material = materials.find((line) => line.id === source_line)!;
     const taken_quantity = fromWhole(whole(material.taken_quantity) + whole(quantity));
     if (whole(material.issued_quantity || 0) + whole(taken_quantity) < whole(material.returned_quantity || 0))
       throw { code: 'LESS_USED_THAN_ZERO', reason: 'reversing', params: { document, line: String(material.line_number), item: items.get(material.item)!.code, order: order.order_number } };
     material.taken_quantity = taken_quantity;
-    changed.push({ id: material.id, taken_quantity });
+    back.set(material.id, { id: material.id, taken_quantity });
   }
+  const changed = [...back.values()];
   // Rule 214 of docs/stages/06-quality/design.md: the order still has used what holds have out with it. Not by batch, because a material kept in batches is never taken by a report.
   const { out } = changed.length ? await outWith(ctx, order.id) : { out: [] };
   for (const { id } of out.length ? changed : []) {
@@ -81,7 +83,7 @@ export const takeBack = async (
       id, good_quantity, scrapped_quantity, minutes_reported, ...(ended.to_inspect ? { to_inspect_quantity } : {}), ...(ended.held ? { held_quantity } : {}),
     }] },
     rows: posted.map((row) => ({
-      item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity!, unit: row.unit, date, reason: row.reason, reverses: { id: row.id, posted_at: row.posted_at },
+      item: row.item, warehouse: row.warehouse, batch: row.batch, shelf: row.shelf, quantity: -row.quantity!, unit: row.unit, date, reason: row.reason, reverses: { id: row.id, posted_at: row.posted_at },
       source: { object: 'erp_production_report', line: row.source_line === original.id ? null : row.source_line, line_number: row.source_line_number },
     })) as unknown as PostingRow[], // the rest of their `source` is written with the reversal
   };

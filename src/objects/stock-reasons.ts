@@ -19,6 +19,7 @@ export const OTHER_REASON = { value: 'other', label: 'Other' };
 export const LEDGER_ONLY_REASONS = [
   { value: 'count', label: 'Count' },
   { value: 'transfer', label: 'Transfer' },
+  { value: 'moved_within', label: 'Moved Within' },
 ];
 
 /**

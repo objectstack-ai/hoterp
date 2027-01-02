@@ -6,7 +6,8 @@ import { refuseAll, type Finding } from '../refusals.js';
 import { blockersOf } from './blockers.js';
 import { compareWithSystem, namesOfLines, readCount, writeSystemQuantities, type CountedLine } from './counting.js';
 import { namesOf } from './names.js';
-import { balanceKey, balancesOf, createMissingBalances, postRows, type PostingRow, type Shortage } from './posting.js';
+import { useShelves } from '../shelves/shelves.js';
+import { balanceKey, balancesOf, createMissingBalances, groupKey, postRows, type PostingRow, type Shortage } from './posting.js';
 
 /**
  * The button *Post* of a count. Posts one count: rules 19 to 23, and rule 217 of docs/stages/06-quality/design.md. Like a movement, whatever it refuses, it refuses by what it reads after the status has changed.
@@ -52,8 +53,8 @@ export const postCount = async (_input: unknown, ctx: ActionContext<'erp_stock_c
   const prepare = async () => {
     const count = await readCount(ctx, id);
     await compare(ctx, count, await balancesOf(ctx, new Map(count.lines.map((line) => [balanceKey(line), line]))));
-    const rows: PostingRow[] = count.lines.map(({ item, warehouse, batch, unit, counted, system, date, moment, id: line, number: line_number }) => ({
-      item, warehouse, batch, unit, date, quantity: fromWhole(counted - system!), reason: 'count', counted_at: new Date(moment).toISOString(),
+    const rows: PostingRow[] = count.lines.map(({ item, warehouse, batch, shelf, unit, counted, system, date, moment, id: line, number: line_number }) => ({
+      item, warehouse, batch, shelf, unit, date, quantity: fromWhole(counted - system!), reason: 'count', counted_at: new Date(moment).toISOString(),
       source: { object: 'erp_stock_count', record: id, line, line_number, document_number: count.document },
     }));
     return { ...count, rows };
@@ -72,10 +73,13 @@ export const postCount = async (_input: unknown, ctx: ActionContext<'erp_stock_c
           throw count ? { code: 'ALREADY_POSTED', params: { document: count.count_number! } } : { code: 'DOCUMENT_NOT_FOUND' };
         }
         const count = await prepare();
+        // Rule 388 of docs/stages/07/design.md: on every shelf, because what the system took from one place may have left another.
         const linesOf = (rows: { item: string; warehouse: string; batch?: string | null }[]) => {
-          const keys = new Set(rows.map(balanceKey));
-          return count.lines.filter((line) => keys.has(balanceKey(line)));
+          const keys = new Set(rows.map(groupKey));
+          return count.lines.filter((line) => keys.has(groupKey(line)));
         };
+        // Also of a line that nobody counted: what a posted count names is used for good.
+        await useShelves(ctx, count.shelves);
         await postRows(ctx, {
           today: count.today,
           date: null, // every line has the day it was counted
@@ -92,12 +96,13 @@ export const postCount = async (_input: unknown, ctx: ActionContext<'erp_stock_c
               if (negative.length) countAgain(count, linesOf(negative), 'negative');
               await refuseBelowHeld(ctx, shortages);
             }
-            const days = new Map(shortages.map((row) => [balanceKey(row), row.day!.date]));
-            const found = linesOf(shortages).map((line) => ({ reason: 'then', params: { item: line.name, date: days.get(balanceKey(line))! } }));
+            const days = new Map(shortages.map((row) => [groupKey(row), row.day!.date]));
+            const found = linesOf(shortages).map((line) => ({ reason: 'then', params: { item: line.name, date: days.get(groupKey(line))! } }));
             return refuseAll('COUNT_AGAIN', found, { warehouse: count.warehouse }, 'negative_then');
           },
           refuseClosed: async (closed_through, rows) => {
-            throw { code: 'PERIOD_CLOSED', reason: 'count', params: { closed_through, items: namesOfLines(linesOf(rows)) } };
+            const keys = new Set(rows.map(balanceKey));
+            throw { code: 'PERIOD_CLOSED', reason: 'count', params: { closed_through, items: namesOfLines(count.lines.filter((line) => keys.has(balanceKey(line)))) } };
           },
         });
         await writeSystemQuantities(ctx, count.lines);

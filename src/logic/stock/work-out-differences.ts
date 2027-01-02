@@ -3,7 +3,7 @@ import { refuseUnseen } from '../pressed.js';
 import { fromWhole, whole } from '../quantities.js';
 import { blockersOf } from './blockers.js';
 import { compareWithSystem, namesOfLines, readCount, writeSystemQuantities } from './counting.js';
-import { balanceKey, balancesOf, changesOf, closedThrough, daysBelowZero, stockBusy, writeBalances } from './posting.js';
+import { balanceKey, balancesOf, changesOf, closedThrough, daysBelowZero, groupKey, stockBusy, writeBalances } from './posting.js';
 
 /**
  * The button *Work Out Differences* of a count. Rule 20: writes what the system held on every counted line of a draft count, as Post would, and posts nothing.
@@ -26,7 +26,7 @@ export const workOutDifferences = async (_input: unknown, ctx: ActionContext<'er
       throw count ? { code: 'ALREADY_POSTED', params: { document: count.count_number! } } : { code: 'DOCUMENT_NOT_FOUND' };
     }
     const { today, lines } = await readCount(ctx, id);
-    const changes = changesOf(lines.map(({ item, warehouse, batch, unit }) => ({ item, warehouse, batch, unit, date: today, quantity: 0 })));
+    const changes = changesOf(lines.map(({ item, warehouse, batch, shelf, unit }) => ({ item, warehouse, batch, shelf, unit, date: today, quantity: 0 })));
     const { written } = await writeBalances(ctx, changes, today);
     const balances = new Map(written.map((balance) => [balanceKey(balance), { ...balance, on_hand: fromWhole(balance.before) }]));
     const refused = await compareWithSystem(ctx, lines, balances);
@@ -39,8 +39,9 @@ export const workOutDifferences = async (_input: unknown, ctx: ActionContext<'er
     });
     const closed_through = await closedThrough(ctx);
     refused.push(...corrected.filter(({ change, date }) => change !== 0 && closed_through && date <= closed_through));
-    // More is missing than there was: now, or at the end of any day since.
-    refused.push(...(await daysBelowZero(ctx, corrected)));
+    // More is missing than there was: now on the shelf, or in the warehouse at the end of any day since. Then every line of the item and batch is counted again.
+    const missing = new Set([...corrected.filter(({ change, after }) => change < 0 && after < 0), ...(await daysBelowZero(ctx, corrected, false))].map(groupKey));
+    refused.push(...corrected.filter((line) => missing.has(groupKey(line))));
     const again = new Set(refused.map((line) => line.id));
     // Rule 217 of docs/stages/06-quality/design.md: less would be left than waits for inspection and is held. Counting these again changes nothing.
     const below = corrected.filter((line) => {

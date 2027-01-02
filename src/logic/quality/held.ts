@@ -3,6 +3,7 @@ import { rowsOf, type Ctx } from '../context.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { allOf, byId, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
+import type { PostingRow } from '../stock/posting.js';
 import { takeHold } from './locks.js';
 
 /**
@@ -30,10 +31,10 @@ export const refuseDecided = ({ status, hold_number: hold }: Pick<Hold, 'status'
   if (status !== 'open') throw { code: 'HOLD_CLOSED', ...(status === 'cancelled' ? { reason: 'cancelled' } : {}), params: { hold } };
 };
 
-/** Takes this much, as a whole number, off a hold that was taken, and writes `more` with it. When nothing is left the hold is *decided*. */
+/** Takes this much, as a whole number, off a hold that was taken, and writes `more` with it. When nothing is left the hold is *decided*, and names no shelf any more (rule 389 of docs/stages/07/design.md). */
 export const takeOff = async (ctx: Ctx, hold: Hold, count: number, more: AppRecordWrite<'erp_hold'> = {}): Promise<void> => {
   const left = whole(hold.left_quantity) - count;
-  await ctx.api.object('erp_hold').update({ id: hold.id, left_quantity: fromWhole(left), ...(left ? {} : { status: 'decided' }), ...more });
+  await ctx.api.object('erp_hold').update({ id: hold.id, left_quantity: fromWhole(left), ...(left ? {} : { status: 'decided', shelf: null }), ...more });
 };
 
 type Decision = Omit<AppRecordWrite<'erp_hold_decision'>, 'hold' | 'unit' | 'quantity' | 'taken_back'>;
@@ -76,23 +77,33 @@ export const takeHeldLines = async (ctx: Ctx, lines: HeldLine[], { stays, wareho
   return taken;
 };
 
+/** Rule 389 of docs/stages/07/design.md: goods of a hold go from the shelf that it names, read once it is taken and nobody moves it any more. */
+export const fromHolds = (rows: PostingRow[], lines: { line: { id: string; hold?: string | null } }[], taken: TakenOffHold[]): void => {
+  const shelves = new Map(taken.map(({ hold }) => [hold.id, hold.shelf]));
+  const holdOf = new Map(lines.map(({ line }) => [line.id, line.hold]));
+  for (const row of rows) if (holdOf.get(row.source.line)) row.shelf = shelves.get(holdOf.get(row.source.line)!);
+};
+
 /** Writes these decisions, in the `check` of `postRows`. `decision` says which it is, its date and its document. */
 export const decideLines = async (ctx: Ctx, taken: TakenOffHold[], decision: Decision): Promise<void> => {
   for (const { hold, ...of } of taken) await writeDecision(ctx, hold, { ...decision, ...of });
 };
 
 /**
- * Rule 214, for Reverse: puts the goods of a document back on their holds, marks the decisions as taken back, and answers the ids of the lines whose goods are held again.
+ * Rule 214, for Reverse: puts the goods of a document back on their holds, marks the decisions as taken back, and answers the ids of the lines whose goods are held again, each with
+ * the shelf that its hold names now: there the goods come to, and not to the one they left (rule 389 of docs/stages/07/design.md).
  * `object` is that of the lines, `where` finds them.
  */
-export const giveBack = async (ctx: Ctx, object: LinesOfHolds, where: Record<string, string>, document_record: string): Promise<Set<string>> => {
+export const giveBack = async (ctx: Ctx, object: LinesOfHolds, where: Record<string, string>, document_record: string): Promise<Map<string, string | null>> => {
+  const shelves = new Map<string, string | null>();
   const lines = await rowsOf(ctx, object).find({ where: { ...where, hold: { $ne: null } }, fields: ['id', 'hold', 'base_quantity'], orderBy: [{ field: 'hold', order: 'asc' }], limit: 500 });
-  for (const { hold: id, base_quantity } of lines) {
+  for (const { id: line, hold: id, base_quantity } of lines) {
     const hold = (await takeHold(ctx, id))!;
+    shelves.set(line, hold.shelf || null);
     await ctx.api.object('erp_hold').update({ id, status: 'open', left_quantity: fromWhole(whole(hold.left_quantity) + whole(base_quantity)) });
   }
   if (lines.length) await ctx.api.object('erp_hold_decision').update({ taken_back: true }, { multi: true, where: { document_record } });
-  return new Set(lines.map(({ id }) => id));
+  return shelves;
 };
 
 type Taken = Pick<AppRecord<'erp_hold_decision'>, 'id' | 'hold' | 'quantity' | 'document_number' | 'taken_back'>;
@@ -144,6 +155,26 @@ const neverReversed = async (ctx: Ctx, taken: Taken[]): Promise<Taken[]> => {
  */
 
 /**
+ * Rule 389 of docs/stages/07/design.md: before the document is reversed, what waits or is held of it lies on the shelf of its line. What *Move* put on another one is moved back first. Asked once nobody can
+ * move these any more.
+ */
+const refuseMoved = async (ctx: Ctx, object: 'erp_inspection' | 'erp_hold', source_record: string, where: Record<string, unknown>) => {
+  const number = object === 'erp_hold' ? 'hold_number' : 'inspection_number';
+  const some = await allOf(ctx, object as 'erp_hold', { source_record, ...where }, ['source_line', 'shelf', number as 'hold_number']);
+  const came = await allOf(ctx, 'erp_stock_ledger', { source_record, quantity: { $gt: 0 } }, ['source_line', 'shelf']);
+  if (![...some, ...came].some(({ shelf }) => shelf)) return;
+  const cameTo = new Map(came.map(({ source_line, shelf }) => [source_line, shelf || null]));
+  const moved = some.filter(({ source_line, shelf }) => (shelf || null) !== cameTo.get(source_line!)).sort((a, b) => ((a as never)[number] < (b as never)[number] ? -1 : 1));
+  if (!moved.length) return;
+  const shelves = await byId(ctx, 'erp_shelf', moved.flatMap(({ source_line, shelf }) => [shelf, cameTo.get(source_line!)]), ['code']);
+  const codeOf = (id: string | null | undefined) => (id ? { code: shelves.get(id)!.code! } : null);
+  refuseAll('GOODS_WERE_MOVED', moved.map((one) => {
+    const [is, was] = [codeOf(one.shelf), codeOf(cameTo.get(one.source_line!))];
+    return { reason: is && was ? 'moved' : is ? 'put_on' : 'taken_off', params: { document: String((one as never)[number]), ...(is ? { shelf: is.code } : {}), ...(was ? { was: was.code } : {}) } };
+  }), {}, null);
+};
+
+/**
  * Rule 216, for Reverse of a receipt or a customer's return: cancels what is not done of its inspections, and its holds. Refuses with HELD_GOODS_TAKEN while a posted document
  * has goods from one of these holds. Answers what to add to a row of the reversal for `postRows`, by the line of the source: what waited and what was held of it.
  * `from` says what came in, for the way that is left where a document that took goods can never be reversed.
@@ -158,7 +189,10 @@ export const endAllOf = async (ctx: Ctx, source_record: string, document: string
   let [waits, holds] = [new Map<string, number>(), new Map<string, number>()];
   // Rule 219: one that is done does not count for the supplier any more. Without an inspection no hold names the source.
   if (await all('erp_inspection', { source_reversed: true }, {})) {
-    if (await all('erp_inspection', { status: 'cancelled' }, { status: { $in: ['open', 'in_progress'] } })) waits = await sums('erp_inspection', 'quantity');
+    if (await all('erp_inspection', { status: 'cancelled' }, { status: { $in: ['open', 'in_progress'] } })) {
+      waits = await sums('erp_inspection', 'quantity');
+      await refuseMoved(ctx, 'erp_inspection', source_record, { status: 'cancelled' });
+    }
     if (await all('erp_hold', { status: 'cancelled' }, {})) {
       const numbers = new Map((await Holds.find({ where: { source_record }, fields: ['id', 'hold_number'], orderBy: [{ field: 'hold_number', order: 'asc' }], limit: 5000 }))
         .map(({ id, hold_number }) => [id, hold_number]));
@@ -178,7 +212,8 @@ export const endAllOf = async (ctx: Ctx, source_record: string, document: string
       }
       if (taken.length) refuseAll('HELD_GOODS_TAKEN', taken.map(({ hold, document_number }) => ({ reason: 'taken', params: { other: document_number!, hold: numbers.get(hold)! } })), { document });
       holds = await sums('erp_hold', 'left_quantity');
-      await all('erp_hold', { left_quantity: 0 }, {});
+      await refuseMoved(ctx, 'erp_hold', source_record, { left_quantity: { $gt: 0 } });
+      await all('erp_hold', { left_quantity: 0, shelf: null }, {});
     }
   }
   return (source_line) => ({ waiting: 0 - (waits.get(source_line) || 0), held: 0 - (holds.get(source_line) || 0) });

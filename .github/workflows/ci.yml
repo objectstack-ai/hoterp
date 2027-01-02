@@ -100,6 +100,27 @@ jobs:
       # By default vitest leaves one processor free, a quarter of this machine.
       - run: pnpm test --maxWorkers=100% --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
+  # The tests of stages 1 to 6 once more with all goods on shelves: docs/stages/07/design.md, part 7E. On `main` only, because it is nearly as long as all tests.
+  tests-shelves:
+    name: Tests on shelves (${{ matrix.part }})
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:shelves --maxWorkers=100% --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
   tests-postgres:
     name: PostgreSQL tests (${{ matrix.part }})
     needs: changes
