@@ -347,7 +347,7 @@ const WEDNESDAY_3: Step[] = [
     id: 'CT-08', what: 'both purchase orders are confirmed', async does(m) {
       const confirm = (by: Person, order: string) => m.tried(by, 'erp_purchase_order', 'erp_confirm_purchase_order', order);
       for (const order of ['order to MILL', 'order to METALCO']) {
-        await m.mayNot('production', 'PERMISSION_DENIED', () => confirm('production', order));
+        await m.mayNot('production', 'RESOURCE_NOT_FOUND', () => confirm('production', order));
         expect(await confirm('purchasing', order)).toMatchObject({ ok: true });
         expectOf(await m.one('purchasing', 'erp_purchase_order', order), { status: 'confirmed' });
       }

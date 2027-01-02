@@ -1,5 +1,6 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { approvalFields, approvalGroup, askedAlthough, wentOnField } from './approval-fields.js';
 import { documentsOfOrder, paidInAdvance } from './money.js';
 import { CURRENCY_STAYS, ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
@@ -23,7 +24,7 @@ export const PurchaseOrder = ObjectSchema.create({
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'note'],
-  enable: { files: true, clone: false }, // our own Copy brings the lines along
+  enable: { files: true, clone: false, approvalsVisibleToReaders: true }, // our own Copy brings the lines along
   relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'discount', 'amount', 'tax_rate', 'sales_order_line'] }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase'), '*'],
   fieldGroups: [
     {
@@ -57,6 +58,7 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
+    { ...approvalGroup, fields: [...approvalGroup.fields, 'asked_although'] },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'has_outside_work', 'first_confirmed_at'] },
     { key: 'anyway', label: 'Confirmed Anyway', fields: ['confirmed_anyway_by', 'confirmed_anyway_at', 'ordered_already', 'drafts_asking_too'], visibleWhen: CONFIRMED_ANYWAY },
   ],
@@ -126,6 +128,9 @@ export const PurchaseOrder = ObjectSchema.create({
     total: orderTotal('erp_see_costs'),
     ...orderTax('erp_see_costs'),
     ...forOrderBodies,
+    ...approvalFields('erp_see_costs'),
+    ...askedAlthough,
+    ...wentOnField('erp_see_costs'),
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['supplier', 'status'] }],
 });

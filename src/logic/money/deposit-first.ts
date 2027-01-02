@@ -1,6 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { fromCoins, inCoins } from '../amounts.js';
+import { refuseHeld } from '../approvals/waiting.js';
 import { rowsOf, type Ctx } from '../context.js';
 import type { GoodsLine } from '../goods/documents.js';
 import type { AnyOrder, OrderLine, TakenOrder } from '../goods/orders.js';
@@ -82,6 +83,7 @@ const onHeldOrder = async <T>(ctx: OnOrderPage, work: (order: SalesOrder, docume
     if ((await Order.update({ status: first.status }, { multi: true, where: { ...where, status: first.status } })) !== 1) throw { code: 'ORDER_JUST_CHANGED', params: { document } };
     const order = await read();
     if (seen(order) !== seen(first)) throw { code: 'ORDER_JUST_CHANGED', params: { document } };
+    await refuseHeld(ctx, 'erp_sales_order', order, 'order_number');
     answer = await work(order, document);
   }, { require: true });
   return answer!;

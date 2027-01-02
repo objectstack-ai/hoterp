@@ -26,9 +26,9 @@ export const keptOnOrder = (ctx: LineHook, before: any, { object, number }: Orde
  * deletes it may not change those (docs/stages/02/trials.md).
  *
  * One by one, those of an order by their numbers as Confirm writes them, or the two wait for each other. Sorted here and not by the database.
- * Purchase order lines before request lines, and work orders last (*Order of writes*).
+ * Purchase order lines before request lines, and work orders last (*Order of writes*). Called by the hook of a sales order line after `keptOnLine`, so that the hook of the other side does not carry it.
  */
-const loseLinks = async (ctx: Ctx, sales_order_line: string) => {
+export const loseLinks = async (ctx: Ctx, sales_order_line: string) => {
   for (const document of ['purchase_order', 'purchase_request']) {
     const Named = rowsOf(ctx, `erp_${document}_line`);
     for (let links; !links || links.length === 500; ) {
@@ -70,5 +70,4 @@ export const keptOnLine = async (ctx: LineHook, { line, before }: Pick<LineOfDra
     throw { code: 'LINE_IS_NAMED', ...(sales ? {} : { reason: 'received' }), params: { ...(await paramsOfLine()), other } };
   }
   await billNamesLine(ctx, before.id, paramsOfLine);
-  if (sales) await loseLinks(ctx, before.id);
 };

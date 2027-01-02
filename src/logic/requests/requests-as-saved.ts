@@ -1,11 +1,12 @@
 import type { HookContext } from '@objectstack/spec/data';
+import { CAN_WAIT } from '../approvals/waiting.js';
 import { asSavedAgain, type Saves } from '../context.js';
 import { draftOnly, lineOfDraft, PURCHASE_REQUEST } from '../drafts.js';
 import { isUnitCode, refuseUnitEntered } from '../units-entered.js';
 
 /** Rule 8 for a request: a change saved while its writer submits it is either part of that or refused, and so is its deletion. */
 export const requestSaved = async (ctx: HookContext<'erp_purchase_request', 'beforeUpdate' | 'beforeDelete'>) => {
-  await draftOnly(ctx, PURCHASE_REQUEST);
+  await draftOnly(ctx, PURCHASE_REQUEST, CAN_WAIT);
 };
 
 /**
@@ -21,10 +22,11 @@ export const requestRejected = async (ctx: HookContext<'erp_purchase_request', '
  * not written here: Submit computes it (rule 46).
  */
 export const requestLineSaved = async (ctx: HookContext<'erp_purchase_request_line', Saves>) => {
-  const taken = await lineOfDraft(ctx, PURCHASE_REQUEST); // ⛔ The request is taken first.
+  const taken = await lineOfDraft(ctx, PURCHASE_REQUEST, CAN_WAIT); // ⛔ The request is taken first.
   if (!taken || ctx.event === 'beforeDelete') return;
-  const { line, byPerson } = taken;
+  const { line, before, byPerson } = taken;
   const { input } = ctx;
+  if (byPerson && before?.item_set && line.item !== before.item) input.item_set = false;
   const item = line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
   if (item) {
     line.unit ||= item.base_unit;

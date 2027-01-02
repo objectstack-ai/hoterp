@@ -1,5 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import { withApproval, type Press, type Shown } from '../approvals/approve.js';
+import { approvalOfOrder, shownOfOrder, takeToConfirm } from '../approvals/orders.js';
 import { takeAtConfirm } from '../blanket/at-confirm.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
@@ -7,6 +9,7 @@ import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { billedOf, openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
 import { forOutside, refuseOutsideLine, takeOutside, worksToDo, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
+import { inWords } from '../money/amounts.js';
 import { lateOf } from '../money/late.js';
 import { MAY_ASK } from '../money/open-items.js';
 import { creditAtConfirm } from '../money/credit-limit.js';
@@ -17,13 +20,13 @@ import { toBillOn } from '../money/to-bill.js';
 import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
-import { MOST_NAMED, namedOrders, orderedTwice } from '../requests/ordered-twice.js';
+import { MOST_NAMED, namedOrders, orderedTwice, toldOfTwice } from '../requests/ordered-twice.js';
 import { refuseRequest, requestedBy, writeRequested, type TakenRequests } from '../requests/requests.js';
 import { createMissingBalances, lockStock, refuseFuture } from '../stock/posting.js';
 import { dayOfLine, daysAhead, placesOf, shareFree, waitsFor, waitsForDay } from '../stock/reserving.js';
 import { addressLines } from './addresses.js';
 import { orderLineQuantity } from './line-quantity.js';
-import { pressedOn, takeOwn, type OrderButton, type OrderSide } from './order-buttons.js';
+import { pressedOn, type OrderButton, type OrderSide } from './order-buttons.js';
 import { totalOf } from './pricing.js';
 import { searchTextOf } from './search-text.js';
 import { supplierCodes } from './supplier-codes.js';
@@ -168,14 +171,18 @@ const makeRoom = async (ctx: Ctx, { id, status, reserve_stock }: { id: string; s
   const draft = await readSales(ctx, id).catch((refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; });
   if (draft) await createMissingBalances(ctx, [], placesOf(draft.confirmed.map(asConfirmed)));
 };
-const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
-  await takeOwn(ctx, 'erp_sales_order', id, [['draft', 'confirmed']]);
+/** The answer to an approver who approved the order by pressing: for how much. */
+const approvedFor = ({ order, onOrder }: { order: AnyOrder; onOrder: OnOrder }) => ({ total: `${inWords(onOrder.total_with_tax as number, order.currency)} ${order.currency ?? ''}`.trim() });
+
+const confirmSales = (ctx: Ctx, id: string, shown: Shown) => withApproval(ctx, SALES_ORDER, id, shown, (press: Press) => ctx.api.transaction(async () => {
+  await takeToConfirm(ctx, press, SALES_ORDER, id);
   const { order, today, confirmed, items } = await readSales(ctx, id);
   const blankets = await takeAtConfirm(ctx, 'erp_sales_order', order, confirmed, items);
   // What the functions of ../money/ write to the order as well.
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, SALES_ORDER, { order, confirmed, onOrder });
   await creditAtConfirm(ctx, { order, confirmed, onOrder });
+  Object.assign(onOrder, await approvalOfOrder(ctx, press, SALES_ORDER, { order, confirmed, onOrder, today }));
   depositAtConfirm({ order, onOrder });
   // Rule 266: a line that waits for its day keeps what it has and takes nothing more.
   const ahead = await daysAhead(ctx);
@@ -192,8 +199,10 @@ const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
   await writeLines(ctx, SALES, confirmed);
   await blankets.write();
   await writeOrder(ctx, SALES, order, confirmed, { ...onOrder, reserve_days_ahead: ahead });
-  if (later.length) return { outcome: 'later', lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };
-}, { require: true });
+  const approved = press.approvedByPressing ? approvedFor({ order, onOrder }) : undefined;
+  if (later.length) return { outcome: approved ? 'approved_later' : 'later', ...approved, lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };
+  if (approved) return { outcome: 'approved', ...approved };
+}, { require: true }));
 
 /** Rules 29 and 126: a line that is for a sales order line, or for a material of a work order, has its item. */
 const refuseOtherItem = async (ctx: Ctx, params: Params, item: Item, named?: Row) => {
@@ -235,12 +244,12 @@ const purchase = (requested: TakenRequests, outside: TakenOutside): Side => ({
     };
   },
 });
-const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transaction(async () => {
-  await takeOwn(ctx, 'erp_purchase_order', id, [['draft', 'confirmed']]);
+const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => withApproval(ctx, PURCHASE_ORDER, id, shown, (press: Press) => ctx.api.transaction(async () => {
+  await takeToConfirm(ctx, press, PURCHASE_ORDER, id);
   const requested = await requestedBy(ctx, id);
   const outside = await takeOutside(ctx, [id]);
   const side = purchase(requested, outside);
-  const { order, confirmed, warehouses, items } = await read(ctx, id, side);
+  const { order, today, confirmed, warehouses, items } = await read(ctx, id, side);
   const blankets = await takeAtConfirm(ctx, 'erp_purchase_order', order, confirmed, items);
   const twice = await orderedTwice(ctx, id, requested, confirmed);
   if (twice.length && !anyway) refuseAll('ORDERED_TWICE', twice, {}, null, MOST_NAMED);
@@ -251,6 +260,9 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transa
   };
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
+  Object.assign(onOrder, await approvalOfOrder(ctx, press, PURCHASE_ORDER, { order, confirmed, onOrder, today, alsoOrdered: toldOfTwice(twice) }));
+  // What an earlier request has told the approver is not true of an order that goes on without the tick.
+  if (!anyway && order.asked_although) Object.assign(onOrder, { asked_although: null });
   await writeLines(ctx, side, confirmed);
   await blankets.write();
   await writeRequested(ctx, requested);
@@ -259,24 +271,31 @@ const confirmPurchase = (ctx: Ctx, id: string, anyway = false) => ctx.api.transa
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;
   await writeOrder(ctx, side, order, confirmed, { ...onOrder, ...confirmed_anyway, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
-}, { require: true });
+  if (press.approvedByPressing) {
+    // A line without a price counts for nothing in the total, so the answer names it.
+    const unpriced = confirmed.filter(({ line }) => line.price == null && whole(line.quantity) > 0).map(({ line }) => String(line.line_number));
+    const approved = approvedFor({ order, onOrder });
+    return unpriced.length ? { outcome: 'approved_without_price', ...approved, lines: [...unpriced.slice(0, 10), ...(unpriced.length > 10 ? ['…'] : [])].join(', ') } : { outcome: 'approved', ...approved };
+  }
+}, { require: true }));
 
+type OnPage = Parameters<typeof shownOfOrder>[0];
 /**
  * Rule 85a. Read before the order is confirmed: if it cannot be read, nothing has happened yet. Whoever may not see what customers owe is told nothing, not even that something was left out.
  */
 export const lateAtConfirm = async (ctx: OrderButton, customer: string) => (callerMay(ctx, MAY_ASK.sales) ? lateOf(ctx, customer) : null);
 
 /** On the order itself, and in its row of a list. */
-export const confirmSalesOrder = async (_input: unknown, ctx: ActionContext<'erp_sales_order', unknown>) => {
+export const confirmSalesOrder = async (input: OnPage, ctx: ActionContext<'erp_sales_order', unknown>) => {
   const id = pressedOn(ctx, 'erp_keep_sales_orders');
   await makeRoom(ctx, ctx.record);
   const late = await lateAtConfirm(ctx, ctx.record.customer);
-  const said = await confirmSales(ctx, id);
+  const said = await confirmSales(ctx, id, shownOfOrder(input));
   if (!late) return said;
-  return { ...said, outcome: said ? 'later_and_late' : 'late', late };
+  return { ...said, outcome: said ? `${said.outcome}_and_late` : 'late', late };
 };
-export const confirmPurchaseOrder = async (input: { confirm_anyway?: boolean }, ctx: ActionContext<'erp_purchase_order', unknown>) =>
-  confirmPurchase(ctx, pressedOn(ctx, 'erp_keep_purchase_orders'), Boolean(input.confirm_anyway));
+export const confirmPurchaseOrder = async (input: OnPage & { confirm_anyway?: boolean }, ctx: ActionContext<'erp_purchase_order', unknown>) =>
+  confirmPurchase(ctx, pressedOn(ctx, 'erp_keep_purchase_orders'), shownOfOrder(input), Boolean(input.confirm_anyway));
 
 /**
  * For all ticked orders of a list, each by itself: an order that is refused holds up no other one. `orders` are in the order in which they are confirmed. The platform
@@ -285,7 +304,7 @@ export const confirmPurchaseOrder = async (input: { confirm_anyway?: boolean }, 
  * The list names the orders that are refused, and says no reason: the platform makes the sentence of a refusal when a body ends with it, and at no other time.
  * An unexpected error does not end the run either: the answer would hide which orders were confirmed before it.
  */
-const confirmEach = async (ctx: OrderButton, started: number, object: OrderSide['object'], orders: { id: string; order_number: string | null }[], confirm: (id: string, at: number) => Promise<unknown>) => {
+const confirmEach = async (ctx: OrderButton, started: number, object: OrderSide['object'], orders: { id: string; order_number: string | null }[], confirm: (id: string, at: number) => Promise<object | void>) => {
   const succeeded: string[] = [];
   const failed: { id: string; message: string }[] = [];
   for (const [at, { id, order_number }] of orders.entries()) {
@@ -294,12 +313,14 @@ const confirmEach = async (ctx: OrderButton, started: number, object: OrderSide[
       continue;
     }
     try {
-      await confirm(id, at);
-      succeeded.push(id);
+      const answer = await confirm(id, at);
+      // Somebody was asked, or it is confirmed.
+      if (answer && 'people' in answer) failed.push({ id, message: await ctx.text('waits', { people: answer.people }) });
+      else succeeded.push(id);
     } catch (thrown) {
       const refusal = thrown as { code?: string; message?: string } | undefined;
-      const now = await rowsOf(ctx, object).findOne({ where: { id }, fields: ['id', 'status'] });
-      const why = now && now.status !== 'draft' ? 'not_a_draft' : refusal?.code ? 'refused' : 'unexpected';
+      const now = await rowsOf(ctx, object).findOne({ where: { id }, fields: ['id', 'status', 'approval'] });
+      const why = now && now.status !== 'draft' ? 'not_a_draft' : now?.approval === 'pending' || refusal?.code === 'WAITS_FOR_APPROVAL' ? 'waiting' : refusal?.code === 'OPEN_TO_APPROVE' ? 'to_approve' : refusal?.code ? 'refused' : 'unexpected';
       if (why === 'unexpected') ctx.log.error('Confirm of ' + order_number + ' failed: ' + (refusal?.message ?? refusal));
       failed.push({ id, message: await ctx.text(why) });
     }
@@ -320,24 +341,29 @@ export const confirmSalesOrders = async (input: Ticked, ctx: ActionContext<'erp_
     ranked.push({ order, rank: (line ? dayText(line.promised_on) : 'none') + ' ' + order.order_number });
   }
   const orders = ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).map(({ order }) => order);
-  // Each customer once, of whom an order was confirmed.
+  // Each customer once, of whom an order was confirmed or waits for an approval now.
   const late = new Map<string, string | null>();
-  const confirmed = new Set<string>();
+  const named = new Set<string>();
+  let waiting = false;
   const answer = await confirmEach(ctx, started, 'erp_sales_order', orders, async (id, at) => {
     const { customer } = orders[at];
     await makeRoom(ctx, orders[at]);
     if (!late.has(customer)) late.set(customer, await lateAtConfirm(ctx, customer));
-    await confirmSales(ctx, id);
-    if (late.get(customer)) confirmed.add(customer);
+    const said = await confirmSales(ctx, id, shownOfOrder());
+    if (late.get(customer)) {
+      named.add(customer);
+      waiting ||= Boolean(said && 'people' in said);
+    }
+    return said;
   });
-  if (!confirmed.size) return answer;
-  const names = await byId(ctx, 'erp_customer', [...confirmed], ['name']);
-  return { ...answer, outcome: 'late', late: [...confirmed].map((customer) => `${names.get(customer)!.name}: ${late.get(customer)}`).join('\n') };
+  if (!named.size) return answer;
+  const names = await byId(ctx, 'erp_customer', [...named], ['name']);
+  return { ...answer, outcome: waiting ? 'late_and_waiting' : 'late', late: [...named].map((customer) => `${names.get(customer)!.name}: ${late.get(customer)}`).join('\n') };
 };
 export const confirmPurchaseOrders = async (input: Ticked, ctx: ActionContext<'erp_purchase_order', unknown>) => {
   const ticked = tickedOf(input, ctx);
   const started = Date.now();
   mayPressOn(ctx, ticked, 'erp_keep_purchase_orders');
   const orders = [...(await byId(ctx, 'erp_purchase_order', ticked)).values()].sort((a, b) => (a.order_number! < b.order_number! ? -1 : 1));
-  return confirmEach(ctx, started, 'erp_purchase_order', orders, (id) => confirmPurchase(ctx, id));
+  return confirmEach(ctx, started, 'erp_purchase_order', orders, (id) => confirmPurchase(ctx, id, shownOfOrder()));
 };

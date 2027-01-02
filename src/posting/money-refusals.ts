@@ -397,7 +397,7 @@ export const MONEY_REFUSALS = {
     params: ['document'],
     reasons: { not_named: { message: 'Nothing is approved: it is not known which state of {{document}} was read. Open its page, read it, and press Approve there.' } },
   },
-  DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Look at it again, and then press the button once more.', status: 409, params: ['document'] },
+  DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Load the page again, read it, and then press the button once more.', status: 409, params: ['document'] },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} is not confirmed. The accounts manager can press Approve Credit on it.',

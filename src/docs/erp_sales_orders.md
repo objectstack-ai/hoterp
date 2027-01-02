@@ -82,7 +82,7 @@ everything, also for what you make yourselves. So Production presses **Make What
 
 **Many at once.** Tick the drafts in the list and press **Confirm**. They are confirmed in the order of their promised dates. An order that
 cannot be confirmed stays a draft, and the result names it: press **Confirm** on that order to see what to correct.
-It also names each customer of a confirmed order who is late in paying.
+It also names each customer who is late in paying, of the orders that are confirmed and of those that wait for an approval now.
 
 | Message | What to do |
 |---|---|

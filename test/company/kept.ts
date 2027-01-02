@@ -17,6 +17,10 @@ export const HAS_ROWS = [
 const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_purchase_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',
   'erp_sales_order_line.takes_quantity': 'new: what the line takes of a blanket order, which is nothing on every line from before (rule 325)',
+  'erp_purchase_order.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
+  'erp_sales_order.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
+  'erp_purchase_request.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
+  'erp_stock_movement.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
 };
 /** When a job was last at something: no part of what was posted, and written anew after a restart too. ⛔ Only such moments, never an amount, a quantity or a state, and only forward: one that became empty or earlier is a difference. */
 const MOVES_ON: Record<string, string> = {

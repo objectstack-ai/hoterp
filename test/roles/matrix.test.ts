@@ -91,6 +91,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_inspection_check: { ...OF_QUALITY, inspector: 're', qualityManager: 're' },
   erp_hold: { ...OF_QUALITY, inspector: 'r', qualityManager: 're' },
   erp_hold_decision: { ...OF_QUALITY, inspector: 'r', qualityManager: 'r' },
+  // The role table of docs/stages/07/design.md, part 7C. *Approver* and what it reads: test/approvals
+  erp_approval_rule: { ...NOBODY, accounts: '', accountsManager: 'rced' },
   // The role table of docs/stages/07/design.md, part 7B. A contract has the prices in it: only who sees those of that side.
   erp_blanket_sales_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
   erp_blanket_sales_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
@@ -228,6 +230,8 @@ describe('Who may do what, before posting is built', () => {
         const stock_movement = await seed('erp_stock_movement', (await sample('erp_stock_movement'))[0]);
         return [{ stock_movement, line_number: 1, item: items.DESK, quantity: 1, unit: 'H87' }, { quantity: 2 }];
       }
+      case 'erp_approval_rule':
+        return [{ kind: 'transfer', above: 0, approvers: [keeper], active: false }, { own_documents_too: true }];
       case 'erp_stock_count':
         return [{ warehouse: warehouses.MAIN }, { warehouse: warehouses.SHOP }];
       case 'erp_stock_count_line':

@@ -1,4 +1,5 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { APPROVAL_REFUSALS } from './approval-refusals.js';
 import { BLANKET_REFUSALS } from './blanket-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
@@ -274,6 +275,7 @@ const REFUSALS: Translated = {
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
   ...WORKSHOP_REFUSALS,
+  ...APPROVAL_REFUSALS,
   ...BLANKET_REFUSALS,
 };
 

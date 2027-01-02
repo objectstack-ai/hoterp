@@ -86,11 +86,12 @@ export const linksTo = async (stage: Stage, link: ForRef | null | undefined) => 
 /** What a grid sends: the rows that are gone, those that differ and those that are new, all of them or none. `values` answers a row as the app has it. */
 export const saveLines = async (
   { room }: Stage, by: string, object: string, field: string, id: string, head: Record<string, unknown> | null, lines: { line?: number; values: Record<string, unknown> }[],
+  { emptyIsZero = true } = {},
 ): Promise<Answer> => {
   const there = await room.rows(object, { [field]: id });
   const kept = new Set(lines.map(({ line }) => line));
   const differs = (row: Record<string, any>, values: Record<string, unknown>) => Object.entries(values).some(([name, value]) => {
-    const now = /_on$/.test(name) ? day(row[name]) : typeof value === 'number' ? Number(row[name] ?? 0) : (row[name] ?? null);
+    const now = /_on$/.test(name) ? day(row[name]) : typeof value === 'number' && (emptyIsZero || row[name] != null) ? Number(row[name] ?? 0) : (row[name] ?? null);
     return now !== value;
   });
   const operations = [

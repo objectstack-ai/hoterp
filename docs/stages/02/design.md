@@ -397,7 +397,6 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   the supplier's code of its item, whether a line asks for its request line anew (which no page shows), *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
   administrator included.
 - *HotERP Administrator* holds the two new sets too.
-- There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
 - Export of orders is for Sales and Purchasing, each for its own side. The stock manager exports everything they can read, as in
   stage 1, without the prices they do not see.
 - The window of an action that a clerk or a stock manager may press names no price field of its own object, or the button is gone for
@@ -657,7 +656,7 @@ check of 10,000 reorder levels takes 4 seconds at most. These are targets, not m
    disadvantages: after the update the second is 0 for every item, so a company that delivers more than ordered enters it again; and nobody
    can let a single delivery through, only change the item or the order.
 7. A return names the delivery it comes from and says whether a replacement is owed.
-8. Any employee can ask for goods; Purchasing decides. No approval steps are built in.
+8. Any employee can ask for goods; Purchasing decides. No approval steps are built in, unless the company switches them on (part 7C of docs/stages/07/design.md).
 9. Stock clerks receive and deliver without seeing prices.
 10. Prices are simple: a price list per item, with a price for a customer where agreed, and what each supplier asks.
 11. *Running low* counts what is on order and what is promised to customers.

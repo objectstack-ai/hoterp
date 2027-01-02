@@ -4,6 +4,7 @@ import { buildOnce, type Built } from './company';
 import { HAS_ROWS, keepRows, whatTheUpdateChanged, type Kept } from './kept';
 import { openMonth, type Month } from './month';
 import { OFTEN } from './often';
+import { asTold } from './old-version';
 import { enterOutsideLines, OUTSIDE_LINES, outsideLines, takeOutsideLinesAway } from './outside-lines';
 import { buildPublished, newestPublished } from './published';
 import { addsUp, expectWorthThrough, STORY, type StoryDay } from './steps';
@@ -72,7 +73,7 @@ beforeAll(async () => {
   await timed('this version built', async () => (built = await buildOnce()));
   month = await openMonth();
   // The same company as an object of its own: `addsUp` remembers by it what was posted, and begins anew after the update. What the update itself changed, `kept` says.
-  before = Object.assign(Object.create(month) as Month, { company: { ...month.company } });
+  before = asTold(Object.assign(Object.create(month) as Month, { company: { ...month.company } }), tag);
 });
 afterAll(async () => {
   console.log(`The update took ${((performance.now() - since) / 60_000).toFixed(1)} min: ${took.join(', ')}`);

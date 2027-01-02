@@ -21,6 +21,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, keeps what is open, and [exports it for the accounting software](./erp_money_export.md). Adds freight and duty to [what goods cost](./erp_money_costs.md). Sees costs, the prices of orders, and exchange rates |
 | Accounts Manager | also reverses bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, holds payments to suppliers, lets orders be delivered without their deposit, approves large payments and bills, sees and sets what goods cost, reverses cost entries, and sees what was counted |
+| Approver | [approves](./erp_setup_approvals.md) orders, purchase requests, issues and transfers, and reads all of them with their prices. Give it beside another position, or alone to an owner who only approves |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
@@ -93,6 +94,7 @@ has to name the fields, otherwise they stay hidden:
 | Work centers | On the operation of a work order: **Work Center**. For editing if the set enters work orders |
 | Receipts | On a production report: **Receipt Line**. On a cost of outside work: **Receipt Line**, **Source Record** and **Source Line**. For reading |
 | Suppliers' bills | On a cost entry: **Line of a Supplier's Bill**. For editing if the set enters costs |
+| Blanket orders | On the lines of sales orders and purchase orders: **From Blanket Order**, **Blanket Order** and **Confirmed Blanket Order Line**. For editing if the set enters orders. No screen shows the last one, but a program that reads it over the API needs it named too |
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. A button that names a hidden field is not there for them either, as **Order Outside Work** for somebody with a copy of *Purchasing* and the position *Shop Floor*. The inspection plans and the preferred supplier of items, the last count of goods on hand, what the line of a purchase request is for, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 

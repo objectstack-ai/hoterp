@@ -5,6 +5,7 @@ import {
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { ENTER_BILLS, ENTER_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
+import { approvalFields, approvalSection, approvalViews, approvedByPressing, asked, askedAlthough, wentOnField } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const BILL = { erp_bill_purchase_orders: { label: '开账单' }, erp_credit_purchase_orders: { label: ENTER_CREDITS.label } };
@@ -15,6 +16,9 @@ export const erp_purchase_order: ObjectTranslationData = {
   pluralLabel: '采购订单',
   description: '向供应商订购的货物和服务，以及已经收到多少。',
   fields: {
+    ...approvalFields,
+    ...askedAlthough,
+    ...wentOnField,
     ...orderFields,
     ...orderMoney,
     delivered: { label: '收货进度', help: '待补收的数量不计算在内。', options: { nothing: '未收', partly: '部分收货', all: '全部收货' } },
@@ -31,11 +35,12 @@ export const erp_purchase_order: ObjectTranslationData = {
   },
   _actions: {
     erp_confirm_purchase_order: {
-      label: CONFIRM.label,
-      description: CONFIRM.confirmText,
-      submitText: CONFIRM.label,
-      successMessage: CONFIRM.successMessage,
-      params: { confirm_anyway: { label: '仍然确认', helpText: '即使别的订单已经为同一张采购申请订购，而这张订单要订的超过它们剩下的数量。' } },
+      ...CONFIRM,
+      params: { ...CONFIRM.params, confirm_anyway: { label: '仍然确认', helpText: '即使别的订单已经为同一张采购申请订购，而这张订单要订的超过它们剩下的数量。' } },
+      outcomeMessages: {
+        ...asked('order_number', '确认'), ...approvedByPressing,
+        approved_without_price: '你已批准 {{ record.order_number }}，订单已确认。以下各行没有价格：{{ result.lines }}。不算这些行，含税合计 {{ result.total }}。',
+      },
       refusals: refusalsOf(ConfirmPurchaseOrder),
     },
     erp_confirm_purchase_orders: {
@@ -80,7 +85,7 @@ export const erp_purchase_order: ObjectTranslationData = {
     erp_credit_purchase_orders: { ...ENTER_CREDITS, refusals: refusalsOf(CreditPurchaseOrders) },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
-  _views: { default: { label: '全部采购订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
-  _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' }, anyway: { label: '仍然确认' } },
+  _views: { ...approvalViews, default: { label: '全部采购订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
+  _sections: { ...approvalSection, order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' }, anyway: { label: '仍然确认' } },
   _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase') },
 };

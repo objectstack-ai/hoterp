@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { approvalViews } from './approval-views.js';
 
 const data = { provider: 'object' as const, object: 'erp_purchase_order' };
 const columns = [
@@ -26,5 +27,6 @@ export const PurchaseOrderViews = defineView({
     confirmed: { label: 'Confirmed', type: 'grid', data, columns, sort, bulkActionDefs: [billOrders, creditOrders], filter: [{ field: 'status', operator: 'equals', value: 'confirmed' }] },
     // With the note, which has the old number of an order that was brought over: its lines are found by it (src/docs/erp_setup_orders.md).
     drafts: { label: 'Drafts', type: 'grid', data, columns: [...columns, { field: 'note' }], sort, bulkActionDefs, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] },
+    ...approvalViews(data, 'order_number', ['supplier'], ['status', 'order_date', 'total']),
   },
 });

@@ -31,8 +31,8 @@ describe('Who may do what with orders', () => {
     expect(await room.ask('employee', 'GET', 'erp_sales_order')).toMatchObject(no);
     expect(await room.ask('employee', 'GET', head)).toMatchObject(no);
 
-    // Sales
-    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject(no);
+    // Sales. The window of Confirm shows the total, and to who may not read a field that the window names the button does not exist.
+    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject({ ok: false, status: 404 });
     expect((await room.head('purchase', bought)).status).toBe('draft');
     expect(Number((await recordOf('sales', line)).price)).toBe(100);
     expect(await recordOf('sales', `erp_purchase_order_line/${bought.lines[0]}`)).not.toHaveProperty('price');
@@ -47,7 +47,7 @@ describe('Who may do what with orders', () => {
     expect(await recordOf('clerk', head)).not.toHaveProperty('total');
     expect(await recordOf('clerk', line)).not.toHaveProperty('price');
     const another = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] });
-    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject(no);
+    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject({ ok: false, status: 404 });
     expect((await room.head('sales', another)).status).toBe('draft');
     const kept = await room.line('sales', order.lines[0]);
     for (const field of ['delivered_quantity', 'reserved_quantity']) expect(await room.ask('clerk', 'PATCH', line, { [field]: 1 }), field).toMatchObject(no);
@@ -90,11 +90,16 @@ describe('Who may do what with orders', () => {
   });
 
   const MONEY_OF_ORDER = { billed: 'all', tax: 1, total_with_tax: 1, taxed_by_rate: { x: 1 } };
+  // Of docs/stages/07/design.md, part 7C.
+  const APPROVAL = {
+    approval: 'approved', asked_of: ['clerk'], asked_by: 'clerk', asked_at: '2026-01-01T00:00:00.000Z', approved_by: 'clerk', approved_at: '2026-01-01T00:00:00.000Z', asked_version: { lines: [] },
+    approved_version: { lines: [] }, went_on_version: { lines: [] }, to_go_on: true, changed_by: ['clerk'],
+  };
   // "Written by the actions and hooks only, never by a person, an administrator included."
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
-    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', deposit_waived_amount: 1, deposit_waived_by: 'clerk@example.com', deposit_waived_at: '2026-01-01T00:00:00.000Z', credit_approved_at: '2026-01-01T00:00:00.000Z' },
+    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', deposit_waived_amount: 1, deposit_waived_by: 'clerk@example.com', deposit_waived_at: '2026-01-01T00:00:00.000Z', credit_approved_at: '2026-01-01T00:00:00.000Z', ...APPROVAL },
     erp_purchase_order: {
-      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, ...MONEY_OF_ORDER,
+      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, asked_although: 'PO-000001', ...MONEY_OF_ORDER, ...APPROVAL,
       confirmed_anyway_by: 'clerk@example.com', confirmed_anyway_at: '2026-01-01T00:00:00.000Z', ordered_already: 'PO-000001: 1', drafts_asking_too: 'PO-000002: 1',
     },
     erp_sales_order_line: {
@@ -142,7 +147,8 @@ describe('Who may do what with orders', () => {
     const records = object.endsWith('_line') ? [order.lines[0], open.lines[0]] : object.endsWith('_order') ? [order.id, open.id] : [goods.id];
     const written = async (id: string) => {
       const [row] = await room.rows(object, { id });
-      return Object.fromEntries(Object.keys(values).map((field) => [field, row[field]]));
+      // Whoever saves an order is noted there, also when nothing of what they sent was kept. Whom they send is not.
+      return Object.fromEntries(Object.keys(values).map((field) => [field, field === 'changed_by' ? (row[field] ?? []).includes('clerk') : row[field]]));
     };
     const before = await Promise.all(records.map(written));
     const seller: Person = side === 'sales' ? 'sales' : 'purchasing';

@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { postMovement } from '../logic/stock/post-movement.js';
+import { approvedLines, ASKING_REFUSALS, asked, ASKS_FIRST, shownOnPage } from '../posting/approvals.js';
 import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
@@ -17,19 +18,24 @@ export const PostMovement = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_post_movement'],
   visible: P`record.status == 'draft'`,
-  confirmText: 'Post {{ record.movement_number }}? A posted movement can no longer be changed, only reversed.',
+  description: 'Post {{ record.movement_number }}? A posted movement can no longer be changed, only reversed.',
+  submitText: 'Post',
+  params: shownOnPage('line_count'),
   successMessage: '{{ record.movement_number }} is posted.',
   outcomeMessages: {
+    ...asked('movement_number', 'Post'),
     count_again:
       '{{ record.movement_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
     ...toInspectMessages('movement_number'),
+    approved: approvedLines('movement_number', 'posted'),
+    approved_and_count_again: `${approvedLines('movement_number', 'posted')} What it moved may already have been part of a count, so count these again: {{ result.count_again }}.`,
   },
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
+      'Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.' + ASKS_FIRST,
   },
   refusals: refusals(
     'DOCUMENT_NOT_FOUND',
@@ -43,6 +49,7 @@ export const PostMovement = defineAction({
     'CUSTOMER_ON_HOLD',
     'HELD_LINE_STAYS',
     'HELD_GOODS_GONE',
+    ...ASKING_REFUSALS,
     ...LINE_REFUSALS,
     ...POSTING_REFUSALS,
   ),

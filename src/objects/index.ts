@@ -1,5 +1,6 @@
 // The objects in this directory. objectstack.config.ts hands every export of this file to the stack, and an object file
 // this index does not export is never loaded.
+export { ApprovalRule } from './approval-rule.object.js';
 export { Batch } from './batch.object.js';
 export { BillOfMaterials } from './bill-of-materials.object.js';
 export { BillOfMaterialsLine } from './bill-of-materials-line.object.js';

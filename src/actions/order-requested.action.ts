@@ -44,6 +44,12 @@ export const OrderRequested = defineAction({
         format: 'table',
         columns: [{ path: 'line', label: 'Request Line' }, { path: 'drafts', label: 'Drafts' }],
       },
+      {
+        path: 'waits',
+        label: 'Not Ordered: The Request Waits for an Approval',
+        format: 'table',
+        columns: [{ path: 'line', label: 'Request Line' }, { path: 'people', label: 'Asked' }],
+      },
       { path: 'no_supplier', label: 'Not Ordered: No Active Preferred Supplier', format: 'text' },
       { path: 'no_warehouse', label: 'Not Ordered: No Warehouse. Choose One When You Press Order, or Set One on the Line', format: 'text' },
       { path: 'named', label: 'Not Ordered: No Warehouse, and on an Order Already. Order the Rest by Hand', format: 'text' },

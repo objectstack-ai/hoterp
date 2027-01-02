@@ -65,8 +65,8 @@ people in again.
   or a work order, may move forward, never back and never to nothing, whenever that job runs. That job may add rows to the value ledger (rule 80).
 - Then the month goes on from CT-29. **The end is the same as in the main line, to the cent**, also where the published version did not work out costs yet.
 - When a version is published, its tag becomes the start by itself. The job fetches the tags and takes the highest version. Where a step has to be done
-  otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.4.0 there is none. For 0.3.0 it was
-  `test/company/old-version.ts`, which the tag `v0.4.0` still has.
+  otherwise on the old version, that stands in one place, and is deleted when the version is no longer the newest. For 0.4.0 it is one answer, in
+  `test/company/old-version.ts`. For 0.3.0 the same file had more, as it is at the tag `v0.4.0`.
 - The build of the old version is kept in a cache by its tag. If it cannot be installed any more, because a preview of the platform was taken back, the
   test fails and says so; it is not left out.
 

@@ -291,7 +291,7 @@ export const MONEY_REFUSALS = {
     message: '打开本页以后，{{document}} 又有修改，所以没有批准。请刷新页面，重新看过后再点击“批准”。',
     reasons: { not_named: { message: '没有批准：不知道看过的是 {{document}} 的哪个版本。请打开它的页面，看过后在那里点击“批准”。' } },
   },
-  DRAFT_JUST_CHANGED: { message: '刚刚有人修改了 {{document}}。请重新查看，然后再点击一次。' },
+  DRAFT_JUST_CHANGED: { message: '刚刚有人修改了 {{document}}。请重新加载页面，看过以后再点击一次。' },
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
     reasons: {

@@ -40,7 +40,7 @@ import { KeepSupplierPaymentLineWithDraft } from './supplier-payment.hook.js';
 const OF_COUNT_LINE = ['JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED', 'SERVICE_NOT_IN_STOCK'] as const;
 const OF_READING = ['MACHINE_INACTIVE', 'MACHINE_WITHOUT_METER', 'DATE_IN_FUTURE', 'READING_STAYS', 'READING_OF_JOB', 'METER_READ_SINCE', 'DOCUMENT_BUSY'] as const;
 const OF_PLAN = ['PLAN_KEEPS_JOBS', 'MACHINE_WITHOUT_METER', 'FIRST_RUN_MISSING', 'DOCUMENT_BUSY'] as const;
-const OF_ORDER_LINE = ['ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE'] as const;
+const OF_ORDER_LINE = ['WAITS_FOR_APPROVAL', 'ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE'] as const;
 const OF_BILL_LINE = [
   'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE', 'ROUNDS_TO_ZERO', 'TAX_RATE_INACTIVE', 'ONLY_ON_A_CREDIT',
 ] as const;
@@ -128,7 +128,7 @@ export const IssueComesBack = defineHook({ ...before('erp_material_issue'), refu
 export const IssueLineComesBack = defineHook({ ...before('erp_material_issue_line'), ...goods });
 export const RequestLineComesBack = defineHook({ ...before('erp_purchase_request_line'), ...goods });
 export const RequestLineIsBack = defineHook({
-  ...after('erp_purchase_request_line'), refusals: refusals('REQUEST_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM'), handler: requestLineRestored,
+  ...after('erp_purchase_request_line'), refusals: refusals('WAITS_FOR_APPROVAL', 'REQUEST_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM'), handler: requestLineRestored,
 });
 export const SalesOrderLineComesBack = defineHook({ ...before('erp_sales_order_line'), ...taxed });
 export const SalesOrderLineIsBack = defineHook({ ...after('erp_sales_order_line'), refusals: refusals(...OF_ORDER_LINE), handler: salesOrderLineRestored });
