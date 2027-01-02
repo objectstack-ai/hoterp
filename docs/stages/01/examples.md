@@ -843,3 +843,13 @@ restores the line. Then the count is given MAIN again, and the line is restored 
 **Answer.** The first time it is refused, because the 5 were counted in MAIN. The second time the line is back with 5.
 
 Rules 19, 25a.
+
+### EX-01-79 A line whose document goes at the same moment
+
+A draft movement of MAIN has two lines, 5 TAPE and 3 NUT. The line of TAPE is deleted. The owner restores it at the moment at
+which somebody deletes the draft.
+
+**Answer.** Either the line is back and the draft is deleted with it, or the line is refused because its document is gone. A
+line without a document is never left.
+
+Rule 25a.

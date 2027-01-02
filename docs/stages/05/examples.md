@@ -1493,3 +1493,13 @@ come back, then 2 good. *Pack* reports 4 and then 2. The order is finished. The 
 Rules 291 to 293; 74 of stage 3.
 
 *Worked:* 21 TUBE are 16.17; 12.95 EUR are 14.18, × 5 ÷ 7 = 10.13. The bill is 14.35 EUR, 15.71; the credit takes 1.09.
+
+### EX-05-137 Billed, never received, and credited short
+
+A purchase order for the usual order has 20 COATING at 6.00. The bill of 120.00 comes, and nothing is received. A credit of all 20, entered
+by hand, takes back 110.00. The accounts are closed.
+
+**Answer.** They are closed without waiting for COATING. The line is listed under *Credited short* with 10.00. Nothing is *outside work
+billed, not received*, there is no value row, and the 10.00 stay on the account of production.
+
+Rules 88, 293; 74 of stage 3.
