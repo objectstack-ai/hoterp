@@ -28,7 +28,7 @@ describe('The templates of the manual page', () => {
   const saved = (created: number) => ({ created, updated: 0, refused: [] });
 
   it('load as they stand, in the order of the page', async () => {
-    const [groups, items, units, warehouses, partners, batches, lines] = templates;
+    const [groups, items, units, warehouses, shelves, partners, batches, lines] = templates;
     expect(await load('masterData', 'erp_item_group', groups, { mapping: { Name: 'name', 'Belongs To': 'parent_group' } })).toEqual(saved(2));
     const hardware = await only('erp_item_group', { name: 'Hardware' });
     expect(await only('erp_item_group', { name: 'Screws' })).toMatchObject({ parent_group: hardware.id });
@@ -47,6 +47,11 @@ describe('The templates of the manual page', () => {
     const address = { street: '1 Mill Road', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' };
     const store = await only('erp_warehouse', { code: 'STORE' });
     expect(store).toMatchObject({ keeper: manager.id, address });
+
+    // Rule 381 of docs/stages/07/design.md: a shelf is named by its warehouse and its code.
+    expect(await load('masterData', 'erp_shelf', shelves!.replaceAll('MAIN', 'STORE'))).toEqual(saved(3));
+    expect((await room.rows('erp_shelf', { warehouse: store.id })).map(({ path }) => path).sort()).toEqual(['A', 'A / A-01', 'A / A-02']);
+    expect(await load('masterData', 'erp_shelf', 'Warehouse,Code,Walk Number\nSTORE,A-01,7\n')).toEqual({ created: 0, updated: 1, refused: [] });
 
     for (const object of ['erp_customer', 'erp_supplier']) {
       expect(await load('masterData', object, partners)).toEqual(saved(1));

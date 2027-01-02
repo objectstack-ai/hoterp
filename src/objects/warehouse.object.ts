@@ -14,13 +14,14 @@ export const Warehouse = ObjectSchema.create({
   highlightFields: ['code', 'name', 'keeper', 'active'],
   searchableFields: ['code', 'name'],
   relatedLists: [
-    { list: 'erp_stock_balance', columns: ['item', 'item_code', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'] },
-    { list: 'erp_stock_ledger', columns: ['source_document_number', 'ledger_date', 'quantity', 'item', 'item_code', 'batch', 'reason'] },
+    { list: 'erp_stock_balance', columns: ['item', 'item_code', 'batch', 'shelf', 'on_hand', 'waiting', 'held', 'expires_on'] },
+    { list: 'erp_stock_ledger', columns: ['source_document_number', 'ledger_date', 'quantity', 'item', 'item_code', 'batch', 'shelf', 'reason'] },
+    { list: 'erp_shelf', columns: ['code', 'path', 'name', 'walk_number', 'active'] },
     'erp_reorder_level',
     'erp_reserved_beyond_notice',
   ],
   fieldGroups: [
-    { key: 'warehouse', label: 'Warehouse', fields: ['code', 'name', 'keeper', 'active', 'address'] },
+    { key: 'warehouse', label: 'Warehouse', fields: ['code', 'name', 'keeper', 'active', 'has_shelves', 'address'] },
     { key: 'planning', label: 'Planning', fields: ['planned', 'planned_with'] },
   ],
   fields: {
@@ -40,6 +41,8 @@ export const Warehouse = ObjectSchema.create({
       defaultValue: true,
       inlineHelpText: 'An inactive warehouse takes part in nothing. One that holds stock stays active.',
     },
+    // Written when a shelf is saved (src/logic/shelves/shelf-as-saved.ts): a view, a button and a print can ask no other object.
+    has_shelves: { type: 'boolean', label: 'Has Shelves', readonly: true, defaultValue: false, inlineHelpText: 'While one of its shelves is active.' },
     // Rule 252 of docs/stages/05/design.md. What may be chosen: src/hooks/planning-places.hook.ts.
     planned: {
       type: 'select',

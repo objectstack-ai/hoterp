@@ -13,6 +13,7 @@ import type { Answer } from '../kit/app';
 import { reserveAhead } from '../orders/reserving/settings';
 import { blockingBetween, blockOrUnblock } from '../quality/blocking';
 import { openStockroom } from './stockroom';
+import { ALL_ON_SHELVES } from '../shelves/all-on-shelves';
 
 /** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 pnpm vitest run test/movements/stories.test.ts` tells others. */
 const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 3) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
@@ -194,6 +195,12 @@ const named = (again: Again[] = []) =>
   again.map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` @ ${warehouse}` : '')).sort();
 
 /**
+ * On shelves a story goes without counts: a draft count with a counted line asks there for a new count of what is entered late (rule 388 of docs/stages/07/design.md), and the second calculation of
+ * stages 1 to 6 has no shelves.
+ */
+export const NO_COUNTS = { count: false };
+
+/**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
  * row. Without options they are of receipts, issues, transfers, closings and master data. A card that builds more switches its `kinds`
  * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between, and with `ahead` stock is reserved at most so many days ahead. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
@@ -258,7 +265,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;

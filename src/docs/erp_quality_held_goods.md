@@ -32,6 +32,8 @@ You can hold no more than what is **Usable Here**. Goods that are reserved for a
 answer says when more is reserved in this warehouse now than can be used. No order loses its reservation by itself, so look at **Reserved beyond Stock**
 and decide which order waits.
 
+To put held goods on another [shelf](./erp_stock_shelves.md#goods-that-wait-or-are-held), press **Move** on them. They stay held.
+
 ## Deciding
 
 Only a quality manager decides. Open the held goods and press the button for what becomes of them:

@@ -3,6 +3,7 @@ import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
 import { bootCompany, runCompany, UNITS, type Company, type Role } from '../fixtures/stock-company';
 import { startApp, type Answer, type User } from '../kit/app';
+import { ALL_ON_SHELVES, allOnShelves } from '../shelves/all-on-shelves';
 
 /** A line as the examples write it: item by code, the base unit when no unit is named. Other fields go to the record as they are. */
 export interface LineOf {
@@ -41,6 +42,11 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     ids[code] = id;
     codes.set(id, code);
   };
+  /** The shelves by their id. None in most examples. */
+  const shelvesNow = async () => new Map((await rows('erp_shelf')).map((shelf) => [shelf.id as string, shelf]));
+  /** A row of on hand or of the ledger: `DESK MAIN`, `GLUE L1 MAIN`, and `DESK MAIN A1` for what lies on a shelf. */
+  const placeIn = (shelves: Map<string, Record<string, any>>) => ({ item, batch, warehouse, shelf }: Record<string, any>) =>
+    [codeOf(item), codeOf(batch), codeOf(warehouse), shelf && !ALL_ON_SHELVES && (shelves.get(shelf)?.code ?? assert.fail(`No shelf is known for ${shelf}`))].filter(Boolean).join(' ');
   const idOf = (code: string) => ids[code] ?? assert.fail(`Nothing has the code ${code}`);
   const codeOf = (id: unknown) => (id == null ? null : (codes.get(String(id)) ?? assert.fail(`No code is known for ${id}`)));
 
@@ -110,17 +116,11 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     },
     closeThrough: (closed_through: string) => create('manager', 'erp_stock_closing', { closed_through }),
     status: async (movement: string) => (await rows('erp_stock_movement', { id: movement }))[0]?.status,
-    /** What is on hand, as `{ 'DESK MAIN': 38, 'GLUE L1 MAIN': 5 }`. Like the on-hand list, it leaves out what is at zero. */
+    /** What is on hand, as `{ 'DESK MAIN': 38, 'GLUE L1 MAIN': 5, 'DESK MAIN A1': 12 }`. Like the on-hand list, it leaves out what is at zero. */
     async onHand(): Promise<OnHand> {
       const balances = (await rows('erp_stock_balance')).filter(({ on_hand }) => Number(on_hand) !== 0);
-      return Object.fromEntries(
-        balances
-          .map(({ item, warehouse, batch, on_hand }): [string, number] => [
-            [codeOf(item), codeOf(batch), codeOf(warehouse)].filter(Boolean).join(' '),
-            Number(on_hand),
-          ])
-          .sort(([a], [b]) => (a < b ? -1 : 1)),
-      );
+      const place = placeIn(await shelvesNow());
+      return Object.fromEntries(balances.map((row): [string, number] => [place(row), Number(row.on_hand)]).sort(([a], [b]) => (a < b ? -1 : 1)));
     },
     /** The ledger rows in the order they were posted, with quantities signed. */
     async ledger() {
@@ -142,20 +142,36 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     async toCountAgain(): Promise<Record<string, string>> {
       const counts = new Map((await rows('erp_stock_count')).map(({ id, count_number }) => [id, count_number]));
       const marked = (await rows('erp_stock_balance')).filter(({ count_again_since }) => count_again_since != null);
-      return Object.fromEntries(marked.map(({ item, batch, warehouse, last_stocktake }) =>
-        [[codeOf(item), codeOf(batch), codeOf(warehouse)].filter(Boolean).join(' '), counts.get(last_stocktake)]));
+      const place = placeIn(await shelvesNow());
+      return Object.fromEntries(marked.map((row) => [place(row), counts.get(row.last_stocktake)]));
     },
     quantities: async () => (await room.ledger()).map(({ quantity }) => quantity),
     /** AGENTS.md: after every test that posts, on-hand still equals the sum of the ledger. */
     async addsUp() {
       const sums: Record<string, number> = {};
-      for (const { item, batch, warehouse, quantity } of await room.ledger()) {
-        const place = [item, batch, warehouse].filter(Boolean).join(' ');
-        sums[place] = Math.round(((sums[place] ?? 0) + quantity) * 1e5) / 1e5;
-      }
+      const place = placeIn(await shelvesNow());
+      for (const row of await rows('erp_stock_ledger')) sums[place(row)] = Math.round(((sums[place(row)] ?? 0) + Number(row.quantity)) * 1e5) / 1e5;
       const left = Object.entries(sums).filter(([, sum]) => sum !== 0);
       assert.deepEqual(await room.onHand(), Object.fromEntries(left), 'on hand is the sum of the ledger');
       await room.codesAreRight();
+      await room.shelvesAreRight();
+    },
+    /** *For the test kit* of part 7E of docs/stages/07/design.md: stock lies on used, lowest shelves of its own warehouse, and the place, the path and the full code of every shelf are those of rules 381 and 382. */
+    async shelvesAreRight() {
+      const shelves = await shelvesNow();
+      const above = new Set([...shelves.values()].map(({ stands_in }) => stands_in));
+      for (const { shelf, warehouse, on_hand } of await rows('erp_stock_balance')) {
+        if (!shelf || !Number(on_hand)) continue;
+        const { code, warehouse: its, used } = shelves.get(shelf)!;
+        assert.deepEqual([its, above.has(shelf), Boolean(used)], [warehouse, false, true], `stock on ${code}: its warehouse, others in it, used`);
+      }
+      const codes = new Map((await rows('erp_warehouse')).map(({ id, code }) => [id, code]));
+      const part = ({ walk_number, code }: Record<string, any>) => String(walk_number ?? 999_999).padStart(6, '0') + [...Array(code.length).keys()].map((i) => String(code.charCodeAt(i)).padStart(5, '0')).join('') + '00000';
+      const way = (shelf: Record<string, any>): Record<string, any>[] => [...(shelf.stands_in ? way(shelves.get(shelf.stands_in)!) : []), shelf];
+      for (const shelf of shelves.values())
+        assert.deepEqual(
+          [shelf.place, shelf.path, shelf.full_code], [way(shelf).map(part).join(''), way(shelf).map(({ code }) => code).join(' / '), `${codes.get(shelf.warehouse)} ${shelf.code}`], `place, path and full code of ${shelf.code}`,
+        );
     },
     /** Balances and reorder levels hold a copy of their item's code to be sorted by. */
     async codesAreRight() {
@@ -184,8 +200,14 @@ export const openStockroom = async (app: Parameters<typeof bootStack>[0] = confi
     const error = typeof json.error === 'object' ? json.error : { code: json.code, message: json.message ?? json.error };
     return { ok: false, status: response.status, code: error.declaredCode ?? error.code, message: error.userMessage ?? error.message };
   };
-  const call: Call = async (as, method, path, body) => answerOf(await stack.apiAs(company.tokens[as as Role], method, path, body));
-  const rows: Rows = async (object, where = {}) => (await stack.rows(object, where)) as Record<string, any>[];
+  const inTables: Rows = async (object, where = {}) => (await stack.rows(object, where)) as Record<string, any>[];
+  const shelved = ALL_ON_SHELVES ? allOnShelves(stack.kernel.getService<any>('objectql'), inTables) : null;
+  const call: Call = async (as, method, path, body) => {
+    const answer = await answerOf(await stack.apiAs(company.tokens[as as Role], method, path, shelved ? await shelved.before(method, path, body) : body));
+    await shelved?.after(path, async (button, shelf) => answerOf(await stack.apiAs(company.tokens.manager, 'POST', button, { params: { shelf } })));
+    return shelved ? shelved.answered(path, answer) : answer;
+  };
+  const rows: Rows = shelved ? shelved.rows : inTables;
   const room = stockroom(company, call, rows);
   /** Every example starts with empty stock and no closing. Nobody can delete these in the app, so the test does it beneath the app. */
   const empty = async (alsoKept: string[] = []) => {
@@ -193,11 +215,18 @@ export const openStockroom = async (app: Parameters<typeof bootStack>[0] = confi
     // Those of the examples stay, as the items and the warehouses do.
     const kept = [...Object.values(company.customers), ...Object.values(company.suppliers), ...alsoKept];
     await engine.update('erp_inspection', { hold: null }, { where: { hold: { $ne: null } }, multi: true, context: { isSystem: true } });
+    // One that is used stays in the app, and one with others in it is not deleted before them.
+    await engine.update('erp_shelf', { used: false }, { where: { used: true }, multi: true, context: { isSystem: true } });
     for (const object of EMPTIED) await engine.delete(object, { where: { id: { $nin: kept } }, multi: true, context: { isSystem: true } });
+    for (const { id } of (await rows('erp_shelf')).filter((shelf) => !shelved?.isOurs(shelf.id)).sort((a, b) => b.path.length - a.path.length)) await engine.delete('erp_shelf', { where: { id }, context: { isSystem: true } });
     // An example that changed the box has changed it for its own story only.
     await room.unitHolds('SCREW', UNITS.box, 200);
   };
-  return { ...room, stack, tokens: company.tokens, empty, close: () => stack.stop() };
+  const addsUp = async () => {
+    await room.addsUp();
+    await shelved?.allLieThere();
+  };
+  return { ...room, addsUp, shelfIn: (warehouse: string) => shelved?.shelfIn(warehouse) ?? null, stack, tokens: company.tokens, empty, close: () => stack.stop() };
 };
 
 /** The stockroom in the built app on PostgreSQL, for what several people do at once. */
@@ -209,7 +238,7 @@ export const runStockroom = async (configFile = 'objectstack.config.ts') => {
     const fields = Object.entries(where).map(([field, value]) => `"${field}" = '${value}'`);
     return app.database.query(`select * from "${object}"${fields.length ? ` where ${fields.join(' and ')}` : ''}`);
   };
-  return { ...stockroom(company, call, rows), app, users: company.users, close: () => app.stop() };
+  return { ...stockroom(company, call, rows), shelfIn: (() => null) as (warehouse: string) => string | null, app, users: company.users, close: () => app.stop() };
 };
 
 export { UNITS };

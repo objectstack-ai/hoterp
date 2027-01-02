@@ -13,6 +13,7 @@ import { endAllOf, giveBack } from '../quality/held.js';
 import { whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
 import { requestedOfClosed, writeRequested } from '../requests/requests.js';
+import { NO_PLACE } from '../shelves/shelves.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostingRow } from '../stock/posting.js';
 import { reversedAnswer } from '../stock/right-receipt.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
@@ -33,7 +34,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
   const Ledger = ctx.api.object('erp_stock_ledger');
   const taken = { source_object: DOC.object, source_record: id };
   // Only the lock row of an item with batches may be missing, when the original brought it in.
-  const cameIn = [...(await Ledger.find({ where: { ...taken, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 500 })), ...((await outside?.cameInByReports(ctx, id)) ?? [])];
+  const cameIn = [...(await Ledger.find({ where: { ...taken, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }], quantity: { $gt: 0 } }, limit: 500 })), ...((await outside?.cameInByReports(ctx, id)) ?? [])];
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
 
   return untilHeld(ctx, async (startAgain) => {
@@ -82,12 +83,12 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     if (kind === 'delivery') await billedAtReversal(ctx, { lines, named, moved, items, date, today, document, isReturn });
 
     // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
-    const again = kind === 'receipt' && isReturn ? await giveBack(ctx, 'erp_purchase_receipt_line', { [DOC.field]: id }, id) : new Set<string>();
+    const again = kind === 'receipt' && isReturn ? await giveBack(ctx, 'erp_purchase_receipt_line', { [DOC.field]: id }, id) : new Map<string, string | null>();
     const endedOf = comesIn ? await endAllOf(ctx, id, document, kind === 'receipt' ? 'receipt' : 'customer') : () => ({});
     const went = await Ledger.find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
     if (went.length) refuseInactive(await byId(ctx, 'erp_warehouse', [warehouse]), 'reversing');
     const rows = went.map((row) => ({
-      item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
+      item: row.item, warehouse: row.warehouse, batch: row.batch, shelf: again.has(row.source_line!) ? again.get(row.source_line!) : row.shelf, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
       ...(again.has(row.source_line) ? { held: -row.quantity } : endedOf(row.source_line)),
       reverses: { id: row.id, posted_at: row.posted_at },
     })) as PostingRow[]; // their `source` is written with the reversal
@@ -108,6 +109,9 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     const given = isReturn ? [] : toRelease(meant);
 
     // The reversal is written last: from its number on, nobody else can save a new document until this transaction ends.
+    const shelfOf = new Map(rows.map((row, i) => [went[i].source_line_number, row.shelf || null]));
+    const shelves = await byId(ctx, 'erp_shelf', [...shelfOf.values()], ['place']);
+    const placed = (shelf: string | null) => ({ shelf, shelf_place: shelf ? shelves.get(shelf)!.place : NO_PLACE });
     let reversal!: Row;
     const write = async () => {
       await writeOrderLines(ctx, linesOfOrders, moved);
@@ -123,7 +127,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {
         const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted, scrapped_quantity, scrap_reason, batch_number, outside_work }) => (
-          { [DOC.field]: reversal.id, document_status: 'reversal', line_number, order_line, [DOC.order_field]: named.get(order_line)![DOC.order_field], item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity,
+          { [DOC.field]: reversal.id, document_status: 'reversal', line_number, order_line, [DOC.order_field]: named.get(order_line)![DOC.order_field], item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity, ...placed(shelfOf.get(line_number) ?? null),
             ...(outside ? { scrapped_quantity, scrap_reason, batch_number, outside_work } : {}) })));
         for (const line of saved) lineIds.set(line.line_number, line.id);
       }

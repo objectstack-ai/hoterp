@@ -63,7 +63,7 @@ export const inspecting = (room: InspectionRoom) => {
     },
     /** What waits and what is held on every balance row is what the open inspections and holds say (rules 203, 204 and 207). */
     async waitsAddUp() {
-      const place = ({ item, warehouse, batch }: Record<string, any>) => [item, warehouse, batch ?? '-'].join('|');
+      const place = ({ item, warehouse, batch, shelf }: Record<string, any>) => [item, warehouse, batch ?? '-', shelf ?? '-'].join('|');
       const sums = (rows: Record<string, any>[], field: string) => {
         const found: Record<string, number> = {};
         for (const row of rows) if (Number(row[field])) found[place(row)] = Math.round(((found[place(row)] ?? 0) + Number(row[field])) * 1e5) / 1e5;

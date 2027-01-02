@@ -42,7 +42,7 @@ enter or correct quantities, and **Update** every few lines.
 - **Save before you press Edit.** Quantities on the page that are not saved are lost when you save in the window that opens.
 - **A typing mistake** you can correct until the count is posted. The moment of counting stays the first one.
 - **To count again**, empty the quantity and save, then enter the new one and save. The line gets a new moment.
-- **An item and batch is on a count once.** Add up what lies in two places.
+- **An item and batch is on a count once.** Add up what lies in two places. Where the warehouse has [shelves](./erp_stock_shelves.md#counting-one-shelf), it is there once for each shelf, and a count can be for one shelf only.
 - **The warehouse stays** as soon as something is counted, and a line does not move to another count. For another warehouse, start a
   new count.
 - **A count holds at most 500 lines.** When there is more, start a second count and press **Load Stock** there: it loads the rest.

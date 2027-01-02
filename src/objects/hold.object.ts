@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { HOLD_REASONS } from './hold-reasons.js';
 import { goods, goodsQuantity, KEPT_BY_THE_SYSTEM, madeAt, source, whereTheyStand } from './quality-fields.js';
@@ -30,7 +31,7 @@ export const Hold = ObjectSchema.create({
     {
       key: 'goods',
       label: 'Held Goods',
-      fields: ['hold_number', 'status', 'kind', 'item', 'quantity', 'left_quantity', 'not_ok_quantity', 'warehouse', 'batch', 'reason', 'what_is_wrong', 'pictures', 'where_they_stand', 'responsible'],
+      fields: ['hold_number', 'status', 'kind', 'item', 'quantity', 'left_quantity', 'not_ok_quantity', 'warehouse', 'batch', 'shelf', 'reason', 'what_is_wrong', 'pictures', 'where_they_stand', 'responsible'],
     },
     { key: 'cause', label: 'Cause', fields: ['cause', 'what_we_change'] },
     { key: 'origin', label: 'Origin', fields: ['inspection', 'source_document_number', 'source_line_number', 'source_line', 'supplier', 'work_order', 'operation'] },
@@ -78,6 +79,15 @@ export const Hold = ObjectSchema.create({
     notice_title: { type: 'text', label: 'Title of the Notice', readonly: true, hidden: true, maxLength: 500 },
     notice_message: { type: 'textarea', label: 'Text of the Notice', readonly: true, hidden: true },
   },
+  // Rule 389 of docs/stages/07/design.md. *Move* says so in words of its own; this holds for whatever writes a hold.
+  validations: [
+    {
+      name: 'erp_shelf_of_hold',
+      type: 'script',
+      condition: P`record.shelf != null && (record.status == 'decided' || record.kind == 'pieces')`,
+      message: '{{ record.hold_number }} is decided or about pieces at an operation, so it names no shelf.',
+    },
+  ],
   indexes: [
     { fields: ['status', 'hold_number'] }, // Held Goods
     { fields: ['item', 'warehouse', 'status'] }, // who holds these goods (rule 204)

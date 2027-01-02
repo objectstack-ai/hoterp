@@ -1,9 +1,10 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { refuseUnseen } from '../pressed.js';
 import { allOf, byId, compare, inChunks } from '../records.js';
+import { NO_PLACE } from '../shelves/shelves.js';
 
 /**
- * The button *Load Stock*: rule 19. Two people who load into two counts of one warehouse at once would load the same goods, so the action first writes every
+ * The button *Load Stock*: rule 19, and rule 388 of docs/stages/07/design.md for the shelves: a line for each, in walking order, and only those in the shelf of the count when it names one. Two people who load into two counts of one warehouse at once would load the same goods, so the action first writes every
  * draft count of the warehouse: the second waits for the first and then sees its lines. In the order of their ids, or two of them
  * would block each other.
  *
@@ -11,7 +12,7 @@ import { allOf, byId, compare, inChunks } from '../records.js';
  */
 const MOST_LINES = 500;
 
-const key = ({ item, batch }: { item: string | null; batch: string | null }) => item + '|' + (batch || '-');
+const key = ({ item, batch, shelf }: { item: string | null; batch: string | null; shelf: string | null }) => item + '|' + (batch || '-') + '|' + (shelf || '');
 
 export const loadStock = async (_input: unknown, ctx: ActionContext<'erp_stock_count', unknown>) => {
   refuseUnseen(ctx);
@@ -31,7 +32,8 @@ export const loadStock = async (_input: unknown, ctx: ActionContext<'erp_stock_c
     const room = MOST_LINES - (await ctx.api.object('erp_stock_count_line').count({ where: { stocktake: id } }));
     if (room <= 0) throw { code: 'COUNT_IS_FULL', params: { document } };
 
-    let there = await allOf(ctx, 'erp_stock_balance', { warehouse, on_hand: { $gt: 0 } }, ['item', 'batch']);
+    const at = count.shelf && (await ctx.api.object('erp_shelf').findOne({ where: { id: count.shelf }, fields: ['id', 'full_code', 'place'] }));
+    let there = await allOf(ctx, 'erp_stock_balance', { warehouse, on_hand: { $gt: 0 }, ...(at ? { shelf: { place: { $startsWith: at.place! } } } : {}) }, ['item', 'batch', 'shelf']);
     const items = await byId(ctx, 'erp_item', there.map((balance) => balance.item), ['code', 'item_group']);
     if (item_group) {
       const groups = await allOf(ctx, 'erp_item_group', {}, ['parent_group']);
@@ -42,17 +44,19 @@ export const loadStock = async (_input: unknown, ctx: ActionContext<'erp_stock_c
       }
       there = there.filter((balance) => wanted.has(items.get(balance.item)!.item_group!));
     }
-    if (!there.length) throw { code: 'NOTHING_TO_LOAD', reason: 'nothing_on_hand', params: { warehouse: code } };
+    if (!there.length) throw { code: 'NOTHING_TO_LOAD', reason: 'nothing_on_hand', params: { warehouse: at ? at.full_code! : code } };
     const taken = new Set<string>();
-    for (const some of inChunks(drafts, 100)) for (const line of await allOf(ctx, 'erp_stock_count_line', { stocktake: { $in: some } }, ['item', 'batch'])) taken.add(key(line));
+    for (const some of inChunks(drafts, 100)) for (const line of await allOf(ctx, 'erp_stock_count_line', { stocktake: { $in: some } }, ['item', 'batch', 'shelf'])) taken.add(key(line));
     const missing = there.filter((balance) => !taken.has(key(balance)));
-    if (!missing.length) throw { code: 'NOTHING_TO_LOAD', params: { warehouse: code } };
+    if (!missing.length) throw { code: 'NOTHING_TO_LOAD', params: { warehouse: at ? at.full_code! : code } };
 
     const batches = await byId(ctx, 'erp_batch', missing.map(({ batch }) => batch), ['batch_number']);
     const numberOf = ({ batch }: { batch: string | null }) => (batch ? batches.get(batch)!.batch_number! : '');
-    missing.sort((a, b) => compare(items.get(a.item)!.code, items.get(b.item)!.code) || compare(numberOf(a), numberOf(b)));
+    const shelves = await byId(ctx, 'erp_shelf', missing.map(({ shelf }) => shelf), ['place']);
+    const placeOf = ({ shelf }: { shelf: string | null }) => (shelf ? shelves.get(shelf)!.place! : NO_PLACE);
+    missing.sort((a, b) => compare(placeOf(a), placeOf(b)) || compare(items.get(a.item)!.code, items.get(b.item)!.code) || compare(numberOf(a), numberOf(b)));
     let last_line_number = count.last_line_number || 0;
-    const lines = missing.slice(0, room).map(({ item, batch }) => ({ stocktake: id, line_number: ++last_line_number, item, batch: batch || null }));
+    const lines = missing.slice(0, room).map(({ item, batch, shelf }) => ({ stocktake: id, line_number: ++last_line_number, item, batch: batch || null, shelf: shelf || null, shelf_place: placeOf({ shelf }) }));
     for (const some of inChunks(lines, 100)) await ctx.api.object('erp_stock_count_line').insert(some);
     await ctx.api.object('erp_stock_count').update({ id, last_line_number });
   }, { require: true });

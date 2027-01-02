@@ -102,6 +102,8 @@ interface HeldAgain {
   hold: string;
   line: string;
   quantity: number;
+  /** The shelf that the hold names now, or none when nothing was left of it: the goods come to it. */
+  shelf: string | null;
   /** The issues whose decisions go down by it. */
   issues: string[];
 }
@@ -118,7 +120,7 @@ export const takeBackToHolds = async (ctx: Ctx, lines: Returned[], out: OutOfHol
     if (hold.status === 'cancelled') throw { code: 'HELD_GOODS_GONE', reason: 'cancelled', params };
     const quantity = whole(base_quantity);
     await ctx.api.object('erp_hold').update({ id: hold.id, status: 'open', left_quantity: fromWhole(whole(hold.left_quantity) + quantity) });
-    again.push({ hold: hold.id, line: line.id, quantity, issues: out.find((one) => one.hold === hold.id && one.material === material.id)!.issues });
+    again.push({ hold: hold.id, line: line.id, quantity, shelf: hold.shelf || null, issues: out.find((one) => one.hold === hold.id && one.material === material.id)!.issues });
   }
   return again;
 };
@@ -150,12 +152,14 @@ export const lowerDecisions = async (ctx: Ctx, again: HeldAgain[]): Promise<Map<
 /** A line of a posted return that is reversed. */
 type ReturnLine = Pick<AppRecord<'erp_material_issue_line'>, 'id' | 'line_number' | 'hold' | 'base_quantity' | 'taken_off'>;
 
-/** For Reverse of a return: takes off the holds again what its lines brought. Refuses when less than that is left on one. `itemOf` answers the item of a hold. */
-export const takeOffAgain = async (ctx: Ctx, lines: ReturnLine[], itemOf: (hold: Hold) => { code: string; decimals: unknown }, document: string): Promise<Set<string>> => {
+/** For Reverse of a return: takes off the holds again what its lines brought. Refuses when less than that is left on one, and answers by line from which shelf they go. `itemOf` answers the item of a hold. */
+export const takeOffAgain = async (ctx: Ctx, lines: ReturnLine[], itemOf: (hold: Hold) => { code: string; decimals: unknown }, document: string): Promise<Map<string, string | null>> => {
+  const shelves = new Map<string, string | null>();
   const back = lines.filter(({ hold }) => hold).sort((a, b) => compare(a.hold!, b.hold!));
   const gone: Finding[] = [];
-  for (const { hold: id, base_quantity } of back) {
+  for (const { id: line, hold: id, base_quantity } of back) {
     const hold = (await takeHold(ctx, id!))!;
+    shelves.set(line, hold.shelf || null);
     const [left, quantity] = [whole(hold.left_quantity), whole(base_quantity)];
     if (hold.status === 'open' && quantity <= left) {
       await takeOff(ctx, hold, quantity);
@@ -166,7 +170,7 @@ export const takeOffAgain = async (ctx: Ctx, lines: ReturnLine[], itemOf: (hold:
     gone.push({ reason: left ? 'reversing_less' : 'reversing', params: { hold: hold.hold_number!, item: item.code, quantity: inWords(quantity), left: inWords(left) } });
   }
   if (gone.length) refuseAll('HELD_GOODS_GONE', gone, { document });
-  return new Set(back.map(({ id }) => id));
+  return shelves;
 };
 
 /** Puts back on the decisions what this return took off them, in the `check` of `postRows`. They are in force again. */

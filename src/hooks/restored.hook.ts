@@ -22,6 +22,8 @@ import {
   costEntryLineIsBack, customerPaymentLineIsBack, deliveryLineIsBack, issueLineIsBack, lineComesBack, movementLineIsBack, purchaseBillLineIsBack, purchaseCreditLineIsBack, receiptLineIsBack, salesBillLineIsBack,
   salesCreditLineIsBack, supplierPaymentLineIsBack,
 } from '../logic/restored-lines.js';
+import { shelfRefused, shelfRestored } from '../logic/shelves/shelf-as-saved.js';
+import { usualShelfRefused } from '../logic/shelves/usual-shelf.js';
 import { countLineRefused, countLineRestored } from '../logic/stock/count-as-saved.js';
 import { reorderLevelRefused, reorderLevelRestored } from '../logic/stock/reorder-levels.js';
 import { OUTSIDE_OPERATION_REFUSALS } from '../outside/operations.js';
@@ -33,11 +35,12 @@ import { KeepCustomerPaymentLineWithDraft } from './customer-payment.hook.js';
 import { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
 import { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
 import { KeepPurchaseReceiptLineWithDraft } from './purchase-receipt-line.hook.js';
+import { KeepShelf, KeepUsualShelf } from './shelf.hook.js';
 import { KeepMovementLineWithDraft } from './stock-movement-line.hook.js';
 import { KeepSupplierPaymentLineWithDraft } from './supplier-payment.hook.js';
 
 // The build asks a hook to name whatever its code can refuse, also what only an edit or a deletion brings.
-const OF_COUNT_LINE = ['JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED', 'SERVICE_NOT_IN_STOCK'] as const;
+const OF_COUNT_LINE = ['JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED', 'SERVICE_NOT_IN_STOCK', 'SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'] as const;
 const OF_READING = ['MACHINE_INACTIVE', 'MACHINE_WITHOUT_METER', 'DATE_IN_FUTURE', 'READING_STAYS', 'READING_OF_JOB', 'METER_READ_SINCE', 'DOCUMENT_BUSY'] as const;
 const OF_PLAN = ['PLAN_KEEPS_JOBS', 'MACHINE_WITHOUT_METER', 'FIRST_RUN_MISSING', 'DOCUMENT_BUSY'] as const;
 const OF_ORDER_LINE = ['WAITS_FOR_APPROVAL', 'ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE'] as const;
@@ -85,7 +88,12 @@ export const CountLineComesBack = defineHook({
   refusals: refusals('COUNTED_ELSEWHERE', ...OF_COUNT_LINE),
   handler: countLineRefused,
 });
-export const CountLineIsBack = defineHook({ ...after('erp_stock_count_line'), condition: P`record.system_quantity != null || record.counted_in != null`, handler: countLineRestored });
+export const CountLineIsBack = defineHook({ ...after('erp_stock_count_line'), refusals: refusals('SHELF_ON_LINE', 'SHELF_NOT_POSSIBLE'), handler: countLineRestored });
+
+/** Rules 381 and 386 of docs/stages/07/design.md. */
+export const ShelfComesBack = defineHook({ ...before('erp_shelf'), refusals: KeepShelf.refusals, handler: shelfRefused });
+export const ShelfIsBack = defineHook({ ...after('erp_shelf'), refusals: KeepShelf.refusals, handler: shelfRestored });
+export const UsualShelfComesBack = defineHook({ ...before('erp_usual_shelf'), refusals: KeepUsualShelf.refusals, handler: usualShelfRefused });
 
 /** Rule 154 of docs/stages/06-equipment/design.md. */
 export const MeterReadingComesBack = defineHook({

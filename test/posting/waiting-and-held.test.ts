@@ -35,7 +35,7 @@ describe('What waits for inspection and what is held (rule 204)', () => {
   const stock = async (item = 'DESK') =>
     (await room.rows('erp_stock_balance', { item: room.idOf(item) })).map((row) => [row.on_hand, row.waiting, row.held, row.usable_here].map(Number));
   const seed = async (object: string, values: Record<string, unknown>) => (await room.stack.seed(object, [values]))[0];
-  const goods = (item = 'DESK') => ({ item: room.idOf(item), warehouse: room.idOf('MAIN'), unit: UNITS.piece });
+  const goods = (item = 'DESK') => ({ item: room.idOf(item), warehouse: room.idOf('MAIN'), shelf: room.shelfIn(room.idOf('MAIN')), unit: UNITS.piece });
   const person = async (role: 'inspector' | 'manager' | 'qualityManager') => (await room.rows('sys_user', { email: `${role.toLowerCase()}@example.com` }))[0];
   const waits = async (quantity: number, others: Record<string, unknown> = {}) => {
     const plan = await seed('erp_inspection_plan', { name: `Look ${Math.random()}`, responsible: (await person('qualityManager')).id });
@@ -90,7 +90,7 @@ describe('What waits for inspection and what is held (rule 204)', () => {
     it('what is held: its holds', async () => {
       await posted({ quantity: 100, held: 0 }, { quantity: 0, held: 8 });
       const { hold_number } = await holds(8);
-      await holds(5, { status: 'decided' });
+      await holds(5, { status: 'decided', shelf: null });
       const { name } = await person('inspector');
       expect((await post({ quantity: -93 })).message).toBe(`Not enough DESK in MAIN: 93 asked, 100 on hand, and 8 of them are held (${hold_number}, ask ${name}).`);
     });

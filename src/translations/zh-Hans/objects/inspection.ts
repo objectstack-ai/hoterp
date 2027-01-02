@@ -1,7 +1,8 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, SplitInspection, StartInspection } from '../../../actions/index.js';
+import { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, MoveInspectedGoods, SplitInspection, StartInspection } from '../../../actions/index.js';
 import { cameInWith, goods, source, upToUsable, where_they_stand } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
+import { MOVE } from '../shelf-words.js';
 
 const bulkActions = { erp_accept_inspections: { label: '验收', confirmText: '确定验收 {{ count }} 张检验单，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。' } };
 
@@ -33,6 +34,11 @@ export const erp_inspection: ObjectTranslationData = {
     note: { label: '备注' },
   },
   _actions: {
+    erp_move_inspected_goods: {
+      ...MOVE,
+      description: '把这张检验单上待检的全部货物移到本仓库的另一个货架，货物仍然待检。只移动一部分时，请先拆分检验单。',
+      refusals: refusalsOf(MoveInspectedGoods),
+    },
     erp_start_inspection: {
       label: '开始',
       description: '检验单分配给你，并带出检验方案的检验项目供填写。',

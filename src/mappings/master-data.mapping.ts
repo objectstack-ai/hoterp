@@ -50,6 +50,16 @@ export const WarehouseMapping = defineMapping({
   fieldMapping: [...same(['Code', 'code'], ['Name', 'name'], ['Keeper', 'keeper'], ['Active', 'active']), ...address('', 'address')],
 });
 
+/** The shelf it stands in is named by warehouse and code: two warehouses may use one code. */
+export const ShelfMapping = defineMapping({
+  name: 'erp_shelf_spreadsheet',
+  label: 'Shelves from a spreadsheet',
+  targetObject: 'erp_shelf',
+  mode: 'upsert',
+  upsertKey: ['warehouse', 'code'],
+  fieldMapping: same(['Warehouse', 'warehouse'], ['Code', 'code'], ['Name', 'name'], ['Stands In', 'stands_in'], ['Walk Number', 'walk_number'], ['Active', 'active']),
+});
+
 const partner = [
   ...same(
     ['Code', 'code'], ['Name', 'name'], ['Tax Number', 'tax_number'], ['Tax Rate', 'tax_rate'], ['Payment Terms', 'payment_terms'], ['Currency', 'currency'], ['Active', 'active'],
@@ -86,6 +96,6 @@ export const MovementLineMapping = defineMapping({
   fieldMapping: [
     ...same(['Movement', 'stock_movement'], ['Item', 'item'], ['Barcode', 'scanned_barcode'], ['Batch', 'batch'], ['Quantity', 'quantity']),
     unit('Unit', 'unit'),
-    ...same(['Unit Cost', 'unit_cost']),
+    ...same(['Unit Cost', 'unit_cost'], ['Shelf', 'shelf'], ['To Shelf', 'to_shelf']),
   ],
 });

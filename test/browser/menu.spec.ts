@@ -54,7 +54,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: 'a stock manager', positions: ['erp_stock_manager'],
     groups: {
-      Stock: ['On Hand', 'Movements', 'Counts', 'Reorder Levels', 'Batches', 'Closing', `Reports: ${REPORTS.stock.join(', ')}`],
+      Stock: ['On Hand', 'Shelves', 'Movements', 'Counts', 'Reorder Levels', 'Batches', 'Closing', `Reports: ${REPORTS.stock.join(', ')}`],
       'Master Data': ['Items', 'Item Groups', 'Warehouses', 'HotERP Settings'],
     },
   },
@@ -103,7 +103,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   },
   {
     who: 'somebody without a position', positions: [], without: ['Sales', 'Production', 'Money', 'Quality'],
-    groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },
+    groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Shelves', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },
   },
 ];
 

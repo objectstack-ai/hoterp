@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BASE_UNIT, lineValidation } from '../making-words.js';
 import { holdOfLine } from '../quality-words.js';
+import { shelfOfLine, TAKEN_OR_PUT_BACK } from '../shelf-words.js';
 
 export const erp_material_issue_line: ObjectTranslationData = {
   label: '领料或退料明细',
@@ -18,6 +19,7 @@ export const erp_material_issue_line: ObjectTranslationData = {
     item: { label: '物料' },
     item_code: { label: '物料编码' },
     batch: { label: '批次' },
+    ...shelfOfLine(TAKEN_OR_PUT_BACK),
     hold: holdOfLine,
     taken_off: { label: '从处理决定扣减' },
     quantity: { label: '数量' },

@@ -16,7 +16,7 @@ export const StockByWarehouse = defineAction({
   resultDialog: {
     title: 'Stock by Warehouse',
     description:
-      'In the base unit of the item. Usable leaves out what waits for inspection, what is held, and batches that have expired or are blocked, and free is usable less reserved. Projected is what is usable or waits for inspection, once everything on order has come, every released work order is done and everything customers have ordered is delivered.',
+      'In the base unit of the item. Usable leaves out what waits for inspection, what is held, and batches that have expired or are blocked, and free is usable less reserved. Projected is what is usable or waits for inspection, once everything on order has come, every released work order is done and everything customers have ordered is delivered. Below a warehouse stands what lies on each of its shelves, and with – what is not on a shelf.',
     acknowledge: 'Close',
     fields: [
       {

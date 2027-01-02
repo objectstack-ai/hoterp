@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { LoadStock, PostCount, WorkOutDifferences } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
+import { onShelves } from '../shelf-words.js';
 
 export const erp_stock_count: ObjectTranslationData = {
   label: '盘点单',
@@ -10,11 +11,13 @@ export const erp_stock_count: ObjectTranslationData = {
     count_number: { label: '单号' },
     status: { label: '状态', options: { draft: '草稿', posted: '已过账' } },
     warehouse: { label: '仓库' },
+    shelf: { label: '货架', help: '只在盘点仓库的一部分时填写：这个货架和它里面的全部货架。' },
     item_group: { label: '物料组', help: '只载入这个组及其下级组的物料。' },
     counted_at: { label: '盘点时间', help: '只在先写在纸上、事后录入时填写：实际盘点的时间。' },
     note: { label: '备注' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
+    ...onShelves,
   },
   _actions: {
     erp_post_count: {
