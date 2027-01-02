@@ -14,8 +14,11 @@ const itemOf = (row: Row) => row.into!.item;
 /** What is left without these rows, which leave at these amounts. */
 const less = (from: Pool, rows: Map<Row, bigint>): Pool => ({ quantity: from.quantity + sum([...rows.keys()].map(({ quantity }) => quantity)), amount: from.amount - sum([...rows.values()]) });
 
-/** A part of what a row brought in. `at_once`: it goes back to the supplier on the day it came, and the rest of the row does not. `of`: what it undid of a line with which work orders of a circle had used the item. */
-interface Part { row: Row; quantity: bigint; at_once?: boolean; of?: Undone }
+/**
+ * A part of what a row brought in. `at_once`: it goes back to the supplier on the day it came, and the rest of the row does not. `of`: what it undid of a line with which work orders of a circle had used the item.
+ * `given_back`: what a work order used and gave back on the day, which the day's average is worked out without (rule 133 of docs/stages/04/design.md).
+ */
+interface Part { row: Row; quantity: bigint; at_once?: boolean; of?: Undone; given_back?: boolean }
 /** Notes at what a part that goes back came in. */
 const cameAt = ({ row, at_once }: Part, some: Pool) => {
   if (at_once) row.gone_at_once = { ...some };
@@ -34,10 +37,10 @@ const comesIn = (day: Day, on: string, all: Map<string, Row>, ring: Set<Conv>) =
   const [kept, undone, late, reconverted] = [[], [], [], []] as [Part[], Part[], Part[], Part[]];
   const worth = new Map<Row, Pool>();
   const undid = grouped((circle ?? []).flatMap(({ undone_by }) => undone_by), ({ row }) => row.id);
-  const cancels = (row: Row, quantity: bigint, at_once?: boolean) => {
+  const cancels = (row: Row, quantity: bigint, how: Pick<Part, 'at_once' | 'given_back'> = {}) => {
     const lines = (undid.get(row.id) ?? []).map((of): Part => ({ row, quantity: of.quantity, of }));
     const rest = quantity - sum(lines.map((line) => line.quantity));
-    late.push(...lines, ...(rest || !lines.length ? [{ row, quantity: rest, at_once }] : []));
+    late.push(...lines, ...(rest || !lines.length ? [{ row, quantity: rest, ...how }] : []));
   };
   let tells = start.quantity > 0n && !day.opening.tells_none;
   const gone = new Map(day.rows.map((row) => [row, [row.gone, row.gone_at_once]]));
@@ -62,7 +65,7 @@ const comesIn = (day: Day, on: string, all: Map<string, Row>, ring: Set<Conv>) =
         if (at_once) late.push({ row, quantity: at_once });
         undone.push({ row, quantity: open - at_once });
       } else undone.push({ row, quantity: open });
-    } else if (left && left.day === row.day) cancels(row, open);
+    } else if (left && left.day === row.day) cancels(row, open, { given_back: left.for_order });
     else if (left || cameBack(row)) {
       const { earlier: back, at_once } = left ? { earlier: { quantity: open, amount: backAt(left, row, holds) }, at_once: 0n } : backFromOrder(row, holds);
       worth.set(row, back);
@@ -70,7 +73,7 @@ const comesIn = (day: Day, on: string, all: Map<string, Row>, ring: Set<Conv>) =
       add(whole, back);
       tells ||= back.quantity > 0n;
       if (left) continue;
-      cancels(row, at_once);
+      cancels(row, at_once, { given_back: true });
       undone.push({ row, quantity: open - back.quantity - at_once });
     } else {
       const sent = (some: Row[]) => sum(some.map(({ quantity }) => -quantity));
@@ -79,7 +82,7 @@ const comesIn = (day: Day, on: string, all: Map<string, Row>, ring: Set<Conv>) =
       const at_once = least(sent(back.filter((other) => other.day === row.day)), gone);
       kept.push({ row, quantity: open - gone });
       if (open > gone) own.amount -= row.added;
-      if (at_once) cancels(row, at_once, true);
+      if (at_once) cancels(row, at_once, { at_once: true });
       undone.push({ row, quantity: gone - at_once });
     }
   }
@@ -127,9 +130,11 @@ const goingBack = (day: Day, on: string, all: Map<string, Row>, earlier = false)
 };
 
 /** What leaves: `back` at what it came in at, and `fixed`, the lines into conversions of the ring, at what they take. The others share the rest. */
-const goesOut = (day: Day, on: string, { whole, worth, gone, circle, tells }: CameIn, back: Map<Row, bigint>, fixed: Map<Row, bigint>) => {
+const goesOut = (day: Day, on: string, { whole, worth, gone, circle, tells }: CameIn, back: Map<Row, bigint>, fixed: Map<Row, bigint>, given_back: Pool) => {
   const rest = less(whole, back);
-  day.whole = { ...(rest.quantity > 0n ? rest : whole), ...(!tells && { tells_none: true }) };
+  const average = { ...(rest.quantity > given_back.quantity ? rest : whole) };
+  add(average, given_back, -1n);
+  day.whole = { ...average, ...(!tells && { tells_none: true }) };
   const used = new Set(circle?.map(({ row }) => row));
   const others = day.rows.filter((row) => row.quantity < 0n && !back.has(row) && !fixed.has(row) && !used.has(row));
   day.beside_ring = less(rest, fixed);
@@ -250,14 +255,18 @@ export const workOutRing = (unit: Unit, on: string, all: Map<string, Row>) => {
 
   unit.empty = !now.averages;
   return days.flatMap((day, i) => {
-    own[i].late.forEach(({ row }, k) => add(own[i].worth.get(row)!, now.late[i][k]));
+    const given_back = none();
+    own[i].late.forEach((some, k) => {
+      add(own[i].worth.get(some.row)!, now.late[i][k]);
+      if (some.given_back) add(given_back, now.late[i][k]);
+    });
     own[i].whole = now.had[i];
     for (const row of lines_in[i]) {
       row.converted = { quantity: row.quantity, amount: row.conv!.shares![at.get(row)!] };
       row.missing = none();
       add(own[i].whole, row.converted);
     }
-    const changed = goesOut(day, on, own[i], now.back[i], new Map(lines_out[i].map((row) => [row, takes.get(row)!])));
+    const changed = goesOut(day, on, own[i], now.back[i], new Map(lines_out[i].map((row) => [row, takes.get(row)!])), given_back);
     // Rule 365: a day on which an item was in an empty ring has no average.
     if (unit.empty) Object.assign(day, { whole: none(), beside_ring: null });
     return changed;

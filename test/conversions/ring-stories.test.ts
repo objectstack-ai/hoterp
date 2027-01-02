@@ -1,6 +1,8 @@
 import { costs } from '../costs/story-acts';
 import { tellStories } from '../movements/storyteller';
 import { ringStory } from '../oracle/story';
+import { goodsActs } from '../orders/goods/story-acts';
+import { returnActs } from '../orders/returns/story-acts';
 import { orderActs, trade } from '../orders/storyteller';
 import { random } from '../quality/blocking';
 import { reverse } from '../reverse/reversing';
@@ -8,7 +10,7 @@ import { conversionCosts, convertingActs, withConversions } from './story-acts';
 
 const tell = (title: string, told: typeof ringStory, seeds: number[]) => tellStories(title, {
   told,
-  acts: { reverse, ...orderActs, ...convertingActs },
+  acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...convertingActs },
   trade: withConversions(trade()),
   costs: conversionCosts(costs()),
   seeds,

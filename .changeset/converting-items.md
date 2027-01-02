@@ -10,3 +10,4 @@
 - **What It Is Worth** and **Conversion Costs**, for whoever may see what goods cost, show what goods came in at, compared with the day before.
 - **Month in Figures** has a row for what conversions changed in the stock value. It is zero as a rule, also after a reversal: what a reversed conversion had brought in leaves at what it came in at.
 - **For whoever has permission sets of their own:** conversions need the rights on *Conversion* and *Conversion Line*. **What It Is Worth** and **Conversion Costs** need the capability *See what conversions are worth* too. Our sets for stock clerks and stock managers, Accounts, the accounts manager and *Sees Costs* have the rights, and all of these but stock clerks have the capability.
+- **Margins** are worked out by a scheduled job of their own, *Work Out Margins*, a few minutes after the costs. They show as soon after a bill as before.
