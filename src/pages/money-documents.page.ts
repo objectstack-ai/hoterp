@@ -56,7 +56,7 @@ const bill = (object: typeof SalesBill | typeof PurchaseBill, label: string) => 
     }, isOwed),
   ];
   return page(object, label, 'bill', [
-    { objectName: `${name}_line`, relationshipField, columns: ['line_number', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'amount', 'tax_rate'] },
+    { objectName: `${name}_line`, relationshipField, columns: ['line_number', 'item', 'description', 'quantity', 'unit', 'price', 'amount', 'tax_rate', 'category'] },
     {
       objectName: `${name}_tax`, relationshipField, columns: ['tax_rate', 'percentage', 'taxed_amount', 'tax'], title: { en: 'Tax by Rate', 'zh-Hans': '各税率的税额' }, sortBy: 'percentage',
     },
