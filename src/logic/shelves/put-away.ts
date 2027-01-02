@@ -28,7 +28,7 @@ export const putAway = async (input: Ticked, ctx: ActionContext<'erp_stock_balan
     // By warehouse, and on a draft by item and batch, as the list of them.
     const of = new Map<string, typeof free>();
     for (const row of free.sort((a, b) => compare(nameOf(a), nameOf(b)))) of.set(row.warehouse!, [...(of.get(row.warehouse!) || []), row]);
-    const made: { transfer: string; warehouse: string; lines: number; without: number }[] = [];
+    const made: { id: string; transfer: string; warehouse: string; lines: number; without: number }[] = [];
     for (const [warehouse, rows] of [...of].sort(([a], [b]) => compare(warehouses.get(a)!.code, warehouses.get(b)!.code)))
       for (const page of inChunks(rows, MOST_LINES)) {
         const draft = await ctx.api.object('erp_stock_movement').insert({ movement_type: 'transfer', from_warehouse: warehouse, to_warehouse: warehouse, last_line_number: page.length });
@@ -37,7 +37,7 @@ export const putAway = async (input: Ticked, ctx: ActionContext<'erp_stock_balan
           quantity: fromWhole(usable(row)), unit: items.get(row.item!)!.base_unit, base_units_per_unit: 1, base_quantity: fromWhole(usable(row)),
         }));
         for (const some of inChunks(lines, 100)) await ctx.api.object('erp_stock_movement_line').insert(some);
-        made.push({ transfer: draft.movement_number!, warehouse: warehouses.get(warehouse)!.code, lines: lines.length, without: lines.filter(({ to_shelf }) => !to_shelf).length });
+        made.push({ id: draft.id, transfer: draft.movement_number!, warehouse: warehouses.get(warehouse)!.code, lines: lines.length, without: lines.filter(({ to_shelf }) => !to_shelf).length });
       }
     const left = balances.filter((row) => !free.includes(row)).map(nameOf).sort(compare);
     return { made, ...(left.length ? { left: left.join(', ') } : {}) };

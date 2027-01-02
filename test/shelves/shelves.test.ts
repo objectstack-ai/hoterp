@@ -231,9 +231,10 @@ describe('Shelves in a warehouse', () => {
     room.well(await room.hold('DESK', 4));
     await room.usually('DESK', 'A1');
     const ticked = [(await room.rowOn('DESK', '–')).id, (await room.rowOn('BOARD', '–')).id];
-    room.well(await room.pressTicked('erp_stock_balance', 'erp_put_away', ticked, 'clerk'));
+    const { made } = room.well(await room.pressTicked('erp_stock_balance', 'erp_put_away', ticked, 'clerk'));
     const [draft, ...others] = (await room.rows('erp_stock_movement')).filter(({ status }) => status === 'draft');
     expect(others).toEqual([]);
+    expect(made).toEqual([{ id: draft.id, transfer: draft.movement_number, warehouse: 'MAIN', lines: 2, without: 1 }]); // the number opens the draft by its id
     expect([draft.movement_type, draft.from_warehouse, draft.to_warehouse]).toEqual(['transfer', room.idOf('MAIN'), room.idOf('MAIN')]);
     const lines = await room.rows('erp_stock_movement_line', { stock_movement: draft.id });
     const read = lines.map(({ item, quantity, shelf, to_shelf }) => [room.codeOf(item), Number(quantity), room.codeOfShelf(shelf), room.codeOfShelf(to_shelf)]).sort();

@@ -2,7 +2,7 @@ import { defineView } from '@objectstack/spec';
 
 const data = { provider: 'object' as const, object: 'erp_stock_balance' };
 /** Rule 386 of docs/stages/07/design.md. It runs once for all ticked rows. */
-const PUT_AWAY = { name: 'erp_put_away', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Put Away', icon: 'archive' };
+const PUT_AWAY = { name: 'erp_put_away', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_stock'], label: 'Put Away', icon: 'archive' };
 
 export const StockBalanceViews = defineView({
   list: {

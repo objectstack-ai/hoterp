@@ -23,7 +23,7 @@ export const PutAway = defineAction({
       {
         path: 'made',
         format: 'table',
-        columns: [{ path: 'transfer', label: 'Transfer' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'lines', label: 'Lines' }, { path: 'without', label: 'Without a usual shelf' }],
+        columns: [{ path: 'transfer', label: 'Transfer', recordLink: { object: 'erp_stock_movement', recordId: 'id' } }, { path: 'warehouse', label: 'Warehouse' }, { path: 'lines', label: 'Lines' }, { path: 'without', label: 'Without a usual shelf' }],
       },
       { path: 'left', label: 'Not Put Away: It Waits, Is Held or Is Gone', format: 'text' },
     ],
