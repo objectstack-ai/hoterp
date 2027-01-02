@@ -89,6 +89,107 @@ describe('What does not count as approved', () => {
     expect(await room.pressed('purchase_order', id, 'ANNA')).toBe('asks BOSS (again_writer: WILL)');
   });
 
+  describe('rule 345: an administrator of the organization who wrote the order', () => {
+    beforeAll(async () => {
+      await room.person('ADA', ['erp_purchasing']);
+      await room.stack.seed('sys_user_permission_set', [{ user_id: room.personId('ADA'), permission_set: 'organization_admin' }]);
+      await room.person('DEAN', []);
+    });
+    const withSwitch = async (on: boolean, approvers = ['ADA', 'BOSS']) => {
+      await room.rules({ purchase_order: [{ above: 1000, approvers }] });
+      await room.ownDocumentsToo(on);
+    };
+    /** An order that ADA wrote, or somebody else, and that ANNA has asked about. */
+    const asked = async (of: string, by = 'ADA') => {
+      const { id } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, by as Role);
+      expect(await press(id)).toBe(`asks ${of}`);
+      return id;
+    };
+    const press = (id: string) => room.pressed('purchase_order', id, 'ANNA');
+    /** Hands on a place of the open request: their own, or that of somebody else. */
+    const handOn = async (id: string, by: string, to: string, from?: string) => {
+      const [{ id: request }] = (await room.requests('purchase_order', id)).filter(({ status }) => status === 'pending');
+      await saved(room.call(by as Role, 'POST', `/approvals/requests/${request}/reassign`, { to: room.personId(to), ...(from ? { from: room.personId(from) } : {}) }));
+    };
+    /** ADA is no Approver while this runs. */
+    const withoutPosition = async (run: () => Promise<void>) => {
+      await room.stopApprover('ADA');
+      try {
+        await run();
+      } finally {
+        await room.makeApprover('ADA');
+      }
+    };
+
+    it('approves it as Approver of the row, with the switch on', async () => {
+      await withSwitch(true);
+      const id = await asked('ADA, BOSS');
+      await room.approve('purchase_order', id, 'ADA');
+      expect(await press(id)).toBe('went on');
+    });
+
+    it('does not approve it without the position, and approves what others wrote', async () => {
+      await withSwitch(true);
+      await withoutPosition(async () => {
+        const id = await asked('BOSS');
+        await room.approve('purchase_order', id, 'ADA');
+        expect(await press(id)).toBe('asks BOSS (again_writer: ADA)');
+        const other = await asked('BOSS', 'ANNA');
+        await room.approve('purchase_order', other, 'ADA');
+        expect(await press(other)).toBe('went on');
+      });
+    });
+
+    it('does not approve it either when the position is given back before the next press', async () => {
+      await withSwitch(true);
+      let id = '';
+      await withoutPosition(async () => {
+        id = await asked('BOSS');
+        await room.approve('purchase_order', id, 'ADA');
+      });
+      expect(await press(id)).toBe('asks ADA, BOSS (again_writer: ADA)');
+    });
+
+    it('has approved it, and the position ends after that', async () => {
+      await withSwitch(true);
+      const id = await asked('ADA, BOSS');
+      await room.approve('purchase_order', id, 'ADA');
+      await withoutPosition(async () => expect(await press(id)).toBe('asks BOSS (again_no_approver: ADA)'));
+    });
+
+    it('hands the request on without the position', async () => {
+      await withSwitch(true);
+      await withoutPosition(async () => {
+        const id = await asked('BOSS');
+        await handOn(id, 'ADA', 'CHIEF');
+        await room.approve('purchase_order', id, 'CHIEF');
+        expect(await press(id)).toBe('asks BOSS (again_handed_on: CHIEF)');
+      });
+    });
+
+    it('hands on their own place, which counts, and then that of somebody else, which does not', async () => {
+      await withSwitch(true);
+      const own = await asked('ADA, BOSS');
+      await handOn(own, 'ADA', 'CHIEF');
+      await room.approve('purchase_order', own, 'CHIEF');
+      expect(await press(own)).toBe('went on');
+      const both = await asked('ADA, BOSS');
+      await handOn(both, 'ADA', 'DEAN');
+      await handOn(both, 'ADA', 'CHIEF', 'BOSS');
+      await room.approve('purchase_order', both, 'CHIEF');
+      expect(await press(both)).toBe('asks ADA, BOSS (again_handed_on: CHIEF)');
+    });
+
+    it.each([false, true])('hands on the place of somebody else while they have one themselves, with the switch %s', async (on) => {
+      await withSwitch(on, ['BOSS', 'CHIEF']);
+      const id = await asked('BOSS, CHIEF');
+      await handOn(id, 'BOSS', 'ADA');
+      await handOn(id, 'ADA', 'DEAN', 'CHIEF');
+      await room.approve('purchase_order', id, 'DEAN');
+      expect(await press(id)).toBe('asks BOSS, CHIEF (again_handed_on: DEAN)');
+    });
+  });
+
   it('rule 346: an approved issue asks again when the same number is in a larger unit', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 1000 }]);
     await room.rules({ issue: [{ approvers: ['BOSS'] }] });

@@ -107,14 +107,18 @@ const lastRequest = async (ctx: Ctx, object: string, id: string, where: object =
 
 /** Whether what was approved counts as things are now (rule 345), or why not. */
 const whyNotCounted = async (ctx: Ctx, { object, id, approver, asked_by, own }: { object: string; id: string; approver: string } & Pick<Asked, 'asked_by' | 'own'>, writers: Set<string>): Promise<NotCounted | undefined> => {
-  const mayNot = (person: string) => !own?.includes(person) && (writers.has(person) || person === asked_by);
-  if (mayNot(approver)) return { why: 'by_writer' };
-  if (!(await mayDecide(ctx, approver))) return { why: 'by_no_approver' };
+  const wrote = (person: string) => writers.has(person) || person === asked_by;
+  if (wrote(approver) && !own?.includes(approver)) return { why: 'by_writer' };
+  // The switch is for an approver: an administrator without the position does not decide what they wrote or asked for.
+  if (!(wrote(approver) ? (await approversAmong(ctx, [approver])).length > 0 : await mayDecide(ctx, approver))) return { why: 'by_no_approver' };
   // Without one, it was approved by pressing.
   const request = asked_by && (await lastRequest(ctx, object, id, { status: 'approved' }));
   if (!request) return undefined;
-  const handed = (await rowsOf(ctx, 'sys_approval_action').find({ where: { request_id: request.id, action: 'reassign', via_override: true }, orderBy: [{ field: 'created_at', order: 'asc' }], limit: 200 })) as Row[];
-  const one = handed.find(({ actor_id }) => actor_id && mayNot(actor_id));
+  const handed = (await rowsOf(ctx, 'sys_approval_action').find({
+    where: { request_id: request.id, action: 'reassign', actor_id: { $in: [...writers, asked_by] } }, orderBy: [{ field: 'created_at', order: 'asc' }], limit: 1000,
+  })) as Row[];
+  // As administrator is every place that was not their own, whether or not they had one.
+  const one = handed.find(({ via_override, reassign_from, acted_as }) => via_override || reassign_from !== acted_as);
   return one && { why: 'handed_on', by: one.actor_id };
 };
 
@@ -148,9 +152,6 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   const before: Version | undefined = document.went_on_version ?? (await wentOnBefore?.());
   if (before && covers(before)) return goesOn;
 
-  // Rule 345: who may approve their own document is kept with the approval, as the switch and the row are now.
-  const ownToo = Boolean(await decidedOnce(ctx, 'own_documents_too'));
-  const kept = ownToo ? { ...version, own: row.approvers } : version;
   const writers = new Set([document.created_by, ...peopleOf(document.changed_by)].filter(Boolean).map(String));
   const approved = document.approved_version as Asked | null;
   const not_counted = approved && document.approved_by ? await whyNotCounted(ctx, { object: of.object, id: document.id, approver: document.approved_by, asked_by: approved.asked_by, own: approved.own }, writers) : undefined;
@@ -159,6 +160,9 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
 
   const presser = ctx.user!.id!;
   const present = await approversAmong(ctx, row.approvers);
+  // Rule 345: who may approve their own document is kept with the approval, as the switch, the row and the position are now.
+  const ownToo = Boolean(await decidedOnce(ctx, 'own_documents_too'));
+  const kept = ownToo ? { ...version, own: present } : version;
   const byPressing = present.includes(presser) && (ownToo || !writers.has(presser));
   if (byPressing && !press.byAgent) {
     await refuseUnshown(ctx, press, document, of, shows);
