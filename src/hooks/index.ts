@@ -1,5 +1,6 @@
 // The hooks in this directory. objectstack.config.ts hands every export of this file to the stack, and a hook file this
 // index does not export is never loaded.
+export { CheckApprovalRule, NoApprovalByAnAgent } from './document-approval.hook.js';
 export { KeepBatchWithItsItem } from './batch.hook.js';
 export {
   KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierBillNumber, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
@@ -19,10 +20,10 @@ export { ShowDepositMissing } from './order-deposit.hook.js';
 export { ShowLateCustomer } from './late-customer.hook.js';
 export { KeepMomentOfHold } from './supplier-hold.hook.js';
 export { KeepSalesOrderWithDraft } from './sales-order.hook.js';
-export { KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
+export { CountWithoutSalesOrderLine, KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
 export { KeepPurchaseOrderWithDraft } from './purchase-order.hook.js';
-export { KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
-export { SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
+export { CountWithoutPurchaseOrderLine, KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
+export { SearchTextOfBlanketPurchaseOrderLine, SearchTextOfBlanketSalesOrderLine, SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
 export { KeepRequestWithDraft, NameRejection } from './purchase-request.hook.js';
 export { KeepRequestLineWithDraft } from './purchase-request-line.hook.js';
 export { KeepDeliveryWithDraft } from './delivery.hook.js';
@@ -50,7 +51,7 @@ export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from '
 export {
   CustomerWithActiveTaxRate, ItemWithActiveTaxRate, KeepTaxRateInUse, KeepTaxRateThatIsNamed, SupplierWithActiveTaxRate,
 } from './tax-rate.hook.js';
-export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork, OnOrderWithoutDeletedLine } from './outside-work.hook.js';
+export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork, OnOrderWithoutDeletedLine, RestoredLineIsForOutsideWork } from './outside-work.hook.js';
 // Planning (stage 5, part 5A)
 export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';
 export { KeepPlannedQuantities, TellPlannedPlaces } from './planned-item.hook.js';
@@ -59,6 +60,9 @@ export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck
 export { KeepPlansOfItem } from './item-plans.hook.js';
 export { FillInInspectionCheck } from './inspection-check.hook.js';
 export { DeleteCostOfOrderLine, KeepBillOfAddedCost, KeepCostEntryLineWithDraft, KeepCostEntryWithDraft, KeepCostOfConfirmedOrder, KeepCreditFromAddedCost, MarkCreditedShort, MarkCreditedShortAfterReversal, ValueBilledGoods, ValuePlainBilledGoods, ValuePostedMovement, ValuePostedReceipt, ValueReversedBill, ValueReversedPlainBill } from './costs.hook.js';
+export {
+  ExpectWithoutCancelledOrder, ExpectWithoutDeletedLine, ValueBilledOutsideWork, ValueConfirmedOutsideWork, ValueOutsideWorkOfReversedBill, ValueReceivedOutsideWork, ValueScrappedOutsideWork,
+} from './outside-costs.hook.js';
 export { KeepStockClosed } from './stock-closing.hook.js';
 export {
   SayApprovalOfCustomerPayment, SayApprovalOfPurchaseBill, SayApprovalOfSupplierPayment, SayApprovalWithCustomerPaymentLine, SayApprovalWithPurchaseBillLine, SayApprovalWithPurchaseBillTax,
@@ -66,17 +70,22 @@ export {
   SayApprovalWithSupplierPaymentLine,
 } from './money-approval.hook.js';
 export { ShowLeftOverOfCustomerPayment, ShowLeftOverOfSupplierPayment, ShowSupplierPaymentLineAboveOrder } from './approval-in-advance.hook.js';
+// Blanket orders (stage 7, part 7B)
+export { KeepBlanketPurchaseOrderLineWithDraft, KeepBlanketPurchaseOrderWithDraft, KeepBlanketSalesOrderLineWithDraft, KeepBlanketSalesOrderWithDraft, TakePurchaseOrderLineFromBlanket, TakeSalesOrderLineFromBlanket } from './blanket-order.hook.js';
+export { DeleteUnusedShelf, KeepFullCodes, KeepShelf, KeepUsualShelf } from './shelf.hook.js';
 export {
   ItemComesBack, ItemUnitComesBack, BatchComesBack, CustomerComesBack, SupplierComesBack,
   PriceComesBack, PriceIsBack, SupplierItemComesBack, SupplierItemIsBack, ReorderLevelComesBack,
-  ReorderLevelIsBack, CountLineComesBack, CountLineIsBack, MeterReadingComesBack, MeterReadingIsBack,
+  ReorderLevelIsBack, ShelfComesBack, ShelfIsBack, UsualShelfComesBack, CountLineComesBack, CountLineIsBack, MeterReadingComesBack, MeterReadingIsBack,
   StandstillComesBack, StandstillIsBack, MaintenancePlanComesBack, MaintenancePlanIsBack, MaintenancePlanPartComesBack,
   MaintenancePlanPartIsBack, MaintenancePlanStepIsBack, InspectionPlanCheckIsBack, MovementLineIsBack, DeliveryLineIsBack, ReceiptLineIsBack, IssueLineIsBack, CostEntryLineIsBack, MovementLineComesBack, DeliveryLineComesBack,
   ReceiptLineComesBack, IssueLineComesBack, RequestLineComesBack, RequestLineIsBack, SalesOrderLineComesBack,
-  SalesOrderLineIsBack, PurchaseOrderLineComesBack, PurchaseOrderLineIsBack, SalesBillLineComesBack, SalesBillLineIsBack, SalesCreditLineIsBack,
+  SalesOrderLineIsBack, PurchaseOrderLineComesBack, PurchaseOrderLineIsBack, PurchaseOrderLineAsksAgain, SalesBillLineComesBack, SalesBillLineIsBack, SalesCreditLineIsBack,
   PurchaseBillLineComesBack, PurchaseBillLineIsBack, PurchaseCreditLineIsBack, CustomerPaymentLineIsBack, SupplierPaymentLineIsBack, BillComesBack,
   BillIsBack, BillLineComesBack, BillLineIsBack, BillOperationComesBack, WorkOrderMaterialIsBack,
   WorkOrderOperationComesBack, WorkOrderOperationIsBack, JobPartComesBack, JobStepComesBack, IssueComesBack,
+  SalesOrderLineNamesBlanketAgain, PurchaseOrderLineNamesBlanketAgain, SalesOrderLineBackFromBlanket, PurchaseOrderLineBackFromBlanket,
+  BlanketSalesOrderLineComesBack, BlanketSalesOrderLineIsBack, BlanketPurchaseOrderLineComesBack, BlanketPurchaseOrderLineIsBack,
   CustomerPaymentLineBackSaysApproval, SupplierPaymentLineBackSaysApproval, PurchaseBillLineBackSaysApproval,
 } from './restored.hook.js';
 export { ShowCorrection } from './correction.hook.js';

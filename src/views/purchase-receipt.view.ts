@@ -15,7 +15,7 @@ const columns = [
   { field: 'corrected_by' },
 ];
 // Rule 69 of docs/stages/03/design.md: one paper of a supplier for several receipts.
-const bulkActionDefs = [{ name: 'erp_bill_receipts', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Bill', icon: 'receipt' }];
+const bulkActionDefs = [{ name: 'erp_bill_receipts', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_enter_money'], label: 'Bill', icon: 'receipt' }];
 const sort = [{ field: 'receipt_number', order: 'desc' as const }];
 
 export const PurchaseReceiptViews = defineView({

@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { approvalViews } from './approval-views.js';
 import { CORRECTS } from './corrections.js';
 
 const data = { provider: 'object' as const, object: 'erp_stock_movement' };
@@ -21,5 +22,6 @@ export const StockMovementViews = defineView({
   listViews: {
     drafts: { label: 'Drafts', type: 'grid', data, columns, sort, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] },
     corrections: { label: 'Corrections Not Posted', type: 'grid', data, columns, sort, filter: [{ field: 'status', operator: 'equals', value: 'draft' }, CORRECTS] },
+    ...approvalViews(data, 'movement_number', ['movement_type'], ['from_warehouse', 'to_warehouse', 'movement_date', 'reason']),
   },
 });

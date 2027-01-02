@@ -1,9 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CorrectMaterialIssue, FillInIssueBatches, PostMaterialIssue, ReverseMaterialIssue } from '../../../actions/index.js';
+import { CorrectMaterialIssue, FillInIssue, FillInIssueBatches, PostMaterialIssue, ReverseMaterialIssue } from '../../../actions/index.js';
 import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { BASE_UNIT, LAST_LINE, NOTE, POSTED_STATUS, REVERSES, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
+import { FILL_IN, onShelves } from '../shelf-words.js';
 
 export const erp_material_issue: ObjectTranslationData = {
   label: '领料单或退料单',
@@ -29,9 +30,11 @@ export const erp_material_issue: ObjectTranslationData = {
     reverses: REVERSES,
     last_line_number: LAST_LINE,
     today: TODAY,
+    ...onShelves,
   },
   _actions: {
     erp_correct_material_issue: { ...correct('issue_number', ['count_again']), refusals: refusalsOf(CorrectMaterialIssue) },
+    erp_fill_in_issue: { ...FILL_IN, refusals: refusalsOf(FillInIssue) },
     erp_print_shipping_note: { label: '打印外协发料单', description: '随工件和用料一起交给供应商的单据。' },
     erp_post_material_issue: {
       label: '过账',

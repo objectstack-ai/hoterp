@@ -81,12 +81,14 @@ describe('The closed month of Maple Lane Furniture', () => {
     const closed_through = new Date(midnight - MONTH_ENDS * 1440 * MINUTE).toISOString().slice(0, 10);
     expect(await company.call('manager', 'POST', '/data/erp_stock_closing', { closed_through })).toMatchObject({ ok: true });
     later(5);
-    expect(await company.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through, note: 'Our first month' } })).toMatchObject({ ok: true, data: { closed: closed_through } });
+    const closing = await company.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through, note: 'Our first month' } });
+    expect(closing, closing.message).toMatchObject({ ok: true, data: { closed: closed_through } });
     later(10);
     const made = await exporting(company).make(closed_through, 'accountsManager');
     expect(made).toMatchObject({ ok: true, data: { status: 'made' } });
     vi.useRealTimers(); // some documents have a field that says which day it is
     const after = await allRows(company);
+    after.set('erp_job_turn', new Map()); // whose turn at the job it is belongs to the installation, not to its data
     // The job takes the items in another order each time, and a second or two for them. ⛔ No seconds, or the file would never be the same twice.
     for (const [object, rows] of after)
       for (const [id, row] of rows)

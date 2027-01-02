@@ -7,7 +7,7 @@ const sort = [
   { field: 'item_code', order: 'asc' as const },
   { field: 'version', order: 'desc' as const },
 ];
-const bulkActionDefs = [{ name: 'erp_activate_bill', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Activate', icon: 'check' }];
+const bulkActionDefs = [{ name: 'erp_activate_bill', operation: 'custom' as const, execution: 'aggregate' as const, requiredPermissions: ['erp_keep_bills'], label: 'Activate', icon: 'check' }];
 
 export const BillOfMaterialsViews = defineView({
   list: { label: 'Active Bills of Materials', type: 'grid', data, columns, sort, filter: [{ field: 'status', operator: 'equals', value: 'active' }] },

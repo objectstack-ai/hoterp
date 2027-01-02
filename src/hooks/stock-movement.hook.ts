@@ -30,7 +30,7 @@ export const KeepMovementWithDraft = defineHook({
   object: 'erp_stock_movement',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null || record.corrected_by == previous.corrected_by`,
-  refusals: refusals('JUST_POSTED', 'COST_NOT_ON_RECEIPT', 'HELD_LINE_STAYS'),
+  refusals: refusals('JUST_POSTED', 'WAITS_FOR_APPROVAL', 'COST_NOT_ON_RECEIPT', 'HELD_LINE_STAYS'),
   runAs: 'system', // the status is read-only for a person
   handler: movementSaved,
   capabilities: ['api.read', 'api.write'],

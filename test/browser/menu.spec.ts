@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { SOURCE_CODE } from '../../src/apps/source-code';
 import { startApp, type RunningApp, type User } from '../kit/app';
 import { openAs, openModule } from './sign-in';
 
@@ -13,13 +14,13 @@ const OWNER = 'the owner of the installation';
 const MENUS: { who: string; positions: string[]; groups: Record<string, string[]>; without?: string[] }[] = [
   {
     who: 'Sales', positions: ['erp_sales'], without: ['Planning'],
-    groups: { Sales: ['Overview', 'Customers', 'Sales Orders', 'To Deliver', 'Deliveries', 'Prices', 'Late for Customers'] },
+    groups: { Sales: ['Overview', 'Customers', 'Sales Orders', 'Blanket Orders', 'What Is Left', 'To Deliver', 'Deliveries', 'Prices', 'Late for Customers'] },
   },
   {
     who: 'Purchasing', positions: ['erp_purchasing'],
     groups: {
-      Sales: ['Overview', 'Customers', 'Sales Orders', 'To Deliver', 'Deliveries'],
-      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'To Receive', 'Outside Work', 'Receipts', 'Supplier Items'],
+      Sales: ['Overview', 'Customers', 'Sales Orders', 'Blanket Orders', 'What Is Left', 'To Deliver', 'Deliveries'],
+      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'Blanket Orders', 'What Is Left', 'To Receive', 'Outside Work', 'Receipts', 'Supplier Items'],
       Production: ['Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Production Reports', 'Work Centers', 'Reports: Materials Used, Minutes Used'],
       Planning: ['The Plan', 'Suggestions', 'Late for Customers', 'Messages', 'Could Not Be Planned', 'Runs'],
     },
@@ -27,8 +28,8 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: 'Production', positions: ['erp_production'],
     groups: {
-      Sales: ['Overview', 'Customers', 'Sales Orders', 'To Deliver', 'Deliveries'],
-      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'Purchase Orders', 'To Receive', 'Receipts'],
+      Sales: ['Overview', 'Customers', 'Sales Orders', 'Blanket Orders', 'What Is Left', 'To Deliver', 'Deliveries'],
+      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'Purchase Orders', 'Blanket Orders', 'What Is Left', 'To Receive', 'Receipts'],
       Production: [
         'Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Production Reports', 'Outside Work', 'Bills of Materials', 'Work Centers',
         'Reports: Materials Used, Minutes Used',
@@ -38,7 +39,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: 'somebody who buys, plans the workshop and stands in it', positions: ['erp_purchasing', 'erp_production', 'erp_shop_floor'],
     groups: {
-      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'To Receive', 'Receipts', 'Supplier Items'],
+      Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'Blanket Orders', 'What Is Left', 'To Receive', 'Receipts', 'Supplier Items'],
       Production: [
         'Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Production Reports', 'Outside Work', 'Bills of Materials', 'Work Centers',
         'Reports: Materials Used, Minutes Used',
@@ -53,7 +54,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: 'a stock manager', positions: ['erp_stock_manager'],
     groups: {
-      Stock: ['On Hand', 'Movements', 'Counts', 'Reorder Levels', 'Batches', 'Closing', `Reports: ${REPORTS.stock.join(', ')}`],
+      Stock: ['On Hand', 'Shelves', 'Movements', 'Counts', 'Reorder Levels', 'Batches', 'Closing', `Reports: ${REPORTS.stock.join(', ')}`],
       'Master Data': ['Items', 'Item Groups', 'Warehouses', 'HotERP Settings'],
     },
   },
@@ -68,6 +69,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
         'Overview', 'To Bill', 'Bills to Customers', 'Payments Received', 'Receivables', 'Received, Not Billed', 'Bills from Suppliers', 'Payments Made', 'Payables', 'Goods Without an Order', 'Closings', 'Exports',
         'Ledgers: Receivable Entries, Payable Entries', 'Settings: Payment Terms, Tax Rates, Bill Categories, Money Accounts, Exchange Rates',
       ],
+      Production: ['Reports: Work in Progress, Costs of Outside Work, Losses in Production'],
       Costs: [
         'Item Costs', 'Cost Entries', 'Added to Goods That Are Gone', 'Credited Short', 'Margins',
         'Reports: Stock Value on a Day, Received, Not Billed on a Day, Billed, Not Here on a Day, Delivered, Not Billed on a Day, Margins by Customer, Margins by Item, Margins by Month', 'Ledgers: Value Ledger',
@@ -101,7 +103,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   },
   {
     who: 'somebody without a position', positions: [], without: ['Sales', 'Production', 'Money', 'Quality'],
-    groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },
+    groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Shelves', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },
   },
 ];
 
@@ -157,7 +159,7 @@ for (const { who, positions, groups, without = [] } of MENUS)
     await openAs(page, app, people[who], positions.length ? 'dashboard/erp_stock_home' : '');
     await expect(menuOf(page).getByRole('link', { name: 'User Manual' })).toBeVisible();
     // Tasks and Notes are the platform's, and show their names a moment after the rest.
-    await expect.poll(() => readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual']);
+    await expect.poll(() => readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual', 'About HotERP', 'Source Code']);
     const modules = await modulesOf(page);
     expect(modules[0]).toBe('Home');
     expect(modules).toEqual(MODULES.filter((name) => modules.includes(name)));
@@ -174,6 +176,13 @@ for (const { who, positions, groups, without = [] } of MENUS)
     // One place for each person, wherever two were possible.
     for (const name of ['To Do', 'Inspections', 'Outside Work', 'Late for Customers', 'Goods Without an Order']) expect(all.filter((entry) => entry === name).length).toBeLessThan(2);
   });
+
+test('the source of the running version opens in a tab of its own', async ({ page }) => {
+  await openAs(page, app, people['somebody without a position'], 'dashboard/erp_stock_home');
+  const entry = menuOf(page).getByRole('link', { name: 'Source Code' });
+  await expect(entry).toHaveAttribute('href', SOURCE_CODE);
+  await expect(entry).toHaveAttribute('target', '_blank');
+});
 
 test('a page brings its module, and the group in which it stands opens by itself', async ({ page }) => {
   await openAs(page, app, people['a quality manager'], 'erp_hold/view/open');

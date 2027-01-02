@@ -29,14 +29,14 @@ export const finish = async <Instead = never>(
     const inspection = await takeUnfinished(ctx, seen, promised.take);
     const instead = only && (await only(inspection));
     if (instead !== undefined) return instead;
-    const { item, warehouse, batch, unit, quantity } = inspection;
+    const { item, warehouse, batch, shelf, unit, quantity } = inspection;
     const { good, bad, holdBad } = await conclude(ctx, inspection, found, given);
     const today = dayOf(ctx, new Date());
     let hold: Awaited<ReturnType<typeof holdBad>>;
     // Nothing comes in or goes out, so no closed day refuses it (rule 13): the date of the document is null, and the ledger gets no row.
     await postRows(ctx, {
       today, date: null, locks: promised.locks,
-      rows: [{ item, warehouse: warehouse!, batch, unit: unit!, date: today, quantity: 0, waiting: fromWhole(0 - whole(quantity)), held: fromWhole(bad), ...NOT_IN_LEDGER }],
+      rows: [{ item, warehouse: warehouse!, batch, shelf, unit: unit!, date: today, quantity: 0, waiting: fromWhole(0 - whole(quantity)), held: fromWhole(bad), ...NOT_IN_LEDGER }],
       check: async () => {
         hold = await holdBad();
         if (good) await promised.reserve(fromWhole(good));

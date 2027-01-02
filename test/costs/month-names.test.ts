@@ -22,6 +22,9 @@ const SAYS: Record<string, [english: string, chinese: string]> = {
   end: ['Stock at the end', '期末库存价值'],
   received_not_billed: ['Received, not billed', '已收货未开账单'],
   billed_not_here: ['Billed, not here', '已开账单未到货'],
+  // Rule 293 of docs/stages/05/design.md: pieces that came back from a supplier, and what a supplier billed before they did.
+  outside_work_not_billed: ['Outside work received, not billed', '外协已收回未开账单'],
+  outside_work_not_received: ['Outside work billed, not received', '外协已开账单未收回'],
   delivered_not_billed_at_cost: ['Delivered, not billed, at cost', '已发货未开账单，按成本'],
   came_back_still_billed: ['Came back, still billed, at cost', '已退回未冲减，按成本'],
   delivered_not_billed_at_price: ['Delivered, not billed, at price', '已发货未开账单，按价格'],
@@ -29,7 +32,7 @@ const SAYS: Record<string, [english: string, chinese: string]> = {
   credited: ['Credited', '贷项单'],
   credited_for_goods: ['Credited for goods', '其中货物的退账'],
   opening: ['Open at the change to HotERP', '期初账单'],
-  settled_outside: ['Cost of goods settled outside', '外部已结的货物成本'],
+  settled_outside: ['Cost of goods and outside work settled outside', '外部已结的货物和外协成本'], // rule 293 of docs/stages/05/design.md
   // Why something was written off, rule 64.
   early_payment_discount: ['Early Payment Discount', '提前付款折扣'],
   bank_charge: ['Bank Charge', '银行手续费'],

@@ -1,5 +1,6 @@
 // The objects in this directory. objectstack.config.ts hands every export of this file to the stack, and an object file
 // this index does not export is never loaded.
+export { ApprovalRule } from './approval-rule.object.js';
 export { Batch } from './batch.object.js';
 export { BillOfMaterials } from './bill-of-materials.object.js';
 export { BillOfMaterialsLine } from './bill-of-materials-line.object.js';
@@ -14,6 +15,7 @@ export { EquipmentStandstill } from './equipment-standstill.object.js';
 export { Item } from './item.object.js';
 export { ItemGroup } from './item-group.object.js';
 export { ItemUnit } from './item-unit.object.js';
+export { JobTurn } from './job-turn.object.js';
 export { LowStockNotice } from './low-stock-notice.object.js';
 export { MaintenanceJob } from './maintenance-job.object.js';
 export { MaintenanceJobPart } from './maintenance-job-part.object.js';
@@ -32,6 +34,10 @@ export { PlanMessage } from './plan-message.object.js';
 export { PlanningRun } from './planning-run.object.js';
 export { ProductionReport } from './production-report.object.js';
 export { ProductionReportCost } from './production-report-cost.object.js';
+export { WorkOrderCost } from './work-order-cost.object.js';
+export { ItemMadeFrom } from './item-made-from.object.js';
+export { OutsideCost } from './outside-cost.object.js';
+export { ProductionLoss } from './production-loss.object.js';
 export { PurchaseOrder } from './purchase-order.object.js';
 export { PurchaseOrderLine } from './purchase-order-line.object.js';
 export { PurchaseReceipt } from './purchase-receipt.object.js';
@@ -103,4 +109,13 @@ export { ExportFile } from './export-file.object.js';
 export { ExportMatch } from './export-match.object.js';
 export { ExportInvoiceRow } from './export-invoice-row.object.js';
 export { ExportRow } from './export-row.object.js';
+// Blanket orders (docs/stages/07/design.md, part 7B).
+export { BlanketSalesOrder } from './blanket-sales-order.object.js';
+export { BlanketSalesOrderLine } from './blanket-sales-order-line.object.js';
+export { BlanketSalesOrderContract } from './blanket-sales-order-contract.object.js';
+export { BlanketPurchaseOrder } from './blanket-purchase-order.object.js';
+export { BlanketPurchaseOrderLine } from './blanket-purchase-order-line.object.js';
+export { BlanketPurchaseOrderContract } from './blanket-purchase-order-contract.object.js';
+export { Shelf } from './shelf.object.js';
+export { UsualShelf } from './usual-shelf.object.js';
 export { Correction } from './correction.object.js';

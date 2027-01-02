@@ -1,7 +1,8 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { approvalFields, approvalGroup, askedAlthough, wentOnField } from './approval-fields.js';
 import { documentsOfOrder, paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
+import { CURRENCY_STAYS, ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /** Rule 46 of docs/stages/02/design.md. Shown where the last Confirm was with *Confirm Anyway* and that was needed. */
 const CONFIRMED_ANYWAY = P`has(record.confirmed_anyway_at) && record.confirmed_anyway_at != null`;
@@ -23,7 +24,7 @@ export const PurchaseOrder = ObjectSchema.create({
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'note'],
-  enable: { files: true, clone: false }, // our own Copy brings the lines along
+  enable: { files: true, clone: false, approvalsVisibleToReaders: true }, // our own Copy brings the lines along
   relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'discount', 'amount', 'tax_rate', 'sales_order_line'] }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase'), '*'],
   fieldGroups: [
     {
@@ -51,11 +52,13 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'purchase_request_line', width: 160, autofill: false },
         { name: 'work_order_operation', width: 160, autofill: false },
         { name: 'scrapped_is_paid', width: 110 },
+        { name: 'blanket_order_line', width: 160, autofill: false },
         { name: 'description', width: 200 },
         { name: 'supplier_code', width: 160 },
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
+    { ...approvalGroup, fields: [...approvalGroup.fields, 'asked_although', 'asked_although_drafts'] },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'has_outside_work', 'first_confirmed_at'] },
     { key: 'anyway', label: 'Confirmed Anyway', fields: ['confirmed_anyway_by', 'confirmed_anyway_at', 'ordered_already', 'drafts_asking_too'], visibleWhen: CONFIRMED_ANYWAY },
   ],
@@ -72,14 +75,15 @@ export const PurchaseOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
-      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. Once there was a line, `CURRENCY_STAYS`
+      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are, except on lines that are or can be taken from a blanket order. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
     currency: {
       type: 'text',
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
+      uiReadonlyWhen: CURRENCY_STAYS,
       defaultValue: cel`null`, // as on a sales order
       inlineHelpText: "That of the supplier, and your company's when they have none. It cannot change once the order has lines.",
     },
@@ -115,15 +119,18 @@ export const PurchaseOrder = ObjectSchema.create({
     confirmed_anyway_at: { type: 'datetime', label: 'When Confirmed Anyway', readonly: true, visibleWhen: CONFIRMED_ANYWAY },
     ordered_already: {
       type: 'textarea', label: 'Ordered Already', readonly: true, visibleWhen: CONFIRMED_ANYWAY,
-      inlineHelpText: 'For each line of a request, the other orders with what they had ordered for it at that moment, in the base unit of the item.',
+      inlineHelpText: 'By the lines of this order that are for the same request line, with their item: the other orders and what they had ordered for it at that moment, in the base unit of the item. For Request Line on the line says which request it is.',
     },
     drafts_asking_too: {
       type: 'textarea', label: 'Drafts That Asked Too', readonly: true, visibleWhen: P`has(record.drafts_asking_too) && !isBlank(record.drafts_asking_too)`,
-      inlineHelpText: 'For each line of a request, the drafts with what they asked for it at that moment, in the base unit of the item.',
+      inlineHelpText: 'By the lines of this order that are for the same request line, with their item: the drafts and what they asked for it at that moment, in the base unit of the item. For Request Line on the line says which request it is.',
     },
     total: orderTotal('erp_see_costs'),
     ...orderTax('erp_see_costs'),
     ...forOrderBodies,
+    ...approvalFields('erp_see_costs'),
+    ...askedAlthough,
+    ...wentOnField('erp_see_costs'),
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['supplier', 'status'] }],
 });

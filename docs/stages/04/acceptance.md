@@ -12,7 +12,7 @@ the whole app in it, and 1.8 after that. In the demo company one number differs 
   *Overview* opens when **HotERP** is pressed there.
 - [#532](https://github.com/objectstack-ai/hoterp/issues/532): the last number of EX-04-91 is that of part 4A alone. The app is right.
 
-What was not tried is under [Not verified](#not-verified). What products cost (part 4C) is not accepted here.
+What was not tried is under [Not verified](#not-verified). What products cost (part 4C) is not accepted here but in the [record of costs](../03/acceptance-costs.md).
 
 - **Commit:** `c27fb4938bb8999091f4b1f581513c077cd20c47`
 - **Platform:** ObjectStack `0.0.0-next-20261226081131`, that of the commit

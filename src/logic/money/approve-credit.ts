@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import { refuseHeld } from '../approvals/waiting.js';
 import type { Ctx } from '../context.js';
 import { orderLineQuantity } from '../orders/line-quantity.js';
 import { pressedBy } from '../pressed.js';
@@ -44,7 +45,9 @@ const takeOrder = async (ctx: ActionContext<'erp_sales_order', unknown>, states:
   const { status, order_number: document } = found;
   if (!states.includes(status)) throw { code: status === 'cancelled' ? 'ORDER_IS_CANCELLED' : 'ORDER_IS_CLOSED', params: { document: document! } };
   if ((await Order.update({ status }, { multi: true, where: { ...where, status } })) !== 1) throw { code: 'ORDER_JUST_CHANGED', params: { document: document! } };
-  return (await Order.findOne({ where }))!;
+  const order = (await Order.findOne({ where }))!;
+  await refuseHeld(ctx, 'erp_sales_order', order, 'order_number');
+  return order;
 };
 
 /**

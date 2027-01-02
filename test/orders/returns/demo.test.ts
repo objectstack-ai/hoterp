@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../../../objectstack.config';
+import { withoutShelves } from '../../../src/data/shelves/shelves';
 import { day } from '../../fixtures/stock-company';
 import { confirming } from '../confirming/acts';
 import { goods } from '../goods/acts';
@@ -10,7 +11,8 @@ import { returning } from './acts';
 describe('The return of the demo company', () => {
   const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
   const open = async () => {
-    const room = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
+    // It was before the shelves, so the handles did not lie on one yet.
+    const room = await openOrderroom({ ...config, data: [staff, ...withoutShelves(config.data!)] } as typeof config);
     const { moved, ...acts } = goods(room);
     for (const [object, code] of [['erp_item', 'code'], ['erp_warehouse', 'code'], ['erp_customer', 'code'], ['erp_supplier', 'code'], ['erp_batch', 'batch_number']])
       for (const row of await room.rows(object)) room.know(row[code], row.id);
@@ -34,7 +36,7 @@ describe('The return of the demo company', () => {
       for (const line of lines) mine.set(line.id, `line of ${i}`);
       rows.push((await room.rows(objects[i], { id }))[0], ...lines, ...(await room.rows('erp_stock_ledger', { source_record: id })));
     }
-    const differs = /^(id|name|.*_number|(created|updated|posted|first_confirmed)_(at|by)|posted_by|owner_id|note|.*search.*|__.*)$/;
+    const differs = /^(id|name|.*_number|(created|updated|posted|first_confirmed)_(at|by)|posted_by|owner_id|note|went_on_version|.*search.*|__.*)$/;
     return rows.map((row) => Object.fromEntries(Object.entries(row)
       .filter(([field, value]) => value != null && (field === 'line_number' || field === 'source_line_number' || !differs.test(field)))
       .map(([field, value]) => [field, mine.get(value) ?? (/_(date|on)$/.test(field) ? String(value).slice(0, 10) : value)])));

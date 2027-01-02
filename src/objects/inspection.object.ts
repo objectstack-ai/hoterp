@@ -31,7 +31,7 @@ export const Inspection = ObjectSchema.create({
     {
       key: 'inspection',
       label: 'Inspection',
-      fields: ['inspection_number', 'status', 'kind', 'item', 'quantity', 'place', 'warehouse', 'batch', 'plan', 'look_at_quantity', 'where_they_stand', 'inspector', 'note'],
+      fields: ['inspection_number', 'status', 'kind', 'item', 'quantity', 'place', 'warehouse', 'batch', 'shelf', 'plan', 'look_at_quantity', 'where_they_stand', 'inspector', 'note'],
     },
     {
       key: 'checks',

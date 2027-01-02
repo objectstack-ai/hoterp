@@ -44,7 +44,9 @@ export const setAsideIn = async (ctx: Ctx, places: Place[]): Promise<Map<string,
       const sum = aside.get(key)!;
       if (isBlocked(row.batch)) {
         sum.blocked += whole(row.on_hand);
-        sum.batches.push(batches.get(row.batch)!.batch_number!);
+        // It can lie on several shelves.
+        const { batch_number } = batches.get(row.batch)!;
+        if (!sum.batches.includes(batch_number!)) sum.batches.push(batch_number!);
       } else [sum.waiting, sum.held] = [sum.waiting + whole(row.waiting || 0), sum.held + whole(row.held || 0)];
     }
     // Pieces at an operation are in no stock.

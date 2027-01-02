@@ -623,6 +623,14 @@ An order of 10 DESK takes 10 of BA, is delivered and closed. All 10 come back fo
 
 Rule 325.
 
+### EX-07-188 One import, more than 200 rows
+
+As EX-07-185, but the import brings the new line in its first row, then 199 lines of other items, and turns line 1 into SCREW in row 201.
+
+**Answer.** The new line names no blanket order line and has the price 120.00.
+
+Rule 324.
+
 ## Part 7C: approval of documents
 
 Items, units, customers and suppliers are those of stage 2's examples. Nothing is taxed unless it is said, and orders are in USD. BOSS and CHIEF
@@ -723,7 +731,7 @@ BOSS also holds *Purchasing*. BOSS writes an order for 2,000.00 and confirms it.
 it again. ANNA writes one for 2,000.00 while it is still off, and BOSS presses Confirm on it.
 
 **Answer.** Refused: the row needs another approver. The second time it is confirmed at once and keeps BOSS as who approved, without a request.
-ANNA's is confirmed at once too, with BOSS's name, also with the tick off.
+ANNA's is confirmed at once too, with BOSS's name, also with the switch off.
 
 Rule 345.
 
@@ -920,7 +928,7 @@ A purchase order for 100 DESK at 100.00 is approved and confirmed, and 40 are re
 it waits the other 60 arrive. ANNA is away.
 
 **Answer.** It asks CHIEF, 10,002.50. The receipt is refused, because the order is not confirmed (rule 34). When CHIEF approves, BEN confirms and
-the receipt is posted. If nobody can wait, an administrator of the organization takes the request back, BEN deletes the new line and confirms
+the receipt is posted. If nobody can wait, BEN presses *Stop Asking*, deletes the new line and confirms
 without anybody.
 
 Rules 344, 346, 347.
@@ -934,6 +942,8 @@ The row above 1,000.00 names BOSS and ANNA. BEN writes an order for 100.00. ANNA
 Rule 345.
 
 ### EX-07-96 The owner's order, confirmed by somebody else
+
+**Withdrawn on 30 December 2026.** *Their own documents too* is one switch in Settings by now (rule 345). EX-07-284 (a) takes its place.
 
 The row above 1,000.00 names BOSS alone and has *their own documents too*. BOSS writes an order for 2,000.00, and ANNA presses Confirm.
 
@@ -988,6 +998,8 @@ Rules 345, 346.
 
 ### EX-07-242 The rate moves after the approval
 
+**Withdrawn on 30 December 2026.** *Their own documents too* is one switch in Settings by now (rule 345). EX-07-284 (c) takes its place.
+
 Purchase orders have a row above 1,000.00 with BOSS, *their own documents too*, and one above 10,000.00 with CHIEF. BOSS holds *Purchasing* too and writes an order in
 EUR that is worth 9,900.00, and BEN presses Confirm. BOSS is asked and approves. The next day the rate has moved, and the order is worth
 10,100.00. BEN presses Confirm.
@@ -1028,6 +1040,52 @@ organization herself and hands it on to CHIEF, who approves.
 In the third the answer of CHIEF does not count, and BOSS is asked again.
 
 Rule 345.
+
+### EX-07-284 One switch for what approvers write themselves
+
+*Their own documents too* is on in Settings. BOSS holds *Purchasing* too. (a) BOSS writes an order for 2,000.00, and ANNA presses Confirm.
+(b) BOSS writes one for 12,000.00 and presses Confirm. (c) BOSS writes one in EUR that is worth 9,900.00, BEN presses Confirm, and BOSS
+approves; the next day the rate has moved, the order is worth 10,100.00, and BEN presses Confirm.
+
+**Answer.** (a) It asks BOSS, and BOSS's answer counts. (b) It asks CHIEF, because BOSS is not in the row that counts. (c) Confirmed, and
+CHIEF is not asked.
+
+Rules 342, 345, 346.
+
+### EX-07-285 The switch is turned off again
+
+*Their own documents too* is on, and BOSS holds *Purchasing* too. BOSS writes two orders for 2,000.00. BEN presses Confirm on the first, and
+BOSS approves it. BEN presses Confirm on the second. Now the switch is turned off. BOSS approves the second, and BEN presses Confirm on
+both. BOSS writes a third for 2,000.00 and presses Confirm.
+
+**Answer.** The first two are confirmed, because the switch was on when BOSS was asked. The third is refused: the row needs another
+approver.
+
+Rules 345, 350.
+
+### EX-07-286 A colleague stops asking
+
+BEN writes an order for 2,000.00 and presses Confirm; it asks BOSS. BEN is away. SAM of Sales looks for *Stop Asking*, then ANNA presses it,
+lowers the order to 900.00 and presses Confirm.
+
+**Answer.** SAM may not press it, because SAM may not change the order. ANNA may, and the order no longer waits. It is confirmed, and nobody
+is asked.
+
+Rules 342, 344.
+
+### EX-07-287 An approval that the company set up itself
+
+The company has a flow of its own that asks CHIEF about a purchase request and locks it. Two submitted requests, each with a line of 10
+DESK: the first is locked, the second is not. Purchasing ticks both lines and presses *Order*, then ticks the first alone and presses again.
+In a second case the flow locks a draft purchase order, and whoever may delete drafts deletes it. In a third DESK has no supplier, and the
+first line is ticked alone.
+
+**Answer.** The first press makes an order for the second request, and names the first with its line and CHIEF. The second is refused with
+the same names. In the second case the draft is gone, and the request for its approval has ended as *cancelled*. In the third *Order* is
+refused, and names
+the line and CHIEF, not the missing supplier.
+
+Rule 351.
 
 ## Part 7D: converting an item
 
@@ -1521,6 +1579,44 @@ second case *expires on* is T+20.
 **Answer.** L9 keeps T+40, and the answer names the day. In the second case it expires on T+20.
 
 Rules 118, 366.
+
+### EX-07-235 What is left of a ring goes back to the supplier
+
+On T−3 10 DESK are bought at 100.00, and on T−2 10 more are received for an order at 100.00. On T 20 DESK → 20 NEW, then 20 NEW → 10 DESK. The
+10 DESK of the second receipt go back to the supplier, dated T.
+
+**Answer.** Each conversion is worth the same on both sides, 4,000.00, and the return leaves at 2,000.00. *Conversions* of the month is 0,
+nothing says *cost not known*, and neither DESK nor NEW is left, in quantity or value.
+
+Rules 365; 77 of stage 3.
+
+*Worked:* with the return taken off first at 1,000.00, 20a = 1,000 + 20b and 20b = 20a have no answer. With it left in, 30a = 2,000 + 20b and
+20b = 20a, so a = b = 200.00.
+
+### EX-07-236 Two items of a ring go back to their suppliers
+
+On T−3 10 DESK are bought at 100.00 and 10 NEW at 50.00, and on T−2 10 more of each are received for two orders at the same prices. On T−1
+10 of each are sold. On T 5 DESK → 5 NEW, then 10 NEW → 5 DESK. The 10 DESK of their order go back to the supplier, and 5 of the NEW of
+theirs. In a second case 17 DESK and no NEW are sold on T−1. On T 2 DESK → 2 NEW, then 20 NEW → 9 DESK, and the 10 DESK of their order go
+back to the supplier.
+
+**Answer.** The DESK go back at 1,250.00 and the NEW at 250.00. The conversions are worth 625.00 and 875.00, each the same on both sides.
+Nothing is left of either item, in quantity or value. In the second case the DESK go back at 1,187.50, and not at 1,000.00. The conversions
+are worth 237.50 and 1,125.00; no DESK is left, and 2 NEW worth 112.50 are.
+
+Rules 365; 77 of stage 3.
+
+*Worked:* without what goes back DESK has only what the ring brings, so its return stays in; that of NEW is taken off. 15a = 1,000 + 10b and
+10b = 250 + 5a, so a = 125.00 and b = 87.50. In the second case DESK has 3 and 10 go back: without them it has less than nothing but what
+the ring brings, so the return stays in. 12a = 300 + 20b and 22b = 1,000 + 2a, so a = 118.75 and b = 56.25.
+
+### EX-07-237 What came and went on the day of a ring
+
+As EX-07-233, and on T 1 more DESK is received at 50.00 and that receipt is reversed at once.
+
+**Answer.** The 30 still come in at 1,999.95, and not at 2,000.00: what came and went back that day is taken off.
+
+Rules 78, 365.
 
 ## Part 7E: shelves in a warehouse
 
@@ -2075,3 +2171,55 @@ then the accounts manager accounts, each without and then with *Close anyway*.
 **Answer.** Both are refused without the tick and name the draft. With it both go through and keep who ticked it, and 1 correction.
 
 Rule 403.
+
+### EX-07-282 A check that never gets to its end
+
+*Check Now*. The server stops while the check runs, and so it does each time the check is begun again. After the third time ten minutes pass
+without a sign of life, and *Check Now* is pressed once more. In a second case it is pressed two minutes after the last sign of life.
+
+**Answer.** After the third time the check has failed and is not begun again, and those who are told of a check that fails are told once.
+The last press gets a new check. In the second case the check does not count as stopped yet: the press gets that check, it has not failed,
+and nobody is told.
+
+Rules 402, 405.
+
+### EX-07-283 A newer check has failed
+
+A check has ended three hours ago without a difference, and a newer one has failed. The stock manager closes stock through T−1 without
+*Close anyway*.
+
+**Answer.** It goes through, because a check has ended *done* within 24 hours.
+
+Rule 403.
+
+### EX-07-288 Correct on an issue of a work order
+
+MAIN holds 5 LEG. A released order needs 4, by hand, and has reserved them. An issue of 3 is posted: 2 are left, and 1 is reserved.
+*Correct* on the issue. Then the draft is deleted. In a second case the order has two lines of LEG, 4 and 2, and MAIN holds 6. An issue of 4
+is posted, then one of 2 whose line names no material and takes the second line. *Correct* on the second issue.
+
+**Answer.** After *Correct* 5 are on hand and 4 are reserved, and so it stays when the draft is deleted. In the second case the draft names
+the second line, and 2 are reserved for it.
+
+Rule 408; 112 of stage 4.
+
+### EX-07-289 Correct, and a box that holds less by now
+
+A sales order has 2 boxes of SCREW at 20.00, box = 200, confirmed, delivered and billed. Then box is set to 100. *Correct* on the bill,
+Post. In a second case the unit box is deleted from SCREW before Post.
+
+**Answer.** The draft has 2 boxes for 40.00. Posted, it counts 400 pieces, as the order line does, and nothing is to bill. In the second
+case Post is refused and names the unit.
+
+Rule 408.
+
+### EX-07-290 Correct on a receipt of which goods have left
+
+As EX-07-277, with 10 at 100.00 and 5 at 60.00. The date that is proposed is taken. The draft is posted with its 10. In a second case it is
+given the date T−3 first. In a third stock is closed through T−3 before *Correct*.
+
+**Answer.** *Correct* goes through and is not refused. Its answer names DESK and T−3 and says to give the draft that date. Posted as it is,
+the 3 that were delivered cost 0.00. With the date T−3 they cost 300.00, as before. In the third case *Correct* is refused, and nothing is
+reversed.
+
+Rules 408, 409; 77, 78 of stage 3.

@@ -1,9 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CorrectDelivery, FillInDeliveryBatches, PostDelivery, ReturnDelivery, ReverseDelivery } from '../../../actions/index.js';
+import { CorrectDelivery, FillInDelivery, FillInDeliveryBatches, PostDelivery, ReturnDelivery, ReverseDelivery } from '../../../actions/index.js';
 import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
 import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
+import { FILL_IN, onShelves } from '../shelf-words.js';
 
 export const erp_delivery: ObjectTranslationData = {
   label: '发货单',
@@ -13,6 +14,7 @@ export const erp_delivery: ObjectTranslationData = {
     ...correctionFields,
     ...replacesField,
     ...goodsFields,
+    ...onShelves,
     delivery_number: { label: '单号' },
     kind: { label: '类型', options: { delivery: '发货', return: '退货' } },
     customer: { label: '客户' },
@@ -22,6 +24,7 @@ export const erp_delivery: ObjectTranslationData = {
   },
   _actions: {
     erp_correct_delivery: { ...correct('delivery_number', ['count_again']), refusals: refusalsOf(CorrectDelivery) },
+    erp_fill_in_delivery: { ...FILL_IN, refusals: refusalsOf(FillInDelivery) },
     erp_post_delivery: {
       label: '过账',
       confirmText: '确定过账 {{ record.delivery_number }}？过账后不能再修改，只能冲销。',

@@ -1473,3 +1473,33 @@ As the second case of EX-05-59, but the job does not run between the report of t
 **Answer.** The 4 are worth 52.00: the run that values them works out the amount first.
 
 Rules 130, 292.
+
+### EX-05-136 Coated outside in euros, with paid scrap, a dearer bill and a credit (5C)
+
+One EUR is 1.095 USD. For 7 FRAME *Weld* takes 3 TUBE a piece at 0.77, *Coat* is done outside, and then comes *Pack*. No work center has a rate. 7 COATING are ordered at 1.85 EUR, scrap is paid. All 7 are welded and sent. 4 good and 1 scrapped
+come back, then 2 good. *Pack* reports 4 and then 2. The order is finished. The supplier bills 7 at 2.05 EUR and then credits 1.00 EUR *price only*.
+
+**Answer.** The first receipt of outside work costs 10.13 and the second 4.05. Material and outside work of the two reports of *Pack*:
+
+| | 4 | 2 |
+|---|---|---|
+| expected | 9.24, 8.10 | 4.62, 4.05 |
+| after Finish | 10.78, 9.45 | 5.39, 4.73 |
+| after the bill | 10.78, 10.47 | 5.39, 5.24 |
+| after the credit | 10.78, 9.75 | 5.39, 4.87 |
+
+*Outside work received, not billed* is 14.18 and after the bill 0.00. The six FRAME are worth 30.79 in the end. If scrap is not paid, the first receipt costs 8.10.
+
+Rules 291 to 293; 74 of stage 3.
+
+*Worked:* 21 TUBE are 16.17; 12.95 EUR are 14.18, × 5 ÷ 7 = 10.13. The bill is 14.35 EUR, 15.71; the credit takes 1.09.
+
+### EX-05-137 Billed, never received, and credited short
+
+A purchase order for the usual order has 20 COATING at 6.00. The bill of 120.00 comes, and nothing is received. A credit of all 20, entered
+by hand, takes back 110.00. The accounts are closed.
+
+**Answer.** They are closed without waiting for COATING. The line is listed under *Credited short* with 10.00. Nothing is *outside work
+billed, not received*, there is no value row, and the 10.00 stay on the account of production.
+
+Rules 88, 293; 74 of stage 3.

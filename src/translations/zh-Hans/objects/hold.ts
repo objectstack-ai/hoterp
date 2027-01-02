@@ -1,9 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsRework, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
+  HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsRework, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods, MoveHeldGoods,
 } from '../../../actions/index.js';
 import { goods, REASONS_TO_HOLD, source, upToUsable, where_they_stand } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
+import { MOVE } from '../shelf-words.js';
 
 const quantity = { label: '数量', helpText: '按基本单位填写。留空表示全部剩余数量。' };
 const note = { label: '备注' };
@@ -94,9 +95,11 @@ export const erp_hold: ObjectTranslationData = {
       },
       refusals: refusalsOf(HeldGoodsRework),
     },
+    erp_move_held_goods: { ...MOVE, description: '把这张扣留单上剩余的全部货物移到本仓库的另一个货架，货物仍然扣留。', refusals: refusalsOf(MoveHeldGoods) },
     erp_print_held_label: { label: '打印标签', description: '贴在货物上，让每个人都知道它们已被扣留。' },
     erp_print_complaint: { label: '打印质量投诉', description: '写明问题并附照片，交给供应商。' },
   },
+  _validations: { erp_shelf_of_hold: { message: '{{ record.hold_number }} 已处理，或者是工序中的产品，所以不能写明货架。' } },
   _views: { default: { label: '全部扣留单' }, open: { label: '待处理' } },
   _relatedLists: { erp_inspection: { label: '重新检验' } },
   _sections: { goods: { label: '扣留的货物' }, cause: { label: '根本原因' }, origin: { label: '来源' } },

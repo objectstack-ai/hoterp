@@ -157,7 +157,7 @@ const expectMarginsOfMarch = async (m: Month) => {
   expect((await marginsOf(m, BILLS_OF_MARCH)).map(([, ...amounts]) => amounts)).toEqual(FIGURES.margins.map(([, ...amounts]) => amounts));
   const { ok, message, data } = await askMargins(m, 'accountsManager', '2027-03-01', '2027-03-31');
   expect(ok, message).toBe(true);
-  expect(['amount', 'cost', 'margin', 'left_out'].map((measure) => Number(data.rows[0][measure]))).toEqual(FIGURES.marginsOfMarch);
+  expect(['amount', 'cost', 'margin', 'left_out'].map((measure) => sum([Number(data.rows[0][measure])]))).toEqual(FIGURES.marginsOfMarch);
 };
 const amounts = (of: Record<string, unknown> = {}) => Object.fromEntries(Object.entries(of).map(([key, amount]) => [key, Number(amount)]));
 
@@ -347,7 +347,7 @@ const WEDNESDAY_3: Step[] = [
     id: 'CT-08', what: 'both purchase orders are confirmed', async does(m) {
       const confirm = (by: Person, order: string) => m.tried(by, 'erp_purchase_order', 'erp_confirm_purchase_order', order);
       for (const order of ['order to MILL', 'order to METALCO']) {
-        await m.mayNot('production', 'PERMISSION_DENIED', () => confirm('production', order));
+        await m.mayNot('production', 'RESOURCE_NOT_FOUND', () => confirm('production', order));
         expect(await confirm('purchasing', order)).toMatchObject({ ok: true });
         expectOf(await m.one('purchasing', 'erp_purchase_order', order), { status: 'confirmed' });
       }

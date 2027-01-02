@@ -1,3 +1,5 @@
+import { APPROVAL_REFUSALS } from './approval-refusals.js';
+import { BLANKET_REFUSALS } from './blanket-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
@@ -14,7 +16,7 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
  * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts` and `cost-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
  * `planning-refusals.ts`, those of outside work in `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
- * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`.
+ * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`. Those of stage 7 are in `blanket-refusals.ts` for blanket orders and in `approval-refusals.ts` for approvals.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -164,6 +166,10 @@ const REFUSALS = {
         message:
           'This line has no cost entry. If you import a file, its column Cost Entry is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
+      blanket_order: {
+        message:
+          'This line has no blanket order. If you import a file, its column Blanket Order is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
     },
   },
   ITEM_MISSING: {
@@ -205,10 +211,16 @@ const REFUSALS = {
   NOT_ENOUGH_STOCK: {
     message: 'Nothing was posted.',
     status: 409,
-    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count', 'waiting', 'held', 'inspections', 'holds', 'ask'],
+    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count', 'waiting', 'held', 'inspections', 'holds', 'ask', 'shelves', 'loose'],
     reasons: {
       item: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+      // Rule 383 of docs/stages/07/design.md. The warehouse of a shelf is named with it, as in MAIN A1. shelves: 'A1 (8), B1 (3)', what is usable on each; loose: what is usable and not on a shelf
+      not_on_a_shelf: { message: 'Not enough {{item}} that is not on a shelf in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+      not_on_a_shelf_batch: { message: 'Not enough {{item}} of batch {{batch}} that is not on a shelf in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+      elsewhere: { message: '{{item}} is on {{shelves}}.' },
+      loose: { message: '{{item}} that is not on a shelf: {{loose}}.' },
+      elsewhere_and_loose: { message: '{{item}} is on {{shelves}}, and not on a shelf: {{loose}}.' },
       // Rule 204. on_hand: with what waits and what is held; ask: names of people
       waiting: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{waiting}} of them wait for inspection ({{inspections}}, ask {{ask}}).' },
       waiting_batch: {
@@ -255,7 +267,12 @@ const REFUSALS = {
   },
 
   // 9: transfers
-  SAME_WAREHOUSE: { message: 'A transfer needs two different warehouses. Both are {{warehouse}}.', status: 400, params: ['warehouse'] },
+  SAME_WAREHOUSE: {
+    message: 'A transfer needs two different warehouses. Both are {{warehouse}}.',
+    status: 400,
+    params: ['warehouse', 'line'],
+    reasons: { shelf: { message: 'A transfer within {{warehouse}} goes from one shelf to another. On line {{line}} both are the same.' } },
+  },
 
   // 10: 1 to 500 lines
   NO_LINES: { message: '{{document}} has no lines yet. Add at least one, then post it.', status: 400, params: ['document'] },
@@ -266,6 +283,9 @@ const REFUSALS = {
     reasons: {
       filled: {
         message: 'With its batches filled in {{document}} would have {{lines}} lines, and at most 500 are posted at once. Split it into several documents first.',
+      },
+      filled_shelves: {
+        message: 'With batches and shelves filled in {{document}} would have {{lines}} lines, and at most 500 are posted at once. Split it into several documents first.',
       },
     },
   },
@@ -373,7 +393,10 @@ const REFUSALS = {
   NOTHING_TO_FILL: {
     message: 'Batches are filled in on a draft issue or transfer only.',
     status: 409,
-    reasons: { returned: { message: 'What comes back has the batch it left with. Batches are filled in on a delivery only.' } },
+    reasons: {
+      returned: { message: 'What comes back has the batch it left with. Batches are filled in on a delivery only.' },
+      received: { message: 'A receipt puts goods on a shelf. Shelves are filled in on a return to a supplier only.' },
+    },
   },
 
   // 18: reversing
@@ -451,6 +474,7 @@ const REFUSALS = {
       sales_bill: { message: 'A line does not move to another bill. Delete it here and add it there.' },
       payment: { message: 'A line does not move to another payment. Delete it here and add it there.' },
       cost_entry: { message: 'A line does not move to another cost entry. Delete it here and add it there.' },
+      blanket_order: { message: 'A line does not move to another blanket order. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
       inspection: { message: 'A check stays on the inspection it was made for.' },
@@ -460,6 +484,7 @@ const REFUSALS = {
     message: '{{document}} has counted quantities, so its warehouse stays. Start a new count for the other warehouse.',
     status: 409,
     params: ['document'],
+    reasons: { shelf: { message: '{{document}} has counted quantities, so its shelf stays. Start a new count for the other shelf.' } },
   },
   COUNTED_ELSEWHERE: {
     message: 'Line {{line}} was counted in {{counted_in}}, and {{document}} is for {{warehouse}} by now. The line comes back only when {{document}} is for {{counted_in}} again.',
@@ -520,6 +545,62 @@ const REFUSALS = {
       through: { message: '{{group}} cannot belong to {{parent}}, because {{parent}} already belongs to {{group}}, directly or through other groups.' },
     },
   },
+  // Shelves in a warehouse: rules 381, 383, 388 and 389 of docs/stages/07/design.md
+  SHELF_NOT_POSSIBLE: {
+    message: 'The shelf {{shelf}} cannot be used here.',
+    status: 409,
+    params: ['shelf', 'other', 'item', 'on_hand'],
+    reasons: {
+      gone: { message: 'This shelf has just been deleted. Choose another one.' },
+      elsewhere: { message: 'The shelf {{shelf}} is in another warehouse.' },
+      not_lowest: { message: 'Other shelves stand in {{shelf}}. Goods lie on one of those.' },
+      inactive: { message: 'The shelf {{shelf}} is inactive, so nothing is put on it.' },
+      same: { message: 'The goods are there already. Choose another shelf.' },
+      pieces: { message: 'These pieces stand at an operation and are on no shelf yet.' },
+      // The shelf itself, as it is saved
+      space: { message: 'The code {{shelf}} has a space in it. Write it without, as in A-01.' },
+      warehouse_stays: { message: '{{shelf}} stays in its warehouse. Enter a new shelf in the other one.' },
+      used: { message: 'Goods have been on {{shelf}}, so no other shelf stands in it. Enter the new shelves beside it.' },
+      inside_itself: { message: '{{shelf}} cannot stand in itself, nor in a shelf that stands in it.' },
+      inactive_above: { message: '{{shelf}} cannot be active, because {{other}}, in which it stands, is inactive.' },
+      has_active: { message: '{{shelf}} cannot be made inactive, because {{other}} stands in it and is active.' },
+      holds_stock: { message: '{{shelf}} still holds stock, so it cannot be made inactive. {{item}}: {{on_hand}} on hand.' },
+      deep: { message: '{{shelf}} would be more than five levels deep. Shelves stand in each other up to five levels.' },
+      too_many: { message: 'More than 1,000 shelves stand in {{shelf}}, so they cannot be changed at once.' },
+      was_used: { message: 'Goods have been on {{shelf}}, so it is not deleted. Make it inactive instead.' },
+      has_shelves: { message: 'Other shelves stand in {{shelf}}. Delete those first.' },
+    },
+  },
+  SHELF_ON_LINE: {
+    message: 'Line {{line}}: the shelf {{shelf}} cannot be used here.',
+    status: 409,
+    params: ['line', 'shelf', 'other'],
+    reasons: {
+      gone: { message: 'Line {{line}}: this shelf has just been deleted. Choose another one.' },
+      elsewhere: { message: 'Line {{line}}: the shelf {{shelf}} is not in the warehouse of this document.' },
+      not_lowest: { message: 'Line {{line}}: other shelves stand in {{shelf}}. Name one of those.' },
+      inactive: { message: 'Line {{line}}: the shelf {{shelf}} is inactive, so nothing is put on it.' },
+      hold: { message: 'Line {{line}} takes goods from a hold, and the hold says on which shelf they are. Leave the shelf empty.' },
+      no_goods: { message: 'Line {{line}} is a service or outside work, so it names no shelf. Leave the shelf empty.' },
+      no_transfer: { message: 'Line {{line}}: only a transfer has a shelf that goods are moved to. Name the shelf in the field Shelf.' },
+      not_counted: { message: 'Line {{line}}: {{shelf}} is not in {{other}}, which this count is for.' },
+      which_counted: { message: 'Line {{line}}: say on which shelf in {{other}} it was counted. This count is for {{other}} only.' },
+      counted: { message: 'Line {{line}} is counted, so it stays on its shelf. Delete it, or add another line for the other shelf.' },
+    },
+  },
+  GOODS_WERE_MOVED: {
+    message: 'Move them back first, then reverse.',
+    status: 409,
+    params: ['document', 'shelf', 'was', 'count'],
+    reasons: {
+      moved: { message: 'The goods of {{document}} were moved from {{was}} to {{shelf}}.' },
+      put_on: { message: 'The goods of {{document}} were put on {{shelf}}, and had come without a shelf.' },
+      taken_off: { message: 'The goods of {{document}} were taken off {{was}}.' },
+      more: MORE,
+    },
+  },
+  WAREHOUSE_CODE_ON_SHELVES: { message: '{{warehouse}} has more than 1,000 shelves, so its code stays.', status: 409, params: ['warehouse'] },
+  NOTHING_TO_PUT_AWAY: { message: 'Nothing of the ticked rows can be put away: they are on a shelf already, or all of it waits for inspection or is held.', status: 409 },
   ...ORDER_REFUSALS,
   ...REQUEST_REFUSALS,
   ...MONEY_REFUSALS,
@@ -531,6 +612,8 @@ const REFUSALS = {
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
   ...WORKSHOP_REFUSALS,
+  ...APPROVAL_REFUSALS,
+  ...BLANKET_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

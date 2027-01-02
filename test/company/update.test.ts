@@ -4,7 +4,8 @@ import { buildOnce, type Built } from './company';
 import { HAS_ROWS, keepRows, whatTheUpdateChanged, type Kept } from './kept';
 import { openMonth, type Month } from './month';
 import { OFTEN } from './often';
-import { asTold, enterWhatWasMissing, jobsOf } from './old-version';
+import { asTold } from './old-version';
+import { enterOutsideLines, OUTSIDE_LINES, outsideLines, takeOutsideLinesAway } from './outside-lines';
 import { buildPublished, newestPublished } from './published';
 import { addsUp, expectWorthThrough, STORY, type StoryDay } from './steps';
 
@@ -23,7 +24,7 @@ const tag = await newestPublished();
 let published: Built;
 let built: Awaited<ReturnType<typeof buildOnce>>;
 let month: Month;
-/** The month as the published version can tell it. */
+/** The month on the published version. */
 let before: Month;
 let kept: Kept;
 /** The first step that failed. What comes after it cannot be done, and says no more than that. */
@@ -68,7 +69,7 @@ const noJobHasFailed = async () => expect(await month.company.database.query(`se
 
 const since = performance.now();
 beforeAll(async () => {
-  await timed(`${tag} built`, async () => (published = await buildPublished(tag, jobsOf(tag, OFTEN))));
+  await timed(`${tag} built`, async () => (published = await buildPublished(tag, OFTEN)));
   await timed('this version built', async () => (built = await buildOnce()));
   month = await openMonth();
   // The same company as an object of its own: `addsUp` remembers by it what was posted, and begins anew after the update. What the update itself changed, `kept` says.
@@ -93,6 +94,10 @@ describe(`on ${tag}, which is published`, () => {
 });
 
 describe('the update', () => {
+  step('beside the story there are lines of outside work that differ in item and unit', async () => {
+    await enterOutsideLines(before);
+    await addsUp(before);
+  });
   step('everything is read and kept', async () => {
     await before.costsAreWorkedOut();
     await noJobHasFailed();
@@ -110,10 +115,20 @@ describe('the update', () => {
       const runs = await month.company.database.query<{ job_name: string }>(`select job_name from sys_job_run where status = 'success' and started_at >= '${start}' group by job_name having count(*) >= 2`);
       expect(OFTEN.filter((job) => !runs.some(({ job_name }) => job_name === job))).toEqual([]);
     });
-    expect(whatTheUpdateChanged(kept, await keepRows(month.company.database)), 'what the update changed. What this version adds or fills in on purpose goes on a list in test/company/kept.ts, with its reason').toEqual([]);
+    // Its jobs go on meanwhile. So the rows are read until no run of the costing job is in the middle of its work, as none was before the update, when the server had ended.
+    const now = await month.soon('no run of the costing job is at work', async () => {
+      const rows = await keepRows(month.company.database);
+      expect([...rows.get('erp_job_turn')!.values()].filter(({ holder }) => holder)).toEqual([]);
+      return rows;
+    });
+    expect(whatTheUpdateChanged(kept, now), 'what the update changed. What this version adds or fills in on purpose goes on a list in test/company/kept.ts, with its reason').toEqual([]);
     await addsUp(month, { costsAreWorkedOut: true });
   });
-  step('the accounts manager enters what there was no setting for', () => enterWhatWasMissing(month, tag));
+  step('each line of outside work is marked, and has its own item and unit', async () => {
+    expect(await outsideLines(month)).toEqual(OUTSIDE_LINES);
+    await takeOutsideLinesAway(month);
+    await addsUp(month);
+  });
 });
 
 describe('on this version', () => {

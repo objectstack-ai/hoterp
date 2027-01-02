@@ -4,10 +4,12 @@ import { counted, fromCoins, fromCounted, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
+import { isOnlyMoved } from '../only-moved.js';
 import { billedLines, daysOfBill, type BilledGoods } from './billed.js';
 import { entriesAbout, type Goods, type OfEntries } from './cost-entries.js';
-import { costsOfLines, keepFirstCosts } from './order-costs.js';
-import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
+import { costsWithFirst } from './order-costs.js';
+import { ledgerBy } from './order-making.js';
+import { AS_POSTED, grouped, inParts, rowsBy, sortedBy } from './reading.js';
 import { addedTo, keeps, missing, worthForOrder, worthOfFound, worthOfPlain, type CameIn, type Written } from './receipt-costs.js';
 
 /**
@@ -22,14 +24,13 @@ import { addedTo, keeps, missing, worthForOrder, worthOfFound, worthOfPlain, typ
 export interface Source {
   posted_at: string;
   posted_by: string | null;
-  of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
+  of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry' | 'erp_hold'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
 }
 type LedgerRow = AppRecord<'erp_stock_ledger'>;
-const LEDGER = ['item', 'unit', 'ledger_date', 'quantity', 'reason', 'source_line', 'source_line_number', 'source_document_number', 'posted_at', 'reverses'] as const;
 
 /** The ledger rows of these lines, in the order in which they were posted. A line has one, a service none. */
 const ledgerOf = async (ctx: Ctx, object: string, lines: string[]) =>
-  sortedBy(await rowsBy(ctx, 'erp_stock_ledger', 'source_line', lines, [...LEDGER], { source_object: object }), (row) => moment(row.posted_at), (row) => row.source_document_number, (row) => Number(row.source_line_number));
+  sortedBy(await ledgerBy(ctx, 'source_line', lines, { source_object: object }), ...AS_POSTED);
 const cameIn = (row: LedgerRow, reversed: string | undefined, entries?: OfEntries): CameIn => ({
   ledger: row.id, line: row.source_line, item: row.item, day: dayText(row.ledger_date), quantity: counted(row.quantity), reversed: reversed ?? null, returns: [], ...(entries ?? { set: [], added: [] }),
 });
@@ -99,7 +100,7 @@ export const receivedFor = async (ctx: Ctx, orderLines: string[], currency: stri
 };
 /** What these lines of movements or counts brought in. A transfer brings nothing in (rule 73), and what the reversal of an issue brings back is worth what it left with (rule 79). */
 const broughtBy = async (ctx: Ctx, goods: Exclude<Goods, 'erp_purchase_receipt_line'>, lines: string[], currency: string, reversed = new Map<string, string>()) => {
-  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && !row.reverses);
+  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0 && !isOnlyMoved(row.reason) && !row.reverses);
   const entries = await entriesAbout(ctx, goods, rows.map((row) => row.source_line), currency);
   return { came: rows.map((row) => ({ ...cameIn(row, reversed.get(row.source_line), entries.get(row.source_line)), goods: row.source_line })), ledger: new Map(rows.map((row) => [row.id, row])) };
 };
@@ -128,12 +129,7 @@ export const valueOrderLines = async (ctx: Ctx, orderLines: string[], source: So
   const { receipts, ledger } = await receivedFor(ctx, orderLines, force.currency);
   if (!receipts.length) return;
   const goods = grouped(receipts, (some) => some.goods);
-  let costs = await costsOfLines(ctx, goods.keys());
-  const without = [...goods.keys()].filter((line) => !costs.has(line));
-  if (without.length) {
-    await keepFirstCosts(ctx, without, force.currency, organization);
-    costs = new Map([...costs, ...(await costsOfLines(ctx, without))]);
-  }
+  const costs = await costsWithFirst(ctx, [...goods.keys()], () => true, force.currency, organization);
   const bills = await billedLines(ctx, 'order_line', goods.keys(), force.currency);
   const written = await writtenOf(ctx, 'price', receipts.map((some) => some.ledger), force.currency);
   const rows = [...goods].flatMap(([line, own]) => {

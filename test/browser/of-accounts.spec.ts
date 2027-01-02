@@ -105,11 +105,15 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await choose('Nowhere');
       await expect(currency).not.toContainText(/USD|JPY/); // saving fills in the company's
 
-      // With lines the order keeps its currency when it is saved, whatever the form shows until then.
+      // With lines the order keeps its currency, and the form shows it as a text whoever is chosen.
+      const fixed = page.getByRole('group', { name: /^Currency EUR/ });
       const { id } = await office.draftOrder('sales', { with: 'NORTH', currency: 'EUR', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
       await page.goto(at(`erp_sales_order/record/${id}?form=${id}`));
-      await expect(currency).toContainText('EUR');
+      await expect(fixed).toBeVisible();
+      await expect(currency).toHaveCount(0);
       await choose('East');
+      await expect(field(page, 'Customer')).toContainText('East');
+      await expect(fixed).toBeVisible();
       await page.getByRole('button', { name: /^(Update|Save)/ }).click();
       const now = async () => (await office.rows('erp_sales_order', { id }))[0];
       await expect.poll(async () => (await now()).customer).toBe(office.idOf('EAST'));
@@ -119,11 +123,12 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await acts.did('sales', 'confirm', { id });
       await acts.did('sales', 'reopen', { id });
       await page.goto(at(`erp_sales_order/record/${id}?form=${id}`));
-      await expect(currency).toContainText('EUR');
-      await choose('North');
-      await expect(currency).toContainText('USD');
-      await choose('East');
-      await expect(currency).toContainText('JPY');
+      await expect(fixed).toBeVisible();
+      for (const name of ['North', 'East']) {
+        await choose(name);
+        await expect(field(page, 'Customer')).toContainText(name);
+        await expect(fixed).toBeVisible();
+      }
       await page.getByRole('textbox', { name: 'Note', exact: true }).fill('Call first');
       await page.getByRole('button', { name: /^(Update|Save)/ }).click();
       await expect.poll(async () => (await now()).note).toBe('Call first');

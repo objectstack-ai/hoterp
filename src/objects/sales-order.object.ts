@@ -1,7 +1,8 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { approvalFields, approvalGroup, wentOnField } from './approval-fields.js';
 import { documentsOfOrder, paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
+import { CURRENCY_STAYS, ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -23,7 +24,7 @@ export const SalesOrder = ObjectSchema.create({
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['order_number', 'customer', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'customer_order_number', 'note'],
-  enable: { files: true, clone: false }, // our own Copy brings the lines along
+  enable: { files: true, clone: false, approvalsVisibleToReaders: true }, // our own Copy brings the lines along
   relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'discount', 'amount', 'tax_rate'] }, ...documentsOfOrder('sales'), ...paidInAdvance('sales'), '*'],
   fieldGroups: [
     {
@@ -47,11 +48,13 @@ export const SalesOrder = ObjectSchema.create({
         { name: 'wanted_on', width: 130 },
         { name: 'promised_on', width: 130 },
         { name: 'warehouse', width: 140 },
+        { name: 'blanket_order_line', width: 160, autofill: false },
         { name: 'description', width: 200 },
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
     { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'deposit_waived_amount', 'deposit_waived_by', 'deposit_waived_at', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
+    approvalGroup,
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
@@ -67,8 +70,8 @@ export const SalesOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
-      inlineHelpText: 'When you change the customer of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. Once there was a line, `CURRENCY_STAYS`
+      inlineHelpText: 'When you change the customer of a draft, the prices on its lines stay as they are, except on lines that are or can be taken from a blanket order. The tax rates are chosen anew.',
     },
     customer_order_number: { type: 'text', label: 'Their Order Number', maxLength: 100, inlineHelpText: "The number on the customer's order." },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
@@ -88,6 +91,7 @@ export const SalesOrder = ObjectSchema.create({
       type: 'text',
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
+      uiReadonlyWhen: CURRENCY_STAYS,
       defaultValue: cel`null`, // rule 94: else the form opens with the company's, and *New* on the page of a customer keeps it
       inlineHelpText: "That of the customer, and your company's when they have none. It cannot change once the order has lines.",
     },
@@ -123,7 +127,7 @@ export const SalesOrder = ObjectSchema.create({
     deposit_amount: { ...orderTotal('erp_see_sales_prices'), label: 'Deposit Amount', inlineHelpText: 'Of the total with tax. When the order was reopened, of the total that was confirmed last.' },
     // Rule 61a: who let the order through without its deposit, and up to what deposit. What is missing of it is in `erp_order_deposit`.
     deposit_waived_amount: {
-      ...orderTotal('erp_see_credit'), label: 'Delivered without a Deposit Of', visibleWhen: P`has(record.deposit_waived_amount) && record.deposit_waived_amount != null`,
+      ...orderTotal('erp_see_credit'), requiredPermissions: ['erp_see_credit', 'erp_see_sales_prices'], label: 'Delivered without a Deposit Of', visibleWhen: P`has(record.deposit_waived_amount) && record.deposit_waived_amount != null`,
       inlineHelpText: 'The accounts manager lets the goods of this order leave although this deposit is not in. It holds until Confirm asks for a higher one.',
     },
     deposit_waived_by: { type: 'user', label: 'Let Through By', readonly: true, requiredPermissions: ['erp_see_credit'], visibleWhen: P`has(record.deposit_waived_by) && record.deposit_waived_by != null` },
@@ -135,6 +139,8 @@ export const SalesOrder = ObjectSchema.create({
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },
     credit_approved_at: { type: 'datetime', label: 'Credit Approved At', readonly: true, requiredPermissions: ['erp_see_credit'] },
     ...forOrderBodies,
+    ...approvalFields('erp_see_sales_prices'),
+    ...wentOnField('erp_see_sales_prices'),
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['customer', 'status'] }],
 });

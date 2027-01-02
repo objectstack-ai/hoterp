@@ -130,6 +130,8 @@ const TABLE = {
   'read a contract of a blanket purchase order': ['purchasing', 'manager', 'accounts', 'accounts manager'],
   // Stage 7, part 7C. *Approver* is held beside other positions, or alone.
   'write a row of approvals': ['accounts manager'],
+  // The switch in Settings. Master data keeps the rest of Settings, and not this.
+  'let approvers approve their own documents': ['accounts manager'],
   // Stage 7, part 7D. *Sees costs* there is the capability of stage 3, which purchasing and both sets of accounts have too.
   'read a conversion': ['clerk', 'manager', 'purchasing', 'sees costs', 'accounts', 'accounts manager'],
   'write a conversion': ['clerk', 'manager'],

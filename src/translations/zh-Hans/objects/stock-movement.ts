@@ -1,11 +1,13 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { reversedReceipt } from '../../../posting/reversed.js';
-import { BillBoughtGoods, BillSoldGoods, CopyMovement, CorrectMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { BillBoughtGoods, BillSoldGoods, CopyMovement, CorrectMovement, FillInBatches, FillInMovement, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
+import { approvedLines, approvalFields, approvalSection, approvalViews, asked, shownOnPage } from '../approval-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
+import { FILL_IN, onShelves } from '../shelf-words.js';
 
 export const erp_stock_movement: ObjectTranslationData = {
   label: '出入库单',
@@ -14,6 +16,7 @@ export const erp_stock_movement: ObjectTranslationData = {
   fields: {
     ...correctionFields,
     ...replacesField,
+    ...approvalFields,
     movement_number: { label: '单号' },
     status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
     movement_type: { label: '类型', options: { receipt: '入库', issue: '出库', transfer: '调拨' } },
@@ -32,8 +35,12 @@ export const erp_stock_movement: ObjectTranslationData = {
     maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。' },
     note: { label: '备注', help: '原因选“其他”时请说明情况，没有备注不能过账。' },
     posted_at: { label: '过账时间' },
+    line_count: { label: '行数' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
+    ...onShelves,
+    slip_with_shelves: { label: '单据含货架' },
+    goods_at: { label: '货物所在仓库' },
     reverses: { label: '冲销的单据' },
   },
   _actions: {
@@ -47,6 +54,7 @@ export const erp_stock_movement: ObjectTranslationData = {
       outcomeMessages: { partly: '还有 {{ result.left }} 行没有批次。', nothing: '没有需要分配批次的行。' },
       refusals: refusalsOf(FillInBatches),
     },
+    erp_fill_in_movement: { ...FILL_IN, refusals: refusalsOf(FillInMovement) },
     erp_print_movement: { label: '打印单据', description: '随货同行的单据。' },
     erp_reverse_movement: {
       label: '冲销',
@@ -62,11 +70,16 @@ export const erp_stock_movement: ObjectTranslationData = {
     },
     erp_post_movement: {
       label: '过账',
-      confirmText: '确定过账 {{ record.movement_number }}？过账后不能再修改，只能冲销。',
+      submitText: '过账',
+      params: shownOnPage,
+      description: '确定过账 {{ record.movement_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.movement_number }} 已过账。',
       outcomeMessages: {
+        ...asked('movement_number', '过账'),
         count_again: '{{ record.movement_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
         ...toInspect('movement_number'),
+        approved: approvedLines('movement_number', '过账'),
+        approved_and_count_again: `${approvedLines('movement_number', '过账')}这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。`,
       },
       refusals: refusalsOf(PostMovement),
     },
@@ -81,7 +94,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     erp_reason_of_receipt: { message: '这不是入库的原因，请重新选择。' },
     erp_reason_of_issue: { message: '这不是出库的原因，请重新选择。' },
   },
-  _views: { default: { label: '全部出入库单' }, drafts: { label: '草稿' }, corrections: CORRECTIONS },
-  _sections: { movement: { label: '出入库' }, lines: { label: '明细' }, party: { label: '供应商或客户' } },
+  _views: { ...approvalViews, default: { label: '全部出入库单' }, drafts: { label: '草稿' }, corrections: CORRECTIONS },
+  _sections: { ...approvalSection, movement: { label: '出入库' }, lines: { label: '明细' }, party: { label: '供应商或客户' } },
   _relatedLists: { erp_stock_movement: { label: '冲销单' }, erp_stock_movement_line: { label: '明细' } },
 };

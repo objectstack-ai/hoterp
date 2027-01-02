@@ -18,12 +18,13 @@ export const Item = ObjectSchema.create({
   highlightFields: ['code', 'name', 'item_group', 'base_unit', 'active'],
   searchableFields: ['code', 'name', 'barcode'],
   relatedLists: [
-    { list: 'erp_stock_balance', columns: ['warehouse', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'] },
+    { list: 'erp_stock_balance', columns: ['warehouse', 'batch', 'shelf', 'on_hand', 'waiting', 'held', 'expires_on'] },
     // What it costs, for who may see it.
     { list: 'erp_item_cost', columns: ['average', 'value', 'quantity', 'cost_missing', 'valued_through'] },
-    { list: 'erp_stock_ledger', columns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'batch', 'reason'] },
+    { list: 'erp_stock_ledger', columns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'batch', 'shelf', 'reason'] },
     'erp_batch',
     'erp_reorder_level',
+    { list: 'erp_usual_shelf', columns: ['warehouse', 'shelf'] },
     'erp_sales_order_line',
     'erp_purchase_order_line',
     'erp_purchase_request_line',

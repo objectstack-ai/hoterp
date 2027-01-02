@@ -30,7 +30,7 @@ export * from './stock';
 export type { AddedCost, CostLine, Journal, Margin, MonthInFigures, SetCost, ValueRow } from './cost';
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
-export type { ApprovalKind, ApprovalRule, Colleague } from './document-approvals';
+export type { ApprovalKind, ApprovalRule, ApprovalSettings, Colleague } from './document-approvals';
 export type { Conversion, ConversionLine } from './converting';
 export type { Shelf } from './shelves';
 export type { Check, CheckNotice, Closing, Difference, KeptNumber, KeptOn, SaidOfLine } from './balances';

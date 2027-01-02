@@ -1,12 +1,13 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { reversedReceipt } from '../../../posting/reversed.js';
-import { BillReceipts, CorrectReceipt, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
+import { BillReceipts, CorrectReceipt, FillInReturnToSupplier, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { correct, correctionFields, CORRECTIONS } from '../correct-words.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
 import { ENTER_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
 import { RECEIVED_OUTCOMES } from '../outside/receiving.js';
 import { refusalsOf } from '../refusals.js';
+import { FILL_IN, onShelves } from '../shelf-words.js';
 
 export const erp_purchase_receipt: ObjectTranslationData = {
   label: '收货单',
@@ -15,6 +16,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
   fields: {
     ...correctionFields,
     ...goodsFields,
+    ...onShelves,
     receipt_number: { label: '单号' },
     kind: { label: '类型', options: { receipt: '收货', return: '退货' } },
     supplier: { label: '供应商' },
@@ -24,6 +26,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
   },
   _actions: {
     erp_correct_purchase_receipt: { ...correct('receipt_number', ['left_since', 'right_date', 'left_since_closed', 'cost_entries', 'count_again']), refusals: refusalsOf(CorrectReceipt) },
+    erp_fill_in_return_to_supplier: { ...FILL_IN, refusals: refusalsOf(FillInReturnToSupplier) },
     erp_bill_receipts: { ...ENTER_BILLS, label: '开账单', refusals: refusalsOf(BillReceipts) },
     erp_post_receipt: {
       label: '过账',

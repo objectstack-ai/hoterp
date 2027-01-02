@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
+import { SOURCE_CODE } from './source-code';
 
 // The one app of this package, and its menu, as docs/stages/01/design.md, *Screens*, says for every stage. A stage adds its module here: overview, whom it deals with, documents
 // in the order of the work, then Reports, Ledgers and Settings, each a group. An object has one entry in a module, and its other lists are views above that list.
@@ -44,11 +45,15 @@ const HOME: Entry[] = [
   // Nobody is shown it: the window of *Correct* asks for a row of it, and there is no list. The platform's check wants an entry for an object that belongs to no other one.
   { id: 'nav_correction', type: 'object', objectName: 'erp_correction', visible: P`false` },
   { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
+  { id: 'nav_about', type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about', label: 'About HotERP', icon: 'info' },
+  { id: 'nav_source_code', type: 'url', url: SOURCE_CODE, target: '_blank', label: 'Source Code', icon: 'code' },
 ];
 const SALES: Entry[] = [
   { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
   { id: 'nav_customers', type: 'object', objectName: 'erp_customer', label: 'Customers', icon: 'handshake' },
   { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
+  { id: 'nav_blanket_sales_orders', type: 'object', objectName: 'erp_blanket_sales_order', label: 'Blanket Orders', icon: 'file-signature' },
+  { id: 'nav_left_of_blanket_sales_orders', type: 'object', objectName: 'erp_blanket_sales_order_line', viewName: 'what_is_left', label: 'What Is Left', icon: 'list-todo' },
   { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
   { id: 'nav_deliveries', type: 'object', objectName: 'erp_delivery', label: 'Deliveries', icon: 'truck' },
   { id: 'nav_sales_prices', type: 'object', objectName: 'erp_sales_price', label: 'Prices', icon: 'tag' },
@@ -69,6 +74,8 @@ const PURCHASING: Entry[] = [
     requiredPermissions: ['erp_keep_purchase_orders'], // everybody reads the lines of their own requests
   },
   { id: 'nav_purchase_orders', type: 'object', objectName: 'erp_purchase_order', label: 'Purchase Orders', icon: 'clipboard-list' },
+  { id: 'nav_blanket_purchase_orders', type: 'object', objectName: 'erp_blanket_purchase_order', label: 'Blanket Orders', icon: 'file-signature' },
+  { id: 'nav_left_of_blanket_purchase_orders', type: 'object', objectName: 'erp_blanket_purchase_order_line', viewName: 'what_is_left', label: 'What Is Left', icon: 'list-todo' },
   { id: 'nav_to_receive', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_receive', label: 'To Receive', icon: 'list-checks' },
   { id: 'nav_outside_work_purchasing', type: 'object', objectName: 'erp_work_order_operation', viewName: 'outside_to_order', label: 'Outside Work', icon: 'send', visible: ORDERS_OUTSIDE_WORK },
   { id: 'nav_receipts', type: 'object', objectName: 'erp_purchase_receipt', label: 'Receipts', icon: 'package-check' },
@@ -76,6 +83,8 @@ const PURCHASING: Entry[] = [
 ];
 const STOCK: Entry[] = [
   { id: 'nav_on_hand', type: 'object', objectName: 'erp_stock_balance', icon: 'boxes' },
+  // After On Hand: Warehouses, which docs/stages/07/design.md names, has moved to Master Data since.
+  { id: 'nav_shelves', type: 'object', objectName: 'erp_shelf', viewName: 'tree', label: 'Shelves', icon: 'layers' },
   { id: 'nav_movements', type: 'object', objectName: 'erp_stock_movement', label: 'Movements', icon: 'arrow-left-right' },
   { id: 'nav_counts', type: 'object', objectName: 'erp_stock_count', label: 'Counts', icon: 'clipboard-check' },
   { id: 'nav_reorder_levels', type: 'object', objectName: 'erp_reorder_level', label: 'Reorder Levels', icon: 'bell-ring' },
@@ -153,6 +162,9 @@ const PRODUCTION: Entry[] = [
         requiredPermissions: ['erp_see_short_materials'],
         visible: "current_user.can('erp_work_center', 'read')",
       },
+      { id: 'nav_work_in_progress', type: 'object', objectName: 'erp_work_order_cost', viewName: 'in_progress', label: 'Work in Progress', icon: 'coins', requiredPermissions: ['erp_see_costs'] },
+      { id: 'nav_outside_costs', type: 'object', objectName: 'erp_outside_cost', label: 'Costs of Outside Work', icon: 'truck', requiredPermissions: ['erp_see_costs'] },
+      { id: 'nav_production_losses', type: 'object', objectName: 'erp_production_loss', label: 'Losses in Production', icon: 'flame', requiredPermissions: ['erp_see_costs'] },
     ],
   },
 ];
@@ -312,6 +324,7 @@ const MASTER_DATA: Entry[] = [
   { id: 'nav_item_groups', type: 'object', objectName: 'erp_item_group', label: 'Item Groups', icon: 'folder-tree' },
   { id: 'nav_warehouses', type: 'object', objectName: 'erp_warehouse', label: 'Warehouses', icon: 'warehouse' },
   { id: 'nav_settings', type: 'object', objectName: 'erp_settings', label: 'HotERP Settings', icon: 'settings' },
+  { id: 'nav_approval_rules', type: 'object', objectName: 'erp_approval_rule', label: 'Approvals', icon: 'stamp' },
 ];
 
 /** The platform calls a module an area. It has no right of its own: somebody who is shown none of its entries is not offered it. */

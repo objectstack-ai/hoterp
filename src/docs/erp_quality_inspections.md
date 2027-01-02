@@ -22,6 +22,8 @@ them.
 Whoever needs goods that wait is refused, and the message names the inspection and whom to ask. *Fill in Batches*, *Deliver*, *Issue* and
 everything else that works out what is free leave them out by themselves.
 
+Goods that wait on a [shelf](./erp_stock_shelves.md#goods-that-wait-or-are-held) are brought to another with **Move**, on the inspection.
+
 ## An Inspection, Step by Step
 
 1. Open the inspection and press **Start**. It is yours now, and it has the checks of its plan. **To Look At** says how many pieces to

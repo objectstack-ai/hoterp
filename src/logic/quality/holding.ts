@@ -42,7 +42,7 @@ export const makeHold = async (ctx: Ctx, { goods, quantity, reason, what_is_wron
   }): Promise<{ id: string; hold_number: string | null }> => {
   if (!HOLD_REASONS.some(({ value }) => value === reason)) throw { code: 'HOLD_REASON_NOT_POSSIBLE' };
   const kept = Object.fromEntries(([
-    'item', 'warehouse', 'batch', 'unit', 'supplier', 'work_order', 'operation', 'where_they_stand',
+    'item', 'warehouse', 'batch', 'shelf', 'unit', 'supplier', 'work_order', 'operation', 'where_they_stand',
     'source_object', 'source_record', 'source_line', 'source_line_number', 'source_document_number',
   ] as const).map((field) => [field, goods[field] ?? null]));
   const { id, hold_number } = await ctx.api.object('erp_hold').insert({

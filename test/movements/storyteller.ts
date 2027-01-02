@@ -5,6 +5,7 @@ import { createModel, type Again, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step, type World } from '../oracle/story';
 import type { RequestStep } from '../oracle/request-story';
 import type { MoneyExtra, MoneyKind, MoneyStep } from '../oracle/money-story';
+import type { BlanketStep } from '../oracle/blanket-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
 import type { CostKind, CostStep } from '../oracle/cost-story';
@@ -12,6 +13,7 @@ import type { Answer } from '../kit/app';
 import { reserveAhead } from '../orders/reserving/settings';
 import { blockingBetween, blockOrUnblock } from '../quality/blocking';
 import { openStockroom } from './stockroom';
+import { ALL_ON_SHELVES } from '../shelves/all-on-shelves';
 
 /** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 pnpm vitest run test/movements/stories.test.ts` tells others. */
 const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 3) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
@@ -30,7 +32,7 @@ export interface Stage {
   unitOf: (name: string) => string;
 }
 /** Of the steps that cost goods, a story of bills has the one that corrects a rate. */
-type AnyStep = Step | TradeStep | RequestStep | MoneyStep | QualityStep | CostStep;
+type AnyStep = Step | TradeStep | BlanketStep | RequestStep | MoneyStep | QualityStep | CostStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. `left`: the items that left what was reversed without a cost, each with the day of the right receipt. `late`: what the customer has overdue. */
 type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string; left?: { item: string; date: string }[]; late?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
@@ -44,6 +46,8 @@ export interface Trade {
   halfPieces?: boolean;
   /** With requests: *Order* with a warehouse for the lines without one, and lines that have none. */
   warehouseForLines?: boolean;
+  /** Blanket orders, and orders that are taken from them: `test/orders/blanket/storyteller.ts`. */
+  blankets?: boolean;
   /** Bills and payments too: `test/money/storyteller.ts`. */
   money?: Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Before every story, before the stockroom is emptied. */
@@ -137,13 +141,28 @@ export const ACTS: Acts = {
   'switch item': ({ item, active }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { active }),
 };
 
+/** The names of the documents by their id. A report that a receipt of outside work makes is called after its line there: `G0007/1`. */
+export const namesOfDocuments = async (room: Stage['room'], documents: Stage['documents']) => {
+  const names = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const received = (await room.rows('erp_production_report')).filter(({ receipt_line }) => receipt_line);
+  if (!received.length) return names;
+  const lines = new Map((await room.rows('erp_purchase_receipt_line')).map((line) => [line.id, line]));
+  // The report that takes one back names the line of the first receipt too, and belongs to the receipt that took that one back.
+  const back = new Map((await room.rows('erp_purchase_receipt')).filter(({ reverses }) => reverses).map(({ id, reverses }) => [reverses, id]));
+  for (const { id, receipt_line, reverses } of received) {
+    const { purchase_receipt, line_number } = lines.get(receipt_line)!;
+    names.set(id, `${names.get(reverses ? back.get(purchase_receipt) : purchase_receipt)}/${line_number}`);
+  }
+  return names;
+};
+
 /** The app and the second calculation hold the same balances and ledger rows, and in the app the two agree. */
 export const expectSameStock = async (room: Stage['room'], model: Model, documents: Stage['documents']) => {
   const placeOf = ({ item, batch, warehouse }: { item: string; batch: string | null; warehouse: string }) => [item, batch, warehouse].filter(Boolean).join(' ');
   const balances = model.balances().map((balance): [string, number] => [placeOf(balance), Number(balance.onHand)]);
   expect(await room.onHand()).toEqual(Object.fromEntries(balances));
 
-  const documentOf = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const documentOf = await namesOfDocuments(room, documents);
   const inOrder = (rows: Record<string, any>[]) => rows.map((row) => JSON.stringify(row)).sort();
   const inApp = await room.ledger();
   // A row that reverses another one is compared with what it reverses: document, line and place.
@@ -174,6 +193,12 @@ export const expectSameStock = async (room: Stage['room'], model: Model, documen
 /** The goods the second calculation wants counted again, as the app names them. Counts have a number there and a name in the story. */
 const named = (again: Again[] = []) =>
   again.map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` @ ${warehouse}` : '')).sort();
+
+/**
+ * On shelves a story goes without counts: a draft count with a counted line asks there for a new count of what is entered late (rule 388 of docs/stages/07/design.md), and the second calculation of
+ * stages 1 to 6 has no shelves.
+ */
+export const NO_COUNTS = { count: false };
 
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
@@ -240,7 +265,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;

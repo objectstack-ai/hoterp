@@ -70,6 +70,7 @@ What is left out is listed with the reason:
 | Reason | What to do |
 |---|---|
 | **Drafts already ask for it** | Confirm that draft, or take the line off it and press **Order** again. If a draft has a part, also one like 2.5 pieces that cannot be confirmed, only the rest is ordered, in whole pieces, and the window names that draft. |
+| **The request waits for an approval** | Your company has set up an approval of its own that locks the request. The window names who is asked. Press **Order** again after the answer. |
 | **No active preferred supplier** | Press **Order** again and choose a supplier. |
 | **No item yet** | Press **Set Item** on the line. Enter the item in the item list first if it is new. |
 | **The item is inactive** | Somebody made it inactive after it was asked for, and an order for it could not be confirmed. If no purchase order names the line yet, press **Set Item** on it and choose another one. A line that is for a sales order or a work order keeps its item: close the request, or make the item active again. Otherwise close the request. Or make the item active again and press **Order** again. |
@@ -92,13 +93,15 @@ any more.
 ## Requested Once, Ordered Twice
 
 You can order more than was requested, for example a whole box. But when other orders have ordered for the same line of a request already, **Confirm** looks at what they have left of it. If your
-order asks for more than that, it is not confirmed, and the message says what was requested, which orders have ordered how much, and which drafts ask for it too.
+order asks for more than that, it is not confirmed, and the message says what was requested, which lines of your order are for it, which orders have ordered how much, and which drafts ask for it too.
 
 > Example: 10 desks are requested and PO-000001 has ordered them. PO-000002 is written by hand for the same line, also with 10. **Confirm** on PO-000002 is refused.
 
 - **It was a mistake.** Lower the quantity on the line or delete it. If the goods are for something else, empty **For Request Line**.
 - **All of it is wanted.** Press **Confirm** again and tick **Confirm Anyway**. PO-000002 then shows under **Confirmed Anyway** who did so and when, what the other orders had
   ordered and which drafts asked for it too. The next **Confirm** writes this anew, or takes it away when nothing had to be asked.
+  It is written by the lines of PO-000002, here `1 · DESK: PO-000001: 10`: its line 1 is for a line of a request for which PO-000001 had ordered 10 desks. `1, 3 · …` names two lines of the order that are for one line of
+  a request. To see the request, open the line of the order and follow **For Request Line**.
 
 An order that is reopened only for a new price or date is confirmed again without this question, and so is one that asks for less than before. One that was closed is looked at again: what
 it gave up can have been ordered elsewhere since. A closed order counts with what it has received and not sent back, and a cancelled one with nothing.

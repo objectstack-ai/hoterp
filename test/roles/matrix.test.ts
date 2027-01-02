@@ -3,6 +3,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
+import { uploaded } from '../kit/uploaded';
 import { NOT_SERVED } from './not-served';
 
 /** One row for the company: settings.test.ts and planning.test.ts. */
@@ -26,6 +27,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_item_unit: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_warehouse: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_shelf: { employee: 'r', clerk: 'r', manager: 'rce', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_usual_shelf: { employee: 'r', clerk: 'rced', manager: 'rced', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_batch: { employee: 'r', clerk: 'rc', manager: 'rce', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'rc', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_reorder_level: { employee: 'r', clerk: 'r', manager: 'rced', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_customer: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
@@ -92,6 +95,15 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_inspection_check: { ...OF_QUALITY, inspector: 're', qualityManager: 're' },
   erp_hold: { ...OF_QUALITY, inspector: 'r', qualityManager: 're' },
   erp_hold_decision: { ...OF_QUALITY, inspector: 'r', qualityManager: 'r' },
+  // The role table of docs/stages/07/design.md, part 7C. *Approver* and what it reads: test/approvals
+  erp_approval_rule: { ...NOBODY, accounts: '', accountsManager: 'rced' },
+  // The role table of docs/stages/07/design.md, part 7B. A contract has the prices in it: only who sees those of that side.
+  erp_blanket_sales_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_blanket_sales_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_blanket_sales_order_contract: { ...NOBODY, sales: 'rced', accounts: 'r', accountsManager: 'r' },
+  erp_blanket_purchase_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_blanket_purchase_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_blanket_purchase_order_contract: { ...NOBODY, manager: 'r', purchasing: 'rced', accounts: 'r', accountsManager: 'r' },
   // The role table of docs/stages/03/design.md. Its *write credit limit and hold* for the accounts manager is a test of its own: the change below is one of the name.
   erp_payment_terms: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'r', accountsManager: 'rced' },
   erp_tax_rate: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'r', accountsManager: 'rced' },
@@ -116,6 +128,9 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_item_cost: COSTS,
   erp_goods_without_cost: COSTS,
   erp_purchase_order_cost: COSTS,
+  erp_work_order_cost: COSTS,
+  erp_production_loss: COSTS,
+  erp_outside_cost: COSTS,
   erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_sales_margin: { ...NOBODY, accounts: '', accountsManager: 'r' },
@@ -134,11 +149,11 @@ const PLAN = ['erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_pla
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
-  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, 'erp_payment_terms', 'erp_tax_rate', 'erp_correction'].includes(object)), // whatever they may read, but for machines, what is never stored, and for the names of rates and terms
+  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, 'erp_payment_terms', 'erp_tax_rate', 'erp_blanket_purchase_order_contract', 'erp_correction'].includes(object)), // whatever they may read, but for machines, what is never stored, the names of rates and terms, and contracts
   masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
   seesCosts: [],
-  sales: ['erp_sales_order', 'erp_sales_order_line', 'erp_plan_late_line'],
-  purchasing: ['erp_purchase_order', 'erp_purchase_order_line', ...PLAN],
+  sales: ['erp_sales_order', 'erp_sales_order_line', 'erp_plan_late_line', 'erp_blanket_sales_order', 'erp_blanket_sales_order_line'],
+  purchasing: ['erp_purchase_order', 'erp_purchase_order_line', ...PLAN, 'erp_blanket_purchase_order', 'erp_blanket_purchase_order_line'],
   production: [
     'erp_work_order', 'erp_work_order_material', 'erp_work_order_operation', 'erp_material_issue', 'erp_material_issue_line', 'erp_production_report', ...PLAN,
   ],
@@ -190,6 +205,10 @@ describe('Who may do what, before posting is built', () => {
         return [{ name: `Group ${n}` }, named[1]];
       case 'erp_warehouse':
         return [{ ...named[0], keeper }, named[1]];
+      case 'erp_shelf':
+        return [{ warehouse: warehouses.MAIN, code: `S${n}` }, { name: `Renamed ${n}` }];
+      case 'erp_usual_shelf':
+        return [{ item: await newItem(), warehouse: warehouses.MAIN, shelf: await parent('erp_shelf') }, { shelf: await parent('erp_shelf') }];
       case 'erp_item_unit':
         return [{ item: await newItem(), unit: 'XBX', base_units_per_unit: 10 }, { base_units_per_unit: 12 }];
       case 'erp_batch':
@@ -221,6 +240,8 @@ describe('Who may do what, before posting is built', () => {
         const stock_movement = await seed('erp_stock_movement', (await sample('erp_stock_movement'))[0]);
         return [{ stock_movement, line_number: 1, item: items.DESK, quantity: 1, unit: 'H87' }, { quantity: 2 }];
       }
+      case 'erp_approval_rule':
+        return [{ kind: 'transfer', above: 0, approvers: [keeper], active: false }, { kind: 'issue' }];
       case 'erp_stock_count':
         return [{ warehouse: warehouses.MAIN }, { warehouse: warehouses.SHOP }];
       case 'erp_stock_count_line':
@@ -237,6 +258,20 @@ describe('Who may do what, before posting is built', () => {
         return [{ customer: customers.NORTH, currency: 'USD' }, { note: 'Ring twice' }];
       case 'erp_purchase_order':
         return [{ supplier: suppliers.MILL, currency: 'USD' }, { note: 'Ring twice' }];
+      case 'erp_blanket_sales_order':
+        return [{ customer: customers.NORTH, currency: 'USD', valid_from: day(), valid_through: day(30) }, { note: 'Ring twice' }];
+      case 'erp_blanket_purchase_order':
+        return [{ supplier: suppliers.MILL, currency: 'USD', valid_from: day(), valid_through: day(30) }, { note: 'Ring twice' }];
+      case 'erp_blanket_sales_order_line':
+      case 'erp_blanket_purchase_order_line': {
+        const master = object.replace('_line', '');
+        return [{ [master.slice(4)]: await parent(master), item: items.DESK, quantity: 1, price: 10 }, { quantity: 2 }];
+      }
+      case 'erp_blanket_sales_order_contract':
+      case 'erp_blanket_purchase_order_contract': {
+        const master = object.replace('_contract', '');
+        return [{ [master.slice(4)]: await parent(master), file: await uploaded({ stack, tokens: company.tokens }, role ?? 'sales', 'contract.pdf') }, { note: 'Signed' }];
+      }
       case 'erp_delivery':
         return [{ customer: customers.NORTH }, { note: 'Ring twice' }];
       case 'erp_purchase_receipt':
@@ -274,6 +309,25 @@ describe('Who may do what, before posting is built', () => {
       }
       case 'erp_production_report_cost':
         return [{ report: await parent('erp_production_report'), hourly_rate: 36 }, { hourly_rate: 40 }];
+      case 'erp_work_order_cost': {
+        const work_order = await released();
+        return [{ work_order, order_number: 'WO-1', item: items.DESK, unit: 'H87' }, { total: 6 }];
+      }
+      case 'erp_outside_cost': {
+        const work_order = await released();
+        return [
+          {
+            value_date: day(), item: items.DESK, order_number: 'WO-1', work_order, work_order_operation: await seed('erp_work_order_operation', { work_order, operation_number: 10, name: 'Coat' }), receipt_line: await parent('erp_purchase_receipt_line'),
+            quantity: 1, unit: 'H87', amount: 6, source_object: 'erp_purchase_receipt', source_record: 'x', source_document_number: 'GR-1', posted_at: new Date().toISOString(),
+          },
+          { amount: 7 },
+        ];
+      }
+      case 'erp_production_loss':
+        return [
+          { loss_date: day(), kind: 'nothing_made', work_order: await released(), order_number: 'WO-1', amount: 5, source_object: 'erp_work_order', source_record: 'x', source_document_number: 'WO-1' },
+          { amount: 6 },
+        ];
       case 'erp_equipment':
         return [{ ...named[0], responsible: keeper }, named[1]];
       case 'erp_equipment_group':
@@ -491,11 +545,13 @@ describe('Who may do what, before posting is built', () => {
   it.each([
     { objects: ['erp_sales_order', 'erp_sales_order_line'], sees: ['sales', 'accounts', 'accountsManager'], writes: 'sales' },
     { objects: ['erp_purchase_order', 'erp_purchase_order_line'], sees: ['manager', 'purchasing', 'accounts', 'accountsManager'], writes: 'purchasing' },
+    { objects: ['erp_blanket_sales_order', 'erp_blanket_sales_order_line'], sees: ['sales', 'accounts', 'accountsManager'], writes: 'sales' },
+    { objects: ['erp_blanket_purchase_order', 'erp_blanket_purchase_order_line'], sees: ['manager', 'purchasing', 'accounts', 'accountsManager'], writes: 'purchasing' },
     { objects: ['erp_supplier_item'], sees: ['manager', 'purchasing'], writes: 'purchasing' },
   ] as { objects: string[]; sees: Role[]; writes: Role }[])('prices of $objects are for $sees', async ({ objects, sees, writes }) => {
     const PRICES: Record<string, Record<string, number>> = { order: { total: 80, tax: 16, total_with_tax: 96 }, line: { price: 100, discount: 20, amount: 80 }, item: { price: 100 } };
     for (const object of objects) {
-      const prices = PRICES[object.split('_').at(-1)!];
+      const prices = object === 'erp_blanket_sales_order' || object === 'erp_blanket_purchase_order' ? { total: 80 } : PRICES[object.split('_').at(-1)!];
       const id = await seed(object, { ...(await sample(object))[0], ...(object === 'erp_supplier_item' ? { currency: 'USD' } : {}), ...prices });
       const path = `${object}/${id}`;
       const seen = (record: Record<string, unknown>) => Object.fromEntries(Object.keys(prices).filter((field) => field in record).map((field) => [field, Number(record[field])]));

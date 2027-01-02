@@ -11,4 +11,5 @@ export const PurchaseRequestPage = documentPage({
     relationshipField: 'purchase_request',
     columns: ['line_number', 'item', 'description', 'quantity', 'unit', 'warehouse', 'needed_by', 'ordered_quantity', 'open_quantity'],
   },
+  canWait: true,
 });

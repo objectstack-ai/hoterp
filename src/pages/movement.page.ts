@@ -1,5 +1,6 @@
 import { definePage } from '@objectstack/spec/ui';
 import { StockMovement } from '../objects/stock-movement.object.js';
+import { APPROVAL, WAITS_FOR_APPROVAL } from './approval-on-page.js';
 import { linesToRead } from './lines.js';
 import { ownFieldsOf } from './own-fields.js';
 
@@ -12,12 +13,14 @@ export const MovementPage = definePage({
   kind: 'slotted',
   isDefault: true,
   slots: {
+    alerts: [WAITS_FOR_APPROVAL],
     details: [
+      APPROVAL,
       { type: 'record:details', properties: { sections: [{ group: 'movement' }] } },
       linesToRead({
         objectName: 'erp_stock_movement_line',
         relationshipField: 'stock_movement',
-        columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'],
+        columns: ['line_number', 'item', 'batch', 'quantity', 'shelf', 'to_shelf', 'base_quantity', 'unit_cost'],
       }),
       { type: 'record:details', properties: { sections: [{ group: 'party' }] } },
       ownFieldsOf(StockMovement),

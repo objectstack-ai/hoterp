@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
-import { openCosting, type Costingroom } from './costing-room';
+import { IN_PARTS, openCosting, type Costingroom } from './costing-room';
 
 /** Rules 77 to 81 of docs/stages/03/design.md in the app: what the costing job reads and writes. How the average is worked out is in average-days.test.ts, with more of the examples. */
 describe('What an item costs on average', () => {
@@ -21,14 +21,23 @@ describe('What an item costs on average', () => {
     await room.addsUp();
     await room.valuesAddUp();
     if (closed) return;
-    // Everything is still the same when all of it is worked out at once, however often the job ran before.
+    // Everything is still the same when all of it is worked out at once, or in parts of a few rows, however often the job ran before.
     const rows = await averages();
-    await room.remove('erp_value_ledger', { kind: 'average' });
-    await room.remove('erp_item_cost');
-    await run();
-    expect(await averages()).toEqual(rows);
+    for (const job of [undefined, IN_PARTS] as const) {
+      const cost = await costs();
+      await room.remove('erp_value_ledger', { kind: 'average' });
+      await room.remove('erp_item_cost');
+      expect(await room.run(job)).toBeUndefined();
+      expect(await averages()).toEqual(rows);
+      if (job) expect(await costs()).toEqual(cost);
+    }
   });
   const run = async () => expect(await room.run()).toBeUndefined();
+  /** What is kept about each item, and which goods are listed without a cost. */
+  const costs = async () => [
+    (await room.rows('erp_item_cost')).map(({ item, quantity, value, last_value, last_quantity, last_tells_cost, cost_missing, missing_since }) => ({ item, quantity, value, last_value, last_quantity, last_tells_cost, cost_missing, missing_since })).sort((a, b) => (a.item < b.item ? -1 : 1)),
+    (await room.rows('erp_goods_without_cost')).map(({ stock_ledger, quantity }) => `${stock_ledger} ${quantity}`).sort(),
+  ];
   const desk = async () => {
     const cost = (await room.itemCosts()).get('DESK')!;
     return [Number(cost.quantity), Number(cost.value), cost.cost_missing];
@@ -49,6 +58,32 @@ describe('What an item costs on average', () => {
     expect(answer).toMatchObject({ ok: true });
     return answer.data as { id: string };
   };
+
+  it('a cost of today on the first receipt of all reaches everything since, also when the days are taken in stretches', async () => {
+    const receipt = await receive(day(-12), 10, 10);
+    const unknown = await receive(day(-11), 6, null); // at the average
+    const sold = await issue(day(-10), 4);
+    await issue(day(-9), 1);
+    await receive(day(-8), 10, 13);
+    await issue(day(-7), 3);
+    // Both undo something of an earlier stretch: what was sold comes back at what it left at, and what came in goes back at what it came in at.
+    await reverse(sold, day(-6));
+    await reverse(unknown, day(-5));
+    await issue(day(-4), 2);
+    await room.earlier(10);
+    await run();
+    await room.earlier(10);
+    const before = await averages();
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    expect(await room.postEntry(await room.entered({ kind: 'set_cost', entry_date: T }, [{ movement_line, unit_cost: 40 }]), 'manager')).toMatchObject({ ok: true });
+    expect(await room.run(IN_PARTS)).toBeUndefined();
+    const after = await averages();
+    // Whatever was there says the same of every earlier day, and the four at 10.00 left at 40.00 as of today.
+    expect(after).toMatchObject(before);
+    expect([await room.worth(sold.id, day(-1)), await room.worth(sold.id, T)]).toEqual([-40, -160]);
+    // By hand: 11 at 440.00 after both issues and 21 at 570.00 with the second receipt. 3 leave for 81.43, 4 come back for 160.00 and 6 go back for 240.00: 16 at 408.57, of which 2 leave for 51.07.
+    expect(await desk()).toEqual([14, 357.5, false]);
+  });
 
   it('a cost that is set while the job values the item changes no day before its own', async () => {
     const receipt = await receive(day(-5), 10, 10);
@@ -106,6 +141,21 @@ describe('What an item costs on average', () => {
     await room.moved({ type: 'transfer', from: 'MAIN', to: 'SHOP', date: T, lines: [{ item: 'DESK', quantity: 1 }] });
     await run();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 150, quantity: 10, last_value: 300, last_quantity: 20 });
+  });
+
+  it('the last known cost after a day on which a receipt was reversed and the rest went back by a plain return is the average of the rest (rules 77 and 78)', async () => {
+    await receive(day(-9), 10, 10);
+    const wrong = await receive(day(-8), 10, 20);
+    await receive(day(-6), 10, 40);
+    await reverse(wrong, day(-5));
+    const back = await room.moved({ type: 'issue', reason: 'returned_to_supplier', from: 'MAIN', date: day(-5), lines: [{ item: 'DESK', quantity: 20 }] });
+    await room.earlier(10);
+    await run();
+    await room.earlier(10);
+    // The reversed receipt came in at 10 apiece, the average without it (rule 78), so 30 were worth 600. It goes back at 100, and the other 20 leave at 500: 25 apiece is the average of that day.
+    const found = await receive(day(-3), 2, null);
+    await run();
+    expect([await room.worth(back.id, T), await room.worth(found.id, T), await desk()]).toEqual([-500, 50, [2, 50, true]]);
   });
 
   it('EX-03-57: a receipt that is reversed counts no more from the day of its reversal', async () => {

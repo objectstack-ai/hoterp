@@ -10,6 +10,7 @@ import { customerPaymentLineSaved, supplierPaymentLineSaved } from './money/paym
 import { itemStillThere } from './items/item-gone.js';
 import { refuseInactiveRate } from './money/tax-rates.js';
 import { issueLineSaved } from './production/issues-as-saved.js';
+import { shelvesAreBack } from './shelves/shelf-on-line.js';
 import { movementLineSaved } from './stock/movement-line-as-saved.js';
 import { baseQuantity } from './quantities.js';
 import { refuseUnitEntered } from './units-entered.js';
@@ -59,10 +60,25 @@ const inBaseUnits = async (ctx: Restored, hook: (ctx: any) => unknown) => {
   const now = { ...(refusal ? { base_units_per_unit: null, base_quantity: null } : base), ...(ctx.object === 'erp_material_issue_line' ? { base_unit: item.base_unit } : {}) };
   await asSavedAgain(ctx, (saved) => Object.assign(saved.input, now));
 };
-export const movementLineIsBack = (ctx: Restored) => inBaseUnits(ctx, movementLineSaved);
-export const deliveryLineIsBack = (ctx: Restored) => alone(ctx, deliveryLineSaved);
-export const receiptLineIsBack = (ctx: Restored) => alone(ctx, receiptLineSaved);
-export const issueLineIsBack = (ctx: Restored) => inBaseUnits(ctx, issueLineSaved);
+export const movementLineIsBack = async (ctx: Restored) => {
+  await inBaseUnits(ctx, movementLineSaved);
+  await shelvesAreBack(ctx, 'erp_stock_movement', 'stock_movement', ({ movement_type, from_warehouse, to_warehouse }) => {
+    const comesIn = movement_type === 'receipt';
+    return { warehouse: comesIn ? to_warehouse : from_warehouse, comesIn, ...(movement_type === 'transfer' ? { to: to_warehouse } : {}) };
+  });
+};
+export const deliveryLineIsBack = async (ctx: Restored) => {
+  await alone(ctx, deliveryLineSaved);
+  await shelvesAreBack(ctx, 'erp_delivery', 'delivery', ({ warehouse, kind }) => ({ warehouse, comesIn: kind === 'return' }));
+};
+export const receiptLineIsBack = async (ctx: Restored) => {
+  await alone(ctx, receiptLineSaved);
+  await shelvesAreBack(ctx, 'erp_purchase_receipt', 'purchase_receipt', ({ warehouse, kind }) => ({ warehouse, comesIn: kind !== 'return' }));
+};
+export const issueLineIsBack = async (ctx: Restored) => {
+  await inBaseUnits(ctx, issueLineSaved);
+  await shelvesAreBack(ctx, 'erp_material_issue', 'material_issue', ({ warehouse, kind }) => ({ warehouse, comesIn: kind === 'return' }));
+};
 export const costEntryLineIsBack = (ctx: Restored) => alone(ctx, costEntryLineSaved);
 
 /** After the line of a payment is back in its draft: it is of the customer or supplier that the payment has by now, and what it pays of an order was not approved with the rest (rule 95 of docs/stages/03/design.md). */

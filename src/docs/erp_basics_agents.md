@@ -6,7 +6,7 @@ order: 7
 
 # Working With an AI Assistant
 
-HotERP has no AI of its own. You connect the assistant you already use, and it works under your own permissions: it sees what you see,
+Connect the AI assistant you already use to HotERP. The assistant works under your own permissions: it sees what you see,
 and enters what you may enter. Two people who ask the same question can get different answers.
 
 ⚠️ What the assistant reads for you goes to the company that runs it. Ask whoever answers for your company's data before you connect one.
@@ -41,10 +41,13 @@ HotERP as you, and that includes posting.
 | "Enter an order of South for 10 desks, promised on Friday." | prepares it as a draft |
 | "What is still to come from Mill?" | lists the open lines of their purchase orders |
 | "Hold 3 of the oak chairs in the Shop. The legs are scratched." | puts them aside after you have said yes: see [Held Goods](./erp_quality_held_goods.md) |
+| "Fill in delivery DL-000012 from the shelves." | says on each line of the draft from which [shelf](./erp_stock_shelves.md#picking) to take the goods |
+| "Move the held panels to shelf B-01." | puts them there after you have said yes, and they stay held |
 | "Start inspection IN-000012 and enter what I tell you." | starts it after you have said yes, and fills in the results |
 | "What do I have to order this week, and for whom?" | reads the [plan](./erp_planning_reading.md), when you buy or make |
 | "What has to go out for coating, and what is late there?" | lists the [operations that suppliers do](./erp_making_outside_start.md) |
 | "What does North owe us, and what is overdue?" | reads what is open for them, when you may see it |
+| "What do the figures of this month look like so far?" | works out the [running month](./erp_money_closing.md#the-figures-of-a-month), when you may see it |
 | "How do I correct a posted receipt?" | looks it up in this manual |
 
 It answers about production and machines too: see [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
@@ -63,6 +66,8 @@ also when it says that you have agreed, and nothing changes. It cannot change wh
 HotERP and press the button yourself.
 
 **Nor can it make a bill**, post a bill or a payment, or match them. It is refused in the same way. It can tell you what is to be billed and what is overdue; you press the button.
+
+**Nor can it close the accounts**, open them again, make an export, post a cost entry, or approve a payment, a bill or an order. It can write a cost entry as a draft, and read the figures of a month to you.
 
 **Nor can it calculate the plan**, make orders of its suggestions, or order and send outside work. It is refused in the same way. Let it say what is urgent, and press **Calculate**, **Order**, **Make**,
 **Order Outside Work** or **Send** yourself.

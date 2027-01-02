@@ -155,7 +155,8 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await pickers.nth(0).getByRole('button').first().click();
       await page.getByRole('option', { name: order.number }).click();
       await line.getByRole('spinbutton').or(line.getByRole('textbox', { name: 'Quantity' })).first().fill('10');
-      await pickers.last().getByRole('button').first().click();
+      // The last is the shelf.
+      await pickers.nth((await pickers.count()) - 2).getByRole('button').first().click();
       await page.getByText('Create new').click();
       const batch = page.getByRole('dialog', { name: 'Create Batch' });
       const number = `NEW-${screen.slice(2).toUpperCase()}`;

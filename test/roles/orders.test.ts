@@ -31,8 +31,8 @@ describe('Who may do what with orders', () => {
     expect(await room.ask('employee', 'GET', 'erp_sales_order')).toMatchObject(no);
     expect(await room.ask('employee', 'GET', head)).toMatchObject(no);
 
-    // Sales
-    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject(no);
+    // Sales. The window of Confirm shows the total, and to who may not read a field that the window names the button does not exist.
+    expect(await room.act('purchase', 'confirm', bought, {}, 'sales')).toMatchObject({ ok: false, status: 404 });
     expect((await room.head('purchase', bought)).status).toBe('draft');
     expect(Number((await recordOf('sales', line)).price)).toBe(100);
     expect(await recordOf('sales', `erp_purchase_order_line/${bought.lines[0]}`)).not.toHaveProperty('price');
@@ -47,7 +47,7 @@ describe('Who may do what with orders', () => {
     expect(await recordOf('clerk', head)).not.toHaveProperty('total');
     expect(await recordOf('clerk', line)).not.toHaveProperty('price');
     const another = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] });
-    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject(no);
+    expect(await room.act('sales', 'confirm', another, {}, 'clerk')).toMatchObject({ ok: false, status: 404 });
     expect((await room.head('sales', another)).status).toBe('draft');
     const kept = await room.line('sales', order.lines[0]);
     for (const field of ['delivered_quantity', 'reserved_quantity']) expect(await room.ask('clerk', 'PATCH', line, { [field]: 1 }), field).toMatchObject(no);
@@ -90,22 +90,29 @@ describe('Who may do what with orders', () => {
   });
 
   const MONEY_OF_ORDER = { billed: 'all', tax: 1, total_with_tax: 1, taxed_by_rate: { x: 1 } };
+  // Of docs/stages/07/design.md, part 7C.
+  const APPROVAL = {
+    approval: 'approved', asked_of: ['clerk'], asked_by: 'clerk', asked_at: '2026-01-01T00:00:00.000Z', approved_by: 'clerk', approved_at: '2026-01-01T00:00:00.000Z', asked_version: { lines: [] },
+    approved_version: { lines: [] }, went_on_version: { lines: [] }, to_go_on: true, changed_by: ['clerk'],
+  };
   // "Written by the actions and hooks only, never by a person, an administrator included."
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
-    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', deposit_waived_amount: 1, deposit_waived_by: 'clerk@example.com', deposit_waived_at: '2026-01-01T00:00:00.000Z', credit_approved_at: '2026-01-01T00:00:00.000Z' },
+    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', deposit_waived_amount: 1, deposit_waived_by: 'clerk@example.com', deposit_waived_at: '2026-01-01T00:00:00.000Z', credit_approved_at: '2026-01-01T00:00:00.000Z', ...APPROVAL },
     erp_purchase_order: {
-      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, ...MONEY_OF_ORDER,
+      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, asked_although: 'PO-000001', asked_although_drafts: 'PO-000002', ...MONEY_OF_ORDER, ...APPROVAL,
       confirmed_anyway_by: 'clerk@example.com', confirmed_anyway_at: '2026-01-01T00:00:00.000Z', ordered_already: 'PO-000001: 1', drafts_asking_too: 'PO-000002: 1',
     },
     erp_sales_order_line: {
       customer: 'SOUTH', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
       returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, reserved_quantity: 9, search_text: 'MINE', rate_found: 'x', reopened: true,
       confirmed_quantity: 9, confirmed_unit: 'XBX', confirmed_price: 1, confirmed_discount: 9, confirmed_tax_rate: 'RATE',
+      blanket_order: 'BLANKET', confirmed_blanket_order_line: 'BLANKET', takes_quantity: 9,
     },
     erp_purchase_order_line: {
       supplier: 'PAINTCO', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
-      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, not_here_quantity: 9, supplier_code: 'MINE', work_to_do: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true, asks_request_anew: true,
+      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, not_here_quantity: 9, supplier_code: 'MINE', work_to_do: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true, asks_request_anew: true, outside_work: true,
       confirmed_quantity: 9, confirmed_unit: 'XBX', confirmed_price: 1, confirmed_discount: 9, confirmed_tax_rate: 'RATE',
+      blanket_order: 'BLANKET', confirmed_blanket_order_line: 'BLANKET', takes_quantity: 9,
     },
     erp_delivery: { status: 'posted', kind: 'return', last_line_number: 9, posted_at: '2026-01-01T00:00:00.000Z' },
     erp_purchase_receipt: { status: 'posted', kind: 'return', last_line_number: 9, posted_at: '2026-01-01T00:00:00.000Z' },
@@ -128,13 +135,20 @@ describe('Who may do what with orders', () => {
     for (const by of ['credit_approved_by', 'deposit_waived_by', 'confirmed_anyway_by']) if (by in values) values[by] = (await room.rows('sys_user', { email: values[by] }))[0].id;
     const side = /sales|delivery/.test(object) ? 'sales' : 'purchase';
     const party = side === 'sales' ? 'NORTH' : 'MILL';
+    if ('blanket_order' in values) {
+      // One of somebody else, and never confirmed, so that no line finds it by itself.
+      const [who, name] = side === 'sales' ? (['sales', 'blanket_sales_order'] as const) : (['purchasing', 'blanket_purchase_order'] as const);
+      values.blanket_order = (await room.create(who, `erp_${name}`, { ...(side === 'sales' ? { customer: room.idOf('SOUTH') } : { supplier: room.idOf('PAINTCO') }), currency: 'USD', valid_from: '2020-01-01', valid_through: '2099-12-31' })).id;
+      values.confirmed_blanket_order_line = (await room.create(who, `erp_${name}_line`, { [name]: values.blanket_order, item: room.idOf('DESK'), quantity: 1, price: 1 })).id;
+    }
     const order = await room.draftOrder(side, { with: party, lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
     const open = await room.confirmed(side, { with: party, lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
     const goods = await room.draftGoods(side, { with: party, lines: [{ for: open.lines[0], quantity: 1 }] });
     const records = object.endsWith('_line') ? [order.lines[0], open.lines[0]] : object.endsWith('_order') ? [order.id, open.id] : [goods.id];
     const written = async (id: string) => {
       const [row] = await room.rows(object, { id });
-      return Object.fromEntries(Object.keys(values).map((field) => [field, row[field]]));
+      // Whoever saves an order is noted there, also when nothing of what they sent was kept. Whom they send is not.
+      return Object.fromEntries(Object.keys(values).map((field) => [field, field === 'changed_by' ? (row[field] ?? []).includes('clerk') : row[field]]));
     };
     const before = await Promise.all(records.map(written));
     const seller: Person = side === 'sales' ? 'sales' : 'purchasing';

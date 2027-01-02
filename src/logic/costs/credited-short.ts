@@ -47,7 +47,7 @@ export const billOrCreditReversed = async (ctx: HookContext<'erp_purchase_bill',
 };
 
 /**
- * After an update: what was credited before there was *Credited Short*. The costing job calls it. From the second run on it finds nothing and only asks. It takes no locks: it writes a line on condition that it is still
+ * After an update: what was credited before there was *Credited Short*. The job that fills in what is to bill calls it (src/logic/money/fill-in-to-bill.ts). From the second run on it finds nothing and only asks. It takes no locks: it writes a line on condition that it is still
  * empty, so what somebody who credits meanwhile has written stays.
  */
 export const fillInCreditedShort = async (ctx: JobContext, until: number) => {

@@ -1,0 +1,142 @@
+=== paid-030
+0.3.0   ok   open: bills of NORTH 1,000 500 300 864, a payment not matched, one reversed, the deposit: [400,0,300,216,-200,0,0]
+0.3.0   ok   NORTH owes: 716
+0.3.0   ok   SOUTH: bill and payment in euros: [0,0]
+0.3.0   ok   MILL: bill, a payment not matched: [300,-50]
+0.3.0   ok   MILL is owed: 250
+0.3.0        payments of customers, of suppliers, entries on both sides {"c":7,"s":2,"e":28,"f":6}
+5 answers as calculated, 0 not
+
+=== paid-now
+UPDATED ok   open: bills of NORTH 1,000 500 300 864, a payment not matched, one reversed, the deposit: [400,0,300,216,-200,0,0]
+UPDATED ok   NORTH owes: 716
+UPDATED ok   SOUTH: bill and payment in euros: [0,0]
+UPDATED ok   MILL: bill, a payment not matched: [300,-50]
+UPDATED ok   MILL is owed: 250
+UPDATED      payments of customers, of suppliers, entries on both sides {"c":7,"s":2,"e":28,"f":6}
+UPDATED ok   the statement of NORTH ends with: 716
+UPDATED      ageing [{"code":"NORTH-KFY6BT","party":"NORTH-KFY6BT","currency":"USD","not_due":"0.00","to_30":"0.00","to_60":"916.00","to_90":"0.00","more":"0.00","not_used":"-200.00","total":"716.00"}]
+UPDATED ok   the payment of 200 is matched with the first bill: done
+UPDATED ok   open: [200,0]
+UPDATED ok   the payment of 600 from before is reversed: done
+UPDATED ok   open: [800,0]
+UPDATED ok   the write-off from before is undone: done
+UPDATED ok   open: [10]
+UPDATED ok   the rest of the order, 1,296.00, the deposit is used up: [1296]
+UPDATED ok   NORTH owes: 2622
+UPDATED ok   MILL is paid the rest: done
+UPDATED ok   MILL is owed: -50
+UPDATED ok   payments to MILL are put on hold: done
+UPDATED ok   a payment to MILL: refused, "Payments to MILL-KFY6C1 are on hold: “Two desks were broken”. The accounts manager takes the hold off, or approves this payment.
+SP-000004 was not posted. The accounts manager can press Approve on it."
+UPDATED ok   rows that do not agree, open amounts and their entries: 0
+UPDATED ok   rows that do not agree, open for more than the amount or with the other sign: 0
+UPDATED ok   rows that do not agree, matches that do not cancel out: 0
+UPDATED ok   rows that do not agree, open on some day for more than the amount: 0
+UPDATED ok   rows that do not agree, bills posted without the open item of their total: 0
+UPDATED ok   rows that do not agree, payments whose items are not their amount: 0
+UPDATED ok   rows that do not agree, billed on lines of sales orders: 0
+UPDATED ok   rows that do not agree, billed on lines of purchase orders: 0
+UPDATED ok   rows that do not agree, more billed to a customer than was delivered: 0
+UPDATED ok   rows that do not agree, totals that are not net and tax: 0
+UPDATED ok   rows that do not agree, stock and its ledger: 0
+29 answers as calculated, 0 not
+
+=== same-upps
+erp_accounting_export             0 the same | only before: - | new: busy,clearing,closing_turn,collected_at,empty_next,empty_sheet,failure
+erp_accounts_closing              0 the same | only before: - | new: reopens,turn
+erp_batch                         0 the same | only before: - | new: -
+erp_bill_category                 1 the same | only before: - | new: -
+erp_bill_of_materials             0 the same | only before: - | new: -
+erp_bill_of_materials_line        0 the same | only before: - | new: -
+erp_bill_of_materials_operation        0 the same | only before: - | new: -
+erp_cost_entry                    0 the same | only before: - | new: -
+erp_cost_entry_line               0 the same | only before: - | new: -
+erp_customer                      3 the same | only before: - | new: -
+erp_customer_address              0 the same | only before: - | new: -
+erp_customer_payment              7 the same | only before: - | new: approval,approved_amount,approved_at,approved_by,approved_left_over
+erp_customer_payment_line         5 the same | only before: - | new: -
+erp_delivery                      3 the same | only before: - | new: -
+erp_delivery_line                 3 the same | only before: - | new: -
+erp_equipment                     0 the same | only before: - | new: -
+erp_equipment_group               0 the same | only before: - | new: -
+erp_equipment_standstill          0 the same | only before: - | new: -
+erp_export_invoice_row            0 the same | only before: - | new: export_file
+erp_export_match                  0 the same | only before: - | new: -
+erp_hold                          0 the same | only before: - | new: -
+erp_hold_decision                 0 the same | only before: - | new: -
+erp_inspection                    0 the same | only before: - | new: -
+erp_inspection_check              0 the same | only before: - | new: -
+erp_inspection_plan               0 the same | only before: - | new: -
+erp_inspection_plan_check         0 the same | only before: - | new: -
+erp_item                         24 the same | only before: - | new: may_be_delivered_above_percent
+erp_item_cost                     0 the same | only before: - | new: last_tells_cost,looked_at,margins_from,orders_counted,orders_from,returns_counted,runs_ended
+erp_item_group                    0 the same | only before: - | new: -
+erp_item_unit                     0 the same | only before: - | new: -
+erp_low_stock_notice              0 the same | only before: - | new: -
+erp_maintenance_job               0 the same | only before: - | new: -
+erp_maintenance_job_part          0 the same | only before: - | new: -
+erp_maintenance_job_step          0 the same | only before: - | new: -
+erp_maintenance_notice            0 the same | only before: - | new: -
+erp_maintenance_plan              0 the same | only before: - | new: -
+erp_maintenance_plan_part         0 the same | only before: - | new: -
+erp_maintenance_plan_step         0 the same | only before: - | new: -
+erp_material_issue                0 the same | only before: - | new: -
+erp_material_issue_line           0 the same | only before: - | new: -
+erp_meter_reading                 0 the same | only before: - | new: of_replacement
+erp_money_account                 2 the same | only before: - | new: -
+erp_payable                       4 the same | only before: - | new: -
+erp_payable_entry                 6 the same | only before: - | new: -
+erp_payment_terms                 0 the same | only before: - | new: -
+erp_plan                          1 the same | only before: - | new: -
+erp_plan_item                     0 the same | only before: - | new: -
+erp_plan_late_line                0 the same | only before: - | new: -
+erp_plan_message                  0 the same | only before: - | new: -
+erp_planning_run                  0 the same | only before: - | new: -
+erp_production_report             0 the same | only before: - | new: -
+erp_production_report_cost        0 the same | only before: - | new: -
+erp_purchase_bill                 2 the same | only before: - | new: approval,approved_amount,approved_at,approved_by,for_who_sees_costs
+erp_purchase_bill_line            2 the same | only before: - | new: credited_short,reversed_bill
+erp_purchase_bill_tax             0 the same | only before: - | new: -
+erp_purchase_order               22 the same | only before: - | new: confirmed_anyway_at,confirmed_anyway_by,drafts_asking_too,ordered_already
+erp_purchase_order_cost          22 the same | only before: - | new: -
+erp_purchase_order_line          22 the same | only before: - | new: asks_request_anew,outside_work
+erp_purchase_receipt             22 the same | only before: - | new: -
+erp_purchase_receipt_line        22 the same | only before: - | new: outside_work
+erp_purchase_request              0 the same | only before: - | new: -
+erp_purchase_request_line         0 the same | only before: - | new: -
+erp_receivable                   13 the same | only before: - | new: -
+erp_receivable_entry             28 the same | only before: - | new: -
+erp_reorder_level                 0 the same | only before: - | new: -
+erp_reserved_beyond_notice        0 the same | only before: - | new: -
+erp_sales_bill                    6 the same | only before: - | new: -
+erp_sales_bill_line               6 the same | only before: - | new: reversed_bill
+erp_sales_bill_tax                1 the same | only before: - | new: -
+erp_sales_margin                  0 the same | only before: - | new: posted_at
+erp_sales_order                   3 the same | only before: - | new: deposit_waived_amount,deposit_waived_at,deposit_waived_by
+erp_sales_order_line              3 the same | only before: - | new: -
+erp_sales_price                   0 the same | only before: - | new: -
+erp_settings                      1 the same | only before: - | new: approve_bills_above,approve_payments_above,deliver_after_deposit,delivered_not_billed_account
+erp_statement                     0 the same | only before: - | new: -
+erp_statement_line                0 the same | only before: - | new: -
+erp_stock_balance                24 the same | only before: - | new: -
+erp_stock_closing                 0 the same | only before: - | new: turn
+erp_stock_count                   0 the same | only before: - | new: -
+erp_stock_count_line              0 the same | only before: - | new: counted_in
+erp_stock_ledger                 29 the same | only before: - | new: -
+erp_stock_movement                4 the same | only before: - | new: -
+erp_stock_movement_line           4 the same | only before: - | new: -
+erp_suggestion                    0 the same | only before: - | new: -
+erp_supplier                      3 the same | only before: - | new: payments_held_at,payments_held_because,payments_on_hold
+erp_supplier_item                 0 the same | only before: - | new: -
+erp_supplier_payment              2 the same | only before: - | new: approval,approved_amount,approved_at,approved_by,approved_hold_at,approved_left_over
+erp_supplier_payment_line         1 the same | only before: - | new: approved_above_order
+erp_tax_rate                      1 the same | only before: - | new: -
+erp_value_ledger                 24 the same | only before: - | new: -
+erp_warehouse                     2 the same | only before: - | new: -
+erp_work_center                   0 the same | only before: - | new: -
+erp_work_order                    0 the same | only before: - | new: outside_revision
+erp_work_order_material           0 the same | only before: - | new: -
+erp_work_order_operation          0 the same | only before: - | new: -
+different tables: 0
+

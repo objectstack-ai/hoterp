@@ -1,4 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
+import { refuseHeld } from '../approvals/waiting.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { orderLines, takeDocument, takeOrders, writeHowFarBilled, type AnyOrder, type OrderLine, type OrderStatus, type TakenOrder } from '../goods/orders.js';
@@ -29,15 +30,21 @@ export const refuseState = ({ order_number: document, status }: Pick<AnyOrder, '
 
 /**
  * Step 1: changes the status of the order from the first of these states that it has, or refuses with the state it is in. Answers the order as it is
- * then, and as `was` the state it had. `reason` is that of ORDER_IS_DRAFT.
+ * then, and as `was` the state it had. `reason` is that of ORDER_IS_DRAFT. An order that waits for an approval is refused; Confirm has its own `refuse` for it, and its own `take`.
  */
-export const takeOwn = async (ctx: Ctx, object: OrderSide['object'], id: string, moves: [from: OrderStatus, to: OrderStatus][], reason?: string): Promise<AnyOrder & { was: OrderStatus }> => {
+export const takeOwn = async (
+  ctx: Ctx, object: OrderSide['object'], id: string, moves: [from: OrderStatus, to: OrderStatus][], reason?: string, refuse = (order: AnyOrder) => refuseHeld(ctx, object, order, 'order_number'),
+  take = (from: OrderStatus, to: OrderStatus) => takeDocument(ctx, object, id, from, to),
+): Promise<AnyOrder & { was: OrderStatus }> => {
   for (let tries = 1; ; tries++) {
     let was: OrderStatus | undefined;
-    for (const [from, to] of moves) if (!was && (await takeDocument(ctx, object, id, from, to))) was = from;
+    for (const [from, to] of moves) if (!was && (await take(from, to))) was = from;
     const order = (await rowsOf(ctx, object).findOne({ where: { id } })) as AnyOrder | null;
     if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
-    if (was) return { ...order, was };
+    if (was) {
+      await refuse(order);
+      return { ...order, was };
+    }
     if (!moves.some(([from]) => from === order.status)) return refuseState(order, reason);
     // Somebody else brought it into one of these states since it was asked for them. Refused now, *Confirm* would say that the order is a draft and has to be confirmed.
     if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order.order_number } };
@@ -58,6 +65,7 @@ export const takeTicked = async (ctx: Ctx, { object, field }: OrderSide, ids: st
   const orders = await takeOrders(ctx, [{ object, ids: [...named.values()].map((line) => line[field]), states }]);
   const lines = await orderLines(ctx, `${object}_line`, ids);
   if (lines.size !== new Set(ids).size) throw { code: 'DOCUMENT_NOT_FOUND' };
+  for (const order of orders.values()) if (order.ready) await refuseHeld(ctx, object, order, 'order_number');
   return [...lines.values()].map((line) => {
     const order = orders.get(line[field])!;
     if (!order.ready) refuseState(order, reason);

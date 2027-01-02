@@ -1,4 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { ServicesElsewhere } from '../../../actions/index.js';
+import { refusalsOf } from '../refusals.js';
 
 export const erp_settings: ObjectTranslationData = {
   label: 'HotERP 设置',
@@ -22,6 +24,7 @@ export const erp_settings: ObjectTranslationData = {
       help: '按公司本币填写。供应商账单中不含货物的明细行（例如租金、运费）的含税金额超过它时，要先由财务主管批准才能过账。留空则账单不需要批准。',
     },
     deliver_after_deposit: { label: '收齐定金才能发货', help: '订单要求的定金收齐以后，或者财务主管放行以后，发货单才能过账。' },
+    own_documents_too: { label: '也可审批自己的单据', help: '打开后，审批人可以审批自己编写或自己提交审批的订单、采购申请、出库单和调拨单；否则要由其他人审批。' },
     stock_account: { label: '库存科目', help: '会计软件中的科目，下面各项相同。' },
     received_not_billed_account: { label: '已收货未开账单科目', help: '供应商已到货、还没有账单的部分。' },
     billed_not_here_account: { label: '已开账单未到货科目', help: '供应商已开账单、货还没有到的部分。' },
@@ -34,6 +37,20 @@ export const erp_settings: ObjectTranslationData = {
     brought_back_account: { label: '自用退回科目', help: '自用后退回的货物。留空时使用自用科目。' },
     opening_stock_account: { label: '期初库存科目' },
     production_account: { label: '生产科目', help: '生产中耗用的和产出的。' },
+  },
+  _actions: {
+    erp_services_elsewhere: {
+      label: '外协加工的科目',
+      description: '列出外协工序的服务中，账单没有计入生产科目的那些。',
+      resultDialog: {
+        title: '外协加工的科目',
+        description: '外协加工的成本计入生产科目，所以它的账单也应当计入这个科目。请把下列每项服务所在物料组的采购科目改为生产科目。没有列出任何服务，表示外协工序的服务都已计入生产科目。',
+        acknowledge: '关闭',
+        fields: { production: '生产科目', services: '计入其他科目的服务' },
+        columns: { services: { service: '服务', name: '名称', group: '物料组', account: '采购科目' } },
+      },
+      refusals: refusalsOf(ServicesElsewhere),
+    },
   },
   _views: { default: { label: '设置' } },
   _sections: { planning: { label: '计划' }, approvals: { label: '审批' }, accounts: { label: '会计软件中的科目' } },

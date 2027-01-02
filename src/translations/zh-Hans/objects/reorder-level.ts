@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { OVER_BLANKET } from '../blanket-words.js';
 import { MakeLowStock, OrderLowStock, RequestLowStock } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
@@ -34,8 +35,8 @@ export const erp_reorder_level: ObjectTranslationData = {
         title: '采购订单草稿',
         description: '请在“采购订单”中核对，然后确认。',
         acknowledge: '关闭',
-        fields: { on_drafts: '未重复订购：草稿中已有', partly: '仅订购其余部分：草稿中已有一部分', no_supplier: '未订购：没有启用的首选供应商', not_low: '未订购：库存不低', planned: '未订购：按需求计划，请查看“计划建议”的视图“采购建议”', part_on_drafts: '未订购，但草稿中已有一部分' },
-        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' }, partly: { item: '物料', warehouse: '仓库', drafts: '草稿' }, part_on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' } },
+        fields: { over_blanket: OVER_BLANKET.label, on_drafts: '未重复订购：草稿中已有', partly: '仅订购其余部分：草稿中已有一部分', no_supplier: '未订购：没有启用的首选供应商', not_low: '未订购：库存不低', planned: '未订购：按需求计划，请查看“计划建议”的视图“采购建议”', part_on_drafts: '未订购，但草稿中已有一部分' },
+        columns: { over_blanket: OVER_BLANKET.columns, made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' }, partly: { item: '物料', warehouse: '仓库', drafts: '草稿' }, part_on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' } },
       },
       params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
       refusals: refusalsOf(OrderLowStock),

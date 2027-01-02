@@ -1,12 +1,13 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { takenFromBlanket, WITH_SUPPLIER } from './blanket.js';
 import { MADE_ON_ITS_DOCUMENT } from './lines.js';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { billedBy } from './money.js';
 import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
 
-/** Confirm keeps the work to do, and Accounts, who does not read the operation, knows by that whether scrapped pieces are paid. */
-const FOR_OUTSIDE_WORK = P`(has(record.work_order_operation) && record.work_order_operation != null) || (has(record.work_to_do) && record.work_to_do != null)`;
+/** ⛔ Not by the operation: a rule that names a field which the reader may not see is dropped, and then the field shows on every line. Accounts does not see the operation. */
+const FOR_OUTSIDE_WORK = P`has(record.outside_work) && record.outside_work == true`;
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -57,6 +58,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       label: 'For Request Line',
       reference: 'erp_purchase_request_line',
       deleteBehavior: 'set_null',
+      fieldHistory: false,
       // Only a line with an item on a submitted request has something open. ⛔ No `descriptionField`: see `orderLinesToPick`.
       lookupFilters: [{ field: 'open_quantity', operator: 'gt', value: 0 }],
       inlineHelpText: 'The purchase request this is ordered for.',
@@ -85,6 +87,9 @@ export const PurchaseOrderLine = ObjectSchema.create({
       lookupFilters: [{ field: 'service', operator: 'ne', value: null }],
       inlineHelpText: 'The operation of a work order that the supplier does.',
     },
+    // Whether the line names an operation, for everybody who reads the line. Written with the operation: `outsideOnOrderLine` in src/logic/outside/ordering.ts. It stays when the operation of a cancelled order is
+    // deleted. Empty or no on lines of goods. ⛔ No default: a line from before an update is empty until the job of src/logic/orders/fill-in-orders.ts has marked it.
+    outside_work: { type: 'boolean', label: 'Outside Work', readonly: true, hidden: true, fieldHistory: false },
     scrapped_is_paid: {
       type: 'boolean',
       label: 'Scrapped Pieces Are Paid',
@@ -100,6 +105,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       visibleWhen: FOR_OUTSIDE_WORK,
       inlineHelpText: 'The work order, the operation, the product and the instructions. Confirm takes them as they are then. Printed for the supplier.',
     },
+    ...takenFromBlanket(WITH_SUPPLIER),
     ...orderQuantities('Received'),
   },
   validations: [...pricedLineValidations, namesOneOfThem('Line {{ record.line_number }}: it is bought')],
@@ -114,5 +120,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['to_credit_quantity'] },
     { fields: ['work_order_operation'] }, // what is on order for an outside operation
     { fields: ['not_here_quantity'] },
+    { fields: ['blanket_order_line'] }, // what is taken of a blanket order
+    { fields: ['blanket_order'] },
   ],
 });

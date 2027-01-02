@@ -34,7 +34,7 @@ export const PostCount = defineCapability({
 export const SeeCosts = defineCapability({
   name: 'erp_see_costs',
   label: 'See and enter costs',
-  description: 'See and enter the unit cost on receipt lines, what suppliers ask (prices, discounts, amounts and totals in purchasing) and the hourly rates of work centers. See the amounts of item costs, expected costs, cost entries, margins and the value ledger, the hourly rate of a production report, and the month in figures. Posting and reversing cost entries, closing the accounts and making an export need it too.',
+  description: 'See and enter the unit cost on receipt lines, what suppliers ask (prices, discounts, amounts and totals in purchasing) and the hourly rates of work centers. See the amounts of item costs, expected costs, cost entries, margins, the value ledger, work order costs, costs of outside work and losses in production, the hourly rate of a production report, and the month in figures. Posting and reversing cost entries, closing the accounts and making an export need it too.',
   scope: 'org',
 });
 export const SeeSalesPrices = defineCapability({
@@ -200,7 +200,7 @@ export const SeeHoldOfSupplier = defineCapability({
 export const SeeApprovalLimits = defineCapability({
   name: 'erp_see_approval_limits',
   label: 'See from what amount an approval is needed',
-  description: "See above what amount the accounts manager approves payments and suppliers' bills, and whether goods wait for the deposit. Whoever may also change every setting of HotERP can then set it.",
+  description: "See above what amount the accounts manager approves payments and suppliers' bills, whether goods wait for the deposit, and whether approvers may approve their own documents. Whoever may also change every setting of HotERP can then set it.",
   scope: 'org',
 });
 export const SeeMargins = defineCapability({
@@ -239,6 +239,13 @@ export const HoldGoods = defineCapability({
   name: 'erp_hold_goods',
   label: 'Hold goods',
   description: 'Put goods aside that are not OK, so that nobody uses them.',
+  scope: 'org',
+});
+/** Rule 389 of docs/stages/07/design.md. */
+export const MoveGoods = defineCapability({
+  name: 'erp_move_goods',
+  label: 'Move goods that wait or are held',
+  description: 'Put goods that wait for inspection or are held on another shelf of their warehouse.',
   scope: 'org',
 });
 export const DecideOnHeldGoods = defineCapability({

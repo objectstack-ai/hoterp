@@ -1,4 +1,4 @@
-import { P, cel } from '@objectstack/spec';
+import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { corrections, replaces } from './corrects.js';
 import { madeQuantity, storedBaseUnit } from './making.js';
@@ -24,12 +24,12 @@ export const MaterialIssue = ObjectSchema.create({
   searchableFields: ['issue_number', 'note'],
   enable: { files: true, clone: false },
   relatedLists: [
-    { list: 'erp_material_issue_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'material', 'hold'] },
+    { list: 'erp_material_issue_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'shelf', 'quantity', 'base_quantity', 'material', 'hold'] },
     { list: 'erp_material_issue', label: 'Reversed By' },
     '*',
   ],
   fieldGroups: [
-    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'work_order_operation', 'pieces_quantity', 'supplier_name', 'supplier_address', 'purchase_orders', 'reverses', 'corrects', 'corrected_by', 'posted_at', 'note'] },
+    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'work_order_operation', 'pieces_quantity', 'supplier_name', 'supplier_address', 'purchase_orders', 'reverses', 'corrects', 'corrected_by', 'posted_at', 'note', 'on_shelves'] },
     {
       key: 'lines',
       label: 'Lines',
@@ -41,6 +41,7 @@ export const MaterialIssue = ObjectSchema.create({
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'batch', width: 140 },
+        { name: 'shelf', width: 140 },
         { name: 'material', width: 160 },
       ],
     },
@@ -69,6 +70,8 @@ export const MaterialIssue = ObjectSchema.create({
       lookupFilters: [{ field: 'status', operator: 'eq', value: 'released' }],
     },
     issue_date: { type: 'date', label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'The day the materials moved. It may be earlier than today, not later.' },
+    // For the button Fill In (rule 385 of docs/stages/07/design.md).
+    on_shelves: { type: 'formula', label: 'Warehouse Has Shelves', returnType: 'boolean', hidden: true, expression: F`record.warehouse.?has_shelves.orValue(false)` },
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',

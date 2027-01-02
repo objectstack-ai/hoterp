@@ -8,6 +8,7 @@ export const erp_warehouse: ObjectTranslationData = {
     code: { label: '编码' },
     name: { label: '名称' },
     keeper: { label: '仓库负责人', help: '该仓库有物料库存偏低时会收到通知。' },
+    has_shelves: { label: '有货架', help: '只要有一个货架启用，就为“是”。' },
     address: { label: '地址' },
     planned: {
       label: '计划方式',

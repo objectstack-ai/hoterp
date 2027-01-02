@@ -229,11 +229,11 @@ describe('What a supplier bills', () => {
     await bills.credited(-7, [{ credited_line: some.lines[0], price: 10, price_only: true }]);
     // As the lines are when the column is new.
     for (const { id, credited_short } of await room.rows('erp_purchase_bill_line')) if (credited_short != null) await room.write('erp_purchase_bill_line', { id, credited_short: null });
-    expect(await room.run()).toBeUndefined();
+    expect(await room.run('erp_fill_in_to_bill')).toBeUndefined();
     expect(await Promise.all([short.line, some.lines[0], ...never.lines].map(shortOf))).toEqual([60, 0, null, null]);
     // What is there stays: whoever posts a credit writes it.
     await room.write('erp_purchase_bill_line', { id: short.line, credited_short: 1 });
-    expect(await room.run()).toBeUndefined();
+    expect(await room.run('erp_fill_in_to_bill')).toBeUndefined();
     expect(await shortOf(short.line)).toBe(1);
   });
 

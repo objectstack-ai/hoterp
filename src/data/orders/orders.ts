@@ -4,6 +4,8 @@ import { PurchaseOrderLine } from '../../objects/purchase-order-line.object.js';
 import { PurchaseOrder } from '../../objects/purchase-order.object.js';
 import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
 import { SalesOrder } from '../../objects/sales-order.object.js';
+import { takenFrom } from './blanket-orders.js';
+import { inDays } from './in-days.js';
 import { requests } from './requests.js';
 import { keptAtConfirm, rateOf, taxedOrder } from './tax.js';
 
@@ -36,6 +38,11 @@ interface Line {
   purchase_request_line?: string;
   /** As the supplier items of prices.ts have it. */
   supplier_code?: string;
+  /** What it takes of a blanket order: `takenFrom` in blanket-orders.ts. */
+  blanket_order?: string;
+  blanket_order_line?: string;
+  confirmed_blanket_order_line?: string;
+  takes_quantity?: number;
 }
 type Day = ReturnType<typeof cel>;
 interface Order {
@@ -50,7 +57,7 @@ interface Order {
   [field: string]: unknown;
 }
 
-export const inDays = (days: number) => cel`daysFromNow(${days})`;
+export { inDays };
 const BASE_UNITS: Record<string, string> = { 'OIL-NAT': 'LTR', 'GLU-WOOD': 'KGM', 'PCK-FILM': 'XRO', 'RUN-450': 'PR', 'SRV-ASM': 'HUR' };
 const amountOf = ({ quantity, price, discount = 0 }: Line) => Math.round(quantity * price * (100 - discount)) / 100;
 
@@ -153,7 +160,7 @@ const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
     id: 'maple_lane_po_panels', status: 'confirmed', ago: 12, confirmedAgo: 12, supplier: 'S-1001',
     lines: [
       { item: 'BRD-OAK-18', supplier_code: 'NW-OAK-18-A', quantity: 1, unit: 'XPX', holds: 40, price: 3856, expected_on: cel`daysAgo(2)` },
-      { item: 'BRD-MDF-18', supplier_code: 'NW-MDF-18-W', quantity: 20, price: 41.75, expected_on: inDays(4) },
+      { item: 'BRD-MDF-18', supplier_code: 'NW-MDF-18-W', quantity: 20, price: 41.75, expected_on: inDays(4), ...takenFrom('maple_lane_bp_boards', 1, 20) },
     ],
   },
   {

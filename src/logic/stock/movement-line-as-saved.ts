@@ -1,7 +1,9 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
+import { noteChangedBy, refuseWaiting } from '../approvals/waiting.js';
 import { isByPerson, type Saves } from '../context.js';
 import { partsOfDeletedLine } from '../maintenance/parts.js';
 import { heldLineStays } from '../quality/held-line.js';
+import { shelfSavedOnLine } from '../shelves/shelf-on-line.js';
 import { baseQuantity } from '../quantities.js';
 import { refuseUnitEntered } from '../units-entered.js';
 
@@ -28,6 +30,7 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
   const Movement = ctx.api.object('erp_stock_movement');
   const line: Line = { ...ctx.previous, ...ctx.input } as Line;
   const byPerson = isByPerson(ctx);
+  const notes: ((before: any) => Promise<void>)[] = [];
   // In one order, or lines that move both ways between two drafts would block each other.
   for (const id of [...new Set([line.stock_movement, ctx.previous?.stock_movement])].filter((id): id is string => Boolean(id)).sort()) {
     const joins = ctx.event !== 'beforeDelete' && id !== ctx.previous?.stock_movement;
@@ -38,10 +41,14 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
       if (!movement && (ctx as { restored?: boolean }).restored) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'deleted' };
       if (!movement) break;
       const { status, last_line_number } = movement;
+      // The lines of a draft go with it, whether it waits or not.
+      const canWait = byPerson && !ctx.referentialCascadeDelete;
+      if (canWait) await refuseWaiting(ctx, 'erp_stock_movement', movement, 'movement_number');
       const document = movement.movement_number!;
       if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
       const last = (last_line_number || 0) + (joins ? 1 : 0);
-      if ((await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
+      if ((await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number, ...(canWait ? { approval: movement.approval ?? null } : {}) } })) === 1) {
+        if (canWait) notes.push((before) => noteChangedBy(ctx, 'erp_stock_movement', movement, before));
         if (joins) ctx.input.line_number = line.line_number = last;
         break;
       }
@@ -59,6 +66,7 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
     ctx.previous = now;
     Object.assign(line, now, ctx.input);
   }
+  for (const note of notes) await note(ctx.previous); // whether it changes anything is seen on the line as it is now
   if (ctx.event === 'beforeDelete') return partsOfDeletedLine(ctx, ctx.previous!.id);
   if (!line.stock_movement) throw { code: 'LINE_WITHOUT_DOCUMENT' };
 
@@ -101,6 +109,14 @@ export const movementLineSaved = async (ctx: HookContext<'erp_stock_movement_lin
   item = item || (await Item.findOne({ where: { id: line.item } }));
   if (!item) return; // the platform refuses a line of an item that does not exist
   if (item.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { ...params, item: item.code } };
+  const joins = line.stock_movement !== ctx.previous?.stock_movement;
+  if (joins || 'shelf' in ctx.input || 'to_shelf' in ctx.input) {
+    const movement = await Movement.findOne({ where: { id: line.stock_movement } });
+    if (!movement) return; // the platform refuses a line of a movement that does not exist
+    const { movement_type, from_warehouse, to_warehouse } = movement;
+    const comesIn = movement_type === 'receipt';
+    await shelfSavedOnLine(ctx, line, { warehouse: comesIn ? to_warehouse : from_warehouse, comesIn, ...(movement_type === 'transfer' ? { to: to_warehouse } : {}) }, { joins });
+  }
   if (!line.unit) line.unit = ctx.input.unit = item.base_unit;
   const unit = line.unit === item.base_unit ? undefined : await Unit.findOne({ where: { item: line.item, unit: line.unit } });
   if (!unit) await refuseUnitEntered(ctx, line, item);

@@ -9,13 +9,13 @@ import { byId, rowsById } from '../records.js';
  * whom to ask about them: all as texts. With `source_record` those of the goods that came with this document, or with
  * this line of it, whatever they are (rule 213).
  */
-type Goods = { item: string; warehouse: string; batch: string | null } | { warehouse: string; source_record: string; source_line?: string };
+type Goods = { item: string; warehouse: string; batch: string | null; shelf?: string | null } | { warehouse: string; source_record: string; source_line?: string };
 export const blockersOf = async (ctx: Ctx, of: Goods) => {
   const { warehouse } = of;
   // Pieces at an operation are in no stock yet, so nobody can take them out of it.
   const goods = 'source_record' in of
     ? { source_record: of.source_record, ...(of.source_line ? { source_line: of.source_line } : {}) }
-    : { item: of.item, warehouse, batch: of.batch || null, operation: null };
+    : { item: of.item, warehouse, batch: of.batch || null, shelf: of.shelf || null, operation: null };
   const first = <O extends AppObjectName>(object: O, number: AppFieldName<O>, where: AppWhere<O>, more: AppFieldName<O>) => rowsOf(ctx, object).find({
     where: { ...goods, ...where }, orderBy: [{ field: number, order: 'asc' }], fields: ['id', number, more], limit: 11,
   });

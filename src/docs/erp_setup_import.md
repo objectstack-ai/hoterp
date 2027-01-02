@@ -1,12 +1,12 @@
 ---
 title: Importing From a Spreadsheet
-description: Templates for items, units, warehouses, customers, suppliers and batches, and how to load your opening stock.
+description: Templates for items, units, warehouses, shelves, customers, suppliers and batches, and how to load your opening stock.
 order: 4
 ---
 
 # Importing From a Spreadsheet
 
-You can load your items, warehouses, customers, suppliers, batches and opening stock from Excel or a CSV file instead of typing them.
+You can load your items, warehouses, customers, suppliers, shelves, batches and opening stock from Excel or a CSV file instead of typing them.
 Whoever may enter a record may import it: a *Master Data Keeper* the master data, a *Stock Manager* the opening stock.
 
 ## How It Works
@@ -31,7 +31,7 @@ added again, see [Opening Stock](#opening-stock).
 `screw-5x50` in the column **Item** is refused, and a row that should change `SCREW-5X50` under that name answers *A record with this Code
 already exists*.
 
-**Import in this order**, because each names what came before: item groups, items, other units, warehouses, batches, opening stock.
+**Import in this order**, because each names what came before: item groups, items, other units, warehouses, their shelves if you use them, batches, opening stock.
 Customers can come at any time, suppliers too unless your items name them. Sales prices and what suppliers ask come after items, units,
 customers and suppliers: see [Importing Prices](./erp_sales_prices.md#importing-prices) and [Importing What Suppliers Ask](./erp_purchasing_prices.md#importing-what-suppliers-ask). Orders
 that are still open are entered and confirmed just before the opening stock is posted, which is then shared out among them: see
@@ -96,6 +96,21 @@ Code,Name,Keeper,Active,Street,City,State,Postal Code,Country
 MAIN,Main Warehouse,keeper@example.com,yes,1 Mill Road,Millbrook,VT,05999,US
 ```
 
+## Shelves
+
+Only for a warehouse that has [shelves](./erp_stock_shelves.md). The row or the room stands before what is in it.
+
+```csv
+Warehouse,Code,Name,Stands In,Walk Number,Active
+MAIN,A,Fittings,,,yes
+MAIN,A-01,,MAIN A,1,yes
+MAIN,A-02,,MAIN A,2,yes
+```
+
+- **Warehouse** is the code of a warehouse that is there already.
+- **Stands In** is the warehouse, a space and the code of the other shelf, because two warehouses may use the same code.
+- **Walk Number** can stay empty.
+
 ## Customers and Suppliers
 
 Both have the same columns. **Currency** is the three-letter code in capitals, and **Country** the two-letter one. Two more columns are there
@@ -147,6 +162,8 @@ SM-000001,GLUE-PVA,,L-2041,12.5,,
 - When every row is refused with *This line has no movement*, the columns of the file were not matched. Name them as here, or assign them in the
   import window, and import the file again.
 - A row with a **Unit** that its item does not have is refused, and the reason names the units the item has.
+- Two more columns are there where a warehouse has [shelves](./erp_stock_shelves.md): **Shelf**, and **To Shelf** on a transfer. Write the warehouse, a space and the code: `MAIN A-01`. Left empty, the goods
+  are not on a shelf.
 - **Unit Cost** is what one of that unit cost you. It is optional. Only a stock manager, or whoever holds *Sees Costs*, may enter it. From
   anyone else a row with a cost is refused with *You do not have permission to edit one or more of the fields you changed*. It means
   this column, which the message does not name to somebody who may not see costs: empty it, or ask one of them to import the file.

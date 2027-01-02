@@ -190,23 +190,24 @@ describe('Opening bills, due dates and reversals of bills to customers, refused 
         await office.exchange('EUR', 0.9, day(-6));
         const reversal = await office.reversed(bill);
         expect(await inCompanyCurrency(reversal)).toEqual([-166.66, -125, -41.66]);
-        expect(Number((await office.head(reversal)).exchange_rate)).toBe(0.8);
+        // With the date of that rate, on the lines too: it is the day of the bill, not of the reversal.
+        for (const row of [await office.head(reversal), ...(await office.billLines(reversal))]) expect([Number(row.exchange_rate), String(row.rate_date).slice(0, 10)]).toEqual([0.8, day(-5)]);
+        expect((await office.billLines(reversal)).map(({ reversed_bill }) => reversed_bill)).toEqual([bill.id, bill.id]);
         expect(await inCompanyCurrency(bill)).toEqual([166.66, 125, 41.66]);
       });
 
-      it('when the rate itself was changed, only once it is there again', async () => {
+      it('when the rate itself was changed', async () => {
         const { bill, rate } = await posted();
-        const change = (value: number) => office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${rate}`, { rate: value });
-        expect(await change(0.9)).toMatchObject({ ok: true });
-        const before = await office.rows('erp_receivable_entry');
-        const answer = await office.reverseBill(bill);
-        expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_REVERSED' });
-        expect(answer.message).toContain(`the exchange rate 0.8, which EUR had on ${day(-5)}`);
-        expect((await office.head(bill)).status).toBe('posted');
-        expect(await office.rows('erp_receivable_entry')).toEqual(before);
-
-        expect(await change(0.8)).toMatchObject({ ok: true });
+        expect(await office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${rate}`, { rate: 0.9 })).toMatchObject({ ok: true });
         expect(await inCompanyCurrency(await office.reversed(bill))).toEqual([-166.66, -125, -41.66]);
+        expect(await inCompanyCurrency(bill)).toEqual([166.66, 125, 41.66]);
+      });
+
+      it('when the lines make up for each other and no rate is left', async () => {
+        const { id: rate } = await office.exchange('EUR', 0.8, day(-10));
+        const bill = await office.posted(await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 33.33 }, { quantity: -1, price: 33.33 }] }));
+        expect(await office.call('accountsManager', 'DELETE', `/data/sys_exchange_rate/${rate}`)).toMatchObject({ ok: true });
+        expect(await inCompanyCurrency(await office.reversed(bill))).toEqual([0, -41.66, 41.66]);
       });
     });
 

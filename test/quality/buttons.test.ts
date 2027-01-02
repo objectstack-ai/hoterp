@@ -40,9 +40,11 @@ describe('The buttons of quality', () => {
   });
 
   // docs/stages/06-quality/design.md, *Screens*: Finish cannot be undone, and neither can a decision.
-  it('an agent is offered to start an inspection and to hold goods, after a person has said yes, and nothing else', () => {
+  // Move: docs/stages/07/design.md, part 7E, *Screens*.
+  const OFFERED = ['erp_start_inspection', 'erp_hold_goods', 'erp_move_inspected_goods', 'erp_move_held_goods'];
+  it('an agent is offered to start an inspection, and to hold and move goods, after a person has said yes, and nothing else', () => {
     const offered = QUALITY_BUTTONS.filter((name) => actions.get(name)!.ai?.exposed);
-    expect(offered).toEqual(['erp_start_inspection', 'erp_hold_goods']);
+    expect(offered).toEqual(OFFERED);
     for (const name of offered) expect(actions.get(name)!.ai).toMatchObject({ requiresConfirmation: true });
   });
 

@@ -72,9 +72,14 @@ describe('when it checks (rules 402, 403 and 405)', () => {
     keeping().checkNow();
     keeping().lookAround();
     keeping().stop();
-    expect(checks()).toEqual([['button', 'waiting', true]]);
-    keeping().run();
-    expect(checks()).toEqual([['button', 'done', true]]);
+    // Not before ten minutes without a sign of life, and the one that was running writes nothing any more.
+    for (const [moment, status] of [['12:09', 'running'], ['12:10', 'done']]) {
+      at(`2026-12-01T${moment}:00Z`);
+      keeping().finish();
+      keeping().run();
+      expect(checks()).toEqual([['button', status, true]]);
+    }
+    expect(keeping().checks()).toMatchObject([{ begun: 2 }]);
   });
   it('401 and 402: all lines every six days, and checks for 400 days', () => {
     beginIn('UTC', '2026-12-01T12:00:00Z');
@@ -125,7 +130,7 @@ describe('when it checks (rules 402, 403 and 405)', () => {
     expect(close('2026-12-01')).toEqual(OK);
     expect(keeping().closings()).toHaveLength(2);
     expect(checks()).toEqual([['closing', 'failed', true]]);
-    // One that is done holds for a day, also when a later one failed.
+    // EX-07-283: one that is done holds for a day, also when a later one failed.
     check();
     at('2026-12-11T13:59:00Z');
     keeping().checkNow();

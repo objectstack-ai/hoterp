@@ -3,6 +3,7 @@ import { day } from '../fixtures/stock-company';
 import config from '../fixtures/config';
 import { openStockroom, UNITS } from '../movements/stockroom';
 import { ExpiringBatches } from '../../src/reports/expiring-batches.report';
+import { ALL_ON_SHELVES } from '../shelves/all-on-shelves';
 import { fillingIn } from './filling-in';
 
 // Rule 17 and its worked examples in docs/stages/01/examples.md. Filling in while others work on the movement: test/postgres.
@@ -70,7 +71,8 @@ describe('Filling in batches', () => {
     expect(await linesOf(draft.id)).toEqual([[1, 'L7', 1, kg], [2, 'L5', 3, kg], [3, null, 1, pail], [4, 'L7', 2, kg]]);
   });
 
-  it('leaves a line that has nothing to fill in as it was, down to its base quantity', async () => {
+  // On shelves these lines get a shelf: test/shelves/shelves.test.ts.
+  it.skipIf(ALL_ON_SHELVES)('leaves a line that has nothing to fill in as it was, down to its base quantity', async () => {
     await room.batch('GLUE', 'L1');
     await room.receive('MAIN', [glue(5, 'L1'), { item: 'DESK', quantity: 2 }]);
     // Line 1 breaks rule 2 and line 3 has no batches; line 4 names a batch and takes it all, so nothing is left for line 5.
@@ -85,7 +87,8 @@ describe('Filling in batches', () => {
     expect(after.get(2)).toEqual({ ...before.get(2), batch: room.idOf('L1') });
   });
 
-  it('counts the lines after a filled one on from the last number, and fills in twice without a change', async () => {
+  // On shelves these lines get a shelf: test/shelves/shelves.test.ts.
+  it.skipIf(ALL_ON_SHELVES)('counts the lines after a filled one on from the last number, and fills in twice without a change', async () => {
     await room.batch('GLUE', 'L1', day(1));
     await room.batch('GLUE', 'L2', day(2));
     await room.receive('MAIN', [glue(1, 'L1'), glue(9, 'L2')]);
@@ -185,7 +188,7 @@ describe('Filling in batches', () => {
     const before = await found();
     expect(await fill(long.id)).toMatchObject({
       code: 'TOO_MANY_LINES',
-      message: `With its batches filled in ${long.number} would have 501 lines, and at most 500 are posted at once. Split it into several documents first.`,
+      message: `With ${ALL_ON_SHELVES ? 'batches and shelves' : 'its batches'} filled in ${long.number} would have 501 lines, and at most 500 are posted at once. Split it into several documents first.`,
     });
     expect(await found()).toEqual(before);
     await seedLines(long.id, [501]);

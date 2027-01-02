@@ -8,6 +8,7 @@ docker run -d --name hoterp-test -p 5433:5432 -e POSTGRES_PASSWORD=test postgres
 export TEST_POSTGRES_URL=postgres://postgres:test@localhost:5433/postgres
 
 pnpm test:postgres     # test/postgres: several people at once
+pnpm test:shelves      # the tests of stages 1 to 6 once more, with all goods on shelves (test/shelves/all-on-shelves.ts)
 pnpm test:company      # test/company: one company on days of a story, with a server of its own for each day (docs/company-test/design.md)
 pnpm test:company:update   # the same month, begun on the version published last, which it builds from its tag (git fetch --tags) and keeps in ~/.cache/hoterp-published
 pnpm test:company:stories  # random stories of a whole company, 20 new ones and the seeds that ever failed; every night on five machines (.github/workflows/nightly.yml). One of them: STORIES=1 FROM_SEED=77
@@ -41,9 +42,10 @@ await app.stop();
 - `await app.startAnother()` starts a second server on the same build and database, for work that both may do at once. Given another
   configuration, it is the next version of the app on the data of this one, for what must survive an upgrade.
 - `app.serverLog()` is what the servers printed: look there when a call fails and its answer does not say why.
-- `app.database.query` reads the database directly. ⛔ Never write through it. Six exceptions: `test/fixtures/volume.ts` loads a
+- `app.database.query` reads the database directly. ⛔ Never write through it. Eight exceptions: `test/postgres/products-in-one-circle.test.ts` loads several hundred finished work orders, `test/fixtures/volume.ts` loads a
   million ledger rows and 100,000 maintenance jobs, `test/fixtures/ten-years.ts` ten million ledger rows, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app,
   `test/postgres/planning-accepting-too-late.test.ts` takes suggestions away as a run would at a moment that no run can be made to hit,
+  `test/postgres/outside-marked.test.ts` empties a column of order lines as an update leaves it,
   and `test/company/reconciliation.test.ts` spoils one number or row after another and puts it back, when its server has stopped, so that no check of `reconciliation.ts` there passes because it looks at nothing.
   `test/company/stories.test.ts` tells the stories with the steps of the other random tests. Where those write beneath the app, `story-room.ts` writes into the database: the numbers of lines of the drafts that *Order Low* made and of returns;
   returns that the button leaves out; before a story the payment terms and tax rates of partners and the tax rates of items; for the length of one *Match* the names of open items. It also deletes there: the recycle bin of the lines of orders before
@@ -53,7 +55,8 @@ await app.stop();
 `boot.ts` is for the other tests, which run in one process without PostgreSQL: `bootStack` of the platform, with all example data loaded.
 
 Only the build turns the functions of `src/logic` into the scripts that run. So every test command builds the app once before its tests (`build-scripts.ts`), or takes the
-scripts of the last build when nothing in `src` has changed since. `bootStack` puts them in the place of the functions. A test that boots or builds a configuration of its own
+scripts of the last build when nothing in `src` has changed since. `bootStack` puts them in the place of the functions. The pages of the manual come from that build too: it reads them from the `src/docs`
+beside the configuration it builds, and *Home › About HotERP* opens one of them. A test that boots or builds a configuration of its own
 around the app imports the app from `hoterp.ts`, ⛔ never from `objectstack.config.ts`. A hook, an action or a job that only such a test has is written as a text.
 
 `test/fixtures/stock` is a small app that exists only to prove this kit (`test/postgres/kit.test.ts`). It is not part of HotERP.
@@ -98,5 +101,8 @@ export TEST_POSTGRES_URL=postgres://postgres@localhost:5433/postgres
   at the seed in the name of the test that ran. Where the length is set too (`LENGTH`, `DAYS`, `STORY_DAYS`), the seed gives the same story only with the same length.
 - **A story in which everything is refused proves nothing.** When you write one or give it new steps, count how many of its steps were accepted, and choose seeds in which
   reversals, returns and decisions do happen. `test/mixed/mixed.test.ts` checks that its seeds have what they were chosen for.
+- **After a change of the posting routine, or of anything that reads or writes a balance row, run `pnpm test:shelves <file>` too.** Every test says there what it says without shelves, and the kit puts the
+  goods on a shelf of each warehouse before a document is posted. A test that writes a balance, a ledger row, an inspection or a hold beneath the app names the shelf that `room.shelfIn(warehouse)` answers.
+  CI runs all of them on `main`.
 - **When a new column or a new demo document changes an expected number,** work the new number out by hand and say in the pull request why it changed. ⛔ Never take it from
   the output of the program.

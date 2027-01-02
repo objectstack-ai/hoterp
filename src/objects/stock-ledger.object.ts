@@ -2,6 +2,7 @@ import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { QUANTITY } from './quantity.js';
 import { ISSUE_REASONS, LEDGER_ONLY_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
+import { keptShelf } from './shelf-fields.js';
 
 /**
  * Every change of stock. Rows are written by posting and never changed; a correction is a new row with the opposite
@@ -47,6 +48,7 @@ export const StockLedger = ObjectSchema.create({
       reference: 'erp_batch',
       deleteBehavior: 'restrict',
     },
+    shelf: keptShelf,
     quantity: {
       ...QUANTITY,
       label: 'Quantity',

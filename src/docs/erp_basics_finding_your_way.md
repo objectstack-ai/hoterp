@@ -12,7 +12,7 @@ HotERP is divided into modules, such as **Sales**, **Stock** and **Money**. The 
 You see only what your position lets you open, so a colleague may have more modules than you.
 
 The menu on the left has the pages of the module that is open. What is under **Reports**, **Ledgers** or **Settings** shows when you press that name. The module **Home** shows what needs attention today, and has your tasks,
-your notes and this manual. Items, groups and warehouses are in **Master Data**, customers in **Sales**, suppliers in **Purchasing**.
+your notes, this manual, **About HotERP** with its licence, and **Source Code**, which opens the source of the released version you are using in a new tab. Items, groups and warehouses are in **Master Data**, customers in **Sales**, suppliers in **Purchasing**.
 
 Where this manual says **Money › Settings › Tax Rates**, choose the module **Money**, open **Settings** in its menu, and press **Tax Rates**.
 
@@ -46,4 +46,4 @@ Press **Edit**, change it and press **Save**. A movement or a count opens in a w
 ## On a Phone
 
 HotERP opens with the menu of the module you used last. Press the name at the top to choose another. At the bottom are **Home**, **Notifications**, **Approvals** and the search, and the circle at the top right
-is your account. **Approvals** stays empty unless your company has set up an approval of its own.
+is your account. **Approvals** shows what waits for your approval. It stays empty unless your company has [switched approvals on](./erp_setup_approvals.md) or built one of its own.
