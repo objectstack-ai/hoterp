@@ -247,7 +247,12 @@ test.describe('EX-03-163 the currency of a bill made by hand', () => {
     expect(says).toEqual(['JPY', 4500, 30]);
 
     await goTo(page, `erp_sales_bill/record/${id}?form=${id}`);
+    // The form says so before it is saved: it shows the currency as a text.
+    const fixed = page.getByRole('dialog').getByRole('group', { name: /^Currency JPY/ });
+    await expect(fixed).toBeVisible();
     await customer(page, 'North');
+    await expect(page.getByRole('button', { name: 'Customer', exact: true }).last()).toContainText('North');
+    await expect(fixed).toBeVisible();
     await page.getByRole('button', { name: /^Update/ }).click();
     await expect.poll(async () => office.codeOf((await office.head({ id })).customer)).toBe('NORTH');
     const { currency: kept, total } = await office.head({ id });

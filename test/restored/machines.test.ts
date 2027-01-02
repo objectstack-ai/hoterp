@@ -70,7 +70,8 @@ describe('What belongs to a machine comes back from the recycle bin', () => {
   });
 
   it('a standstill does not come back beside another one of the same time, and the machine shows one that goes on', async () => {
-    const at = (hours: number) => new Date(Math.floor(Date.now() / 60_000) * 60_000 - hours * 3_600_000).toISOString();
+    const now = Math.floor(Date.now() / 60_000) * 60_000; // once: a minute can end while the test runs
+    const at = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
     const stands = (from: number, to?: number) => owner.enter(STANDSTILL, { equipment: room.idOf('SAW'), cause: 'other', started_at: at(from), ...(to === undefined ? {} : { ended_at: at(to) }) });
     const since = async () => (await owner.one('erp_equipment', room.idOf('SAW'))).standing_still_since;
     const first = await stands(5);

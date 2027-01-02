@@ -3039,3 +3039,300 @@ to 1,900.00. The manager presses *Approve* on the page that is still open, then 
 **Answer.** The first press is refused and nothing is approved. The second approves 1,900.00.
 
 Rule 95.
+
+### EX-03-278 Who does not see costs
+
+10 DESK are ordered at 100.00, confirmed and received. The costing job runs. A set of the customer's own opens *Expected Cost*, item costs
+and the value ledger for reading and does not give *Sees costs*. Somebody who holds this set alone opens the three lists, then presses
+*Where and at Which Cost*. Then the set gives *Sees costs* too.
+
+In a second case another set opens cost entries for reading and entering, and exports with their files and rows, and gives the right to make one,
+but not *Sees costs*. There is an export with a cost journal. Its holder saves a cost entry with an amount, opens the rows of the cost journal,
+downloads *Suppliers' Bills* and looks for the same on *Cost Journal*, and presses *Make Export*.
+
+**Answer.** Each list shows its row of DESK, *ordered* 10 and quantity 10, and no amount. The button is refused. Afterwards the amounts are
+there, 1,000.00 in each of the three, and the button answers. In the second case the cost entry is refused; the rows of the journal show no
+debit and no credit; *Suppliers' Bills* is downloaded as before, and *Cost Journal* offers no download; *Make Export* is refused.
+
+*Who may do what*.
+
+### EX-03-279 Found after everything was sent back
+
+DESK is new. On T−3 10 are received for an order at 12.50, and on T−2 all 10 go back to the supplier. On T a count finds 3. Then *Set cost*
+gives the count line 12.50. In a second case the receipt is reversed on T−2 and not sent back. In a third the 10 were bought at 0.00, as goods
+that are supplied free of charge, and delivered to a customer on T−2. In a fourth 10 are received again on T−1 and go back again on the
+same day.
+
+**Answer.** In the first two cases the 3 come in at 0.00 and DESK is listed under *Costs missing*; after *Set cost* they are worth 37.50, and it
+is listed no more. In the third the 3 come in at 0.00 and nothing is listed, because 0.00 is what they cost. The
+fourth is like the first.
+
+Rules 75, 78.
+
+### EX-03-280 A cost set for goods that all went back
+
+10 DESK are in stock at 5.00 since T−9. On T−5 a receipt for an order line without a price brings 10 more, and on T−3 all 10 go back by a
+return that names that receipt. A *Set cost* of 50.00, dated T, names the receipt line. Then the return is reversed, dated T−2, and the same
+cost entry is posted again.
+
+**Answer.** The first is refused, because the line keeps nothing from T−3 on. After the reversal it is accepted, and the 20 DESK in stock are
+worth 550.00.
+
+Rule 75.
+
+### EX-03-284 An approval on an order that is over
+
+NORTH has no limit. The credit of two confirmed orders, A and B, is approved. A is cancelled and B is closed. On both *Take Approval Back* is
+pressed, and then *Approve credit*.
+
+**Answer.**
+
+| Order | *Take Approval Back* | *Approve credit* |
+|---|---|---|
+| A, cancelled | refused: A is cancelled, and it keeps its approval | refused: A is cancelled |
+| B, closed | done, B has no approval any more | refused: B is closed, reopen it first |
+
+Rule 85.
+
+### EX-03-285 A cost set before the goods went back
+
+10 DESK are in stock at 5.00 since T−9. On T−8 a receipt for an order line without a price brings 10 more, and a *Set cost* of 50.00 for them is
+posted, dated T−8. 4 DESK are issued on T−6. All 10 of the receipt go back on T−4 by a return that names it, and on T−1 that return is reversed.
+
+**Answer.**
+
+| At the end of | DESK in stock | Worth |
+|---|---|---|
+| T−5 | 16 | 440.00 |
+| T−4 to T−2 | 6 | 30.00 |
+| T−1 | 16 | 440.00 |
+
+While the line keeps nothing, the cost that was set for it gives none, and the 4 count at 5.00 from T−4 on. From the reversal on it holds again.
+
+Rules 75, 77, 78, 79.
+
+### EX-03-286 A cost set after the goods went back, for the days before
+
+10 DESK are in stock at 5.00 since T−20, as opening stock, for which no bill comes. On T−10 a receipt for an order line without a price brings 10
+more, 8 are issued on T−7, and on T−5 all 10 of the receipt go back by a return that names it. Afterwards *Set cost* names the receipt line with
+50.00, in three entries: dated T−5, dated T, and dated T−8. Then the return is reversed, dated T−3.
+
+**Answer.** Without an entry the receipt is worth 50.00, the issue −40.00 and the return −50.00, and nothing is under *Costs missing*. The entries
+dated T−5 and T are refused: the line keeps nothing from T−5 on. The one dated T−8 is posted, holds from T−8 to T−6, and the
+answer of Post says so.
+
+| At the end of | DESK in stock | Worth | Received, not billed | Receipt | Issue | Return | Its reversal |
+|---|---|---|---|---|---|---|---|
+| T−6, before the entry | 12 | 60.00 | 50.00 | 50.00 | −40.00 | | |
+| T−6 | 12 | 330.00 | 500.00 | 500.00 | −220.00 | | |
+| T−5, before the entry and after it | 2 | 10.00 | 0.00 | 50.00 | −40.00 | −50.00 | |
+| T−3, the return is reversed | 12 | 330.00 | 500.00 | 500.00 | −220.00 | −275.00 | 275.00 |
+
+What the entry changed is taken back dated T−5: −450.00 on the receipt and 180.00 on the issue. From T−3 on the set cost holds again.
+
+Rules 73, 75, 77, 78, 79.
+
+## Costs, closing, the export and approvals: examples from the acceptance
+
+Worked out from the design for the [acceptance](acceptance-costs.md) of parts 3C and 3D, before a test, the code or the text of an example here was
+read. **D** is the day of the run, and D−20 twenty days before it. The company currency is USD. EX-03-290 to EX-03-294 are one company, in this order.
+
+### EX-03-290 A receipt that is entered late
+
+BOLT, without orders. On D−40 7 are opening stock at 1.37. On D−30 5 are bought at 1.90 without a supplier; the same day 4 go out for own use, and then 3 are
+sold without a customer. On D−20 the last 5 are scrapped. The job runs. Then a purchase of 2 at 3.005 from a supplier is posted, dated D−35, and the job
+runs again.
+
+**Answer.** First own use is 6.36, the sale 4.77 and the scrap 7.96, and stock 0 is worth 0.00. With the late receipt, worth 6.01, own use is 7.17, the sale
+5.38, the scrap 8.96, and the 2 that are left are worth 3.59.
+
+Rules 73, 77, 80.
+
+*Worked:* 9.59 + 9.50 = 19.09; 19.09 × 4 ÷ 12 = 6.36, 12.73 × 3 ÷ 8 = 4.77. Then 25.10 × 4 ÷ 14 = 7.17, 17.93 × 3 ÷ 10 = 5.38, 12.55 × 5 ÷ 7 = 8.96.
+
+### EX-03-291 In euros, dearer, with tax that is a cost, a price reduction and freight
+
+One USD buys 0.90 EUR from D−60 and 0.92 EUR from D−6. A tax rate of 4 % counts as cost. 30 KNOB are ordered from a supplier in EUR at 2.30, confirmed on D.
+On D−12 20 are received. On D−11 8 are sold without a customer. On D−8 the 20 are billed at 2.36, after *Accept Difference*. On D−5 5.00 EUR are credited *price only*, tax 0.20.
+On D−3 a carrier bills 7.77 without tax, and the whole line is an *added cost* of the receipt.
+
+**Answer.** After each step the 20 received, the 8 sold and the 12 left are worth:
+
+| | 20 received | 8 sold | 12 left |
+|---|---|---|---|
+| received, expected | 52.00 | 20.80 | 31.20 |
+| billed | 54.54 | 21.82 | 32.72 |
+| credited | 48.76 | 19.50 | 29.26 |
+| with the freight | 56.53 | 22.61 | 33.92 |
+
+An added cost of 5.00 for the line of 7.77 is refused.
+
+Rules 55, 57, 74, 76.
+
+*Worked:* (69.00 + 2.76) × 20 ÷ 30 = 47.84 EUR, ÷ 0.92 = 52.00. The bill is 47.20 + 1.89 EUR, 52.44 + 2.10. The credit takes 52.44 × 5.00 ÷ 47.20 = 5.56 and 2.10 × 5.00 ÷ 47.20 = 0.22
+off the cost, while its own amounts in USD are 5.43 and 0.22.
+
+### EX-03-292 Two deliveries at two costs, two bills and two credits
+
+LAMP: 10 on D−25 as opening stock at 4.00, 10 bought on D−20 at 5.00. A customer orders 12 at 9.99 less 5 %, tax 7.25 %. 4 are delivered on D−22 and 8 on D−18. On D−17
+a bill for 5 and one for 7 are posted. On D−15 3 of the second delivery come back. On D−12 they are credited on the bill of 7, without a replacement, and 2.50 are credited *price only*
+on the bill of 5.
+
+**Answer.** Before the return the margins are 47.45 − 22.08 = 25.37 and 66.43 − 30.92 = 35.51. Afterwards 11 LAMP are worth 50.88, and the margins are:
+
+| | Amount | Cost | Margin |
+|---|---|---|---|
+| bill of 5 | 47.45 | 21.73 | 25.72 |
+| bill of 7 | 66.43 | 30.43 | 36.00 |
+| credit of 3 | −28.47 | −13.04 | −15.43 |
+| credit, price only | −2.50 | none | −2.50 |
+
+Rules 53, 57, 58, 79, 82.
+
+*Worked:* 4 left at 16.00, 8 at 74.00 × 8 ÷ 16 = 37.00; 53.00 × 5 ÷ 12 = 22.08. 3 come back at 37.00 × 3 ÷ 8 = 13.88, so 9 have cost 39.12.
+
+### EX-03-293 Found, and a cost only later
+
+GLUE has never been here. On D−14 3 are found and entered by a receipt with the reason *found*. On D−13 2 go out as samples. Then *Set cost* gives the receipt 2.225 each, dated D−9.
+
+**Answer.** Before *Set cost* all of it is worth 0.00, and GLUE is under *Costs missing*. After it, through D−10 all of it is still worth 0.00; from D−9 on the 3 are worth 6.68, the samples
+4.45, and 1 is left at 2.23. GLUE is listed no more.
+
+Rules 75, 78.
+
+### EX-03-294 The books of these four, closed three times and opened once
+
+*Approve payments above* is 40.00, *Approve bills without goods above* 7.00. On D−2 the customer pays 88.00: 40.71 for the bill of 7 and 47.29 for the bill of 5, whose last 0.92 is written off as a discount. The same
+day the supplier in EUR is paid 43.89 EUR, 47.71 USD at the bank. Stock is closed through D−1, and then accounts through D−16, D−4 and D−1.
+
+Then the paper of the late receipt of EX-03-290 comes, dated D−4: 2 BOLT at 3.10. Accounts are opened again through D−10, and the bill is posted.
+
+**Answer.** Accounts can post neither the payment to the supplier nor the carrier's bill before the accounts manager has approved them. The *Month in Figures* of the three closings:
+
+| | D−16 | D−4 | D−1 |
+|---|---|---|---|
+| start | 0.00 | 40.59 | 85.96 |
+| opening stock | 49.59 | | |
+| bought | 65.51 | 48.76 | |
+| added cost | | | 7.77 |
+| sold | −58.38 | −5.62 | −3.11 |
+| own use | −7.17 | | |
+| samples | | −4.45 | |
+| scrap | −8.96 | | |
+| counts | | 6.68 | |
+| end | 40.59 | 85.96 | 90.62 |
+| received, not billed | 6.01 | 6.01 | 6.01 |
+
+After the late paper a closing through D−1 is refused and names D−4. The one through D−4 starts with 40.59 on D−15 and ends with 85.98: bought 48.95, own use −0.06, sold −5.66, samples −4.45, scrap −0.07,
+counts 6.68, and nothing is received and not billed. The one through D−1 ends with 90.64.
+
+Rules 87 to 91, 95.
+
+*Worked:* bought through D−16 is 9.50 + 6.01 of BOLT and 50.00 of LAMP, sold 5.38 + 53.00. The late paper makes own use 7.23, the sale 5.42, the scrap 9.03, and leaves 3.61.
+
+### EX-03-295 Money in advance that was approved, and more money after it
+
+*Approve payments above* is 40.00. 10 are ordered at 6.35 with 7.25 % tax, 68.10 in all. An advance of 50.00 is approved and posted. A second draft, of 20.00, is approved while 18.10 is left. Then a third of 5.00 is
+posted. Then *Post* is pressed on the second.
+
+**Answer.** The second needs an approval because it is 1.90 above what is left. The third is posted without anybody being asked. Then *Post* on the second is refused: 13.10 is left, it is 6.90 above, and 1.90 were approved.
+Approved once more, it is posted. One cent more in advance needs an approval.
+
+Rule 95.
+
+### EX-03-296 Material that comes back from a work order in two parts
+
+STEEL: 10 on D−20 at 3.33. On D−15 a work order takes 7. On D−14 5 are bought at 6.00. On D−10 2 come back from the order, and on D−9 1 more.
+
+**Answer.** The 7 are worth 23.31. The 2 come back at 6.66 and the 1 at 3.33. STEEL is worth 9.99 after D−15, 39.99 after D−14, 46.65 after D−10 and 49.98 after D−9.
+
+Rules 78, 79.
+
+*Worked:* 23.31 × 2 ÷ 7 = 6.66, not the average of that day; then 23.31 less 6.66 for the 5 still out, ÷ 5.
+
+## What the fifteenth batch adds
+
+### EX-03-297 Freight on goods that all went back
+
+DESK is new. On T−3 10 are received for an order at 12.50, and a cost entry of that day adds 20.00 for freight to the line. On
+T−2 all 10 go back to the supplier. On T a count finds 3. In a second case 5 DESK are bought at 10.00 on T−4, the 10 and their
+freight come on T−3, 4 are issued on T−2, and the 10 go back on T−1. Nothing is counted then.
+
+**Answer.** The 3 come in at 0.00, and not at 6.00, and DESK is listed under *Costs missing*. The 20.00 are taken off, dated
+T−2, and the cost entry stands under *Added to goods that are gone*. In the second case the issue is 52.00 through T−2, and
+40.00 from T−1 on. The 10 go back at 100.00, and 1 DESK worth 10.00 is left.
+
+Rules 73, 76, 77, 78.
+
+### EX-03-281 What comes back of goods that tell no cost
+
+DESK is new. On T−4 10 are received for an order at 12.50, on T−3 3 are delivered, and on T−2 the customer brings the 3 back by
+a return that names the delivery. The receipt is reversed on T−1. On T a count finds 3 more. In a second case DESK and NEW are
+new. On T−4 10 DESK are received for an order at 12.50, and on T−3 10 DESK → 10 NEW. On T−2 20 other DESK are received at 14.00,
+and the first receipt is reversed. On T a count finds 3 more NEW.
+
+**Answer.** In the first case the 3 come in at 0.00, and DESK is listed under *Costs missing*. In the second the 3 NEW come in
+at 0.00, and NEW is listed.
+
+Rules 78, 79; 364 of stage 7.
+
+### EX-03-282 Accept Difference shows what it accepts
+
+PO 1 has 10 DESK at 100.00, received. A supplier's bill for them has the price 110.00. Somebody whose set posts suppliers' bills
+and does not give *Sees costs* presses Post, then the bookkeeper. Purchasing presses *Accept Difference*. While the window is
+open the bookkeeper sets the price to 120.00; then Purchasing confirms the window, opens it anew and confirms it.
+
+**Answer.** Both presses of Post are refused. The first message names the line and PO 1 and no price of the order; the
+bookkeeper's also has 100.00 and 110.00. The window names the line, PO 1, 100.00 and 110.00. Confirmed after the change it is
+refused as *just changed*, and nothing is accepted. The new one shows 100.00 and 120.00, and accepts that.
+
+Rule 71.
+
+### EX-03-283 Let through as it was read
+
+*Deliver only after the deposit* is on. An order of 1,000.00 with a deposit of 30 percent is confirmed, and nothing is
+collected. The accounts manager opens it. Then Sales reopens it, sets the deposit to 50 percent and confirms it again. The
+manager presses *Deliver without Deposit* on the page that is still open, then reads the order again and presses.
+
+**Answer.** The first press is refused as *just changed*. The second lets it through and keeps 500.00 as the deposit asked for.
+
+Rule 61a.
+
+### EX-03-298 Made of something that never had a cost
+
+PART and LAMP are new. On T−3 a count finds 1 PART. An order for 5 LAMP takes 1 PART in all when reported, has no minutes, is released on T−3 and reports 5 on
+T−2. The job runs. On T−1 a count finds 3 more LAMP, and the job runs. On T *Set cost*, dated T, gives the line of PART 10.00, the order is
+finished, and the job runs.
+
+**Answer.** Through T−1 the 5 and the 3 LAMP are worth 0.00. PART and LAMP are both listed under *Costs missing*, and the order says that its expected
+cost misses a value. From T on the 5 LAMP are worth 10.00 and the 3 found 6.00, and neither item is listed any more.
+
+Rules 75, 78; 130 and 131 of stage 4.
+
+### EX-03-299 A box that holds less, and the credit limit
+
+NORTH has a limit of 1,000.10 and owes nothing. An order of 100 boxes of SCREW at 10.00 without tax, box = 600, is confirmed. Then box is set to 500. A
+second order of NORTH, for 1 SCREW at 0.05, is confirmed.
+
+**Answer.** It is refused. 1,000.25 count: 0.05, and 1,000.20 for the first order, because *Bill* would ask for 60,000 SCREW at 0.01667. Had box stayed
+as it was, 1,000.05 would count, and the second order would go through.
+
+Rules 36, 51, 85.
+
+### EX-03-300 A rate that is corrected while a bill is posted
+
+The company currency is USD. A bill in EUR has two lines of 50.00 without tax. One USD buys 0.90 EUR on its date. While Post is at work somebody corrects
+the rate to 0.80.
+
+**Answer.** One of three things, and nothing between them. The bill is 111.11 and each line 55.56. Or the bill is 125.00 and each line 62.50. Or Post is
+refused, nothing is posted, and the message asks to try again.
+
+Rule 55.
+
+### EX-03-301 A payment that was drafted in the wrong currency
+
+A customer pays in JPY. A draft payment of 3,000 JPY without lines is saved. The currency is changed to USD, and the draft is saved and posted.
+
+**Answer.** The payment is 3,000.00 USD, and 3,000.00 USD are open on it.
+
+Rules 63, 94.

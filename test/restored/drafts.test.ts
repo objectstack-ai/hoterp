@@ -173,6 +173,34 @@ describe('The lines of any draft come back from the recycle bin', () => {
     expect([await shares(), (await room.rows('erp_conversion_line', { conversion: id })).length]).toEqual([4, 2]);
   });
 
+  /** The line of a draft, by the field that names its document. */
+  const LINES: Record<string, [document: string, field: string, make: () => Promise<string>]> = {
+    erp_stock_movement_line: ['erp_stock_movement', 'stock_movement', async () => (await movement())[0]],
+    erp_material_issue_line: ['erp_material_issue', 'material_issue', async () => (await issue())[0]],
+    erp_purchase_request_line: ['erp_purchase_request', 'purchase_request', () => owner.enter('erp_purchase_request', {})],
+    erp_sales_order_line: ['erp_sales_order', 'sales_order', () => owner.enter('erp_sales_order', { customer: room.idOf('NORTH') })],
+    erp_purchase_order_line: ['erp_purchase_order', 'purchase_order', () => owner.enter('erp_purchase_order', { supplier: room.idOf('MILL') })],
+    erp_stock_count_line: ['erp_stock_count', 'stocktake', () => owner.enter('erp_stock_count', { warehouse: room.idOf('MAIN') })],
+    erp_maintenance_job_part: ['erp_maintenance_job', 'maintenance_job', job],
+    erp_work_order_material: ['erp_work_order', 'work_order', async () => (await room.stack.seed('erp_work_order', [{ product: room.idOf('DESK'), quantity: 1 }]))[0].id],
+  };
+  it.each(Object.keys(LINES))('%s whose item is deleted by now stays away, by itself and with its document, until the item is back', async (object) => {
+    const [document, field, enter] = LINES[object];
+    const [id, item] = [await enter(), await make('GONE')];
+    const quantity = object === 'erp_stock_count_line' ? {} : { [object === 'erp_work_order_material' ? 'base_quantity' : 'quantity']: 1 };
+    const line = await owner.enter(object, { [field]: id, item, ...quantity });
+    // A job is part of the history of its machine and cannot be deleted.
+    for (const [what, record] of document === 'erp_maintenance_job' ? [[object, line]] : [[object, line], [document, id]]) {
+      await owner.remove(what, record);
+      await owner.remove('erp_item', item);
+      expect(await owner.restore(what, record), what).toMatchObject(refused('has been deleted, so nothing comes back. Restore the item first.'));
+      expect([await owner.one(document, id), await owner.one(object, line)], what).toEqual([what === document ? undefined : expect.anything(), undefined]);
+      expect(await owner.restore('erp_item', item)).toMatchObject(back);
+      expect(await owner.restore(what, record), what).toMatchObject(back);
+      expect(await owner.one(object, line), what).toMatchObject({ item });
+    }
+  });
+
   it.each(['erp_stock_movement', 'erp_conversion', 'erp_material_issue'])('a whole %s has the base quantity of what its unit holds by now', async (object) => {
     const [id, line] = await DRAFTS[object]();
     const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });

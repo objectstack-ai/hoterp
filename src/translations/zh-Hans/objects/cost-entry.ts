@@ -25,7 +25,12 @@ export const erp_cost_entry: ObjectTranslationData = {
     reverses: { label: '冲销的单据' },
   },
   _actions: {
-    erp_post_cost_entry: { ...post('entry_number', '成本单'), successMessage: '{{ record.entry_number }} 已过账。', refusals: refusalsOf(PostCostEntry) },
+    erp_post_cost_entry: {
+      ...post('entry_number', '成本单'),
+      successMessage: '{{ record.entry_number }} 已过账。',
+      outcomeMessages: { until_they_went: '{{ record.entry_number }} 已过账。以下各行的货物后来已全部退回或冲销，所以成本最多算到所列的日期。从第二天起，任何货物的成本都不会因此增加或减少，期间领用或卖出的也一样：\n{{ result.until }}' },
+      refusals: refusalsOf(PostCostEntry),
+    },
     erp_reverse_cost_entry: {
       ...reverse('entry_date', '用一张新的成本单，把这笔成本从货物上取消。{{ record.entry_number }} 保持原样，并标记为已冲销。', '成本单'),
       successMessage: '{{ record.entry_number }} 已由 {{ result.entry_number }} 冲销。', refusals: refusalsOf(ReverseCostEntry),

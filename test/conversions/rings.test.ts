@@ -469,6 +469,34 @@ describe('What converted items are worth when they are converted back', () => {
     expect(await room.stock('DESK')).toEqual({ DESK: [30, 1999.95] });
   });
 
+  it('EX-07-237: what came and went on the day of a ring', async () => {
+    const { room } = its;
+    await room.bought('DESK', 1, 100, at(-1));
+    for (const how of ['1 DESK > 1 NEW', '1 NEW > 1 DESK', '1 DESK > 3 SMALL', '3 SMALL > 3 NEW']) await convert(how, -1);
+    await room.valued();
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 30 }], { reason: 'found' });
+    await room.reversedMovement(await room.bought('DESK', 1, 50));
+    await room.valued();
+    expect(await room.stock('DESK')).toEqual({ DESK: [30, 1999.95] });
+  });
+
+  it('EX-07-235: what is left of a ring goes back to the supplier', async () => {
+    const { room } = its;
+    await room.bought('DESK', 10, 100, at(-3));
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+    const receipt = await room.received({ with: 'MILL', date: day(-2), lines: [{ for: order.lines[0], quantity: 10 }] });
+    const both = [await convert('20 DESK > 20 NEW'), await convert('20 NEW > 10 DESK')];
+    await room.cameBack('purchase', receipt, room.some(receipt, 10));
+    await room.valued();
+    for (const one of both) {
+      expect(await room.worthOf(one)).toEqual([4000, [4000]]);
+      expect((await room.worthWindow(one)).data).not.toHaveProperty('not_known');
+    }
+    expect(await worthOfReason(room, 'returned_to_supplier')).toBeCloseTo(-2000, 5);
+    expect(await room.conversionsInFigures(day(0))).toBe(0);
+    expect(await room.stock('DESK', 'NEW')).toEqual({ DESK: [0, 0], NEW: [0, 0] });
+  });
+
   it('EX-07-221: undone at once, in a ring', async () => {
     const { room } = its;
     await room.bought('DESK', 10, 1000);

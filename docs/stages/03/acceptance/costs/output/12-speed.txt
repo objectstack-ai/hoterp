@@ -1,0 +1,436 @@
+=== sp-looks.txt
+SPEED ok   Stock Value on a Day, 0 days ago: done
+SPEED ok   Stock Value on a Day, 100 days ago: done
+SPEED ok   The first 50 item costs with the count: done
+SPEED ok   Costs missing: done
+SPEED ok   Where and at Which Cost: done
+SPEED ok   Received, Not Billed on a Day, 0 days ago: done
+SPEED ok   Received, Not Billed on a Day, 100 days ago: done
+SPEED ok   Billed, Not Here on a Day, 0 days ago: done
+SPEED ok   Billed, Not Here on a Day, 100 days ago: done
+SPEED ok   Stock Value on a Day, 0 days ago: done
+SPEED ok   Stock Value on a Day, 100 days ago: done
+SPEED ok   The first 50 item costs with the count: done
+SPEED ok   Costs missing: done
+SPEED ok   Where and at Which Cost: done
+SPEED ok   Received, Not Billed on a Day, 0 days ago: done
+SPEED ok   Received, Not Billed on a Day, 100 days ago: done
+SPEED ok   Billed, Not Here on a Day, 0 days ago: done
+SPEED ok   Billed, Not Here on a Day, 100 days ago: done
+SPEED ok   Stock Value on a Day, 0 days ago: done
+SPEED ok   Stock Value on a Day, 100 days ago: done
+SPEED ok   The first 50 item costs with the count: done
+SPEED ok   Costs missing: done
+SPEED ok   Where and at Which Cost: done
+SPEED ok   Received, Not Billed on a Day, 0 days ago: done
+SPEED ok   Received, Not Billed on a Day, 100 days ago: done
+SPEED ok   Billed, Not Here on a Day, 0 days ago: done
+SPEED ok   Billed, Not Here on a Day, 100 days ago: done
+SPEED      Stock Value on a Day, 0 days ago: 495, 348, 291 ms, target 2000 ms: kept every time
+SPEED      Stock Value on a Day, 100 days ago: 259, 238, 250 ms, target 2000 ms: kept every time
+SPEED      The first 50 item costs with the count: 45, 24, 22 ms
+SPEED      Costs missing: 31, 20, 27 ms
+SPEED      Where and at Which Cost: 154, 83, 84 ms, target 2000 ms: kept every time
+SPEED      Received, Not Billed on a Day, 0 days ago: 950, 840, 840 ms
+SPEED      Received, Not Billed on a Day, 100 days ago: 333, 331, 329 ms
+SPEED      Billed, Not Here on a Day, 0 days ago: 599, 550, 529 ms
+SPEED      Billed, Not Here on a Day, 100 days ago: 447, 427, 426 ms
+27 answers as calculated, 0 not
+
+=== sp-month.txt
+SPEED ok   Running month, everything: done
+SPEED ok   Running month, everything: done
+SPEED ok   Running month, everything: done
+SPEED ok   Close accounts, all but the last 35 days: done
+SPEED ok   Running month, the last 35 days: done
+SPEED ok   Running month, the last 35 days: done
+SPEED ok   Running month, the last 35 days: done
+SPEED ok   Close accounts, the month: done
+SPEED ok   Running month, the last 5 days: done
+SPEED      Running month, everything: 6318, 5581, 5699 ms, target 10000 ms: kept every time
+SPEED      Close accounts, all but the last 35 days: 5595 ms, target 30000 ms: kept every time
+SPEED      Running month, the last 35 days: 5597, 5902, 5943 ms, target 10000 ms: kept every time
+SPEED      Close accounts, the month: 6917 ms, target 30000 ms: kept every time
+SPEED      Running month, the last 5 days: 5489 ms, target 10000 ms: kept every time
+9 answers as calculated, 0 not
+
+=== short-n1-job.txt
+SPEED ok   Post an added cost of 500 lines: done
+SPEED      the run of the job that valued 500 items: 48.53 s, success, 8500 new value rows, target 60 s
+SPEED      Post an added cost of 500 lines: 1404 ms
+1 answers as calculated, 0 not
+
+=== short-n2-job.txt
+SPEED ok   Post an added cost of 500 lines: done
+SPEED      the run of the job that valued 500 items: 46.771 s, success, 8500 new value rows, target 60 s
+SPEED      Post an added cost of 500 lines: 1919 ms
+1 answers as calculated, 0 not
+
+=== short-n3-job.txt
+SPEED ok   Post an added cost of 500 lines: done
+SPEED      the run of the job that valued 500 items: 46.987 s, success, 8500 new value rows, target 60 s
+SPEED      Post an added cost of 500 lines: 1232 ms
+1 answers as calculated, 0 not
+
+=== sp-bills.txt
+SPEED ok   Post a delivery of 20 lines: done
+SPEED ok   Bill makes a bill to a customer, 20 lines: done
+SPEED ok   Post a bill to a customer, 20 lines: done
+SPEED ok   a bill to a customer, 20 lines: net, tax, total: [494,35.82,529.82]
+SPEED ok   Post a delivery of 20 lines: done
+SPEED ok   Bill makes a bill to a customer, 20 lines: done
+SPEED ok   Post a bill to a customer, 20 lines: done
+SPEED ok   Post a delivery of 20 lines: done
+SPEED ok   Bill makes a bill to a customer, 20 lines: done
+SPEED ok   Post a bill to a customer, 20 lines: done
+SPEED ok   Post a delivery of 100 lines: done
+SPEED ok   Bill makes a bill to a customer, 100 lines: done
+SPEED ok   Post a bill to a customer, 100 lines: done
+SPEED ok   a bill to a customer, 100 lines: net, tax, total: [2470,179.08,2649.08]
+SPEED ok   Reverse a bill to a customer, 100 lines: done
+SPEED ok   Post a delivery of 100 lines: done
+SPEED ok   Bill makes a bill to a customer, 100 lines: done
+SPEED ok   Post a bill to a customer, 100 lines: done
+SPEED ok   Reverse a bill to a customer, 100 lines: done
+SPEED ok   Post a delivery of 100 lines: done
+SPEED ok   Bill makes a bill to a customer, 100 lines: done
+SPEED ok   Post a bill to a customer, 100 lines: done
+SPEED ok   Reverse a bill to a customer, 100 lines: done
+SPEED ok   Post a delivery of 500 lines: done
+SPEED ok   Bill makes a bill to a customer, 500 lines: done
+SPEED ok   Post a bill to a customer, 500 lines: done
+SPEED ok   a bill to a customer, 500 lines: net, tax, total: [12350,895.38,13245.38]
+SPEED ok   Post a delivery of 500 lines: done
+SPEED ok   Bill makes a bill to a customer, 500 lines: done
+SPEED ok   Post a bill to a customer, 500 lines: done
+SPEED ok   Post a delivery of 500 lines: done
+SPEED ok   Bill makes a bill to a customer, 500 lines: done
+SPEED ok   Post a bill to a customer, 500 lines: done
+SPEED ok   Post a receipt of 20 lines: done
+SPEED ok   Bill makes a bill of a supplier, 20 lines: done
+SPEED ok   Post a bill of a supplier, 20 lines: done
+SPEED ok   a bill of a supplier, 20 lines: net, tax, total: [494,35.82,529.82]
+SPEED ok   Post a receipt of 20 lines: done
+SPEED ok   Bill makes a bill of a supplier, 20 lines: done
+SPEED ok   Post a bill of a supplier, 20 lines: done
+SPEED ok   Post a receipt of 20 lines: done
+SPEED ok   Bill makes a bill of a supplier, 20 lines: done
+SPEED ok   Post a bill of a supplier, 20 lines: done
+SPEED ok   Post a receipt of 100 lines: done
+SPEED ok   Bill makes a bill of a supplier, 100 lines: done
+SPEED ok   Post a bill of a supplier, 100 lines: done
+SPEED ok   a bill of a supplier, 100 lines: net, tax, total: [2470,179.08,2649.08]
+SPEED ok   Reverse a bill of a supplier, 100 lines: done
+SPEED ok   Post a receipt of 100 lines: done
+SPEED ok   Bill makes a bill of a supplier, 100 lines: done
+SPEED ok   Post a bill of a supplier, 100 lines: done
+SPEED ok   Reverse a bill of a supplier, 100 lines: done
+SPEED ok   Post a receipt of 100 lines: done
+SPEED ok   Bill makes a bill of a supplier, 100 lines: done
+SPEED ok   Post a bill of a supplier, 100 lines: done
+SPEED ok   Reverse a bill of a supplier, 100 lines: done
+SPEED ok   Post a receipt of 500 lines: done
+SPEED ok   Bill makes a bill of a supplier, 500 lines: done
+SPEED ok   Post a bill of a supplier, 500 lines: done
+SPEED ok   a bill of a supplier, 500 lines: net, tax, total: [12350,895.38,13245.38]
+SPEED ok   Post a receipt of 500 lines: done
+SPEED ok   Bill makes a bill of a supplier, 500 lines: done
+SPEED ok   Post a bill of a supplier, 500 lines: done
+SPEED ok   Post a receipt of 500 lines: done
+SPEED ok   Bill makes a bill of a supplier, 500 lines: done
+SPEED ok   Post a bill of a supplier, 500 lines: done
+SPEED ok   Post a payment for 100 bills: done
+SPEED ok   open of the 100 bills: 0
+SPEED ok   Reverse a payment for 100 bills: done
+SPEED ok   Post a payment for 100 bills: done
+SPEED ok   Reverse a payment for 100 bills: done
+SPEED ok   Post a payment for 100 bills: done
+SPEED ok   Reverse a payment for 100 bills: done
+SPEED ok   Ageing of all customers: done
+SPEED      rows of the ageing: 1008
+SPEED ok   Ageing on a day a year ago: done
+SPEED ok   Statement of the customer with 1,500 bills, two years: done
+SPEED      lines of that statement: 1695
+SPEED ok   Statement of that customer, one year: done
+SPEED ok   Statement of that customer, the days it proposes: done
+SPEED ok   Statement of a customer with 98 bills, this year: done
+SPEED ok   Credit Limits: done
+SPEED ok   The first 50 bills with the count: done
+SPEED ok   The first 50 open items with the count: done
+SPEED ok   Ageing of all customers: done
+SPEED ok   Ageing on a day a year ago: done
+SPEED ok   Statement of the customer with 1,500 bills, two years: done
+SPEED ok   Statement of that customer, one year: done
+SPEED ok   Statement of that customer, the days it proposes: done
+SPEED ok   Statement of a customer with 98 bills, this year: done
+SPEED ok   Credit Limits: done
+SPEED ok   The first 50 bills with the count: done
+SPEED ok   The first 50 open items with the count: done
+SPEED ok   Ageing of all customers: done
+SPEED ok   Ageing on a day a year ago: done
+SPEED ok   Statement of the customer with 1,500 bills, two years: done
+SPEED ok   Statement of that customer, one year: done
+SPEED ok   Statement of that customer, the days it proposes: done
+SPEED ok   Statement of a customer with 98 bills, this year: done
+SPEED ok   Credit Limits: done
+SPEED ok   The first 50 bills with the count: done
+SPEED ok   The first 50 open items with the count: done
+SPEED      Post a delivery of 20 lines: 271, 310, 243 ms
+SPEED      Bill makes a bill to a customer, 20 lines: 126, 103, 106 ms
+SPEED      Post a bill to a customer, 20 lines: 302, 269, 270 ms, target 1000 ms: kept every time
+SPEED      Post a delivery of 100 lines: 695, 683, 620 ms
+SPEED      Bill makes a bill to a customer, 100 lines: 175, 180, 161 ms
+SPEED      Post a bill to a customer, 100 lines: 746, 810, 701 ms, target 4000 ms: kept every time
+SPEED      Reverse a bill to a customer, 100 lines: 844, 785, 774 ms
+SPEED      Post a delivery of 500 lines: 2772, 2771, 2784 ms
+SPEED      Bill makes a bill to a customer, 500 lines: 547, 582, 587 ms
+SPEED      Post a bill to a customer, 500 lines: 3121, 3065, 3132 ms, target 15000 ms: kept every time
+SPEED      Post a receipt of 20 lines: 317, 291, 284 ms
+SPEED      Bill makes a bill of a supplier, 20 lines: 257, 234, 242 ms
+SPEED      Post a bill of a supplier, 20 lines: 393, 432, 394 ms, target 1000 ms: kept every time
+SPEED      Post a receipt of 100 lines: 854, 903, 811 ms
+SPEED      Bill makes a bill of a supplier, 100 lines: 827, 905, 829 ms
+SPEED      Post a bill of a supplier, 100 lines: 1001, 1003, 991 ms, target 4000 ms: kept every time
+SPEED      Reverse a bill of a supplier, 100 lines: 1076, 1123, 1163 ms
+SPEED      Post a receipt of 500 lines: 3480, 3420, 3257 ms
+SPEED      Bill makes a bill of a supplier, 500 lines: 3849, 3650, 3545 ms
+SPEED      Post a bill of a supplier, 500 lines: 4167, 3821, 3689 ms, target 15000 ms: kept every time
+SPEED      Post a payment for 100 bills: 837, 820, 815 ms, target 4000 ms: kept every time
+SPEED      Reverse a payment for 100 bills: 865, 846, 853 ms
+SPEED      Ageing of all customers: 374, 360, 376 ms, target 2000 ms: kept every time
+SPEED      Ageing on a day a year ago: 391, 386, 377 ms, target 2000 ms: kept every time
+SPEED      Statement of the customer with 1,500 bills, two years: 843, 828, 827 ms, target 2000 ms: kept every time
+SPEED      Statement of that customer, one year: 715, 769, 736 ms, target 2000 ms: kept every time
+SPEED      Statement of that customer, the days it proposes: 683, 669, 692 ms, target 2000 ms: kept every time
+SPEED      Statement of a customer with 98 bills, this year: 86, 87, 84 ms, target 2000 ms: kept every time
+SPEED      Credit Limits: 27, 26, 26 ms
+SPEED      The first 50 bills with the count: 45, 40, 37 ms
+SPEED      The first 50 open items with the count: 44, 38, 37 ms
+100 answers as calculated, 0 not
+
+=== sp-plan
+owner true
+zone 200
+load: 28.094s
+[
+  {
+    planned: 10009,
+    bill_lines: 40004,
+    ledger: 1000001,
+    open_lines: 5001
+  }
+]
+planning run {"no":"PLAN-000001","s":"done","n":9044,"sec":10.226}
+Plan on V10001 (80 suggestions): 1.08 s, answered
+Plan on V10002 (79 suggestions): 1.02 s, answered
+Plan on V10003 (78 suggestions): 1.08 s, answered
+Plan on V10004 (77 suggestions): 1.06 s, answered
+Plan on V04721 (5 suggestions): 0.10 s, answered
+Plan on V05811 (0 suggestions): 0.09 s, answered
+Plan on V02066 (0 suggestions): 0.14 s, answered
+Plan on V07320 (0 suggestions): 0.07 s, answered
+Plan on V02526 (0 suggestions): 0.08 s, answered
+Plan on V05907 (0 suggestions): 0.07 s, answered
+Plan on V10001 (80 suggestions): 1.09 s, answered
+Plan on V10002 (79 suggestions): 1.05 s, answered
+Plan on V10003 (78 suggestions): 1.05 s, answered
+Plan on V10004 (77 suggestions): 1.10 s, answered
+Plan on V04721 (5 suggestions): 0.11 s, answered
+Plan on V05811 (0 suggestions): 0.12 s, answered
+Plan on V02066 (0 suggestions): 0.07 s, answered
+Plan on V07320 (0 suggestions): 0.07 s, answered
+Plan on V02526 (0 suggestions): 0.08 s, answered
+Plan on V05907 (0 suggestions): 0.07 s, answered
+Plan on V10001 (80 suggestions): 1.08 s, answered
+Plan on V10002 (79 suggestions): 1.07 s, answered
+Plan on V10003 (78 suggestions): 1.05 s, answered
+Plan on V10004 (77 suggestions): 1.04 s, answered
+Plan on V04721 (5 suggestions): 0.09 s, answered
+Plan on V05811 (0 suggestions): 0.08 s, answered
+Plan on V02066 (0 suggestions): 0.08 s, answered
+Plan on V07320 (0 suggestions): 0.07 s, answered
+Plan on V02526 (0 suggestions): 0.08 s, answered
+Plan on V05907 (0 suggestions): 0.09 s, answered
+suggestions [{"id":"qK6uxSV1f0ltomQl","code":"V10001","n":80},{"id":"zQjSy_PizTmaW0NL","code":"V10002","n":79},{"id":"6QCnKWZnS31czi1x","code":"V10003","n":78},{"id":"zGDPbBwkzY5lX0wf","code":"V10004","n":77}]
+Order on one suggestion of V10001: 1.07 s done {"made":[{"order":"PO-000001","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-ZEV2W"}]}
+Order on one suggestion of V10002: 1.09 s done {"made":[{"order":"PO-000002","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-ZEV2W"}]}
+Order on one suggestion of V10003: 1.04 s done {"made":[{"order":"PO-000003","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-ZEV2W"}]}
+Order on one suggestion of V10004: 1.04 s done {"made":[{"order":"PO-000004","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-ZEV2W"}]}
+Order on 4 more at once: 1.36 s done {"made":[{"order":"PO-000005","supplier":"Timber Yard","lines":"4","warehouse":"MAIN-ZEV2W"}]}
+orders [{"n":8}]
+
+=== sp-first.txt
+start 13:28:45
+13:28:45 0 items, 15000 value rows
+13:29:45 0 items, 15000 value rows
+13:30:45 4 items, 30704 value rows
+13:31:45 10 items, 52710 value rows
+13:32:45 433 items, 92083 value rows
+13:33:45 867 items, 114217 value rows
+13:34:45 1007 items, 147357 value rows
+13:35:45 1183 items, 180333 value rows
+13:36:45 1602 items, 201702 value rows
+13:37:46 1998 items, 221898 value rows
+13:38:46 2001 items, 230451 value rows
+13:39:46 2001 items, 230451 value rows
+13:40:46 2002 items, 230549 value rows
+13:41:46 2002 items, 230549 value rows
+13:42:46 2009 items, 260806 value rows
+13:43:46 2549 items, 300046 value rows
+13:44:46 3004 items, 334451 value rows
+13:45:46 3176 items, 382023 value rows
+13:46:46 3752 items, 411399 value rows
+13:47:47 4012 items, 457959 value rows
+13:48:47 4033 items, 470730 value rows
+13:49:47 4033 items, 470730 value rows
+13:50:47 4033 items, 470754 value rows
+13:51:47 4178 items, 483149 value rows
+13:52:47 4954 items, 522725 value rows
+13:53:47 5017 items, 567846 value rows
+13:54:47 5396 items, 595426 value rows
+13:55:47 5883 items, 620440 value rows
+13:56:48 6007 items, 658310 value rows
+13:57:48 6185 items, 685998 value rows
+13:58:48 6261 items, 689924 value rows
+13:59:48 6261 items, 689924 value rows
+14:00:48 6261 items, 689924 value rows
+14:01:48 6561 items, 705413 value rows
+14:02:48 6932 items, 724558 value rows
+14:03:48 7105 items, 783426 value rows
+14:04:48 7854 items, 821625 value rows
+14:05:49 8082 items, 878253 value rows
+14:06:49 8782 items, 918953 value rows
+14:07:49 9045 items, 977366 value rows
+14:08:49 9192 items, 984863 value rows
+14:09:49 9192 items, 984863 value rows
+14:10:49 9192 items, 984863 value rows
+14:11:49 9286 items, 989657 value rows
+14:12:49 9970 items, 1024541 value rows
+14:13:49 10002 items, 1026246 value rows
+end 14:13:50
+ status  |     started_at      | duration_ms | e
+---------+---------------------+-------------+---
+ success | 2027-01-01 13:30:00 |      481428 |
+ success | 2027-01-01 13:40:00 |      480551 |
+ success | 2027-01-01 13:50:00 |      480658 |
+ success | 2027-01-01 14:00:00 |      480495 |
+ running | 2027-01-01 14:10:00 |             |
+(5 rows)
+
+
+=== short-r4-job
+SPEED ok   Post an added cost of 500 lines: done
+SPEED      the run of the job that valued 500 items: 45.256 s, success, 8500 new value rows, target 60 s
+SPEED      Post an added cost of 500 lines: 1433 ms
+1 answers as calculated, 0 not
+
+=== short-r4-bills
+SPEED ok   Post a delivery of 20 lines: done
+SPEED ok   Bill makes a bill to a customer, 20 lines: done
+SPEED ok   Post a bill to a customer, 20 lines: done
+SPEED ok   a bill to a customer, 20 lines: net, tax, total: [494,35.82,529.82]
+SPEED ok   Post a delivery of 20 lines: done
+SPEED ok   Bill makes a bill to a customer, 20 lines: done
+SPEED ok   Post a bill to a customer, 20 lines: done
+SPEED ok   Post a delivery of 20 lines: done
+SPEED ok   Bill makes a bill to a customer, 20 lines: done
+SPEED ok   Post a bill to a customer, 20 lines: done
+SPEED ok   Post a delivery of 100 lines: done
+SPEED ok   Bill makes a bill to a customer, 100 lines: done
+SPEED ok   Post a bill to a customer, 100 lines: done
+SPEED ok   a bill to a customer, 100 lines: net, tax, total: [2470,179.08,2649.08]
+SPEED ok   Reverse a bill to a customer, 100 lines: done
+SPEED ok   Post a delivery of 100 lines: done
+SPEED ok   Bill makes a bill to a customer, 100 lines: done
+SPEED ok   Post a bill to a customer, 100 lines: done
+SPEED ok   Reverse a bill to a customer, 100 lines: done
+SPEED ok   Post a delivery of 100 lines: done
+SPEED ok   Bill makes a bill to a customer, 100 lines: done
+SPEED ok   Post a bill to a customer, 100 lines: done
+SPEED ok   Reverse a bill to a customer, 100 lines: done
+SPEED ok   Post a receipt of 20 lines: done
+SPEED ok   Bill makes a bill of a supplier, 20 lines: done
+SPEED ok   Post a bill of a supplier, 20 lines: done
+SPEED ok   a bill of a supplier, 20 lines: net, tax, total: [494,35.82,529.82]
+SPEED ok   Post a receipt of 20 lines: done
+SPEED ok   Bill makes a bill of a supplier, 20 lines: done
+SPEED ok   Post a bill of a supplier, 20 lines: done
+SPEED ok   Post a receipt of 20 lines: done
+SPEED ok   Bill makes a bill of a supplier, 20 lines: done
+SPEED ok   Post a bill of a supplier, 20 lines: done
+SPEED ok   Post a receipt of 100 lines: done
+SPEED ok   Bill makes a bill of a supplier, 100 lines: done
+SPEED ok   Post a bill of a supplier, 100 lines: done
+SPEED ok   a bill of a supplier, 100 lines: net, tax, total: [2470,179.08,2649.08]
+SPEED ok   Reverse a bill of a supplier, 100 lines: done
+SPEED ok   Post a receipt of 100 lines: done
+SPEED ok   Bill makes a bill of a supplier, 100 lines: done
+SPEED ok   Post a bill of a supplier, 100 lines: done
+SPEED ok   Reverse a bill of a supplier, 100 lines: done
+SPEED ok   Post a receipt of 100 lines: done
+SPEED ok   Bill makes a bill of a supplier, 100 lines: done
+SPEED ok   Post a bill of a supplier, 100 lines: done
+SPEED ok   Reverse a bill of a supplier, 100 lines: done
+SPEED ok   Post a payment for 100 bills: done
+SPEED ok   open of the 100 bills: 0
+SPEED ok   Reverse a payment for 100 bills: done
+SPEED ok   Post a payment for 100 bills: done
+SPEED ok   Reverse a payment for 100 bills: done
+SPEED ok   Post a payment for 100 bills: done
+SPEED ok   Reverse a payment for 100 bills: done
+SPEED ok   Ageing of all customers: done
+SPEED      rows of the ageing: 1005
+SPEED ok   Ageing on a day a year ago: done
+SPEED ok   Statement of the customer with 1,500 bills, two years: done
+SPEED      lines of that statement: 1695
+SPEED ok   Statement of that customer, one year: done
+SPEED ok   Statement of that customer, the days it proposes: done
+SPEED ok   Statement of a customer with 98 bills, this year: done
+SPEED ok   Credit Limits: done
+SPEED ok   The first 50 bills with the count: done
+SPEED ok   The first 50 open items with the count: done
+SPEED ok   Ageing of all customers: done
+SPEED ok   Ageing on a day a year ago: done
+SPEED ok   Statement of the customer with 1,500 bills, two years: done
+SPEED ok   Statement of that customer, one year: done
+SPEED ok   Statement of that customer, the days it proposes: done
+SPEED ok   Statement of a customer with 98 bills, this year: done
+SPEED ok   Credit Limits: done
+SPEED ok   The first 50 bills with the count: done
+SPEED ok   The first 50 open items with the count: done
+SPEED ok   Ageing of all customers: done
+SPEED ok   Ageing on a day a year ago: done
+SPEED ok   Statement of the customer with 1,500 bills, two years: done
+SPEED ok   Statement of that customer, one year: done
+SPEED ok   Statement of that customer, the days it proposes: done
+SPEED ok   Statement of a customer with 98 bills, this year: done
+SPEED ok   Credit Limits: done
+SPEED ok   The first 50 bills with the count: done
+SPEED ok   The first 50 open items with the count: done
+SPEED      Post a delivery of 20 lines: 303, 255, 279 ms
+SPEED      Bill makes a bill to a customer, 20 lines: 133, 106, 108 ms
+SPEED      Post a bill to a customer, 20 lines: 303, 284, 290 ms, target 1000 ms: kept every time
+SPEED      Post a delivery of 100 lines: 873, 829, 780 ms
+SPEED      Bill makes a bill to a customer, 100 lines: 210, 204, 179 ms
+SPEED      Post a bill to a customer, 100 lines: 958, 891, 739 ms, target 4000 ms: kept every time
+SPEED      Reverse a bill to a customer, 100 lines: 931, 870, 823 ms
+SPEED      Post a receipt of 20 lines: 316, 309, 300 ms
+SPEED      Bill makes a bill of a supplier, 20 lines: 260, 251, 248 ms
+SPEED      Post a bill of a supplier, 20 lines: 376, 379, 348 ms, target 1000 ms: kept every time
+SPEED      Post a receipt of 100 lines: 839, 869, 872 ms
+SPEED      Bill makes a bill of a supplier, 100 lines: 895, 847, 921 ms
+SPEED      Post a bill of a supplier, 100 lines: 1006, 952, 992 ms, target 4000 ms: kept every time
+SPEED      Reverse a bill of a supplier, 100 lines: 1169, 1099, 1125 ms
+SPEED      Post a payment for 100 bills: 1000, 993, 1007 ms, target 4000 ms: kept every time
+SPEED      Reverse a payment for 100 bills: 1000, 1055, 998 ms
+SPEED      Ageing of all customers: 442, 431, 424 ms, target 2000 ms: kept every time
+SPEED      Ageing on a day a year ago: 437, 431, 440 ms, target 2000 ms: kept every time
+SPEED      Statement of the customer with 1,500 bills, two years: 920, 894, 911 ms, target 2000 ms: kept every time
+SPEED      Statement of that customer, one year: 842, 840, 858 ms, target 2000 ms: kept every time
+SPEED      Statement of that customer, the days it proposes: 731, 760, 786 ms, target 2000 ms: kept every time
+SPEED      Statement of a customer with 98 bills, this year: 98, 95, 94 ms, target 2000 ms: kept every time
+SPEED      Credit Limits: 27, 29, 30 ms
+SPEED      The first 50 bills with the count: 47, 41, 45 ms
+SPEED      The first 50 open items with the count: 50, 47, 51 ms
+80 answers as calculated, 0 not
+

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { counted, fromCounted, sum } from '../../src/logic/amounts';
 import { valueDays, type Moved, type Pool, type Written } from '../../src/logic/costs/average-days';
+import { close, used } from '../../src/logic/costs/circle-days';
+import { withoutThese } from '../../src/logic/costs/left-out';
 
 /** Rules 77 to 79 of docs/stages/03/design.md on plain data. Days are T−20 to T, written as the examples write them. */
 const day = (offset: number) => new Date(Date.UTC(2026, 5, 30 + offset)).toISOString().slice(0, 10);
@@ -24,13 +26,30 @@ const books = () => {
     docs, moved, price,
     receive: (at: number, quantity: number, amount: number | null, others: Partial<Moved> = {}) => moved(at, quantity, others, amount === null ? [] : [priced(quantity, amount)]),
     issue: (at: number, quantity: number, others: Partial<Moved> = {}) => moved(at, -quantity, others),
-    /** The job, over the documents that there are, from the day of the first new one. */
-    run(from: string | null = null, all = docs) {
+    /** The job, over the documents that there are, from the day of the first new one. `around`: the order that takes the item round in a circle on every day. */
+    run(from: string | null = null, all = docs, absent: { day: string; quantity: bigint }[] = [], around?: string) {
       const valued = valueDays({
-        rows: order(all), written: [...all.flatMap(({ written }) => written), ...said.map((row) => ({ ...row, kind: 'average' as const }))],
+        rows: withoutThese(order(all), absent, '', 0n), written: [...all.flatMap(({ written }) => written), ...said.map((row) => ({ ...row, kind: 'average' as const }))],
         first: '', opening: { quantity: 0n, amount: 0n }, last_known: null, from: from ?? '', open: '',
+        ...(around && { circles: { of: () => new Set([around]), changes: [], used, close } }),
       });
       said.push(...valued.added);
+      return valued;
+    },
+    /** What is dated on that day, with all days before it in stretches of a few days, each from what the one before left. */
+    inStretches(on: string, all: Doc[], days: number) {
+      const rows = order(all);
+      const dates = [...new Set(rows.map((row) => row.day))];
+      const gone = new Map<string, Pool>();
+      let [opening, last_known, valued]: [Pool, Pool | null, ReturnType<typeof valueDays> | undefined] = [{ quantity: 0n, amount: 0n }, null, undefined];
+      for (let i = 0; i < dates.length; i += days) {
+        const last = i + days < dates.length ? dates[i + days - 1]! : on;
+        const written = [...all.flatMap((doc) => doc.written), ...said.map((row) => ({ ...row, kind: 'average' as const }))];
+        valued = valueDays({ rows, written, first: i ? dates[i]! : '', last, gone, opening, last_known, from: on, open: '' });
+        said.push(...valued.added);
+        for (const [row, some] of valued.gone) gone.set(row, some);
+        ({ closing: opening, last_known } = valued);
+      }
       return valued;
     },
     /** What the row is worth on a day, in the kind *average*. */
@@ -42,6 +61,21 @@ type Books = ReturnType<typeof books>;
 const left = ({ quantity, amount }: Pool) => [fromCounted(quantity), Number(amount) / 100];
 
 describe('The average of an item', () => {
+  // Of 0.05 for 4 pieces 1 gets 0.01 (0.0125), the next one 0.01 (0.04 ÷ 3) and the last 2 what is left. A line of 2 pieces in place of the first two would get 0.03 (0.025).
+  it('several lines that one row stands for get together what each of them would get', () => {
+    const left = (...lines: { quantity: number; each?: number[] }[]) => {
+      const all = books();
+      all.receive(-3, 4, 0.05);
+      const rows = lines.map(({ quantity, each }) => all.issue(-2, quantity, each && { each: each.map(counted) }));
+      const { added } = all.run();
+      return rows.map((id) => Number(sum(added.filter(({ row }) => row === id).map(({ amount }) => amount))));
+    };
+    expect(left({ quantity: 1 }, { quantity: 1 }, { quantity: 2 })).toEqual([-1, -1, -3]);
+    expect(left({ quantity: 2, each: [1, 1] }, { quantity: 2 })).toEqual([-2, -3]);
+    expect(left({ quantity: 2 }, { quantity: 2 })).toEqual([-3, -2]);
+  });
+
+
   it('EX-03-47: of everything there is that day', () => {
     const b = books();
     b.receive(-10, 10, 1000);
@@ -49,6 +83,17 @@ describe('The average of an item', () => {
     const issue = b.issue(-3, 5);
     expect(left(b.run().closing)).toEqual([15, 1725]);
     expect(b.worth(issue)).toBe(-575);
+  });
+
+  it('what left of goods that are left out changes no average, whichever line took it (rule 130 of stage 4)', () => {
+    for (const lines of [[11, 1], [1, 11]]) {
+      const b = books();
+      b.receive(-2, 11, 11);
+      for (const quantity of lines) b.issue(-2, quantity, { made_for: 'B', for_order: true });
+      b.receive(-1, 1, 5);
+      b.moved(0, 3, { made_for: 'B' });
+      expect(left(b.run(null, b.docs, [{ day: day(-2), quantity: counted(1) }]).last_known!)).toEqual([4, 8]);
+    }
   });
 
   it('EX-03-48: whatever the time of day', () => {
@@ -519,6 +564,45 @@ describe('What comes back from a work order', () => {
     }
   });
 
+  it('leaves and comes back at the average of the day where nothing is left beside what goes back (rule 133)', () => {
+    const b = books();
+    b.receive(-1, 12, 80.66);
+    b.issue(-1, 12);
+    const found = b.receive(0, 7, null); // 7 × 80.66 ÷ 12 = 47.05
+    b.moved(0, -7, { reverses: found });
+    const issue = b.issue(0, 3, { ...W, for_order: true });
+    const back = b.moved(0, 3, W); // 3 × 47.05 ÷ 7, and not 3 × 80.66 ÷ 12 = 20.17
+    expect(left(b.run().closing)).toEqual([0, 0]);
+    expect([b.worth(issue), b.worth(back)]).toEqual([-20.16, 20.16]);
+  });
+
+  it('comes back once on a day with a circle, also when what left on that day is reversed later (rules 129 and 133)', () => {
+    const b = books();
+    b.receive(-3, 10, 50);
+    b.issue(-2, 2, { made_for: 'B' });
+    b.receive(-1, 4, 20);
+    const three = b.issue(-1, 3, { made_for: 'B' });
+    const back = b.moved(-1, 2, { made_for: 'B' });
+    expect(left(b.run(null, b.docs, [], 'B').closing)).toEqual([11, 55]);
+    b.moved(0, 3, { made_for: 'B', reverses: three });
+    // The two are those that left the day before, as nothing else of the order is out any more.
+    expect(left(b.run(day(0), b.docs, [], 'B').closing)).toEqual([14, 70]);
+    expect(b.worth(back)).toBe(10);
+  });
+
+  it('is one amount for each line on a day with a circle too, and what is reversed there takes no share (rule 133)', () => {
+    const b = books();
+    b.issue(0, 23, { made_for: 'round', for_order: true });
+    b.receive(0, 30, 88.88); // 7 for 88.88 are left
+    const own_use = b.issue(0, 4);
+    const undone = b.issue(0, 2);
+    const reversal = b.moved(0, 2, { reverses: undone });
+    const lines = [b.issue(0, 1, { ...W, for_order: true }), b.issue(0, 1, { ...W, for_order: true })];
+    const back = b.moved(0, 2, W);
+    expect(left(b.run(null, b.docs, [], 'round').closing)).toEqual([3, 38.09]);
+    expect([own_use, undone, reversal, ...lines, back].map((row) => b.worth(row))).toEqual([-50.79, -25.39, 25.39, -12.7, -12.7, 25.4]); // 12.697 each
+  });
+
   it('takes its share of all that left on earlier days and is still out, and another order has none of it', () => {
     const b = books();
     b.receive(-9, 10, 20);
@@ -792,6 +876,13 @@ describe('Whatever comes, in whatever order', () => {
         if (docs.some(({ row }) => row)) through.run(null, docs);
         expect(through.said.length ? sums(through)[at + 20] : expected[at + 20], `seed ${seed}, T${at}`).toEqual(expected[at + 20]);
       }
+      // One day after the other, each of them in stretches.
+      const stretched = story(seed, Boolean(making));
+      for (const at of DAYS) {
+        const docs = stretched.docs.filter((doc) => dated(doc) <= day(at));
+        if (docs.some((doc) => dated(doc) === day(at))) stretched.inStretches(day(at), docs, 1 + (seed % 3));
+      }
+      expect(sums(stretched), `seed ${seed}, in stretches`).toEqual(expected);
       // After every document, from its day on.
       const often = story(seed, Boolean(making));
       let last;

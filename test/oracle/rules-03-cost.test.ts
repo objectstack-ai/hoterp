@@ -261,6 +261,83 @@ describe('bought without an order', () => {
     done(model.reverse('M', 'M back'));
     expect(setCost('reversed', 'M', 1)).toEqual(refusedBy(75));
   });
+  it('rule 75: a cost that was set before the goods went holds again from the day on which the return is reversed, and is itself reversed also while they are away', () => {
+    received('S', [['DESK', 10, 5]], { date: T(-9) });
+    bought('P', [['DESK', 10, { price: null }]]);
+    done(receive([['P', 1, 10]], { id: 'R', date: T(-8) }));
+    done(setCost('E', 'R', 50, { date: T(-8) }));
+    issued('I', [['DESK', 4]], { date: T(-6) });
+    done(sendBack('R', [[1, 10]], { id: 'back', date: T(-4) }));
+    done(model.reverseDocument('back', 'here again', { date: T(-1) }));
+    // 550 - 4 × 27.50; without the 10 of 50.00 6 × 5.00 are left.
+    expect([-5, -4, -2, -1].map((day) => left('DESK', T(day)))).toEqual([stock(16, 440), stock(6, 30), stock(6, 30), stock(16, 440)]);
+    done(sendBack('R', [[1, 10]], { id: 'gone' }));
+    expect(setCost('F', 'R', 40)).toEqual(refusedBy(75));
+    done(model.costs.reverse('E'));
+    expect(left()).toEqual(stock(6, 30));
+  });
+  it('rule 75: a cost is posted late for the days before the goods went, also when the receipt itself was reversed, and its answer names the last of them', () => {
+    received('S', [['DESK', 10, 5]], { date: T(-9) });
+    received('R', [['DESK', 10]], { date: T(-8) });
+    done(model.reverse('R', 'R reversed', { date: T(-4) }));
+    expect(setCost('A', 'R', 50, { date: T(-4) })).toMatchObject({ rule: 75, says: expect.stringContaining(T(-4)) });
+    expect(setCost('B', 'R', 50, { date: T(-6) })).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-5) }] });
+    // Until the entry the 10 count at the average without them.
+    expect([-7, -6, -5, -4, 0].map((day) => left('DESK', T(day)).value)).toEqual(['100', '550', '550', '50', '50']);
+    done(model.costs.reverse('B', { date: T(-5) }));
+    expect([-6, -5, -4].map((day) => left('DESK', T(day)).value)).toEqual(['550', '100', '50']);
+    // Dated before the goods came, and with a later set cost that takes over on a day before they went: the day is the same.
+    expect(setCost('C', 'R', 20, { date: T(-7) })).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-5) }] });
+    expect(setCost('D', 'R', 50, { date: T(-12) })).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-5) }] });
+    expect([-8, -7, -5, -4].map((day) => left('DESK', T(day)).value)).toEqual(['550', '250', '250', '50']);
+  });
+  it('rules 75 and 76: the shares that freight took by value while a set cost held stay when the goods go back', () => {
+    bought('P', [['DESK', 10, { price: null }]]);
+    done(receive([['P', 1, 10]], { id: 'R', date: T(-10) }));
+    received('S', [['SCREW', 10, 10]], { date: T(-10) });
+    done(setCost('E', 'R', 50, { date: T(-10) }));
+    done(addCost('F', ['R', 'S'], { amount: '60', date: T(-10) }));
+    done(sendBack('R', [[1, 10]], { id: 'back', date: T(-5) }));
+    expect([left('SCREW'), left('DESK')]).toEqual([stock(10, 110), stock(0, 0)]);
+  });
+  it('rule 75: of an entry with several lines only those that keep nothing any more are named, and one of them is enough to refuse it', () => {
+    received('S', [['DESK', 10], ['SCREW', 10]], { date: T(-8) });
+    bought('P', [['DESK', 10, { price: null }], ['SCREW', 10, { price: null }]]);
+    done(receive([['P', 1, 10], ['P', 2, 10]], { id: 'R', date: T(-8) }));
+    done(sendBack('R', [[1, 10]], { id: 'back', date: T(-5) }));
+    const both = (id: string, day: number) => model.costs.post({ id, kind: 'set cost', date: T(day), lines: [{ document: 'R', line: 2, cost: '3' }, { document: 'R', line: 1, cost: '5' }] });
+    expect(both('A', -5)).toEqual(refusedBy(75));
+    expect(model.costs.entries()).toEqual([]);
+    expect(both('B', -6)).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-6) }] });
+    expect([worth('R', T(-6)), worth('R')]).toEqual([['50', '30'], ['0', '30']]);
+  });
+  it('rule 75: goods that went, came back and went again count until they went the last time, and those that went on the day they came never', () => {
+    received('S', [['DESK', 10, 5]], { date: T(-9) });
+    bought('P', [['DESK', 20, { price: null }]]);
+    done(receive([['P', 1, 10]], { id: 'R', date: T(-8) }));
+    done(sendBack('R', [[1, 10]], { id: 'once', date: T(-6) }));
+    done(model.reverseDocument('once', 'here again', { date: T(-4) }));
+    done(sendBack('R', [[1, 10]], { id: 'twice', date: T(-2) }));
+    // Dated on a day on which there are none: it holds on the days on which there are some again.
+    expect(setCost('A', 'R', 50, { date: T(-5) })).toEqual({ ok: true, setUntil: [{ document: 'R', line: 1, day: T(-3) }] });
+    expect([-7, -6, -5, -4, -3, -2].map((day) => left('DESK', T(day)).value)).toEqual(['100', '50', '50', '550', '550', '50']);
+    done(receive([['P', 1, 10]], { id: 'Q', date: T(-3) }));
+    done(sendBack('Q', [[1, 10]], { id: 'at once', date: T(-3) }));
+    for (const day of [-7, -3, 0]) expect(setCost('B', 'Q', 50, { date: T(day) }), String(day)).toMatchObject({ rule: 75, says: expect.stringContaining(T(-3)) });
+  });
+  it('rule 75: a cost is set for what a line keeps when the entry is posted, whatever the date of the entry', () => {
+    received('S', [['DESK', 10, 5]], { date: T(-9) });
+    bought('P', [['DESK', 10, { price: null }]]);
+    expect(receive([['P', 1, 10]], { id: 'R', date: T(-8) })).toEqual(OK);
+    expect(setCost('before', 'R', 50, { date: T(-8) })).toEqual(OK);
+    expect(sendBack('R', [[1, 6]], { id: 'some', date: T(-6) })).toEqual(OK);
+    expect(setCost('of the rest', 'R', 40, { date: T(-6) })).toEqual(OK);
+    expect(sendBack('R', [[1, 4]], { id: 'all', date: T(-4) })).toEqual(OK);
+    expect(setCost('late', 'R', 30, { date: T(-4) })).toEqual(refusedBy(75));
+    expect(model.reverseDocument('all', 'here again', { date: T(-2) })).toEqual(OK);
+    // What was set before the goods went stays, and holds again from the day of the reversal: 50 + 4 × 40.
+    expect([-8, -6, -4, -3, -2].map((day) => left('DESK', T(day)).value)).toEqual(['550', '210', '50', '50', '210']);
+  });
 });
 
 describe('costs missing', () => {

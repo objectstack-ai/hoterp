@@ -3,6 +3,7 @@ import { Delivery } from '../objects/delivery.object.js';
 import { PurchaseOrder } from '../objects/purchase-order.object.js';
 import { PurchaseReceipt } from '../objects/purchase-receipt.object.js';
 import { SalesOrder } from '../objects/sales-order.object.js';
+import { APPROVAL, WAITS_FOR_APPROVAL } from './approval-on-page.js';
 import { linesToRead } from './lines.js';
 import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
@@ -20,10 +21,11 @@ const workedOut = (block?: WorkedOut) => (block ? [{
 /**
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
- * `notice` says something only now and then, above the lines, and `worked` stands below them: see `WorkedOut`. The customer's own fields come after the last group.
+ * `notice` says something only now and then, above the lines, and `worked` stands below them: see `WorkedOut`. The customer's own fields come after the last group. A document that `canWait` for
+ * an approval says so at its top.
  */
-export const documentPage = ({ object, first, notice, lines, worked, last, ...page }: {
-  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: WorkedOut; lines: Parameters<typeof linesToRead>[0]; worked?: WorkedOut; last?: string[];
+export const documentPage = ({ object, first, notice, lines, worked, last, canWait = false, ...page }: {
+  name: string; label: string; object: Parameters<typeof ownFieldsOf>[0] & { name: string }; first: string; notice?: WorkedOut; lines: Parameters<typeof linesToRead>[0]; worked?: WorkedOut; last?: string[]; canWait?: boolean;
 }) => definePage({
   ...page,
   object: object.name,
@@ -31,7 +33,9 @@ export const documentPage = ({ object, first, notice, lines, worked, last, ...pa
   kind: 'slotted',
   isDefault: true,
   slots: {
+    ...(canWait && { alerts: [WAITS_FOR_APPROVAL] }),
     details: [
+      ...(canWait ? [APPROVAL] : []),
       { type: 'record:details', properties: { sections: [{ group: first }, ...(last ? [] : [OWN_FIELDS])] } },
       ...workedOut(notice),
       linesToRead(lines),
@@ -56,6 +60,7 @@ export const SalesOrderPage = documentPage({
   // Rule 61a of docs/stages/03/design.md
   worked: { object: 'erp_order_deposit', names: 'sales_order', fields: ['missing'], when: 'record.first_confirmed_at != null && record.deposit_amount != null && record.deposit_amount > 0', label: { en: 'Deposit', 'zh-Hans': '定金' } },
   last: ['credit', 'delivery'],
+  canWait: true,
 });
 
 export const PurchaseOrderPage = documentPage({
@@ -69,6 +74,7 @@ export const PurchaseOrderPage = documentPage({
     columns: ['line_number', 'item', 'work_to_do', 'quantity', 'open_quantity', 'expected_on', 'price', 'discount', 'amount', 'tax_rate', 'sales_order_line'],
   },
   last: ['more', 'anyway'],
+  canWait: true,
 });
 
 const movedColumns = ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'];

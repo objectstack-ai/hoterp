@@ -1,4 +1,5 @@
 import type { TranslationData } from '@objectstack/spec/system';
+import { approvalFlow } from './zh-Hans/approval-words.js';
 import { datasets } from './zh-Hans/datasets.js';
 import { hookTexts } from './zh-Hans/hooks.js';
 import * as objects from './zh-Hans/objects/index.js';
@@ -42,6 +43,8 @@ export const zhHans: TranslationData = {
         sales: { label: '销售' },
         nav_sales_home: { label: '概览' },
         nav_sales_orders: { label: '销售订单' },
+        nav_blanket_sales_orders: { label: '框架订单' },
+        nav_left_of_blanket_sales_orders: { label: '剩余数量' },
         nav_to_deliver: { label: '待发货' },
         nav_late_for_customers: { label: '将延迟的客户订单' },
         nav_deliveries: { label: '发货单' },
@@ -51,6 +54,8 @@ export const zhHans: TranslationData = {
         nav_purchase_requests: { label: '采购申请' },
         nav_to_order: { label: '待订购' },
         nav_purchase_orders: { label: '采购订单' },
+        nav_blanket_purchase_orders: { label: '框架订单' },
+        nav_left_of_blanket_purchase_orders: { label: '剩余数量' },
         nav_to_receive: { label: '待收货' },
         nav_outside_work_purchasing: { label: '外协' },
         nav_receipts: { label: '收货单' },
@@ -69,6 +74,9 @@ export const zhHans: TranslationData = {
         nav_making_reports: { label: '报表' },
         nav_materials_used: { label: '用料对比' },
         nav_minutes_used: { label: '工时对比' },
+        nav_work_in_progress: { label: '在制品' },
+        nav_outside_costs: { label: '外协成本' },
+        nav_production_losses: { label: '生产损失' },
         planning: { label: '计划' },
         nav_plan: { label: '现有计划' },
         nav_suggestions: { label: '计划建议' },
@@ -148,7 +156,10 @@ export const zhHans: TranslationData = {
         nav_customers: { label: '客户' },
         nav_suppliers: { label: '供应商' },
         nav_settings: { label: 'HotERP 设置' },
+        nav_approval_rules: { label: '审批规则' },
         nav_manual: { label: '用户手册' },
+        nav_about: { label: '关于 HotERP' },
+        nav_source_code: { label: '源代码' },
       },
     },
   },
@@ -160,6 +171,7 @@ export const zhHans: TranslationData = {
         late_to_receive: { title: '逾期未收货的订单行' },
         purchase_orders_reopened: { title: '待重新确认的订单' },
         requested_to_order: { title: '待订购的申请行' },
+        blanket_purchase_orders_reopened: { title: '修改中的框架订单' },
         ...PLAN_TILES,
         suggestions_to_order_today: { title: '截至今天应订购的建议' },
         suggestions_to_order_late: { title: '会延误的订购建议' },
@@ -173,6 +185,7 @@ export const zhHans: TranslationData = {
         late_to_deliver: { title: '逾期未发货的订单行' },
         to_reserve_by_hand: { title: '待手动预留的订单行' },
         sales_orders_reopened: { title: '待重新确认的订单' },
+        blanket_sales_orders_reopened: { title: '修改中的框架订单' },
         reserved_beyond_stock: {
           title: '超额预留',
           description: '每小时检查发现的预留数量超过可用数量的物料和仓库。',
@@ -286,6 +299,7 @@ export const zhHans: TranslationData = {
     },
   },
   positions: {
+    erp_approver: { label: '审批人', description: '审批订单、采购申请、出库和调拨。哪种单据找谁审批，在“基础资料”的“审批规则”中选择。' },
     erp_accounts: { label: '财务', description: '向客户开账单，录入供应商的账单和收付款。' },
     erp_accounts_manager: { label: '财务主管', description: '可以做财务的全部工作，还可以冲销和冲减，并决定客户的信用。' },
     erp_inspector: { label: '检验员', description: '在货物使用之前进行检验。' },
@@ -304,6 +318,7 @@ export const zhHans: TranslationData = {
     erp_stock_manager: { label: '库存主管', description: '可以做仓管员的全部工作，还可以更正库存、过账盘点单、冲销和关账。' },
   },
   permissions: {
+    erp_approver: { label: '审批人', description: '审批提交给自己的订单、采购申请、出库和调拨，可以看到这些单据和价格。' },
     erp_accounts: { label: '财务', description: '向客户开账单，录入供应商的账单和收付款，并跟进未结款项。' },
     erp_accounts_manager: { label: '财务主管', description: '包含财务的全部权限，还可以冲销，以任何原因冲减，维护付款条件、税率和资金账户，并决定客户的信用。' },
     erp_inspector: { label: '检验员', description: '检验货物，并扣留不合格的货物。' },
@@ -315,7 +330,7 @@ export const zhHans: TranslationData = {
     erp_maintenance_manager: { label: '设备主管', description: '包含技术员的全部权限，还可以管理设备、维护计划和停机记录，取消计划工单，重新打开工单，更正读数，更换表计，以及查看外协费用。' },
     erp_technician: { label: '技术员', description: '处理维护工单：创建、开始和完成工单，并申请备件。' },
     erp_master_data: { label: '基础资料', description: '维护物料、仓库、批次、客户、供应商和销售价格。' },
-    erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写成本：入库明细的单位成本，以及采购订单的价格。' },
+    erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写成本：物料和生产工单的成本、入库明细的单位成本、采购订单的价格，以及工作中心的小时费率。' },
     erp_purchasing: { label: '采购', description: '处理采购申请，向供应商订货，维护供应商的价格，并准备收货单。' },
     erp_sales: { label: '销售', description: '接收并确认销售订单，为它们预留库存，并准备发货单。' },
     erp_stock_clerk: { label: '仓管员', description: '办理入库、出库、调拨、发货和盘点。' },
@@ -384,6 +399,10 @@ export const zhHans: TranslationData = {
     erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES, erp_work_to_do: { title: '外协加工' } } },
     erp_purchase_receipt: { label: '收货单' },
     erp_purchase_request: { label: '采购申请' },
+    erp_blanket_sales_order: { label: '销售框架订单' },
+    erp_blanket_sales_order_print: { label: '框架订单', components: { erp_lines: LINES, erp_lines_plain: LINES } },
+    erp_blanket_purchase_order: { label: '采购框架订单' },
+    erp_blanket_purchase_order_print: { label: '框架订单', components: { erp_lines: LINES, erp_lines_plain: LINES } },
     erp_sales_order: { label: '销售订单' },
     erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES } },
     erp_sales_bill: { label: '客户账单' },
@@ -402,6 +421,10 @@ export const zhHans: TranslationData = {
     erp_material_list: { label: '领料清单', components: { erp_materials: { title: '用料' } } },
   },
   flows: {
+    erp_sales_order_approval: approvalFlow('销售订单'),
+    erp_purchase_order_approval: approvalFlow('采购订单'),
+    erp_purchase_request_approval: approvalFlow('采购申请'),
+    erp_stock_movement_approval: approvalFlow('出库和调拨'),
     erp_rejected_request_notice: {
       label: '采购申请驳回通知',
       nodes: { start: { label: '采购申请被驳回' }, tell_writer: { label: '通知申请人' }, end: { label: '结束' } },

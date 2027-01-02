@@ -370,6 +370,18 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.reverseBill(await office.posted(await office.draftPurchaseBill({ lines: [{ quantity: 1, price: 1 }] })), undefined, 'accounts')).toMatchObject({ status: 403 });
     });
 
+    it('has the opposite company amounts when no rate is left, and so has that of a credit (rule 59)', async () => {
+      const { id: rate } = await office.exchange('EUR', 0.8, day(-10));
+      const bill = await office.posted(await office.draftPurchaseBill({ currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 100 }, { quantity: 1, price: 33.33 }] }));
+      const credit = await office.posted(await office.draftPurchaseBill({ kind: 'credit', currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 33.33 }] }));
+      expect(await office.call('accountsManager', 'DELETE', `/data/sys_exchange_rate/${rate}`)).toMatchObject({ ok: true });
+      for (const [document, amounts] of [[credit, [41.66, 41.66]], [bill, [166.66, 125, 41.66]]] as const) {
+        const reversal = await office.reversed(document);
+        const kept = async ({ id }: { id: string }) => [await office.head({ id }), ...(await office.billLines({ id }))].map(({ company_amount, exchange_rate }) => [Number(company_amount), Number(exchange_rate)]);
+        expect([await kept(document), await kept(reversal)]).toEqual([amounts.map((amount) => [amount, 0.8]), amounts.map((amount) => [-amount, 0.8])]);
+      }
+    });
+
     it('moves the due date of the bill and of what is open', async () => {
       const bill = await office.posted(await office.draftPurchaseBill({ lines: [{ quantity: 1, price: 100 }] }));
       expect(await office.press('erp_purchase_bill', 'erp_change_purchase_bill_due_date', bill.id, 'accounts', { due_date: day(20) })).toMatchObject({ ok: true });

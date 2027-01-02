@@ -4,8 +4,8 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { pressedBy } from '../pressed.js';
 import { byId } from '../records.js';
-import { CONVERSION } from './average.js';
 import { isOfAnEmptyRing } from './empty-rings.js';
+import { CONVERSION } from './lines-of-conversions.js';
 import { grouped, inWords, rowsBy, sortedBy } from './reading.js';
 import { inForce } from './value-rows.js';
 
@@ -40,10 +40,13 @@ export const whatAConversionIsWorth = async (_input: unknown, ctx: ActionContext
   const [went_out, came_in] = [sum(out.map(({ worth }) => worth)), sum(came.map(({ worth }) => worth))];
   // Only then can it be of an empty ring, and only then is it worth looking.
   const unsure = valued && conversion.status === 'posted' && (went_out === 0n || came_in === 0n || out.some(({ worth }) => worth === 0n));
+  // Rule 370: what came in stays at what it was worth, also when what went out changes its cost later.
+  const stays = valued && conversion.status === 'reversed' && went_out !== came_in;
   const shown = (side: typeof out) => side.map(({ worth: _, added: __, ...line }) => line);
   return {
     ...(valued ? { went_out: inWords(went_out, force!.currency), came_in: inWords(came_in, force!.currency) } : { not_valued: '–' }),
     ...(unsure && (await isOfAnEmptyRing(ctx, conversion.id, dayText(rows[0].ledger_date), rows.map(({ item }) => item), force!)) && { not_known: '–' }),
+    ...(stays && { stays: '–' }),
     out: shown(out), in: shown(came),
   };
 };

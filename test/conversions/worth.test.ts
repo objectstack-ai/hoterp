@@ -118,6 +118,22 @@ describe('What converted items are worth', () => {
     expect(await room.pressed('erp_add_cost_to_conversion', conversion.id, 'accounts')).toMatchObject(refused('CONVERSION_NOT_IN_FORCE', conversion.number));
   });
 
+  it.each([['and a later bill changes what went out', 110, true], ['and nothing changes', 100, false]])('the window of a reversed conversion, %s (rule 370)', async (_, price, says) => {
+    const { room } = its;
+    const { lines: [line] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+    await room.received({ with: 'MILL', date: day(-5), lines: [{ for: line, quantity: 10 }] });
+    const conversion = await room.converted(['10 DESK'], ['10 NEW'], { date: day(-3) });
+    await room.valued();
+    await room.undone(conversion, day(-2));
+    await room.valued();
+    await bills.billed(-1, [{ order_line: line, quantity: 10, price }]);
+    await room.valued();
+    const { data } = await room.worthWindow(conversion);
+    expect('stays' in data).toBe(says);
+    expect(data.went_out === data.came_in).toBe(!says);
+    expect(data.came_in).toContain('1,000.00');
+  });
+
   it('an added cost that is reversed takes back what each line got', async () => {
     const { room } = its;
     const conversion = await cut([['10 LARGE', { share: 3 }], ['20 SMALL', { share: 1 }]], shares);

@@ -29,6 +29,8 @@ A service, such as assembly, has a price like goods: see [Services](./erp_setup_
 
 ## Which Price a Line Gets
 
+**A line that is taken from a blanket order gets the agreed price first**, before all of these: see [Blanket Orders](./erp_sales_blanket_orders.md#orders-that-are-taken-from-it). What follows is for the other lines.
+
 When you save a line without a price, HotERP looks for one in the currency of the order. It takes the first of these that it finds:
 
 1. the price of this customer for the unit of the line

@@ -25,7 +25,8 @@ The dialog then says through which day the accounts are closed, and lists the bi
 | Accounts are closed through yesterday at the latest | Choose an earlier day |
 | Stock is closed only through an earlier day, or not at all | Ask the stock manager to close it |
 | The costs through an earlier day were exported, and that day is open again | Close the accounts through the day that the message names, then through the later one. Months that were exported are closed again one after the other |
-| The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing |
+| The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing. The message can also name a service, such as coating: what a supplier did for a work order is not in its cost yet |
+| The cost of these items could not be worked out | The calculation was cut off twice at each of these items, so it leaves them out during the day. It tries them again every night. If the message still names them tomorrow, an administrator looks for them in **Setup › Job Runs**, in the runs of `erp_work_out_costs_again`. The message also names what waits for such an item: a product that is made from it, and the other materials and the outside work of that work order. The runs do not name these. They follow once the item has its cost |
 | Something was posted while the figures were worked out | It has a date on or before that day, so the figures would not be whole. Press **Close Accounts** again |
 | Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
 | There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Settings › Exchange Rates**. The cost of the items is worked out within ten minutes |
@@ -55,8 +56,8 @@ A month begins on the day after the last closing before it that still counts. Th
 | Table | What is in it |
 |---|---|
 | **Stock Value** | What the stock was worth at the start, what changed it, and what it is worth at the end. Start and changes always come to the end |
-| **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; what was delivered and is not billed, at cost and at price; and what customers sent back and is still on a bill, at cost |
-| **Billed, without Tax** | What customers were billed and what suppliers billed, less credits. Below it the credits, of those what was for goods, what was open at the change to HotERP, and what the goods cost whose bills you entered as **Settled Outside** |
+| **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; what was delivered and is not billed, at cost and at price; what customers sent back and is still on a bill, at cost; and [outside work](./erp_making_costs.md#work-done-outside) that is back and not billed, or billed and not back |
+| **Billed, without Tax** | What customers were billed and what suppliers billed, less credits. Below it the credits, of those what was for goods, what was open at the change to HotERP, and what the goods and the outside work cost whose bills you entered as **Settled Outside** |
 | **Tax** | For each tax rate, less credits |
 | **Money** | What each money account received and paid, in its own currency. An account whose currency was changed has a row for each |
 | **Written Off** | For each reason and currency |
@@ -76,6 +77,18 @@ An example:
 | Sold, less what came back | −424.00 |
 | Scrap | −106.00 |
 | Stock at the end | 530.00 |
+
+**What changed the value of the stock.** These need a word:
+
+| Row | What counts |
+|---|---|
+| **Sent back to suppliers** | what went back, at what it was worth in your stock. The supplier may credit another amount, so do not compare this row with the credits: goods leave at what they were worth when they came in, or at the average, and not at the price |
+| **Sold, less what came back** | what was delivered or issued as sold, billed or not, so it is not the cost of what you billed in the month |
+| **Brought back** | what came in by a stock movement with the reason *brought back*. Material that a work order gave back is not here |
+| **Found and missing in counts** | what counts found, less what they missed, and receipts with the reason *found* |
+| **Made, less what was used in making** | what production reports brought in, less the materials that work orders took. What these gave back is taken off the materials. Stock movements with the reasons *made* and *used in making* count too. A minus says that more was used than has been made so far |
+| **Freight, duty and other cost added** | the cost entries of the kind **Added Cost**. A cost that was set counts in the row of the goods it is for |
+| **Other** | what left or came with the reason *other* |
 
 **When the start has changed.** Something that was posted at the very moment of the closing can still be dated before it. Then the start of the next month is not the end that was kept, and the dialog shows both
 amounts.

@@ -1,3 +1,4 @@
+import { takeAtMove } from '../blanket/taken.js';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay, type Row } from '../context.js';
 import { dayText } from '../days.js';
@@ -205,12 +206,14 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     const works = await outside?.takeWithReports(ctx, { lines: checked.map(({ line }) => line), named, document: document[DOC.number] }, again);
     const meant = meantFor(forLines, works ? works.goodsFor : await takeGoodsFor(ctx, [...named.values()]), warehouse, today);
     const given = isReturn ? toRelease(meant) : [];
+    const blankets = await takeAtMove(ctx, DOC.order, orders, moved);
     const taken = held ? await held.takeHeldLines(ctx, checked, { stays: isReturn, warehouse }) : [];
     // Rule 276 of docs/stages/05/design.md: a line for outside work is a report of it. The goods come in first, so that a report can take of them.
     const reports = outside && (await outside.outsideReports(ctx, now, works!));
     const [rows, locks] = [[...now.rows, ...(reports?.rows ?? [])], [...now.locks, ...(reports?.locks ?? [])]];
     const overtaken = await postRows(ctx, { today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async (balances, locked) => {
       await writeOrderLines(ctx, linesOfOrders, moved);
+      await blankets.write();
       if (requested) await writeRequested(ctx, requested);
       await decideLines(ctx, taken, {
         decision: 'return_to_supplier', decided_on: date, note: document.note, document_object: DOC.object, document_record: id, document_number: document[DOC.number],

@@ -44,5 +44,16 @@ export const PurchasingHome: Dashboard = {
     lateOutsideWork(tile(9, 0)),
     ...suggestionsOf('order', [tile(0, 2), tile(3, 2)]),
     ...stateOfPlan([tile(6, 2), tile(9, 2)]),
+    {
+      // Reopened and not confirmed since: orders made meanwhile find no agreed price and are not counted (rule 322 of docs/stages/07/design.md).
+      id: 'blanket_purchase_orders_reopened',
+      type: 'metric',
+      title: 'Blanket Orders Being Changed',
+      dataset: 'erp_blanket_purchase_order',
+      values: ['blanket_purchase_orders'],
+      filter: { status: 'draft', first_confirmed_at: { $ne: null } },
+      colorVariant: 'warning',
+      layout: tile(0, 4),
+    },
   ],
 };

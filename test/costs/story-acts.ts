@@ -7,7 +7,7 @@ import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
 import { billLine, namesOfBills } from '../money/storyteller';
-import { refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
+import { namesOfDocuments, refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
 import { inApp, inModel } from './months';
 
@@ -75,14 +75,22 @@ export const costActs: Acts = {
   /** Three minutes after the step before it, because what was posted in the last two still counts as new, and accounts are not closed over it. The second calculation has no such minutes. */
   async value(_step, stage) {
     vi.setSystemTime(Date.now() + 3 * 60_000);
+    const before = Date.now();
     expect(await roomOf(stage).run()).toBeUndefined();
+    // What reports are valued at is written by the job itself and counts as new for its next run, so a closing waits for that one. It finds nothing left to do.
+    const written = await stage.room.rows('erp_value_ledger');
+    if (written.some(({ kind, posted_at }) => ['material', 'work', 'outside'].includes(kind) && Number(new Date(posted_at)) >= before)) {
+      vi.setSystemTime(Date.now() + 3 * 60_000);
+      expect(await roomOf(stage).run()).toBeUndefined();
+      expect((await stage.room.rows('erp_value_ledger')).length).toBe(written.length);
+    }
     return { ok: true };
   },
 };
 
 /** What each ledger row of the app is in the second calculation, by the place it has there. */
 const places = async ({ room, documents }: Stage, model: Model) => {
-  const names = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const names = await namesOfDocuments(room, documents);
   const inModel = new Map(model.ledger().map((row) => [[row.document, row.line, row.item, row.batch, row.warehouse].join(' '), row]));
   return new Map((await room.ledger()).map((row) => {
     const key = [names.get(row.source_record), row.source_line_number, row.item, row.batch, row.warehouse].join(' ');
@@ -96,7 +104,7 @@ const booksOf = async (stage: Stage, model: Model): Promise<CostBooks> => {
   const [closing] = (await room.rows('erp_accounts_closing')).sort((a, b) => Number(new Date(b.created_at)) - Number(new Date(a.created_at)));
   return {
     ledger: [...at.values()],
-    values: (await room.rows('erp_value_ledger')).map(({ value_date, stock_ledger, kind, expected, amount }) => ({ date: day(value_date), row: at.get(stock_ledger)!.row, kind, expected: Boolean(expected), amount: String(amount) }) as ValueRow),
+    values: (await room.rows('erp_value_ledger')).map(({ value_date, stock_ledger, kind, expected, amount }) => ({ date: day(value_date), row: at.get(stock_ledger)!.row, kind: kind.replace('_', ' '), expected: Boolean(expected), amount: String(amount) }) as ValueRow),
     closedThrough: closing ? day(closing.closed_through) : '',
   };
 };
@@ -115,7 +123,9 @@ const expectSameLists = async ({ room, documents }: Stage, model: Model) => {
   for (const { item, value, quantity, last_value, last_quantity } of items) {
     const [left, average] = [model.costs.onDay(item), model.costs.average(item)];
     expect([item, Number(value), Number(quantity)]).toEqual([item, Number(left.value), Number(left.quantity)]);
-    expect([item, average && [Number(average.value), Number(average.quantity)]]).toEqual([item, last_quantity == null ? null : [Number(last_value), Number(last_quantity)]]);
+    // An average of nothing is the same whatever the quantity it is for.
+    const ratio = (value: unknown, quantity: unknown) => (Number(value) ? [Number(value), Number(quantity)] : 0);
+    expect([item, average && ratio(average.value, average.quantity)]).toEqual([item, last_quantity == null ? null : ratio(last_value, last_quantity)]);
   }
 };
 /** *Received, not billed*, *billed, not here* and *delivered, not billed* on the first and the last day on which something counts, and on some in between, and the value of each item in each warehouse. */
@@ -174,7 +184,8 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
   // What a conversion brought that was reversed since is worth an average: here it has that kind, and in the second calculation still *converted*.
   const reversed = new Set(model.ledger().filter(({ reason, reverses }) => reason === 'converted' && reverses !== null).map(({ reverses }) => reverses));
   const alike = (rows: ValueRow[]) => (reversed.size ? summed(rows.map((row) => (row.kind === 'converted' && reversed.has(row.row) ? { ...row, kind: 'average' as const } : row))) : rows);
-  const [inApp, inModel] = [inWords(alike(summed(books.values))), inWords(alike(model.costs.valueRows()))];
+  const inOrder = (rows: ValueRow[]) => inWords(alike(rows).map((row) => ({ ...row, kind: row.kind.replace('_', ' ') as typeof row.kind }))).sort();
+  const [inApp, inModel] = [inOrder(summed(books.values)), inOrder(model.costs.valueRows())];
   expect(inApp).toEqual(inModel);
   expect(brokenCosts(books)).toEqual([]);
   if (before) expect(changedWhenClosed(before, books)).toEqual([]);

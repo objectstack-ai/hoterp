@@ -64,8 +64,9 @@ HotERP is a preview version, a banner on every page says so, one line above the 
 README stand under *What it covers, and how far each part is*.
 There each stage has its state from the roadmap. What each stage does is written in `lib/home`, and the build stops when a stage has no text there.
 
-**What is said about AI is only what was tried on the demo company**, together with what a person has to confirm. HotERP brings no chat of its
-own, because the community edition of the platform has none: the user brings an assistant. (Product owner's decision, 2026-12-24.)
+**What is said about AI is only what was tried on the demo company**, together with what a person has to confirm. (Product owner's decision, 2026-12-24.)
+The user connects the AI assistant they already use, and HotERP needs no AI key for that. (Decision of the maintainer of the seat
+repo:hoterp@os-elon-musk, 2027-01-01: 「没有自带 AI 要改」.)
 
 **The logo is final:** the three boxes of `app/icon.svg`. It changes only on the product owner's word (2026-12-24: 「hoterp 可以定稿」). The app has
 the same drawing in `assets/icon.svg`.

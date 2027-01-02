@@ -19,7 +19,7 @@ export const FillInBatches = defineAction({
     nothing: 'No line needs a batch.',
   },
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES', 'WAITS_FOR_APPROVAL'),
   handler: fillInMovement,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

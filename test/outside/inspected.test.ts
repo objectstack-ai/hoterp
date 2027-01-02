@@ -158,6 +158,27 @@ describe('Outside work that is inspected', () => {
     expect((await standing(paid)).slice(0, 1).concat([await room.delivered(paid.line)])).toEqual([[97, 3, 5], [100, 0]]);
   });
 
+  it('what a blanket order counts of a closed purchase order follows Scrap and Take Back (rule 325 of docs/stages/07/design.md)', async () => {
+    await drawers();
+    const { id: blanket } = await room.create('purchasing', 'erp_blanket_purchase_order', { supplier: room.idOf('Oak Works'), currency: 'USD', valid_from: day(-5), valid_through: day(50) });
+    const { id: from } = await room.create('purchasing', 'erp_blanket_purchase_order_line', { blanket_purchase_order: blanket, item: room.idOf('DRAWER WORK'), quantity: 500, price: 2 });
+    await room.good(room.press('erp_blanket_purchase_order', 'erp_confirm_blanket_purchase_order', blanket, 'purchasing'));
+    const taken = async () => (await room.rows('erp_blanket_purchase_order_line', { id: from })).map(({ taken_quantity, left_quantity }) => [Number(taken_quantity), Number(left_quantity)])[0];
+    const { purchase, line, hold } = await coated();
+    expect(await room.rows('erp_purchase_order_line', { id: line })).toMatchObject([{ blanket_order_line: from }]);
+    expect(await taken()).toEqual([100, 400]);
+    // On a confirmed order the three are still owed.
+    await room.good(decide(hold, 'scrap', 3));
+    expect(await taken()).toEqual([100, 400]);
+    // On a closed one what was delivered counts.
+    await room.good(room.closeOrder(purchase));
+    expect(await taken()).toEqual([97, 403]);
+    await room.good(takeBack(hold));
+    expect(await taken()).toEqual([100, 400]);
+    await room.good(decide(hold, 'scrap', 3));
+    expect(await taken()).toEqual([97, 403]);
+  });
+
   it('EX-06-188 scrapped where today is closed, and while the purchase order is changed', async () => {
     await drawers();
     const [paid, owed] = [await coated({ scrapped_is_paid: true }), await coated()];

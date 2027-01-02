@@ -13,6 +13,8 @@ export const COST_REFUSALS: Pick<Translated, keyof typeof ENGLISH> = {
       nothing_in: { message: '第 {{line}} 行：{{receipt}} 没有让 {{goods}} 入库，所以没有可以计成本的货物。' },
       of_reversal: { message: '第 {{line}} 行：{{receipt}} 是冲销单，它退回的货物仍按原来的成本计。请选择这些货物最初入库的明细。' },
       goods_gone: { message: '第 {{line}} 行：{{receipt}} 的 {{goods}} 已全部退回或冲销，请删除这一行。' },
+      gone_by_then: { message: '第 {{line}} 行：{{receipt}} 的 {{goods}} 到 {{date}} 已全部退回或冲销，成本只能用于这一天之前。请使用更早的日期，或删除这一行。' },
+      gone_for_good: { message: '第 {{line}} 行：{{receipt}} 的 {{goods}} 到 {{date}} 已全部退回或冲销，在此之前也没有可以设定成本的日期。请删除这一行。' },
       found: { message: '第 {{line}} 行：{{goods}} 是盘盈的货物，不能附加成本，请改用“设定成本”。' },
       cost_missing: { message: '第 {{line}} 行：请填写单位成本，零也可以。' },
       cost_typed: { message: '第 {{line}} 行：附加成本不填单位成本。请清空它，或把类型改为“设定成本”。' },

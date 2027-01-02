@@ -13,45 +13,28 @@ const POSITIONS = (config.positions as Row[]).map(({ name, permissionSets }) => 
 const READ_BY_ALL = ['sys_user'];
 
 /**
- * Fields in which somebody with a position sees *Restricted record*. A button reads each of them, and the platform takes a button away from whoever may not read a field that it reads (objectstack#46075): they are
- * hidden once that is repaired. ⛔ Any other field that names an object which somebody may not read is hidden: `NAMES_A_RECORD` of src/security/permission-sets.ts. Not looked at here: requests of others, which most
- * people may not open though they read their own, and the other ids that are kept as text (`source_record` of the stock ledger, open items, inspections and held goods, `document_record` of the decisions on them): only those of `AS_TEXT` are looked at.
+ * Buttons that a hidden field may take away, with why: *Print* of a complaint makes a letter to the supplier, so it is not for whoever may not see suppliers.
  */
-const STAYS = [
-  'erp_cost_entry.purchase_bill_line',
-  'erp_hold.supplier',
-  'erp_hold_decision.ledger_row',
-  'erp_inspection.customer',
-  'erp_inspection.ledger_row',
-  'erp_inspection.plan',
-  'erp_inspection.supplier',
-  'erp_item.preferred_supplier',
-  'erp_production_report.receipt_line',
-  'erp_purchase_order_line.work_order_operation',
-  'erp_purchase_request_line.sales_order_line',
-  'erp_purchase_request_line.work_order_material',
-  'erp_stock_balance.last_stocktake',
-  'erp_stock_movement.customer',
-  'erp_stock_movement_line.customer',
-  'erp_work_order.bill',
-  'erp_work_order.sales_order_line',
-  'erp_work_order_operation.plan',
-  'erp_work_order_operation.supplier',
-  'erp_work_order_operation.work_center',
-];
+const TAKEN_ON_PURPOSE = ['erp_hold.supplier'];
 /** Fields that whoever enters their object cannot write, though they may read the record: the quality manager chooses the plans of an item, and *Copied From* is the system's. */
 const NOT_ENTERED = ['erp_item.inspect_when_received', 'erp_item.inspect_when_returned', 'erp_item.inspect_when_made', 'erp_work_order_operation.bill_operation'];
 
-/** Ids of documents of any kind, which are kept as text: the costs say where they come from as the stock ledger does, and whoever reads that may know it. */
-const AS_TEXT: Record<string, string> = { 'erp_value_ledger.source_record': 'erp_stock_ledger', 'erp_value_ledger.source_line': 'erp_stock_ledger', 'erp_goods_without_cost.source_record': 'erp_stock_ledger' };
+/**
+ * Ids of documents of any kind, which are kept as text: the costs say where they come from as the stock ledger does, and whoever reads that may know it. Not looked at here: requests of others, which most
+ * people may not open though they read their own, and the other ids that are kept as text (`source_record` of the stock ledger, open items, inspections and held goods, `document_record` of the decisions on them).
+ */
+const AS_TEXT: Record<string, string> = { 'erp_value_ledger.source_record': 'erp_stock_ledger', 'erp_value_ledger.source_line': 'erp_stock_ledger', 'erp_goods_without_cost.source_record': 'erp_stock_ledger', 'erp_production_loss.source_record': 'erp_work_order',
+  'erp_outside_cost.source_record': 'erp_purchase_receipt', 'erp_outside_cost.source_line': 'erp_purchase_receipt' };
 /** With those that no screen shows: whoever reads the object over the API gets them too. */
 const references = (config.objects as Row[]).flatMap(({ name: object, fields }) =>
   Object.entries(fields as Record<string, Row>).map(([field, one]) => [field, { ...one, reference: one.reference ?? AS_TEXT[`${object}.${field}`] }] as [string, Row]).filter(([, one]) => one.reference)
     .map(([field, { reference, requiredPermissions = [] }]) => ({ object: object as string, field, reference: reference as string, needs: requiredPermissions as string[] })));
 /** What a set opens, row by row of the table in the manual. */
 const OPENS = [
-  ['erp_inspection_plan'], ['erp_bill_of_materials_operation'], ['erp_sales_order', 'erp_sales_order_line', 'erp_purchase_order', 'erp_purchase_order_line'], ['erp_supplier'], ['erp_hold'], ['erp_production_report'],
-  ['erp_work_order_material'], ['erp_stock_movement_line'], ['erp_stock_ledger'], ['erp_stock_count_line'],
+  ['erp_inspection_plan'], ['erp_bill_of_materials_operation', 'erp_bill_of_materials'], ['erp_sales_order', 'erp_sales_order_line', 'erp_purchase_order', 'erp_purchase_order_line'], ['erp_supplier'], ['erp_hold'], ['erp_production_report'],
+  ['erp_work_order', 'erp_work_order_material', 'erp_work_order_operation'], ['erp_stock_movement_line'], ['erp_stock_ledger'], ['erp_stock_count_line', 'erp_stock_count'], ['erp_customer'], ['erp_work_center'],
+  ['erp_purchase_receipt', 'erp_purchase_receipt_line'], ['erp_purchase_bill_line'],
+  ['erp_blanket_sales_order', 'erp_blanket_sales_order_line', 'erp_blanket_purchase_order', 'erp_blanket_purchase_order_line'],
 ];
 /** What somebody who holds these sets may do with each of these fields. Of the sets that name a field, the one that allows the most decides, and those that say nothing of it do not count. */
 const seenWith = (held: Row[]) => {
@@ -62,7 +45,8 @@ const seenWith = (held: Row[]) => {
     return {
       path: `${object}.${field}`,
       opens: reads(reference), // the record that the field names
-      enters: held.some((set) => set.objects?.[object]?.allowCreate || set.objects?.[object]?.allowEdit),
+      // Not by a set that shows it and lets only other fields be written, as *Purchasing* does with items.
+      enters: held.some((set) => (set.objects?.[object]?.allowCreate || set.objects?.[object]?.allowEdit) && !(set.fields?.[`${object}.${field}`]?.readable && !set.fields[`${object}.${field}`].editable)),
       readable: !says.length || says.some(({ readable }) => readable),
       editable: !says.length || says.some(({ editable }) => editable),
     };
@@ -71,27 +55,57 @@ const seenWith = (held: Row[]) => {
 const restrictedFor = ({ held }: (typeof POSITIONS)[number]) => seenWith(held).filter(({ opens, readable }) => readable && !opens).map(({ path }) => path);
 /** Fields that at least one set hides. */
 const HIDDEN = new Set([...sets.values()].flatMap((set) => Object.entries(set.fields ?? {}).filter(([, says]) => !(says as Row).readable).map(([field]) => field)));
-/** The buttons of the object that have the name of the field in them, as the platform looks for it: as a word, the handler included. */
-const buttonsOf = (path: string) => {
+/** What the platform does not look at: the code of a button, which runs as the system, and its words. */
+const NOT_LOOKED_AT = ['body', 'handler', 'capabilities', 'timeoutMs', 'memoryMb', 'label', 'title', 'description', 'helpText', 'placeholder', 'confirmText', 'submitText', 'successMessage', 'outcomeMessages', 'errorMessage', 'message', 'texts', 'ai'];
+/** The buttons of the object that name the field, as the platform looks for it: as a word, anywhere but in their code. */
+const buttonsOf = (path: string, but: string[] = []) => {
   const [object, field] = path.split('.');
-  return (config.actions as Row[]).filter((action) => action.objectName === object && new RegExp(`(?<![\\w$])${field}(?![\\w$])`).test(JSON.stringify(action)));
+  return (config.actions as Row[]).filter((action) => action.objectName === object
+    && new RegExp(`(?<![\\w$])${field}(?![\\w$])`).test(JSON.stringify(action, (key, value) => ([...NOT_LOOKED_AT, ...but].includes(key) ? undefined : value))));
 };
 /** Whether hiding the field takes a button away from somebody who may press it: each capability can come from another set, and none of these sets shows the field. */
 const takesAway = (path: string) => buttonsOf(path).some(({ requiredPermissions: needs = [] }) =>
   needs.every((one: string) => [...sets.values()].some((set) => set.systemPermissions?.includes(one) && !set.fields?.[path]?.readable)));
 
 describe('Fields that name a record which not everybody may open', () => {
-  it('show Restricted record only where it is known', () => {
+  it('show Restricted record to nobody with a position', () => {
     const found = Object.fromEntries(POSITIONS.map((position) => [position.name, restrictedFor(position)]));
-    expect(Object.entries(found).flatMap(([position, fields]) => fields.filter((field) => !STAYS.includes(field)).map((field) => `${field} for ${position}`))).toEqual([]);
-    expect(STAYS.filter((field) => !Object.values(found).flat().includes(field)), 'no longer shown to anybody').toEqual([]);
+    expect(Object.entries(found).flatMap(([position, fields]) => fields.map((field) => `${field} for ${position}`))).toEqual([]);
   });
 
-  it('are read by a button where they stay, and take none away where they are hidden', () => {
-    expect(STAYS.filter((field) => !buttonsOf(field).length)).toEqual([]);
-    expect([...HIDDEN].filter(takesAway)).toEqual([]);
-    // The twenty-two of `NAMES_A_RECORD` and the four of NOT_ENTERED. Whoever hides another one says so in the manual, on the page *Who May Do What*: a company's own sets have to name it.
-    expect(HIDDEN.size).toBe(26);
+  it('take no button away where they are hidden, but where that is meant', () => {
+    expect([...HIDDEN].filter(takesAway)).toEqual(TAKEN_ON_PURPOSE);
+    // The fifty-seven of `NAMES_A_RECORD` and the four of NOT_ENTERED. Whoever hides another one says so in the manual, on the page *Who May Do What*: a company's own sets have to name it.
+    expect(HIDDEN.size).toBe(61);
+  });
+
+  // The platform drops a rule that names a field which the reader may not see, and then what it hides is always there (#894). A field that shows only while it has a value itself is hidden with it.
+  it('are named by no visibleWhen of another field or group, nor by a formula that one names', () => {
+    const objects = new Map((config.objects as Row[]).map((object) => [object.name as string, object]));
+    const sourceOf = (rule: unknown): string => (typeof rule === 'string' ? rule : ((rule as Row | undefined)?.source ?? ''));
+    /** Why somebody who reads the object may not see what `record.first.second` says, or undefined. `needs` are the capabilities that whoever sees the ruled field has. */
+    const unseen = (object: string, first: string, second: string | undefined, needs: string[]): string | undefined => {
+      const field = objects.get(object)?.fields[first] as Row | undefined;
+      if (HIDDEN.has(`${object}.${first}`) || (field?.requiredPermissions ?? []).some((one: string) => !needs.includes(one))) return `${object}.${first}`;
+      if (field?.type === 'formula') return namedIn(object, field.expression, needs)[0];
+      return second && field?.reference ? unseen(field.reference, second, undefined, needs) : undefined;
+    };
+    const namedIn = (object: string, rule: unknown, needs: string[], but?: string) =>
+      [...sourceOf(rule).matchAll(/\brecord\.\??(\w+)(?:\.\??(\w+)(?!\w*\())?/g)].flatMap(([, first, second]) => (first === but ? [] : (unseen(object, first!, second, needs) ?? [])));
+    const wrong = [...objects].flatMap(([object, { fields, fieldGroups = [] }]) => [
+      ...Object.entries(fields as Record<string, Row>).flatMap(([field, { visibleWhen, requiredPermissions = [] }]) => namedIn(object, visibleWhen, requiredPermissions, field).map((named) => `${object}.${field} by ${named}`)),
+      ...(fieldGroups as Row[]).flatMap(({ key, visibleWhen }) => namedIn(object, visibleWhen, []).map((named) => `the group ${key} of ${object} by ${named}`)),
+    ]);
+    expect(wrong).toEqual([]);
+  });
+
+  // PLATFORM-GAP objectstack-ai/objectstack#47063: the platform takes a parameter of a refusal for a field, and the whole button away. So a company's own set that reads no customers would lose Post.
+  it('are named by no button in its refusals alone', () => {
+    const named = [...HIDDEN].flatMap((path) => {
+      const elsewhere = buttonsOf(path, ['refusals']);
+      return buttonsOf(path).filter((action) => !elsewhere.includes(action)).map(({ name }) => `${path} by ${name}`);
+    });
+    expect(named).toEqual([]);
   });
 
   // Two sets are enough: one lets somebody read the object, another the record, and a third that says something of the field can only add to it.
@@ -100,10 +114,9 @@ describe('Fields that name a record which not everybody may open', () => {
     const pairs = all.flatMap((one, at) => all.slice(at).map((other) => [...new Set([one, other])]));
     const wrong = pairs.flatMap((held) => seenWith(held).filter(({ path, opens, enters, readable, editable }) => opens && (!readable || (enters && HIDDEN.has(path) && !editable && !NOT_ENTERED.includes(path))))
       .map(({ path, readable }) => `${path} is ${readable ? 'locked' : 'hidden'} for ${held.map(({ name }) => name).join(' with ')}`));
-    // Accounts enters only what adds a cost, and posting refuses a line of a count there. Who sets the cost of what a count found reads counts with the same set.
-    const restricted = pairs.flatMap((held) => seenWith([...new Set([sets.get('erp_employee')!, ...held])]).filter(({ path, opens, readable }) => readable && !opens && !STAYS.includes(path)).map(({ path }) => path));
+    const restricted = pairs.flatMap((held) => seenWith([...new Set([sets.get('erp_employee')!, ...held])]).filter(({ path, opens, readable }) => readable && !opens).map(({ path }) => path));
     expect(restricted).toEqual([]);
-    expect(wrong).toEqual(['erp_cost_entry_line.count_line is locked for erp_stock_clerk with erp_accounts']);
+    expect(wrong).toEqual([]);
   });
 
   it('are named by every set that reads the record, or the one that names it, as soon as one set hides them', () => {
@@ -126,15 +139,15 @@ describe('Fields that name a record which not everybody may open', () => {
       const said = (path: string, row: string) => row.split(`**${labelOf(...(path.split('.') as [string, string]))}**`).length - 1;
       const missing = references.filter(({ object, field, reference }) => HIDDEN.has(`${object}.${field}`) && !said(`${object}.${field}`, rows[OPENS.findIndex((records) => records.includes(reference))] ?? ''));
       expect(missing, page).toEqual([]);
-      // Two objects have a field with the same name, and each is said.
-      for (const path of ['erp_purchase_order_cost.purchase_order_line', 'erp_production_report_cost.report', 'erp_value_ledger.source_record']) expect(said(path, rows.join()), `${path} on ${page}`).toBe(2);
-      // *Ledger Row* is the name of two fields in English, and of one in Chinese.
-      expect(said('erp_value_ledger.stock_ledger', rows.join()), page).toBe(page.includes('zh-Hans') ? 1 : 2);
+      // Two or three objects have a field with the same name, and each is said.
+      for (const [path, times] of [['erp_purchase_order_cost.purchase_order_line', 2], ['erp_production_report_cost.report', 2], ['erp_work_order_cost.work_order', 3], ['erp_value_ledger.source_record', 4], ['erp_production_loss.stock_ledger', page.includes('zh-Hans') ? 2 : 3]] as [string, number][]) expect(said(path, rows.join()), `${path} on ${page}`).toBe(times);
+      // *Ledger Row* is the name of three fields in English. In Chinese that of the value ledger has another.
+      expect(said('erp_value_ledger.stock_ledger', rows.join()), page).toBe(page.includes('zh-Hans') ? 1 : 3);
     }
   });
 
   it('leave no line with the technical name of the object behind, where the id is kept as text', () => {
-    for (const name of ['erp_value_ledger', 'erp_goods_without_cost']) expect((config.objects as Row[]).find((object) => object.name === name)!.fields.source_object, name).toMatchObject({ hidden: true });
+    for (const name of ['erp_value_ledger', 'erp_goods_without_cost', 'erp_production_loss', 'erp_outside_cost']) expect((config.objects as Row[]).find((object) => object.name === name)!.fields.source_object, name).toMatchObject({ hidden: true });
   });
 
   describe('over REST', () => {
@@ -184,7 +197,11 @@ describe('Fields that name a record which not everybody may open', () => {
       const worth = await room.asSystem('erp_value_ledger', {
         value_date: ledger_date, item, stock_ledger, ledger_date, quantity: 5, unit, amount: 10, kind: 'price', source_object, source_record, source_line, source_line_number, source_document_number, posted_at: new Date().toISOString(),
       });
+      const { id: work_order, order_number } = await room.asSystem('erp_work_order', { product: item, quantity: 5 });
+      const made = await room.asSystem('erp_work_order_cost', { work_order, order_number, item, unit });
+      const lost = await room.asSystem('erp_production_loss', { loss_date: ledger_date, kind: 'at_no_cost', work_order, order_number, amount: 0, item, unit, stock_ledger, source_object, source_record, source_document_number });
       for (const [object, { id }, names] of [
+        ['erp_work_order_cost', made, { work_order }], ['erp_production_loss', lost, { work_order, stock_ledger, source_record }],
         ['erp_goods_without_cost', missing, { stock_ledger, source_record }], ['erp_purchase_order_cost', expected, { purchase_order_line }], ['erp_value_ledger', worth, { stock_ledger, source_record, source_line }],
       ] as [string, Row, Row][]) {
         expect(await read('manager', object, id), object).toMatchObject(names);
@@ -193,6 +210,8 @@ describe('Fields that name a record which not everybody may open', () => {
         for (const field of Object.keys(names)) expect(seen, object).not.toHaveProperty(field);
       }
       // The number of the document stays, and nobody finds a row by the id.
+      expect(await read('seesCosts', 'erp_work_order_cost', made.id)).toMatchObject({ order_number });
+      expect(await read('seesCosts', 'erp_production_loss', lost.id)).toMatchObject({ order_number, source_document_number });
       expect(await read('seesCosts', 'erp_value_ledger', worth.id)).toMatchObject({ source_document_number });
       expect((await room.call('seesCosts', 'GET', `/data/erp_value_ledger?filter=${encodeURIComponent(JSON.stringify([['source_record', '=', source_record]]))}`)).status).toBe(403);
     });

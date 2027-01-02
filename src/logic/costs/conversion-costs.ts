@@ -7,8 +7,9 @@ import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
 import { allOf, byId, compare } from '../records.js';
 import type { Pool } from './average-days.js';
-import { CONVERSION, hidesItsAverage } from './average.js';
+import { hidesItsAverage } from './average.js';
 import { workedOut } from './joined.js';
+import { CONVERSION } from './lines-of-conversions.js';
 import { grouped, inParts, inWords, rowsBy } from './reading.js';
 import { inForce } from './value-rows.js';
 
@@ -156,7 +157,7 @@ const worthBefore = async (ctx: Ctx, asked: { item: string; day: string }[], fro
     const cost = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', rows.map(({ id }) => id), ['stock_ledger', 'value_date', 'amount']), (row) => row.stock_ledger);
     for (const { key, item, day, last: on } of without) {
       if (hidesItsAverage(moves.get(`${item} ${on}`) ?? [])) {
-        const known = (await workedOut(ctx, [item], on, force, later(day, -1))).get(item)!.last_known;
+        const known = (await workedOut(ctx, [item], { from: on, force, through: later(day, -1) })).valued.get(item)!.last_known;
         if (known) found.set(key, known);
         continue;
       }

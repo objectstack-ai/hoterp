@@ -9,7 +9,7 @@ if (missing.length) throw new Error(`The app has no such job any more: ${missing
 
 /**
  * The app as it is published, for random stories (stories.test.ts). A job that ran by the clock would come between two steps, and the second calculation would not know between which. So the clock starts none
- * here, and the three that a story tells of have a button each, which runs the very script of the job.
+ * here, and those that a story tells of have a button each, which runs the very script of the job.
  */
 export default defineStack({
   ...hoterp,

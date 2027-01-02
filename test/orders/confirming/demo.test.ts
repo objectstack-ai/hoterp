@@ -29,7 +29,8 @@ describe('The orders of the demo company', () => {
   });
 
   it.each(SIDES)('are left as they are when they are reopened and confirmed once more: %s', async (side) => {
-    const changing = ['updated_at', 'updated_by', 'revision'];
+    // What an order went on with is not in what is saved: test/mixed/saved-rows.ts.
+    const changing = ['updated_at', 'updated_by', 'revision', 'went_on_version'];
     const stored = async (id: string) => {
       const rows = [await room.head(side, { id }), ...(await room.rows(`erp_${side}_order_line`, { [`${side}_order`]: id })).sort((a, b) => a.line_number - b.line_number)];
       return rows.map((row) => Object.fromEntries(Object.entries(row).filter(([field]) => !changing.includes(field))));

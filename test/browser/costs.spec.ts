@@ -56,7 +56,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       // A line is made here, on its document.
       if (screen === 'computer') await expect(page.getByRole('main').getByRole('button', { name: 'New', exact: true }).first()).toBeVisible();
       await press(page, 'Post');
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Post', exact: true }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post', exact: true }).click();
       const main = page.getByRole('main');
       await expect(main.getByText('Posted', { exact: true }).first()).toBeVisible();
       await expect(main.getByText('$50.00').first()).toBeVisible();
@@ -87,8 +87,19 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       await expect(line(2)).toBeVisible();
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${screen}-picker.png` });
       await expect(line(2)).toContainText(`Freight on a ${screen}`);
-      await expect(line(2)).toContainText('45');
+      await expect(line(2)).toContainText('45.00 USD');
       await expect(line(1)).toContainText('Desk');
+
+      // The whole table can be sorted by each of its columns.
+      await page.getByRole('button', { name: 'Browse all records' }).click();
+      const table = page.getByRole('dialog', { name: "Line of a Supplier's Bill" });
+      const amounts = table.getByRole('row').filter({ hasText: bill.number });
+      for (const column of ['Category', 'Item', 'Description', 'Amount']) {
+        const sorted = page.waitForResponse((answer) => answer.url().includes('/data/erp_purchase_bill_line?') && answer.url().includes('sort='));
+        await table.getByRole('columnheader', { name: column }).click();
+        expect((await sorted).status(), column).toBe(200);
+      }
+      await expect(amounts).toContainText(['45.00', '1,000.00']);
     });
 
     test('the stock manager sets what goods cost that came in without a cost', async ({ page }) => {
@@ -110,7 +121,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       const [entry] = await room.rows('erp_cost_entry', { kind: 'set_cost', status: 'draft' });
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_cost_entry/record/${entry.id}`);
       await press(page, 'Post');
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Post', exact: true }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post', exact: true }).click();
       await expect(page.getByRole('main').getByText('Posted', { exact: true }).first()).toBeVisible();
       await expect(async () => {
         const worth = await room.rows('erp_value_ledger', { source_record: entry.id });

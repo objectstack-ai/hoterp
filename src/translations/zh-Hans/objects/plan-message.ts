@@ -3,6 +3,8 @@ import { SeePlanMessages } from '../../../actions/index.js';
 import { PLANNED_ITEM } from '../planning-words.js';
 import { refusalsOf } from '../refusals.js';
 
+const bulkActions = { erp_see_plan_messages: { label: '已看过' } };
+
 export const erp_plan_message: ObjectTranslationData = {
   label: '计划提醒',
   pluralLabel: '计划提醒',
@@ -28,6 +30,6 @@ export const erp_plan_message: ObjectTranslationData = {
   _actions: {
     erp_see_plan_messages: { label: '已看过', description: '在内容有变化之前不再显示这些提醒。“仍是草稿”七天后会再次显示。', refusals: refusalsOf(SeePlanMessages) },
   },
-  _views: { default: { label: '全部提醒', emptyState: { title: '没有提醒', message: '在途采购或生产不再符合需求时，提醒会显示在这里。' } }, to_see: { label: '计划提醒', emptyState: { title: '没有提醒', message: '在途采购或生产不再符合需求时，提醒会显示在这里。' }, bulkActions: { erp_see_plan_messages: { label: '已看过' } } } },
+  _views: { default: { label: '全部提醒', bulkActions, emptyState: { title: '没有提醒', message: '在途采购或生产不再符合需求时，提醒会显示在这里。' } }, to_see: { label: '计划提醒', emptyState: { title: '没有提醒', message: '在途采购或生产不再符合需求时，提醒会显示在这里。' }, bulkActions } },
   _sections: { message: { label: '提醒' }, now: { label: '目前' }, better: { label: '建议改为' }, seen: { label: '查看' } },
 };

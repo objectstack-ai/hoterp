@@ -28,7 +28,7 @@ export const KeepMovementWithDraft = defineHook({
   label: 'A movement changes only while it is a draft',
   object: 'erp_stock_movement',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('JUST_POSTED', 'COST_NOT_ON_RECEIPT', 'HELD_LINE_STAYS'),
+  refusals: refusals('JUST_POSTED', 'WAITS_FOR_APPROVAL', 'COST_NOT_ON_RECEIPT', 'HELD_LINE_STAYS'),
   runAs: 'system', // the status is read-only for a person
   handler: movementSaved,
   capabilities: ['api.read', 'api.write'],

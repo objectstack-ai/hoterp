@@ -266,6 +266,28 @@ describe('EX-03-267 let through without the deposit', () => {
     expect(model.closeOrder('A')).toEqual(OK);
     expect(askAgain()).toEqual(OK);
   });
+  it('of a cancelled order it is taken back too, and no other button changes such an order (rule 32 of stage 2)', () => {
+    expect(letThrough()).toEqual(OK);
+    expect(model.money.approveCredit('A', CHIEF)).toEqual(OK);
+    expect(model.cancel('A')).toEqual(OK);
+    const shown = () => [model.order('A'), model.money.orderTotals('A'), state()];
+    const before = shown();
+    const refused = [
+      model.confirm('A'), model.reopen('A'), model.closeOrder('A'), model.cancel('A'), model.deleteOrder('A'), model.changeDates('A', [1], T(3)), model.reserve('A'),
+      model.release('A'), model.requestMissing('A', 'R'), setLine('A', 1, { quantity: 1 }),
+      model.money.approveCredit('A', CHIEF), model.money.takeApprovalBack('A', CHIEF), letThrough(),
+    ];
+    expect(refused.map((answer) => (answer.ok ? 'done' : answer.rule))).toEqual([30, 30, 32, 32, 30, 30, 41, 41, 49, 30, 85, 85, 61]);
+    // These take several orders and pass it over.
+    model.deliver('A', 'D');
+    model.money.bill('sales', ['A'], 'B');
+    model.money.settleOutside('sales', ['A'], 'C');
+    expect([model.documents(), model.money.bills()]).toEqual([[], []]);
+    expect(shown()).toEqual(before);
+    expect(model.copyOrder('A', 'E')).toEqual(OK);
+    expect(askAgain()).toEqual(OK);
+    expect(askAgain()).toEqual(refusedBy(61));
+  });
   it('Copy does not take it, and the approval of the credit is another thing', () => {
     expect(letThrough()).toEqual(OK);
     expect(model.copyOrder('A', 'B')).toEqual(OK);

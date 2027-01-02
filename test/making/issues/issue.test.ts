@@ -73,6 +73,24 @@ describe('Materials are issued for a work order', () => {
     expect(refused.message).toContain(draft.issue_number);
   });
 
+  it('a second press names the draft and how much is still short', async () => {
+    await shop.holds({ GLUE: 3 });
+    const { id } = await shop.released('DESK', 100); // needs 5
+    expect(await shop.issueMaterials(id)).toMatchObject({ outcome: 'partly', missing: 'GLUE 2 (MAIN)' });
+    const [{ issue_number }] = await shop.drafts(id);
+    expect((await shop.issueMaterials(id)).message).toContain(`These materials are not in the stock, or are reserved for other orders: GLUE 2 (MAIN).\nThese drafts already hold what is there: ${issue_number}.`);
+  });
+
+  it('a draft for another order that has the goods is named alone', async () => {
+    await shop.holds({ GLUE: 5 });
+    const [a, b] = [await shop.released('DESK', 100, { reserve_stock: 'by_hand' }), await shop.released('DESK', 100, { reserve_stock: 'by_hand' })];
+    await shop.issueMaterials(a.id);
+    const [{ issue_number }] = await shop.drafts(a.id);
+    const { message } = await shop.issueMaterials(b.id);
+    expect(message).toContain(`These drafts already hold what is there: ${issue_number}.`);
+    expect(message).not.toContain('not in the stock');
+  });
+
   it('EX-04-21 a pail is more than needed', async () => {
     await shop.holds({ GLUE: 10 });
     const { id } = await shop.released('DESK', 10);

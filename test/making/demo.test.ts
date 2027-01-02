@@ -52,10 +52,10 @@ describe('The workshop of the demo company', () => {
     expect(await shop.rows('erp_work_center')).toHaveLength(7); // welding, and the two firms outside with it
   });
 
-  it('has 23 work orders in every state, whose numbers agree with their documents, the stock and the ledger', async () => {
+  it('has 24 work orders in every state, whose numbers agree with their documents, the stock and the ledger', async () => {
     const orders = await shop.rows('erp_work_order');
     const states = orders.map(({ status, reopened_at }) => (reopened_at ? 'being changed' : status));
-    expect(['draft', 'being changed', 'released', 'finished', 'cancelled'].map((state) => states.filter((found) => found === state).length)).toEqual([3, 1, 11, 7, 1]);
+    expect(['draft', 'being changed', 'released', 'finished', 'cancelled'].map((state) => states.filter((found) => found === state).length)).toEqual([3, 1, 11, 8, 1]);
     await shop.addsUp();
     await shop.workAddsUp();
   });
@@ -67,9 +67,9 @@ describe('The workshop of the demo company', () => {
     expect(await tile('orders_due')).toBeGreaterThan(0);
     const others = ['orders_late', 'orders_reopened', 'orders_ready_to_finish', 'orders_resting', 'orders_owing', 'pieces_to_inspect', 'pieces_held'];
     expect(await Promise.all(others.map(tile))).toEqual([1, 1, 1, 1, 1, 2, 1]);
-    // A desk that the machine spoilt, a chair with a crack in the wood, and a frame that came back scratched. The chair that was made again is longer ago.
+    // A desk that the machine spoilt, a chair with a crack in the wood, a frame that came back scratched, and two of a trial of a whiter oil. The chair that was made again is longer ago.
     const scrap = await asked(widget('scrap_by_reason'));
-    expect(scrap.map(({ scrap_reason, scrapped }) => [scrap_reason, Number(scrapped)]).sort()).toEqual([['Machine', 1], ['Material', 1], ['Work', 1]]);
+    expect(scrap.map(({ scrap_reason, scrapped }) => [scrap_reason, Number(scrapped)]).sort()).toEqual([['Machine', 1], ['Material', 1], ['Material', 2], ['Work', 1]]);
     // And two walnut desks whose tops were split, and a top that was too short: a row for each product.
     const decided = await asked(widget('scrap_decided'));
     expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])]).sort()).toEqual([['Work', 1], ['Work', 2]]);
@@ -97,7 +97,7 @@ describe('The workshop of the demo company', () => {
   it('compares what the finished orders have used with what was planned', async () => {
     for (const { dataset, rows, values, runtimeFilter } of [MaterialsUsedAgainstPlanned, MinutesUsedAgainstPlanned] as any[]) {
       const found = await asked({ dataset, dimensions: rows, values, filter: { ...runtimeFilter, finished_on: { $gte: day(-30) } } });
-      expect([...new Set(found.map(({ order_number }) => order_number))].sort(), dataset).toEqual(['WO-000001', 'WO-000002', 'WO-000003', 'WO-000004', 'WO-000021', 'WO-000022']);
+      expect([...new Set(found.map(({ order_number }) => order_number))].sort(), dataset).toEqual(['WO-000001', 'WO-000002', 'WO-000003', 'WO-000004', 'WO-000007', 'WO-000022', 'WO-000023']);
       expect(found.some(({ more }) => Number(more) > 0), dataset).toBe(true);
     }
   });

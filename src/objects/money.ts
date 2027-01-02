@@ -1,5 +1,5 @@
 import { F, P, cel } from '@objectstack/spec';
-import { POSTED_CLOSED_STATES, forBodies, ofDocument, orderOfLine, postedAt, postedStatus } from './order-lines.js';
+import { CURRENCY_STAYS, POSTED_CLOSED_STATES, forBodies, ofDocument, orderOfLine, postedAt, postedStatus } from './order-lines.js';
 import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
 import { WRITE_OFF_REASONS } from './write-off-reasons.js';
 
@@ -50,10 +50,10 @@ export const currencyOf = (inlineHelpText?: string) => ({ type: 'text' as const,
 
 /**
  * Rule 55: the platform works out the company amount with the rate that was in force on `rate_date`, each time an amount, the currency or that date is written, also with the value it has. ⛔ So nobody
- * writes one of them to a posted document. No other value can be stored in it: that is why a reversal, whose company amounts are those of its original (rule 59), has the rate date of its original.
+ * writes one of them to a posted document. A reversal takes the rate that its original keeps, whatever is in the list of rates by now (rule 59), and from then on the platform refuses another date or currency on the original.
  */
-const homeAmount = { field: 'company_amount', rateDate: 'rate_date', rateField: 'exchange_rate' };
-/** Not the bill date, because of the reversal. The hook of the bill writes it to the bill and its lines; an action that writes a reversal does so itself. */
+const homeAmount = (original: string) => ({ field: 'company_amount', rateDate: 'rate_date', rateField: 'exchange_rate', rateFrom: original });
+/** Not the bill date: a reversal shows that of its original. The hook of the bill writes it to the bill and its lines; an action that writes a reversal does so itself. */
 const rateDate = { type: 'date' as const, label: 'Date of the Exchange Rate', readonly: true, hidden: true };
 const companyAmount = (inlineHelpText: string) => ({
   company_amount: { type: 'currency' as const, label: 'Company Amount', readonly: true, inlineHelpText },
@@ -154,7 +154,7 @@ export const billFields = (side: Side) => {
     [party]: {
       ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupFilters: ACTIVE,
       // Rule 94: the form shows the currency before it is saved, also over another one. That of the company is not known to it, so it stays empty then, and is filled in as the bill is saved.
-      // ⚠ PLATFORM-GAP, card #360: the form does the same when lines were entered already. On a saved bill the hook keeps the currency; on a new one nobody can tell.
+      // On a new bill it does so also when lines were typed already, and on a saved one never once it has had a line: `CURRENCY_STAYS`.
       lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }],
     },
     bill_date: { type: 'date' as const, label: 'Bill Date', required: true, defaultValue: cel`today()`, inlineHelpText: NOT_LATER },
@@ -163,7 +163,7 @@ export const billFields = (side: Side) => {
     },
     due_date: { type: 'date' as const, label: 'Due Date', inlineHelpText: 'Worked out from the bill date and the payment terms. It can be changed.' },
     // A new form would open with the currency of the company, and when it is opened from the page of a customer, theirs would not take its place. So the default says that there is none.
-    currency: { ...currencyOf(`Filled in when you choose the ${party}. Left empty, it is that of the ${party}, or else the company's. It cannot change once the bill has lines.`), defaultValue: cel`null` },
+    currency: { ...currencyOf(`Filled in when you choose the ${party}. Left empty, it is that of the ${party}, or else the company's. It cannot change once the bill has lines.`), defaultValue: cel`null`, uiReadonlyWhen: CURRENCY_STAYS },
     rate_date: rateDate,
     use_deposits: {
       type: 'boolean' as const, label: 'Use Deposits', defaultValue: true, visibleWhen: isKind('bill'), inlineHelpText: 'Posting takes what was paid in advance for the orders on this bill.',
@@ -177,7 +177,7 @@ export const billFields = (side: Side) => {
     net: amountIn('currency', 'Without Tax', { readonly: true }),
     tax: amountIn('currency', 'Tax', { readonly: true }),
     total: {
-      type: 'currency' as const, label: 'Total', readonly: true, inlineHelpText: 'With tax.', currencyConfig: { currencyMode: 'record' as const, currencyField: 'currency', homeAmount },
+      type: 'currency' as const, label: 'Total', readonly: true, inlineHelpText: 'With tax.', currencyConfig: { currencyMode: 'record' as const, currencyField: 'currency', homeAmount: homeAmount('reverses.total') },
     },
     ...companyAmount("The total in the company's own currency, at the exchange rate of the bill date."),
     ...ofOpenItem(side),
@@ -201,7 +201,7 @@ export const billGroups = (side: Side, more: string[], paper: string[] = []) => 
   return [
     { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'open_amount', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
     {
-      key: 'lines', label: 'Lines', relatedList: `${bill}_line`,
+      key: 'lines', label: 'Lines', relatedList: `${bill}_line.${own(bill)}`,
       // What a line without goods needs comes first: goods are put on the bill by the button. Narrow enough for a phone.
       formColumns: [
         { name: 'category', width: 130, autofill: false },
@@ -262,6 +262,9 @@ export const billLineFields = (side: Side) => {
     category: {
       ...lookup('Category', 'erp_bill_category'), relatedList: false as const, lookupFilters: ACTIVE, inlineHelpText: 'What a line without goods is for, such as freight.',
     },
+    // Of a reversal: the bill that it takes back, for the exchange rate. ⛔ Not its line: a line that others take a rate from makes the platform look into the
+    // recycle bin for every line of a draft whose rate changes. Older reversals name none.
+    reversed_bill: { ...lookup('Reversed Bill', bill), relatedList: false as const, readonly: true, visibleWhen: P`has(record.reversed_bill) && record.reversed_bill != null` },
     // From the order line or the movement line. The line hook writes it.
     item: { ...lookup('Item', 'erp_item'), readonly: true, descriptionField: 'code' },
     item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.?code.orValue('')` },
@@ -277,7 +280,7 @@ export const billLineFields = (side: Side) => {
     discount: { type: 'percent' as const, label: 'Discount', precision: 5, scale: 2, min: 0, max: 100, defaultValue: 0, percentDisplay: 'plain' as const },
     amount: {
       type: 'currency' as const, label: 'Amount', readonly: side === 'sales', inlineHelpText: side === 'sales' ? 'Without tax.' : 'Without tax. It can be typed over by a few cents to match the paper.',
-      currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency`, homeAmount },
+      currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency`, homeAmount: homeAmount('reversed_bill.total') },
     },
     tax_rate: { ...lookup('Tax Rate', 'erp_tax_rate'), relatedList: false as const, descriptionField: 'percentage', lookupFilters: ACTIVE },
     // Rule 57: what a credit has left of the tax of a line cannot be told from the tax by rate of the credits.
@@ -294,7 +297,7 @@ export const billLineGroups = (side: Side, more: string[] = []) => [
   {
     key: 'line', label: 'Line',
     fields: [
-      own(SIDES[side].bill), 'line_number', 'order_line', own(SIDES[side].order), 'movement_line', 'credited_line', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
+      own(SIDES[side].bill), 'line_number', 'order_line', own(SIDES[side].order), 'movement_line', 'credited_line', 'reversed_bill', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
       'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
     ],
   },
@@ -352,7 +355,7 @@ export const paymentFields = (side: Side) => {
     method: { type: 'select' as const, label: 'Method', required: true, defaultValue: 'transfer', options: METHODS },
     reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: 'What the bank statement or the cheque says.' },
     // Without a default the form begins with the company's currency, and New on the page of a customer keeps that. The hook fills in what stays empty.
-    currency: { ...currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`), defaultValue: cel`null` },
+    currency: { ...currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`), defaultValue: cel`null`, uiReadonlyWhen: CURRENCY_STAYS },
     amount: amountIn('currency', 'Amount', { required: true, min: 0 }),
     // Rule 63: when the account is in another currency than the payment.
     account_currency: { type: 'text' as const, label: 'Currency of the Account', valueDomain: 'iso_4217_currency' as const, readonly: true, hidden: true },

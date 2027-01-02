@@ -11,6 +11,7 @@ import { checkLines, linesToPost, type CheckedLine, type LineToCheck } from '../
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 import { batchKey, dateBatches, earliestExpiry, findBatches, makeBatches, wantedOf } from './batches.js';
 import { codesOf, lossOf } from './loss.js';
+import { keepConverted } from './pairs.js';
 
 type Line = AppRecord<'erp_conversion_line'> & LineToCheck;
 type Checked = CheckedLine<Line>;
@@ -81,7 +82,11 @@ export const postConversion = async (_input: unknown, ctx: ActionContext<'erp_co
   // Batches and balance rows are made before the transaction. A conversion that is refused by what is known now makes none.
   if (ctx.record!.status === 'draft') {
     const draft = await read().catch((refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; });
-    if (draft) await createMissingBalances(ctx, rowsOfIt(draft, await makeBatches(ctx, draft.wanted)).rows);
+    if (draft) {
+      await createMissingBalances(ctx, rowsOfIt(draft, await makeBatches(ctx, draft.wanted)).rows);
+      const { conversion, out, came } = draft;
+      await keepConverted(ctx, out.map(({ item }) => item.id), came.filter(({ line }) => conversion.share_by !== 'shares' || counted(line.share ?? 0) > 0n).map(({ item }) => item.id), conversion.organization_id);
+    }
   }
   return ctx.api.transaction(async () => {
     if ((await Conversions.update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } })) !== 1) {

@@ -96,6 +96,7 @@ export const erp_conversion: ObjectTranslationData = {
         fields: {
           not_valued: '还没有算出，请过几分钟再看',
           not_known: '成本未知：这些物料当天互相转换，而且没有任何剩余',
+          stays: '这张转换单已冲销：转入物料保持当时的价值',
           went_out: '转出合计', came_in: '转入合计', out: '转出', in: '转入',
         },
         columns: { out: { ...SIDE, value: '金额', each: '单位成本' }, in: { ...SIDE, value: '金额', extra: '附加成本', each: '单位成本' } },

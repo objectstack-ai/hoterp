@@ -110,6 +110,18 @@ describe('conversions on plain data', () => {
     w.convert(-1, [['D', 1]], [['N', 1]]); for (let i = 0; i < 3; i++) w.convert(-1, [['N', 1]], [['D', 1, 45], ['O', 1, 55]]); const reversal = w.sendBack('D', second, -1, 10);
     expect(w.run()).toEqual({ D: [37, 0.07], N: [98, 0.97], O: [3, 0.03] }); expect(w.worth(reversal)).toBe(-0.02);
   });
+  it('EX-07-235: what is left of a ring goes back to the supplier', () => {
+    const w = world(); w.receive('D', -3, 10, 100); const order = w.receive('D', -2, 10, 100); w.convert(0, [['D', 20]], [['N', 20]]); w.convert(0, [['N', 20]], [['D', 10]]); const back = w.sendBack('D', order, 0, 10);
+    expect(w.run()).toEqual({ D: [0, 0], N: [0, 0] }); expect([w.conv(0), w.conv(1), w.worth(back)]).toEqual([[4000, 4000], [4000, 4000], -2000]);
+  });
+  it('EX-07-236: two items of a ring go back to their suppliers', () => {
+    let w = world(); w.receive('D', -3, 10, 100); w.receive('N', -3, 10, 50); let desks = w.receive('D', -2, 10, 100); const others = w.receive('N', -2, 10, 50); w.issue('D', -1, 10); w.issue('N', -1, 10);
+    w.convert(0, [['D', 5]], [['N', 5]]); w.convert(0, [['N', 10]], [['D', 5]]); let back = w.sendBack('D', desks, 0, 10); const sent = w.sendBack('N', others, 0, 5);
+    expect(w.run()).toEqual({ D: [0, 0], N: [0, 0] }); expect([w.worth(back), w.worth(sent), w.conv(0), w.conv(1)]).toEqual([-1250, -250, [625, 625], [875, 875]]);
+    w = world(); w.receive('D', -3, 10, 100); w.receive('N', -3, 10, 50); desks = w.receive('D', -2, 10, 100); w.receive('N', -2, 10, 50); w.issue('D', -1, 17);
+    w.convert(0, [['D', 2]], [['N', 2]]); w.convert(0, [['N', 20]], [['D', 9]]); back = w.sendBack('D', desks, 0, 10);
+    expect(w.run()).toEqual({ D: [0, 0], N: [2, 112.5] }); expect([w.worth(back), w.conv(0), w.conv(1)]).toEqual([-1187.5, [237.5, 237.5], [1125, 1125]]);
+  });
   it('goods go back from an item of which only what goes round would be left', () => {
     const w = world(); const goods = w.receive('D', -2, 10, 100); w.receive('N', -2, 10, 130); w.convert(0, [['D', 5]], [['N', 5]]); w.convert(0, [['N', 5]], [['D', 5]]); const back = w.sendBack('D', goods, 0, 10);
     // Since they went back they have come in at nothing, because there was no other D (rule 78). They leave at the average: 15 × D = 5 × N and 15 × N = 1,300.00 + 5 × D.
@@ -131,6 +143,11 @@ describe('conversions on plain data', () => {
       w = world(); w.receive('D', -4, 15, 100); w.convert(-2, [['D', 15]], [['N', 15]]); w.convert(-2, [['N', 15]], [['D', 5]]); w.issue('D', -3, 5); if (between) w.run(); w.receive('D', 0, 3, null);
       expect(w.run(between ? day(0) : undefined)).toMatchObject({ D: [3, 300], N: [0, 0] });
     }
+  });
+  it('EX-07-237: what came and went on the day of a ring', () => {
+    const w = world(); w.receive('D', -1, 1, 100); w.convert(-1, [['D', 1]], [['N', 1]]); w.convert(-1, [['N', 1]], [['D', 1]]); w.convert(-1, [['D', 1]], [['S', 3]]); w.convert(-1, [['S', 3]], [['N', 3]]);
+    w.receive('D', 0, 30, null); w.sendBack('D', w.receive('D', 0, 1, 50), 0, 1);
+    expect(w.run().D).toEqual([30, 1999.95]);
   });
   it('EX-07-129: no cost, in a ring', () => {
     let w = world(); const r = w.receive('D', 0, 5, null); w.convert(0, [['D', 5]], [['N', 5]]); w.convert(0, [['N', 2]], [['D', 2]]); expect(w.run()).toEqual({ D: [2, 0], N: [3, 0] });

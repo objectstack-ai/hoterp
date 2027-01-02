@@ -37,6 +37,8 @@ const masterData = {
   erp_tax_rate: read,
 };
 
+/** Blanket orders (docs/stages/07/design.md, part 7B). Whoever reads orders reads these. ⛔ Their contracts, which have the prices in them, only who sees the prices of that side. */
+const blanketOrders = { erp_blanket_sales_order: read, erp_blanket_sales_order_line: read, erp_blanket_purchase_order: read, erp_blanket_purchase_order_line: read };
 /** What everyone who works with orders and their goods reads. A set that may do more with one of these says so after it. */
 const orders = {
   erp_customer: read,
@@ -52,6 +54,7 @@ const orders = {
   erp_purchase_receipt_line: read,
   erp_reserved_beyond_notice: read,
   erp_settings: read,
+  ...blanketOrders,
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
@@ -112,11 +115,12 @@ const behindMoney = {
   erp_customer: read, erp_customer_address: read, erp_supplier: read, erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
   erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
   erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
+  ...blanketOrders, erp_blanket_sales_order_contract: read, erp_blanket_purchase_order_contract: read,
   // The platform's own object: how much of another currency one unit of the company's buys, from a day on.
   sys_exchange_rate: read,
 };
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
-const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read };
+const costs = { erp_value_ledger: read, erp_item_cost: read, erp_goods_without_cost: read, erp_purchase_order_cost: read, erp_work_order_cost: read, erp_production_loss: read, erp_outside_cost: read };
 /** Converting items (docs/stages/07/design.md, part 7D). Whoever sees what goods cost sees where that comes from. */
 const conversions = <R extends object>(rights: R) => ({ erp_conversion: rights, erp_conversion_line: rights });
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
@@ -209,51 +213,69 @@ const READS_NO_BILLS = { [COPIED_FROM]: { readable: false, editable: false } };
 const READS_BILLS = { [COPIED_FROM]: { readable: true, editable: false } };
 /**
  * The same for the inspection plans of an item: who reads no plans is shown none of them (docs/stages/06-quality/design.md, *Who may do what*).
- * ⛔ Not for the plan of an operation or an inspection. Buttons read those, and the platform takes a button away from whoever may not read a field that it reads. A set of a company's own that names no
- * fields would then lose Start, Report and Finish beside a set that hides them.
  */
 const plansOfItems = (readable: boolean) => Object.fromEntries(PLANS_OF.erp_item.map((field) => [`erp_item.${field}`, { readable, editable: false }]));
 const READS_PLANS = plansOfItems(true);
 const READS_NO_PLANS = plansOfItems(false);
 
+/** Whoever works with orders reads blanket orders too. An approver reads the orders alone (docs/stages/07/design.md, part 7C). */
+const FROM_BLANKET = (side: 'sales' | 'purchase') => ({
+  blanket_order: `erp_blanket_${side}_order`, blanket_order_line: `erp_blanket_${side}_order_line`, confirmed_blanket_order_line: `erp_blanket_${side}_order_line`,
+});
 /**
- * Fields that name a record of another object, which not everybody who reads the first may read: they would be shown *Restricted record* there, and get its id. They can be hidden
- * where no button reads them, or where every set of ours that lets somebody press the button shows them.
- * test/roles/restricted-records.test.ts goes through all others and says why they stay.
+ * Fields that name a record of another object, which not everybody who reads the first may read: they would be shown *Restricted record* there, and get its id. A button may use them in its code. One that
+ * names them outside it, as a field of its window does, is hidden with them: every set of ours that lets somebody press it shows them. test/roles/restricted-records.test.ts finds a field that is missing here.
  */
 const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_delivery_line: { order_line: 'erp_sales_order_line', sales_order: 'erp_sales_order' },
   erp_purchase_receipt_line: {
     order_line: 'erp_purchase_order_line', purchase_order: 'erp_purchase_order', hold: 'erp_hold', production_report: 'erp_production_report',
   },
-  erp_stock_movement_line: { hold: 'erp_hold' },
-  erp_purchase_order_line: { work_order_material: 'erp_work_order_material' },
+  erp_stock_balance: { last_stocktake: 'erp_stock_count' },
+  erp_stock_movement: { customer: 'erp_customer' },
+  erp_stock_movement_line: { hold: 'erp_hold', customer: 'erp_customer' },
+  erp_item: { preferred_supplier: 'erp_supplier' },
+  erp_purchase_request_line: { sales_order_line: 'erp_sales_order_line', work_order_material: 'erp_work_order_material' },
+  erp_sales_order_line: FROM_BLANKET('sales'),
+  erp_purchase_order_line: { work_order_material: 'erp_work_order_material', work_order_operation: 'erp_work_order_operation', ...FROM_BLANKET('purchase') },
+  erp_work_order: { bill: 'erp_bill_of_materials', sales_order_line: 'erp_sales_order_line' },
+  erp_work_order_operation: { plan: 'erp_inspection_plan', supplier: 'erp_supplier', work_center: 'erp_work_center' },
+  erp_production_report: { receipt_line: 'erp_purchase_receipt_line' },
+  erp_inspection: { plan: 'erp_inspection_plan', customer: 'erp_customer', supplier: 'erp_supplier', ledger_row: 'erp_stock_ledger' },
+  erp_hold: { supplier: 'erp_supplier' },
+  erp_hold_decision: { ledger_row: 'erp_stock_ledger' },
   erp_work_center: { supplier: 'erp_supplier' },
   erp_equipment: { supplier: 'erp_supplier' },
   erp_maintenance_job: { supplier: 'erp_supplier' },
   erp_maintenance_job_part: { movement_line: 'erp_stock_movement_line' }, // on no screen, but its id was answered
   erp_sales_bill_line: { movement_line: 'erp_stock_movement_line' },
   erp_purchase_bill_line: { movement_line: 'erp_stock_movement_line' },
+  erp_cost_entry: { purchase_bill_line: 'erp_purchase_bill_line' },
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
   erp_production_report_cost: { report: 'erp_production_report' },
   erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
+  erp_work_order_cost: { work_order: 'erp_work_order' },
+  // The number of the document is told to them, as that of a value row is.
+  erp_outside_cost: { work_order: 'erp_work_order', work_order_operation: 'erp_work_order_operation', receipt_line: 'erp_purchase_receipt_line', source_record: 'erp_purchase_receipt', source_line: 'erp_purchase_receipt' },
   // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
   // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },
   erp_value_ledger: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
+  // The order, or a report or an issue of one: whoever reads orders reads these numbers there.
+  erp_production_loss: { work_order: 'erp_work_order', stock_ledger: 'erp_stock_ledger', source_record: 'erp_work_order' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**
  * What a set says of these fields: readable for who reads the record that is named. ⛔ A set that reads only one of the two says so as well, because one that says nothing gives nothing to somebody
  * who holds a second set that hides the field. Whoever enters the object gets all of them as editable, also those that the object keeps for the system (`readonly`): what is sent for these is left out as
- * before, and not refused.
+ * before, and not refused. A set that does not enter the object says editable too, for whoever enters it by a second set. ⛔ Not of the objects of `PLANS_OF`: who enters those writes some of their fields only.
  */
 const recordsNamed = (objects: Rights) =>
   Object.fromEntries(Object.entries(NAMES_A_RECORD).flatMap(([object, fields]) => Object.entries(fields).flatMap(([field, of]) => {
     const [own, named] = [objects[object], objects[of]];
     if (!own?.allowRead && !named?.allowRead) return [];
     const readable = Boolean(named?.allowRead);
-    return [[`${object}.${field}`, { readable, editable: readable && Boolean(own?.allowEdit || own?.allowCreate) }]];
+    return [[`${object}.${field}`, { readable, editable: readable && (!(object in PLANS_OF) || Boolean(own?.allowEdit || own?.allowCreate)) }]];
   })));
 const defineSet = (set: Parameters<typeof definePermissionSet>[0]) => definePermissionSet({ ...set, fields: { ...recordsNamed(set.objects as Rights), ...set.fields } });
 
@@ -325,6 +347,7 @@ export const StockManagerPermissions = defineSet({
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
     ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality, ...costs, ...costEntries }),
     ...thePlan,
+    erp_blanket_purchase_order_contract: read,
   },
   fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS, ...READS_BILLS },
   systemPermissions: [
@@ -401,6 +424,9 @@ export const SalesPermissions = defineSet({
     ...deliveries,
     erp_sales_order: { ...enter, ...remove, ...exportable },
     erp_sales_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_sales_order_contract: { ...enter, ...remove },
     ...workOrders,
     erp_production_report: read,
     ...moneyMasterData,
@@ -413,7 +439,7 @@ export const SalesPermissions = defineSet({
   fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_HOLD, ...READS_LIMITS, ...READS_NO_BILLS },
   systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_see_credit', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],
   // `closedStates` and the hook of the order keep every order that was confirmed once.
-  rowLevelSecurity: deletesAll('erp_sales_order'),
+  rowLevelSecurity: deletesAll('erp_sales_order', 'erp_blanket_sales_order', 'erp_blanket_sales_order_contract'),
 });
 
 export const PurchasingPermissions = defineSet({
@@ -431,6 +457,9 @@ export const PurchasingPermissions = defineSet({
     ...receipts,
     erp_purchase_order: { ...enter, ...remove, ...exportable },
     erp_purchase_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order_line: { ...enter, ...remove, ...exportable },
+    erp_blanket_purchase_order_contract: { ...enter, ...remove },
     ...workOrders,
     erp_production_report: read,
     ...reportCosts,
@@ -445,7 +474,7 @@ export const PurchasingPermissions = defineSet({
   systemPermissions: [
     'erp_keep_purchase_orders', 'erp_accept_differences', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits',
   ],
-  rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
+  rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item', 'erp_blanket_purchase_order', 'erp_blanket_purchase_order_contract'),
 });
 
 export const ProductionPermissions = defineSet({
@@ -569,6 +598,7 @@ export const AccountsManagerPermissions = defineSet({
     erp_stock_count: read, erp_stock_count_line: read, // to set the cost of what a count found
     erp_item_group: { ...read, allowEdit: true },
     erp_settings: { ...read, allowEdit: true },
+    erp_approval_rule: ENTERED,
     ...exported({
       erp_payment_terms: ENTERED, erp_tax_rate: ENTERED, erp_bill_category: ENTERED, erp_money_account: ENTERED, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED),
       ...costs, ...costEntries, ...closingAndExport, erp_sales_margin: read,
@@ -579,7 +609,7 @@ export const AccountsManagerPermissions = defineSet({
   fields: { ...READS_NO_PLANS, ...sharedWithAccounts('accounts manager') },
   systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_see_stock_value', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],
   rowLevelSecurity: [
-    ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account'),
+    ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account', 'erp_approval_rule'),
     // The platform's own object, and not open as ours are: without these, a rate is changed and deleted by the one who entered it only.
     { name: 'sys_exchange_rate_edit_all', object: 'sys_exchange_rate', operation: 'update', using: 'id != null' },
     ...deletesAll('sys_exchange_rate'),
@@ -622,10 +652,25 @@ export const QualityManagerPermissions = defineSet({
   rowLevelSecurity: deletesAll('erp_inspection_plan'),
 });
 
+/** Held beside another set, or alone by an owner who only approves (docs/stages/07/design.md, part 7C). Which documents somebody decides about is in the rows of *Approvals*. */
+export const ApproverPermissions = defineSet({
+  name: 'erp_approver',
+  label: 'Approver',
+  description: 'Approves the orders, purchase requests, issues and transfers that they are asked about. Sees these documents with their prices.',
+  objects: {
+    ...masterData, erp_approval_rule: read,
+    erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
+    erp_purchase_request: { ...read, readScope: 'org' as const }, erp_purchase_request_line: read, erp_stock_movement: read, erp_stock_movement_line: read,
+    erp_customer: read, erp_customer_address: read, erp_supplier: read,
+  },
+  fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_HOLD },
+  systemPermissions: ['erp_see_costs', 'erp_see_sales_prices', 'erp_see_customer_hold', 'erp_see_supplier_hold'],
+});
+
 export const SeesCostsPermissions = defineSet({
   name: 'erp_sees_costs',
   label: 'Sees Costs',
-  description: 'Adds seeing and entering costs: what items cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
+  description: 'Adds seeing and entering costs: what items and work orders cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
   systemPermissions: ['erp_see_costs', 'erp_see_stock_value'],
   objects: { ...reportCosts, ...costs, ...conversions(read) },
 });

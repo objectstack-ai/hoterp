@@ -1,3 +1,4 @@
+import type { CAN_WAIT } from './approvals/waiting.js';
 import { isByPerson, rowsOf, type LineHook } from './context.js';
 import { refuseUnitEntered } from './units-entered.js';
 
@@ -17,27 +18,35 @@ interface GuardedDocument {
   object: string;
   number: string;
   /** What is thrown when someone was faster: `JUST_POSTED`, or a refusal of its own for a document that is not posted. It names the `number`. */
-  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED' | 'REQUEST_JUST_CHANGED' | 'BILL_JUST_ACTIVATED' | 'WORK_ORDER_JUST_CHANGED';
+  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED' | 'REQUEST_JUST_CHANGED' | 'BILL_JUST_ACTIVATED' | 'WORK_ORDER_JUST_CHANGED' | 'BLANKET_JUST_CHANGED';
 }
 interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'sales_bill' | 'payment' | 'cost_entry' | 'conversion';
+  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'sales_bill' | 'payment' | 'cost_entry' | 'blanket_order' | 'conversion';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
 }
+
+/** `CAN_WAIT` for a document that can wait for an approval (docs/stages/07/design.md, part 7C). The hooks of the others would have to declare its refusal. */
+type Waits = typeof CAN_WAIT;
 
 /**
  * For the hook of the document itself, before update and delete. Answers `id`: the id of the document, or undefined for a new one. And `before`: the
  * document as it is now. ⛔ Whatever comes after this takes that and not `ctx.previous`, which was read before the wait.
  */
-export const draftOnly = async (ctx: LineHook, { object, number, refusal }: GuardedDocument): Promise<{ id?: string; before: any }> => {
+export const draftOnly = async (ctx: LineHook, { object, number, refusal }: GuardedDocument, waits?: Waits): Promise<{ id?: string; before: any }> => {
   const id = ctx.previous?.id;
   if (!id || !isByPerson(ctx)) return { id, before: ctx.previous };
   const drafts = await rowsOf(ctx, object).update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
   if (drafts !== 1) throw { code: refusal, params: { document: ctx.previous[number] } };
-  return { id, before: (await rowsOf(ctx, object).findOne({ where: { id } })) || ctx.previous };
+  const before = (await rowsOf(ctx, object).findOne({ where: { id } })) || ctx.previous;
+  if (waits && ctx.event !== 'beforeDelete') {
+    await waits.refuse(ctx, object, before, number);
+    Object.assign(ctx.input, waits.changedBy(ctx, before));
+  }
+  return { id, before };
 };
 
 /** What `lineOfDraft` answers. */
@@ -53,7 +62,7 @@ export interface LineOfDraft {
 
 /** What `lineOfDraft` does. `giveNumber` gets the number of a new line. Without it the line has none. */
 const takeLine = async (
-  ctx: LineHook, { object, number, refusal, field, called, lines = `${object}_line` }: GuardedLines, giveNumber?: (line: any, last: number) => void,
+  ctx: LineHook, { object, number, refusal, field, called, lines = `${object}_line` }: GuardedLines, giveNumber?: (line: any, last: number) => void, waits?: Waits,
 ): Promise<LineOfDraft | undefined> => {
   if (ctx.referentialFieldClear) return undefined;
   const line = { ...ctx.previous, ...ctx.input };
@@ -62,16 +71,21 @@ const takeLine = async (
   if (ctx.previous && id !== ctx.previous[field]) throw { code: 'LINE_STAYS', reason: called };
   const joins = !ctx.previous;
   if (joins && !id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: called };
+  let note: ((before: any) => Promise<void>) | undefined;
   for (let tries = 1; joins || byPerson; tries++) {
     const found = await rowsOf(ctx, object).findOne({ where: { id } });
     // The platform refuses a new line of a document that does not exist. One that comes back by itself had its document when the platform looked, and somebody has deleted it since.
     if (!found && ctx.restored) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'deleted' };
     if (!found) break;
     const { status, last_line_number, [number]: document } = found;
+    // The lines of a draft go with it, whether it waits or not.
+    const canWait = byPerson && !ctx.referentialCascadeDelete ? waits : undefined;
+    if (canWait) await canWait.refuse(ctx, object, found, number);
     if (byPerson && status !== 'draft') throw { code: refusal, params: { document } };
     const last = (last_line_number || 0) + (giveNumber && joins ? 1 : 0);
-    const held = { last_line_number: last, ...(called === 'order' && !joins ? { held_by_line: true } : {}) };
-    if ((await rowsOf(ctx, object).update(held, { multi: true, where: { id, status, last_line_number } })) === 1) {
+    const held = { last_line_number: last, ...((called === 'order' || called === 'blanket_order') && !joins ? { held_by_line: true } : {}) };
+    if ((await rowsOf(ctx, object).update(held, { multi: true, where: { id, status, last_line_number, ...(canWait ? { approval: found.approval ?? null } : {}) } })) === 1) {
+      if (canWait) note = (before) => canWait.noteChangedBy(ctx, object, found, before);
       if (joins) giveNumber?.(line, last);
       break;
     }
@@ -83,6 +97,7 @@ const takeLine = async (
     before = (await rowsOf(ctx, lines).findOne({ where: { id: before.id } })) || before;
     Object.assign(line, before, ctx.input);
   }
+  await note?.(before); // whether it changes anything is seen on the line as it is now
   return { line, byPerson, id, before };
 };
 
@@ -95,9 +110,20 @@ const takeLine = async (
  * purchase order line. The same holds when the platform empties a link because the record it names is deleted: then the hook does nothing, and this answers
  * undefined (`referentialFieldClear`), or its write to a confirmed order would refuse the delete for everybody (objectstack-ai/objectstack#44797).
  */
-export const lineOfDraft = (ctx: LineHook, document: GuardedLines) => takeLine(ctx, document, (line, last) => { ctx.input.line_number = line.line_number = last; });
+export const lineOfDraft = (ctx: LineHook, document: GuardedLines, waits?: Waits) => takeLine(ctx, document, (line, last) => { ctx.input.line_number = line.line_number = last; }, waits);
 /** The same for lines without a `line_number`: operations, whose number a person enters, and the rows of a tax. */
 export const operationOfDraft = (ctx: LineHook, document: GuardedLines) => takeLine(ctx, document);
+
+/** What `itemOfLine` does for a line without a warehouse, as that of a blanket order: the base unit, and the unit of a line that names none. */
+export const itemAndUnitOfLine = async (ctx: LineHook, line: any) => {
+  const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
+  if (item) {
+    line.unit ||= item.base_unit;
+    await refuseUnitEntered(ctx, line, item);
+    Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit });
+  }
+  return item;
+};
 
 /**
  * After `lineOfDraft`, on the line of an order: the item's base unit, in which the quantities of the line are kept, and it is the unit of a line that
@@ -106,15 +132,10 @@ export const operationOfDraft = (ctx: LineHook, document: GuardedLines) => takeL
  * undefined when the line is deleted. An item that is not there the platform refuses.
  */
 export const itemOfLine = async (ctx: LineHook, line: any, { object, field }: Pick<GuardedLines, 'object' | 'field'>) => {
-  const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
-  if (item) {
-    line.unit ||= item.base_unit;
-    await refuseUnitEntered(ctx, line, item);
-    Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit });
-    if (!line.warehouse && item.kind !== 'service') {
-      const order = await rowsOf(ctx, object).findOne({ where: { id: line[field] } });
-      if (order?.warehouse) ctx.input.warehouse = line.warehouse = order.warehouse;
-    }
+  const item = await itemAndUnitOfLine(ctx, line);
+  if (item && !line.warehouse && item.kind !== 'service') {
+    const order = await rowsOf(ctx, object).findOne({ where: { id: line[field] } });
+    if (order?.warehouse) ctx.input.warehouse = line.warehouse = order.warehouse;
   }
   return item;
 };
@@ -172,3 +193,6 @@ export const CUSTOMER_PAYMENT = { object: 'erp_customer_payment', number: 'payme
 export const SUPPLIER_PAYMENT = { object: 'erp_supplier_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'supplier_payment', called: 'payment' } as const;
 // Costs (docs/stages/03/design.md)
 export const COST_ENTRY = { object: 'erp_cost_entry', number: 'entry_number', refusal: 'JUST_POSTED', field: 'cost_entry', called: 'cost_entry' } as const;
+// Blanket orders (docs/stages/07/design.md, part 7B)
+export const BLANKET_SALES_ORDER = { object: 'erp_blanket_sales_order', number: 'order_number', refusal: 'BLANKET_JUST_CHANGED', field: 'blanket_sales_order', called: 'blanket_order' } as const;
+export const BLANKET_PURCHASE_ORDER = { object: 'erp_blanket_purchase_order', number: 'order_number', refusal: 'BLANKET_JUST_CHANGED', field: 'blanket_purchase_order', called: 'blanket_order' } as const;

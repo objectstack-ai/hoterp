@@ -8,6 +8,7 @@ import { approvalOfOrders } from './money/approved.js';
 import { purchaseBillLineSaved, salesBillLineSaved } from './money/bills-as-saved.js';
 import { purchaseCreditLineSaved, salesCreditLineSaved } from './money/credits-as-saved.js';
 import { customerPaymentLineSaved, supplierPaymentLineSaved } from './money/payments-as-saved.js';
+import { itemStillThere } from './items/item-gone.js';
 import { refuseInactiveRate } from './money/tax-rates.js';
 import { issueLineSaved } from './production/issues-as-saved.js';
 import { movementLineSaved } from './stock/movement-line-as-saved.js';
@@ -22,15 +23,15 @@ import { refuseUnitEntered } from './units-entered.js';
 type Restored = LineHook & { object: string; result: any; dispatch?: { mode: 'record' | 'per-row'; index: number } };
 
 /**
- * Before a line with goods comes back: a unit that its item does not have any more, and a tax rate that is inactive by now, are refused as if they were entered now. A bill takes the rate of an order line or of the line that it
+ * Before a line with goods comes back: an item that is deleted by now, a unit that its item does not have any more, and a tax rate that is inactive by now, are refused as if they were entered now. A bill takes the rate of an order line or of the line that it
  * credits as it is.
  */
 export const lineComesBack = async (ctx: LineHook & { object: string }) => {
   const line = ctx.input;
-  const item = line.item && line.unit ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : null;
+  const item = await itemStillThere(ctx, line.item, line.line_number);
   if (item?.kind === 'service' && ['erp_stock_movement_line', 'erp_material_issue_line', 'erp_conversion_line'].includes(ctx.object))
     throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { line: String(line.line_number), item: item.code } };
-  if (item) await refuseUnitEntered(asEntered(ctx), line, item);
+  if (item && line.unit) await refuseUnitEntered(asEntered(ctx), line, item);
   if (!line.order_line && !line.credited_line) await refuseInactiveRate(ctx, line);
 };
 

@@ -89,6 +89,8 @@ share it as they share the cost of the conversion.
 **There and back on one day.** When items are converted into each other on the same day, HotERP works out their costs together. When nothing is left of them
 because something was posted later with an earlier date, the window says *Cost Not Known*.
 
+**Reversed.** When a bill changes the cost of what went out after the conversion was reversed, what came in stays at what it was worth. Then the window shows two amounts that differ, and says so.
+
 ## Reversing
 
 A stock manager presses **Reverse** on a posted conversion. What came in goes out again, and what went out comes back. It is refused when something that came in is gone, reserved, held or waiting

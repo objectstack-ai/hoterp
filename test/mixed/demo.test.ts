@@ -347,7 +347,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
 
   /** Orders and their goods, with every field of the object that holds something else than what it has by default. */
   const whole = async (object: string, order: Parameters<typeof rowsOf>[1], idFor: Parameters<typeof rowsOf>[2], by = false, named?: Parameters<typeof rowsOf>[3]) => {
-    const fields = Object.entries(config.objects!.find(({ name }) => name === object)!.fields).filter(([, { type }]) => type !== 'formula');
+    const fields = Object.entries(config.objects!.find(({ name }) => name === object)!.fields).filter(([name, { type }]) => type !== 'formula' && name !== 'went_on_version'); // not saved either: ./saved-rows.ts
     const value = (name: string, field: (typeof fields)[number][1], stored: unknown) => {
       if (stored == null || stored === '' || ('defaultValue' in field && field.defaultValue === stored)) return undefined;
       if (field.type === 'date') return date(stored);

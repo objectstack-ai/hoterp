@@ -11,3 +11,4 @@ export { WorkPlanningRun } from './work-planning-run.job.js';
 export { WorkOnExports } from './work-on-exports.job.js';
 export { ClearExports } from './clear-exports.job.js';
 export { WorkOutCosts, WorkOutCostsAgain } from './work-out-costs.job.js';
+export { WorkOutMargins, WorkOutMarginsAgain } from './work-out-margins.job.js';

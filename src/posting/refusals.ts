@@ -1,3 +1,5 @@
+import { APPROVAL_REFUSALS } from './approval-refusals.js';
+import { BLANKET_REFUSALS } from './blanket-refusals.js';
 import { CONVERSION_REFUSALS } from './conversion-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
@@ -15,7 +17,7 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
  * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts` and `cost-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of converting items in `conversion-refusals.ts`, those of planning in
  * `planning-refusals.ts`, those of outside work in `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
- * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`.
+ * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`. Those of stage 7 are in `blanket-refusals.ts` for blanket orders and in `approval-refusals.ts` for approvals.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -25,6 +27,7 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
  * What a body passes:
  * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
  * - `line`: the line's number; quantities and dates: as text, already in the item's decimals or as YYYY-MM-DD;
+ * - `customer_name`, `supplier_name` on a button of an object with a field `customer` or `supplier` that some may not read: PLATFORM-GAP objectstack-ai/objectstack#47063;
  * - `items`: several codes as one text, separated by commas, a batch in brackets behind its item: 'DESK, GLUE (L1)'. Every one that is
  *   wrong, not the first;
  * - `unit`, `named_unit`: the unit's code, and `units` a list of them. The sentence writes `{{unit | unit}}`, and the platform puts the name in the reader's language: 'piece, box'.
@@ -162,9 +165,19 @@ const REFUSALS = {
         message:
           'This line has no conversion. If you import a file, its column Conversion is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
+      blanket_order: {
+        message:
+          'This line has no blanket order. If you import a file, its column Blanket Order is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
     },
   },
-  ITEM_MISSING: { message: 'Line {{line}}: choose an item, or scan its barcode.', status: 400, params: ['line'] },
+  ITEM_MISSING: {
+    message: 'Line {{line}}: choose an item, or scan its barcode.',
+    status: 400,
+    params: ['line'],
+    // Of a line that comes back from the recycle bin
+    reasons: { deleted: { message: 'The item on line {{line}} has been deleted, so nothing comes back. Restore the item first.' } },
+  },
   UNIT_IS_BASE_UNIT: {
     message: 'This is already the base unit of {{item}}. Add only the other units it is handled in.',
     status: 400,
@@ -428,6 +441,7 @@ const REFUSALS = {
       payment: { message: 'A line does not move to another payment. Delete it here and add it there.' },
       cost_entry: { message: 'A line does not move to another cost entry. Delete it here and add it there.' },
       conversion: { message: 'A line does not move to another conversion. Delete it here and add it there.' },
+      blanket_order: { message: 'A line does not move to another blanket order. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
       inspection: { message: 'A check stays on the inspection it was made for.' },
@@ -509,6 +523,8 @@ const REFUSALS = {
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
   ...WORKSHOP_REFUSALS,
+  ...APPROVAL_REFUSALS,
+  ...BLANKET_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

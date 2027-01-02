@@ -1,0 +1,50 @@
+=== leftbeside
+before | left out: [100,1000,false] | the other one: [10,100,false] | margins of it: []
+after receipt 1 of 10 at 20.00 and 4 sold at 50.00 | left out: [100,1000,false] | the other one: [16,240,false] | margins of it: [{"amount":200,"cost":60,"margin":140,"cost_missing":false}]
+after receipt 2 of 10 at 20.00 and 4 sold at 50.00 | left out: [100,1000,false] | the other one: [22,366.66,false] | margins of it: [{"amount":200,"cost":66.67,"margin":133.33,"cost_missing":false},{"amount":200,"cost":66.67,"margin":133.33,"cost_missing":false}]
+
+=== leftword
+computer en LIST Item Costs All Items 2 View settings Export Sorted by Valued Through Filter Item Average Cost Value Quantity Item Code Cost Missing Last Known Cost Valued Through Not Worked Out DESK-AZZZXW 10 $100.00 10 piece DESK-AZZZXW 10 Jan 1, 2027 11:26 am No DESK-AZZZXV 10 $1,000.00 100 piece DESK-AZZZXV 10 Jan 1, 2027 11:26 am Yes 2 records Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation
+TABS []
+BUTTONS ["All Items\n2","View settings","Export","Sorted by Valued Through","Filter","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation"]
+VIEWS ["All Items","","","Costs Missing","","","Not Worked Out","","","Add view"]
+open Not Worked Out
+VIEW Item Costs Not Worked Out 1 View settings Export Sorted by Valued Through runs_ended: Greater than 1 Filter Item Average Cost Value Quantity Item Code Cost Missing Last Known Cost Valued Through Not Worked Out DESK-AZZZXV 10 $1,000.00 100 piece DESK-AZZZXV 10 Jan 1, 2027 11:26 am Yes 1 record Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation Add calculation
+ok   the item left out is in it;  ok   the other is not
+RECORD :8336/_console/apps/app.objectstack.hoterp/erp_item_cost/record/XpcatfaAWVIE35CJ 1 of 1 · Not Worked Out DESK-AZZZXV · DESK-AZZZXV Where and at Which Cost Item DESK-AZZZXV Item Code DESK-AZZZXV Quantity 100 piece Unit piece Value $1,000.00 Average Cost 10 Last Known Cost 10 Cost Missing No Valued Through Jan 1, 2027 11:26 am Not Worked Out Yes System information Goods Without a Cost Goods Without a Cost Sort Filter No related records found
+computer zh LIST 物料成本 全部物料 2 视图设置 导出 按成本计算至排序 筛选 物料 平均成本 库存价值 数量 物料编码 缺少成本 最近已知成本 成本计算至 没能算出来 DESK-AZZZXW 10 US$100.00 10 件 DESK-AZZZXW 10 2027年1月1日 上午11:26 否 DESK-AZZZXV 10 US$1,000.00 100 件 DESK-AZZZXV 10 2027年1月1日 上午11:26 是 2 条记录 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计
+TABS []
+BUTTONS ["全部物料\n2","视图设置","导出","按成本计算至排序","筛选","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计"]
+VIEWS ["没能算出来","","","全部物料","","","缺少成本","","","没能算出来","","","添加视图"]
+open 没能算出来
+VIEW 物料成本 没能算出来 1 视图设置 导出 按成本计算至排序 runs_ended：大于 1 筛选 物料 平均成本 库存价值 数量 物料编码 缺少成本 最近已知成本 成本计算至 没能算出来 DESK-AZZZXV 10 US$1,000.00 100 件 DESK-AZZZXV 10 2027年1月1日 上午11:26 是 1 条记录 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计
+ok   the item left out is in it;  ok   the other is not
+RECORD :8336/_console/apps/app.objectstack.hoterp/erp_item_cost/record/XpcatfaAWVIE35CJ 第 1 条，共 1 条 · 没能算出来 DESK-AZZZXV · DESK-AZZZXV 存放地点和入库成本 物料 DESK-AZZZXV 物料编码 DESK-AZZZXV 数量 100 件 单位 件 库存价值 US$1,000.00 平均成本 10 最近已知成本 10 缺少成本 否 成本计算至 2027年1月1日 上午11:26 没能算出来 是 系统信息 没有成本的货物 没有成本的货物 排序 筛选 暂无相关记录
+phone en LIST All Items 2 1 DESK-AZZZXW · DESK-AZZZXW Average Cost 10 · Quantity 10 piece · DESK-AZZZXW $100.00 Open menu DESK-AZZZXV · DESK-AZZZXV Average Cost 10 · Quantity 100 piece · DESK-AZZZXV $1,000.00 Open menu 2 records
+TABS []
+BUTTONS ["All Items\n2","1","Open menu","Open menu"]
+VIEWS ["","Not Worked Out","","","All Items","","","Costs Missing","","","Not Worked Out","","","Add view","View settings"]
+open Not Worked Out
+VIEW Not Worked Out 1 1 DESK-AZZZXV · DESK-AZZZXV Average Cost 10 · Quantity 100 piece · DESK-AZZZXV $1,000.00 Open menu 1 record
+ok   the item left out is in it;  ok   the other is not
+RECORD :8336/_console/apps/app.objectstack.hoterp/erp_item_cost/record/XpcatfaAWVIE35CJ Item Costs 1 / 1 DESK-AZZZXV · DESK-AZZZXV Item Cost Details Goods Without a Cost Item DESK-AZZZXV Item Code DESK-AZZZXV Quantity 100 piece Unit piece Value $1,000.00 Average Cost 10 Last Known Cost 10 Cost Missing No Valued Through Jan 1, 2027 11:26 am Not Worked Out Yes System information Where and at Which Cost
+phone zh LIST 全部物料 2 1 DESK-AZZZXW · DESK-AZZZXW 平均成本 10 · 数量 10 件 · DESK-AZZZXW US$100.00 更多操作 DESK-AZZZXV · DESK-AZZZXV 平均成本 10 · 数量 100 件 · DESK-AZZZXV US$1,000.00 更多操作 2 条记录
+TABS []
+BUTTONS ["全部物料\n2","1","更多操作","更多操作"]
+VIEWS ["","没能算出来","","","全部物料","","","缺少成本","","","没能算出来","","","添加视图","视图设置"]
+open 没能算出来
+VIEW 没能算出来 1 1 DESK-AZZZXV · DESK-AZZZXV 平均成本 10 · 数量 100 件 · DESK-AZZZXV US$1,000.00 更多操作 1 条记录
+ok   the item left out is in it;  ok   the other is not
+RECORD :8336/_console/apps/app.objectstack.hoterp/erp_item_cost/record/XpcatfaAWVIE35CJ 物料成本 1 / 1 DESK-AZZZXV · DESK-AZZZXV 物料成本 详情 没有成本的货物 物料 DESK-AZZZXV 物料编码 DESK-AZZZXV 数量 100 件 单位 件 库存价值 US$1,000.00 平均成本 10 最近已知成本 10 缺少成本 否 成本计算至 2027年1月1日 上午11:26 没能算出来 是 系统信息 存放地点和入库成本
+
+=== behind-left
+9 s == valued
+9 s Item Costs: [{"quantity":100,"value":1000,"average":10,"cost_missing":false,"valued_through":"2027-01-01T11:24:50.326Z"}]
+9 s Stock Value on a Day, today: [{"item_code":"DESK-VGH93W","value":1000}]
+9 s the ledgers {"on_hand":100,"rows":1,"valued":1}
+49 s == left out by the runs, and 10 more at 40.00 came in
+49 s Item Costs: [{"quantity":100,"value":1000,"average":10,"cost_missing":false,"valued_through":"2027-01-01T11:24:50.326Z"}]
+49 s Stock Value on a Day, today: [{"item_code":"DESK-VGH93W","value":1400}]
+49 s the ledgers {"on_hand":110,"rows":2,"valued":2}
+50 s Close Accounts: false The cost of these items could not be worked out: DESK-VGH93W. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.
+

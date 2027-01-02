@@ -46,6 +46,7 @@ export const WhatAConversionIsWorth = defineAction({
     fields: [
       { path: 'not_valued', label: 'Not Worked Out Yet. Look Again in Some Minutes', format: 'text' },
       { path: 'not_known', label: 'Cost Not Known: These Items Were Converted Into Each Other, and Nothing Was Left of Them', format: 'text' },
+      { path: 'stays', label: 'This Conversion Was Reversed: What Came In Stays at What It Was Worth', format: 'text' },
       { path: 'went_out', label: 'Went Out', format: 'text' },
       { path: 'came_in', label: 'Came In', format: 'text' },
       table('out', 'Out', { ...SIDE, value: 'Value', each: 'Cost of One' }),

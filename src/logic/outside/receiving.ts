@@ -13,11 +13,13 @@ import { whole } from '../quantities.js';
  */
 
 /** Whether an order line is for outside work. */
-const isOutside = (order_line: Row | null | undefined): boolean => Boolean(order_line?.work_order_operation);
+export const isOutside = (order_line: Row | null | undefined): boolean => Boolean(order_line?.work_order_operation);
 
-/** For the hook of a receipt's line, with `named`, the order line: scrap, its reason, batch number and *report anyway* are only for outside work. */
+/** For the hook of a receipt's line, with `named`, the order line: the mark of outside work, and scrap, its reason, batch number and *report anyway* are only for outside work. */
 export const outsideOnReceiptLine = async (ctx: LineHook, { line, byPerson }: LineOfDraft, named: Row | null | undefined) => {
-  if (!byPerson || ctx.event === 'beforeDelete' || !named || isOutside(named)) return;
+  if (ctx.event === 'beforeDelete' || !named) return;
+  if (isOutside(named) !== Boolean(line.outside_work)) ctx.input.outside_work = isOutside(named);
+  if (!byPerson || isOutside(named)) return;
   if (!(Number(line.scrapped_quantity || 0) || line.scrap_reason || line.batch_number || line.report_anyway)) return;
   const item = await ctx.api.object('erp_item').findOne({ where: { id: named.item } });
   throw { code: 'ONLY_FOR_OUTSIDE_WORK', params: { line: String(line.line_number), item: item!.code } };
@@ -47,7 +49,7 @@ export const refusePiecesReturned = (line: GoodsLine, order_line: OrderLine | un
 
 /** Rule 277, for Start, Report and Post of a report, and for the hook of one that a person saves: an outside operation is reported by a receipt only. */
 export const refuseOutside = (operation: Operation, order: Pick<WorkOrder, 'order_number'>): void => {
-  if (operation.service) throw { code: 'REPORTED_BY_RECEIPT', params: { operation: titleOf(operation), order: order.order_number, supplier: operation.supplier_name || '-' } };
+  if (operation.service) throw { code: 'REPORTED_BY_RECEIPT', params: { operation: titleOf(operation), order: order.order_number, supplier_name: operation.supplier_name || '-' } };
 };
 /** For Reverse of a report alone: one that a receipt made goes back with it. A report from before the operation was given to a supplier has none. */
 export const refuseReportOfReceipt = async (ctx: Ctx, { report_number, receipt_line }: AppRecord<'erp_production_report'>): Promise<void> => {

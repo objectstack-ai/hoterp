@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { approvalFields, approvalGroup, wentOnField } from './approval-fields.js';
 
 /**
  * What somebody in the company needs. Whoever writes one reads and changes their own, and Purchasing reads all: so it is the one private object here, and its
@@ -21,13 +22,13 @@ export const PurchaseRequest = ObjectSchema.create({
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['request_number', 'status', 'owner_id', 'note', 'created_at'],
   searchableFields: ['request_number', 'note'],
-  enable: { files: true, clone: false },
+  enable: { files: true, clone: false, approvalsVisibleToReaders: true },
   relatedLists: [
     { list: 'erp_purchase_request_line', label: 'Lines', columns: ['line_number', 'item', 'description', 'quantity', 'unit', 'warehouse', 'needed_by', 'ordered_quantity', 'open_quantity'] },
     '*',
   ],
   fieldGroups: [
-    { key: 'request', label: 'Request', fields: ['request_number', 'status', 'owner_id', 'note', 'rejection_reason'] },
+    { key: 'request', label: 'Request', fields: ['request_number', 'status', 'owner_id', 'line_count', 'note', 'rejection_reason'] },
     {
       key: 'lines',
       label: 'Lines',
@@ -44,6 +45,7 @@ export const PurchaseRequest = ObjectSchema.create({
         { name: 'work_order_material', width: 160, autofill: false },
       ],
     },
+    approvalGroup,
   ],
   fields: {
     request_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'RQ-{000000}' },
@@ -72,8 +74,12 @@ export const PurchaseRequest = ObjectSchema.create({
     },
     // What the notice about it says above the reason, in the language of the company: src/hooks/purchase-request.hook.ts.
     rejection_title: { type: 'text', label: 'Notice', maxLength: 200, readonly: true, hidden: true },
+    // The window of the button names it: rule 345 of docs/stages/07/design.md.
+    line_count: { type: 'summary', label: 'Number of Lines', summaryOperations: { object: 'erp_purchase_request_line', function: 'count' } },
     // The highest number a line has had: src/posting/drafts.ts.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+    ...approvalFields(),
+    ...wentOnField(),
   },
   indexes: [{ fields: ['status'] }, { fields: ['owner_id', 'status'] }],
 });

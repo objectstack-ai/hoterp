@@ -99,6 +99,18 @@ export const taxOnOrderLine = async (ctx: LineHook, { line, before }: LineOfDraf
   if (!Object.keys(totals).every(same)) await rowsOf(ctx, object).update(totals, { multi: true, where: { id: order.id } });
 };
 
+/** The lines that get another rate, by that. */
+type Anew = Map<string | null, string[]>;
+/**
+ * One statement for the lines that get the same rate: one by one, 500 take most of the 30 seconds. The second field lets them pass their hook by. ⛔ Its value is a new one each time: if a line had it
+ * already, the hook would run in here, and the platform puts what a hook writes for one line of a statement, such as its unit, into all of them.
+ */
+const writeRates = async (ctx: Ctx, object: string, anew: Anew) => {
+  const rate_found = Date.now() + ' ' + Math.random();
+  for (const [tax_rate, ids] of anew)
+    for (const some of inChunks(ids, 100)) await rowsOf(ctx, `${object}_line`).update({ tax_rate, rate_found }, { multi: true, where: { id: { $in: some } } });
+};
+
 /**
  * For the hook of an order, last.
  *
@@ -119,17 +131,13 @@ export const taxOnOrder = async (ctx: LineHook, { id, before }: { id?: string; b
     const Line = rowsOf(ctx, `${object}_line`);
     const lines = await Line.find({ where: { [field]: id }, fields: ['id', 'item', 'amount', 'tax_rate'], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000 });
     const items = await byId(ctx, 'erp_item', whose.tax_rate ? [] : lines.map((line) => line.item), ['tax_rate']);
-    const anew = new Map<string | null, string[]>();
+    const anew: Anew = new Map();
     for (const line of lines) {
       const tax_rate = rateOfNewLine(whose, items.get(line.item));
       if (tax_rate !== (line.tax_rate || null)) anew.set(tax_rate, [...(anew.get(tax_rate) ?? []), line.id!]);
       line.tax_rate = tax_rate;
     }
-    // One statement for the lines that get the same rate: one by one, 500 take most of the 30 seconds. The second field lets them pass their hook by. ⛔ Its value is a new one each time:
-    // if a line had it already, the hook would run in here, and the platform puts what a hook writes for one line of a statement, such as its unit, into all of them.
-    const rate_found = Date.now() + ' ' + Math.random();
-    for (const [tax_rate, ids] of anew)
-      for (const some of inChunks(ids, 100)) await Line.update({ tax_rate, rate_found }, { multi: true, where: { id: { $in: some } } });
+    await writeRates(ctx, object, anew);
     taxed = taxedByRate(lines, next.currency);
   }
   // A new order that comes with its figures keeps them: those of the demo company are data.
@@ -170,6 +178,20 @@ export const taxAtConfirm = async (ctx: Ctx, side: OrderSide, { order, confirmed
 };
 
 /**
+ * For Confirm of an approver whose page showed another total than Confirm works out: rule 345 of docs/stages/07/design.md. The draft keeps the rates of its lines, the tax and the total of `taxAtConfirm`, so
+ * that the page shows them the next time. Nothing is written when somebody has changed the order since it was read. Nobody becomes a writer of the order by it.
+ */
+export const keepTaxed = (ctx: Ctx, { object }: OrderSide, { order, confirmed, onOrder, last_changed }: { order: AnyOrder; confirmed: Confirmed[]; onOrder: OnOrder; last_changed: unknown }) =>
+  ctx.api.transaction(async () => {
+    const total = totalOf(confirmed.map(({ line }) => line.amount), order.currency);
+    const values = { total, ...(await taxOfOrder(ctx, onOrder.taxed_by_rate as Record<string, number>, total, order)), ...(onOrder.payment_terms ? { payment_terms: onOrder.payment_terms } : {}) };
+    if ((await rowsOf(ctx, object).update(values, { multi: true, where: { id: order.id, status: 'draft', updated_at: last_changed } })) !== 1) return;
+    const anew: Anew = new Map();
+    for (const { line, next } of confirmed) if (next.tax_rate && next.tax_rate !== line.tax_rate) anew.set(next.tax_rate, [...(anew.get(next.tax_rate) ?? []), line.id]);
+    await writeRates(ctx, object, anew);
+  }, { require: true });
+
+/**
  * For Copy, before the new lines are saved: `copies` has one for each of `lines`. A line without a rate has none for a reason, and so has its copy. Only a line of an order from before orders had
  * tax, and one whose rate is inactive by now, gets the rate of a new line. The tax is worked out with the percentages of today. An order without terms has those of the customer or supplier
  * (rule 54), and the hook gives them to its copy.
@@ -188,11 +210,11 @@ export const taxOnCopy = async (ctx: Ctx, side: OrderSide, { original, lines, it
   Object.assign(onOrder, await taxOfOrder(ctx, taxedByRate(copies, made.currency), total, made));
 };
 
-/** For the purchase orders that are made from requests and reorder levels, before the lines are saved. The hook of the order gives it its terms. */
-export const taxOnMadeOrder = async (ctx: Ctx, { order, suppliers, priced, total, onOrder }: {
-  order: AppRecord<'erp_purchase_order'>; suppliers: Map<string, AppRecord<'erp_supplier'>>; priced: Priced[]; total: number; onOrder: OnOrder;
+/** For orders that are made from requests, reorder levels and blanket orders, before the lines are saved. `whose` is the customer or supplier. The hook of the order gives it its terms. */
+export const taxOnMadeOrder = async (ctx: Ctx, { order, whose, priced, total, onOrder }: {
+  order: Pick<AppRecord<'erp_purchase_order'>, 'currency'>; whose: Named | undefined; priced: Priced[]; total: number; onOrder: OnOrder;
 }) => {
   const items = await byId(ctx, 'erp_item', priced.map((line) => line.item), ['tax_rate']);
-  for (const line of priced) line.tax_rate = rateOfNewLine(suppliers.get(order.supplier), items.get(line.item));
+  for (const line of priced) line.tax_rate = rateOfNewLine(whose, items.get(line.item));
   Object.assign(onOrder, await taxOfOrder(ctx, taxedByRate(priced, order.currency!), total, order));
 };

@@ -1,5 +1,7 @@
 import { divided, shared, sum } from '../amounts.js';
-import { add, cameAt, comesIn, goesOut, goingBack, inForceOn, least, less, none, size, type Conv, type Day, type Joining, type Pool, type Row, type Unit } from './average-days.js';
+import {
+  add, backAt, backFromOrder, cameBack, cameWith, changedBy, converts, goesBackAt, goesBackTo, holdsOn, inForceOn, least, none, part, shareOut, size, startOf, tellsCost, type Conv, type Day, type Joining, type Pool, type Row, type Undone, type Unit,
+} from './average-days.js';
 import { grouped } from './reading.js';
 import { averagesOf } from './ring.js';
 
@@ -7,6 +9,140 @@ import { averagesOf } from './ring.js';
  * Rule 365 of docs/stages/07/design.md: in which order the items of a day are valued when conversions join them, and the items of a ring at once. average-days.ts values the days, and calls this. ⛔ It does not import
  * it: what reads one item only would carry it along.
  */
+
+const itemOf = (row: Row) => row.into!.item;
+/** What is left without these rows, which leave at these amounts. */
+const less = (from: Pool, rows: Map<Row, bigint>): Pool => ({ quantity: from.quantity + sum([...rows.keys()].map(({ quantity }) => quantity)), amount: from.amount - sum([...rows.values()]) });
+
+/** A part of what a row brought in. `at_once`: it goes back to the supplier on the day it came, and the rest of the row does not. `of`: what it undid of a line with which work orders of a circle had used the item. */
+interface Part { row: Row; quantity: bigint; at_once?: boolean; of?: Undone }
+/** Notes at what a part that goes back came in. */
+const cameAt = ({ row, at_once }: Part, some: Pool) => {
+  if (at_once) row.gone_at_once = { ...some };
+  else add(row.gone, some);
+};
+/**
+ * What comes in on the day, by the two steps of rule 78, but what the conversions of the ring bring. Three things wait for its average, because each has to cancel with a line that leaves the same day: `late` has what came
+ * back on the day it left, what was reversed or returned on the day it came, and what a conversion brought that was reversed on its own day. What work orders of a circle used is taken off first (rule 133 of
+ * docs/stages/04/design.md).
+ */
+const comesIn = (day: Day, on: string, all: Map<string, Row>, ring: Set<Conv>) => {
+  const holds = holdsOn(on);
+  const { circle, start } = startOf(day, on);
+  const own = { ...start }; // rule 78, first step: without anything that comes in at the average, and without what was added to a line that keeps goods without a cost
+  const whole = { ...start };
+  const [kept, undone, late, reconverted] = [[], [], [], []] as [Part[], Part[], Part[], Part[]];
+  const worth = new Map<Row, Pool>();
+  const undid = grouped((circle ?? []).flatMap(({ undone_by }) => undone_by), ({ row }) => row.id);
+  const cancels = (row: Row, quantity: bigint, at_once?: boolean) => {
+    const lines = (undid.get(row.id) ?? []).map((of): Part => ({ row, quantity: of.quantity, of }));
+    const rest = quantity - sum(lines.map((line) => line.quantity));
+    late.push(...lines, ...(rest || !lines.length ? [{ row, quantity: rest, at_once }] : []));
+  };
+  let tells = start.quantity > 0n && !day.opening.tells_none;
+  const gone = new Map(day.rows.map((row) => [row, [row.gone, row.gone_at_once]]));
+  for (const row of day.rows) {
+    worth.set(row, none());
+    Object.assign(row, { gone: none(), gone_at_once: null, off: 0n, free: 0n });
+    if (row.quantity < 0n || (row.conv && ring.has(row.conv))) continue;
+    row.converted = converts(row, on);
+    for (const pool of [own, whole]) {
+      add(pool, row.price);
+      add(pool, row.converted);
+      pool.amount += row.added;
+    }
+    tells ||= row.price.quantity > 0n || tellsCost(row);
+    const left = all.get(goesBackTo(row) ?? '');
+    const open = row.quantity - row.price.quantity - row.converted.quantity;
+    if (row.reversed && row.reversed <= on) {
+      if (row.reversed === row.day || left?.day === row.day) cancels(row, open);
+      else if (row.conv) reconverted.push({ row, quantity: open });
+      else if (cameBack(row)) {
+        const { at_once } = backFromOrder(row, (other) => other === row || holds(other));
+        if (at_once) late.push({ row, quantity: at_once });
+        undone.push({ row, quantity: open - at_once });
+      } else undone.push({ row, quantity: open });
+    } else if (left && left.day === row.day) cancels(row, open);
+    else if (left || cameBack(row)) {
+      const { earlier: back, at_once } = left ? { earlier: { quantity: open, amount: backAt(left, row, holds) }, at_once: 0n } : backFromOrder(row, holds);
+      worth.set(row, back);
+      add(own, back);
+      add(whole, back);
+      tells ||= back.quantity > 0n;
+      if (left) continue;
+      cancels(row, at_once);
+      undone.push({ row, quantity: open - back.quantity - at_once });
+    } else {
+      const sent = (some: Row[]) => sum(some.map(({ quantity }) => -quantity));
+      const back = row.back.filter(holds);
+      const gone = least(sent(back), open); // both are never above what is open, but while a posting is only half to be seen
+      const at_once = least(sent(back.filter((other) => other.day === row.day)), gone);
+      kept.push({ row, quantity: open - gone });
+      if (open > gone) own.amount -= row.added;
+      if (at_once) cancels(row, at_once, true);
+      undone.push({ row, quantity: gone - at_once });
+    }
+  }
+  /** Each by itself, at an average that none of them changes. */
+  const comeIn = (some: Part[], average: Pool) => {
+    const at = average.quantity > 0n ? average : day.known;
+    const amounts = some.map(({ quantity }) => (at && quantity > 0n ? part(quantity, at) : 0n));
+    some.forEach((one, i) => comeInAt(one, amounts[i]));
+    return at ? amounts : null;
+  };
+  const comeInAt = ({ row, quantity }: Part, amount: bigint) => {
+    add(worth.get(row)!, { quantity, amount });
+    add(whole, { quantity, amount });
+  };
+  const amounts_in = comeIn(kept, own);
+  const told = own.quantity > 0n ? tells : day.known !== null && !day.known.tells_none;
+  tells ||= kept.some(({ quantity }) => quantity > 0n);
+  for (const { row } of [...undone, ...late, ...reconverted]) row.missing = none();
+  kept.forEach(({ row, quantity }, i) => {
+    row.missing = row.listed === 'always' || !amounts_in || (row.listed === 'when_nothing_there' && !told && amounts_in[i] === 0n) ? { quantity, amount: amounts_in?.[i] ?? 0n } : none();
+  });
+  // Rule 370 of docs/stages/07/design.md: what a conversion brought that was reversed later stays at what it was worth on the day before that, when nothing else was there on its day but what the ring brought.
+  if (whole.quantity > 0n) undone.push(...reconverted);
+  else
+    for (const one of reconverted) {
+      tells = true;
+      comeInAt(one, one.row.frozen);
+      one.row.gone = { quantity: one.quantity, amount: one.row.frozen };
+    }
+  const before_undone = { ...whole };
+  const amounts_undone = comeIn(undone, before_undone);
+  if (before_undone.quantity <= 0n && day.known && !day.known.tells_none) tells ||= undone.some(({ quantity }) => quantity > 0n);
+  undone.forEach(({ row, quantity }, i) => add(row.gone, { quantity, amount: amounts_undone?.[i] ?? 0n }));
+  return { whole, worth, late, gone, circle, tells };
+};
+type CameIn = ReturnType<typeof comesIn>;
+
+/** Rule 77, *What goes back*: the rows that take back what came in, and at what. `earlier`: only what came on an earlier day. */
+const goingBack = (day: Day, on: string, all: Map<string, Row>, earlier = false) => {
+  const holds = holdsOn(on);
+  return new Map(day.rows.flatMap((row) => {
+    const amount = earlier && all.get(cameWith(row) ?? '')?.day === day.day ? null : goesBackAt(row, all, holds);
+    return amount === null ? [] : [[row, amount] as const];
+  }));
+};
+
+/** What leaves: `back` at what it came in at, and `fixed`, the lines into conversions of the ring, at what they take. The others share the rest. */
+const goesOut = (day: Day, on: string, { whole, worth, gone, circle, tells }: CameIn, back: Map<Row, bigint>, fixed: Map<Row, bigint>) => {
+  const rest = less(whole, back);
+  day.whole = { ...(rest.quantity > 0n ? rest : whole), ...(!tells && { tells_none: true }) };
+  const used = new Set(circle?.map(({ row }) => row));
+  const others = day.rows.filter((row) => row.quantity < 0n && !back.has(row) && !fixed.has(row) && !used.has(row));
+  day.beside_ring = less(rest, fixed);
+  const amounts = shareOut(day.beside_ring, others.map(({ quantity }) => [-quantity]));
+  const out = new Map([...back, ...fixed, ...others.map((row, i) => [row, amounts[i]] as const)]);
+  for (const [row, amount] of out) worth.set(row, { quantity: row.quantity, amount: -amount });
+  for (const { row, amount, free, undone_by } of circle ?? []) {
+    worth.set(row, { quantity: row.quantity, amount: -amount - sum(undone_by.map((some) => some.amount)) });
+    row.free = free;
+  }
+  day.closing = { ...less(whole, out), ...(!tells && { tells_none: true }) };
+  return changedBy(worth, gone, on);
+};
 
 /** Rule 365: the items of a ring at once. Answers the rows whose value changed. */
 export const workOutRing = (unit: Unit, on: string, all: Map<string, Row>) => {
@@ -18,12 +154,12 @@ export const workOutRing = (unit: Unit, on: string, all: Map<string, Row>) => {
   const lines_out = days.map((day) => day.rows.filter((row) => row.conv && row.quantity < 0n && its.has(row.conv)));
   lines_in.forEach((some, i) => { own[i].whole.amount += sum(some.map((row) => row.added)); });
   const [came, went] = [lines_in, lines_out].map((lines) => lines.map((some) => sum(some.map(({ quantity }) => size(quantity)))));
-  const outer = new Map(ring.map((conv) => [conv, sum(conv.out.filter(({ item }) => !place.has(item)).map(({ average }) => -average.amount))]));
+  const outer = new Map(ring.map((conv) => [conv, sum(conv.out.filter((row) => !place.has(itemOf(row))).map(({ average }) => -average.amount))]));
   const byItem = (some: { item: string; count: bigint }[]) => [...grouped(some.filter(({ item }) => place.has(item)), ({ item }) => item)].map(([item, of]) => ({ item: place.get(item)!, count: sum(of.map(({ count }) => count)) }));
   const equations = ring.map((conv) => ({
-    gave: byItem(conv.out.map(({ item, quantity }) => ({ item, count: -quantity }))).map(({ item, count }) => ({ item, quantity: count })),
+    gave: byItem(conv.out.map((row) => ({ item: itemOf(row), count: -row.quantity }))).map(({ item, count }) => ({ item, quantity: count })),
     fixed: outer.get(conv)!,
-    gets: byItem(conv.in.map(({ row, weight }) => ({ item: row.item, count: weight }))).map(({ item, count }) => ({ item, weight: count })), weights: sum(conv.in.map(({ weight }) => weight)),
+    gets: byItem(conv.in.map(({ row, weight }) => ({ item: itemOf(row), count: weight }))).map(({ item, count }) => ({ item, weight: count })), weights: sum(conv.in.map(({ weight }) => weight)),
   }));
   const takes = new Map<Row, bigint>();
   const worthOf = (conv: Conv) => outer.get(conv)! + sum(conv.out.map((row) => takes.get(row) ?? 0n));
@@ -46,9 +182,10 @@ export const workOutRing = (unit: Unit, on: string, all: Map<string, Row>) => {
     own.forEach((some, i) => some.late.forEach((part, k) => cameAt(part, late[i][k])));
     const back = days.map((day, i) => new Map([...goingBack(day, on, all)].filter(([row]) => !stays[i] || !earlier[i].has(row))));
     // What each item had, without what the ring brings it and what its lines into the ring take.
-    const had = own.map(({ whole }, i) => {
+    const had = own.map(({ whole, late: parts }, i) => {
       const all_in = { ...whole };
-      for (const some of late[i]) add(all_in, some);
+      // What undid a line of a work order of the circle leaves with that line at the same amount.
+      late[i].forEach((some, k) => { if (parts[k].of) parts[k].of.amount = some.amount; else add(all_in, some); });
       return all_in;
     });
     lines_out.forEach((some, i) => shared(worth(i, went[i]), some.map(({ quantity }) => -quantity)).forEach((amount, k) => takes.set(some[k], amount)));
@@ -95,11 +232,20 @@ export const workOutRing = (unit: Unit, on: string, all: Map<string, Row>) => {
 
   let now = solved();
   for (;;) {
-    // Goods would stay without a value: then what goes back leaves at the average too, of all items at once for which that holds.
-    const more = days.flatMap((_, i) => (!stays[i] && earlier[i].size && ((now.averages && now.averages[i].over <= 0n) || now.had[i].amount + cameIn(i) <= sum([...now.back[i].values()])) ? [i] : []));
+    // Where the equations have not one answer, because all else goes round, everything that goes back stays in, from every item. Otherwise it does from all items of which goods would stay without a value.
+    const more = days.flatMap((_, i) => (!stays[i] && earlier[i].size && (!now.averages || now.averages[i].over <= 0n || now.had[i].amount + cameIn(i) <= sum([...now.back[i].values()])) ? [i] : []));
     if (!more.length) break;
     for (const i of more) stays[i] = true;
     now = solved();
+  }
+
+  // Rule 78: what the ring makes of nothing but goods that tell no cost tells none either, unless it is worth something.
+  for (let more = true; more;) {
+    more = false;
+    for (const conv of ring) {
+      const told = worthOf(conv) > 0n || conv.out.some((row) => (place.has(itemOf(row)) ? own[place.get(itemOf(row))!].tells : !row.into!.whole.tells_none));
+      for (const { row, weight } of conv.in) if (place.has(itemOf(row)) && (told || weight === 0n) && !own[place.get(itemOf(row))!].tells) more = own[place.get(itemOf(row))!].tells = true;
+    }
   }
 
   unit.empty = !now.averages;
@@ -113,7 +259,7 @@ export const workOutRing = (unit: Unit, on: string, all: Map<string, Row>) => {
     }
     const changed = goesOut(day, on, own[i], now.back[i], new Map(lines_out[i].map((row) => [row, takes.get(row)!])));
     // Rule 365: a day on which an item was in an empty ring has no average.
-    if (unit.empty) day.whole = none();
+    if (unit.empty) Object.assign(day, { whole: none(), beside_ring: null });
     return changed;
   });
 };
@@ -124,14 +270,14 @@ export const planOf = (days: Day[], convs: Conv[], on: string): Unit[] => {
   const force = convs.filter((conv) => inForceOn(conv, on));
   const edges = days.map(() => new Set<number>());
   for (const conv of force)
-    for (const a of conv.out) for (const { row: b, weight } of conv.in) if (weight > 0n && place.has(a.item) && place.has(b.item)) edges[place.get(a.item)!].add(place.get(b.item)!);
+    for (const a of conv.out) for (const { row: b, weight } of conv.in) if (weight > 0n && place.has(itemOf(a)) && place.has(itemOf(b))) edges[place.get(itemOf(a))!].add(place.get(itemOf(b))!);
   // The components come with those that something leads to first, so the other way round each stands after those it was converted from.
   return componentsOf(edges).reverse().map((some): Unit => {
     if (some.length === 1) return { days: [days[some[0]]], ring: [] };
     const its = new Set(some.map((i) => days[i].item));
-    const ring = force.filter((conv) => conv.out.some((row) => its.has(row.item)) && conv.in.some(({ row, weight }) => weight > 0n && its.has(row.item)));
+    const ring = force.filter((conv) => conv.out.some((row) => its.has(itemOf(row))) && conv.in.some(({ row, weight }) => weight > 0n && its.has(itemOf(row))));
     // The items in the order in which they first stand on a line of its conversions.
-    const order = [...new Set(ring.flatMap((conv) => conv.lines.map((row) => row.item)))].filter((item) => its.has(item));
+    const order = [...new Set(ring.flatMap((conv) => conv.lines.map(itemOf)))].filter((item) => its.has(item));
     return { days: order.map((item) => days[place.get(item)!]), ring };
   });
 };
