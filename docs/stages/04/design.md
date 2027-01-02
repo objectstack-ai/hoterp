@@ -500,22 +500,23 @@ amount below is rounded half away from zero to the decimals of the organization'
      to an order on a later day: that order has the averages of that day, as above. An order that has had its turn still
      counts as one of its circle, in its place before the others, until all of them have had theirs: it takes no second
      turn, what its turn wrote stands, and it is settled again as above. So the others, and an order outside the circle
-     that needs something from it, come in the order of one run. What is posted meanwhile counts for a turn only when it
-     was posted before the first of these runs began; what was not yet visible then is taken by a later run. Until
-     all orders of a circle have had their turn, its items are valued for now, without what the waiting orders have made, quantity and value. *Item
-     Costs*, the item page and *Stock Value on a Day* say of such an item that its figures are not up to date, from the
-     first run that leaves it so, and closing accounts waits for it (rule 88). What was valued by an earlier run is in
-     the average like all other stock, also for a later Release of the same order. An order that is reopened when the
-     job first meets it has *required* as it stands then, and the *to make* of its last Release. These rows stay until a
-     Finish, also while the order is reopened. They alone depend on when the job ran; Finish settles them, but for an
-     order that rule 131 does not settle. A material that has no stock when the amounts are worked out counts at its
-     last known cost (rule 78 of stage 3; where the item was in a ring that day, the one from the books, rule 365 of
-     stage 7), and one that has neither an average nor a last known cost, or only one that tells no cost (rule 78 of
-     stage 3), counts as zero. The order says that its expected cost misses a value for such a material, unless nothing
-     of it is *required*, and also for one that is under *Costs missing*, which counts at its average like any other. A
-     cost that is known to be 0.00, as of goods that a customer supplies free of charge, is a value, and nothing is
-     said. The rows that a report gets from the two amounts, and those that take them back, are marked *expected* in the
-     value ledger; what a Finish adds is not. The mark changes no amount.
+     that needs something from it, come in the order of one run. Only what was posted before the first of these runs
+     began counts for a turn; what was posted later, or was not yet visible then, is taken by a later run. Until all
+     orders of a circle have had their turn, its items are valued for now, without what the waiting orders have made,
+     quantity and value. *Item Costs*, the item page and *Stock Value on a Day*, whatever day it is asked for, say of
+     such an item that its figures are not up to date, from the first run that leaves it so, and closing accounts waits
+     for it (rule 88). What was valued by an earlier run is in the average like all other stock, also for a later
+     Release of the same order. An order that is reopened when the job first meets it has *required* as it stands then,
+     and the *to make* of its last Release. These rows stay until a Finish, also while the order is reopened. They alone
+     depend on when the job ran; Finish settles them, but for an order that rule 131 does not settle. A material that
+     has no stock when the amounts are worked out counts at its last known cost (rule 78 of stage 3; where the item was
+     in a ring that day, the one from the books, rule 365 of stage 7), and one that has neither an average nor a last
+     known cost, or only one that tells no cost (rule 78 of stage 3), counts as zero. The order says that its expected
+     cost misses a value for such a material, unless nothing of it is *required*, and also for one that is under *Costs
+     missing*, which counts at its average like any other. A cost that is known to be 0.00, as of goods that a customer
+     supplies free of charge, is a value, and nothing is said. The rows that a report gets from the two amounts, and
+     those that take them back, are marked *expected* in the value ledger; what a Finish adds is not. The mark changes
+     no amount.
 131. When the order has been finished, the job settles it, dated the day of Finish. For *material* and for *work*, each report of the
      last operation that is not reversed and has good pieces is to carry its part of what the order cost, shared over their good pieces in
      posting order by *Sharing an amount* of stage 3, so that the last takes what rounding leaves and none of them has another sign than the

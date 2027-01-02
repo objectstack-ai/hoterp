@@ -257,15 +257,16 @@ The end of the period changes no status and no number. *Left* then says what was
      recycle bin comes back as it was (rule 25a of stage 1). Where it names none, the app looks for none, also when a
      blanket order has been confirmed since, and a person can choose one. Where it names one, that one is checked as
      when a person chooses it. A price that the line has stays, with its discount; a line that comes back without a
-     price gets the agreed price and the agreed discount, as one that is saved with an empty price (rule 327). The app
-     looks again only when the item is changed, and when the customer or supplier of a draft is (below). A person can
-     choose another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is
-     refused at the save unless its blanket order has been confirmed at some time and it has the order's customer or
-     supplier, its currency and the line's item. When the customer or supplier of a draft changes, its lines name none
-     any more, and the app looks again for each, in the order of their numbers, as for a new line. A new order date
-     changes no link; Confirm checks it. A line that has been confirmed goes on naming the blanket order line it named
-     at its last Confirm. One that named none then can be given one on a reopened order, and that one can be changed or
-     emptied until the next Confirm, which checks all that it takes.
+     price gets one as a line that is saved with an empty price does (rule 327): the agreed price and the agreed
+     discount where its blanket order line runs on the order date and fits, otherwise the price of rule 28 and the
+     discount 0. The app looks again only when the item is changed, and when the customer or supplier of a draft is
+     (below). A person can choose another one, or empty the field on a line that is saved; it then stays empty. One that
+     a person chooses is refused at the save unless its blanket order has been confirmed at some time and it has the
+     order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes,
+     its lines name none any more, and the app looks again for each, in the order of their numbers, as for a new line. A
+     new order date changes no link; Confirm checks it. A line that has been confirmed goes on naming the blanket order
+     line it named at its last Confirm. One that named none then can be given one on a reopened order, and that one can
+     be changed or emptied until the next Confirm, which checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
      return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). That is so on a cancelled blanket order too: when
@@ -1153,7 +1154,7 @@ New fields, all empty where there are no shelves but for the place of a line, wh
 lines of stock movements, deliveries, purchase receipts, material issues, counts and conversions (part 7D), on
 inspections and holds, on the stock ledger and on the stock balance; the shelf's *place* on those lines only, written
 when the line is saved; *to shelf* on the line of a transfer; *shelf* on a count, which narrows it. A count also gets
-*posted anyway*: who, when, and the lines that Post had named, each with what was counted, what the system held there
+*posted anyway*: who, when, and the lines about which Post had asked, each with what was counted, what the system held there
 and what it held on the other side (rule 393); empty where nothing was asked. Who and when are read by whoever reads the
 count; the lines and their quantities by managers only, as the system's quantity on a line is (stage 1). The stock
 balance has one row for each item, warehouse, batch and shelf. The stock ledger gets the reason *moved within*.
@@ -1280,21 +1281,21 @@ balance has one row for each item, warehouse, batch and shelf. The stock ledger 
      or the 0 of rule 392 is missing. What the system held, there and on the other side, is all that was on hand at the
      line's counting time (rule 20), what waits or is held included. Post makes every other check first, so that nobody
      is asked about a count that is refused anyway. Then Post is refused. The message names each such line with what was
-     counted, what the system held there, and what it held on the other side, in the first case with the shelves for
-     which the count has no counted line; of more than 20 lines it names 20 and says how many more there are, as in
-     `(+5)`. It also says how much of what the other side held waits or is held at the moment of the press, and the ways
-     on: count the other side in this count too, which the message leaves out on a count for one shelf, because that
-     count can have no line for what is not on a shelf (rule 388); enter the transfer that is missing, or *Move* for
-     goods that wait or are held (rule 389), and count the line again; or *Post anyway*, when the goods are there beside
-     those on the other side. With *Post anyway* ticked, which stands in the window from the start where the warehouse
-     has shelves, the count is posted all the same. Its answer names the same lines, and the count keeps who posted it
-     so, when, and all such lines with the three quantities of each, also beyond the 20 that the message names. A count
-     about which nothing was asked keeps nothing of this, whether the tick was set or not. Another count does not help
-     here, posted or not: what a line without a shelf was meant to hold, only whoever counted knows. So a count that was
-     made before the goods were put away and is posted after asks nothing, a line on which less was counted never does,
-     and neither does a warehouse without shelves. *Work Out Differences* names all these lines, with the same
-     quantities and apart from the lines that are to be counted again, and is not refused because of them (rule 20). It
-     judges them also on a count that Post would refuse for another reason.
+     counted, what the system held there, and what it held on the other side: in the first case on the shelves for which
+     the count has no counted line, shelf by shelf; of more than 20 lines it names 20 and says how many more there are,
+     as in `(+5)`. It also says how much of what the other side held waits or is held at the moment of the press, and
+     the ways on: count the other side in this count too, which the message leaves out on a count for one shelf, because
+     that count can have no line for what is not on a shelf (rule 388); enter the transfer that is missing, or *Move*
+     for goods that wait or are held (rule 389), and count the line again; or *Post anyway*, when the goods are there
+     beside those on the other side. With *Post anyway* ticked, which stands in the window from the start where the
+     warehouse has shelves, the count is posted all the same. Its answer names the same lines, and the count keeps who
+     posted it so, when, and all such lines with the three quantities of each, also beyond the 20 that the message
+     names. A count about which nothing was asked keeps nothing of this, whether the tick was set or not. Another count
+     does not help here, posted or not: what a line without a shelf was meant to hold, only whoever counted knows. So a
+     count that was made before the goods were put away and is posted after asks nothing, a line on which less was
+     counted never does, and neither does a warehouse without shelves. *Work Out Differences* names all these lines,
+     with the same quantities and apart from the lines that are to be counted again, and is not refused because of them
+     (rule 20). It judges them also on a count that Post would refuse for another reason.
 
 ### Who may do what
 
