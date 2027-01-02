@@ -36,6 +36,9 @@ describe('Before a closing', () => {
     await older(25);
     expect(await closeStock(-4)).toMatchObject(NOT('RESOURCE_CONFLICT', 'Press Check Now'));
     expect(await closeStock(-6)).toMatchObject({ ok: true });
+    // Whoever reopens passes nothing over, whatever is sent.
+    expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-7), closed_anyway: true, open_differences: 99, not_checked: true })).toMatchObject({ ok: true });
+    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: false, open_differences: 0, not_checked: false });
   });
 
   it('a check of the last 24 hours counts, also when a newer one failed (EX-07-283)', async () => {
@@ -81,5 +84,34 @@ describe('Before a closing', () => {
     expect(await closeAccounts(-5)).toMatchObject(NOT('ACCOUNTS_NOT_CLOSED', 'not what the ledger gives: 1'));
     expect(await closeAccounts(-5, true)).toMatchObject({ ok: true });
     expect(await newest('erp_accounts_closing')).toMatchObject({ closed_anyway: true, open_differences: 1, not_checked: false });
+  });
+
+  it('an open item that is wrong is told with its amounts only to whoever works with money, and a source that cannot be right is not taken over', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }], { date: day(-9) });
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2, price: 110 }] });
+    await room.delivered({ with: 'NORTH', date: day(-6), lines: [{ for: order.lines[0], quantity: 2 }] });
+    const [bill] = await room.made(room.bill(order));
+    await room.posted(bill);
+    await room.valued();
+    const [item] = await room.rows('erp_receivable');
+    await room.write('erp_receivable', { id: item.id, open_amount: 219 });
+    await pressed();
+    await work();
+    const notices = (await room.rows('erp_check_notice')).map(({ message }) => String(message));
+    expect(notices.filter((message) => message.includes('219.00'))).not.toEqual([]);
+    const silent = notices.filter((message) => !message.includes('219.00'));
+    // The owner of the organization only administers.
+    expect(silent).toEqual([expect.stringContaining('Open')]);
+    expect(silent[0]).not.toContain('220.00');
+
+    // More open than the bill asks for.
+    const [entry] = await room.rows('erp_receivable_entry');
+    await room.write('erp_receivable_entry', { id: entry.id, amount: 300 });
+    const _selectedIds = (await room.rows('erp_difference', { status: 'open' })).map(({ id }) => id);
+    const answer = await room.call('accountsManager', 'POST', '/actions/erp_difference/erp_rebuild', { params: { _selectedIds, note: 'Asked' } });
+    expect(answer.data).toMatchObject({ rebuilt: 0, not_rebuilt: [{ why: expect.stringContaining('cannot be right') }] });
+    expect(Number((await room.rows('erp_receivable'))[0].open_amount)).toBe(219);
+    await room.write('erp_receivable_entry', { id: entry.id, amount: entry.amount });
+    await room.write('erp_receivable', { id: item.id, open_amount: item.open_amount });
   });
 });

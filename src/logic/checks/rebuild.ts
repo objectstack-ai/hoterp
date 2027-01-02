@@ -51,10 +51,13 @@ const writeOrderLine = async (ctx: Ctx, side: 'sales' | 'purchase', key: string,
   if (!first) throw not('missing');
   const orders = await takeOrders(ctx, [{ object: order_object, ids: [first[`${side}_order`]] }]);
   const [order] = [...orders.values()];
-  const requested = side === 'purchase' ? await requestedOfClosed(ctx, new Map([[key, first]]), orders) : null;
-  const outside = first.work_order_operation ? await takeOutside(ctx, [order.id]) : null;
-  await holdForMove(ctx, order_object, order, first);
-  if (side === 'sales' && first.warehouse && whole(first.reserved_quantity ?? 0)) await lockStock(ctx, placesOf([first as never]), dayOf(ctx, new Date()));
+  const held = await read();
+  if (!held) throw not('missing');
+  const requested = side === 'purchase' ? await requestedOfClosed(ctx, new Map([[key, held]]), orders) : null;
+  const outside = held.work_order_operation ? await takeOutside(ctx, [order.id]) : null;
+  // ⛔ Before stock, and whatever the status: also of a confirmed order less can have come back, and then the line takes more.
+  await holdForMove(ctx, order_object, { ...order, status: 'closed' }, held);
+  if (side === 'sales' && held.warehouse && whole(held.reserved_quantity ?? 0)) await lockStock(ctx, placesOf([held as never]), dayOf(ctx, new Date()));
   const looked = await look();
   const line = (await read())!;
   const change: Partial<OrderLine> = { delivered_quantity: fromWhole(of(looked, 'delivered')), returned_quantity: fromWhole(of(looked, 'returned')), to_replace_quantity: fromWhole(of(looked, 'to_replace')) };

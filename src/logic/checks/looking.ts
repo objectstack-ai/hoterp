@@ -311,10 +311,11 @@ export const lookAtDocumentLines = async (ctx: Ctx, own: Own, of: DocumentWithRo
   const looked: Looked[] = [];
   const others: Row[] = [];
   for (const line of lines) {
+    const named = warehouses.map((field) => heads.get(line[link])?.[field] as string | null | undefined).filter(Boolean);
     const its = rows.get(line.id);
     const [row] = its ?? [];
     const isSame = its?.length === 1 && row.item === line.item && (row.batch || null) === (line.batch || null) && Math.abs(row.quantity) === Number(line.base_quantity)
-      && warehouses.every((field) => (heads.get(line[link])?.[field] || row.warehouse) === row.warehouse) && warehouses.some((field) => heads.get(line[link])?.[field]);
+      && named.length === 1 && named[0] === row.warehouse; // A transfer names two, which are the same one where goods only change their shelf, and has two rows.
     if (isSame) looked.push({ kind: 'document_line', key: line.id, object, record: line.id, kept: null, worked_out: null, same: true });
     else others.push(line);
   }

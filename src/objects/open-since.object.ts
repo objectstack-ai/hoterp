@@ -21,7 +21,7 @@ const openSince = (name: 'erp_stock_open' | 'erp_accounts_open', of: 'Stock' | '
     fields: {
       // One option: so there is one row for each company.
       key: { type: 'select', label: 'Of', required: true, readonly: true, hidden: true, defaultValue: 'open', options: [{ value: 'open', label: of }] },
-      open_since: { type: 'date', label: 'Open Since', required: true, readonly: true, inlineHelpText: 'The day after the one it is closed through. Never closed: the first day of the ledgers.' },
+      open_since: { type: 'date', label: 'Open Since', readonly: true, inlineHelpText: 'The day after the one it is closed through. Never closed: the first day of the ledgers. Empty while nothing was posted.' },
       closed_through: { type: 'date', label: 'Closed Through', readonly: true, inlineHelpText: 'Empty when it was never closed.' },
       remind_from: { type: 'date', label: 'Reminds From', readonly: true, inlineHelpText: 'As many days later as Settings say. Empty: never.' },
     },

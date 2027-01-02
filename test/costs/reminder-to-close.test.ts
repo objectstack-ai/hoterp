@@ -41,7 +41,7 @@ describe('A reminder to close', () => {
 
   it('counts from the first day of the ledgers where nothing was ever closed', async () => {
     await look();
-    expect(await room.rows('erp_stock_open')).toEqual([]);
+    expect(await room.rows('erp_stock_open')).toMatchObject([{ open_since: null, remind_from: null }]);
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }], { date: day(-45) });
     await look();
     expect([await reminds('stock'), await reminds('stock', 1)]).toEqual([null, day(-45)]);
@@ -52,6 +52,16 @@ describe('A reminder to close', () => {
     await closeStock(-10);
     await closeStock(-60);
     expect(await reminds('stock')).toBe(day(-59));
+  });
+
+  it('days that somebody emptied before anything was posted stay empty', async () => {
+    await settings({ remind_stock_after: null, remind_accounts_after: null });
+    await look();
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }], { date: day(-100) });
+    await look();
+    const [row] = await room.rows('erp_settings', { key: 'settings' });
+    expect([row.remind_stock_after ?? null, row.remind_accounts_after ?? null]).toEqual([null, null]);
+    expect([await reminds('stock', 900), await reminds('accounts', 900)]).toEqual([null, null]);
   });
 
   it('an installation from before the reminder gets 45 days once', async () => {

@@ -9,6 +9,10 @@ import type { Month } from './month';
  */
 const HOLDS_FOR = 'v0.4.0';
 
+/** Jobs that it does not have: it checks nothing. */
+const NO_JOBS = ['erp_work_on_checks'];
+export const jobsOf = (tag: string, jobs: string[]) => (tag === HOLDS_FOR ? jobs.filter((job) => !NO_JOBS.includes(job)) : jobs);
+
 /** The month as the published version can tell it. The records and their names are those of the month itself. */
 export const asTold = (month: Month, tag: string): Month => {
   if (tag !== HOLDS_FOR) return month;

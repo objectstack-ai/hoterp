@@ -37,4 +37,21 @@ describe('The check of what is kept, on shelves', () => {
     expect(await acts.differences()).toEqual([]);
     await room.allAddsUp();
   });
+
+  it('a transfer from shelf to shelf has two rows, and one alone is a difference of its line', async () => {
+    await room.carried(['DESK', 3, 'A1', 'B1']);
+    expect(await acts.differences()).toEqual([]);
+    const [row] = (await room.rows('erp_stock_ledger', { shelf: room.shelfOf('B1') })).filter(({ quantity }) => Number(quantity) === 3);
+    await acts.remove('erp_stock_ledger', { id: row.id });
+    expect((await acts.differences()).map(([kind, , kept, worked_out]) => [kind, kept, worked_out])).toEqual([['document_line', 'MAIN, MAIN', 'MAIN'], ['on_hand', '8', '5']]);
+  });
+
+  it('less than is held is not taken over', async () => {
+    await room.holdOn('DESK', 'A1', 3);
+    const [row] = await room.rows('erp_stock_ledger', { shelf: room.shelfOf('A1') });
+    await acts.remove('erp_stock_ledger', { id: row.id });
+    expect((await acts.differences()).map(([kind]) => kind)).toEqual(['document_line', 'on_hand']);
+    expect(await acts.rebuilt()).toMatchObject({ rebuilt: 0, not_rebuilt: expect.arrayContaining([expect.objectContaining({ why: expect.stringContaining('cannot be right') })]) });
+    expect(await room.rowOn('DESK', 'A1')).toMatchObject({ on_hand: 12, held: 3 });
+  });
 });

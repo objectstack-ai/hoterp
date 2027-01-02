@@ -27,7 +27,7 @@ const earliest = async (ctx: Ctx, dates: (typeof KINDS)[number]['dates'], own: R
 const settingsOf = (ctx: Ctx, own: Record<string, unknown>) => ctx.api.object('erp_settings').findOne({ where: { ...own, key: 'settings' }, fields: ['id', 'remind_stock_after', 'remind_accounts_after'] });
 /**
  * An installation that is older than the reminder: its Settings were never asked. ⛔ Only as long as there is no row, for afterwards empty means that somebody emptied it. And both at once, because the hook of Settings
- * makes the rows with it.
+ * makes the rows with it, also where nothing was posted yet.
  */
 const fillDays = async (ctx: Ctx, organization: Organization) => {
   const own = organization ? { organization_id: organization } : {};
@@ -45,13 +45,12 @@ const remember = async (ctx: Ctx, organization: Organization) => {
   for (const { open, closing, after, dates } of KINDS) {
     const newest = await newestClosing(ctx, closing, organization);
     const closed_through = newest ? dayText(newest.closed_through) : null;
-    const open_since = closed_through ? later(closed_through, 1) : await earliest(ctx, dates, own);
-    if (!open_since) continue; // nothing was ever posted
+    const open_since = closed_through ? later(closed_through, 1) : ((await earliest(ctx, dates, own)) ?? null); // null: nothing was ever posted
     const Open = ctx.api.object(open as 'erp_stock_open');
     const there = await Open.findOne({ where: { ...own, key: 'open' } });
     const days = settings?.[after] ?? null;
     // More than so many days back: closed through the 1st with 45 days, it is the 46th day after it.
-    const remind_from = days === null ? null : later(closed_through ?? open_since, Number(days) + 1);
+    const remind_from = days === null || !open_since ? null : later(closed_through ?? open_since, Number(days) + 1);
     const row = { open_since, closed_through, remind_from };
     if (!there) await Open.insert({ key: 'open', ...row, ...(organization && { organization_id: organization }) });
     else if (Object.entries(row).some(([field, value]) => (there[field as keyof typeof row] ? dayText(there[field as keyof typeof row]) : null) !== value)) await Open.update({ id: there.id, ...row });

@@ -181,6 +181,6 @@ export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unk
   // Rule 403, for a person who closes further. ⛔ It asks for no check: what a hook writes goes back with its refusal, so the sentence says to press *Check Now*, which stands on this list too.
   const now = await stockClosedThrough(ctx, organization);
   const further = Boolean(ctx.user) && (!now || dayText(ctx.input.closed_through) > now);
-  Object.assign(ctx.input, further ? await passedOver(ctx, organization, { of: 'stock', anyway: Boolean(ctx.input.closed_anyway) }, (found) => refuseAll('STOCK_NOT_CLOSED', found)) : { closed_anyway: false });
+  Object.assign(ctx.input, further ? await passedOver(ctx, organization, { of: 'stock', anyway: Boolean(ctx.input.closed_anyway) }, (found) => refuseAll('STOCK_NOT_CLOSED', found)) : { closed_anyway: false, not_checked: false, open_differences: 0 });
   ctx.input.turn = await nextTurn(ctx, 'erp_stock_closing', organization);
 };

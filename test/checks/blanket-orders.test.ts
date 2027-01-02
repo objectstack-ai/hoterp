@@ -20,10 +20,23 @@ describe('The check of what is kept, on blanket orders', () => {
     expect(await room.state(side, blanket)).toEqual({ agreed: 100, taken: 30, left: 70 });
     expect(await acts.differences()).toEqual([]);
     await acts.spoil(`erp_blanket_${side}_order_line`, blanket.lines[0], 'taken_quantity', 5);
+    await acts.spoil(`erp_blanket_${side}_order_line`, blanket.lines[0], 'left_quantity', -5);
     expect(await acts.differences()).toMatchObject([['taken', expect.stringContaining(blanket.number), '35', '30']]);
     expect(await acts.rebuilt()).toMatchObject({ rebuilt: 1 });
     expect(await room.state(side, blanket)).toEqual({ agreed: 100, taken: 30, left: 70 });
     expect(await acts.differences()).toEqual([]);
+  });
+
+  it('what is reserved goes down to what is open', async () => {
+    const order = await room.ordered(10);
+    await room.delivered({ with: 'NORTH', lines: [{ for: order.lines[0], quantity: 4 }] });
+    const line = async () => (await room.rows('erp_sales_order_line', { id: order.lines[0] }))[0];
+    await acts.spoil('erp_sales_order_line', order.lines[0], 'delivered_quantity', -4);
+    await acts.spoil('erp_sales_order_line', order.lines[0], 'open_quantity', 4);
+    await acts.spoil('erp_sales_order_line', order.lines[0], 'reserved_quantity', 10 - Number((await line()).reserved_quantity ?? 0));
+    expect(await acts.differences()).toMatchObject([['delivered', expect.anything(), '0', '4']]);
+    expect(await acts.rebuilt()).toMatchObject({ rebuilt: 1 });
+    expect(await line()).toMatchObject({ delivered_quantity: 4, open_quantity: 6, reserved_quantity: 6 });
   });
 
   it('a closed order takes what is delivered, also when that is put right', async () => {

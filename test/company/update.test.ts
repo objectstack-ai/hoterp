@@ -4,7 +4,7 @@ import { buildOnce, type Built } from './company';
 import { HAS_ROWS, keepRows, whatTheUpdateChanged, type Kept } from './kept';
 import { openMonth, type Month } from './month';
 import { OFTEN } from './often';
-import { asTold } from './old-version';
+import { asTold, jobsOf } from './old-version';
 import { enterOutsideLines, OUTSIDE_LINES, outsideLines, takeOutsideLinesAway } from './outside-lines';
 import { buildPublished, newestPublished } from './published';
 import { addsUp, expectWorthThrough, STORY, type StoryDay } from './steps';
@@ -69,7 +69,7 @@ const noJobHasFailed = async () => expect(await month.company.database.query(`se
 
 const since = performance.now();
 beforeAll(async () => {
-  await timed(`${tag} built`, async () => (published = await buildPublished(tag, OFTEN)));
+  await timed(`${tag} built`, async () => (published = await buildPublished(tag, jobsOf(tag, OFTEN))));
   await timed('this version built', async () => (built = await buildOnce()));
   month = await openMonth();
   // The same company as an object of its own: `addsUp` remembers by it what was posted, and begins anew after the update. What the update itself changed, `kept` says.
