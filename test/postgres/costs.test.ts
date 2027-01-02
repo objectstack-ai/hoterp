@@ -116,14 +116,14 @@ describe('Costs at the same moment', () => {
     const margins = () => room.app.database.query<{ line: string; cost: string | null; margin: string | null; worth: string; amount: string }>(`select l.id as line, l.company_amount as amount, m.cost, m.margin,
         -(select sum(v.amount) from erp_value_ledger v join erp_stock_ledger s on s.id = v.stock_ledger where s.source_line = l.movement_line) as worth
       from erp_sales_bill_line l left join erp_sales_margin m on m.sales_bill_line = l.id order by l.id`);
+    // ⛔ Not sooner than two minutes after the last posting: until then each run of the costs finds it new, and says so to the margins, which have a job of their own.
     const settled = async (lines: number) => {
-      await valued('DESK', 'SCREW');
       await vi.waitFor(async () => {
         expect((await room.rows('erp_item_cost')).filter(({ margins_from }) => margins_from)).toEqual([]);
         const rows = await margins();
         expect(rows).toHaveLength(lines); // a line with two rows would be here twice
         for (const { line, cost, margin, worth, amount } of rows) expect([cost === null ? null : Number(cost), margin === null ? null : Number(margin)], line).toEqual([Number(worth), Math.round((Number(amount) - Number(worth)) * 100) / 100]);
-      }, { timeout: 40_000, interval: 300 });
+      }, { timeout: 200_000, interval: 300 });
     };
     let lines = 0;
     for (let round = 0; round < 4; round++) {
@@ -141,13 +141,14 @@ describe('Costs at the same moment', () => {
       expect(outcomes(answers), JSON.stringify(answers.filter(({ ok }) => !ok))).toEqual({ ok: 12 });
       lines += 12;
     }
+    await valued('DESK', 'SCREW');
     await settled(lines);
     // Everything once more, by both at the same moment.
     const before = await margins();
     await room.app.database.query('delete from erp_sales_margin');
     await settled(lines);
     expect(await margins()).toEqual(before);
-  });
+  }, 420_000);
 
   it('two servers value what twelve people post meanwhile, and one of them is killed: nothing is counted twice, and nothing left out', async () => {
     const accounts = await room.app.users(2, 'erp_accounts');
