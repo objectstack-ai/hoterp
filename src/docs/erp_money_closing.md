@@ -28,8 +28,15 @@ The dialog then says through which day the accounts are closed, and lists the bi
 | The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing. The message can also name a service, such as coating: what a supplier did for a work order is not in its cost yet |
 | The cost of these items could not be worked out | The calculation was cut off twice at each of these items, so it leaves them out during the day. It tries them again every night. If the message still names them tomorrow, an administrator looks for them in **Setup › Job Runs**, in the runs of `erp_work_out_costs_again`. The message also names what waits for such an item: a product that is made from it, and the other materials and the outside work of that work order. The runs do not name these. They follow once the item has its cost |
 | Something was posted while the figures were worked out | It has a date on or before that day, so the figures would not be whole. Press **Close Accounts** again |
+| What is kept was not compared with the ledgers, or is being compared | HotERP checks its own numbers before a closing. The check has begun: try again in some minutes |
+| Numbers are not what the ledger gives, or the check failed or does not end | See [Before a Closing](./erp_stock_checks.md#before-a-closing). You can tick **Close Anyway**, and the closing keeps that you did |
 | Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
 | There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Settings › Exchange Rates**. The cost of the items is worked out within ten minutes |
+
+## The Reminder
+
+When the accounts were not closed for more than 45 days, the overview of **Money** says to the accounts manager since when, and it goes with the next closing. **Remind to Close Accounts After (Days)** in **HotERP Settings** holds the days. Empty it if your
+company does not close. No document is refused because of it. **Home** does the same for the stock manager and stock.
 
 ## Open Days Again
 

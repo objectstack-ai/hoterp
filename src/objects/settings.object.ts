@@ -47,6 +47,15 @@ const OWN_DOCUMENTS = {
     inlineHelpText: 'Approvers may then approve orders, purchase requests, issues and transfers that they wrote or asked about themselves. Otherwise somebody else has to.',
   },
 };
+/** Rule 411 of docs/stages/07/design.md. Those of an installation from before are filled by src/logic/accounts/open-since.ts. */
+const remindAfter = (label: string, what: string) => ({
+  type: 'number' as const, label, scale: 0, min: 1, max: 999, defaultValue: 45,
+  inlineHelpText: `${what} when the day it is closed through is more days back than this. Empty: never.`,
+});
+const REMINDERS = {
+  remind_stock_after: remindAfter('Remind to Close Stock After (Days)', 'Home reminds the stock manager'),
+  remind_accounts_after: remindAfter('Remind to Close Accounts After (Days)', 'The Accounts Overview reminds the accounts manager'),
+};
 
 /**
  * What a company decides once for HotERP, in one row. Every stage that has something to ask adds a field group of its own here. A row that is missing means that
@@ -67,6 +76,7 @@ export const Settings = ObjectSchema.create({
   fieldGroups: [
     { key: 'planning', label: 'Planning', fields: ['main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'] },
     { key: 'approvals', label: 'Approvals', fields: [...Object.keys(APPROVALS), ...Object.keys(DEPOSITS), ...Object.keys(OWN_DOCUMENTS)] },
+    { key: 'closing', label: 'Closing', fields: Object.keys(REMINDERS) },
     { key: 'accounts', label: 'Accounts in the Accounting Software', fields: Object.keys(ACCOUNTS) },
   ],
   fields: {
@@ -119,6 +129,7 @@ export const Settings = ObjectSchema.create({
       max: 999,
       inlineHelpText: 'Stock is held only for orders that are due within so many days, and for later ones when their day has come near. Reserve on an order takes stock whatever its day. Orders follow a change here within ten minutes. Empty: for all orders.',
     },
+    ...REMINDERS,
     ...APPROVALS,
     ...DEPOSITS,
     ...OWN_DOCUMENTS,

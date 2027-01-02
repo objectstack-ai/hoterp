@@ -4,7 +4,7 @@ import { countroom } from '../counts/countroom';
 import { openCosts } from './costs-office';
 
 /** What the clock starts. */
-export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | 'erp_fill_in_to_bill' | typeof IN_PARTS | typeof NO_TIME | typeof NO_TURN | typeof ONE_TURN | typeof OTHERS_FIRST | typeof NIGHT_WITHOUT_TURN | typeof NEVER_A_TURN;
+export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | 'erp_fill_in_to_bill' | 'erp_ask_for_check_at_night' | 'erp_work_on_checks' | 'erp_look_how_long_open' | typeof IN_PARTS | typeof NO_TIME | typeof NO_TURN | typeof ONE_TURN | typeof OTHERS_FIRST | typeof NIGHT_WITHOUT_TURN | typeof NEVER_A_TURN;
 /** The first of them, which works an item and its margins out in parts as soon as it has three rows: otherwise only one with thousands is (src/logic/costs/average.ts and margins.ts). */
 export const IN_PARTS = 'costs_in_parts';
 const inParts = () => {

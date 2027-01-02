@@ -1,5 +1,6 @@
 import { APPROVAL_REFUSALS } from './approval-refusals.js';
 import { BLANKET_REFUSALS } from './blanket-refusals.js';
+import { CHECK_REFUSALS } from './check-refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
 import { EXPORT_REFUSALS } from './export-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
@@ -16,7 +17,7 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
  * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts` and `cost-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
  * `planning-refusals.ts`, those of outside work in `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
- * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`. Those of stage 7 are in `blanket-refusals.ts` for blanket orders and in `approval-refusals.ts` for approvals.
+ * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`. Those of stage 7 are in `blanket-refusals.ts` for blanket orders, in `approval-refusals.ts` for approvals and in `check-refusals.ts` for the check.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -582,6 +583,7 @@ const REFUSALS = {
   ...REQUEST_REFUSALS,
   ...MONEY_REFUSALS,
   ...COST_REFUSALS,
+  ...CHECK_REFUSALS,
   ...EXPORT_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,

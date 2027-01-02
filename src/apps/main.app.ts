@@ -35,6 +35,9 @@ const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 /** An entry that would stand in two places stands for each person in one of them (docs/stages/01/design.md, *Screens*). This says in which. It places an entry and protects nothing. */
 const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('erp_production' in current_user.positions)";
 
+/** Whoever works with stock has the differences of money there too, and so has whoever installed HotERP. */
+const DIFFERENCES_IN_STOCK = "current_user.hasCapability('erp_enter_stock') || !current_user.hasCapability('erp_enter_money')";
+
 type Module = NonNullable<UI.App['areas']>[number];
 type Entry = Module['navigation'][number];
 const HOME: Entry[] = [
@@ -104,6 +107,8 @@ const STOCK: Entry[] = [
         icon: 'calendar-clock',
         requiredPermissions: ['erp_enter_stock'], // whoever reads the ledger: a report is not hidden by itself
       },
+      { id: 'nav_differences', type: 'object', objectName: 'erp_difference', label: 'Differences', icon: 'scale', visible: DIFFERENCES_IN_STOCK },
+      { id: 'nav_checks', type: 'object', objectName: 'erp_check', label: 'Checks', icon: 'list-checks', visible: DIFFERENCES_IN_STOCK },
       { id: 'nav_expiring', type: 'report', reportName: 'erp_expiring_batches', label: 'Batches Expiring Soon', icon: 'hourglass' },
     ],
   },
@@ -242,6 +247,9 @@ const MONEY: Entry[] = [
     children: [
       { id: 'nav_receivable_entries', type: 'object', objectName: 'erp_receivable_entry', label: 'Receivable Entries', icon: 'scroll-text' },
       { id: 'nav_payable_entries', type: 'object', objectName: 'erp_payable_entry', label: 'Payable Entries', icon: 'scroll-text' },
+      // For who has them in the reports of stock already: not twice.
+      { id: 'nav_money_differences', type: 'object', objectName: 'erp_difference', label: 'Differences', icon: 'scale', visible: `!(${DIFFERENCES_IN_STOCK})` },
+      { id: 'nav_money_checks', type: 'object', objectName: 'erp_check', label: 'Checks', icon: 'list-checks', visible: `!(${DIFFERENCES_IN_STOCK})` },
     ],
   },
   {

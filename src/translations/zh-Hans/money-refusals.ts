@@ -1,3 +1,4 @@
+import { BEFORE_CLOSING } from './check-refusals.js';
 import type { MONEY_REFUSALS as ENGLISH } from '../../posting/money-refusals.js';
 import { MORE } from './order-refusals.js';
 
@@ -333,6 +334,8 @@ export const MONEY_REFUSALS = {
       no_rate: { message: '这些物料来自外币订单，但没有该货币的汇率：{{items}}。请录入汇率，十分钟后重试。' },
       left_out: { message: '这些物料的成本没能算出来：{{items}}。系统每天夜里会再算一次。如果明天仍然提示，请管理员在“设置”的“任务执行”里查找这些物料。' },
       meanwhile: { message: '计算数字时，又有日期在 {{closed_through}} 或之前的内容过账。请重试。' },
+      check_first: { message: '最近 24 小时内没有核对过系统保存的数字与台账。现在已开始核对，请过几分钟再试。' },
+      ...BEFORE_CLOSING,
       job_off: { message: '计划任务已关闭，这些物料的成本没有计算：{{items}}。请找管理员开启计划任务。' },
       more: MORE,
     },

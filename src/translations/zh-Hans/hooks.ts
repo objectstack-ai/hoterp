@@ -1,5 +1,6 @@
 import type { TranslationData } from '@objectstack/spec/system';
 import * as hooks from '../../hooks/index.js';
+import { KEPT } from './check-words.js';
 import { LATE_WORDS } from './order-words.js';
 import { refusalsOf } from './refusals.js';
 
@@ -50,6 +51,18 @@ const TEXTS = {
   },
   erp_planning_run_words: PLAN,
   erp_late_customer_shown: LATE_WORDS,
+  erp_check_notice_words: {
+    differences: { message: '系统保存的数字与台账出现新差异：{{count}} 个' },
+    differences_message: { message: '{{lines}} 请先核对实物或对账单，再决定如何处理。' },
+    failed: { message: '库存和财务的核对失败了' },
+    failed_message: { message: '核对开始了三次都没有完成。目前无法确认现有库存和往来款项是否仍与台账一致。请打开这次核对查看原因，再点击“立即核对”重试。' },
+    late: { message: '库存和财务的核对没有结束' },
+    late_message: { message: '核对是两小时前发起的。请确认计划任务是否已开启、服务器是否在运行。核对完成之前，库存和财务只能勾选“仍然关账”才能关账。' },
+    empty: { message: '无' },
+    line: { message: '{{number}}，{{where}}：系统保存 {{kept}}，重新计算 {{worked_out}}。' },
+    line_without_numbers: { message: '{{number}}，{{where}}。' },
+    ...Object.fromEntries(Object.entries(KEPT).map(([kind, message]) => [kind, { message }])),
+  },
 };
 
 /** Every hook that refuses something, with the sentences of the codes it declares, and those that write something. */

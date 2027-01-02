@@ -398,9 +398,8 @@ export class Desk {
     await expect(menu).toBeHidden();
   }
   /** Presses a button of HotERP on the open record, answers the window that asks once more, and waits until the page says that it is done. */
-  async act(object: string, action: string, { asked = {}, says = ['successMessage'] }: { asked?: Entered; says?: string[] } = {}) {
-    const name = this.words.action(object, action);
-    await this.press(name);
+  async act(object: string, action: string, { asked = {}, says = ['successMessage'] }: { asked?: Entered; says?: string[] } = {}, press = () => this.press(this.words.action(object, action))) {
+    await press();
     await this.answer(object, action, asked);
     const said = this.page.getByText(sentence(this.words.actionText(object, action, ...says))).first();
     await expect(said).toBeVisible();

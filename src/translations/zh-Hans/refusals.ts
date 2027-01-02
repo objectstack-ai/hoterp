@@ -9,6 +9,7 @@ import { MONEY_REFUSALS } from './money-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 import { OUTSIDE_REFUSALS } from './outside-refusals.js';
 import { PLANNING_REFUSALS } from './planning-refusals.js';
+import { CHECK_REFUSALS } from './check-refusals.js';
 import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
 import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
@@ -332,6 +333,7 @@ const REFUSALS: Translated = {
   ...MAINTENANCE_REFUSALS,
   ...OUTSIDE_REFUSALS,
   ...PLANNING_REFUSALS,
+  ...CHECK_REFUSALS,
   ...QUALITY_REFUSALS,
   ...WORKSHOP_REFUSALS,
   ...APPROVAL_REFUSALS,

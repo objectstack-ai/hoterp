@@ -6,3 +6,4 @@ export { RejectedRequestNotice } from './rejected-request-notice.flow.js';
 export { ReservedBeyondNotice } from './reserved-beyond-notice.flow.js';
 export { MaintenanceNotice } from './maintenance-notice.flow.js';
 export { HoldNotice } from './hold-notice.flow.js';
+export { CheckNotice } from './check-notice.flow.js';

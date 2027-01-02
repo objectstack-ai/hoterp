@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { PASSED_OVER } from './passed-over.js';
 
 /**
  * Through which day stock is closed. The newest row is the one in force, whatever its date: a manager adds a later date
@@ -25,6 +26,7 @@ export const StockClosing = ObjectSchema.create({
       required: true,
       inlineHelpText: 'Documents dated on or before this day are refused. To reopen, add an entry with an earlier day.',
     },
+    ...PASSED_OVER,
     // Counted for each company: the highest is in force (src/logic/newest-closing.ts).
     turn: { type: 'number', label: 'Turn', scale: 0, readonly: true, hidden: true },
     note: { type: 'text', label: 'Note', maxLength: 500 },

@@ -27,3 +27,5 @@ export { CostEntryLineDataset, ItemCostDataset, PurchaseBillLineDataset } from '
 export { SalesMarginDataset } from './sales-margin.dataset.js';
 export { ValueLedgerDataset } from './value-ledger.dataset.js';
 export { BlanketPurchaseOrderDataset, BlanketSalesOrderDataset } from './blanket-orders.dataset.js';
+export { DifferenceDataset } from './difference.dataset.js';
+export { AccountsOpenDataset, StockOpenDataset } from './open-since.dataset.js';

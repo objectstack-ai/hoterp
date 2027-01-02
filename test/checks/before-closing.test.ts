@@ -1,0 +1,76 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { openClosing, type Closingroom } from '../costs/closing-room';
+import { day } from '../fixtures/stock-company';
+
+/** Rule 403 of docs/stages/07/design.md: what a closing asks of the check. */
+describe('Before a closing', () => {
+  let room: Closingroom;
+  beforeAll(async () => { room = await openClosing(); });
+  afterAll(() => room?.close());
+  beforeEach(async () => {
+    await room.start();
+    for (const object of ['erp_difference', 'erp_check_notice', 'erp_check']) await room.remove(object);
+  });
+  const closeStock = (through: number, closed_anyway?: boolean) => room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(through), ...(closed_anyway && { closed_anyway }) });
+  const closeAccounts = (through: number, close_anyway?: boolean) => room.call('accountsManager', 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: day(through), ...(close_anyway && { close_anyway }) } });
+  const work = async () => expect(await room.run('erp_work_on_checks')).toBeUndefined();
+  const pressed = async () => expect(await room.call('manager', 'POST', '/actions/erp_stock_closing/erp_check_before_closing', { params: {} })).toMatchObject({ ok: true });
+  const newest = async (object: string) => (await room.rows(object)).sort((a, b) => Number(b.turn) - Number(a.turn))[0];
+  // A save that a hook refuses comes back with the platform's code.
+  const NOT = (code: string, message: string) => ({ ok: false, status: 409, code, message: expect.stringContaining(message) });
+  const older = async (hours: number, values = {}) => {
+    const [check] = await room.rows('erp_check');
+    const at = (value: unknown) => new Date(Number(new Date(value as string)) - hours * 3_600_000).toISOString();
+    await room.write('erp_check', { id: check.id, asked_at: at(check.asked_at), ...(check.ended_at && { ended_at: at(check.ended_at) }), ...values });
+  };
+
+  it('stock is closed when a check was done in the last 24 hours, and reopened without one', async () => {
+    expect(await closeStock(-5, true)).toMatchObject(NOT('RESOURCE_CONFLICT', 'Press Check Now'));
+    expect(await room.rows('erp_check')).toEqual([]);
+    await pressed();
+    expect(await closeStock(-5, true)).toMatchObject(NOT('RESOURCE_CONFLICT', 'is being compared'));
+    await work();
+    expect(await closeStock(-5, true)).toMatchObject({ ok: true });
+    // Nothing was passed over, so nothing is kept of the tick.
+    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: false, open_differences: 0, not_checked: false });
+    await older(25);
+    expect(await closeStock(-4)).toMatchObject(NOT('RESOURCE_CONFLICT', 'Press Check Now'));
+    expect(await closeStock(-6)).toMatchObject({ ok: true });
+  });
+
+  it('accounts ask for the check themselves', async () => {
+    await pressed();
+    await work();
+    expect(await closeStock(-2)).toMatchObject({ ok: true });
+    await older(25);
+    expect(await closeAccounts(-3)).toMatchObject(NOT('ACCOUNTS_NOT_CLOSED', 'Try again in some minutes'));
+    expect(await room.rows('erp_check', { slot: 'now' })).toMatchObject([{ why: 'closing', status: 'waiting' }]);
+    expect(await closeAccounts(-3)).toMatchObject(NOT('ACCOUNTS_NOT_CLOSED', 'is being compared'));
+    await work();
+    expect(await closeAccounts(-3)).toMatchObject({ ok: true });
+    await older(25);
+    expect(await closeAccounts(-4)).toMatchObject({ ok: true, data: { reopened: day(-4) } });
+  });
+
+  it('a check that failed or does not end, and differences, ask for Close Anyway, which is kept', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }], { date: day(-9) });
+    await room.valued();
+    await pressed();
+    await older(3);
+    expect(await closeStock(-5)).toMatchObject(NOT('RESOURCE_CONFLICT', 'does not end'));
+    expect(await closeStock(-5, true)).toMatchObject({ ok: true });
+    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: true, open_differences: 0, not_checked: true });
+    await older(0, { status: 'failed', slot: null });
+    expect(await closeStock(-4)).toMatchObject(NOT('RESOURCE_CONFLICT', 'failed'));
+
+    const [cost] = await room.rows('erp_item_cost');
+    await room.write('erp_item_cost', { id: cost.id, value: 51 });
+    await pressed();
+    await work();
+    // Of money, so it is nothing to stock.
+    expect(await closeStock(-4)).toMatchObject({ ok: true });
+    expect(await closeAccounts(-5)).toMatchObject(NOT('ACCOUNTS_NOT_CLOSED', 'not what the ledger gives: 1'));
+    expect(await closeAccounts(-5, true)).toMatchObject({ ok: true });
+    expect(await newest('erp_accounts_closing')).toMatchObject({ closed_anyway: true, open_differences: 1, not_checked: false });
+  });
+});

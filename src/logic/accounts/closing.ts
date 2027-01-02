@@ -8,9 +8,11 @@ import { newestClosing, nextTurn } from '../newest-closing.js';
 import { mayPress } from '../not-built-yet.js';
 import { allOf, byId, compare, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
+import { askBeforeClosing, passedOver } from '../checks/before-closing.js';
 import { accountsClosedThrough, dayAfter } from './closed.js';
 import { legible, monthInFigures, type MonthInFigures } from './month-in-figures.js';
 import { onDay } from './not-billed.js';
+import { takeTurn } from './taking-turns.js';
 
 /**
  * Closing the accounts: rules 86 to 89 of docs/stages/03/design.md. Card 14 of stage 3 owns this file.
@@ -19,10 +21,6 @@ import { onDay } from './not-billed.js';
  * posting in the same instant is let through, as the design has it, and the figures are worked out once more when something came in between, and refused when it did again.
  */
 type Closing = { id: string; closed_through: string; figures: MonthInFigures };
-
-/** The closings of the accounts and those of stock come one after another. Inside a transaction only. A company without settings has no turns: its row is there from the installation on. */
-export const takeTurn = (ctx: Ctx, organization: Organization) =>
-  ctx.api.object('erp_settings').update({ key: 'settings' }, { multi: true, where: { key: 'settings', ...(organization && { organization_id: organization }) } });
 
 /**
  * Rule 89: every closing, the oldest first. One counts no more once the accounts were opened after it to a day before its own; `opened` is that day, and `turn` its place in the order. Opened to its own day, it still counts. So the days of those
@@ -121,11 +119,19 @@ const whileNothingIsPosted = async <T>(ctx: Ctx, day: string, organization: Orga
 };
 
 /** *Close Accounts* and *Reopen* are one button: an earlier day than the one in force opens the days after it again. */
-export const closeAccounts = async ({ closed_through, note }: { closed_through: string; note?: string }, ctx: ActionContext<undefined, { closed_through: string; note?: string }>) => {
+interface Close {
+  closed_through: string;
+  close_anyway?: boolean;
+  note?: string;
+}
+export const closeAccounts = async ({ closed_through, close_anyway, note }: Close, ctx: ActionContext<undefined, Close>) => {
   mayPress(ctx, ['erp_manage_money'], 'list');
   mustSeeCosts(ctx);
   const organization = organizationOf(ctx as Parameters<typeof organizationOf>[0]);
   const through = dayText(closed_through);
+  const at = await accountsClosedThrough(ctx, organization);
+  // ⛔ Before the transaction. Who opens days again needs no check.
+  if (!at || through > at) await askBeforeClosing(ctx, organization);
   return ctx.api.transaction(async () => {
     await takeTurn(ctx, organization);
     // It came as text, and need not be a day.
@@ -144,12 +150,13 @@ export const closeAccounts = async ({ closed_through, note }: { closed_through: 
     // Whoever closes a day that is closed already changes nothing.
     if (through === now) return { already: through };
     await refuseSkipped(ctx, through, now, organization);
+    const passed = await passedOver(ctx, organization, { of: 'accounts', anyway: Boolean(close_anyway) }, (found) => refuseAll('ACCOUNTS_NOT_CLOSED', found, { closed_through: through }));
     const before = await closingBefore(ctx, organization);
     const figures = await whileNothingIsPosted(ctx, through, organization, async () => {
       await refuseWaiting(ctx, through, organization);
       return figuresSince(ctx, before, through, organization);
     });
-    await Closings.insert({ turn, closed_through: through, reopens: false, from_day: figures.from, figures: figures as never, ...(note && { note }) });
+    await Closings.insert({ turn, closed_through: through, reopens: false, from_day: figures.from, figures: figures as never, ...passed, ...(note && { note }) });
     return { closed: through, ...(await draftsOf(ctx, figures.from, through, organization)) };
   }, { require: true });
 };
@@ -162,7 +169,7 @@ const stockClosedThrough = async (ctx: Ctx, organization: Organization) => {
 
 /** Before an entry of `erp_stock_closing` is added, by whomever: rule 87, stock is not reopened to a day before the accounts are. And it gets its turn.
  * It is for the company that whoever enters it works in. Only what runs without one, as the installation does, says for which. */
-export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unknown; organization_id?: string; turn?: number } }) => {
+export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unknown; closed_anyway?: boolean | null; organization_id?: string; turn?: number } }) => {
   const [own, named] = [organizationOf(ctx as Parameters<typeof organizationOf>[0]), ctx.input.organization_id];
   if (named != null && named !== own && (own || ctx.user)) throw { code: 'CLOSING_OF_ANOTHER_COMPANY' };
   const organization = own ?? named;
@@ -171,5 +178,9 @@ export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unk
   await takeTurn(ctx, organization);
   const closed_through = await accountsClosedThrough(ctx, organization);
   if (closed_through && dayText(ctx.input.closed_through) < closed_through) throw { code: 'STOCK_STAYS_CLOSED', params: { closed_through } };
+  // Rule 403, for a person who closes further. ⛔ It asks for no check: what a hook writes goes back with its refusal, so the sentence says to press *Check Now*, which stands on this list too.
+  const now = await stockClosedThrough(ctx, organization);
+  const further = Boolean(ctx.user) && (!now || dayText(ctx.input.closed_through) > now);
+  Object.assign(ctx.input, further ? await passedOver(ctx, organization, { of: 'stock', anyway: Boolean(ctx.input.closed_anyway) }, (found) => refuseAll('STOCK_NOT_CLOSED', found)) : { closed_anyway: false });
   ctx.input.turn = await nextTurn(ctx, 'erp_stock_closing', organization);
 };
