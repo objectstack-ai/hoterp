@@ -26,7 +26,7 @@ Begin with stock alone, and add the rest when you need it.
 
 | | |
 |---|---|
-| **Stock** | Receipts, issues, transfers and counts, by hand, by barcode or from a spreadsheet. Batches, expiry dates, and what runs low. |
+| **Stock** | Receipts, issues and transfers, by hand, by barcode or from a spreadsheet. Counts, batches, expiry dates, and what runs low. |
 | **Purchasing and sales** | Requests, orders, deliveries in parts, returns. A sales order reserves its goods. |
 | **Bills and payments** | Who owes what and since when, deposits, statements, credit limits. |
 | **Costs and margins** | What every item, work order and sale costs, and what you earn on it. |
@@ -50,7 +50,7 @@ HotERP is built on [ObjectStack](https://github.com/objectstack-ai/objectstack),
 - **Fields of your own.** An administrator [adds a field](https://hoterp.ai/docs/make/first-change) in the running system, and an update
   does not overwrite it. Other screens, rules and documents are [changes to the source](https://hoterp.ai/docs/change), which your coding agent can make.
 - **Your AI assistant, at work in it.** [Connect the one you already use](https://hoterp.ai/docs/basics/agents). It signs in as you, sees what
-  you may see, looks things up and prepares drafts. It cannot post or approve.
+  you may see, looks things up and prepares drafts. Connected by signing in, it cannot post or approve.
 - **Rules that hold for everybody.** What each position may see and do is checked on the server, for people and AI assistants alike.
 - **A system that is yours.** It runs on your own server, and your data is in your own PostgreSQL.
 

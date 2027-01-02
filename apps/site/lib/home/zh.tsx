@@ -9,7 +9,7 @@ import { notice, stages } from '@/.collected/home.json';
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
   "HotERP is in preview. Try it, but do not run your business on it before it has passed its final acceptance: until then nobody promises that your data survives an update.":
-    '当前为预览版。HotERP 仍在开发。可以试用，但在通过最终验收之前，请不要用它管理实际业务：在那之前，没有人保证更新后你的数据还在。',
+    'HotERP 目前为预览版。可以试用，但在通过最终验收之前，请不要用它管理实际业务：在那之前，没有人保证更新后你的数据还在。',
 
   Stock: '库存',
   'Purchasing and sales': '采购和销售',

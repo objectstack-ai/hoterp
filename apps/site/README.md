@@ -19,7 +19,7 @@ and go live with the next publication. `pnpm dev`, and the first half of `pnpm b
 In the pull request of a release the tag is not there yet; both halves then show `main`.
 
 **A mistake in a published page** is corrected on `main`. When the correction also holds for the released version and should not wait, name it in `corrections.json`, under that
-version: the full commit that holds the right text, one of `main` as a rule, and the files or directories to take from it (of the README of 0.4.0 also a section, `README.md#Try it`). Look first that the page has nothing at that
+version: the full commit that holds the right text, one of `main` as a rule, and the files or directories to take from it. For trying, installing and changing HotERP and what it does, name the file in `apps/site/content/readme/`, also for 0.4.0. ⛔ Not a section of the README: those on `main` are short now, and the page would lose its text. Look first that the page has nothing at that
 commit that the released version does not have. When the page on `main` has moved on already, write the correction as a commit on top of the last commit that
 fits, and merge that into the branch of the pull request: GitHub keeps the commits of a pull request, also after it was squashed.
 A later entry replaces an earlier one, so put the newest last. Do not rebase that branch. The next version takes nothing from the list, and its pull request may empty it.
