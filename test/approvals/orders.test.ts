@@ -258,6 +258,13 @@ describe('Approval of orders', () => {
       // An approval that holds already, and what went on before, are not approved once more.
       const held = await approved([desks(20)]);
       expect((await press(held.id)).data?.outcome).toBeUndefined();
+      // A line that was taken off by the quantity 0 needs no price.
+      const two = await buy([desks(20), { item: 'SCREW', quantity: 10, price: 1 }]);
+      expect(await press(two.id)).toMatchObject({ ok: true, data: { outcome: 'approved', total: '2010.00 USD' } });
+      await reopen(two.id);
+      await line(two.lines[0]!, { quantity: 30 });
+      await line(two.lines[1]!, { quantity: 0, price: null });
+      expect(await press(two.id)).toMatchObject({ ok: true, data: { outcome: 'approved', total: '3000.00 USD' } });
       await reopen(held.id);
       expect((await press(held.id)).data?.outcome).toBeUndefined();
     });
@@ -527,6 +534,20 @@ describe('Approval of orders', () => {
     await room.answered('purchase_order', id, 'ANNA', 'recall');
     await line(only!, { purchase_request_line: null, quantity: 2 });
     expect(await confirm(id)).toBe('went on');
+    expect(await order(id)).toMatchObject({ status: 'confirmed', asked_although: null, asked_although_drafts: null });
+  });
+
+  it('rule 348: ticked again without need, it no longer names what an earlier request told', async () => {
+    const { lines: [asked] } = await room.requested([['DESK', 10]]);
+    expect(await confirm((await buy([{ ...desks(8, 10), purchase_request_line: asked }])).id)).toBe('went on');
+    await buy([{ ...desks(3, 10), purchase_request_line: asked }]);
+    const { id, lines: [only] } = await buy([{ ...desks(20, 100), purchase_request_line: asked }]);
+    const ticked = () => room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway: true });
+    expect(await ticked()).toMatchObject({ ok: true, data: { outcome: 'asked' } });
+    expect(await order(id)).toMatchObject({ asked_although: expect.stringContaining(': 8'), asked_although_drafts: expect.stringContaining(': 3') });
+    await room.answered('purchase_order', id, 'ANNA', 'recall');
+    await line(only!, { purchase_request_line: null, quantity: 2 });
+    expect(await ticked()).toMatchObject({ ok: true });
     expect(await order(id)).toMatchObject({ status: 'confirmed', asked_although: null, asked_although_drafts: null });
   });
 

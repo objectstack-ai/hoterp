@@ -40,6 +40,14 @@ it('is asked about once, answered once and confirmed once', async () => {
   }
 });
 
+it('of several people who save the same active row of Approvals at once one is saved, and the others read why not', async () => {
+  for (let round = 1; round <= 4; round++) {
+    const saves = await Promise.all([1, 2, 3, 4].map(() => room.rule('sales_order', { above: round, approvers: ['BOSS'] })));
+    expect(saves.map(({ ok, code }) => (ok ? 'saved' : code)).sort()).toEqual(['APPROVAL_ROW_TAKEN', 'APPROVAL_ROW_TAKEN', 'APPROVAL_ROW_TAKEN', 'saved']);
+    expect(await room.rows('erp_approval_rule', { kind: 'sales_order', above: round })).toHaveLength(1);
+  }
+});
+
 it('of two approved orders that want the same pieces of a blanket order one goes on', async () => {
   const { blanket, typed, state, didBlanket } = blankets(room as unknown as Orderroom);
   for (let round = 0; round < 5; round++) {
