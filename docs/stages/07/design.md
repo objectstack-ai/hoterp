@@ -534,26 +534,27 @@ The states of the four documents stay. Beside them:
      answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not
      asked; if nobody is left, the button is refused and says that the row needs another approver. When a request
      reaches one of the two all the same, handed on or as a substitute, their answer does not count, and neither does
-     any answer once one of the two has handed it on, as administrator or from a place they were given. While *their own
-     documents too* is on, an approver of the row that counts who hands on their own place is not one of the two, and
-     whether an answer counts is read as for everybody. The answer of somebody who is no *Approver* does not count
-     either. The next press says so and asks again; the document then has no approval, an older one included. This is
-     read at every press, as things are then. An approval counts only as long as whoever gave it is active, still holds
-     *Approver* or administers the organization, and has not become a writer of the document, unless they still hold
-     *Approver*, were an approver of the row that counted, and *their own documents too* was on. The last two are read
-     as they were when the button approved it or asked for it, and kept with the approval, so nothing changes for it
-     when the switch is turned off later, or when another row counts by now because an exchange rate has moved. Who is
-     in the row is not read again (rule 350), and what went on still counts (rule 347). Somebody who is inactive or no
-     longer *Approver* is not asked. The platform's substitute for somebody who is away, and its handing on, stay; the
-     page names who is asked now. The manual says to name a substitute who holds *Approver*, and the answer of the
-     button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the
-     administrators of the organization, who can also decide any request, and hand on one that they were not asked
-     about, unless they wrote the document or asked for it, so that it does not lie while somebody is away; the platform
-     does not stop those two, and no answer counts when they handed it on as administrator, as said above, also while
-     *their own documents too* is on. Whether the answer of whoever gets it counts is read as for everybody. An
-     administrator's own answer counts without the position *Approver*, but not on a document that they wrote, also
-     while *their own documents too* is on: the switch is for whoever holds *Approver* when the button reads it. That is
-     a role of the platform and not the position *HotERP Administrator*.
+     any answer once one of the two has handed it on, as administrator or from a place they were given. Where *their own
+     documents too* was on when the request was asked for, somebody who was then an approver of the row that counted and
+     hands on their own place is not one of the two, also when the switch is turned off later, and whether an answer
+     counts is read as for everybody. The answer of somebody who is no *Approver* does not count either. The next press
+     says so and asks again; the document then has no approval, an older one included. This is read at every press, as
+     things are then. An approval counts only as long as whoever gave it is active, still holds *Approver* or
+     administers the organization, and has not become a writer of the document, unless they still hold *Approver*, were
+     an approver of the row that counted, and *their own documents too* was on. The last two are read as they were when
+     the button approved it or asked for it, and kept with the approval, so nothing changes for it when the switch is
+     turned off later, or when another row counts by now because an exchange rate has moved. Who is in the row is not
+     read again (rule 350), and what went on still counts (rule 347). Somebody who is inactive or no longer *Approver*
+     is not asked. The platform's substitute for somebody who is away, and its handing on, stay; the page names who is
+     asked now. The manual says to name a substitute who holds *Approver*, and the answer of the button says when the
+     person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of the
+     organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote
+     the document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two,
+     and no answer counts when they handed it on as administrator, as said above, also while *their own documents too*
+     is on. Whether the answer of whoever gets it counts is read as for everybody. An administrator's own answer counts
+     without the position *Approver*, but not on a document that they wrote, also while *their own documents too* is on:
+     the switch is for whoever holds *Approver* when the button reads it. That is a role of the platform and not the
+     position *HotERP Administrator*.
 346. **What an approval covers.** It covers the document as it was last approved, or less of it. It holds as long as all of this is so:
 
      | On | What has to be |

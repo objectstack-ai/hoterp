@@ -1123,10 +1123,11 @@ Rule 345.
 
 ANNA writes an order for 2,000.00. BEN presses Confirm, and it waits for BOSS. BOSS hands the request on to ANNA, and ANNA hands it
 on to CHIEF, who approves. BEN presses Confirm. In a second case BOSS hands it on to CHIEF directly. In a third *their own documents
-too* is on, BOSS holds *Purchasing* too and wrote the order, and hands the request on to CHIEF directly.
+too* is on, BOSS holds *Purchasing* too and wrote the order, and hands the request on to CHIEF directly. In a
+fourth, as the third, the switch is turned off after BEN's first press and before BOSS hands the request on.
 
-**Answer.** The answer of CHIEF does not count, and BOSS is asked again. In the second and in the third case the order is confirmed,
-with the name of CHIEF as approver.
+**Answer.** The answer of CHIEF does not count, and BOSS is asked again. In the other three cases the order is confirmed, with the
+name of CHIEF as approver.
 
 Rule 345.
 
