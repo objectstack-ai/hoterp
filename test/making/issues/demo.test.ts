@@ -11,7 +11,7 @@ const open = async () => {
   return { ...jobs, ...issueRoom(jobs) };
 };
 /** What *Correct* left: test/mixed/maple-lane-quality.ts. */
-const CORRECTION = 'maple_lane_mi_000023';
+const CORRECTION = 'maple_lane_mi_000024';
 let shop: Awaited<ReturnType<typeof open>>;
 beforeAll(async () => {
   shop = await open();
