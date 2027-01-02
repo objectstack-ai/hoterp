@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
+import { LanguageSelectText } from 'fumadocs-ui/layouts/shared/slots/language-select';
+import { FullSearchTrigger } from 'fumadocs-ui/layouts/shared/slots/search-trigger';
+import { LanguageOnWide, SearchAndLanguage } from '@/components/language';
 import { Rush } from '@/components/rush';
 import type { HomeText } from '@/lib/home/en';
 import { more } from '@/lib/home/styles';
@@ -22,18 +25,14 @@ export function Home({ text }: { text: HomeText }) {
   const Screen = ({ name, alt }: { name: string; alt: string }) => (
     <img className="screen" src={`/images/${text.images}${name}`} alt={alt} {...sizeOf(text.images + name)} loading="lazy" />
   );
-  const otherLanguage = <Link href={other.url} hrefLang={other.lang} lang={other.lang}>{other.name}</Link>;
   return (
     <HomeLayout
       {...baseOptions}
-      // The other language is a link, which a search engine can follow.
-      i18n={false}
-      // On a phone the links are in a closed menu, so the other language stands beside the name.
-      nav={{ ...baseOptions.nav, url, children: <span className="ms-4 text-sm text-fd-muted-foreground sm:hidden">{otherLanguage}</span> }}
+      slots={{ searchTrigger: { sm: SearchAndLanguage, full: FullSearchTrigger }, languageSelect: { root: LanguageOnWide, text: LanguageSelectText } }}
+      nav={{ ...baseOptions.nav, url }}
       links={[
         { text: text.nav.docs, url: docs },
         { text: text.nav.roadmap, url: `${url}#roadmap` },
-        { text: <span lang={other.lang}>{other.name}</span>, url: other.url, on: 'nav' },
       ]}
     >
       <main className="mx-auto w-full max-w-6xl px-5 text-[17px] leading-relaxed">
@@ -191,7 +190,8 @@ export function Home({ text }: { text: HomeText }) {
           <Link href={docs}>{text.nav.docs}</Link>
           <a href={site.github}>GitHub</a>
           <a href={`${site.github}/issues`}>{footer.tell}</a>
-          {otherLanguage}
+          {/* The button at the top is no link. A search engine follows this one. */}
+          <Link href={other.url} hrefLang={other.lang} lang={other.lang}>{other.name}</Link>
           <a href="https://objectstack.ai" className="md:ml-auto">{footer.platform}</a>
         </div>
       </footer>
