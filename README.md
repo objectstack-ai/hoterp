@@ -54,10 +54,6 @@ HotERP is built on [ObjectStack](https://github.com/objectstack-ai/objectstack),
 - **Rules that hold for everybody.** What each position may see and do is checked on the server, for people and AI assistants alike.
 - **A system that is yours.** It runs on your own server, and your data is in your own PostgreSQL.
 
-An assistant prepared this transfer. Asked to post it too, it was refused: a person presses **Post**.
-
-![The transfer that the assistant prepared, as a draft: 4 oak chairs from the Main Warehouse to the Shop, with the button Post.](docs/images/agent-draft.png)
-
 ## Try it
 
 You need [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io) 10.15 or later.
