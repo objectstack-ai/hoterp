@@ -1,6 +1,6 @@
 import { definePage } from '@objectstack/spec/ui';
 import { Inspection } from '../objects/inspection.object.js';
-import { linesToRead } from './lines.js';
+import { linesByState, linesToRead } from './lines.js';
 import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
 /** The title of the checks, here and on the inspection sheet. */
@@ -44,14 +44,11 @@ export const InspectionPage = definePage({
   slots: {
     details: [
       details({ group: 'inspection' }),
-      linesToRead({
-        objectName: 'erp_inspection_check',
-        relationshipField: 'inspection',
-        // A phone shows the first four.
-        columns: ['what', 'piece', 'value', 'result', 'note', 'lowest', 'highest', 'unit', 'device', 'how_to_picture', 'picture'],
-        title: CHECKS,
-        sortBy: 'position',
-      }),
+      // A phone shows the first four. Who measures needs the device, and who reads what was found needs the note.
+      ...linesByState({ objectName: 'erp_inspection_check', relationshipField: 'inspection', title: CHECKS, sortBy: 'position' }, [
+        { when: "record.status in ['open', 'in_progress']", columns: ['what', 'piece', 'value', 'result', 'lowest', 'highest', 'unit', 'device', 'note', 'how_to_picture', 'picture'] },
+        { when: "!(record.status in ['open', 'in_progress'])", columns: ['what', 'piece', 'value', 'result', 'note', 'lowest', 'highest', 'unit', 'device', 'how_to_picture', 'picture'] },
+      ]),
       details({ group: 'result' }),
       details({ group: 'origin' }),
       ownFieldsOf(Inspection),

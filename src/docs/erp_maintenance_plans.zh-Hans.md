@@ -74,7 +74,7 @@ order: 3
 - 计划是启用的吗？设备也是启用的吗？
 - 计划是不是已经有一张未完成的工单？计划的页面上列出了它的工单。
 - 计划按表计计算吗？那就要有人[读表](./erp_maintenance_meters.md#登记读数)。
-- 检查需要在安装 HotERP 的服务器上打开定时任务。HotERP 自带的文件已经打开了它。请让管理员查看 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` 是不是 `true`。**立即生成工单**不需要它也能用。
+- 检查会自动进行，除非在安装 HotERP 的服务器上关闭了定时任务。请让管理员查看 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED`：它应该是 `true`，或者根本没有设置。**立即生成工单**不需要它也能用。
 
 ## 给管理员
 

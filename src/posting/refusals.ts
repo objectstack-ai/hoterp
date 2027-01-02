@@ -26,7 +26,6 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
  * What a body passes:
  * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
  * - `line`: the line's number; quantities and dates: as text, already in the item's decimals or as YYYY-MM-DD;
- * - `customer_name`, `supplier_name` on a button of an object with a field `customer` or `supplier` that some may not read: PLATFORM-GAP objectstack-ai/objectstack#47063;
  * - `items`: several codes as one text, separated by commas, a batch in brackets behind its item: 'DESK, GLUE (L1)'. Every one that is
  *   wrong, not the first;
  * - `unit`, `named_unit`: the unit's code, and `units` a list of them. The sentence writes `{{unit | unit}}`, and the platform puts the name in the reader's language: 'piece, box'.
@@ -496,8 +495,7 @@ const REFUSALS = {
     status: 409,
     params: ['document', 'line', 'warehouse', 'counted_in'],
     reasons: {
-      deleted: { message: 'The warehouse in which line {{line}} of {{document}} was counted has been deleted, so the line does not come back. Count it again.' },
-      unknown: { message: 'Nothing says in which warehouse line {{line}} of {{document}} was counted, so it does not come back. Count it again.' },
+      unknown: { message: 'The warehouse in which line {{line}} of {{document}} was counted has been deleted, or nothing says which it was, so the line does not come back. Count it again.' },
     },
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },

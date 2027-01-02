@@ -104,8 +104,8 @@ stock, purchases, sales and production behind it. Sign in as one of its people; 
 
 This server is for trying and developing only: its passwords are public.
 
-HotERP looks for what runs low at every full hour. The development server does so only when you start it with
-`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true pnpm dev`.
+HotERP looks for what runs low at every full hour, and works out costs, plans and more in the background. To switch that off while you develop, start it with
+`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false pnpm dev`.
 
 ## Install it for your company
 

@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { defineFlow } from '@objectstack/spec/automation';
 import config from '../fixtures/config';
 import type { Role } from '../fixtures/stock-company';
-import { showsLines } from '../../src/logic/approvals/lines-shown';
 import { keepTaxed } from '../../src/logic/money/tax-on-orders';
 import { SALES_ORDER } from '../../src/logic/drafts';
 import { ownerOf } from '../restored/bin';
@@ -145,18 +144,11 @@ describe('What a press approves', () => {
     expect(Number((await room.head('sales_order', id)).total)).toBe(2000);
     await keep(order.updated_at);
     expect(Number((await room.head('sales_order', id)).total)).toBe(77);
-
-    const request = await room.wanted([['DESK', 1]], 'BOSS' as Role);
-    const { updated_at } = await room.head('purchase_request', request.id);
-    const shows = showsLines(ctx, 'erp_purchase_request', request.id, 9);
-    await shows.keep(earlier);
-    expect((await room.head('purchase_request', request.id)).line_count).toBe(1);
-    await shows.keep(updated_at);
-    expect((await room.head('purchase_request', request.id)).line_count).toBe(9);
   });
 
   it('a request and an issue go by the number of their lines, one from before this version too', async () => {
-    const emptied = (object: string, id: string) => room.stack.kernel.getService<any>('objectql').update(object, { id, line_count: null }, { context: { isSystem: true } });
+    // What a draft from before has, and what `os migrate summary-nulls --apply` gives it.
+    const counts = (object: string, id: string, line_count: number | null) => room.stack.kernel.getService<any>('objectql').update(object, { id, line_count }, { context: { isSystem: true } });
     await room.rules({ transfer: [{ approvers: ['BOSS'] }] });
     await room.ownDocumentsToo(true);
     await stocked();
@@ -168,10 +160,11 @@ describe('What a press approves', () => {
     for (const [kind, object, id] of documents) {
       expect(await room.page(kind, id, 'BOSS')).toMatchObject({ line_count: 2 });
       expect(await room.pressed(kind, id, 'BOSS', {})).toBe('OPEN_TO_APPROVE');
-      await emptied(object, id);
+      await counts(object, id, null);
       const page = await room.page(kind, id, 'BOSS');
       expect(page).toEqual({ updated_at: expect.any(String) });
       expect(await room.pressed(kind, id, 'BOSS', page)).toBe('DRAFT_JUST_CHANGED');
+      await counts(object, id, 2);
       const next = await room.page(kind, id, 'BOSS');
       expect(next).toMatchObject({ line_count: 2 });
       // Whoever pressed has not written the document by that.

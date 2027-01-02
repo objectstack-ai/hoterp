@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadCompany } from './company-data';
 import { buildOnce } from './company';
+import { failedJobs } from './failed-jobs';
 import { openMonth, type Month } from './month';
 import { addsUp, expectWorthThrough, STORY } from './steps';
 
@@ -68,6 +69,6 @@ describe.each(STORY)('$date', ({ date, steps }) => {
 
 it('no job has failed in the whole month', async () => {
   if (failed) expect.fail(`Not looked at, because this failed before: ${failed}`);
-  expect(await month.company.database.query(`select job_name, error from sys_job_run where status not in ('success', 'running')`)).toEqual([]);
+  expect(await failedJobs(month.company.database)).toEqual([]);
   await month.company.stop();
 });

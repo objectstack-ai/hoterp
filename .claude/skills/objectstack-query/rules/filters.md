@@ -29,17 +29,16 @@ An example of each operator:
 What each does: the contract, `data/filter.zod.ts`; case sensitivity: SKILL.md, trap 2. `$like`/`$ilike` match the
 WHOLE value, so a pattern with no wildcard is an exact comparison, not
 a substring search. Their reach is narrower than the other operators': the SQL
-family, `driver-memory` and `@objectstack/formula` answer them, while
-`driver-mongodb`, objectql `having` and service-analytics each keep an operator
-allowlist that omits them and refuse — `Unsupported filter operator`,
-`INVALID_FILTER` / 400 — rather than approximating. A pattern ending in a lone
-unpaired backslash is refused by every face.
+family and `@objectstack/formula` answer them, while objectql `having` and
+service-analytics each keep an operator allowlist that omits them and refuse —
+`Unsupported filter operator`, `INVALID_FILTER` / 400 — rather than
+approximating. A pattern ending in a lone unpaired backslash is refused by
+every face.
 
 ## Field References
 
-> ✅ **Enforced.** `{ $field: '...' }` compares two columns of the same row.
-> The in-memory evaluator resolves the reference against the record; the SQL
-> driver pushes it down as a column-to-column predicate. Same rows either way.
+> ✅ **Enforced.** `{ $field: '...' }` compares two columns of the same row:
+> the same rows from the in-memory evaluator and from the SQL push-down.
 
 ```typescript
 // ✅ Projects that ran over budget
@@ -81,9 +80,8 @@ A condition on a related record's fields beneath a relation field (`lookup`,
 `findOne` / `count` / `aggregate` a single-valued relation is matched with one
 in-database subquery per relationship — no id list, no cap — on drivers
 declaring `DriverCapabilities.readableIdsLeaf` (every `driver-sql` dialect,
-Turso; `driver-memory` evaluates it in process); a driver without it
-(MongoDB, OData) refuses the condition before anything is read,
-`INVALID_FILTER` / 400.
+Turso); a driver without it (OData) refuses the condition before anything is
+read, `INVALID_FILTER` / 400.
 
 ```typescript
 // ✅ Orders whose customer is in the US
@@ -186,8 +184,7 @@ where: { owner_id: '{current_user_id}', cost_week: '{current_iso_week}' }
 ```
 
 **Scope:** tokens expand on **both** sides of the wire — client-side by
-`resolveFilterPlaceholders()` in `@object-ui/core` (`resolveDateMacros()`,
-`resolvePeriodKeyTokens()` and `resolveContextTokens()` in one call),
+`resolveFilterPlaceholders()` in `@object-ui/core`,
 server-side by `resolveFilterTokens()` in `@objectstack/core`, wired into the
 ObjectQL read AND write paths (`find`/`findOne`/`count`/`aggregate`/`update`/
 `delete`) plus the analytics dataset executor. The driver only ever sees
@@ -203,13 +200,16 @@ value envelope.
 
 **Unknown tokens are rejected, not ignored.** Outside a flow, a whole-`{...}`
 value is a placeholder by construction: `objectstack build` fails it (rule
-`filter-token-unknown`) and the resolver throws — because an unresolved token
-reaches SQL as a **literal**, matches nothing, and renders a widget showing 0,
-indistinguishable from "there is no data". Near-misses, not tokens:
+`filter-token-unknown`) and the resolver throws. One position takes more: an
+object chart's `drillDown.filter` on a page, where a whole `${event.category}`,
+`${event.categoryLabel}`, `${event.series}`, `${event.seriesLabel}` or
+`${event.value}` is the clicked value (not every chart carries every name:
+`os explain filter-token-unknown`); elsewhere they are refused, as is every
+other name there. Near-misses, not tokens:
 `{current_user}` (the RLS expression root), `{this_quarter_start}`, `{user_id}`
 (a real `titleFormat` interpolation) and `{organization_id}` (the column name);
-the error names the correction. A value that merely *contains* braces is left
-untouched — `'user-{current_user_id}'` is a literal. Check a spelling with
+the error names the correction. A value that merely *contains* braces is a
+literal: `'user-{current_user_id}'`. Check a spelling with
 `isKnownFilterToken(tok)` from `@objectstack/spec/data`, WITHOUT braces.
 
 **`*_end` is a calendar DAY; an upper bound means the WHOLE day.**

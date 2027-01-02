@@ -54,6 +54,9 @@ export const HeldGoodsTakeBack = defineAction({
   successMessage: 'The pieces are held again.',
   refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'DECISION_STAYS', 'HOLD_CLOSED', 'MORE_THAN_WANTED', ...WORK_ORDER_REFUSALS, ...SCRAPPED_LATER_REFUSALS, ...POSTING_REFUSALS),
+  handlerReads: {
+    ledger_row: 'Written and never answered.',
+  },
   handler: takeBack,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

@@ -93,7 +93,7 @@ export const emptyShelves = async (ctx: Ctx, object: string, field: string, id: 
 
 /**
  * Rule 25a of docs/stages/01/design.md, for the lines that come back from the recycle bin, with their document or by themselves: a shelf that they name is refused as if it were entered now, and each gets the
- * place that its shelf has by now. Runs after the restore, once for all lines, because their document may come back with them.
+ * place that its shelf has by now. The platform brings a line back without a shelf that was deleted, and then only the place that is left says that it named one. Runs after the restore, once for all lines, because their document may come back with them.
  */
 export const shelvesAreBack = async (
   ctx: Ctx & { object: string; result: any; dispatch?: { mode: string; index: number } }, object: string, field: string, placesOf: (document: Row) => Places,
@@ -101,6 +101,8 @@ export const shelvesAreBack = async (
   if (!isFirstBack(ctx)) return;
   const { [field]: id } = ctx.result;
   const all = isBackAlone(ctx) ? [ctx.result as Row] : ((await rowsOf(ctx, ctx.object).find({ where: { [field]: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 5000 })) as Row[]);
+  const without = all.find(({ shelf, shelf_place }) => !shelf && shelf_place && shelf_place !== NO_PLACE);
+  if (without) throw { code: 'SHELF_ON_LINE', reason: 'gone', params: { line: String(without.line_number) } };
   const lines = all.filter(({ shelf, to_shelf }) => shelf || to_shelf);
   const document = lines.length ? await rowsOf(ctx, object).findOne({ where: { id } }) : null;
   if (!document) return;

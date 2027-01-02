@@ -40,3 +40,21 @@ export const linesToRead = (
     ],
   },
 });
+
+/**
+ * The same with other columns for other states of the document, of which one `when` has to be true at a time. The platform draws every column that is named, also when all are empty, and on a computer it
+ * leaves out from the right what does not fit. ⛔ So a column that is seldom filled comes last, and one that says nothing yet is not named: otherwise it takes the place of the amount.
+ */
+export const linesByState = (list: Omit<LinesToRead, 'columns'>, states: { when: string; columns: string[] }[]) => states.map(({ when, columns }) => linesToRead({ ...list, columns }, when));
+
+/** For a line that can name a shelf: with it where the document's warehouse has shelves, as on the slips. A movement that is no transfer has no second shelf. */
+export const linesWithShelves = (list: LinesToRead, { onShelves = 'record.on_shelves', visibleWhen }: { onShelves?: string; visibleWhen?: string } = {}) => {
+  const without = (...names: string[]) => list.columns.filter((name) => !names.includes(name));
+  const when = (condition: string) => (visibleWhen ? `(${visibleWhen}) && ${condition}` : condition);
+  const transfer = list.columns.includes('to_shelf');
+  return linesByState(list, [
+    { when: when(`${onShelves} != true`), columns: without('shelf', 'to_shelf') },
+    { when: when(`${onShelves} == true${transfer ? " && record.movement_type != 'transfer'" : ''}`), columns: without('to_shelf') },
+    ...(transfer ? [{ when: when(`${onShelves} == true && record.movement_type == 'transfer'`), columns: list.columns }] : []),
+  ]);
+};

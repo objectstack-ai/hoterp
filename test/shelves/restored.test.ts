@@ -119,8 +119,17 @@ describe('Shelves and what names them come back from the recycle bin', () => {
     const { ids: [one] } = await drafted('receipt', [{ item: 'DESK', quantity: 2, shelf: shelfOf('A1') }], { to_warehouse: room.idOf('MAIN'), reason: 'opening_stock' });
     await owner.remove('erp_stock_movement_line', one);
     await owner.remove('erp_shelf', shelfOf('A1'));
-    expect(await owner.restore('erp_stock_movement_line', one)).toMatchObject({ ok: false });
+    expect(await owner.restore('erp_stock_movement_line', one)).toMatchObject(refused('ine 1: this shelf has just been deleted'));
     expect(await room.rows('erp_stock_movement_line', { id: one })).toEqual([]);
+  });
+
+  it('a counted line does not come back as one of goods that are not on a shelf', async () => {
+    const { id } = await room.counts.startCount('MAIN');
+    const one = await owner.enter('erp_stock_count_line', { stocktake: id, item: room.idOf('DESK'), shelf: shelfOf('A1'), counted_quantity: 2 });
+    await owner.remove('erp_stock_count_line', one);
+    await owner.remove('erp_shelf', shelfOf('A1'));
+    expect(await owner.restore('erp_stock_count_line', one)).toMatchObject(refused('this shelf has just been deleted'));
+    expect(await room.rows('erp_stock_count_line', { id: one })).toEqual([]);
   });
 
   it('a count comes back whole: a line that is not the first has the place that its shelf has by now, and is refused where it is none for it', async () => {

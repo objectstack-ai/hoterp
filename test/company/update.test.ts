@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadCompany } from './company-data';
 import { buildOnce, type Built } from './company';
+import { failedJobs } from './failed-jobs';
 import { HAS_ROWS, keepRows, whatTheUpdateChanged, type Kept } from './kept';
 import { openMonth, type Month } from './month';
 import { OFTEN } from './often';
@@ -65,7 +66,7 @@ const endOfTheDay = (date: string, on: () => Month) =>
     await expectWorthThrough(on(), date);
     await addsUp(on(), { costsAreWorkedOut: true });
   });
-const noJobHasFailed = async () => expect(await month.company.database.query(`select job_name, error from sys_job_run where status not in ('success', 'running')`)).toEqual([]);
+const noJobHasFailed = async () => expect(await failedJobs(month.company.database)).toEqual([]);
 
 const since = performance.now();
 beforeAll(async () => {

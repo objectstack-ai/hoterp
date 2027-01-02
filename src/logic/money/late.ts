@@ -10,7 +10,7 @@ import { columnOf, daysOverdue, OPEN_ITEMS, openOn, steady } from './open-items.
 type Says = Ctx & Pick<ActionContext, 'text'>;
 
 /**
- * What a customer has overdue, as *Ageing* of today has it, in the language of the company: a line for each currency in which something is, by the texts `LATE` of src/posting/late.ts. Null when nothing is.
+ * What a customer has overdue, as *Ageing* of today has it, in the language of whoever reads it: a line for each currency in which something is, by the texts `LATE` of src/posting/late.ts. Null when nothing is.
  * What is not used yet stands beside it and is not taken off, because it can be that the customer has paid. ⛔ Only for whoever may see what customers owe, and outside of a transaction: it asks for texts.
  */
 export const lateOf = async (ctx: Says, customer: string): Promise<string | null> => {

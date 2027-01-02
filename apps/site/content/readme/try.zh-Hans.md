@@ -31,4 +31,4 @@ pnpm dev
 
 这个服务器只供试用和开发：它的密码是公开的。
 
-HotERP 每到整点检查一次低库存。开发服务器只有在这样启动时才会检查：`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true pnpm dev`。
+HotERP 每到整点检查一次低库存，并在后台计算成本、计划等。开发时如果要关闭这些任务，请这样启动：`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false pnpm dev`。

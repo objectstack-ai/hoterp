@@ -92,7 +92,7 @@ describe('Items, their lists and counts come back from the recycle bin', () => {
     const field = Object.keys(entry).find((name) => JSON.stringify(entry[name])?.includes('counted_in'))!;
     const before = typeof entry[field] === 'string' ? entry[field].replaceAll('"counted_in"', '"counted_then"') : JSON.parse(JSON.stringify(entry[field]).replaceAll('"counted_in"', '"counted_then"'));
     await room.stack.kernel.getService<any>('objectql').update('sys_recycle_bin', { id: entry.id, [field]: before }, { context: { isSystem: true } });
-    expect(await owner.restore('erp_stock_count_line', line.id)).toMatchObject(refused('Nothing says in which warehouse line 1 of'));
+    expect(await owner.restore('erp_stock_count_line', line.id)).toMatchObject(refused('has been deleted, or nothing says which it was'));
   });
 
   it('a counted line stays away when the warehouse that it was counted in is deleted, and one never counted comes back to any warehouse', async () => {
@@ -104,7 +104,8 @@ describe('Items, their lists and counts come back from the recycle bin', () => {
     for (const id of [counted, uncounted]) await owner.remove('erp_stock_count_line', id);
     await owner.change('erp_stock_count', count, { warehouse: room.idOf('MAIN') });
     await owner.remove('erp_warehouse', temp);
-    expect(await owner.restore('erp_stock_count_line', counted)).toMatchObject(refused('The warehouse in which line 1 of'));
+    // The platform brings a line back without what it names and is gone, so this is refused as the line above is.
+    expect(await owner.restore('erp_stock_count_line', counted)).toMatchObject(refused('has been deleted, or nothing says which it was'));
     expect(await owner.restore('erp_stock_count_line', uncounted)).toMatchObject(back);
   });
 

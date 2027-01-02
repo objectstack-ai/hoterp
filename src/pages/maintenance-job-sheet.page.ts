@@ -5,21 +5,17 @@ import { companyHeader, details, heading, onPaper } from './on-paper.js';
 type Text = typeof STEPS;
 const text = (content: Text, variant: 'h3' | 'body', visibleWhen?: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant } });
 
-// PLATFORM-GAP: the title of `record:line_items` is a plain text, the same in every language, so each
-// table has a heading of its own above it (objectstack#44946).
-const table = (childObject: string, content: Text, columns: string[]) => [
-  text(content, 'h3'),
-  {
-    type: 'record:line_items' as const,
-    properties: {
-      childObject,
-      relationshipField: 'maintenance_job',
-      readonly: true,
-      sort: [{ field: 'position', order: 'asc' as const }],
-      columns: columns.map((name) => ({ name })),
-    },
+const table = (childObject: string, title: Text, columns: string[]) => ({
+  type: 'record:line_items' as const,
+  properties: {
+    childObject,
+    relationshipField: 'maintenance_job',
+    title,
+    readonly: true,
+    sort: [{ field: 'position', order: 'asc' as const }],
+    columns: columns.map((name) => ({ name })),
   },
-];
+});
 
 const CANCELLED = "record.status == 'cancelled'";
 const DONE = "record.status == 'done'";
@@ -63,8 +59,8 @@ export const MaintenanceJobSheet = definePage({
         text({ en: 'Machine code: ${record.equipment.code}', 'zh-Hans': '设备编码：${record.equipment.code}' }, 'body', `!(${HAS_PLACE})`),
         text({ en: 'Machine code: ${record.equipment.code}, place: ${record.equipment.place}', 'zh-Hans': '设备编码：${record.equipment.code}，位置：${record.equipment.place}' }, 'body', HAS_PLACE),
         details(['equipment', 'subject', 'details', 'assigned_to', 'planned_for', 'due_on', 'due_run']),
-        ...table('erp_maintenance_job_step', STEPS, ['what', 'result', 'note']),
-        ...table('erp_maintenance_job_part', PARTS, ['item', 'quantity', 'unit']),
+        table('erp_maintenance_job_step', STEPS, ['what', 'result', 'note']),
+        table('erp_maintenance_job_part', PARTS, ['item', 'quantity', 'unit']),
         text({ en: 'A certificate is required. The job cannot be finished without one.', 'zh-Hans': '需要证书，没有证书不能完成工单。' }, 'body', `record.certificate_required == true && ${UNFINISHED}`),
         ...byHand,
         readingByHand,

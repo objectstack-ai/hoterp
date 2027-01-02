@@ -206,8 +206,6 @@ export class Desk {
       await this.window.getByRole('button', { name: this.platform('common.close'), exact: true }).last().click();
       await window?.waitForElementState('hidden');
     }
-    // ⚠ A fault of the console (#827, objectstack#46991; objectstack#45785 was the same on a record page): on a phone the menu of a list is still open when the window that came out of it is closed. Take this line away with the repair.
-    if (this.isPhone && (await this.page.getByRole('menu').isVisible())) await this.page.keyboard.press('Escape');
     // Whoever has read a message closes it. It goes by itself too, after some seconds.
     for (const message of await this.page.locator('[data-sonner-toast]').getByRole('button', { name: this.platform('common.close') }).all()) await message.click({ timeout: 1_000 }).catch(() => undefined);
     await messagesGone(this.page);
@@ -456,11 +454,6 @@ export class Desk {
       if (await beside.isVisible()) await beside.click({ timeout: 2_000 });
       await expect(this.page).toHaveURL(/\/record\//, { timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
-  }
-  /** On a phone, *Refresh* in the menu of the open record. */
-  async refresh() {
-    await this.button(this.platform('detail.moreActions')).filter({ visible: true }).first().click();
-    await this.page.getByRole('menuitem', { name: this.platform('common.refresh'), exact: true }).click();
   }
   /** The page of a record of this kind has opened. */
   isAt(object: string) {

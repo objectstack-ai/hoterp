@@ -43,8 +43,7 @@ describe('Cost entries and margins without See and enter costs', () => {
     expect(lines).toEqual(expect.arrayContaining([[1, null, 30], [1, 7, null]]));
     expect(await read(manager, LINE, ['line_number', 'unit_cost', 'share'])).toEqual([[1, null, null], [1, null, null]]);
     expect(await room.call(accounts, 'POST', `/data/${ENTRY}`, { kind: 'added_cost', amount: 5 })).toMatchObject({ ok: false, status: 403 });
-    // Post reads a hidden field, so the platform does not know it for them.
-    for (const [action, { id }, status] of [['erp_post_cost_entry', set, 404], ['erp_reverse_cost_entry', added, 403]] as const) expect(await room.press(ENTRY, action, id, manager), action).toMatchObject({ ok: false, status });
+    for (const [action, { id }] of [['erp_post_cost_entry', set], ['erp_reverse_cost_entry', added]] as const) expect(await room.press(ENTRY, action, id, manager), action).toMatchObject({ ok: false, status: 403 });
   });
 
   it('a margin, of which only what was billed is left', async () => {

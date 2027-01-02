@@ -116,8 +116,9 @@ describe('What products cost, at the same moment', () => {
       const posted = await everybody(round);
       const url = await room.app.startAnother();
       const back = andBack(posted, round);
-      // At another moment each time: between its first transactions, and later.
+      // At another moment each time, and while a run has the turn: one may be over within a second.
       await new Promise((resolve) => setTimeout(resolve, 3_000 + round * 450));
+      await vi.waitFor(async () => expect(await query(`select id from erp_job_turn where holder is not null`)).not.toEqual([]), { timeout: 60_000, interval: 20 });
       ended += Number((await query<Row>(`select count(*) as n from sys_job_run where job_name = 'erp_work_out_costs' and completed_at is null`))[0].n);
       await room.app.kill(url);
       // As if it had not been heard of for three minutes. Where the other server is at work, the turn is taken from that one: then its run writes nothing more, and the next one goes on.

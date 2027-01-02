@@ -135,11 +135,11 @@ export const OUTSIDE_REFUSALS = {
     },
   },
   MORE_THAN_AT_SUPPLIER: {
-    message: '{{pieces}} pieces cannot come back, because {{there}} are at {{supplier_name}} for {{operation}}.',
+    message: '{{pieces}} pieces cannot come back, because {{there}} are at {{supplier}} for {{operation}}.',
     status: 409,
-    params: ['document', 'operation', 'supplier_name', 'pieces', 'there'],
+    params: ['document', 'operation', 'supplier', 'pieces', 'there'],
     reasons: {
-      reversing: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along, and only {{there}} are still at {{supplier_name}} for {{operation}}. Reverse first what brought them back.' },
+      reversing: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along, and only {{there}} are still at {{supplier}} for {{operation}}. Reverse first what brought them back.' },
       // The operation has no service any more
       in_house: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along for {{operation}}, which is done in the house now, and they are back. Reverse first what brought them back; to reverse a return, name the service of the operation again before.' },
     },
@@ -167,9 +167,9 @@ export const OUTSIDE_REFUSALS = {
 
   // 277: only through a receipt
   REPORTED_BY_RECEIPT: {
-    message: '{{operation}} of {{order}} is done by {{supplier_name}}, so it is reported when their work is received. Receive the purchase order instead.',
+    message: '{{operation}} of {{order}} is done by {{supplier}}, so it is reported when their work is received. Receive the purchase order instead.',
     status: 409,
-    params: ['operation', 'order', 'supplier_name', 'document', 'receipt'],
+    params: ['operation', 'order', 'supplier', 'document', 'receipt'],
     reasons: { reversing: { message: '{{document}} was made by {{receipt}}. Reverse that receipt instead.' } },
   },
   OUTSIDE_WORK_NOT_RETURNED: {

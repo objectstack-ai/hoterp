@@ -59,7 +59,7 @@ order: 5
 
 ## 如果没有进行检查
 
-检查需要在安装 HotERP 的服务器上打开定时任务。HotERP 自带的文件已经打开了它。如果物料和仓库都是启用的，而**可用数量**一个多小时后仍然是空的，请让管理员查看 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` 是不是 `true`。
+检查会自动进行，除非在安装 HotERP 的服务器上关闭了定时任务。如果物料和仓库都是启用的，而**可用数量**一个多小时后仍然是空的，请让管理员查看 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED`：它应该是 `true`，或者根本没有设置。
 
 ## 给管理员：时区
 

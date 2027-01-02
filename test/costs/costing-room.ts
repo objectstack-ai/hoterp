@@ -9,7 +9,7 @@ export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again' | 'er
 export const IN_PARTS = 'costs_in_parts';
 const inParts = () => {
   const { body, ...job } = config.jobs!.find(({ name }) => name === 'erp_work_out_costs')! as { body?: { source: string } };
-  const source = body!.source.replace(/ROWS_AT_ONCE = 5e3;/, 'ROWS_AT_ONCE = 2;').replace(/NEW_AT_ONCE = 2e3;/, 'NEW_AT_ONCE = 2;');
+  const source = body!.source.replace(/ROWS_AT_ONCE=5e3;/, 'ROWS_AT_ONCE=2;').replace(/NEW_AT_ONCE=2e3;/, 'NEW_AT_ONCE=2;');
   assert.equal(source.length, body!.source.length - 4);
   return { ...job, name: IN_PARTS, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
 };
@@ -17,7 +17,7 @@ const inParts = () => {
 export const NO_TIME = 'costs_of_a_full_night';
 const withoutTime = () => {
   const { body, ...job } = config.jobs!.find(({ name }) => name === 'erp_work_out_costs_again')! as { body?: { source: string } };
-  const source = body!.source.replace(/until = Date\.now\(\) \+ 8 \* MINUTE\d*;/, 'until = Date.now() - 1;');
+  const source = body!.source.replace(/until=Date\.now\(\)\+8\*MINUTE\d*;/, 'until=Date.now()-1;');
   assert.notEqual(source, body!.source);
   return { ...job, name: NO_TIME, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
 };
@@ -33,7 +33,7 @@ export const NIGHT_WITHOUT_TURN = 'costs_of_a_night_without_time_for_a_turn';
 export const NEVER_A_TURN = 'costs_with_time_for_all_but_turns';
 const timeIsUpWhen = (name: string, condition: string, of = 'erp_work_out_costs') => {
   const { body, ...job } = config.jobs!.find((one) => one.name === of)! as { body?: { source: string } };
-  const source = body!.source.replace(/Date\.now\(\) > until(\) return timeIsUp\(\))/, `${condition}$1`);
+  const source = body!.source.replace(/Date\.now\(\)>until(\)\s*return timeIsUp\(\))/, `${condition}$1`);
   assert.notEqual(source, body!.source);
   return { ...job, name, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
 };

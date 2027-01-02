@@ -2,6 +2,7 @@ import { definePage } from '@objectstack/spec/ui';
 import { BLANKET_COLUMNS } from '../objects/blanket.js';
 import { BlanketPurchaseOrder } from '../objects/blanket-purchase-order.object.js';
 import { BlanketSalesOrder } from '../objects/blanket-sales-order.object.js';
+import { linesToRead } from './lines.js';
 import { companyHeader, details, heading, linesOf, onPaper, remark } from './on-paper.js';
 import { documentPage } from './trade-documents.page.js';
 
@@ -11,7 +12,7 @@ const page = (object: typeof BlanketSalesOrder | typeof BlanketPurchaseOrder) =>
   label: object.label!,
   object,
   first: 'order',
-  lines: { objectName: `${object.name}_line`, relationshipField: object.name.slice('erp_'.length), columns: BLANKET_COLUMNS },
+  lines: [linesToRead({ objectName: `${object.name}_line`, relationshipField: object.name.slice('erp_'.length), columns: BLANKET_COLUMNS })],
   last: ['more'],
 });
 export const BlanketSalesOrderPage = page(BlanketSalesOrder);

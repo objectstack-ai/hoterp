@@ -22,8 +22,8 @@ export const StockBalanceViews = defineView({
       { field: 'waiting' },
       { field: 'held' },
       { field: 'batch_blocked' },
-      // The quantity shows its unit. Export writes the number alone, and the columns of the view, hidden ones too.
-      { field: 'unit', hidden: true },
+      // The quantity shows its unit. Export writes the number alone, and only the columns that are shown.
+      { field: 'unit' },
     ],
     filter: [{ field: 'on_hand', operator: 'not_equals', value: 0 }],
     userFilters: { element: 'dropdown', fields: [{ field: 'item' }, { field: 'warehouse' }] },
@@ -38,7 +38,7 @@ export const StockBalanceViews = defineView({
       data,
       columns: [
         { field: 'item', link: true, width: 260 }, { field: 'warehouse' }, { field: 'batch' }, { field: 'on_hand' }, { field: 'item_code' }, { field: 'usable_here' }, { field: 'waiting' }, { field: 'held' },
-        { field: 'unit', hidden: true },
+        { field: 'unit' },
       ],
       filter: [{ field: 'on_hand', operator: 'greater_than', value: 0 }, { field: 'shelf', operator: 'is_null' }, { field: 'warehouse.has_shelves', operator: 'equals', value: true }],
       userFilters: { element: 'dropdown', fields: [{ field: 'item' }, { field: 'warehouse' }] },

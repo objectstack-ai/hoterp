@@ -24,6 +24,9 @@ export const SendOutsideWork = defineAction({
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
   refusals: refusals(...WORK_ORDER_REFUSALS, 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_SEND'),
+  handlerReads: {
+    supplier: 'Whom the pieces go to is told by name, which the operation shows them too: supplier_name.',
+  },
   handler: sendToSupplier,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

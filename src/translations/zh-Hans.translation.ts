@@ -1,5 +1,6 @@
 import type { TranslationData } from '@objectstack/spec/system';
 import { approvalFlow } from './zh-Hans/approval-words.js';
+import { capabilities } from './zh-Hans/capabilities.js';
 import { datasets } from './zh-Hans/datasets.js';
 import { hookTexts } from './zh-Hans/hooks.js';
 import * as objects from './zh-Hans/objects/index.js';
@@ -306,6 +307,7 @@ export const zhHans: TranslationData = {
       description: '只填第二个日期，也就是要查询的那一天。如果第一个日期也填了，显示的是两个日期之间的变化。',
     },
   },
+  capabilities,
   positions: {
     erp_approver: { label: '审批人', description: '审批订单、采购申请、出库和调拨。哪种单据找谁审批，在“基础资料”的“审批规则”中选择。' },
     erp_accounts: { label: '财务', description: '向客户开账单，录入供应商的账单和收付款。' },

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { appendFile } from 'node:fs/promises';
 import { buildOnce } from '../company';
+import { failedJobs } from '../failed-jobs';
 import { addsUp, STORY } from '../steps';
 import { FIGURES } from '../figures';
 import { CLOSING_DAYS } from './closing-days';
@@ -72,5 +73,5 @@ for (const [i, { date, steps }] of STORY.entries()) {
 }
 
 test('no job has failed in the whole month', async () => {
-  expect(await office.month.company.database.query(`select job_name, error from sys_job_run where status not in ('success', 'running')`)).toEqual([]);
+  expect(await failedJobs(office.month.company.database)).toEqual([]);
 });

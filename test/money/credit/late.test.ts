@@ -193,6 +193,34 @@ describe('A customer who is late in paying', () => {
     }
   });
 
+  it('is said in the language of whoever reads it, whatever the language of the company is', async () => {
+    await desk.owes({ amount: 10, date: day(-9), due: day(-3) });
+    const said = { en: '10.00 USD overdue, the longest for 3 days.', 'zh-CN': '逾期 10.00 USD，最长已逾期 3 天。' };
+    const admin = await office.stack.signIn();
+    const company = (locale: string) => office.stack.raw('/api/settings/localization', {
+      method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${admin}` }, body: JSON.stringify({ locale }),
+    });
+    const token = office.tokens.sales;
+    const ask = async (language: string, path: string, body?: object) => {
+      const answer = await office.stack.raw(`/api/v1${path}`, {
+        method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'accept-language': language, authorization: `Bearer ${token}` }, ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return JSON.stringify(await answer.json());
+    };
+    try {
+      for (const locale of ['en', 'zh-CN']) {
+        expect((await company(locale)).status).toBe(200);
+        for (const [language, late] of Object.entries(said)) {
+          const { id } = await draft();
+          expect(await ask(language, `/data/erp_late_customer?$top=1&$filter=${encodeURIComponent(JSON.stringify([['sales_order', '=', id]]))}`), `the page for ${language} in ${locale}`).toContain(late);
+          expect(await ask(language, `/actions/erp_sales_order/erp_confirm_sales_order/${id}`, { params: {} }), `Confirm for ${language} in ${locale}`).toContain(late);
+        }
+      }
+    } finally {
+      await company('en');
+    }
+  });
+
   it('lines that wait for their day are named beside it', async () => {
     await reserveAhead(office, 30);
     await desk.owes({ amount: 10, date: day(-9), due: day(-3) });

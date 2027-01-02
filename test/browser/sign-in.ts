@@ -31,8 +31,6 @@ export const openModule = async (page: Page, name: string) => {
   const phone = page.getByTestId('app-switcher-trigger').filter({ visible: true });
   await expect(computer.or(phone).first()).toBeVisible();
   const isComputer = await computer.isVisible();
-  // On a computer HotERP opens a page of its own at once. A module picked before that would be left again.
-  if (isComputer) await expect(page).not.toHaveURL(/\/_console\/apps\/[^/]+\/?$/);
   const list = page.getByTestId('sidebar-app-menu').or(page.getByTestId('app-switcher-sheet'));
   // On a computer the console writes the module that was picked into the state of the page it opens. The name at the top left alone is not enough there:
   // for a moment after HotERP is opened it can still be that of the module used before.
@@ -45,8 +43,6 @@ export const openModule = async (page: Page, name: string) => {
     if (!(await list.isVisible())) await computer.or(phone).first().click({ timeout: 2_000 });
     await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
     await expect(list).toBeHidden({ timeout: 2_000 });
-    // PLATFORM-GAP objectstack-ai/objectstack#46890: the console drops a module picked while HotERP is still opening its own page.
-    // It decides within a second, so after five the module is picked again.
-    await expect.poll(hasOpened, { message: `the module ${name} opens`, timeout: 5_000 }).toBe(true);
   }).toPass({ timeout: 30_000 });
+  await expect.poll(hasOpened, { message: `the module ${name} opens`, timeout: 30_000 }).toBe(true);
 };

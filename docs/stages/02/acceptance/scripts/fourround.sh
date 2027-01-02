@@ -9,4 +9,4 @@ echo "-- answers by status"; python3 -I -c "
 import json,collections,sys
 print(dict(collections.Counter(json.loads(l)['st'] for l in open('/home/user/acc/out/req-$T.txt') if l.strip().endswith('}'))))"
 psql -h localhost -p 5433 -U postgres $T -Atc "select job_name,status,count(*),max(round(duration_ms)),max(left(error,120)) from sys_job_run group by 1,2 order by 1"
-cp out/serve-8133.log rounds/serve-$T.log; pkill -f 'start --port 8133$'; while pgrep -f 'start --port 8133$' >/dev/null; do sleep 1; done
+cp out/serve-8133.log rounds/serve-$T.log; pkill -f 'start --port 8133( |$)'; while pgrep -f 'start --port 8133( |$)' >/dev/null; do sleep 1; done

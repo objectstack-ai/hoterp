@@ -55,13 +55,13 @@ const seenWith = (held: Row[]) => {
 const restrictedFor = ({ held }: (typeof POSITIONS)[number]) => seenWith(held).filter(({ opens, readable }) => readable && !opens).map(({ path }) => path);
 /** Fields that at least one set hides. */
 const HIDDEN = new Set([...sets.values()].flatMap((set) => Object.entries(set.fields ?? {}).filter(([, says]) => !(says as Row).readable).map(([field]) => field)));
-/** What the platform does not look at: the code of a button, which runs as the system, and its words. */
-const NOT_LOOKED_AT = ['body', 'handler', 'capabilities', 'timeoutMs', 'memoryMb', 'label', 'title', 'description', 'helpText', 'placeholder', 'confirmText', 'submitText', 'successMessage', 'outcomeMessages', 'errorMessage', 'message', 'texts', 'ai'];
+/** What the platform does not look at: the code of a button, which runs as the system, its words, and what a refusal names. */
+const NOT_LOOKED_AT = ['body', 'handler', 'capabilities', 'timeoutMs', 'memoryMb', 'handlerReads', 'refusals', 'label', 'title', 'description', 'helpText', 'placeholder', 'confirmText', 'submitText', 'successMessage', 'outcomeMessages', 'errorMessage', 'message', 'texts', 'ai'];
 /** The buttons of the object that name the field, as the platform looks for it: as a word, anywhere but in their code. */
-const buttonsOf = (path: string, but: string[] = []) => {
+const buttonsOf = (path: string) => {
   const [object, field] = path.split('.');
   return (config.actions as Row[]).filter((action) => action.objectName === object
-    && new RegExp(`(?<![\\w$])${field}(?![\\w$])`).test(JSON.stringify(action, (key, value) => ([...NOT_LOOKED_AT, ...but].includes(key) ? undefined : value))));
+    && new RegExp(`(?<![\\w$])${field}(?![\\w$])`).test(JSON.stringify(action, (key, value) => (NOT_LOOKED_AT.includes(key) ? undefined : value))));
 };
 /** Whether hiding the field takes a button away from somebody who may press it: each capability can come from another set, and none of these sets shows the field. */
 const takesAway = (path: string) => buttonsOf(path).some(({ requiredPermissions: needs = [] }) =>
@@ -97,15 +97,6 @@ describe('Fields that name a record which not everybody may open', () => {
       ...(fieldGroups as Row[]).flatMap(({ key, visibleWhen }) => namedIn(object, visibleWhen, []).map((named) => `the group ${key} of ${object} by ${named}`)),
     ]);
     expect(wrong).toEqual([]);
-  });
-
-  // PLATFORM-GAP objectstack-ai/objectstack#47063: the platform takes a parameter of a refusal for a field, and the whole button away. So a company's own set that reads no customers would lose Post.
-  it('are named by no button in its refusals alone', () => {
-    const named = [...HIDDEN].flatMap((path) => {
-      const elsewhere = buttonsOf(path, ['refusals']);
-      return buttonsOf(path).filter((action) => !elsewhere.includes(action)).map(({ name }) => `${path} by ${name}`);
-    });
-    expect(named).toEqual([]);
   });
 
   // Two sets are enough: one lets somebody read the object, another the record, and a third that says something of the field can only add to it.
