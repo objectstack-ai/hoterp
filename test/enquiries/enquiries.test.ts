@@ -111,7 +111,9 @@ describe('What the screens show', () => {
 
   it('an item is shown by name and code, and a quantity with its unit', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 3, unit: 'XBX' }]);
-    const [balance] = await find('employee', 'erp_stock_balance', {});
+    // With all goods on shelves there is a row for the shelf too, and no order between the two.
+    const [balance, ...others] = await find('employee', 'erp_stock_balance', { shelf: null });
+    expect(others).toEqual([]);
     expect(balance).toMatchObject({ name: 'SCREW · Main Warehouse · Screw', item_code: 'SCREW', unit: 'H87' });
     expect((await find('clerk', 'erp_stock_ledger', {}))[0]).toMatchObject({ item_code: 'SCREW', unit: 'H87' });
     expect((await stockOn()).data.rows).toEqual([{ item: 'Screw', item_code: 'SCREW', warehouse: 'Main Warehouse', unit: 'piece', quantity: 600 }]);
