@@ -222,6 +222,30 @@ describe('What does not count as approved', () => {
       expect(await press(id)).toBe('asks BOSS');
     });
 
+    it.each(['asked for', 'given by pressing'])('and who gave it stays on an order that has gone on by it: %s', async (how) => {
+      await room.rules({ purchase_order: [{ above: 1000, approvers: ['DORA', 'BOSS'] }] });
+      const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
+      const quantity = (value: number) => saved(room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { quantity: value }));
+      const reopen = () => saved(room.press('erp_purchase_order', 'erp_reopen_purchase_order', id, 'ANNA' as Role));
+      if (how === 'asked for') {
+        expect(await press(id)).toBe('asks BOSS, DORA');
+        await room.approve('purchase_order', id, 'DORA');
+      }
+      expect(await room.pressed('purchase_order', id, how === 'asked for' ? 'ANNA' : 'DORA')).toBe('went on');
+      const before = await approvalOf(id);
+      expect(before).toMatchObject({ status: 'confirmed', approval: how === 'asked for' ? 'approved' : null, approved_by: room.personId('DORA') });
+      await reopen();
+      await quantity(15);
+      await saved(room.call('DORA' as Role, 'PATCH', `/data/erp_purchase_order/${id}`, { note: 'soon' }));
+      expect(await press(id)).toBe('went on');
+      expect(await approvalOf(id)).toEqual({ ...before, approved_version: null });
+      // Within what was approved then, and more than what went on last.
+      await reopen();
+      await quantity(18);
+      expect(await press(id)).toBe('asks BOSS, DORA');
+      expect(await approvalOf(id)).toEqual({ status: 'draft', approval: 'pending', ...NONE });
+    });
+
     it('also where an assistant presses, which approves nothing by that', async () => {
       await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'] }] });
       const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
