@@ -532,24 +532,25 @@ The states of the four documents stay. Beside them:
      While *their own documents too* is on in Settings, an approver of the row that counts is taken as if somebody else
      had written the document: by pressing they approve it, and when somebody else presses they are asked and their
      answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not
-     asked; if nobody is left, the button is refused and says that the row needs another approver. When a request
-     reaches one of the two all the same, handed on or as a substitute, their answer does not count, and neither does
-     any answer once one of the two has handed it on, as administrator or from a place they were given. A place that
-     passes to the substitute of one of the two counts as handed on by them, however long ago the substitute was named:
-     everybody names their own substitute, alone and at any time. So no answer counts that is given from a place which
-     came through one of the two, by hand or as a substitute. Where *their own documents too* was on when the request
-     was asked for, somebody who was then an approver of the row that counted and hands on their own place, whose place
-     passes to their substitute, or through whom the place of another approver of the row passes, is not one of the two,
-     also when the switch is turned off later, and whether an answer counts is read as for everybody. The answer of
-     somebody who is no *Approver* does not count either. The next press says so and asks again; the document then has
-     no approval, an older one included. This is read at every press, as things are then. An approval counts only as
-     long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a
-     writer of the document, unless they still hold *Approver*, were an approver of the row that counted, and *their own
-     documents too* was on. The last two are read as they were when the button approved it or asked for it, and kept
-     with the approval, so nothing changes for it when the switch is turned off later, or when another row counts by now
-     because an exchange rate has moved. Who is in the row is not read again (rule 350), and what went on still counts
-     (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody
-     who is away, and its handing on, stay; the page names who is asked now. Nobody is asked through one of the two: an
+     asked, but for an administrator who wrote the document where the administrators are asked (below); if nobody is
+     left, the button is refused and says that the row needs another approver. When a request reaches one of the two all
+     the same, handed on or as a substitute, their answer does not count, and neither does any answer once one of the
+     two has handed it on, as administrator or from a place they were given. A place that passes to the substitute of
+     one of the two counts as handed on by them, however long ago the substitute was named: everybody names their own
+     substitute, alone and at any time. So no answer counts that is given from a place which came through one of the
+     two, by hand or as a substitute. Where *their own documents too* was on when the request was asked for, somebody
+     who was then an approver of the row that counted and hands on their own place, whose place passes to their
+     substitute, or through whom the place of another approver of the row passes, is not one of the two, also when the
+     switch is turned off later, and whether an answer counts is read as for everybody. The answer of somebody who is no
+     *Approver* does not count either. The next press says so and asks again; the document then has no approval, an
+     older one included. This is read at every press, as things are then. An approval counts only as long as whoever
+     gave it is active, still holds *Approver* or administers the organization, and has not become a writer of the
+     document, unless they still hold *Approver*, were an approver of the row that counted, and *their own documents
+     too* was on. The last two are read as they were when the button approved it or asked for it, and kept with the
+     approval, so nothing changes for it when the switch is turned off later, or when another row counts by now because
+     an exchange rate has moved. Who is in the row is not read again (rule 350), and what went on still counts (rule
+     347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who is
+     away, and its handing on, stay; the page names who is asked now. Nobody is asked through one of the two: an
      approver of the row whose place would pass to one of the two, or through one of them to somebody else, by the
      substitutes as they are at the press, is not asked, and the other approvers of the row are. Where nobody of the row
      is left to ask, and at least one of its approvers is left out only because of a substitute, the button names
