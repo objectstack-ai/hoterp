@@ -1133,21 +1133,24 @@ Rule 345.
 
 ### EX-07-294 The substitute of whoever wrote it
 
-BOSS is away and has named ANNA as substitute; ANNA has named CHIEF as hers. EVE administers the organization and wrote nothing.
-ANNA writes an order for 2,000.00, BEN presses Confirm, EVE approves, and BEN presses again. In a second case the row above
-1,000.00 names BOSS and DORA, who holds *Approver*. In a third BEN wrote the order and CARA of Purchasing presses Confirm; CHIEF
-approves, and CARA presses again. In a fourth, as the third, ANNA changes the date of the order after CHIEF has approved and
-before CARA presses again. In a fifth, as the third, ANNA takes her substitute away while the order waits. In a sixth *their own
-documents too* is on, ANNA holds *Approver* too and the row above 1,000.00 names BOSS and ANNA; ANNA writes the order, BEN
-presses Confirm, the switch is turned off, CHIEF approves, and BEN presses again.
+BOSS is away and has named ANNA as substitute; ANNA has named CHIEF as hers. EVE administers the organization and wrote
+nothing. ANNA writes an order for 2,000.00, BEN presses Confirm, EVE approves, and BEN presses again. In a second case
+the row above 1,000.00 names BOSS and DORA, who holds *Approver*. In a third BEN wrote the order and CARA of Purchasing
+presses Confirm; CHIEF approves, and CARA presses again. In a fourth, as the third, ANNA changes the date of the order
+after CHIEF has approved and before CARA presses again. In a fifth, as the third, ANNA takes her substitute away while
+the order waits. In a sixth *their own documents too* is on, ANNA holds *Approver* too and the row above 1,000.00 names
+BOSS and ANNA; ANNA writes the order, BEN presses Confirm, the switch is turned off, CHIEF approves, and BEN presses
+again. In a seventh the row names BOSS and ANNA, who holds *Approver* too, and the switch is off; EVE too has named ANNA
+as substitute.
 
-**Answer.** Nobody is asked in the place of BOSS, because it would pass through ANNA, who wrote the order: EVE alone has a
-request, CHIEF has none, and the answer says so. After EVE's approval the order is confirmed, with the name of EVE as approver.
-In the second case it asks DORA alone. In the third it asks CHIEF, and the order is confirmed with the name of CHIEF as approver:
-ANNA neither wrote it nor asked. In the fourth the answer of CHIEF no longer counts, because ANNA has become a writer, and EVE is
-asked. In the fifth CHIEF is still asked, and the order is confirmed as in the third. In the sixth CHIEF alone has a request, for
-both places, and the order is confirmed with the name of CHIEF as approver: ANNA was an approver of the row, and the switch was on
-when it was asked.
+**Answer.** Nobody is asked in the place of BOSS, because it would pass through ANNA, who wrote the order: EVE alone has
+a request, CHIEF has none, and the answer says so. After EVE's approval the order is confirmed, with the name of EVE as
+approver. In the second case it asks DORA alone. In the third it asks CHIEF, and the order is confirmed with the name of
+CHIEF as approver: ANNA neither wrote it nor asked. In the fourth the answer of CHIEF no longer counts, because ANNA has
+become a writer, and EVE is asked. In the fifth CHIEF is still asked, and the order is confirmed as in the third. In the
+sixth CHIEF alone has a request, for both places, and the order is confirmed with the name of CHIEF as approver: ANNA
+was an approver of the row, and the switch was on when it was asked. In the seventh EVE is asked, in person, as in the
+first.
 
 Rule 345.
 
