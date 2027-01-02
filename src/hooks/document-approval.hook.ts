@@ -13,8 +13,8 @@ export const CheckApprovalRule = defineHook({
   runAs: 'system', // whoever keeps the rows may not read who holds which position
   refusals: refusals('APPROVERS_MISSING', 'NOT_AN_APPROVER', 'APPROVAL_ROW_TAKEN', 'NO_AMOUNT_FOR_KIND'),
   handler: approvalRuleSaved,
-  capabilities: ['api.read'],
-  timeoutMs: 5_000,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000, // as long as Close Accounts may take, whose turn comes before this one
 });
 
 /**
