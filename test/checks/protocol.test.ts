@@ -104,6 +104,26 @@ describe('A check, from asking to telling', () => {
     expect(await emails()).toEqual(told);
   });
 
+  it('Check Now finds one that stopped for the third time: it has failed, and a new one is asked for (EX-07-282)', async () => {
+    const id = await seed({ status: 'running', slot: 'now', asked_at: ago(0), tries: 3, attempt: 3, sign_of_life: ago(2 * MINUTE) });
+    await press();
+    // Two minutes ago it was alive, so that check is the answer.
+    expect(await room.rows('erp_check')).toHaveLength(1);
+    expect(await check(id)).toMatchObject({ status: 'running', slot: 'now' });
+    expect(await emails()).toEqual([]);
+
+    await room.write('erp_check', { id, sign_of_life: ago(11 * MINUTE) });
+    await press();
+    expect(await check(id)).toMatchObject({ status: 'failed', failed_because: 'stopped', slot: null });
+    expect(await room.rows('erp_check', { slot: 'now' })).toMatchObject([{ status: 'waiting', why: 'button', all_lines: true }]);
+    const told = await emails();
+    expect(told).toEqual(['accountsmanager failed', 'dana.whitfield failed', 'edith.varga failed', 'manager failed', 'owner failed']);
+    await press();
+    await work();
+    expect(await room.rows('erp_check')).toHaveLength(2);
+    expect(await emails()).toEqual(told);
+  });
+
   it('one that does not end in two hours is told of', async () => {
     const id = await seed({ status: 'running', slot: 'now', asked_at: ago(2 * HOUR), tries: 1, attempt: 1, sign_of_life: ago(0) });
     await work();
@@ -122,6 +142,10 @@ describe('A check, from asking to telling', () => {
     const notices = await room.rows('erp_check_notice');
     const [toManager] = notices.filter(({ message, count }) => count === 1 && String(message).includes('On Hand'));
     expect(toManager).toMatchObject({ title: 'New differences between what is kept and the ledger: 1', message: expect.stringContaining('kept 11, worked out 10') });
+    // What an item is worth stands in no notice, only which item it is.
+    const toAccounts = String(notices.find(({ message, count }) => count === 1 && String(message).includes('Value in the Costs'))!.message);
+    expect(toAccounts).toContain('SCREW');
+    expect(toAccounts).not.toContain('kept 1');
     // Whoever only administers reads which item, and no amount of money.
     const toOwner = String(notices.find(({ recipient }) => recipient === owner)!.message);
     expect(toOwner).toContain('kept 11, worked out 10');

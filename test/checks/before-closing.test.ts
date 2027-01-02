@@ -38,6 +38,15 @@ describe('Before a closing', () => {
     expect(await closeStock(-6)).toMatchObject({ ok: true });
   });
 
+  it('a check of the last 24 hours counts, also when a newer one failed (EX-07-283)', async () => {
+    await pressed();
+    await work();
+    await older(3);
+    await room.stack.seed('erp_check', [{ status: 'failed', failed_because: 'stopped', why: 'button', all_lines: true, tries: 3, attempt: 4, asked_at: new Date(Date.now() - 3_600_000).toISOString(), ended_at: new Date().toISOString() }]);
+    expect(await closeStock(-5)).toMatchObject({ ok: true });
+    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: false, not_checked: false });
+  });
+
   it('accounts ask for the check themselves', async () => {
     await pressed();
     await work();
