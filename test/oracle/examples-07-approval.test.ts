@@ -914,7 +914,7 @@ describe('what the page showed, and a request that an administrator hands on', (
       expect(state('P').askedOf).toEqual([to]);
       approve('P', to);
       expect(press('ANNA', 'P')).toEqual(answer);
-      expect(state('P').approvedBy).toBe(to);
+      expect(state('P').approvedBy).toBe(answer === OK ? to : null);
     });
   it('345: an administrator who asked for it and hands it on: no answer counts; nobody else hands on', () => {
     colleague('CARA', { administrator: true });
@@ -1164,5 +1164,187 @@ describe('an administrator who wrote it or asked for it', () => {
     adas('BOSS', 'BEN');
     expect([handsOn('BEN', 'CHIEF', 'BOSS'), handsOn('ADA', 'CHIEF', 'EVE')]).toEqual([refusedBy(345), refusedBy(345)]);
     expect(state('P').askedOf).toEqual(['BOSS', 'BEN']);
+  });
+});
+
+/** Rule 345: "the document then has no approval, an older one included". */
+describe('an approval that does not count at a press is gone', () => {
+  const BOTH = asks('BOSS', 'CARA');
+  /** BEN's order for 20 DESK. Above 1,000.00 BOSS and CARA are asked, and ANNA presses. */
+  const begins = () => {
+    colleague('CARA');
+    SMALL(['BOSS', 'CARA']);
+    buys('BEN', 'P', DESKS(20));
+  };
+  const isApproved = (by = 'BOSS') => {
+    expect(press('ANNA', 'P')).toEqual(BOTH);
+    approve('P', by);
+  };
+  const quantity = (many: number) => edits('BEN', 'P', { quantity: many });
+  const reopened = (many: number) => {
+    reopen('P');
+    quantity(many);
+    return press('ANNA', 'P');
+  };
+  const hasNone = (approval: string | null) => {
+    expect(state('P')).toMatchObject({ approvedBy: null, byPressing: false, approval });
+    expect(model.approval.kept('P')).toMatchObject({ approved: null, isGone: true });
+  };
+  const has = (by: string, approval: string | null = 'approved') => expect(state('P')).toMatchObject({ approvedBy: by, approval });
+
+  /** What makes it not count, what the press says and whom it asks, and what makes it count again once the order has gone on. */
+  const CASES: [string, () => void, Answer, () => void][] = [
+    ['whoever approved has written it', () => {
+      isApproved();
+      edits('BOSS', 'P', { due: T(9) });
+    }, { ...asks('CARA'), notCounted: { who: 'BOSS', why: 'wrote it' } } as Answer, () => {}],
+    ['a handing on that did not count', () => {
+      colleague('ADA', { administrator: true });
+      edits('ADA', 'P', { due: T(9) });
+      expect(press('ANNA', 'P')).toEqual(BOTH);
+      expect(model.approval.handOn('P', 'ADA', 'CHIEF', 'BOSS')).toEqual(OK);
+      approve('P', 'CHIEF');
+    }, { ...BOTH, notCounted: { who: 'CHIEF', why: 'handed on' } } as Answer, () => {}],
+    ['the position has ended, and is given back', () => {
+      isApproved();
+      colleague('BOSS', {});
+    }, { ...asks('CARA'), notCounted: { who: 'BOSS', why: 'no approver' } } as Answer, () => colleague('BOSS')],
+    ['whoever approved is inactive, and active again', () => {
+      isApproved();
+      colleague('BOSS', { approver: true, active: false });
+    }, { ...asks('CARA'), notCounted: { who: 'BOSS', why: 'inactive' } } as Answer, () => colleague('BOSS')],
+  ];
+  it.each(CASES)('asked again, withdrawn, lowered, gone on, reopened and raised: %s', (_, happens, answer, mends) => {
+    begins();
+    happens();
+    expect(press('ANNA', 'P')).toEqual(answer);
+    hasNone('pending');
+    expect(stops('ANNA')).toEqual(OK);
+    hasNone('withdrawn');
+    quantity(5);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone('withdrawn');
+    mends();
+    expect(reopened(20)).toEqual(BOTH);
+  });
+  it.each(CASES)('lowered below the row, gone on, reopened and raised: %s', (_, happens, _answer, mends) => {
+    begins();
+    happens();
+    quantity(5);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone(null);
+    mends();
+    expect(reopened(20)).toEqual(BOTH);
+  });
+  it.each(CASES)('gone on without a row: %s', (_, happens, _answer, mends) => {
+    begins();
+    happens();
+    SMALL(['CARA'], { active: false });
+    quantity(10);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone(null);
+    mends();
+    SMALL(['BOSS', 'CARA']);
+    expect(reopened(20)).toEqual(BOTH);
+  });
+
+  it('gone on because what went on last covers it', () => {
+    begins();
+    isApproved();
+    quantity(15);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('BOSS');
+    reopen('P');
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone(null);
+    expect(reopened(18)).toEqual(BOTH);
+  });
+  it('asked again and rejected: *rejected* stays when it goes on', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toMatchObject(asks('CARA'));
+    expect(model.approval.reject('P', 'CARA', 'too dear')).toEqual(OK);
+    quantity(5);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    hasNone('rejected');
+  });
+  it('an approval by pressing goes too', () => {
+    begins();
+    expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
+    colleague('BOSS', {});
+    expect(reopened(5)).toEqual(OK);
+    hasNone(null);
+    colleague('BOSS');
+    expect(reopened(20)).toEqual(BOTH);
+  });
+  it('an approver presses: the new approval is theirs, and no answer of the old one is left', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('CARA', 'P')).toEqual(pressed('CARA', '2000'));
+    has('CARA', null);
+    expect(model.approval.kept('P').isGone).toBe(false);
+  });
+  it('also one that did not cover the order at that press', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { quantity: 25 });
+    expect(press('ANNA', 'P')).toEqual(asks('CARA'));
+    hasNone('pending');
+  });
+  it('a new approval counts as any other', () => {
+    begins();
+    isApproved();
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toMatchObject(asks('CARA'));
+    approve('P', 'CARA');
+    has('CARA');
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('CARA');
+  });
+
+  it('a press that is refused changes nothing', () => {
+    begins();
+    isApproved();
+    colleague('BOSS', {});
+    colleague('CARA', { approver: true, active: false });
+    const before = [state('P'), model.approval.kept('P'), model.approval.page('P')];
+    expect(press('ANNA', 'P')).toEqual(refusedBy(345));
+    expect([state('P'), model.approval.kept('P'), model.approval.page('P')]).toEqual(before);
+    colleague('BOSS');
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('BOSS');
+  });
+  it('without a press in between, a position that is given back counts', () => {
+    begins();
+    isApproved();
+    colleague('BOSS', {});
+    colleague('BOSS');
+    expect(press('ANNA', 'P')).toEqual(OK);
+  });
+  it.each([['below the row', () => quantity(5)], ['without a row', () => {
+    SMALL(['BOSS'], { active: false });
+    quantity(10);
+  }]])('one that counts stays at a press that does not need it: %s', (_, happens) => {
+    begins();
+    isApproved();
+    happens();
+    expect(press('ANNA', 'P')).toEqual(OK);
+    has('BOSS');
+    SMALL(['BOSS', 'CARA']);
+    expect(reopened(20)).toEqual(OK);
+    expect(state('P').requests).toHaveLength(1);
+  });
+  it('one that counts and does not cover it stays when somebody is asked', () => {
+    begins();
+    isApproved();
+    quantity(25);
+    expect(press('ANNA', 'P')).toEqual(BOTH);
+    has('BOSS', 'pending');
+    expect(stops('ANNA')).toEqual(OK);
+    quantity(20);
+    expect(press('ANNA', 'P')).toEqual(OK);
   });
 });

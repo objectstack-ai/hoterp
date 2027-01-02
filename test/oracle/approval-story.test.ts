@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { approvalBooksOf, brokenApprovals, type ApprovalBooks } from './approval-holds';
 import { approvalCompany, approvalStory, playApproval, type ApprovalStep } from './approval-story';
-import type { Answer, Model } from './model';
+import type { Answer, Colleague, Model } from './model';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const retell = (seed: number, look: (model: Model, step: ApprovalStep, answer: Answer) => void = () => {}, before: (model: Model, step: ApprovalStep) => void = () => {}) => {
@@ -87,7 +87,9 @@ describe('random approvals', () => {
         if (step.do === 'save settings') expect(model.approval.settings()).toEqual({ ownToo: step.ownToo });
         for (const id of model.approval.documents()) {
           const isMade = 'id' in step && step.id === id && answer.ok && (step.do === 'approve' || answer.byPressing);
-          if (!isMade) expect(isOwn(model, id), JSON.stringify([seed, step, id])).toBe(was.get(id));
+          // What did not count at a press is gone.
+          if (!isMade && model.approval.kept(id).isGone) expect(isOwn(model, id)).toBeUndefined();
+          else if (!isMade) expect(isOwn(model, id), JSON.stringify([seed, step, id])).toBe(was.get(id));
           else if (answer.byPressing) expect(isOwn(model, id)).toBe(model.approval.settings().ownToo);
         }
       }, (model) => {
@@ -96,12 +98,46 @@ describe('random approvals', () => {
     }
   });
 
+  it('an approval that does not count at a press is gone once the press goes through, and one that counts stays', () => {
+    const seen = new Set<string>();
+    for (const seed of SEEDS) {
+      const people = new Map<string, Colleague>();
+      let was: { counts: boolean; kept: ReturnType<Model['approval']['kept']>; approval: string | null } | null = null;
+      retell(seed, (model, step, answer) => {
+        if (step.do === 'save colleague') people.set(step.colleague.who, step.colleague);
+        if (!was || !('id' in step) || !model.approval.documents().includes(step.id)) return;
+        const [now, { approval }, told] = [model.approval.kept(step.id), model.approval.of(step.id), JSON.stringify([seed, step, answer])];
+        if (!answer.ok) return expect([now, approval], told).toEqual([was.kept, was.approval]);
+        if (answer.byPressing) expect(now.approved, told).toMatchObject({ by: step.who, byPressing: true });
+        else expect(now.approved, told).toEqual(was.counts ? was.kept.approved : null);
+        if (was.counts) return;
+        if (answer.asked) expect(approval, told).toBe('pending');
+        else expect([null, 'rejected', 'withdrawn'], told).toContain(approval);
+        seen.add(answer.asked ? 'asked again' : answer.byPressing ? 'approved anew' : 'went on');
+      }, (model, step) => {
+        was = null;
+        if (!isButton(step) || !('id' in step) || !model.approval.documents().includes(step.id)) return;
+        const kept = model.approval.kept(step.id);
+        if (!kept.approved) return;
+        // Rule 345 once more, from what the page and the settings say.
+        const { by, byPressing, ownToo } = kept.approved;
+        const { writers, requests, approval } = model.approval.of(step.id);
+        const { active = true, approver = false, administrator = false } = people.get(by)!;
+        const wrote = writers.includes(by);
+        const request = byPressing ? undefined : requests.filter(({ outcome }) => outcome === 'approved').at(-1);
+        const isMoved = request?.handedOnBy.some((who) => who === request.askedBy || writers.includes(who)) ?? false;
+        was = { kept, approval, counts: active && !isMoved && (wrote ? approver && ownToo! : approver || administrator) };
+      });
+    }
+    expect([...seen].sort()).toEqual(['approved anew', 'asked again', 'went on']);
+  });
+
   it('are the same for the same seed', () => expect(approvalStory({ seed: 5 })).toEqual(approvalStory({ seed: 5 })));
 
   it('come to everything that the rules tell apart', () => {
     const seen = new Map<string, number>();
     const count = (what: string) => seen.set(what, (seen.get(what) ?? 0) + 1);
-    const earlier = { approval: null as string | null, askedBy: null as string | null, isOwn: false, askedOf: [] as string[] };
+    const earlier = { approval: null as string | null, askedBy: null as string | null, isOwn: false, ownToo: false, askedOf: [] as string[] };
     for (const seed of SEEDS) retell(seed, (model, step, answer) => {
       if (step.do === 'stop asking') count(answer.ok ? (step.who === earlier.askedBy ? 'stopped by who asked' : 'stopped by somebody else') : 'not stopped');
       if (step.do === 'save settings') count(`turned ${step.ownToo ? 'on' : 'off'}`);
@@ -109,7 +145,7 @@ describe('random approvals', () => {
       if (answer.asked) count(`${step.do} asks`);
       if (answer.notCounted) count(answer.notCounted.why);
       if (answer.notCounted?.why === 'handed on' && model.approval.settings().ownToo) count('handed on, the switch is on');
-      if (answer.notCounted?.why === 'no approver' && 'id' in step && model.approval.kept(step.id).approved!.ownToo && earlier.isOwn) count(`no approver any more, their own${answer.notCounted.who === 'ADA' ? ', an administrator' : ''}`);
+      if (answer.notCounted?.why === 'no approver' && 'id' in step && earlier.ownToo && earlier.isOwn) count(`no approver any more, their own${answer.notCounted.who === 'ADA' ? ', an administrator' : ''}`);
       if (step.do === 'hand on') count(step.of ? (earlier.askedOf.includes(step.who) ? 'moved beside their own place' : 'moved as administrator') : 'handed on their own place');
       if (!isButton(step) || !('id' in step) || answer.asked) return;
       const { byPressing, requests } = model.approval.of(step.id);
@@ -119,7 +155,7 @@ describe('random approvals', () => {
       if (requests.length > 0 && earlier.approval === 'approved') count(`${step.do} after an approval`);
     }, (model, step) => {
       const of = 'id' in step && model.approval.documents().includes(step.id) ? model.approval.of(step.id) : null;
-      Object.assign(earlier, { approval: of?.approval ?? null, askedBy: of?.askedBy ?? null, askedOf: of?.askedOf ?? [], isOwn: of !== null && of.approval === 'approved' && of.writers.includes(of.approvedBy!) });
+      Object.assign(earlier, { approval: of?.approval ?? null, askedBy: of?.askedBy ?? null, askedOf: of?.askedOf ?? [], ownToo: of !== null && 'id' in step && (model.approval.kept(step.id).approved?.ownToo ?? false), isOwn: of !== null && of.approval === 'approved' && of.writers.includes(of.approvedBy!) });
     });
     for (const what of ['refused by 341', 'refused by 344', 'refused by 345', 'confirm asks', 'submit asks', 'post asks', 'wrote it', 'no approver', 'inactive', 'handed on', 'just changed', 'not opened', 'approved by pressing', 'goes on after a rejection', 'confirm after an approval', 'submit after an approval', 'post after an approval',
       'turned on', 'turned off', 'stopped by who asked', 'stopped by somebody else', 'not stopped', 'their own goes on, the switch is on', 'their own goes on, the switch is off',
@@ -145,6 +181,9 @@ describe('the checks notice', () => {
     spoilt(waits, (one) => (one.requests.at(-1)!.outcome = 'withdrawn')).toBeGreaterThan(0);
     spoilt(waits, (one) => one.requests.push(one.requests.at(-1)!)).toBeGreaterThan(0);
     spoilt(({ approved }) => approved !== null && !approved.byPressing, (one) => Object.assign(one.approved!, { version: { ...one.approved!.version, lines: [] } })).toBeGreaterThan(0);
+    spoilt(({ approved }) => approved !== null, (one) => (one.isGone = true)).toBeGreaterThan(0);
+    spoilt(({ approved }) => approved !== null && !approved.byPressing, (one) => (one.approved = null)).toBeGreaterThan(0);
+    spoilt(({ approval, approved }) => approval === 'approved' && approved !== null, (one) => Object.assign(one, { approved: null, isGone: true })).toBeGreaterThan(0);
     spoilt(({ approved }) => approved !== null && !approved.byPressing, (one) => (one.approved!.ownToo = !one.approved!.ownToo)).toBeGreaterThan(0);
   });
 });

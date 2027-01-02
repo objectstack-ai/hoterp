@@ -78,6 +78,8 @@ interface State {
   creator: string;
   changedBy: string[];
   approved: Approved | null;
+  /** Rule 345: the approval it had did not count at a press that went through, and is gone. */
+  isGone: boolean;
   wentOn: Version | null;
   requests: ApprovalRequest[];
 }
@@ -188,7 +190,7 @@ export function createDocumentApprovals(
 
   /** The document goes on: nobody has changed it since. */
   const goesOn = (state: State, version: Version, approved: Approved | null) => {
-    if (isInstalled) set(state, { wentOn: version, changedBy: [], changes: state.changes + 1, total: 'total' in version ? version.total : null, ...(approved ? { approved } : {}) });
+    if (isInstalled) set(state, { wentOn: version, changedBy: [], changes: state.changes + 1, total: 'total' in version ? version.total : null, ...(approved ? { approved, isGone: false } : {}) });
   };
   /** What the page of a document shows now. */
   const pageOf = (id: string): Page => {
@@ -220,15 +222,21 @@ export function createDocumentApprovals(
   const press = (id: string, version: Version, before: Version | null, who: string): Done => {
     const state = stateOf(id);
     const row = isInstalled ? rowFor(version) : undefined;
+    const { approved } = state;
+    const doesNotCount = approved && whyNot(approved, state);
+    /** Once the press goes through, such an approval never counts again. Nothing says *approved* then either. */
+    const dropIt = () => {
+      if (doesNotCount) set(state, { approved: null, isGone: true, ...(state.answer === 'approved' ? { answer: null } : {}) });
+    };
     const goOn = (approved: Approved | null): Done => {
+      dropIt();
       goesOn(state, version, approved);
       return approved ? approvedNow(version, who) : {};
     };
     if (!row) return goOn(null);
     const isCovered = (by: Version | null | undefined) => by != null && covers(by, version, (item) => itemOf(item).unit);
-    const { approved } = state;
     const fits = approved !== null && isCovered(approved.version);
-    const why = fits ? whyNot(approved, state) : null;
+    const why = fits ? doesNotCount : null;
     if ((fits && why === null) || isCovered(before)) return goOn(null);
     const canPress = mayDecide(row, state, who);
     const isAgent = stock.approval.actor.agent;
@@ -241,6 +249,7 @@ export function createDocumentApprovals(
     if (askedOf.length === 0) refuse(345, canPress ? `${who} has to press it, and not an agent` : `The row of ${row.kind}s above ${formatDecimal(row.above)} needs another approver`, saysOf);
     throw new Waits(() => {
       const request: ApprovalRequest = { askedBy: who, askedOf, handedOnBy: [], at: now(), outcome: 'pending', by: null, words: null, version, approvers: row.approvers.filter(isApprover), ownToo: settings.ownToo };
+      dropIt();
       set(state, { answer: 'pending', changes: state.changes + 1, requests: [...state.requests, request] });
       return { asked: [...askedOf], ...saysOf };
     });
@@ -249,7 +258,7 @@ export function createDocumentApprovals(
   Object.assign(stock.approval, {
     checkFree,
     saved: (id, isNew, isChanged, who = stock.approval.actor.who) => {
-      if (isNew) put(states, id, { answer: null, creator: who, changedBy: [], approved: null, wentOn: null, requests: [], changes: 0, total: null });
+      if (isNew) put(states, id, { answer: null, creator: who, changedBy: [], approved: null, isGone: false, wentOn: null, requests: [], changes: 0, total: null });
       const state = stateOf(id);
       if (!isNew && isInstalled && isChanged && !state.changedBy.includes(who)) set(state, { changedBy: [...state.changedBy, who] });
       // A save that changes nothing works the total out too.
@@ -304,7 +313,7 @@ export function createDocumentApprovals(
     if (!request.askedOf.includes(who) && !administers(who)) refuse(345, `${who} is not asked`);
     if (outcome === 'rejected' && !words?.trim()) refuse(345, 'A rejection says why');
     end(state, request, outcome, who, words);
-    if (outcome === 'approved') set(state, { approved: { version: request.version, by: who, at: now(), byPressing: false, ownToo: request.ownToo && request.approvers.includes(who), request } });
+    if (outcome === 'approved') set(state, { isGone: false, approved: { version: request.version, by: who, at: now(), byPressing: false, ownToo: request.ownToo && request.approvers.includes(who), request } });
   };
 
   /** Rule 344: whoever may change a document of this kind, by the role tables of stages 1 and 2. A purchase request is changed only by whoever wrote it. */
@@ -374,8 +383,8 @@ export function createDocumentApprovals(
     documents: () => [...states.keys()],
     /** The kept versions, for the checks after each step. */
     kept: (id: string) => {
-      const { approved, wentOn, requests } = stateOf(id);
-      return { approved: approved && { version: approved.version, by: approved.by, byPressing: approved.byPressing, ownToo: approved.ownToo }, wentOn, requests: requests.map(({ version, outcome, by, approvers, ownToo }) => ({ version, outcome, by, approvers, ownToo })) };
+      const { approved, isGone, wentOn, requests } = stateOf(id);
+      return { approved: approved && { version: approved.version, by: approved.by, byPressing: approved.byPressing, ownToo: approved.ownToo }, isGone, wentOn, requests: requests.map(({ version, outcome, by, approvers, ownToo }) => ({ version, outcome, by, approvers, ownToo })) };
     },
   };
 }

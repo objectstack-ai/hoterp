@@ -242,6 +242,8 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - `notCounted` in an answer: whose approval would cover the document and does not count, and why. `askedOf` in a refusal by rule 344: who is asked already.
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
   that lines keep of their last Confirm, for the lines that the order still has.
+- **An approval that does not count at a press is gone**, whether the press asks or the document goes on without a question, and it never counts again. `of(id)` names no approver then, and
+  `approval` is not *approved*; *rejected* and *withdrawn* stay. `kept(id).isGone` says so until the next approval. A press that is refused changes nothing, and an approval that counts stays.
 - `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each. The steps `save settings`, done by
   the accounts manager, turn the switch on and off. Everybody of `PEOPLE` writes orders, requests and movements, so each needs the sets for it: with them `stop asking` by a colleague goes
   through on orders and movements, and is refused on a purchase request that somebody else wrote, unless ADA does it, who administers the organization. Only active people are colleagues there.
