@@ -16,12 +16,12 @@ export const StockLedgerViews = defineView({
       { field: 'ledger_date' },
       { field: 'batch' },
       { field: 'reason' },
-      // For the export, which writes a quantity without its unit.
-      { field: 'unit', hidden: true },
-      { field: 'source_line_number', hidden: true },
+      // For the export, which writes a quantity without its unit, and only the columns that are shown.
+      { field: 'unit' },
+      { field: 'source_line_number' },
+      { field: 'posted_by' },
       { field: 'source_line', hidden: true },
       { field: 'reverses', hidden: true },
-      { field: 'posted_by', hidden: true },
     ],
     sort: [{ field: 'posted_at', order: 'desc' }],
     userFilters: { element: 'dropdown', fields: [{ field: 'item' }, { field: 'warehouse' }, { field: 'reason' }] },

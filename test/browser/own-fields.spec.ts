@@ -137,7 +137,7 @@ test.describe('with a field of the company', () => {
     for (const text of ['Warehouse', 'Shop', 'Note', 'As agreed', 'Project', VALUE]) await expect(main.getByText(text, { exact: true }), text).toHaveCount(1);
     const top = async (text: string) => (await main.getByText(text, { exact: true }).boundingBox())!.y;
     await expect(async () => {
-      const [note, lines, warehouse] = [await top('Note'), (await main.getByText('No related records found').first().boundingBox())!.y, await top('Warehouse')];
+      const [note, lines, warehouse] = [await top('Note'), (await main.getByRole('columnheader', { name: 'Promised On' }).first().boundingBox())!.y, await top('Warehouse')];
       expect(note).toBeLessThan(lines);
       expect(lines).toBeLessThan(warehouse);
     }).toPass({ timeout: 15_000 });

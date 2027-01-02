@@ -18,7 +18,7 @@ const columns = [
   { field: 'supplier' },
   { field: 'responsible' },
   { field: 'quantity' },
-  { field: 'unit', hidden: true }, // export writes the number alone
+  { field: 'unit' }, // export writes the number alone, and only the columns that are shown
 ];
 const filters = (...fields: string[]) => ({ element: 'dropdown' as const, fields: fields.map((field) => ({ field })) });
 

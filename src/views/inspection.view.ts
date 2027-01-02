@@ -18,8 +18,8 @@ const columns = [
   { field: 'plan' },
   { field: 'look_at_quantity' },
   { field: 'inspector' },
-  // Export writes the number alone.
-  { field: 'unit', hidden: true },
+  // Export writes the number alone, and only the columns that are shown.
+  { field: 'unit' },
 ];
 const filters = (...fields: string[]) => ({ element: 'dropdown' as const, fields: fields.map((field) => ({ field })) });
 const accept = {
