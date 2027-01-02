@@ -23,8 +23,8 @@ draft needs neither: change it, or delete it.
 2. Leave **Date** empty to take that date, and confirm. The document is reversed, and a draft with everything that was entered on it opens.
 3. Change what was wrong on the draft, and press **Post**.
 
-**Post the draft soon.** Until then the goods or the money of the document are missing in HotERP. The view **Corrections Not Posted** of each list shows these drafts, and their number stands on **Home** and,
-for bills and payments, on the **Overview** of Money.
+**Post the draft soon.** Until then the goods or the money of the document are missing in HotERP. The view **Corrections Not Posted** of each list shows these drafts, and their number stands on the **Overview** of Stock and,
+for bills and payments, on that of Money.
 
 The two documents name each other: the first says **Corrected By**, the new one **Corrects**. If you delete the draft, the first document stays reversed. The new document has a number of its own, and its print says which
 number it **Replaces**, when it goes to the same customer or supplier.

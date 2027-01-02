@@ -42,8 +42,7 @@ test.describe('on a phone', () => {
     await expect(page.getByText('Batches Expiring Soon', { exact: true })).toBeVisible();
     await expect(page.getByText('On Hand', { exact: true })).toBeVisible();
     for (const hidden of ['Movements', 'Counts', 'Ledger', 'Stock on a Past Date', 'Closing']) await expect(page.getByText(hidden, { exact: true })).toBeHidden();
-    await openModule(page, 'Home');
-    await page.getByRole('link', { name: 'Home' }).first().click();
+    await page.getByRole('link', { name: 'Overview', exact: true }).click();
 
     // L1 is in two warehouses, L2 expires later and L3 is used up.
     const main = page.getByRole('main');

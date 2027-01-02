@@ -323,12 +323,14 @@ describe('Who may do what', () => {
     expect(named).toEqual([
       ['erp_production', 'nav_production_home'], ['erp_shop_floor', 'nav_to_do'], ['erp_accounts', 'nav_accounts_home'],
       ['erp_accounts_manager', 'nav_accounts_home'], ['erp_sales', 'nav_sales_home'], ['erp_purchasing', 'nav_purchasing_home'],
-      ['erp_technician', 'nav_maintenance_home'], ['erp_maintenance_manager', 'nav_maintenance_home'],
+      ['erp_stock_clerk', 'nav_stock_home'], ['erp_stock_manager', 'nav_stock_home'], ['erp_technician', 'nav_maintenance_home'], ['erp_maintenance_manager', 'nav_maintenance_home'],
       ['erp_quality_manager', 'nav_quality_home'], ['erp_inspector', 'nav_to_inspect'],
     ]);
+    // And everybody else.
+    expect(config.apps![0].landing!.at(-1)).toMatchObject({ item: 'nav_stock_home', visible: { source: 'true' } });
   });
 
-  it('a tile on Home or of production counts what the reader may see, and is refused to the others', async () => {
+  it('a tile of the overviews of stock and production counts what the reader may see, and is refused to the others', async () => {
     const tiles = [...StockHome.widgets, ...ProductionHome.widgets];
     const seenBy = async (person: Person) => {
       const seen: string[] = [];

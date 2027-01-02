@@ -8,6 +8,8 @@ const REPORTS = {
   stock: ['Ledger', 'Stock on a Past Date', 'Batches Expiring Soon'],
   maintenance: ['Standstills by Month', 'Work Done by Machine', 'Cost of Outside Work', 'Parts Taken', 'Parts Brought Back', 'Parts Taken by Job', 'Parts Brought Back by Job'],
 };
+/** Everybody has these, last under Master Data. */
+const ABOUT = ['User Manual', 'About HotERP', 'Source Code'];
 /** Installed HotERP and holds no position. */
 const OWNER = 'the owner of the installation';
 /** The groups that are named here with all their entries in order, and entries that this person has elsewhere or not at all. */
@@ -54,8 +56,8 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   {
     who: 'a stock manager', positions: ['erp_stock_manager'],
     groups: {
-      Stock: ['On Hand', 'Shelves', 'Movements', 'Counts', 'Reorder Levels', 'Batches', 'Closing', `Reports: ${REPORTS.stock.join(', ')}`],
-      'Master Data': ['Items', 'Item Groups', 'Warehouses', 'HotERP Settings'],
+      Stock: ['Overview', 'On Hand', 'Shelves', 'Movements', 'Counts', 'Reorder Levels', 'Batches', 'Closing', `Reports: ${REPORTS.stock.join(', ')}`],
+      'Master Data': ['Items', 'Item Groups', 'Warehouses', 'HotERP Settings', ...ABOUT],
     },
   },
   {
@@ -103,7 +105,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
   },
   {
     who: 'somebody without a position', positions: [], without: ['Sales', 'Production', 'Money', 'Quality'],
-    groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Shelves', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },
+    groups: { Purchasing: ['Purchase Requests'], Stock: ['Overview', 'On Hand', 'Shelves', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },
   },
 ];
 
@@ -122,7 +124,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => app?.stop());
 
-const MODULES = ['Home', 'Sales', 'Purchasing', 'Stock', 'Production', 'Planning', 'Maintenance', 'Money', 'Costs', 'Quality', 'Master Data'];
+const MODULES = ['Sales', 'Purchasing', 'Stock', 'Production', 'Planning', 'Maintenance', 'Money', 'Costs', 'Quality', 'Master Data'];
 const menuOf = (page: Page) => page.getByRole('navigation', { name: 'App navigation' });
 const groupsOf = (page: Page, state: { expanded?: boolean }) => menuOf(page).getByRole('button', { name: /^(?!More actions|Recent)/, ...state });
 /** The entries of the module that is open, from the top. A group is one of them, with its own after a colon. */
@@ -157,21 +159,21 @@ const modulesOf = async (page: Page) => {
 for (const { who, positions, groups, without = [] } of MENUS)
   test(`the menu of ${who}`, async ({ page }) => {
     await openAs(page, app, people[who], positions.length ? 'dashboard/erp_stock_home' : '');
-    await expect(menuOf(page).getByRole('link', { name: 'User Manual' })).toBeVisible();
-    // Tasks and Notes are the platform's, and show their names a moment after the rest.
-    await expect.poll(() => readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual', 'About HotERP', 'Source Code']);
+    // For everybody the overview is the first entry of its module.
+    await expect(page.getByTestId('sidebar-app-menu-trigger')).toContainText('Stock');
+    await expect(menuOf(page).getByRole('link').first()).toHaveAccessibleName('Overview');
     const modules = await modulesOf(page);
-    expect(modules[0]).toBe('Home');
     expect(modules).toEqual(MODULES.filter((name) => modules.includes(name)));
     const all: string[] = [...modules];
-    for (const module of modules.slice(1)) {
+    for (const module of modules) {
       await openModule(page, module);
       await expect(page.getByTestId('sidebar-app-menu-trigger')).toContainText(module);
       const entries = await readMenu(page);
       if (groups[module]) expect({ [module]: entries }).toEqual({ [module]: groups[module] });
+      if (module === 'Master Data') expect(entries.slice(-ABOUT.length)).toEqual(ABOUT);
       all.push(...entries);
     }
-    expect(modules).toEqual(expect.arrayContaining(Object.keys(groups)));
+    expect(modules).toEqual(expect.arrayContaining(['Stock', 'Master Data', ...Object.keys(groups)]));
     for (const name of without) expect(all).not.toContain(name);
     // One place for each person, wherever two were possible.
     for (const name of ['To Do', 'Inspections', 'Outside Work', 'Late for Customers', 'Goods Without an Order']) expect(all.filter((entry) => entry === name).length).toBeLessThan(2);
@@ -179,6 +181,7 @@ for (const { who, positions, groups, without = [] } of MENUS)
 
 test('the source of the running version opens in a tab of its own', async ({ page }) => {
   await openAs(page, app, people['somebody without a position'], 'dashboard/erp_stock_home');
+  await openModule(page, 'Master Data');
   const entry = menuOf(page).getByRole('link', { name: 'Source Code' });
   await expect(entry).toHaveAttribute('href', SOURCE_CODE);
   await expect(entry).toHaveAttribute('target', '_blank');

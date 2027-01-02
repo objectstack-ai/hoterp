@@ -189,7 +189,7 @@ export const WorkOrder = ObjectSchema.create({
     // Who holds the job up: nothing can be reported while an order is reopened. Reopen writes them, and Release empties them.
     reopened_by: { type: 'user', label: 'Reopened By', readonly: true, deleteBehavior: 'set_null', visibleWhen: P`has(record.reopened_at) && record.reopened_at != null` },
     reopened_at: { type: 'datetime', label: 'Reopened', readonly: true, visibleWhen: P`has(record.reopened_at) && record.reopened_at != null` },
-    // For *nothing posted for 14 days* on Home. Release and whatever posts for the order write the day they do it.
+    // For *nothing posted for 14 days* on the *Production Overview*. Release and whatever posts for the order write the day they do it.
     last_posted_on: { type: 'date', label: 'Last Posted For', readonly: true, inlineHelpText: 'The day something was last posted for the order, or else the day it was released.' },
     base_unit: storedBaseUnit,
     ...forBodies,

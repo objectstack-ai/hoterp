@@ -37,17 +37,6 @@ const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('er
 
 type Module = NonNullable<UI.App['areas']>[number];
 type Entry = Module['navigation'][number];
-const HOME: Entry[] = [
-  { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
-  // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
-  { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
-  { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
-  // Nobody is shown it: the window of *Correct* asks for a row of it, and there is no list. The platform's check wants an entry for an object that belongs to no other one.
-  { id: 'nav_correction', type: 'object', objectName: 'erp_correction', visible: P`false` },
-  { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
-  { id: 'nav_about', type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about', label: 'About HotERP', icon: 'info' },
-  { id: 'nav_source_code', type: 'url', url: SOURCE_CODE, target: '_blank', label: 'Source Code', icon: 'code' },
-];
 const SALES: Entry[] = [
   { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
   { id: 'nav_customers', type: 'object', objectName: 'erp_customer', label: 'Customers', icon: 'handshake' },
@@ -82,6 +71,8 @@ const PURCHASING: Entry[] = [
   { id: 'nav_supplier_items', type: 'object', objectName: 'erp_supplier_item', label: 'Supplier Items', icon: 'package-search' },
 ];
 const STOCK: Entry[] = [
+  // For everybody: a tile of it that somebody may not read is not shown to them.
+  { id: 'nav_stock_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Overview', icon: 'layout-dashboard' },
   { id: 'nav_on_hand', type: 'object', objectName: 'erp_stock_balance', icon: 'boxes' },
   // After On Hand: Warehouses, which docs/stages/07/design.md names, has moved to Master Data since.
   { id: 'nav_shelves', type: 'object', objectName: 'erp_shelf', viewName: 'tree', label: 'Shelves', icon: 'layers' },
@@ -325,6 +316,12 @@ const MASTER_DATA: Entry[] = [
   { id: 'nav_warehouses', type: 'object', objectName: 'erp_warehouse', label: 'Warehouses', icon: 'warehouse' },
   { id: 'nav_settings', type: 'object', objectName: 'erp_settings', label: 'HotERP Settings', icon: 'settings' },
   { id: 'nav_approval_rules', type: 'object', objectName: 'erp_approval_rule', label: 'Approvals', icon: 'stamp' },
+  // Nobody is shown it: the window of *Correct* asks for a row of it, and there is no list. The platform's check wants an entry for an object that belongs to no other one.
+  { id: 'nav_correction', type: 'object', objectName: 'erp_correction', visible: P`false` },
+  // The last entries are about HotERP itself, and everybody has them. On a phone nothing else leads to the manual: see *Menu* in docs/stages/01/design.md.
+  { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
+  { id: 'nav_about', type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about', label: 'About HotERP', icon: 'info' },
+  { id: 'nav_source_code', type: 'url', url: SOURCE_CODE, target: '_blank', label: 'Source Code', icon: 'code' },
 ];
 
 /** The platform calls a module an area. It has no right of its own: somebody who is shown none of its entries is not offered it. */
@@ -336,20 +333,21 @@ const mainApp: UI.App = {
   icon: 'boxes',
   // Beside the app's name in the menu, and on the browser tab.
   branding: { logo: HOTERP_ICON, favicon: HOTERP_ICON },
-  // Whoever is not named here begins at Home, the first entry. Someone with several of these positions begins with the first that fits:
-  // the order is that of docs/stages/02/design.md, *Screens*.
+  // Someone with several of these positions begins with the first that fits: the order is that of docs/stages/02/design.md, *Screens*.
   landing: [
     { item: 'nav_production_home', visible: P`'erp_production' in current_user.positions` },
     { item: 'nav_to_do', visible: P`'erp_shop_floor' in current_user.positions` },
     { item: 'nav_accounts_home', visible: P`'erp_accounts' in current_user.positions || 'erp_accounts_manager' in current_user.positions` },
     { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
     { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
+    { item: 'nav_stock_home', visible: P`'erp_stock_clerk' in current_user.positions || 'erp_stock_manager' in current_user.positions` },
     { item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` },
     { item: 'nav_quality_home', visible: P`'erp_quality_manager' in current_user.positions` },
     { item: 'nav_to_inspect', visible: P`'erp_inspector' in current_user.positions` },
+    // Everybody else. Without this line they would begin at the first entry of the menu, which is the overview of Sales.
+    { item: 'nav_stock_home', visible: P`true` },
   ],
   areas: [
-    module('home', 'Home', 'house', HOME),
     module('sales', 'Sales', 'shopping-cart', SALES),
     module('purchasing', 'Purchasing', 'clipboard-list', PURCHASING),
     module('stock', 'Stock', 'boxes', STOCK),

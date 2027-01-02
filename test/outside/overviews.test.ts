@@ -7,7 +7,7 @@ import { openThereAndBack, type ThereAndBack } from './there-and-back';
 const TILES = [...PurchasingHome.widgets, ...ProductionHome.widgets].filter(({ id }) => /^(outside|suggestions|plan)/.test(id!));
 const OF = { purchasing: PurchasingHome, production: ProductionHome };
 
-/** What the overviews of Purchasing and Production say of the plan and of outside work (docs/stages/05/design.md, *Screens*, *Home*), asked for as the page asks. */
+/** What the overviews of Purchasing and Production say of the plan and of outside work (docs/stages/05/design.md, *Screens*), asked for as the page asks. */
 describe('The overviews of who buys and who makes', () => {
   let room: ThereAndBack;
   beforeAll(async () => {

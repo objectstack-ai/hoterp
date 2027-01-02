@@ -124,7 +124,7 @@ for (const [screen, use] of SCREENS) {
 }
 
 test.describe('HotERP opens on what belongs to a position', () => {
-  for (const [position, heading] of [['erp_sales', 'Sales Overview'], ['erp_purchasing', 'Purchasing Overview'], ['erp_stock_clerk', 'Home']] as const)
+  for (const [position, heading] of [['erp_sales', 'Sales Overview'], ['erp_purchasing', 'Purchasing Overview'], ['erp_stock_clerk', 'Stock Overview']] as const)
     test(`${position} on ${heading}`, async ({ page }) => {
       await openAs(page, room.app, people[position], '');
       await expect(page.getByRole('main').getByRole('heading', { name: heading })).toBeVisible();

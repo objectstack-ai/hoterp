@@ -104,7 +104,7 @@ When something is wrong, nothing changes, the count stays a draft, and the messa
 Sometimes a movement is posted after a count although the count may already have seen it: a delivery of last week that nobody had entered,
 or the reversal of a receipt for goods that never came. HotERP posts it, because the document has to be right, but it cannot know
 whether the goods were on the shelf when you counted. The message after **Post** or **Reverse** then names the goods and the count, and they
-are listed on **Home** under **To Be Counted Again**.
+are listed on the **Overview** of Stock under **To Be Counted Again**.
 
 Count these goods again, on any count. As soon as it is posted they leave the list, also when nothing differs.
 

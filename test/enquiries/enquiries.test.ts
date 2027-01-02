@@ -146,7 +146,7 @@ describe('What the screens show', () => {
     expect(await tile('draft_counts', 'clerk')).toBe(0);
   });
 
-  it('Home lists the goods to be counted again with their count, also when none are left, until they are counted', async () => {
+  it('the overview of Stock lists the goods to be counted again with their count, also when none are left, until they are counted', async () => {
     const counts = countroom(room);
     const count = async (values: Record<string, unknown>, quantity: number) => {
       const { id, number } = await counts.startCount();
@@ -177,7 +177,7 @@ describe('What the screens show', () => {
     expect(await listed()).toEqual([['Glue', 'L1', 'Main Warehouse', second]]);
   });
 
-  it('Home counts the drafts, what runs low and the batches in stock that expire within 30 days', async () => {
+  it('the overview of Stock counts the drafts, what runs low and the batches in stock that expire within 30 days', async () => {
     expect(await tile('expiring_batches')).toBe(0);
     const batches = { SOON: 30, LATER: 31, TODAY: 0, GONE: -1, 'USED UP': 3, 'NEVER CAME': 3 };
     for (const [number, expires] of Object.entries(batches)) await room.batch('GLUE', number, day(expires));

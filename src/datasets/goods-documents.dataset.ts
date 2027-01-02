@@ -1,6 +1,6 @@
 import { defineDataset } from '@objectstack/spec/ui';
 
-/** How many receipts, deliveries and issues there are, for *Home*. They count documents, and add up no goods. */
+/** How many receipts, deliveries and issues there are, for the *Stock Overview*. They count documents, and add up no goods. */
 const counted = (object: string, label: string, measure: string, description: string, day: { name: string; label: string; description: string }) => defineDataset({
   name: object, label, object,
   dimensions: [
