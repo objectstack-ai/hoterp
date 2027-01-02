@@ -491,33 +491,37 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     here* of the order line or the plain line, with a list of its own, to which the list of payables due points (*Screens*).
     *Pay* names in its answer the bills whose goods are not all here, with item and quantity; which bill of a line that is
     follows rule 74: what came is laid on the bills posted first.
-71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above *net
-    received* + *open*, which is what came and was kept and what is still to come, when the price after discount is above
-    the order's as last confirmed, compared per base unit, and above what *Bill* would give the line today, when the order
-    line has no price, or when an amount or the tax was typed over by more than rule 69 allows. What *Bill* would give is
-    the order's price in the unit of the line, rounded to 5 decimals, less the order line's discount. So a price that is
-    higher only because *Bill* rounded it up needs nobody. For a very small price the rounding is a large part of the price;
-    whoever has such prices orders in a larger unit. A bill for goods that are on their way needs nobody (rule 70), one for
-    goods of an order that was closed without them does, and so does one for goods that went back for good. What an item may
-    exceed its purchase order by (rule 35) counts once it has come. Only the bill being posted is asked about: one that was posted
-    before the order was closed, or before the goods went back, stays as it is, and its goods show as *billed, not here*.
-    For a plain line the price *Bill* gives it stands for the order's, and its *net received*, which is zero once the
-    movement is reversed, for what came: a return without an order names no receipt, so nothing can be taken off, and the
-    bookkeeper enters a credit (rule 72). It keeps on each line what it accepted: by how much too many, by how much above
-    the price *Bill* would give, in the unit of the line, without a price, typed over. Changing the bill afterwards takes
-    the acceptance away. Post compares again: a line that differs by no more needs nobody, and one that differs by more or
-    in another way, for example because another bill was posted meanwhile, is refused and named, and needs *Accept
-    difference* once more. A lower price on the line needs nobody. When Post refuses a line for its price, whoever holds *Sees
-    costs* reads the order's price and the bill's; everybody else reads the line and the order, or the movement, and neither the
-    order's price nor the one that *Bill* would give.
-    **Accept Difference** first shows, in its window, each line that it would accept: the line, the order, by how much too many,
-    the order's price and the bill's, that the order line has no price, for a plain line the movement and the price that *Bill*
-    would give in the place of the order and its price, or that the amount or the tax was typed over; nothing is accepted before
-    that window is
-    confirmed. It asks for *Sees costs* beside its own right, so nothing in it is left out. When the bill was changed after the
-    window was opened, or what would be accepted is no longer what the window showed, because another bill was posted or the
-    order was confirmed anew, the press is refused as *just changed*. A press that does not say what the window showed accepts
-    nothing.
+71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above
+    *net received* + *open*, which is what came and was kept and what is still to come, when the price after discount is
+    above the order's as last confirmed, compared per base unit, and above what *Bill* would give the line today, when
+    the order line has no price, or when an amount or the tax was typed over by more than rule 69 allows. What *Bill*
+    would give is the order's price in the unit of the line, rounded to 5 decimals, less the order line's discount. So a
+    price that is higher only because *Bill* rounded it up needs nobody. For a very small price the rounding is a large
+    part of the price; whoever has such prices orders in a larger unit. A bill for goods that are on their way needs
+    nobody (rule 70), one for goods of an order that was closed without them does, and so does one for goods that went
+    back for good. What an item may exceed its purchase order by (rule 35) counts once it has come. Only the bill being
+    posted is asked about: one that was posted before the order was closed, or before the goods went back, stays as it
+    is, and its goods show as *billed, not here*. For a plain line the price *Bill* gives it stands for the order's, and
+    its *net received*, which is zero once the movement is reversed, for what came: a return without an order names no
+    receipt, so nothing can be taken off, and the bookkeeper enters a credit (rule 72). It keeps on each line what it
+    accepted: by how much too many, by how much above the price *Bill* would give, in the unit of the line, without a
+    price, typed over. Changing the bill afterwards takes the acceptance away. Post compares again: a line that differs
+    by no more needs nobody, and one that differs by more or in another way, for example because another bill was posted
+    meanwhile, is refused and named, and needs *Accept difference* once more. A lower price on the line needs nobody.
+    When Post refuses a line for its price, whoever holds *Sees costs* reads the order's price and the bill's; everybody
+    else reads the line and the order, or the movement, and neither the order's price nor the one that *Bill* would
+    give. **Accept Difference** first shows, in its window, each line that it would accept: the line, the order, by how
+    much too many, the order's price and the bill's, that the order line has no price, for a plain line the movement and
+    the price that *Bill* would give in the place of the order and its price, or that the amount or the tax was typed
+    over; nothing is accepted before that window is confirmed. It asks for *Sees costs* beside its own right, so nothing
+    in it is left out. When the bill was changed after the window was opened, or what would be accepted is no longer
+    what the window showed, because another bill was posted or the order was confirmed anew, the press is refused as
+    *just changed*. A press that does not say what the window showed accepts nothing. Where no line of the bill needs
+    it, also because its price is lower than the order's, the window lists nothing and says that there is nothing to
+    accept; confirming it is refused with the same sentence, and nothing on the bill changes. A press that carried lines
+    from the window and finds none to accept any more is refused as *just changed*. Whoever lacks one of the two rights
+    is refused for that before the bill is looked at, so the sentence tells nobody how the bill's price stands to the
+    order's.
 72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of
     the bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53.
     Its date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods
@@ -561,35 +565,39 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the order line, or with *ordered* 0, it has no cost (rule 78). A posting that changes any of this (receipt, return,
     reversal, bill, credit, Confirm of the order) brings the value rows of the order line to this state by adding the
     difference, for each day from its own date on (rule 73), *expected* and final kept apart.
-75. **Bought without an order.** A receipt of stage 1 costs quantity × unit cost, rounded; with the reason purchase that is
-    *expected* until it is billed or settled outside. A bill for a plain line is laid on it as in rule 74. What is not billed
-    costs the cost of the whole line × its quantity ÷ the line's quantity, rounded. With a set cost the whole is what the line
-    keeps: that quantity × the cost per base unit, rounded, is shared over it in the same way. **Set cost** gives a line that
-    brought goods in without a cost of its own, or with a wrong one, a cost per base unit: a plain receipt, a receipt for an order
-    line without a price, goods found in a count. It does not touch what is billed. Its rows are of kind *price*; on a receipt for
-    an order line, or one with the reason purchase, they stay *expected* until the line is billed or settled outside. On a receipt
-    for an order line a set cost holds on the days on which the order line has no price: a price that a later Confirm gives holds
-    from the day of that Confirm for everything not billed (rule 74), and the set cost holds again from the day of a Confirm
-    that takes the price away. A set cost for such a line is refused while the order line has a price on the date of the entry,
-    and the message names the way on: reopen the order, correct the price, confirm. One dated on a day before the price came is
-    possible, and holds for those days. A set cost gives no cost on a day on which the line keeps nothing, because all of its
-    goods went back by returns that name it or the receipt is reversed: what went back comes in and leaves as rules 77 and 78
-    say, whatever was set. So at the end of such a day no goods are worth more or less by it, except through what was fixed
-    while it held: the shares that an added cost gave by value (rule 76) and the expected cost of a work order (rule 80).
-    What else it changed on the days before is taken back dated the day on which the goods went (rule 73), and it holds again
-    from the date of the reversal of a return. A set cost for a line that keeps nothing on the date of the entry and on no
-    later day (before its receipt a line keeps nothing), as the documents stand when it is posted, is refused, and the
-    message names the line and the day from which on it keeps nothing. No other one is refused for this, also when it is
-    posted after the goods went; when a line of it keeps nothing any more, the answer of Post says so for that line and names
-    the last day on which the cost can hold: the day before the one from which on the line keeps nothing, also where a price
-    on the order line or a set cost with a later date holds from an earlier day, and says that from the next day on nothing
-    is worth more or less by it, also not what was used or sold meanwhile. The reversal of a set cost is posted whatever the
-    line keeps. Goods found in a count always stay with their line: a count is not reversed.
-    Of several set costs for one line the one with the latest date holds, and of one day the
-    one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry is typed for the item
-    that the goods have when the line is saved. When the goods were a draft then and have another item by the time the entry is
-    posted, Post refuses the entry and names the line and both items: 5.00 typed for a desk would become 5.00 for a screw. The
-    line is saved with its cost anew.
+75. **Bought without an order.** A receipt of stage 1 costs quantity × unit cost, rounded; with the reason purchase that
+    is *expected* until it is billed or settled outside. A bill for a plain line is laid on it as in rule 74. What is
+    not billed costs the cost of the whole line × its quantity ÷ the line's quantity, rounded. With a set cost the whole
+    is what the line keeps: that quantity × the cost per base unit, rounded, is shared over it in the same way. **Set
+    cost** gives a line that brought goods in without a cost of its own, or with a wrong one, a cost per base unit: a
+    plain receipt, a receipt for an order line without a price, goods found in a count. It does not touch what is
+    billed. Its rows are of kind *price*; on a receipt for an order line, or one with the reason purchase, they stay
+    *expected* until the line is billed or settled outside. On a receipt for an order line a set cost holds on the days
+    on which the order line has no price: a price that a later Confirm gives holds from the day of that Confirm for
+    everything not billed (rule 74), and the set cost holds again from the day of a Confirm that takes the price away. A
+    set cost for such a line is refused while the order line has a price on the date of the entry, and the message names
+    the way on: reopen the order, correct the price, confirm. Where the line keeps nothing any more when the entry is
+    posted, the message names another way, because a Confirm counts from its own day (rule 73) and the goods are gone by
+    then: it names no order, and says that the cost can hold only on a day on which the line still kept goods and the
+    order line had no price, earlier or later than the date entered, or that there is no such day. One dated on a day
+    before the price came is possible, and holds for those days. A set cost gives no cost on a day on which the line
+    keeps nothing, because all of its goods went back by returns that name it or the receipt is reversed: what went back
+    comes in and leaves as rules 77 and 78 say, whatever was set. So at the end of such a day no goods are worth more or
+    less by it, except through what was fixed while it held: the shares that an added cost gave by value (rule 76) and
+    the expected cost of a work order (rule 80). What else it changed on the days before is taken back dated the day on
+    which the goods went (rule 73), and it holds again from the date of the reversal of a return. A set cost for a line
+    that keeps nothing on the date of the entry and on no later day (before its receipt a line keeps nothing), as the
+    documents stand when it is posted, is refused, and the message names the line and the day from which on it keeps
+    nothing. No other one is refused for this, also when it is posted after the goods went; when a line of it keeps
+    nothing any more, the answer of Post says so for that line and names the last day on which the cost can hold: the
+    day before the one from which on the line keeps nothing, also where a price on the order line or a set cost with a
+    later date holds from an earlier day, and says that from the next day on nothing is worth more or less by it, also
+    not what was used or sold meanwhile. The reversal of a set cost is posted whatever the line keeps. Goods found in a
+    count always stay with their line: a count is not reversed. Of several set costs for one line the one with the
+    latest date holds, and of one day the one posted last; a reversed one counts until the date of its reversal. The
+    cost on a line of the entry is typed for the item that the goods have when the line is saved. When the goods were a
+    draft then and have another item by the time the entry is posted, Post refuses the entry and names the line and both
+    items: 5.00 typed for a desk would become 5.00 for a screw. The line is saved with its cost anew.
 76. **Added cost** (freight, duty) is spread over the receipt lines named, of either kind, by value (their *price* rows at that
     moment; by quantity if these are all zero) or by the base quantity they keep then, in line order. *That moment* and *then* are
     the moment the entry is posted, whatever its date. Post writes each line's share on the line, and nothing changes it later: it
@@ -1241,15 +1249,22 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 
 - A receipt or return to a supplier writes its value rows after its stock ledger rows; it holds the order already.
 - Drafts are guarded as in stage 1: every change of a line writes to its document while it is a draft.
-- The costing job takes one item per transaction, first its `erp_item_cost` row on condition that nobody valued it since it was
-  read. It reads the item in one snapshot. For each item, what is new is what was posted after its *valued through* less two
-  minutes, because a posting may take 30 seconds to become visible, and the clock is the server's: the servers of one
-  installation must keep their clocks within 60 seconds of each other, and the installation guide says so; valuing an item twice
-  changes nothing. A document that is dated before others changes all days from its own on, so the item is worked out again for
-  each later date on which a document changed an earlier cost. A run also takes an item that waits for an exchange rate, when a
-  rate was entered or corrected since. Once a night every item with a posting newer than a day before
-  its *valued through*, and every item under *Costs missing*, is valued again. A run stops after eight minutes and the next goes
-  on. When no run has finished for an hour, the item page and the closing say that scheduled work is off.
+- The costing job takes one item per transaction, first its `erp_item_cost` row on condition that nobody valued it since
+  it was read. It reads the item in one snapshot. For each item, what is new is what was posted after its *valued
+  through* less two minutes, because a posting may take 30 seconds to become visible, and the clock is the server's: the
+  servers of one installation must keep their clocks within 60 seconds of each other, and the installation guide says
+  so; valuing an item twice changes nothing. A document that is dated before others changes all days from its own on, so
+  the item is worked out again for each later date on which a document changed an earlier cost. A run also takes an item
+  that waits for an exchange rate, when a rate was entered or corrected since. As long as the rate is missing, the item
+  counts as never valued: a run that finds something new for it works it out from its first day, also through days that
+  are closed for accounts. Nothing has changed there, so it writes no row for them (rule 73). That costs time and
+  changes no amount. Once a night every item with a posting newer than a day before its *valued through*, and every item
+  under *Costs missing*, is valued again. A run stops after eight minutes and the next goes on. Going on means that a
+  run does not do again what an earlier one did and nothing has changed since: each run that is stopped leaves less than
+  it found. That does not hold for one item, or one turn of a work order (rule 130 of stage 4), that takes longer than a
+  run by itself: for what size this must not happen is to be measured
+  ([hoterp#976](https://github.com/objectstack-ai/hoterp/issues/976)). A run that stops after its eight minutes counts
+  as finished. When no run has finished for an hour, the item page and the closing say that scheduled work is off.
 - Two people who press Bill, Credit or Pay at the same moment get two drafts. Posting stops the second.
 - *Approve* and *Take Approval Back* write only when the draft is still as it was read; otherwise they say that it was changed.
 - In the same instant are let through, and accepted: a closing beside a posting; two orders of one customer confirmed beside each
