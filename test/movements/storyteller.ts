@@ -268,7 +268,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false, conversions: trade?.conversions ?? false }) as AnyStep[];
+    const told = tell ? tell({ seed, today }) : story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false, conversions: trade?.conversions ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;

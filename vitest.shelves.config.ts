@@ -5,8 +5,8 @@ import base from './vitest.config';
 export default mergeConfig(base, defineConfig({
   test: {
     include: ['batches', 'conversions', 'costs', 'counts', 'enquiries', 'low', 'making', 'mixed', 'money', 'movements', 'orders', 'outside', 'planning', 'posting', 'quality', 'requests', 'reverse'].map((part) => `test/${part}/**/*.test.ts`),
-    // The demo company has shelves of its own.
-    exclude: ['**/demo*.test.ts', '**/loaded.test.ts'],
+    // The demo company has shelves of its own, and so have the tests of conversions with shelves.
+    exclude: ['**/demo*.test.ts', '**/loaded.test.ts', 'test/conversions/shelves.test.ts'],
     env: { ALL_ON_SHELVES: '1' },
   },
 }));

@@ -22,12 +22,13 @@ const said = (text: string) => text.replaceAll(` (${SHELF})`, '').replaceAll(`, 
 /** A row that says under the one of its warehouse what lies there on the shelf. */
 const isOfShelf = (row: unknown) => Boolean(row) && typeof row === 'object' && Object.values(row as Row).some((value) => typeof value === 'string' && value.endsWith(` ${SHELF}`));
 const system = { context: { isSystem: true } };
-/** The buttons that post, with the lines of their documents. */
+/** The buttons that post, with the lines of their documents. *Fill in Batches* of a conversion beside them: it would split a line over what is on the shelf and the rest, which the first run has in one line. */
 const POSTS: Record<string, { object: string; document: string; warehouse: string }> = {
   erp_post_movement: { object: 'erp_stock_movement', document: 'stock_movement', warehouse: 'from_warehouse' },
   erp_post_delivery: { object: 'erp_delivery', document: 'delivery', warehouse: 'warehouse' },
   erp_post_receipt: { object: 'erp_purchase_receipt', document: 'purchase_receipt', warehouse: 'warehouse' },
   erp_post_conversion: { object: 'erp_conversion', document: 'conversion', warehouse: 'warehouse' },
+  erp_fill_in_conversion_batches: { object: 'erp_conversion', document: 'conversion', warehouse: 'warehouse' },
   erp_post_material_issue: { object: 'erp_material_issue', document: 'material_issue', warehouse: 'warehouse' },
 };
 
