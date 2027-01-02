@@ -72,7 +72,7 @@ In a small company the owner writes orders and is also the only one who approves
 
 ## What an Approval Covers
 
-The approval is for the document as it was, or less of it. You can take lines out, order fewer pieces, buy at a lower price or sell at a higher one, and change dates, addresses, notes and batches without asking again. A new approval is
+The approval is for the document as it was, or less of it. You can take lines out, order fewer pieces, buy at a lower price or sell at a higher one, and change dates, addresses, notes, batches and shelves without asking again. A new approval is
 needed for:
 
 - another customer or supplier, or another currency

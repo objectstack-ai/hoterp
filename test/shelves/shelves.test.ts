@@ -163,6 +163,10 @@ describe('Shelves in a warehouse', () => {
     room.well(await room.press('erp_purchase_order', 'erp_receive', order.id, 'clerk'));
     const [draft] = await room.rows('erp_purchase_receipt');
     expect(await room.shelfLines(draft.id, 'return to a supplier')).toEqual([['DESK', 10, null, 'A1']]);
+    // The lines of a reversal say where the goods were too (rule 391).
+    room.well(await room.press('erp_purchase_receipt', 'erp_post_receipt', draft.id, 'clerk'));
+    const reversal = room.well(await room.press('erp_purchase_receipt', 'erp_reverse_receipt', draft.id, 'manager'));
+    expect(await room.shelfLines(reversal.id, 'return to a supplier')).toEqual([['DESK', 10, null, 'A1']]);
     const second = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 10 }] });
     expect(await room.shelfLines(second.id)).toEqual([['DESK', 10, null, 'A1']]);
     room.well(await room.editLine(second.lines[0], { shelf: null }));
