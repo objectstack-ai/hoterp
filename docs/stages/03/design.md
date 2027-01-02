@@ -579,25 +579,25 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the way on: reopen the order, correct the price, confirm. Where the line keeps nothing any more when the entry is
     posted, the message names another way, because a Confirm counts from its own day (rule 73) and the goods are gone by
     then: it names no order, and says that the cost can hold only on a day on which the line still kept goods and the
-    order line had no price, earlier or later than the date entered. One dated on a day before the price came is
-    possible, and holds for those days. A set cost gives no cost on a day on which the line keeps nothing, because all
-    of its goods went back by returns that name it or the receipt is reversed: what went back comes in and leaves as
-    rules 77 and 78 say, whatever was set. So at the end of such a day no goods are worth more or less by it, except
-    through what was fixed while it held: the shares that an added cost gave by value (rule 76) and the expected cost of
-    a work order (rule 80). What else it changed on the days before is taken back dated the day on which the goods went
-    (rule 73), and it holds again from the date of the reversal of a return. A set cost for a line that keeps nothing on
-    the date of the entry and on no later day (before its receipt a line keeps nothing), as the documents stand when it
-    is posted, is refused, and the message names the line and the day from which on it keeps nothing. No other one is
-    refused for this, also when it is posted after the goods went; when a line of it keeps nothing any more, the answer
-    of Post says so for that line and names the last day on which the cost can hold: the day before the one from which
-    on the line keeps nothing, also where a price on the order line or a set cost with a later date holds from an
-    earlier day, and says that from the next day on nothing is worth more or less by it, also not what was used or sold
-    meanwhile. The reversal of a set cost is posted whatever the line keeps. Goods found in a count always stay with
-    their line: a count is not reversed. Of several set costs for one line the one with the latest date holds, and of
-    one day the one posted last; a reversed one counts until the date of its reversal. The cost on a line of the entry
-    is typed for the item that the goods have when the line is saved. When the goods were a draft then and have another
-    item by the time the entry is posted, Post refuses the entry and names the line and both items: 5.00 typed for a
-    desk would become 5.00 for a screw. The line is saved with its cost anew.
+    order line had no price, earlier or later than the date entered, or that there is no such day. One dated on a day
+    before the price came is possible, and holds for those days. A set cost gives no cost on a day on which the line
+    keeps nothing, because all of its goods went back by returns that name it or the receipt is reversed: what went back
+    comes in and leaves as rules 77 and 78 say, whatever was set. So at the end of such a day no goods are worth more or
+    less by it, except through what was fixed while it held: the shares that an added cost gave by value (rule 76) and
+    the expected cost of a work order (rule 80). What else it changed on the days before is taken back dated the day on
+    which the goods went (rule 73), and it holds again from the date of the reversal of a return. A set cost for a line
+    that keeps nothing on the date of the entry and on no later day (before its receipt a line keeps nothing), as the
+    documents stand when it is posted, is refused, and the message names the line and the day from which on it keeps
+    nothing. No other one is refused for this, also when it is posted after the goods went; when a line of it keeps
+    nothing any more, the answer of Post says so for that line and names the last day on which the cost can hold: the
+    day before the one from which on the line keeps nothing, also where a price on the order line or a set cost with a
+    later date holds from an earlier day, and says that from the next day on nothing is worth more or less by it, also
+    not what was used or sold meanwhile. The reversal of a set cost is posted whatever the line keeps. Goods found in a
+    count always stay with their line: a count is not reversed. Of several set costs for one line the one with the
+    latest date holds, and of one day the one posted last; a reversed one counts until the date of its reversal. The
+    cost on a line of the entry is typed for the item that the goods have when the line is saved. When the goods were a
+    draft then and have another item by the time the entry is posted, Post refuses the entry and names the line and both
+    items: 5.00 typed for a desk would become 5.00 for a screw. The line is saved with its cost anew.
 76. **Added cost** (freight, duty) is spread over the receipt lines named, of either kind, by value (their *price* rows at that
     moment; by quantity if these are all zero) or by the base quantity they keep then, in line order. *That moment* and *then* are
     the moment the entry is posted, whatever its date. Post writes each line's share on the line, and nothing changes it later: it
@@ -1261,7 +1261,10 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
   changes no amount. Once a night every item with a posting newer than a day before its *valued through*, and every item
   under *Costs missing*, is valued again. A run stops after eight minutes and the next goes on. Going on means that a
   run does not do again what an earlier one did and nothing has changed since: each run that is stopped leaves less than
-  it found. When no run has finished for an hour, the item page and the closing say that scheduled work is off.
+  it found. That does not hold for one item, or one turn of a work order (rule 130 of stage 4), that takes longer than a
+  run by itself: for what size this must not happen is to be measured
+  ([hoterp#976](https://github.com/objectstack-ai/hoterp/issues/976)). A run that stops after its eight minutes counts
+  as finished. When no run has finished for an hour, the item page and the closing say that scheduled work is off.
 - Two people who press Bill, Credit or Pay at the same moment get two drafts. Posting stops the second.
 - *Approve* and *Take Approval Back* write only when the draft is still as it was read; otherwise they say that it was changed.
 - In the same instant are let through, and accepted: a closing beside a posting; two orders of one customer confirmed beside each

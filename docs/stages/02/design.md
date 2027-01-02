@@ -582,7 +582,7 @@ Details and conditions are in [`trials.md`](trials.md).
   after eight minutes, since a job may take ten; the next one starts from the top of what still waits.
 - Two people who press Deliver or Receive at the same moment get two drafts with the same quantities. That is accepted:
   posting stops the second (rule 35). A second order or request would be stopped late or not at all, so there the second
-  press waits and finds the first draft. A Close or a Reopen of another order in the same instant may or may not be seen
+  press waits and finds the first draft. A Close, a Cancel or a Reopen of another order in the same instant may or may not be seen
   by the press; that is accepted for the same reason.
 - When a line is deleted that lines of other documents name, the write that empties their link writes those lines only, purchase
   order lines before request lines, and takes no document. Otherwise it would run against the order above. The hook of the

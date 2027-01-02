@@ -2028,3 +2028,19 @@ Rule 130; 77 and 79 of stage 3.
 *Worked:* without the report there are 7 on T−2. The return is reversed, so on T it is a line like any other, and the 8 that were scrapped
 before it take all 7. The 2 that went back were of the report, and so are the 2 that the reversal brings back. Left are the 3 bought at
 40.00, and 40.00 × 10 is 400.00.
+
+### EX-04-185 A run that is stopped between two orders of a circle (4C)
+
+On T−2 11 TOP are received at 10.00. Three orders are released on T−2 in this sequence, each for 1 piece, with the material by
+hand and no minutes: A makes TOP from 1 LEG, B makes BOARD from 1 TOP, C makes LEG from 1 TOP. On T C is issued 1 TOP and
+reports 1, then A is issued that LEG and reports 1, and both are finished. B stays as it was released. Only then the job runs
+for the first time. That run is stopped after its first turn, and a second run on T goes to the end. In a second case what C
+did is dated T−1.
+
+**Answer.** *Material* of B is 9.09, and 10.00 in the second case, each the same as in one run that is not stopped.
+
+Rules 130, 133; 77 of stage 3.
+
+*Worked:* in the first case A and C go round on T. C's TOP leaves at the average of the day before, 10.00, and A's LEG at zero, because
+there was none. So TOP is 11 of 100.00, and B comes after the whole circle. In the second case nothing goes round: C's LEG is worth
+10.00, so is A's TOP, and TOP is 11 of 110.00.

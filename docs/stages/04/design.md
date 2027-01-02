@@ -496,24 +496,26 @@ amount below is rounded half away from zero to the decimals of the organization'
      documents count from their dates like all others, before any turn: for the averages, for the circles of a day (rule
      133) and for whether another order is settled (rule 131). What it has cost is worked out when everything that it
      used is valued, so after the turns of a circle from which it used something, and is part of no other order's
-     amounts. A run that is stopped goes on in the next one, and the stop changes no amount. An order that has had its
-     turn still counts as one of its circle, in its place before the others, until all of them have had theirs: it takes
-     no second turn, what its turn wrote stands, and it is settled again as above. So the others, and an order outside
-     the circle that needs something from it, come in the order of one run. What is posted between the two runs, or
-     while one is at work, counts as posted after it. Until then the items of the circle are valued for now, without
-     what the waiting orders have made, quantity and value. *Item Costs* and the item page say of such an item that its
-     figures are not up to date, from the first run that leaves it so, and closing accounts waits for it (rule 88). What
-     was valued by an earlier run is in the average like all other stock, also for a later Release of the same order. An
-     order that is reopened when the job first meets it has *required* as it stands then, and the *to make* of its last
-     Release. These rows stay until a Finish, also while the order is reopened. They alone depend on when the job ran;
-     Finish settles them, but for an order that rule 131 does not settle. A material that has no stock when the amounts
-     are worked out counts at its last known cost (rule 78 of stage 3; where the item was in a ring that day, the one
-     from the books, rule 365 of stage 7), and one that has neither an average nor a last known cost, or only one that
-     tells no cost (rule 78 of stage 3), counts as zero. The order says that its expected cost misses a value for such a
-     material, unless nothing of it is *required*, and also for one that is under *Costs missing*, which counts at its
-     average like any other. A cost that is known to be 0.00, as of goods that a customer supplies free of charge, is a
-     value, and nothing is said. The rows that a report gets from the two amounts, and those that take them back, are
-     marked *expected* in the value ledger; what a Finish adds is not. The mark changes no amount.
+     amounts. A run that is stopped goes on in the next one. The stop changes no amount, except where the next run comes
+     to an order on a later day: that order has the averages of that day, as above. An order that has had its turn still
+     counts as one of its circle, in its place before the others, until all of them have had theirs: it takes no second
+     turn, what its turn wrote stands, and it is settled again as above. So the others, and an order outside the circle
+     that needs something from it, come in the order of one run. What is posted meanwhile counts for a turn only when it
+     was posted before the first of these runs began; what was not yet visible then is taken by a later run. Until all orders of a circle have had
+     their turn, its items are valued for now, without what the waiting orders have made, quantity and value. *Item
+     Costs*, the item page and *Stock Value on a Day* say of such an item that its figures are not up to date, from the
+     first run that leaves it so, and closing accounts waits for it (rule 88). What was valued by an earlier run is in
+     the average like all other stock, also for a later Release of the same order. An order that is reopened when the
+     job first meets it has *required* as it stands then, and the *to make* of its last Release. These rows stay until a
+     Finish, also while the order is reopened. They alone depend on when the job ran; Finish settles them, but for an
+     order that rule 131 does not settle. A material that has no stock when the amounts are worked out counts at its
+     last known cost (rule 78 of stage 3; where the item was in a ring that day, the one from the books, rule 365 of
+     stage 7), and one that has neither an average nor a last known cost, or only one that tells no cost (rule 78 of
+     stage 3), counts as zero. The order says that its expected cost misses a value for such a material, unless nothing
+     of it is *required*, and also for one that is under *Costs missing*, which counts at its average like any other. A
+     cost that is known to be 0.00, as of goods that a customer supplies free of charge, is a value, and nothing is
+     said. The rows that a report gets from the two amounts, and those that take them back, are marked *expected* in the
+     value ledger; what a Finish adds is not. The mark changes no amount.
 131. When the order has been finished, the job settles it, dated the day of Finish. For *material* and for *work*, each report of the
      last operation that is not reversed and has good pieces is to carry its part of what the order cost, shared over their good pieces in
      posting order by *Sharing an amount* of stage 3, so that the last takes what rounding leaves and none of them has another sign than the
@@ -724,7 +726,7 @@ in by rule 78.
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made, and *taken off* (rule 133) | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |
 | Rule 80 | an item is valued after the items it was made from (rule 133), the items of a circle count as touched by a reversal that takes a report out of it, and by a posting that changes a circle (rule 133), and the expected cost is kept as the job first worked it out (rule 130) | 4C |
-| Rule 88 | closing accounts also waits until the job has gone through every order finished in the period or changed by a document dated in it: settled it, or found that rule 131 does not settle it; it waits as well for the items of a circle that rule 133 counts as touched | 4C |
+| Rule 88 | closing accounts also waits until the job has gone through every order finished in the period or changed by a document dated in it: settled it, or found that rule 131 does not settle it; it waits as well for the items of a circle that rule 133 counts as touched, and for the items that a stopped run has left valued for now (rule 130) | 4C |
 | Rules 89 and 91, *production* | what was made counts with its work. No supplier's bill brings that work, so it stays on the account of production, and the accountant sets it against wages | 4C |
 | Rules 77, 78, 79, 89 and 91 | an item that work orders take round in a circle is valued with what they leave of it, which can be below zero, and rule 78 then finds nothing else there; the row *taken off* counts under *production* and stays out of what comes back later (rule 133) | 4C |
 | Rules 77, 78 and 79 | what a work order used and gave back on one day leaves and comes in at one amount, at the average at which everything else leaves that day, worked out without either; so the cents of rule 79 and the difference between the two averages of rule 77 are on no work order (rule 133) | 4C |
