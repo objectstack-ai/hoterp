@@ -161,6 +161,8 @@ describe('The lines of any draft come back from the recycle bin', () => {
     erp_maintenance_job_part: ['erp_maintenance_job', 'maintenance_job', job],
     erp_work_order_material: ['erp_work_order', 'work_order', async () => (await room.stack.seed('erp_work_order', [{ product: room.idOf('DESK'), quantity: 1 }]))[0].id],
   };
+  /** Where the item is required, the platform refuses by itself. The others are refused by rule 25a. */
+  const REFUSED_BY_PLATFORM = ['erp_sales_order_line', 'erp_purchase_order_line', 'erp_maintenance_job_part', 'erp_work_order_material'];
   it.each(Object.keys(LINES))('%s whose item is deleted by now stays away, by itself and with its document, until the item is back', async (object) => {
     const [document, field, enter] = LINES[object];
     const [id, item] = [await enter(), await make('GONE')];
@@ -170,7 +172,7 @@ describe('The lines of any draft come back from the recycle bin', () => {
     for (const [what, record] of document === 'erp_maintenance_job' ? [[object, line]] : [[object, line], [document, id]]) {
       await owner.remove(what, record);
       await owner.remove('erp_item', item);
-      expect(await owner.restore(what, record), what).toMatchObject(refused('has been deleted, so nothing comes back. Restore the item first.'));
+      expect(await owner.restore(what, record), what).toMatchObject(refused(REFUSED_BY_PLATFORM.includes(object) ? 'is in the recycle bin. Restore that record first.' : 'has been deleted, so nothing comes back. Restore the item first.'));
       expect([await owner.one(document, id), await owner.one(object, line)], what).toEqual([what === document ? undefined : expect.anything(), undefined]);
       expect(await owner.restore('erp_item', item)).toMatchObject(back);
       expect(await owner.restore(what, record), what).toMatchObject(back);

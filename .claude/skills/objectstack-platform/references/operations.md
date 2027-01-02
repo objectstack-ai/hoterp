@@ -69,8 +69,8 @@ Port resolution is the same for `os dev` and `os start` (both spawn `os serve`):
 - **Keep these in sync when you change the port** (mismatch ⇒ better-auth
   `Invalid origin` 403 / CORS failures):
   - reverse-proxy upstream (`nginx`/`caddy`)
-  - `OS_AUTH_URL` / better-auth `baseURL` + `callbackURL`, and an approvals
-    `publicBaseUrl` if set (a mismatch fails the boot: pitfalls)
+  - `OS_BASE_URL`, the deployment's one public address (older name
+    `OS_AUTH_URL` still works, and wins when both are set)
   - `OS_TRUSTED_ORIGINS` (CORS allow-list)
   - the app's `hostname`
 - **Recommended topology:** TLS on a reverse proxy (`:443`) in front of the
@@ -106,12 +106,13 @@ Port resolution is the same for `os dev` and `os start` (both spawn `os serve`):
 
 ## Syncable packages
 
-`os pull` / `os push` (ADR-0171) keep the files of a small NEW package of plain data in step with a server where people adjust it in Studio: objects with fields, list views, datasets, reports, dashboards, one app menu, translations. Flows, pages, hooks and code stay in `src/`. [Guide](https://objectstack.ai/docs/deployment/syncable-packages).
+`os pull` / `os push` (ADR-0171) keep the files of a small NEW package of plain data and short scripts in step with a server where people adjust it in Studio: objects with fields, hooks, flows, forms, actions, list views, datasets, reports, dashboards, pages, one app menu, permission sets, positions, translations. Jobs, a flow step that calls a `function` of the app's code and other code stay in `src/`. [Guide](https://objectstack.ai/docs/deployment/syncable-packages).
 
-- **Mark:** `syncable: true` in the manifest of `packages/<id>/index.ts`. `defineStack` refuses such a stack, so `objectstack.config.ts` never imports it.
-- **The files are read, never run.** One definition per file, named for it (`objects/ticket.object.ts`, `views/ticket.view.ts`, `datasets/x.dataset.ts`, `reports/`, `dashboards/`, `apps/` alike, `translations/fr.translation.ts`), exported from the folder's `index.ts`. Literal values only: no constant, spread, template holding a value or import outside `@objectstack/spec`. The only calls are `ObjectSchema.create`, `Field.*` and `defineTranslationBundle`; the rest are typed constants (`export const X: UI.Dataset = { … }`, `UI.Report`, `UI.Dashboard`), never `defineDataset` / `defineReport`. A dataset reads this package's objects, a report or widget its datasets, the menu its reports and dashboards, never another's.
-- **Any other type** in the package stops both commands and goes in one of its own, where a permission set gives rights on this package's objects.
-- **Order:** `os pull` before editing and before pushing; `os push`; commit after a pull. `--url` / `--token` or `OS_RUNTIME_URL` / `OS_RUNTIME_TOKEN`, else `use-runtime`'s.
+- **Mark:** `syncable: true` in the manifest of `packages/<id>/index.ts`. `defineStack` refuses such a stack, so `objectstack.config.ts` never imports it. `os generate TYPE NAME --package ID` writes a file into it.
+- **The files are read, never run.** One definition per file, named for it (`objects/ticket.object.ts`, `hooks/x.hook.ts`, `flows/x.flow.ts`, `forms/OBJECT.KEY.form.ts`, `actions/x.action.ts`, `views/ticket.view.ts`, `datasets/x.dataset.ts`, `reports/`, `dashboards/`, `pages/`, `apps/`, `permissions/x.permission.ts`, `positions/` alike, `translations/fr.translation.ts`), exported from the folder's `index.ts`. Literal values only: no constant, spread, template holding a value or import outside `@objectstack/spec` (but a `handler`'s function, below). The only calls are `ObjectSchema.create`, `Field.*` and `defineTranslationBundle`; the rest are typed constants (`export const X: UI.Dataset = { … }`, `UI.Report`, `UI.Dashboard`, `UI.Page`, `UI.Form`, `UI.Action`, `Data.Hook`, `Automation.Flow`, `Security.PermissionSet`, `Identity.Position`), never `defineDataset` / `defineReport`. A hook's `object` (never `'*'`), an action's `objectName`, a page's or form's `object` and a dataset name this package's objects, a report or widget its datasets, the menu its reports, dashboards and pages, never another's. A permission set gives rights on this package's objects and the platform's, never `'*'`. An `html` page leaves `requires` out: the server works it out. The push plan names each public form address it opens or closes.
+- **Scripts:** the script of a hook, an action or a flow's `script` step (there in `config`) is text in `body` (`{ language: 'js', source, capabilities: [] }`; `source` is a template literal, a backslash is `\\`), and a Studio edit of it comes back with `os pull`. Or `handler: fn` with `capabilities` beside it, `fn` imported from the package's own `logic/` (`import { fn } from '../logic/FILE.js'`): `os push` checks its types, bundles it and replaces a server edit of that script; `os pull` never writes `logic/`. An action in an object's file cannot name a function, and a step with `config.function` is refused by file and line, in a loop too.
+- **Any other type** (a job, a connector) in the package stops both commands and goes in one of its own.
+- **Order:** `os pull` before editing and before pushing; `os validate` finds what a push would refuse in the files, with no server or key (`os build` leaves the package out); `os push`; commit after a pull. `--url` / `--token` or `OS_RUNTIME_URL` / `OS_RUNTIME_TOKEN`, else the server the project keeps (that of its first sync), then `use-runtime`'s, then `os login`'s.
 - **Conflict:** `os pull` leaves git conflict marks, lists what each side changed and exits 1. Make the file say what both changed (a block can hold several), delete the marker lines, push.
 - **After a pull** it lists what a push would send. Not your changes: the files are older (another git branch or commit). ⛔ Never push; get the newer files from git, or a person runs `os pull --replace`.
 - **Confirmations:** `--yes` answers only the question for a server not on this machine. `--replace` and `--allow-data-loss TYPE/NAME` need a person's yes on a terminal, locally too: say what would be lost and let them run it. ⛔ A push stopped by an unpulled change is answered by `os pull`, never `--replace`. No sync recorded here (`.objectstack/sync/`: per machine, git-ignored) and the sides differ: both stop and a person picks one with `--replace`: `os pull` the server's, `os push` the files'.
@@ -152,22 +153,23 @@ Authoring stops at `kernel.use(plugin)`; these make it distributable.
 Test a plugin with `LiteKernel` — it skips the cloud bits and plugin
 discovery. An app tests itself with `bootStack` (objectstack-project). Assemble the same plugins the
 CLI would auto-register (`use()` is synchronous and chainable):
-`new ObjectQLPlugin()`, `new DriverPlugin(new InMemoryDriver())` and
-`new AppPlugin(stack)` (imports: [Programmatic Bootstrap](./bootstrap.md#programmatic-bootstrap-without-cli)).
+`new ObjectQLPlugin()`, `new DriverPlugin(driver)` on SQLite `:memory:` and
+`new AppPlugin(stack)` (imports and the driver: [Programmatic Bootstrap](./bootstrap.md#programmatic-bootstrap-without-cli)).
 The vitest shape: [Testing Plugins](./plugin-development.md#testing-plugins).
 
-- **Reset between tests:** create a fresh `LiteKernel` per test, and there is no `reset()`.
+- **Tables:** boot creates one per registered object. One registered later has none (`no such table`)
+  until `syncObjectSchema(name)` on the `objectql` service.
+- **Reset between tests:** create a fresh `LiteKernel` and driver per test, and there is no `reset()`.
+  `kernel.shutdown()` leaves the driver's pool open: `await driver.disconnect()`.
 - **HTTP-level tests:** mount `createHonoApp({ kernel })` and drive it with `app.request(...)` / `fetch`.
 
 ## Driver Selection Guide
 
-Memory and MongoDB may loudly refuse a query capability SQL serves.
+19.2 removes MongoDB and the in-memory driver: use PostgreSQL or MySQL; for a temporary database, SQLite `:memory:`.
 
 | Driver | Package | Best For | Notes |
 |:-------|:--------|:---------|:------|
-| **Memory** | `@objectstack/driver-memory` | Dev, testing, prototyping | `InMemoryDriver` — data lost on restart |
 | **SQL** | `@objectstack/driver-sql` | Production (PostgreSQL, MySQL, SQLite) | `SqlDriver` (`pg` / `mysql` / `better-sqlite3` clients) |
-| **MongoDB** | `@objectstack/driver-mongodb` | Production (document store) | `MongoDBDriver` |
 | **SQLite WASM** | `@objectstack/driver-sqlite-wasm` | Browser / WebContainer | `SqliteWasmDriver` — in-process, no server |
 | **Turso** | `@objectstack/driver-turso` | Edge, serverless, multi-tenant | Optional package: a `libsql://` URL loads it; if missing, `MissingDriverPackageError` names the install command |
 
@@ -177,9 +179,7 @@ Memory and MongoDB may loudly refuse a query capability SQL serves.
 own plugins). Construct `DriverPlugin` yourself only when
 **you** own the runtime — embedding via `Runtime` / `ObjectKernel`, or a test
 that boots a kernel directly:
-`new DriverPlugin(new SqlDriver({ client: 'pg', connection: process.env.DATABASE_URL }))`
-(imports and a full boot:
-[Programmatic Bootstrap](./bootstrap.md#programmatic-bootstrap-without-cli)).
+`new DriverPlugin(new SqlDriver({ client: 'pg', connection: process.env.DATABASE_URL }))`.
 
 ## HTTP Layer (Hono)
 
@@ -203,7 +203,7 @@ Pass `createHonoApp` its own `rateLimit: { budget: { enabled: true, windowMs, ma
 |:-------|:-------|:-----------|:------|
 | Node.js server | `driver-sql` | `plugin-hono-server` / `@objectstack/hono` | Default |
 | Edge (Cloudflare Workers, Vercel Edge) | `driver-turso` | `@objectstack/hono` | Cold-start friendly; LiteKernel only |
-| Serverless (Lambda, Vercel functions) | `driver-sql` (`pg` with pooler) / `driver-mongodb` | `@objectstack/hono` | Mind cold-start: prefer LiteKernel |
+| Serverless (Lambda, Vercel functions) | `driver-sql` (`pg` with pooler) | `@objectstack/hono` | Mind cold-start: prefer LiteKernel |
 | Docker / Kubernetes | any | any | Use `os start` as the entrypoint; pin `PORT` and `EXPOSE` it. The official image (`ghcr.io/objectstack-ai/objectstack`): its required variables (pitfalls below): never baked in; `OS_DATABASE_URL=file:/path/on/a/mounted/volume/app.db` keeps SQLite |
 
 **Office file preview** needs a host-run Gotenberg 9.x; without it Office files only download.
@@ -232,5 +232,5 @@ Pass `createHonoApp` its own `rateLimit: { budget: { enabled: true, windowMs, ma
 | LiteKernel test passes, ObjectKernel boot fails | Compare your test's `use()` list against the `os dev` boot log |
 | Hot reload misses new objects | Barrel `src/objects/index.ts` not re-exporting |
 | Login works but **Setup / Studio missing** | The user isn't a platform admin: Setup/Studio are gated by `setup.access` / `studio.access` on `admin_full_access`, auto-granted only to the first registered **human**. Either sign up first or check `sys_user_permission_set` for your user's `admin_full_access` link owned by the Default Organization (slug `default`, else the only one). An error log `platform-admin promotion WITHHELD` means none was named and nothing was granted. Don't edit nav code first. |
-| Boot exits: `Public origin: '…' registers …, but '…' already registered` (`PublicOriginRegistrationError`) | plugin-auth's `baseUrl` (`os serve` fills it from `OS_AUTH_URL`, else `BETTER_AUTH_URL`, `OS_BASE_URL`; a loopback one registers nothing) and plugin-approvals' `publicBaseUrl` name two public origins. Set both to the same address, or drop `publicBaseUrl`. |
+| Boot exits: `Public origin: '…' registers …, but '…' already registered` (`PublicOriginRegistrationError`) | plugin-auth's `baseUrl` (filled by `os serve` from `OS_BASE_URL` or the older `OS_AUTH_URL`; a loopback one registers nothing) and plugin-approvals' `publicBaseUrl` name two public origins. Set `OS_BASE_URL` and drop `publicBaseUrl` (deprecated). |
 | The official image exits at start naming `OS_DATABASE_URL` / `OS_AUTH_SECRET` / `OS_SECRET_KEY` | The image presets `OS_DEPLOYMENT_DURABILITY_CHECK_ENABLED=true`: with any of the three unset, `os start` exits 1 before it writes a database file or a secret. Set the named ones on the run command. Upgrading a container that ran on the image's defaults? **Keep its generated values**, read from the old container's `/home/node/.objectstack` (`docker exec <container> cat <file>`, or its volume): `OS_AUTH_SECRET` is the contents of `auth-secret`, `OS_SECRET_KEY` the contents of `dev-crypto-key`, and the data is `data/objectstack.db` (`OS_DATABASE_URL=file:…` on the kept volume, or migrate it). Fresh values leave every saved credential unreadable and sign everyone out. |

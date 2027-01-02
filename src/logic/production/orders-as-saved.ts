@@ -2,7 +2,6 @@ import type { AppRecord, AppRecordWrite, HookContext } from '@objectstack/spec/d
 import { asEntered, asSavedAgain, isByPerson, rowsOf, type Ctx, type LineHook, type Row, type Saves } from '../context.js';
 import { dayText } from '../days.js';
 import { draftOnly, lineOfDraft, operationOfDraft, WORK_ORDER, WORK_ORDER_MATERIALS, WORK_ORDER_OPERATIONS } from '../drafts.js';
-import { itemStillThere } from '../items/item-gone.js';
 import { outsideOnOrder, suppliersNow } from '../outside/operations.js';
 import { refuseNamedOperations } from '../outside/ordering.js';
 import { serviceNamedOnOrder, takenByHand } from '../outside/sending.js';
@@ -309,7 +308,6 @@ export const operationSaved = async (ctx: HookContext<'erp_work_order_operation'
  * then the materials of an order that was released follow it.
  */
 export const materialRestored = async (ctx: HookContext<'erp_work_order_material', 'afterRestore'>) => {
-  await itemStillThere(ctx, ctx.result.item, ctx.result.line_number);
   // What was reserved for it was given up when it was deleted, and others can have it by now.
   if (Number(ctx.result.reserved_quantity)) await ctx.api.object('erp_work_order_material').update({ id: ctx.result.id, reserved_quantity: 0 });
   await asSavedAgain(ctx, materialSaved);

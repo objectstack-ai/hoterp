@@ -74,7 +74,7 @@ they are due next. Plans past their date come first.
 
 ## If Nobody Is Told
 
-- Overdue jobs are found only when scheduled work is switched on where HotERP is installed. The files HotERP comes with switch it
-  on. If a job is still not **Overdue** an hour after its day has ended, ask your administrator whether
-  `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`.
+- Overdue jobs are found by themselves, unless scheduled work is switched off where HotERP is installed. If a job is still not
+  **Overdue** an hour after its day has ended, ask your administrator to look at
+  `OS_AUTOMATION_SCHEDULED_WORK_ENABLED`: it has to be `true` or not set at all.
 - If the server stops before a notice is sent, a later check sends it. In rare cases it then comes twice.

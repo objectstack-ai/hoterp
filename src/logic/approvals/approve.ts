@@ -77,8 +77,11 @@ interface AtPress {
   amount?: { total: number; currency: string; day: string } | null;
   /** What would refuse the document only when it is written: nobody is asked about one that cannot go on. */
   lastCheck?(): Promise<void>;
-  /** What the window has to name for a press that approves, and what writes that on the draft where it is not there. */
-  shows: { value: number; keep(last_changed: unknown): Promise<unknown> };
+  /**
+   * What the window has to name for a press that approves, and what writes that on the draft where it is not there. Nothing writes the number of lines: the platform counts them, and a draft from before
+   * there was that field gets it from `os migrate summary-nulls --apply`.
+   */
+  shows: { value: number; keep?(last_changed: unknown): Promise<unknown> };
   /** Rule 348: fields of the document that tell the approver what whoever asks has ticked. */
   tell?(): Promise<Record<string, unknown>>;
   /** What the button read of the document and its lines, and what they are when it is called. */
@@ -140,7 +143,7 @@ const refuseUnshown = async (ctx: Ctx, press: Press, document: Row, of: Document
   await rowsOf(ctx, of.object).update({ id: document.id, approved_at: new Date().toISOString(), to_go_on: false });
   // A draft from before there was such a field shows nothing in it.
   if (!shown.last_changed || (shown.value == null && document[shown.field] != null)) throw { code: 'OPEN_TO_APPROVE', params: names };
-  if (unchanged) press.keep = () => keep(shown.last_changed);
+  if (unchanged && keep) press.keep = () => keep(shown.last_changed);
   throw { code: 'DRAFT_JUST_CHANGED', params: names };
 };
 

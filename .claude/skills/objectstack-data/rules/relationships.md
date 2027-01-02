@@ -44,8 +44,8 @@ An opt-in on the detail asks *read* on it instead:
   deletes the detail under its own object permissions, RLS and FLS (re-points and
   each opted-in chain hop too; on-behalf-of, both users must read the master). A
   predicate (`multi: true`) update or delete writes the rows a by-id write of each would,
-  all matched rows or none. The ownership floor (rows you created) still binds, for both
-  users, on-behalf-of updates and deletes. Refused beside `ownerMayEdit: true`, which it
+  all matched rows or none. On-behalf-of updates and deletes need both users' own rights;
+  the person's ignore who created the row. Refused beside `ownerMayEdit: true`, which it
   covers. Lint `security-controlled-by-parent-owner-policy-without-opt-in` is silent here.
 
 The detail's own row policies AND in under both. Each is refused at parse under any
@@ -166,18 +166,14 @@ Empty collections roll up to `0` for `count`/`sum`, `null` for `min`/`max`/`avg`
 
 **Pick the function from the request's own words, and put every qualifier in
 `filter`.** "how many" / "number of" → `count`; "total" / "sum" → `sum`;
-"average" → `avg`. A qualified roll-up — "completed task count", "open ticket
-count", any "done / pending / overdue / STATE" count or sum — carries that
-condition in `filter` (a query `where` FilterCondition, ANDed with the
-parent-FK match). Dropped, the field counts EVERY child and shows a plausible
-wrong total that no check on the parent can see. This
-is also how one child feeds several totals: completed / in-progress / overdue
-task counts are three `summary` fields over the same child, differing only in
-`filter`. A select's value in `filter` is its option `value`, never its label;
-operator and compound forms work
-(`filter: { status: { $in: ['received', 'partial'] } }`). A **rate** (occupancy,
-completion rate = a child count ÷ a capacity) is a `formula` over a working
-`summary` — author the summary first; the rate computes only once it does.
+"average" → `avg`. A qualified roll-up — any "done / overdue / STATE" count
+or sum — carries that condition in `filter` (a query `where` FilterCondition,
+ANDed with the parent-FK match). Dropped, the field counts EVERY child. Several
+totals over one child are several `summary` fields, each with its own `filter`. A
+select's value in `filter` is its option `value`, never its label; operator and
+compound forms work (`filter: { status: { $in: ['received', 'partial'] } }`). A
+**rate** (occupancy = child count ÷ capacity) is a `formula` over a `summary` —
+author the summary first.
 
 A `summary` declared **after its parent rows exist** reads `NULL` on every
 existing parent until a child write that can move it. The backfill is `os migrate summary-nulls --apply`
@@ -228,8 +224,8 @@ fieldTabs: [{ key: 'lines', groups: ['lines'] }],  // when asked
 - The table keeps its tab unless `relatedLists` omits it or a field tab names
   the group.
 
-Name only true line items (invoice lines, order items), and only when asked;
-leave associations (comments, attachments) as tabs.
+Name only true line items, and only when asked; leave associations (comments,
+attachments) as tabs.
 
 The rendering side: objectstack-ui → Master-Detail Forms, Record Page.
 
@@ -260,7 +256,7 @@ The child field refuses `inlineEdit`, `inlineColumns`, `inlineAmountField`,
 `relatedLists[].columns`) since 19.1; `os migrate meta --from 19.0`
 moves them to the parent (stored rows: `--stored --apply`).
 
-**Modeling a `'grid'` line item for the full editor:**
+**A line item for a `'grid'`:**
 
 ```ts
 // PARENT `invoice`
@@ -280,26 +276,30 @@ amount: Field.currency({ expression: 'record.quantity * record.unit_price' }),
 - **Computed column** — a `currency`/`number` field with an `expression`
   renders read-only and recomputes live in the grid. Keep it
   stored (NOT a `formula`) so the parent `summary` can roll it up; the
-  engine computes it from the row the write stores, so a client-sent value
-  never stands. It reads only that row: a related record's value
-  (`record.product.unit_price`) keeps what it held at this row's last write
-  (warning `stored-expression-cross-record-input`), so it stays a `formula`
-  or a snapshot a flow on the related object
-  writes; repair a field left stored with `os migrate stored-expressions
-  --object OBJECT --field FIELD --changed --apply`. The clock (`now()`,
-  `today()`, `daysFromNow()`, `daysAgo()`), the acting user, `can()` and
-  `hasCapability()` are fixed at the write (warning
-  `stored-expression-volatile-input`): a `formula` keeps them current (the
-  clock: a scheduled flow too).
+  engine computes it on write with the platform's rights, whoever saves; a
+  client-sent value never stands. It reads only its own row: a related record's
+  value (`record.product.unit_price`) stays a `formula` or a snapshot a flow on
+  the related object writes; left stored, it goes stale (warning
+  `stored-expression-cross-record-input`; repair: `os migrate stored-expressions
+  --object OBJECT --field FIELD --changed --apply`). A reader who may not read a
+  field it reads is not served it, but is served a snapshot (a plain field); an
+  unshared related record hides neither: set `readable: false` on the field in
+  every set that must not see it. The clock (`now()`, `today()`, `daysFromNow()`,
+  `daysAgo()`), the acting user, `can()` and `hasCapability()` are fixed at the
+  write (warning `stored-expression-volatile-input`): a `formula` keeps them
+  current (the clock: a scheduled flow too).
 - **Catalog auto-fill** — a pick in a line's `lookup` copies the record's
   same-named fields into sibling cells that are empty, on a new line's
   untouched default or an earlier pick's fill. Typed values stay, as do a
-  saved line's. Clearing the lookup empties no cell; the next pick still replaces
-  fills. Currency, `overwrite: true`: field-types.md → `lookupAutofill`.
-- **Sort field** — the grid hides the child's first `number` field named `position`,
-  `sort_order`, `sequence`, `line_no`, `line_number` or `sort` unless `formColumns` lists
-  it, and renumbers it 0, 1, 2 … on add, remove and drag, listed or not. A number kept
-  by hand needs another name.
+  saved line's. Clearing the lookup empties no cell. Currency, `overwrite: true`:
+  field-types.md → `lookupAutofill`.
+- **Sort field** — the grid keeps the line order in the child's first `number` field named
+  `position`, `sort_order`, `sequence`, `line_no`, `line_number` or `sort`, hidden unless
+  `formColumns` lists it. Hidden or read-only, it is renumbered 0, 1, 2 … on add, remove
+  and drag. In a column people can type in, their numbers (10, 20, 30) stay on add and
+  remove; a drag hands the same numbers out in the new order, changing one only where it
+  is empty or the order needs a higher one. A number that must stay with its line through
+  a drag needs another name.
 
 ### Detail-page related lists (the read-side mirror)
 
@@ -341,16 +341,15 @@ audit_ref: { type: 'master_detail', reference: 'project', relatedList: false },
   pointer `child.field`. No field group places one
   (`related-list-group-not-body`): remove the group's `relatedList`, name it in `relatedLists`.
 
-An entry's `columns` (child field names) replace the derived ones (the
-child's `highlightFields`; none: a field walk). Its
+An entry's `columns` replace the derived ones (the child's `highlightFields`;
+none: a field walk). Its
 `recordLink: { recordId: 'purchase_bill' }` names a child field holding one
 record (`lookup`, `master_detail`, `user`, `tree`; never a path or the field the
 list hangs on), and a row opens that record, not itself; `object` is refused
 (the field names it). The row menu's Open, Edit and Delete stay the row's own; a
 row whose field is empty or holds a record the reader may not open opens itself.
-Audit FKs (`created_by`/`updated_by`/`owner_id`) are never related lists. A child
-referencing the parent via several FKs yields **one related list per FK**; a self-referential FK
-surfaces a "children" list.
+Audit FKs (`created_by`/`updated_by`/`owner_id`) are never related lists. A
+self-referential FK surfaces a "children" list.
 
 ## Record owner, and other people on a record
 

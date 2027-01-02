@@ -86,8 +86,8 @@ A plan that has jobs cannot be deleted, because they are the machine's history. 
 - Is the plan active, and the machine too?
 - Does the plan go by the meter? Then somebody has to [read it](./erp_maintenance_meters.md#entering-a-reading).
 - Does the plan have an unfinished job? The plan's page lists its jobs.
-- The check needs scheduled work switched on where HotERP is installed. The files HotERP comes with switch it on. Ask your administrator
-  whether `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`. **Make Job Now** works without it.
+- The check runs by itself, unless scheduled work is switched off where HotERP is installed. Ask your administrator to look at
+  `OS_AUTOMATION_SCHEDULED_WORK_ENABLED`: it has to be `true` or not set at all. **Make Job Now** works without it.
 
 ## For the Administrator
 

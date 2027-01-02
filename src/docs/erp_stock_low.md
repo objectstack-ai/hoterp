@@ -69,9 +69,9 @@ stock.
 
 ## If Nothing Is Checked
 
-The check needs scheduled work switched on where HotERP is installed. The files HotERP comes with switch it on. If **Usable** stays
-empty for more than an hour on a level whose item and warehouse are active, ask your administrator whether
-`OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`.
+The check runs by itself, unless scheduled work is switched off where HotERP is installed. If **Usable** stays empty for more than an
+hour on a level whose item and warehouse are active, ask your administrator to look at `OS_AUTOMATION_SCHEDULED_WORK_ENABLED`: it has to be
+`true` or not set at all.
 
 ## For the Administrator: the Time Zone
 

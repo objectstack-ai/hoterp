@@ -206,8 +206,6 @@ export class Desk {
       await this.window.getByRole('button', { name: this.platform('common.close'), exact: true }).last().click();
       await window?.waitForElementState('hidden');
     }
-    // ⚠ A fault of the console (#827, objectstack#46991; objectstack#45785 was the same on a record page): on a phone the menu of a list is still open when the window that came out of it is closed. Take this line away with the repair.
-    if (this.isPhone && (await this.page.getByRole('menu').isVisible())) await this.page.keyboard.press('Escape');
     // Whoever has read a message closes it. It goes by itself too, after some seconds.
     for (const message of await this.page.locator('[data-sonner-toast]').getByRole('button', { name: this.platform('common.close') }).all()) await message.click({ timeout: 1_000 }).catch(() => undefined);
     await messagesGone(this.page);

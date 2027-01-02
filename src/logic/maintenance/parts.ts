@@ -1,6 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { asEntered, isByPerson, type Ctx, type LineHook, type Saves } from '../context.js';
-import { itemStillThere } from '../items/item-gone.js';
 import { itemOfPart, JOB_PARTS, lineOf, PLAN_PARTS } from './guards.js';
 
 /** Rules 172 and 173 of docs/stages/06-equipment/design.md for the parts of a job and of a plan. */
@@ -79,8 +78,7 @@ export const partsOfDeletedLine = async (ctx: Ctx, movement_line: string): Promi
   await ctx.api.object('erp_maintenance_job_part').update({ movement_line: null, asked_document: null }, { multi: true, where: { movement_line } });
 };
 
-const partThere = (ctx: LineHook) => itemStillThere(ctx, ctx.input.item, Number(ctx.input.position) + 1);
 /** Rule 25a for a plan's part that comes back from the recycle bin. */
-export const planPartRestored = async (ctx: HookContext<'erp_maintenance_plan_part', 'beforeRestore'>) => { await partThere(ctx); await planPartSaved(asEntered(ctx)); };
+export const planPartRestored = (ctx: HookContext<'erp_maintenance_plan_part', 'beforeRestore'>) => planPartSaved(asEntered(ctx));
 /** And for a job's part. */
-export const jobPartRestored = async (ctx: HookContext<'erp_maintenance_job_part', 'beforeRestore'>) => { await partThere(ctx); await jobPartSaved(asEntered(ctx)); };
+export const jobPartRestored = (ctx: HookContext<'erp_maintenance_job_part', 'beforeRestore'>) => jobPartSaved(asEntered(ctx));

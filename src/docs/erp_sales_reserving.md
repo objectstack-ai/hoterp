@@ -47,8 +47,8 @@ the 12th. The order for the 12th gets all 3.
 - An order set to **By Hand** gets nothing here. Press **Reserve** when it is to have stock.
 - After a very large receipt one run may not get through all the lines. The next one goes on where it stopped.
 
-The sharing out needs scheduled work to be switched on, like the check of reorder levels. An administrator does this with the setting
-`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`.
+The sharing out is scheduled work, like the check of reorder levels. It runs by itself, unless an administrator has switched it off with the setting
+`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false`.
 
 ## Only for Orders That Are Due Soon
 

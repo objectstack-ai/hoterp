@@ -22,6 +22,9 @@ export const PostCostEntry = defineAction({
   outcomeSeverity: { until_they_went: 'warning' },
   refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NO_LINES', 'TOO_MANY_LINES', 'DATE_IN_FUTURE', 'ACCOUNTS_CLOSED', 'DOCUMENT_BUSY', 'COST_ENTRY_NOT_POSTED'),
+  handlerReads: {
+    purchase_bill_line: 'Whoever may not read it writes only entries that set a cost, and those name no bill.',
+  },
   handler: postCostEntry,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

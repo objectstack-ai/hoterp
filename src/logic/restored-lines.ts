@@ -22,13 +22,17 @@ import { refuseUnitEntered } from './units-entered.js';
  */
 type Restored = LineHook & { object: string; result: any; dispatch?: { mode: 'record' | 'per-row'; index: number } };
 
+/** Lines that have an item when they are saved, though it may be entered as a barcode. */
+const ENTERED_BY_BARCODE = ['erp_stock_movement_line', 'erp_material_issue_line'];
+
 /**
  * Before a line with goods comes back: an item that is deleted by now, a unit that its item does not have any more, and a tax rate that is inactive by now, are refused as if they were entered now. A bill takes the rate of an order line or of the line that it
  * credits as it is.
  */
 export const lineComesBack = async (ctx: LineHook & { object: string }) => {
   const line = ctx.input;
-  const item = await itemStillThere(ctx, line.item, line.line_number);
+  // A request in words and a bill for freight have lines without an item. One with a base unit had an item, and the platform lets it come back without.
+  const item = line.item || line.base_unit || ENTERED_BY_BARCODE.includes(ctx.object) ? await itemStillThere(ctx, line.item, line.line_number) : null;
   if (item?.kind === 'service' && ['erp_stock_movement_line', 'erp_material_issue_line'].includes(ctx.object))
     throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { line: String(line.line_number), item: item.code } };
   if (item && line.unit) await refuseUnitEntered(asEntered(ctx), line, item);

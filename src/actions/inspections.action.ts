@@ -85,6 +85,9 @@ export const FinishInspection = defineAction({
   outcomeMessages: { held: '{{ record.inspection_number }} is done. What was rejected is held: {{ result.hold }}.' },
   refreshAfter: true,
   refusals: refusals(...FINISHING_REFUSALS),
+  handlerReads: {
+    ledger_row: 'Written and never answered.',
+  },
   handler: finishInspection,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -110,6 +113,9 @@ export const AcceptInspections = defineAction({
   },
   refreshAfter: true,
   refusals: refusals(...FINISHING_REFUSALS, 'NOTHING_ACCEPTED'),
+  handlerReads: {
+    ledger_row: 'Written and never answered.',
+  },
   handler: acceptInspections,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -182,6 +188,9 @@ export const InspectGoods = defineAction({
   },
   refreshAfter: true,
   refusals: refusals(...PRESSED_REFUSALS, 'INSPECTION_PLAN_INACTIVE', 'QUANTITY_NOT_POSSIBLE', ...POSTING_REFUSALS),
+  handlerReads: {
+    last_stocktake: 'The posting routine reads and keeps it. The answer names no count, because goods that are held do not move.',
+  },
   handler: inspectGoods,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

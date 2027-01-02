@@ -72,6 +72,9 @@ export const ReportOperation = defineAction({
       'Reports production at one operation of a released work order, and posts it at once: good pieces, scrapped pieces with a reason, and minutes. It takes the materials of the operation out of stock, and good pieces of the last operation come into stock or wait for their inspection. It cannot be edited afterwards, only reversed.',
   },
   refusals: postingMayRefuse,
+  handlerReads: {
+    supplier: 'Where a receipt reports it, the supplier is told by name, which the operation shows them too: supplier_name.',
+  },
   handler: reportOperation,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

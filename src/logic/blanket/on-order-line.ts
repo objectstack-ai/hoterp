@@ -62,7 +62,7 @@ const blanketOnLine = async (ctx: LineHook, object: OrderObject) => {
     has = from?.id ?? null;
   } else if (has) {
     from = (await rowsOf(ctx, LINES).findOne({ where: { id: has } })) as Row | null;
-    if (!from) return; // The platform refuses the line, but not one that comes back from the recycle bin (objectstack-ai/objectstack#47070): that one Confirm refuses.
+    if (!from) return; // The platform refuses the line.
   }
   const blanket = from && ((await rowsOf(ctx, `erp_${blanketOf(object)}`).findOne({ where: { id: from[blanketOf(object)] } })) as Row);
   const party = partyOf(object);

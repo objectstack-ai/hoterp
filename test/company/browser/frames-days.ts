@@ -86,13 +86,7 @@ export const FRAMES_DAYS: StepsOnScreen = {
       });
       await planner.open('production', 'nav_outside_work_production');
       await planner.view('erp_work_order_operation', 'outside_at_supplier');
-      if (planner.isPhone) {
-        // ⚠ A fault of the console (#827, objectstack#46990): the planner has had this page open before, and more often than not it shows the 0 pieces of then, though the server has answered 15. A person presses
-        // *Refresh*, and so does the test. Take this branch away, and leave the line below for both, in the pull request that brings the platform with the repair.
-        await planner.openRow('20 · Coat');
-        await planner.refresh();
-        await planner.reads('erp_work_order_operation', { supplier_name: 'Coatco', at_supplier_quantity: pieces(15) });
-      } else await planner.rowReads('erp_work_order_operation', '20 · Coat', { supplier_name: 'Coatco', at_supplier_quantity: pieces(15) });
+      await planner.rowReads('erp_work_order_operation', '20 · Coat', { supplier_name: 'Coatco', at_supplier_quantity: pieces(15) });
     },
   },
   'CT-16': {

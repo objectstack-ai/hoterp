@@ -38,6 +38,9 @@ export const HoldGoods = defineAction({
       'Puts goods aside that are not OK: nobody can use them until a quality manager has decided about them. It is called on a row of what is on hand, which is one item in one warehouse and batch, and takes no more than is usable there. When it answers `reserved_beyond_stock`, more is reserved for orders there now than can be used.',
   },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'QUANTITY_NOT_POSSIBLE', 'PICTURE_NOT_FOUND', 'HOLD_REASON_NOT_POSSIBLE', ...POSTING_REFUSALS),
+  handlerReads: {
+    last_stocktake: 'The posting routine reads and keeps it. The answer names no count, because goods that are held do not move.',
+  },
   handler: holdGoods,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
