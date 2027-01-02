@@ -41,6 +41,15 @@ describe('Asking for an approval', () => {
     expect(await room.call('accountsManager', 'PATCH', `/data/erp_settings/${id}`, { own_documents_too: false, expectedVersion })).toMatchObject({ ok: true });
   });
 
+  it('a company whose row for the turns is not there takes its Settings for it, so that two still come one after another', async () => {
+    const engine = room.stack.kernel.getService<any>('objectql');
+    await engine.delete('erp_turn', { where: { key: 'closing' }, multi: true, context: { isSystem: true } });
+    const settings = async () => new Date((await room.rows('erp_settings'))[0].updated_at).getTime();
+    const before = await settings();
+    await room.rules({ sales_order: [{ above: 5000, approvers: ['BOSS'] }] });
+    expect(await settings()).toBeGreaterThan(before);
+  });
+
   it('an assistant of an approver asks somebody else, and never approves by pressing', async () => {
     await room.rules({ sales_order: [{ above: 5000, approvers: ['BOSS', 'CHIEF'] }] });
     const { id } = await sold();
