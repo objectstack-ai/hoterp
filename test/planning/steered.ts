@@ -78,9 +78,9 @@ export const planningOn = (server: 'first' | 'second') => defineStack({ ...every
 
 /** The app with its own calculation, which it looks for every second. For the run `later` days have passed, as the description of the item STEER says it, if there is one. */
 export const calculatingEverySecond = () => {
-  const today = 'const today = dayOf(run.started_at);';
+  const today = /const today ?= ?dayOf\(run\.started_at\);/; // the build takes out blanks
   return defineStack(everySecond((own) => {
-    if (!own.includes(today)) throw new Error(`The run does not say any more: ${today}`);
+    if (!today.test(own)) throw new Error(`The run does not say any more: ${today}`);
     return own.replace(today, `const steer = await ctx.api.object('erp_item').findOne({ where: { code: 'STEER' }, fields: ['id', 'description'] });
       const today = dayOf(new Date(run.started_at).getTime() + 86_400_000 * (JSON.parse(steer?.description || '{}').later ?? 0));`);
   }));

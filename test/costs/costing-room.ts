@@ -34,7 +34,7 @@ export const NIGHT_WITHOUT_TURN = 'costs_of_a_night_without_time_for_a_turn';
 export const NEVER_A_TURN = 'costs_with_time_for_all_but_turns';
 const timeIsUpWhen = (name: string, condition: string, of = 'erp_work_out_costs') => {
   const { body, ...job } = config.jobs!.find((one) => one.name === of)! as { body?: { source: string } };
-  const source = body!.source.replace(/Date\.now\(\) ?> ?until(\) ?return timeIsUp\(\))/, `${condition}$1`);
+  const source = body!.source.replace(/Date\.now\(\)\s*>\s*until(\)\s*return timeIsUp\(\))/, `${condition}$1`);
   assert.notEqual(source, body!.source);
   return { ...job, name, body: { ...body, source } } as unknown as NonNullable<typeof config.jobs>[number];
 };
