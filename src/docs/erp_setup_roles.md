@@ -38,7 +38,7 @@ In the same way these are the accounts manager's, and everything else beside the
 - **Hold Payments** of a supplier, and the reason. Every position that sees suppliers sees both.
 - The accounts in your accounting software: in **HotERP Settings**, and **Account for Sales** and **Account for Purchases** of an item group. A
   new group does not have to wait for them: it takes those of the group above.
-- From what amount [payments](./erp_money_payments.md#large-payments-wait-for-an-approval) and [bills without goods](./erp_money_suppliers.md#large-bills-for-something-else-than-goods) need an approval, and whether goods wait [for the deposit](./erp_money_tax.md#deliver-only-after-the-deposit), in **HotERP Settings**.
+- From what amount [payments](./erp_money_payments.md#large-payments-wait-for-an-approval) and [bills without goods](./erp_money_suppliers.md#large-bills-for-something-else-than-goods) need an approval, whether goods wait [for the deposit](./erp_money_tax.md#deliver-only-after-the-deposit), and whether approvers may approve [their own documents](./erp_setup_approvals.md#your-own-documents), in **HotERP Settings**.
   Every position that sees the settings sees all this, and an administrator of the installation does not.
 
 ## Giving Someone an Account
@@ -113,9 +113,9 @@ A set of your own that enters suppliers' bills or credits needs the capability *
 
 Let a set of your own that writes or confirms purchase orders read everybody's purchase requests too: messages of saving a line and of **Confirm** name the request, for example when it is ordered twice.
 
-A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens suppliers shows **Hold Payments** and the reason only with **See to which suppliers payments are on hold**. One that opens HotERP Settings shows from what amount an approval is needed, and **Deliver Only After the Deposit**, only with
+A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. One that opens suppliers shows **Hold Payments** and the reason only with **See to which suppliers payments are on hold**. One that opens HotERP Settings shows from what amount an approval is needed, **Deliver Only After the Deposit** and **Their Own Documents Too** only with
 **See from what amount an approval is needed**. Payments and bills wait for the approval either way.
 
 ⚠️ A set that opens these for editing and names no field lets its holders write what is the accounts manager's: the accounts of item groups and
-**HotERP Settings**, **On Hold** if it has that capability, **Hold Payments** if it has the one for suppliers, the **Credit Limit** if it has **See the credit of customers**, and the amounts for approvals and **Deliver Only After the Deposit** if it
+**HotERP Settings**, **On Hold** if it has that capability, **Hold Payments** if it has the one for suppliers, the **Credit Limit** if it has **See the credit of customers**, and the amounts for approvals, **Deliver Only After the Deposit** and **Their Own Documents Too** if it
 has **See from what amount an approval is needed**. An administrator of the installation can write the accounts too, but none of the others.

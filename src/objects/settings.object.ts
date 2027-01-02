@@ -40,6 +40,14 @@ const DEPOSITS = {
   },
 };
 
+/** Rule 345 of docs/stages/07/design.md, for all kinds of *Approvals* alike. The accounts manager alone writes it, as the switch above. */
+const OWN_DOCUMENTS = {
+  own_documents_too: {
+    type: 'boolean' as const, label: 'Their Own Documents Too', defaultValue: false, requiredPermissions: ['erp_see_approval_limits'],
+    inlineHelpText: 'Approvers may then approve orders, purchase requests, issues and transfers that they wrote or asked about themselves. Otherwise somebody else has to.',
+  },
+};
+
 /**
  * What a company decides once for HotERP, in one row. Every stage that has something to ask adds a field group of its own here. A row that is missing means that
  * nothing is set, so whoever reads it goes on without. The seed in src/data/settings.ts makes the row on every installation, and `key` keeps it the only one.
@@ -58,7 +66,7 @@ export const Settings = ObjectSchema.create({
   highlightFields: ['main_warehouse', 'reserve_days_ahead'],
   fieldGroups: [
     { key: 'planning', label: 'Planning', fields: ['main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'] },
-    { key: 'approvals', label: 'Approvals', fields: [...Object.keys(APPROVALS), ...Object.keys(DEPOSITS)] },
+    { key: 'approvals', label: 'Approvals', fields: [...Object.keys(APPROVALS), ...Object.keys(DEPOSITS), ...Object.keys(OWN_DOCUMENTS)] },
     { key: 'accounts', label: 'Accounts in the Accounting Software', fields: Object.keys(ACCOUNTS) },
   ],
   fields: {
@@ -113,6 +121,7 @@ export const Settings = ObjectSchema.create({
     },
     ...APPROVALS,
     ...DEPOSITS,
+    ...OWN_DOCUMENTS,
     ...ACCOUNTS,
   },
   indexes: [{ fields: ['key'], unique: 'organization' }],

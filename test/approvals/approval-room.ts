@@ -14,7 +14,6 @@ type Decision = 'approve' | 'reject' | 'recall';
 export interface RowOf {
   above?: number;
   approvers: string[];
-  own_documents_too?: boolean;
   active?: boolean;
 }
 const OBJECTS = {
@@ -124,6 +123,14 @@ export const openApprovalRoom = async (...app: Parameters<typeof openAccountsOff
     roleId: (role) => idOf(`${role.toLowerCase()}@example.com`),
   });
   const acts = { ...requesting(room), ...goods(room), ...credit(room) };
+  /** *Their Own Documents Too* in Settings. */
+  const ownDocumentsToo = async (on: boolean) => {
+    const [row] = await room.rows('erp_settings');
+    if (!row) await room.stack.seed('erp_settings', [{ key: 'settings' }]);
+    const [{ id }] = row ? [row] : await room.rows('erp_settings');
+    const { ok, message } = await room.call('accountsManager', 'PATCH', `/data/erp_settings/${id}`, { own_documents_too: on });
+    assert.ok(ok, message);
+  };
   return {
     ...room,
     ...acts,
@@ -132,9 +139,11 @@ export const openApprovalRoom = async (...app: Parameters<typeof openAccountsOff
     async empty() {
       const engine = room.stack.kernel.getService<any>('objectql');
       await engine.delete('erp_approval_rule', { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
+      await ownDocumentsToo(false);
       await engine.update('erp_customer', { credit_limit: null, on_hold: false }, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
       await room.empty();
     },
+    ownDocumentsToo,
     /** *Approvals* as the examples have them: a row for each, which has to be saved. */
     async rules(rows: Partial<Record<Kind, RowOf[]>>) {
       for (const [kind, some] of Object.entries(rows) as [Kind, RowOf[]][])

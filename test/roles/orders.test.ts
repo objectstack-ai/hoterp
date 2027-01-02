@@ -99,7 +99,7 @@ describe('Who may do what with orders', () => {
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
     erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', deposit_waived_amount: 1, deposit_waived_by: 'clerk@example.com', deposit_waived_at: '2026-01-01T00:00:00.000Z', credit_approved_at: '2026-01-01T00:00:00.000Z', ...APPROVAL },
     erp_purchase_order: {
-      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, asked_although: 'PO-000001', ...MONEY_OF_ORDER, ...APPROVAL,
+      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, asked_although: 'PO-000001', asked_although_drafts: 'PO-000002', ...MONEY_OF_ORDER, ...APPROVAL,
       confirmed_anyway_by: 'clerk@example.com', confirmed_anyway_at: '2026-01-01T00:00:00.000Z', ordered_already: 'PO-000001: 1', drafts_asking_too: 'PO-000002: 1',
     },
     erp_sales_order_line: {
