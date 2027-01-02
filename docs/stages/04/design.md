@@ -501,8 +501,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      counts as one of its circle, in its place before the others, until all of them have had theirs: it takes no second
      turn, what its turn wrote stands, and it is settled again as above. So the others, and an order outside the circle
      that needs something from it, come in the order of one run. What is posted meanwhile counts for a turn only when it
-     was posted before the first of these runs began; what was not yet visible then is taken by a later run. Until all orders of a circle have had
-     their turn, its items are valued for now, without what the waiting orders have made, quantity and value. *Item
+     was posted before the first of these runs began; what was not yet visible then is taken by a later run. Until
+     all orders of a circle have had their turn, its items are valued for now, without what the waiting orders have made, quantity and value. *Item
      Costs*, the item page and *Stock Value on a Day* say of such an item that its figures are not up to date, from the
      first run that leaves it so, and closing accounts waits for it (rule 88). What was valued by an earlier run is in
      the average like all other stock, also for a later Release of the same order. An order that is reopened when the
