@@ -7,8 +7,8 @@
 //
 //   src/docs/*.md     the manual inside the app   → /docs/stock/…, a chapter for each prefix (erp_stock_*, erp_trade_*)
 //                     the templates to import     → /templates/*.csv, /docs/templates
-//   README.md         trying, installing          → /docs/try, /docs/install, /docs/change, /docs/what
-//                     and "no release yet"        → the home page, /docs, /docs/install
+//   content/readme/   trying, installing          → /docs/try, /docs/install, /docs/change, /docs/what
+//   README.md         that it is in preview       → the home page, /docs, /docs/install, /docs/what
 //   CHANGELOG.md      what each version brings    → /docs/release-notes
 //   docs/ROADMAP.md   the stages and their state  → the home page
 //   docs/images/      the screenshots             → /images
@@ -128,7 +128,7 @@ for (const [chapter, pages] of chapters) {
   meta(`(manual)/${chapter}`, { title, pages: pages.map((p) => p.page) }, { title: chinese });
 }
 
-// ── Sections of the README ──────────────────────────────────────────────────
+// ── Trying, installing, changing ──────────────────────────────────────────────────
 const readme = read('README.md');
 const section = (heading) => {
   const { start, end } = sectionOf(readme, heading) ?? fail(`README.md has no section "${heading}"`);
@@ -136,8 +136,12 @@ const section = (heading) => {
 };
 // The README stands beside docs/images, the site serves them from /images. HTML would leave its pictures out here, so it goes, with the line that leads to it.
 const pictures = (text) => text.replace(/^[^\n]+:\n\n<p[ >][\s\S]*?<\/p>\n/gm, '').replaceAll('docs/images/', '/images/');
-const page = (area, name, title, description, body) =>
-  pair(`(${area})/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`, `readme/${name}.zh-Hans.md`, body.startsWith('> '));
+/** A page of content/readme. 0.4.0 has its English text as sections of the README: `old` reads them there. */
+const page = (area, name, title, description, noticed, old) => {
+  const own = join(texts, `readme/${name}.md`);
+  const english = existsSync(own) ? readFileSync(own, 'utf8') : `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${old().trim()}\n`;
+  pair(`(${area})/${name}.md`, noticed ? warn(english, notice) : english, `readme/${name}.zh-Hans.md`, noticed);
+};
 
 // ── Before the first release ────────────────────────────────────────────────
 // The README says at its top that HotERP is a preview version, until its final acceptance. While it does, the site says the same words, and *Preview* stands beside the logo on every page with the logo.
@@ -146,7 +150,6 @@ const notice = readNow('README.md').split('\n## ')[0].split('\n').filter((line) 
 const roadmap = readNow('docs/ROADMAP.md');
 if (/no version is released yet/i.test(notice) !== roadmap.includes('No version is released yet'))
   fail('README.md (the quotation at its top) and docs/ROADMAP.md ("Where it stands") disagree about whether a version is released');
-const quoted = notice && `> ${notice}\n\n`;
 // The Chinese pages take it from the Chinese home page, which stops the build when the English has changed.
 const plain = notice.replaceAll('**', '');
 const chineseNotice = readFileSync(join(site, 'lib/home/zh.tsx'), 'utf8').split(`${JSON.stringify(plain)}:`)[1]?.match(/^\s*'([^']+)'/)?.[1];
@@ -169,13 +172,11 @@ const pair = (path, english, beside, noticed = false) => {
   publish(path, tagged(english, path), chinese && tagged(warn(chinese, noticed && chineseNotice), beside));
 };
 
-// ⚠️ The sections named here stand in scripts/check-chinese-pages.sh too, which asks for the Chinese of a changed one.
-page('start', 'try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
-page('run', 'install', 'Install', 'On your own server, with your own PostgreSQL, started together with the server.', quoted + section('Install it for your company'));
-if (/<(p|img)[ >]/.test(pictures(section('What works today')))) fail('README.md, "What works today": HTML that the site would leave out');
-page('start', 'what', 'What HotERP Does', 'What it does today, why you can trust its numbers, and what comes next.',
-  quoted + pictures(section('What works today')) + '\n\n## Numbers You Can Trust\n' + section('Numbers you can trust') + '\n\n## What Comes Next\n' + section('What comes next'));
-page('make', 'change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', section('Change it'));
+page('start', 'try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', false, () => section('Try it'));
+page('run', 'install', 'Install', 'On your own server, with your own PostgreSQL, started together with the server.', true, () => section('Install it for your company'));
+page('start', 'what', 'What HotERP Does', 'What it does today, why you can trust its numbers, and what comes next.', true, () =>
+  pictures(section('What works today')) + '\n\n## Numbers You Can Trust\n' + section('Numbers you can trust') + '\n\n## What Comes Next\n' + section('What comes next'));
+page('make', 'change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', false, () => section('Change it'));
 
 // ── Pages of the site itself ────────────────────────────────────────────────
 pair('(start)/index.md', warn(readFileSync(join(texts, 'index.md'), 'utf8'), notice), 'index.zh-Hans.md', true);

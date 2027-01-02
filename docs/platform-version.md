@@ -16,7 +16,7 @@ One pull request takes one version. When it crosses a major version, the `object
 | `Dockerfile` | the version of the runtime image. A `next` has no image, so while HotERP is on one it is not installed with Docker |
 | `.claude/skills`, `skills-lock.json` | the platform's skills of that version, see below |
 | `README.md`, [`ROADMAP.md`](ROADMAP.md), the designs, the manual | what they say of the version in use and of what the platform lacks. A page of the manual changes in both languages |
-| `apps/site/content/readme`, `apps/site/lib/home/zh.tsx` | the same sentences of the README and the roadmap in Chinese, as the website shows them |
+| `apps/site/content/readme`, `apps/site/lib/home/zh.tsx` | what trying, installing and changing HotERP say of the version, in both languages, and the sentences of the README and the roadmap in Chinese |
 | `.changeset/` | what the customer's administrator notices |
 
 To find what is said of a version: `git grep -nE '19\.0\.0|0\.0\.0-next|on .next.' -- '*.md' '*.ts' '*.tsx' Dockerfile`. ⛔ What was **measured** on a version
