@@ -14,7 +14,7 @@ export const CheckApprovalRule = defineHook({
   refusals: refusals('APPROVERS_MISSING', 'NOT_AN_APPROVER', 'APPROVAL_ROW_TAKEN', 'NO_AMOUNT_FOR_KIND'),
   handler: approvalRuleSaved,
   capabilities: ['api.read', 'api.write'],
-  timeoutMs: 5_000,
+  timeoutMs: 30_000, // as long as Close Accounts may take, whose turn comes before this one
 });
 
 /**

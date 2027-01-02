@@ -521,7 +521,7 @@ describe('Approval of orders', () => {
     await room.approve('purchase_order', id);
     expect(await press(false)).toMatchObject({ ok: false, code: 'ORDERED_TWICE' });
     expect(await press(true)).toMatchObject({ ok: true });
-    expect(await order(id)).toMatchObject({ status: 'confirmed', ordered_already: told.asked_although, drafts_asking_too: told.asked_although_drafts });
+    expect(await order(id)).toMatchObject({ status: 'confirmed', ...told, ordered_already: told.asked_although, drafts_asking_too: told.asked_although_drafts });
   });
 
   it('rule 348: an order that goes on without the tick no longer says that it was ticked', async () => {
@@ -549,6 +549,15 @@ describe('Approval of orders', () => {
     await line(only!, { purchase_request_line: null, quantity: 2 });
     expect(await ticked()).toMatchObject({ ok: true });
     expect(await order(id)).toMatchObject({ status: 'confirmed', asked_although: null, asked_although_drafts: null });
+  });
+
+  it('rule 342: a line that was taken off by the quantity 0 needs no price for the amount', async () => {
+    const { id, lines } = await buy([desks(2), { item: 'SCREW', quantity: 10, price: 1 }]);
+    expect(await confirm(id)).toBe('went on');
+    await reopen(id);
+    await line(lines[0]!, { quantity: 3 });
+    await line(lines[1]!, { quantity: 0, price: null });
+    expect(await confirm(id)).toBe('went on');
   });
 
   it('rule 348: ticked where nothing has been ordered already, it tells nothing', async () => {
