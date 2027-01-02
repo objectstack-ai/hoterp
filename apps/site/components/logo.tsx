@@ -12,7 +12,7 @@ export function Logo() {
         <rect x="12" y="7" width="8" height="8" rx="1.5" fill="#ff6a45" />
       </svg>
       <span className="wordmark">HotERP</span>
-      {/* On every page, in both languages, until the notice leaves the README. */}
+      {/* On every page with the logo, in both languages, until the notice leaves the README. */}
       {notice && <span lang="en" className="rounded border border-hot px-1.5 py-px text-xs font-medium text-hot">Preview</span>}
     </>
   );

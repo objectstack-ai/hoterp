@@ -140,7 +140,7 @@ const page = (area, name, title, description, body) =>
   pair(`(${area})/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`, `readme/${name}.zh-Hans.md`, body.startsWith('> '));
 
 // ── Before the first release ────────────────────────────────────────────────
-// The README says at its top that HotERP is a preview version, until its final acceptance. While it does, the site says the same words, and *Preview* stands beside the logo on every page.
+// The README says at its top that HotERP is a preview version, until its final acceptance. While it does, the site says the same words, and *Preview* stands beside the logo on every page with the logo.
 // While no version is released, both the quotation and the roadmap say that too.
 const notice = readNow('README.md').split('\n## ')[0].split('\n').filter((line) => line.startsWith('> ')).map((line) => line.slice(2)).join(' ');
 const roadmap = readNow('docs/ROADMAP.md');
