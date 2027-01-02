@@ -99,7 +99,7 @@ describe("Who enters suppliers' bills sees costs", () => {
       expect(Number((await office.rows(BILL, { id: draft.id }))[0].total), on).toBe(2920);
       expect(await ask(both, 'DELETE', `${BILL}/${draft.id}`)).toMatchObject({ ok: true });
     }
-    expect(await bills.settle(order.lines, undefined, manager)).toMatchObject({ ok: false, status: 404 });
+    expect(await bills.settle(order.lines, undefined, manager)).toMatchObject({ ok: false, status: 403 });
     expect(await office.rows(BILL)).toEqual([]);
 
     // Goods that came without an order, on the movement and on its line.

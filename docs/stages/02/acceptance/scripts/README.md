@@ -125,7 +125,7 @@ While the database is still there:
 node s2/inv.mjs $T            # on hand is the sum of the ledger, orders follow from their documents: "0 differences"
 node s2/refused2.mjs $T       # from the audit log: what was answered with an error and done all the same
 node s2/refused.mjs $T $T     # after four scripts: each refused document, as it stands in the database now
-pkill -f 'start --port 8133$'
+pkill -f 'start --port 8133( |$)'
 ```
 
 **Every refused document is looked up.** A draft with nothing written is right, and so is a reopened order that still has its reservations: `refused.mjs` counts it under *a draft with something written*. A posted one is right only when somebody pressed again and it went through; otherwise a person was told
@@ -146,7 +146,7 @@ On the version before, fill a database: the forty people for a minute, or the ex
 
 ```bash
 ./fresh-old.sh before 8133 && node setup-s2.mjs http://localhost:8133 before     # then fill it
-pkill -f 'start --port 8133$'; while pgrep -f 'start --port 8133$' >/dev/null; do sleep 1; done
+pkill -f 'start --port 8133( |$)'; while pgrep -f 'start --port 8133( |$)' >/dev/null; do sleep 1; done
 psql -h localhost -p 5433 -U postgres -c 'create database after template before owner objectstack'
 (setsid ./serve-fin.sh after 8134 > out/serve-8134.log 2>&1 &)                   # wait until localhost:8134/api/v1/health answers
 node same.mjs before after                                                      # every erp_ table: "the same", and its new columns

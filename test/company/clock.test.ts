@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Answer, User } from '../kit/app';
 import type { TestDatabase } from '../kit/database';
 import { buildOnce, LOAD_CLOCK, openCompany, type Company, type Day } from './company';
+import { failedJobs } from './failed-jobs';
 
 /**
  * The whole test of the company rests on this: a server that lives on a day of the story (docs/company-test/design.md, *Days*). It is tried in a month before the real one and in one after it, because the
@@ -234,7 +235,7 @@ describe.each([['before', year - 1], ['after', year + 1]])('in a March %s the re
 
   it('no job has failed, and still nothing shows the real day', async () => {
     await soon(async () => expect((await jobRuns()).filter(({ status }) => status === 'success').length).toBeGreaterThan(14));
-    expect((await company.database.query<any>(`select job_name, error from sys_job_run where status not in ('success', 'running')`))).toEqual([]);
+    expect(await failedJobs(company.database)).toEqual([]);
     expect(await columnsOnTheRealDay(company.database)).toEqual([]);
     expect(await changedOutsideTheStory(company.database, new Date(`${FIRST}T09:00:00Z`), day.now())).toEqual([]);
     await company.stop();

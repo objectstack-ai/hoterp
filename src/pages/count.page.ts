@@ -1,5 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
-import { linesToRead } from './lines.js';
+import { linesWithShelves } from './lines.js';
 import { OWN_FIELDS } from './own-fields.js';
 
 const columns = ['movement_number', 'movement_type', 'reason', 'movement_date', 'created_by'];
@@ -18,9 +18,9 @@ const draftsWith = (relationshipField: string, title: { en: string; 'zh-Hans': s
   },
 });
 /** Rule 217 of docs/stages/06-quality/design.md: goods that wait or are held are counted with the rest, and often stand somewhere else. Pieces that an operation still has are in no stock. */
-const setAside = (objectName: string, status: string[], columns: string[], title: { en: string; 'zh-Hans': string }) => ({
+const setAside = (objectName: string, status: string[], columns: string[], title: { en: string; 'zh-Hans': string }, onShelves = true) => ({
   type: 'record:related_list' as const,
-  visibleWhen: "record.status == 'draft'",
+  visibleWhen: `record.status == 'draft' && record.on_shelves ${onShelves ? '==' : '!='} true`,
   properties: {
     objectName,
     relationshipField: 'warehouse',
@@ -32,6 +32,11 @@ const setAside = (objectName: string, status: string[], columns: string[], title
     title,
   },
 });
+/** A warehouse without shelves does not get the column: see `linesWithShelves`. */
+const asideByShelf = (objectName: string, status: string[], columns: string[], title: { en: string; 'zh-Hans': string }) => [
+  setAside(objectName, status, columns, title),
+  setAside(objectName, status, columns.filter((name) => name !== 'shelf'), title, false),
+];
 
 /**
  * The page of a count. Rule 22 takes an ordinary movement as having happened when it was posted, so what already left or came in on
@@ -66,8 +71,8 @@ export const CountPage = definePage({
       // A phone cuts these titles off after some seven letters, so they differ from the first one on.
       draftsWith('from_warehouse', { en: 'Outgoing Drafts', 'zh-Hans': '出库草稿' }),
       draftsWith('to_warehouse', { en: 'Incoming Drafts', 'zh-Hans': '入库草稿' }),
-      setAside('erp_inspection', ['open', 'in_progress'], ['inspection_number', 'item', 'quantity', 'where_they_stand', 'batch', 'shelf', 'status'], { en: 'Waiting for Inspection', 'zh-Hans': '待检的货物' }),
-      setAside('erp_hold', ['open'], ['hold_number', 'item', 'left_quantity', 'where_they_stand', 'batch', 'shelf', 'what_is_wrong'], { en: 'Held Goods', 'zh-Hans': '已扣留的货物' }),
+      ...asideByShelf('erp_inspection', ['open', 'in_progress'], ['inspection_number', 'item', 'quantity', 'where_they_stand', 'batch', 'shelf', 'status'], { en: 'Waiting for Inspection', 'zh-Hans': '待检的货物' }),
+      ...asideByShelf('erp_hold', ['open'], ['hold_number', 'item', 'left_quantity', 'where_they_stand', 'batch', 'shelf', 'what_is_wrong'], { en: 'Held Goods', 'zh-Hans': '已扣留的货物' }),
     ],
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'count' }, OWN_FIELDS] } },
@@ -88,14 +93,14 @@ export const CountPage = definePage({
           sort: [{ field: 'line_number', order: 'asc' }],
         },
       },
-      linesToRead(
+      ...linesWithShelves(
         {
           objectName: 'erp_stock_count_line',
           relationshipField: 'stocktake',
           // A phone shows the first four.
           columns: ['item', 'batch', 'shelf', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
         },
-        "record.status == 'posted' || current_user.hasCapability('erp_post_count')",
+        { visibleWhen: "record.status == 'posted' || current_user.hasCapability('erp_post_count')" },
       ),
     ],
   },

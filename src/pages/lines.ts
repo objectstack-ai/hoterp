@@ -40,3 +40,18 @@ export const linesToRead = (
     ],
   },
 });
+
+/**
+ * The same where a line can name a shelf. The platform shows every column that is named, so there is one table for a document whose warehouse has shelves and one for the others, as on the slips. A movement
+ * that is no transfer has no second shelf.
+ */
+export const linesWithShelves = (list: LinesToRead, { onShelves = 'record.on_shelves', visibleWhen }: { onShelves?: string; visibleWhen?: string } = {}) => {
+  const without = (...names: string[]) => ({ ...list, columns: list.columns.filter((name) => !names.includes(name)) });
+  const when = (condition: string) => (visibleWhen ? `(${visibleWhen}) && ${condition}` : condition);
+  const transfer = list.columns.includes('to_shelf');
+  return [
+    linesToRead(without('shelf', 'to_shelf'), when(`${onShelves} != true`)),
+    linesToRead(without('to_shelf'), when(`${onShelves} == true${transfer ? " && record.movement_type != 'transfer'" : ''}`)),
+    ...(transfer ? [linesToRead(list, when(`${onShelves} == true && record.movement_type == 'transfer'`))] : []),
+  ];
+};

@@ -1267,7 +1267,7 @@ reason *moved within*.
 - *On hand* gets the column *shelf* and the view *Not on a Shelf*, for warehouses that have shelves. *By Shelf* is the list of shelves in
   walking order, with what lies on each. *Stock by Warehouse* on an item opens the shelves below each warehouse, with on hand, waiting and
   held; what is reserved and free stands on the warehouse only.
-- On the page of a document the columns *shelf* and *to shelf* stand where a line names one, and only there. In the table where lines are
+- On the page of a document the column *shelf* stands where the document's warehouse has shelves, and only there; *to shelf* on a transfer. In the table where lines are
   entered they stand for everybody, on every document whose lines can name a shelf, also in a company without shelves: the platform has no
   condition for such a column ([#46538](https://github.com/objectstack-ai/objectstack/issues/46538)), and one that starts hidden hides the
   shelf that a line names and is off again in the next document ([hoterp#765](https://github.com/objectstack-ai/hoterp/issues/765)). When

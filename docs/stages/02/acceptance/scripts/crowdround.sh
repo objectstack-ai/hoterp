@@ -5,4 +5,4 @@ echo "== $T on $1, $(date -u +%T)"; ./$F $T 8133; node setup-s2.mjs http://local
 export O=http://localhost:8133 DB=$T
 (cd s2 && node -e "import('./or.mjs').then(() => process.exit(0))" && sleep 5 && node crowd2.mjs ${3:-40} ${4:-135} $T)
 echo "-- inv"; node s2/inv.mjs $T; echo "-- refused2"; node s2/refused2.mjs $T
-cp out/serve-8133.log rounds/serve-$T.log; pkill -f 'start --port 8133$'; while pgrep -f 'start --port 8133$' >/dev/null; do sleep 1; done
+cp out/serve-8133.log rounds/serve-$T.log; pkill -f 'start --port 8133( |$)'; while pgrep -f 'start --port 8133( |$)' >/dev/null; do sleep 1; done

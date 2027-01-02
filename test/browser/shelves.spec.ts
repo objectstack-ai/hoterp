@@ -64,7 +64,7 @@ test('the slips, the counting sheet and the label', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('label.png'), fullPage: true });
 });
 
-test('EX-07-165 the page of a document shows a shelf only where a line names one', async ({ page }) => {
+test('EX-07-165 the page of a document shows a shelf only where its warehouse has shelves', async ({ page }) => {
   const [there] = await room.rows('erp_stock_movement', { to_warehouse: room.idOf('SHOP') });
   await openAs(page, room.app, room.users.clerk, `erp_stock_movement/record/${there.id}`);
   await expect(page.getByRole('main').getByText('DESK').first()).toBeVisible({ timeout: 30_000 });

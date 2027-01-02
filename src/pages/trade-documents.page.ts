@@ -4,7 +4,7 @@ import { PurchaseOrder } from '../objects/purchase-order.object.js';
 import { PurchaseReceipt } from '../objects/purchase-receipt.object.js';
 import { SalesOrder } from '../objects/sales-order.object.js';
 import { APPROVAL, WAITS_FOR_APPROVAL } from './approval-on-page.js';
-import { linesToRead } from './lines.js';
+import { linesToRead, linesWithShelves } from './lines.js';
 import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
 /** Fields of the row that another object, named by `object`, works out for this document as the page is read. `names` is the field by which it names the document. */
@@ -38,7 +38,7 @@ export const documentPage = ({ object, first, notice, lines, worked, last, canWa
       ...(canWait ? [APPROVAL] : []),
       { type: 'record:details', properties: { sections: [{ group: first }, ...(last ? [] : [OWN_FIELDS])] } },
       ...workedOut(notice),
-      linesToRead(lines),
+      ...(lines.columns.includes('shelf') ? linesWithShelves(lines) : [linesToRead(lines)]),
       ...workedOut(worked),
       ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }, ownFieldsOf(object)] : []),
     ],
@@ -93,7 +93,7 @@ export const PurchaseReceiptPage = documentPage({
   label: 'Purchase Receipt',
   object: PurchaseReceipt,
   first: 'receipt',
-  // A column where every value is empty is not shown, so this one is there only for outside work.
+  // The last column is for outside work. Nothing on a receipt says whether it has any, so it stands on all of them.
   lines: { objectName: 'erp_purchase_receipt_line', relationshipField: 'purchase_receipt', columns: [...movedColumns, 'production_report'] },
   last: ['more'],
 });
