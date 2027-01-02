@@ -1119,6 +1119,17 @@ of CHIEF as approver.
 
 Rule 345.
 
+### EX-07-293 Handed to whoever wrote it, and on from there
+
+ANNA writes an order for 2,000.00. BEN presses Confirm, and it waits for BOSS. BOSS hands the request on to ANNA, and ANNA hands it
+on to CHIEF, who approves. BEN presses Confirm. In a second case BOSS hands it on to CHIEF directly. In a third *their own documents
+too* is on, BOSS holds *Purchasing* too and wrote the order, and hands the request on to CHIEF directly.
+
+**Answer.** The answer of CHIEF does not count, and BOSS is asked again. In the second and in the third case the order is confirmed,
+with the name of CHIEF as approver.
+
+Rule 345.
+
 ## Part 7D: converting an item
 
 Further items: EMPTY (an empty bottle, piece), GLUEB (glue in a bottle, piece, batches, a kilogram = 2 pieces), SECOND (a desk of second quality,
