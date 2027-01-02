@@ -265,6 +265,65 @@ describe('What does not count as approved', () => {
     });
   });
 
+  describe('rule 345: the same for a purchase request and an issue', () => {
+    beforeAll(async () => {
+      await room.person('DREW', ['erp_purchasing', 'erp_stock_clerk'], false);
+      await room.person('HAL', []);
+      await room.stack.seed('sys_user_permission_set', [{ user_id: room.personId('DREW'), permission_set: 'organization_admin' }]);
+    });
+    const shownOf = async (kind: 'purchase_request' | 'issue', id: string) => {
+      const { status, approval, approved_by, approved_at, approved_version } = await room.head(kind, id);
+      return { status, approval, approved_by, approved_at, approved_version };
+    };
+    const NONE = { approved_by: null, approved_at: null, approved_version: null };
+
+    it('a request that is withdrawn and submitted again', async () => {
+      await room.rules({ purchase_request: [{ approvers: ['BOSS', 'CHIEF'] }] });
+      const { id, lines } = await room.wanted([['DESK', 1]], 'DREW' as Role);
+      const submit = () => room.pressed('purchase_request', id, 'DREW');
+      const withdraw = () => saved(room.ask('withdraw', id, {}, 'DREW' as Role));
+      expect(await submit()).toBe('asks BOSS, CHIEF');
+      const [request] = await room.requests('purchase_request', id);
+      await saved(room.call('DREW' as Role, 'POST', `/approvals/requests/${request.id}/reassign`, { to: room.personId('HAL'), from: room.personId('BOSS') }));
+      await room.approve('purchase_request', id, 'HAL');
+      expect(await submit()).toBe('asks BOSS, CHIEF (again_handed_on: HAL)');
+      expect(await shownOf('purchase_request', id)).toEqual({ status: 'draft', approval: 'pending', ...NONE });
+      await room.approve('purchase_request', id);
+      expect(await submit()).toBe('went on');
+      const before = await shownOf('purchase_request', id);
+      expect(before).toMatchObject({ status: 'submitted', approval: 'approved', approved_by: room.personId('BOSS') });
+      await withdraw();
+      await room.stopApprover('BOSS');
+      try {
+        expect(await submit()).toBe('went on');
+      } finally {
+        await room.makeApprover('BOSS');
+      }
+      expect(await shownOf('purchase_request', id)).toEqual({ ...before, approved_version: null });
+      await withdraw();
+      await saved(room.call('DREW' as Role, 'PATCH', `/data/erp_purchase_request_line/${lines[0]}`, { quantity: 2 }));
+      expect(await submit()).toBe('asks BOSS, CHIEF');
+      expect(await shownOf('purchase_request', id)).toEqual({ status: 'draft', approval: 'pending', ...NONE });
+    });
+
+    it.each(['is asked about again', 'goes on without a question'])('an issue that %s', async (then) => {
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+      await room.rules({ issue: [{ approvers: ['BOSS'] }] });
+      const { id } = await room.draft({ type: 'issue', reason: 'sample', from: 'MAIN', lines: [{ item: 'DESK', quantity: 2 }] }, 'DREW' as Role);
+      const post = () => room.pressed('issue', id, 'CARL');
+      expect(await post()).toBe('asks BOSS');
+      await room.approve('issue', id, 'DREW');
+      if (then === 'is asked about again') {
+        expect(await post()).toBe('asks BOSS (again_writer: DREW)');
+        expect(await shownOf('issue', id)).toEqual({ status: 'draft', approval: 'pending', ...NONE });
+        await room.approve('issue', id);
+      } else await room.changeRule({ kind: 'issue' }, { active: false });
+      expect(await post()).toBe('went on');
+      expect(await shownOf('issue', id)).toMatchObject(then === 'is asked about again' ? { status: 'posted', approval: 'approved', approved_by: room.personId('BOSS') } : { status: 'posted', approval: null, ...NONE });
+      expect(await room.onHand()).toEqual({ 'DESK MAIN': 8 });
+    });
+  });
+
   it('rule 346: an approved issue asks again when the same number is in a larger unit', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 1000 }]);
     await room.rules({ issue: [{ approvers: ['BOSS'] }] });
