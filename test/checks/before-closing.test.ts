@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openClosing, type Closingroom } from '../costs/closing-room';
+import { correcting } from '../correct/acts';
 import { day } from '../fixtures/stock-company';
 
 /** Rule 403 of docs/stages/07/design.md: what a closing asks of the check. */
@@ -32,13 +33,13 @@ describe('Before a closing', () => {
     await work();
     expect(await closeStock(-5, true)).toMatchObject({ ok: true });
     // Nothing was passed over, so nothing is kept of the tick.
-    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: false, open_differences: 0, not_checked: false });
+    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: false, open_differences: 0, open_corrections: 0, not_checked: false });
     await older(25);
     expect(await closeStock(-4)).toMatchObject(NOT('RESOURCE_CONFLICT', 'Press Check Now'));
     expect(await closeStock(-6)).toMatchObject({ ok: true });
     // Whoever reopens passes nothing over, whatever is sent.
-    expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-7), closed_anyway: true, open_differences: 99, not_checked: true })).toMatchObject({ ok: true });
-    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: false, open_differences: 0, not_checked: false });
+    expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-7), closed_anyway: true, open_differences: 99, open_corrections: 99, not_checked: true })).toMatchObject({ ok: true });
+    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: false, open_differences: 0, open_corrections: 0, not_checked: false });
   });
 
   it('a check of the last 24 hours counts, also when a newer one failed (EX-07-283)', async () => {
@@ -84,6 +85,44 @@ describe('Before a closing', () => {
     expect(await closeAccounts(-5)).toMatchObject(NOT('ACCOUNTS_NOT_CLOSED', 'not what the ledger gives: 1'));
     expect(await closeAccounts(-5, true)).toMatchObject({ ok: true });
     expect(await newest('erp_accounts_closing')).toMatchObject({ closed_anyway: true, open_differences: 1, not_checked: false });
+  });
+
+  it('EX-07-281: corrections that are not posted are named, and passed over with Close Anyway only', async () => {
+    const { corrected } = correcting(room);
+    const { receipt } = await room.bought(10, 100, -3);
+    const { draft } = await corrected('erp_purchase_receipt', receipt);
+    // Its own day says nothing: the goods are missing since the day of the reversal.
+    expect(await room.call('manager', 'PATCH', `/data/erp_purchase_receipt/${draft.id}`, { receipt_date: day(0) })).toMatchObject({ ok: true });
+    await room.valued();
+    await pressed();
+    await work();
+    expect(await closeStock(-4)).toMatchObject({ ok: true });
+    expect(await closeStock(-1)).toMatchObject(NOT('RESOURCE_CONFLICT', `Corrections that are not posted: ${draft.receipt_number}.`));
+    expect(await closeStock(-1, true)).toMatchObject({ ok: true });
+    expect(await newest('erp_stock_closing')).toMatchObject({ closed_anyway: true, open_differences: 0, open_corrections: 1, not_checked: false });
+    expect(await closeAccounts(-1)).toMatchObject(NOT('ACCOUNTS_NOT_CLOSED', `Corrections that are not posted: ${draft.receipt_number}.`));
+    expect(await closeAccounts(-1, true)).toMatchObject({ ok: true });
+    expect(await newest('erp_accounts_closing')).toMatchObject({ closed_anyway: true, open_differences: 0, open_corrections: 1, not_checked: false });
+  });
+
+  it('a correction of a bill is asked for by the accounts alone', async () => {
+    const { corrected } = correcting(room);
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 5 }], { date: day(-9) });
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2, price: 110 }] });
+    await room.delivered({ with: 'NORTH', date: day(-6), lines: [{ for: order.lines[0], quantity: 2 }] });
+    const [bill] = await room.made(room.bill(order));
+    expect(await room.editBill(bill, { bill_date: day(-5) })).toMatchObject({ ok: true });
+    await room.posted(bill);
+    const { draft } = await corrected('erp_sales_bill', bill);
+    await room.valued();
+    await pressed();
+    await work();
+    expect(await closeStock(-1)).toMatchObject({ ok: true });
+    expect(await closeAccounts(-6)).toMatchObject({ ok: true });
+    expect(await closeAccounts(-1)).toMatchObject(NOT('ACCOUNTS_NOT_CLOSED', `Corrections that are not posted: ${draft.bill_number}.`));
+    await room.posted(draft as never);
+    expect(await closeAccounts(-1)).toMatchObject({ ok: true });
+    expect(await newest('erp_accounts_closing')).toMatchObject({ closed_anyway: false, open_corrections: 0 });
   });
 
   it('an open item that is wrong is told with its amounts only to whoever works with money, and a source that cannot be right is not taken over', async () => {

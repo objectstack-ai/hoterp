@@ -7,7 +7,7 @@ order: 3
 # Correcting a Posted Movement
 
 A posted movement is never edited or deleted, so that everybody can see later what happened. To put a mistake right, a stock manager
-**reverses** the movement, which takes it back completely, and someone enters it again. **Copy** saves the typing.
+**corrects** the movement, which takes it back and makes a draft with the same content, or **reverses** it, which only takes it back.
 
 A movement that is still a draft needs none of this: change it, or delete it.
 
@@ -15,12 +15,14 @@ A movement that is still a draft needs none of this: change it, or delete it.
 
 You received 50 desks and entered 500, on a receipt of thirty lines:
 
-1. Open the receipt and press **Reverse**. Leave the date empty and confirm. What is on hand is as it was before the receipt.
-2. On the same page, press **Copy**. A new draft opens with the same thirty lines.
-3. Correct the line, set the **Date** to the day the goods came, and press **Post**.
+1. Open the receipt and press **Correct**. Leave the date empty and confirm. The receipt is reversed, and a draft with the same thirty
+   lines and the same date opens.
+2. Correct the line and press **Post**.
 
-If some of the goods have left already, post the corrected copy first and reverse the wrong receipt after it. Otherwise the reversal is
-refused, because it would take out more than is there.
+What *Correct* does on every kind of document is on the page [Correcting a Posted Document](./erp_basics_correcting.md).
+
+If so many of the goods have left already that fewer are there than the receipt brought in, *Correct* is refused. Enter the difference as an
+issue or a receipt of its own. Or press **Copy**, post the corrected copy first, and reverse the wrong receipt after it.
 
 ## Reversing
 

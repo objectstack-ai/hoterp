@@ -1,5 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { corrections } from './corrects.js';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
 import { QUALITY_LISTS } from './quality-fields.js';
 
@@ -26,7 +27,7 @@ export const PurchaseReceipt = ObjectSchema.create({
     {
       key: 'receipt',
       label: 'Receipt',
-      fields: ['receipt_number', 'status', 'kind', 'supplier', 'supplier_document_number', 'receipt_date', 'warehouse', 'reverses', 'posted_at', 'on_shelves'],
+      fields: ['receipt_number', 'status', 'kind', 'supplier', 'supplier_document_number', 'receipt_date', 'warehouse', 'reverses', 'corrects', 'corrected_by', 'posted_at', 'on_shelves'],
     },
     {
       key: 'lines',
@@ -101,6 +102,7 @@ export const PurchaseReceipt = ObjectSchema.create({
       deleteBehavior: 'restrict',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
+    ...corrections('erp_purchase_receipt'),
   },
   indexes: [{ fields: ['status', 'receipt_date'] }, { fields: ['supplier', 'status'] }],
 });

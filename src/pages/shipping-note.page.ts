@@ -27,6 +27,7 @@ export const ShippingNote = definePage({
       name: 'main',
       components: [
         details(['issue_date', 'supplier_name', 'supplier_address', 'purchase_orders', 'warehouse']),
+        details(['replaces'], '!isBlank(record.replaces)'),
         details(['note'], '!isBlank(record.note)'),
         details(['pieces_quantity'], `${PIECES} && record.pieces_quantity > 0`),
         table(

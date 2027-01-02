@@ -1,7 +1,8 @@
 import type { Dashboard } from '@objectstack/spec/ui';
 import { notClosed } from './not-closed.js';
+import { correctionsNotPosted } from './corrections.js';
 
-/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, and goods to be counted again. */
+/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted again, and corrections not posted. */
 export const StockHome: Dashboard = {
   name: 'erp_stock_home',
   label: 'Home',
@@ -78,5 +79,7 @@ export const StockHome: Dashboard = {
       layout: { x: 8, y: 2, w: 4, h: 2 },
     },
     notClosed('stock', { x: 8, y: 4, w: 4, h: 2 }),
+    // Below the list, which is to be in sight on a phone.
+    ...correctionsNotPosted(6, { movements: 'erp_stock_movement', receipts: 'erp_purchase_receipt', deliveries: 'erp_delivery', material_issues: 'erp_material_issue' }, 'kpi'),
   ],
 };

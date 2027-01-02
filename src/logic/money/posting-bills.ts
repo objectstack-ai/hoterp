@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Side } from '../../objects/money.js';
 import { refuseClosedAccounts } from '../accounts/closed.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
+import type { AfterReverse, Reversed } from '../correct/correcting.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
@@ -18,7 +19,7 @@ import { askedOfBill } from './approval-of-bills.js';
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
 import { differencesOn, notAccepted, withoutOrderPrice } from './differences.js';
-import { booksOfDocument, depositsFor, openBooks, settle, type Books, type Item } from './matching.js';
+import { booksOfDocument, depositsFor, openBooks, settle, type Books, type Item, type Undone } from './matching.js';
 import { taxesOn, typedTaxes, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
 
@@ -123,14 +124,18 @@ export const otherUnitOf = (line: Row, holds: unknown, order: string, items: Map
 /**
  * Rule 51: the lines in a unit that is neither the base unit nor that of the line they name, when that unit holds something else by now than when they were saved. `unitNamed` answers the unit of what a line names.
  * The paper would say so many of a unit and mean another quantity.
+ *
+ * Rule 408 of docs/stages/07/design.md: the draft of a correction (`corrects`) is refused as well where the item has lost the unit, whatever the line names, since nobody can enter it any more.
  */
-export const unitsChanged = async (ctx: Ctx, lines: Row[], unitNamed: (line: Row) => unknown, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>): Promise<Finding[]> => {
-  const third = lines.filter((line) => goodsKey(line) && !line.price_only && line.unit && line.unit !== line.base_unit && line.unit !== unitNamed(line));
-  if (!third.length) return [];
-  const units = await unitsOf(ctx, third.map((line) => line.item));
-  return third.flatMap((line) => {
+export const unitsChanged = async (ctx: Ctx, { corrects }: Row, lines: Row[], unitNamed: (line: Row) => unknown, items: Map<string, Pick<AppRecord<'erp_item'>, 'code'>>): Promise<Finding[]> => {
+  const third = (line: Row) => line.unit !== unitNamed(line);
+  const asked = lines.filter((line) => goodsKey(line) && !line.price_only && line.unit && line.unit !== line.base_unit && (corrects || third(line)));
+  if (!asked.length) return [];
+  const units = await unitsOf(ctx, asked.map((line) => line.item));
+  return asked.flatMap((line): Finding[] => {
     const holds = units.get(line.item + '|' + line.unit)?.base_units_per_unit;
-    if (holds == null || Number(holds) === Number(line.base_units_per_unit)) return [];
+    if (corrects && holds == null) return [{ reason: 'unit_gone', params: { line: String(line.line_number), goods: items.get(line.item)?.code ?? '', unit: String(line.unit) } }];
+    if (!third(line) || holds == null || Number(holds) === Number(line.base_units_per_unit)) return [];
     const { goods, held, holds: now } = otherUnitOf(line, holds, '', items);
     return [{ reason: 'unit_changed', params: { line: String(line.line_number), goods, held, holds: now } }];
   });
@@ -333,7 +338,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await rowsById(ctx, `erp_${of.party}`, [bill[of.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => (one as Row)[of.party])], ['name']);
     const found = lines.flatMap((line) => wrongOnLine(side, line, bill, goods!, { items, categories, parties }));
-    found.push(...(await unitsChanged(ctx, lines, (line) => {
+    found.push(...(await unitsChanged(ctx, bill, lines, (line) => {
       const ordered = goods!.order_line.get(line.order_line);
       return ordered ? lastConfirmed(ordered).unit : goods!.movement_line.get(line.movement_line)?.unit;
     }, items)));
@@ -405,15 +410,21 @@ const creditsOf = async (ctx: Ctx, { object, field }: Of, lines: Row[]) => {
     reversed_on: undone.map(({ bill_date }) => dayText(bill_date)).sort().pop(),
   };
 };
-const COPIED = ['kind', 'currency', 'payment_terms', 'use_deposits', 'note', 'last_line_number'];
-const COPIED_ON_LINE = [
+export const COPIED = ['kind', 'currency', 'payment_terms', 'use_deposits', 'note', 'last_line_number'];
+export const COPIED_ON_LINE = [
   'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', 'category', 'item', 'description', 'quantity', 'unit', 'base_units_per_unit', 'base_quantity', 'base_unit', 'price', 'discount',
   'tax_rate', 'rate_date',
 ];
 const taken = (row: Row, fields: string[]) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null]));
 
-/** Rule 59, for a caller who may reverse. `wanted` is the date asked for, or nothing for today. `number` is that of the bill as the caller read it. */
-export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted: string | undefined, credit: CreditSteps): Promise<Answer> => settle(ctx, number, async (startAgain) => {
+/** With the goods behind it as they were taken, and what was undone. */
+export interface ReversedBill extends Reversed {
+  goods: Goods;
+  undone: Undone;
+}
+
+/** Rule 59, for a caller who may reverse. `after` is what *Correct* does then, in the same transaction. `wanted` is the date asked for, or nothing for today. `number` is that of the bill as the caller read it. */
+export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted: string | undefined, credit: CreditSteps, after?: AfterReverse<ReversedBill>): Promise<Answer | object> => settle(ctx, number, async (startAgain) => {
   const of = POSTED[side];
   const [Bill, BillLine, Tax] = [rowsOf(ctx, of.object), rowsOf(ctx, `${of.object}_line`), rowsOf(ctx, `${of.object}_tax`)];
   // 1. The document's own status.
@@ -464,6 +475,7 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
   await books.writeItems(source);
   await writeAllBilled(ctx, of, lines, kind === 'credit' ? 1 : -1);
   await books.writeEntries(source);
+  if (after) return after({ original, lines, date, today, reversal: reversal.bill_number, goods, undone: books.undone });
   return { id: reversal.id, bill_number: reversal.bill_number };
 });
 

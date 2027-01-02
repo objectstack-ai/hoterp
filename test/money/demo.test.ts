@@ -56,7 +56,7 @@ describe('Money at Maple Lane Furniture', () => {
     expect(pages.length).toBeGreaterThan(20);
   });
 
-  it('shows something behind every number of the overview', async () => {
+  it('shows something behind every number of the overview, but for corrections that wait', async () => {
     const zero = [];
     for (const { id, dataset, values, filter } of AccountsHome.widgets.filter(({ type }) => type === 'metric')) {
       const runtimeFilter = JSON.parse(JSON.stringify(filter).replaceAll('{today}', day()));
@@ -64,7 +64,8 @@ describe('Money at Maple Lane Furniture', () => {
       expect(answer, `${id}: ${answer.message}`).toMatchObject({ ok: true });
       if (!Number(answer.data.rows[0]?.[values![0]] ?? 0)) zero.push(id);
     }
-    expect(zero).toEqual(['differences_of_money']);
+    // A correction of a bill or a payment that nobody posted is what these numbers warn of. The one that waits at Maple Lane is an issue of the workshop, not money.
+    expect(zero).toEqual(['differences_of_money', 'corrected_sales_bills', 'corrected_purchase_bills', 'corrected_customer_payments', 'corrected_supplier_payments']);
   });
 
   // The closing was saved with its figures, and the costs that they come from are saved beside it. The job finds nothing to do, and after it the figures are still those of the ledgers.

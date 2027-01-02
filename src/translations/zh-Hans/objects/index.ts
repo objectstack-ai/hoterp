@@ -118,3 +118,4 @@ export { erp_check } from './check.js';
 export { erp_check_notice } from './check-notice.js';
 export { erp_difference } from './difference.js';
 export { erp_accounts_open, erp_stock_open } from './open-since.js';
+export { erp_correction } from './correction.js';

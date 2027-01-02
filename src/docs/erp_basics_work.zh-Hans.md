@@ -57,7 +57,7 @@ HotERP 记录货物从供应商到客户的全过程。这一页把整个过程�
 
 ## 其他工作
 
-- **更正和盘点。** 已过账的单据不能修改，只能[冲销](./erp_stock_reversing.md)。货架上和 HotERP 里对不上时，就[盘点](./erp_stock_counting.md)。
+- **更正和盘点。** 已过账的单据不能修改，只能[更正或冲销](./erp_basics_correcting.md)。货架上和 HotERP 里对不上时，就[盘点](./erp_stock_counting.md)。
 - **维护设备。** 所有人都可以[报障](./erp_maintenance_jobs.md)。[维护计划](./erp_maintenance_plans.md)生成定期的维护工单，由技术员完成。
 - **追查批次。** 从发货单查到用料，或者从一批用料查到每个客户：见[批次追溯](./erp_making_batches.md)。
 

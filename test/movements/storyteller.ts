@@ -8,6 +8,7 @@ import type { MoneyExtra, MoneyKind, MoneyStep } from '../oracle/money-story';
 import type { BlanketStep } from '../oracle/blanket-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
+import type { CorrectingStep } from '../oracle/correcting-story';
 import type { CostKind, CostStep } from '../oracle/cost-story';
 import type { Answer } from '../kit/app';
 import { reserveAhead } from '../orders/reserving/settings';
@@ -32,7 +33,7 @@ export interface Stage {
   unitOf: (name: string) => string;
 }
 /** Of the steps that cost goods, a story of bills has the one that corrects a rate. */
-type AnyStep = Step | TradeStep | BlanketStep | RequestStep | MoneyStep | QualityStep | CostStep;
+type AnyStep = Step | TradeStep | BlanketStep | RequestStep | MoneyStep | QualityStep | CostStep | CorrectingStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. `left`: the items that left what was reversed without a cost, each with the day of the right receipt. `late`: what the customer has overdue. */
 type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string; left?: { item: string; date: string }[]; late?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
@@ -71,6 +72,12 @@ export interface Quality {
   prepare: (room: Stage['room'], places: World, stage: Stage) => Promise<void>;
   /** After every step that was accepted. */
   same: (stage: Stage, model: Model) => Promise<void>;
+}
+
+/** What a story with *Correct* needs on top: `test/correct/story-acts.ts`. */
+export interface Corrections {
+  /** After every step that was accepted. `expected` is the answer of the second calculation. */
+  same: (step: AnyStep, stage: Stage, model: Model, expected: ReturnType<typeof play>) => Promise<void>;
 }
 
 /** Looks at the app and at the second calculation between two steps, and leaves both as they were. */
@@ -207,8 +214,8 @@ export const NO_COUNTS = { count: false };
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, costs, blocking = false, meanwhile, ahead = null }:
-    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; costs?: Costs; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, costs, blocking = false, meanwhile, ahead = null, corrections }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; costs?: Costs; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null; corrections?: Corrections } = {},
 ) => describe(title, () => {
   const today = day();
   const billing = trade?.money !== undefined || costs !== undefined;
@@ -265,7 +272,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, blankets: trade?.blankets ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false, corrections: corrections !== undefined }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;
@@ -306,6 +313,7 @@ export const tellStories = (
         await same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       }
       if (ok) await trade?.said?.(step, stage, expected).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
+      if (ok) await corrections?.same(step, stage, model, expected).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       if (ok && step.do === 'close accounts') costs!.closed?.(stage, model);
       if (step.do === 'value' && !costs!.upgrade) await costs!.valued(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       vi.setSystemTime(Date.now() + 1000);

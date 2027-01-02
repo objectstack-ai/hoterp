@@ -31,6 +31,9 @@ export { ItemReservedBeyondStock, ReservedBeyondStock } from './reserved-beyond-
 export { ReturnDelivery, ReturnReceipt } from './return-goods.action.js';
 export { ReverseDelivery, ReverseReceipt } from './reverse-goods.action.js';
 export { ReverseMovement } from './reverse-movement.action.js';
+export {
+  CorrectCustomerPayment, CorrectDelivery, CorrectMaterialIssue, CorrectMovement, CorrectPurchaseBill, CorrectReceipt, CorrectSalesBill, CorrectSupplierPayment,
+} from './correct.action.js';
 export { WhatItCosts } from './what-it-costs.action.js';
 export { ServicesElsewhere } from './services-elsewhere.action.js';
 export { StockByWarehouse } from './stock-by-warehouse.action.js';

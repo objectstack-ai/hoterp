@@ -1,5 +1,6 @@
 import type { Dashboard } from '@objectstack/spec/ui';
 import { notClosed } from './not-closed.js';
+import { correctionsNotPosted } from './corrections.js';
 import { reservedOnHold } from './reserved-on-hold.js';
 
 const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
@@ -21,7 +22,7 @@ const overdue = { open_amount: { $gt: 0 }, due_date: { $lt: '{today}' } };
 export const AccountsHome: Dashboard = {
   name: 'erp_accounts_home',
   label: 'Accounts Overview',
-  description: 'What is to be billed, what is overdue, which drafts wait, which need an approval, which deposits are left over, and where a cost needs a look.',
+  description: 'What is to be billed, what is overdue, which drafts wait, which need an approval, which deposits are left over, which corrections are not posted, and where a cost needs a look.',
   columns: 12,
   widgets: [
     {
@@ -91,7 +92,8 @@ export const AccountsHome: Dashboard = {
     {
       id: 'differences_of_money', type: 'metric', title: 'Differences from the Ledger', dataset: 'erp_difference', values: ['differences'], filter: { status: 'open', whose: 'money' }, colorVariant: 'danger', layout: tile(9, 8),
     },
-    notClosed('accounts', { ...tile(0, 10), w: 6 }),
-    reservedOnHold(12),
+    ...correctionsNotPosted(10, { sales_bills: 'erp_sales_bill', purchase_bills: 'erp_purchase_bill', customer_payments: 'erp_customer_payment', supplier_payments: 'erp_supplier_payment' }),
+    notClosed('accounts', { ...tile(0, 12), w: 6 }),
+    reservedOnHold(14),
   ],
 };

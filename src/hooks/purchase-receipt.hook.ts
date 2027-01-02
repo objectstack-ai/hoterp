@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { receiptSaved } from '../logic/goods/receipts-as-saved.js';
 import { refusals } from '../posting/refusals.js';
@@ -8,6 +9,7 @@ export const KeepPurchaseReceiptWithDraft = defineHook({
   label: 'A receipt changes only while it is a draft',
   object: 'erp_purchase_receipt',
   events: ['beforeUpdate', 'beforeDelete'],
+  condition: P`record.corrected_by == previous.corrected_by`,
   refusals: refusals('JUST_POSTED', 'HELD_LINE_STAYS'),
   runAs: 'system', // the status is read-only for a person
   handler: receiptSaved,

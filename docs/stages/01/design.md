@@ -193,38 +193,42 @@ unit, never by the database's collation.
     below it are loaded. A large warehouse is loaded into several counts one after the other. Lines can also be added by hand. An
     item and batch has one line in a count. Once a line has a counted quantity, the warehouse of the count cannot change. A line
     does not move to another count.
-20. The quantity in the system is what the system held at counting time: the moment the counted quantity was first saved, or the
-    document's *counted at* when the count was written on paper and entered later. Correcting a quantity keeps the moment. To
-    count again, the quantity is emptied and saved, and the next entry takes a new moment; where *counted at* is set, it is
-    changed or cleared first. What was posted by then, that moment included, counts, whatever date it carries. It is worked out
-    from the ledger when the count is posted; the number on the line is for reading only, and only managers see it, so that nobody
-    counts towards it. Before that, **Work Out Differences** on a draft count writes it on every counted line, as Post would, and
-    posts nothing, so that a manager sees what a count will change and can send a line back to be counted again. It is for whoever
-    may post the count. It keeps steps 1 to 4 of the order of writes and changes only the numbers on the lines; where Post would
-    refuse by rule 13, 22 or 23, it writes them all the same and its answer names the lines. Whatever else refuses Post refuses it
-    too. The difference is always the counted quantity less that number. A line loses the number when its quantity is emptied or
-    its item or batch changes, and every line does when *counted at* changes. Post works everything out anew and alone decides.
+20. The quantity in the system is what the system held at counting time: the moment the counted quantity was first
+    saved, or the document's *counted at* when the count was written on paper and entered later. Correcting a quantity
+    keeps the moment. To count again, the quantity is emptied and saved, and the next entry takes a new moment; where
+    *counted at* is set, it is changed or cleared first. What was posted by then, that moment included, counts, whatever
+    date it carries. It is worked out from the ledger when the count is posted; the number on the line is for reading
+    only, and only managers see it, so that nobody counts towards it. Before that, **Work Out Differences** on a draft
+    count writes it on every counted line, as Post would, and posts nothing, so that a manager sees what a count will
+    change and can send a line back to be counted again. It is for whoever may post the count. It keeps steps 1 to 4 of
+    the order of writes and changes only the numbers on the lines; where Post would refuse by rule 13, 22 or 23, or ask
+    by rule 393 of stage 7, it writes them all the same and its answer names the lines. Whatever else refuses Post
+    refuses it too. The difference is always the counted quantity less that number. A line loses the number when its
+    quantity is emptied or its item or batch changes, and every line does when *counted at* changes. Post works
+    everything out anew and alone decides.
 21. Posting a count adds the difference between counted and system quantity to what is on hand now. Goods that move before or after
     the counting are therefore neither lost nor taken twice. A line left empty was not counted and is skipped: at posting only rules
     10 and 19 apply to it. 0 means none were there. A difference of zero writes no ledger row. A count without any counted line is
     refused.
-22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch were
-    touched in that warehouse by another count, by a reversal, by a correction, or by a movement posted on a later day than its
-    own date and dated on or before the day of counting. Each of these may already be part of what was counted. Touched means a
-    ledger row posted after the counting time; a count that found no difference wrote none and touches nothing. The same refusal
-    meets a line whose goods were counted later by a count that is already posted, with or without a difference: the later
-    counting stands. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists
-    the warehouse's draft movements and asks to post them before counting. A count is also refused while the platform's today is
-    another day than today in the time zone of rule 12, and the message asks for the zone to be set in Settings.
-    **22a.** A posted count can also be overtaken. The balance keeps when its goods were last counted and by which posted count.
-    Last means the latest counting time and, of two equal ones, the count posted later; posting a count writes this also for a
-    line without a difference. A movement that is not a reversal, entered late (posted on a later day than its own date) and dated
-    on or before the day of that counting, and a reversal of a movement that itself was posted by the time of that counting, may
-    already be part of what was counted. Both are posted all the same, because the document has to be right. They mark the balance
-    *to be counted again* from the moment of their posting; a mark that is there stays. The answer names the goods and the count,
-    also when the mark was there already, and Home lists them, also at zero on hand, until a line that was counted after the mark
-    was set is posted, with or without a difference. A correction posted on its own day does not mark anything: whoever writes
-    goods off after a count decides whether the count had already missed them, and the manual says so.
+22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch
+    were touched in that warehouse by another count, by a reversal, by a correction, or by a movement posted on a later
+    day than its own date and dated on or before the day of counting. Each of these may already be part of what was
+    counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and
+    touches nothing. The same refusal meets a line whose goods were counted later by a count that is already posted,
+    with or without a difference: the later counting stands. An ordinary movement of the same day is taken as having
+    happened when it was posted, so the count page lists the warehouse's draft movements and asks to post them before
+    counting. A count is also refused while the platform's today is another day than today in the time zone of rule 12,
+    and the message asks for the zone to be set in Settings. **22a.** A posted count can also be overtaken. The balance
+    keeps when its goods were last counted and by which posted count. Last means the latest counting time and, of two
+    equal ones, the count posted later; posting a count writes this also for a line without a difference. A movement
+    that is not a reversal, entered late (posted on a later day than its own date) and dated on or before the day of
+    that counting, and a reversal of a movement that itself was posted by the time of that counting, may already be part
+    of what was counted. Both are posted all the same, because the document has to be right. They mark the balance *to
+    be counted again* from the moment of their posting; a mark that is there stays. The answer names the goods and the
+    count, also when the mark was there already, and the *Stock Overview* lists them, also at zero on hand, until a line
+    that was counted after the mark was set is posted, with or without a difference. A correction posted on its own day
+    does not mark anything: whoever writes goods off after a count decides whether the count had already missed them,
+    and the manual says so.
 23. A difference that would make stock negative, now, or at the end of the line's day or of any later day (rule 14), refuses the
     count and names the lines to count again. Each line is dated the day it was counted: the day of *counted at*, or else the day
     its quantity was first saved, in the time zone of rule 12. A count may be posted later, and rules 13 and 14 apply to each line
@@ -299,28 +303,35 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 
 ## Screens
 
-- **Menu:** Stock (on hand, movements, counts, reorder levels, batches; closing; *Reports*: ledger, stock on a past date,
-  batches expiring), Master data (items, groups, warehouses, HotERP settings). *Running low* is a view beside the reorder
-  levels.
-- **HotERP is one app, and its menu is divided into modules**, which are the platform's *areas*: Home, Sales, Purchasing,
-  Stock, Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the module
-  that is open and is where a person changes it; the menu on the left has the entries of that module and of no other. *Home*
-  has the page of that name, tasks, notes, the user manual, the page *About HotERP* with owner and licence, and the source of the running version. A module in which a person has no entry is not offered to them.
-  HotERP opens in the module of the page a person sees first.
-  A page opened from a link or by the search brings the module of its entry with it, unless the module that is open has an
-  entry that counts for it. An entry that opens an object counts for all the pages of that object: its views without an entry
-  and each single record. An entry that opens one view, as *To Deliver* does, counts for that view alone; where an object has
-  only such entries, its other views and its records should bring the first module in which this person has one. Until the
-  platform does that, the module that was open stays, and if none was, the first that this person has.
-- **Every module but *Home* is built the same way.** It shows, in this order: its overview, whom it deals with (customers,
-  suppliers), its documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a group. A group is
-  closed until a person opens it, or until one of its pages is open, and has no group in it: the menu has two levels. **An
-  object has one entry in a module, apart from the lists named below.** Its other lists are views, in the list of views that
-  stands above every list, and a view is offered to those who had its entry. Where no right fits exactly those, it may be offered
-  to whoever reads the records it lists, because it shows them nothing that they may not read: *Billed, not here* above the
-  lines of stock movements and the list of blocked batches are so. Lists of the daily work whose rows are lines or
-  operations and not documents keep an entry, because there a person ticks what belongs to several documents: *To Deliver*,
-  *To Receive*, *To Order*, *To Do*, *Outside Work* and the lists of what is to bill.
+- **Menu:** Stock (overview, on hand, movements, counts, reorder levels, batches; closing; *Reports*: ledger, stock on a
+  past date, batches expiring), Master data (items, groups, warehouses, HotERP settings, and last *About HotERP* and
+  *Source Code*). *Running low* is a view beside the reorder levels.
+- **HotERP is one app, and its menu is divided into modules**, which are the platform's *areas*: Sales, Purchasing,
+  Stock, Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the
+  module that is open and is where a person changes it; the menu on the left has the entries of that module and of no
+  other. A module in which a person has no entry is not offered to them. Tasks and notes are on the home page of the
+  platform: in its menu on a computer, and among the tiles under the apps on a phone, where *Home* in the bar at the
+  bottom leads. The manual is *This app's docs* behind the question mark at the top right on a computer, and behind
+  *Help & Documentation*, the last row of a module's menu, on a phone. None of the three has an entry in HotERP. The row
+  on a phone is in the platform from [objectstack#47584](https://github.com/objectstack-ai/objectstack/issues/47584) on;
+  until HotERP installs such a version, *User Manual* stays an entry, before *About HotERP*. The last two entries of
+  *Master Data*, which everybody has, are the page *About HotERP* with owner and licence, and *Source Code*, the source
+  of the running version. HotERP opens in the module of the page a person sees first. A page opened from a link or by
+  the search brings the module of its entry with it, unless the module that is open has an entry that counts for it. An
+  entry that opens an object counts for all the pages of that object: its views without an entry and each single record.
+  An entry that opens one view, as *To Deliver* does, counts for that view alone; where an object has only such entries,
+  its other views and its records should bring the first module in which this person has one. Until the platform does
+  that, the module that was open stays, and if none was, the first that this person has.
+- **Every module is built the same way.** It shows, in this order: its overview, whom it deals with (customers,
+  suppliers), its documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a group.
+  *Master Data* ends with the two entries named above, which belong to none of these. A group is closed until a person
+  opens it, or until one of its pages is open, and has no group in it: the menu has two levels. **An object has one
+  entry in a module, apart from the lists named below.** Its other lists are views, in the list of views that stands
+  above every list, and a view is offered to those who had its entry. Where no right fits exactly those, it may be
+  offered to whoever reads the records it lists, because it shows them nothing that they may not read: *Billed, not
+  here* above the lines of stock movements and the list of blocked batches are so. Lists of the daily work whose rows
+  are lines or operations and not documents keep an entry, because there a person ticks what belongs to several
+  documents: *To Deliver*, *To Receive*, *To Order*, *To Do*, *Outside Work* and the lists of what is to bill.
 - **An entry that would stand in two modules** stands for each person in one of them: *Outside Work* is under Purchasing,
   where it opens at *to order*, for whoever holds *Purchasing* and not *Production*, and otherwise under Production, where it
   opens at *to send*; *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. A list
@@ -337,8 +348,10 @@ Four permission sets, assigned through positions. "Read" of an object includes i
   the page of a warehouse a person sorts the stock by the column *Item Code*.
 - **Item page:** stock by warehouse and batch, recent ledger rows, units, reorder levels.
 - **Stock on a past date:** the ledger summed up to a chosen date, by item and warehouse.
-- **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted
-  again.
+- **Stock Overview**, first under Stock: what runs low, drafts waiting, batches that expire within 30 days, counts
+  waiting to be posted, goods to be counted again. Until the platform had a home page of its own, it was the page *Home*
+  in a module of that name. Everybody has the entry; whoever reads no movements and no counts sees what runs low and the
+  batches that expire.
 - Receiving, issuing and counting work on a phone. A movement line and a count line have a barcode field, `scanned_barcode`, so
   named because the line grid copies fields of the same name from the chosen item. It is saved empty. A line that names only the
   code, or an item without a unit, takes what is missing from the code: the item and, on a movement, the unit the code belongs

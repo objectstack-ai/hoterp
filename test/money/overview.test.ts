@@ -43,7 +43,7 @@ describe('Accounts Overview', () => {
 
   it('every number is about something else', () => {
     expect(new Set(TILES.map(({ dataset, filter }) => JSON.stringify([dataset, filter]))).size).toBe(TILES.length);
-    expect(Object.keys(NOTHING)).toHaveLength(19);
+    expect(Object.keys(NOTHING)).toHaveLength(23);
   });
 
   it('goods that were sold: to bill, a draft, and overdue once it is posted', async () => {
@@ -107,6 +107,21 @@ describe('Accounts Overview', () => {
     await office.desk.draftPayment({ amount: 5 });
     await office.payables.draftPayment({ amount: 5 });
     expect(await counted()).toEqual({ customer_payments_drafts: 1, supplier_payments_drafts: 1 });
+  });
+
+  it('drafts that correct a document, until they are posted (rule 410 of stage 7)', async () => {
+    const correct = async (object: string, { id }: { id: string }) => expect(await office.press(object, `erp_correct_${object.slice('erp_'.length)}`, id, 'accountsManager')).toMatchObject({ ok: true });
+    const order = await office.ordered({ lines: [{ item: 'ASSEMBLY', quantity: 1, price: 180 }] });
+    await office.delivered(order.lines[0], 1);
+    await correct('erp_sales_bill', await office.billed(order));
+    await correct('erp_purchase_bill', await office.buying.posted(await office.draftPurchaseBill({ lines: [{ price: 5 }] })));
+    await correct('erp_customer_payment', await office.desk.paid({ amount: 5 }));
+    await correct('erp_supplier_payment', await office.payables.paid({ amount: 5 }));
+    // What was billed is to bill again.
+    expect(await counted()).toEqual({
+      sales_lines_to_bill: 1, sales_bills_drafts: 1, purchase_bills_drafts: 1, customer_payments_drafts: 1, supplier_payments_drafts: 1,
+      corrected_sales_bills: 1, corrected_purchase_bills: 1, corrected_customer_payments: 1, corrected_supplier_payments: 1,
+    });
   });
 
   describe('a deposit that is left over (rule 67)', () => {

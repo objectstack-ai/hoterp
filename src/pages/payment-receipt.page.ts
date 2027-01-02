@@ -25,6 +25,7 @@ export const PaymentReceipt = definePage({
       name: 'main',
       components: [
         details(['customer', 'payment_date', 'method', 'reference', 'currency', 'amount'], IN_FORCE),
+        details(['replaces'], `${IN_FORCE} && !isBlank(record.replaces)`),
         table('erp_paid', { childObject: 'erp_customer_payment_line', relationshipField: 'customer_payment', sort: ['line_number'], title: 'What It Is For' }, ['paper_document', 'paper_amount'], IN_FORCE),
         remark({ en: 'A credit or an earlier payment that was used is below zero. What was paid beyond these stays open in your favour.', 'zh-Hans': '使用的贷项或以前的付款为负数。付款超出以上各项的部分，保留在贵方名下。' }, IN_FORCE),
       ],

@@ -132,12 +132,13 @@ button: nothing on it is open, and it leaves the lists of open work.
 
 ## Rules
 
-"A receipt or delivery" means one that brings what was ordered. Returns are named where they are meant. What a draft holds or asks
-for (a draft receipt, delivery or request, or an order line never confirmed, also a new line on a reopened order) is what Post, Submit or Confirm would make of its
-line now: rule 2 with what the unit holds today. Where a draft is counted so that nothing is asked for twice (rules 47 and 49,
-and in stage 5 rules 255 and 273), a line that rule 2 would refuse counts too, with its quantity × what its unit holds, not
-rounded; only a line that breaks rule 1, and one in a unit that the item no longer has, count for nothing there. Everywhere else
-a line that breaks rule 1 or 2 counts for nothing.
+"A receipt or delivery" means one that brings what was ordered. Returns are named where they are meant. What a draft
+holds or asks for (a draft receipt, delivery or request, or an order line never confirmed, also a new line on a reopened
+order) is what Post, Submit or Confirm would make of its line now: rule 2 with what the unit holds today. A line of a
+draft receipt or delivery whose order is not live holds nothing (rule 32). Where a draft is counted so that nothing is
+asked for twice (rules 47 and 49, and in stage 5 rules 255 and 273), a line that rule 2 would refuse counts too, with
+its quantity × what its unit holds, not rounded; only a line that breaks rule 1, and one in a unit that the item no
+longer has, count for nothing there. Everywhere else a line that breaks rule 1 or 2 counts for nothing.
 
 **Order lines**
 
@@ -191,15 +192,18 @@ a line that breaks rule 1 or 2 counts for nothing.
     for what was delivered before and has not been billed, so that a wrong price can still be put right. On a line with
     something delivered the form says so. Another price only for the rest goes on a new line, and the old line is set to what
     was delivered; purchase order lines that were for the old line are then pointed at the new one by Purchasing.
-32. Close sets *open* to zero and releases the reservations. On a reopened order the changes not yet confirmed stay on the lines and
-    count at the next Confirm. Cancel does the same as Close, for good, and is refused when any line has something delivered;
-    reversed deliveries do not count. Drafts of receipts and deliveries that name such an order stay and cannot be posted. A
-    cancelled order is not edited or deleted, and no button of the order or of its lines changes it. A button that makes a
-    document from several orders or lines, as *Deliver* and *Bill* do, passes it over (rule 36, and rules 51, 58 and 69 of
-    stage 3); every other one is refused. Copy stays, and nothing that only reads is refused. Money that names the order is
-    still reversed, written off or paid back (rules 62, 64, 67 and 68 of stage 3): that changes the money, not the order. A
-    rule that lets a button change a cancelled order says so by name; the only one is *Ask for the Deposit Again* (rule 61a
-    of stage 3).
+32. Close sets *open* to zero and releases the reservations. On a reopened order the changes not yet confirmed stay on
+    the lines and count at the next Confirm. Cancel does the same as Close, for good, and is refused when any line has
+    something delivered; reversed deliveries do not count. Drafts of receipts and deliveries that name such an order
+    stay and cannot be posted. Their lines for that order hold nothing: rule 36 takes nothing off for them, so *Deliver*
+    can put the goods on drafts for other orders, and *Request what is missing* (rule 49) does not ask for them again.
+    Lines of the same draft for an order that is live hold as before. When a closed order is reopened, its lines hold
+    again, also before it is confirmed. A cancelled order is not edited or deleted, and no button of the order or of its
+    lines changes it. A button that makes a document from several orders or lines, as *Deliver* and *Bill* do, passes it
+    over (rule 36, and rules 51, 58 and 69 of stage 3); every other one is refused. Copy stays, and nothing that only
+    reads is refused. Money that names the order is still reversed, written off or paid back (rules 62, 64, 67 and 68 of
+    stage 3): that changes the money, not the order. A rule that lets a button change a cancelled order says so by name;
+    the only one is *Ask for the Deposit Again* (rule 61a of stage 3).
 
 **Receiving and delivering**
 
@@ -216,21 +220,22 @@ a line that breaks rule 1 or 2 counts for nothing.
     makes nothing wrong that was posted before. A refused receipt says what can be done: receive the rest as a stock movement,
     or ask Purchasing to change the order. A refused delivery says: lower the quantity, or ask Sales to change the order. Nobody
     lifts this rule for one document; whoever keeps the items writes both percentages.
-36. **Deliver** on an order makes one draft delivery for each warehouse from which something can leave now, and **Receive**
-    makes one draft receipt for each warehouse with something open. A line's quantity is what is open, less what other drafts
-    already hold for it; when delivering a stock item, also not more than its reservation plus what is free (if above zero),
-    less the same drafts. From what is free of the item in a warehouse, Deliver first takes off, for every other order line,
-    what the draft deliveries from that warehouse together hold for it beyond what it has reserved there, down to zero and no
-    further. A line of the same order is another line, and a line whose own warehouse is another has nothing reserved there.
-    Lines share the rest in order of order number and line number. A line with nothing left is not on the draft. A line of an
-    order that is not confirmed at that moment, whether a draft, reopened, closed or cancelled, is passed over and named in the
-    answer, and the other lines go on. Services go on the first, by warehouse code, of the drafts that hold a line of their
-    order. If there is none, they wait for the goods while their order has a line of a stock item open; otherwise they go on a
-    draft without a warehouse, one for each customer and delivery address, or for each supplier. If no draft comes out, the user
-    is told so and, where the goods are there, which drafts and which orders hold them. The quantity is written in the order
-    line's unit if that unit still holds what the line keeps by rule 26 and either the quantity to go equals *ordered*, or
-    dividing by the base units per unit comes out exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked
-    lines of several orders go through the same action, with one draft for each supplier and warehouse, or for each customer,
+36. **Deliver** on an order makes one draft delivery for each warehouse from which something can leave now, and
+    **Receive** makes one draft receipt for each warehouse with something open. A line's quantity is what is open, less
+    what other drafts already hold for it; when delivering a stock item, also not more than its reservation plus what is
+    free (if above zero), less the same drafts. From what is free of the item in a warehouse, Deliver first takes off,
+    for every other line of a live order, what the draft deliveries from that warehouse together hold for it beyond what
+    it has reserved there, down to zero and no further. A line of the same order is another line, and a line whose own
+    warehouse is another has nothing reserved there. Lines share the rest in order of order number and line number. A
+    line with nothing left is not on the draft. A line of an order that is not confirmed at that moment, whether a
+    draft, reopened, closed or cancelled, is passed over and named in the answer, and the other lines go on. Services go
+    on the first, by warehouse code, of the drafts that hold a line of their order. If there is none, they wait for the
+    goods while their order has a line of a stock item open; otherwise they go on a draft without a warehouse, one for
+    each customer and delivery address, or for each supplier. If no draft comes out, the user is told so and, where the
+    goods are there, which drafts and which orders hold them. The quantity is written in the order line's unit if that
+    unit still holds what the line keeps by rule 26 and either the quantity to go equals *ordered*, or dividing by the
+    base units per unit comes out exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked lines of
+    several orders go through the same action, with one draft for each supplier and warehouse, or for each customer,
     delivery address and warehouse. A draft gets at most 500 lines; the rest goes on a further one.
 37. **Fill in batches** (rule 17) works on a draft delivery too; the new lines name the same order line. Rule 16 holds for a
     delivery as for an issue with the reason sale: one dated back, of a batch that has expired by today, is posted only by someone
@@ -419,16 +424,20 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - **Item page:** the button *Stock by Warehouse* answers with a table: warehouse, on hand, usable, reserved, free, on order,
   projected. **Reserved**, under Sales, lists the order lines that hold a reservation, earliest *promised on* first, filtered by
   item and warehouse, with Release for ticked lines. The button *Reserved beyond Stock* is on the item page and on *Reserved*.
-- **Sales Overview**, first under Sales: order lines to deliver this week, late ones, the notice rows of *Reserved beyond
-  stock*, live orders left in draft, and lines of stock items on orders that reserve *by hand* and are not fully reserved.
-  **Purchasing Overview**, first under Purchasing: late order lines, submitted requests with something open, live orders left in
-  draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **Home stays as
-  stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
-  stock clerk has to count again out of sight. After the first sign-in the platform's start page comes first; later the app
-  that was open last does. When **HotERP** is opened, the people of Sales and of Purchasing see their own Overview first,
-  and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment);
-  everybody else Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales,
-  Purchasing, Equipment that they hold.
+- **Sales Overview**, first under Sales: order lines to deliver this week, late ones, the notice rows of *Reserved
+  beyond stock*, live orders left in draft, and lines of stock items on orders that reserve *by hand* and are not fully
+  reserved. **Purchasing Overview**, first under Purchasing: late order lines, submitted requests with something open,
+  live orders left in draft. *This week* is from today to Sunday; what was promised before today is late, and in no
+  other tile. **The *Stock Overview* gets no numbers of Sales or Purchasing:** on a phone a page shows all its numbers
+  before its first list, and those of other areas would push what a stock clerk has to count again out of sight. After
+  the first sign-in the platform's home page comes first; later the app that was open last does. When **HotERP** is
+  opened, the people of Sales and of Purchasing see their own Overview first, and those of a position of another stage
+  the page that its design names (Production, Shop Floor, Accounts, Equipment, Quality); the stock clerk, the stock
+  manager and everybody else the *Stock Overview*. Who holds several positions sees the page of the first of these that
+  they hold: Production, Shop Floor, Accounts or Accounts Manager, Sales, Purchasing, Stock Clerk or Stock Manager,
+  Technician or Maintenance Manager, Quality Manager, Inspector. No other position counts for this: the master data
+  keeper, *Fetches Materials*, an approver, *Sees Costs* and the HotERP administrator begin at the *Stock Overview*
+  unless they hold one of those as well.
 - Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order, on one line, or on several ticked lines. A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
   item on the confirmed orders of that supplier or customer, those for the document's warehouse first, then by order number and
@@ -571,9 +580,10 @@ Details and conditions are in [`trials.md`](trials.md).
   still confirmed, the lock row, a fresh read, then the line. Items with nothing free are passed over by a plain read. A run
   holds the first 5,000 lines of the queue at a time, however many wait, and goes on while a waiting line can be served. It stops
   after eight minutes, since a job may take ten; the next one starts from the top of what still waits.
-- Two people who press Deliver or Receive at the same moment get two drafts with the same quantities. That is accepted: posting
-  stops the second (rule 35). A second order or request would be stopped late or not at all, so there the second press waits and finds the first
-  draft.
+- Two people who press Deliver or Receive at the same moment get two drafts with the same quantities. That is accepted:
+  posting stops the second (rule 35). A second order or request would be stopped late or not at all, so there the second
+  press waits and finds the first draft. A Close, a Cancel or a Reopen of another order in the same instant may or may not be seen
+  by the press; that is accepted for the same reason.
 - When a line is deleted that lines of other documents name, the write that empties their link writes those lines only, purchase
   order lines before request lines, and takes no document. Otherwise it would run against the order above. The hook of the
   deleted line does it before the delete, as the system: the platform uses the rights of whoever deletes and so refuses Sales,

@@ -7,6 +7,7 @@ import { returnedAfterReversal } from '../money/sales-credits.js';
 import { takeWithReports } from '../outside/receipt-reports.js';
 import { cameInByReports, outsideReportsBack, stampReportsBack, takeReports, writeReportsBack } from '../outside/receipt-reports-back.js';
 import { countsAsDelivered } from '../outside/receiving.js';
+import type { AfterReverse, Reversed } from '../correct/correcting.js';
 import { pressedBy } from '../pressed.js';
 import { untilHeld } from '../production/made-for.js';
 import { endAllOf, giveBack } from '../quality/held.js';
@@ -19,16 +20,22 @@ import { reversedAnswer } from '../stock/right-receipt.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 import { afterRelease, locksOf, meantFor, takeGoodsFor, toRelease, toReserve, writeReservations, type MeantFor } from './goods-for.js';
 import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './moving.js';
-import { orderLines, takeDocument, takeOrders } from './orders.js';
+import { orderLines, takeDocument, takeOrders, type OrderLine, type TakenOrder } from './orders.js';
 
 /** What the reversal of a receipt needs for lines of outside work: rule 277 of docs/stages/05/design.md. */
-const OUTSIDE = { cameInByReports, countsAsDelivered, outsideReportsBack, stampReportsBack, takeReports, takeWithReports, writeReportsBack };
+export const OUTSIDE = { cameInByReports, countsAsDelivered, outsideReportsBack, stampReportsBack, takeReports, takeWithReports, writeReportsBack };
+
+/** With the orders and their lines as they were taken, before anything went back on them. */
+export interface ReversedGoods extends Reversed {
+  orders: Map<string, TakenOrder>;
+  named: Map<string, OrderLine>;
+}
 
 /**
  * Rule 40 of docs/stages/02/design.md, on top of rule 18. What goes back in stock is read from the original's ledger rows, and what goes back on
- * the orders from the base quantities of its lines, those of services included. So a unit that holds something else by now changes nothing.
+ * the orders from the base quantities of its lines, those of services included. So a unit that holds something else by now changes nothing. `after` is what *Correct* does then, in the same transaction.
  */
-const reverse = async (input: Record<string, string | undefined>, ctx: GoodsContext, kind: GoodsKind, outside?: typeof OUTSIDE) => {
+export const takeBackGoods = async (input: Record<string, string | undefined>, ctx: GoodsContext, kind: GoodsKind, outside?: typeof OUTSIDE, after?: AfterReverse<ReversedGoods>) => {
   pressedBy(ctx, 'erp_reverse_movement');
   const { DOC, isReturn, comesIn, id, Document, Line, linesOfOrders } = documentOf(ctx, kind);
   const Ledger = ctx.api.object('erp_stock_ledger');
@@ -103,6 +110,9 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       meant = meantFor(goods, goodsFor, warehouse, today);
       if (isReturn) locks = locksOf(goods, warehouse!);
     }
+    // What *Correct* reserves again for the orders: these places have to be held for that, as for goods that come in for somebody.
+    if (after && kind === 'delivery' && !isReturn && warehouse)
+      locks = lines.flatMap(({ order_line, item, base_unit }) => (named.get(order_line)!.warehouse === warehouse && items.get(item)!.kind !== 'service' ? [{ item, warehouse, unit: base_unit }] : []));
     // Rule 277 of docs/stages/05/design.md: the reports that the receipt made go back before its goods.
     const reports = outside && (await outside.outsideReportsBack(ctx, { lines, document, date, today }, works!));
     if (reports) meant.push(...reports.meant);
@@ -143,10 +153,13 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
         if (reports) await outside.stampReportsBack(ctx, reports, posted_at);
       },
     });
-    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await reversedAnswer(ctx, kind === 'receipt' && !isReturn ? { ...taken, day: document_date } : null, await countAgainAnswer(ctx, overtaken))) };
+    const again_counted = await countAgainAnswer(ctx, overtaken);
+    const said = await reversedAnswer(ctx, kind === 'receipt' && !isReturn ? { ...taken, day: document_date } : null, again_counted);
+    if (after) return after({ original, lines, date, today, reversal: reversal[DOC.number], ...said, orders, named });
+    return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...said };
   });
 };
 
 /** The buttons *Reverse* of a delivery and of a receipt, which their returns have too. */
-export const reverseDelivery = (input: { delivery_date?: string }, ctx: ActionContext<'erp_delivery', unknown>) => reverse(input, ctx, 'delivery');
-export const reverseReceipt = (input: { receipt_date?: string }, ctx: ActionContext<'erp_purchase_receipt', unknown>) => reverse(input, ctx, 'receipt', OUTSIDE);
+export const reverseDelivery = (input: { delivery_date?: string }, ctx: ActionContext<'erp_delivery', unknown>) => takeBackGoods(input, ctx, 'delivery');
+export const reverseReceipt = (input: { receipt_date?: string }, ctx: ActionContext<'erp_purchase_receipt', unknown>) => takeBackGoods(input, ctx, 'receipt', OUTSIDE);

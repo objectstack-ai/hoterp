@@ -64,7 +64,7 @@ export const MONEY_REFUSALS = {
   BILL_NOT_POSTED: {
     message: '{{document}} was not posted.',
     status: 409,
-    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'entries', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'held', 'holds', 'count'],
+    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'entries', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'held', 'holds', 'unit', 'count'],
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
@@ -85,6 +85,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       other_unit: { message: 'Line {{line}}: the unit of {{goods}} holds {{held}} on this line and {{holds}} on {{order}}. Delete the line and enter it again.' },
       unit_changed: { message: 'Line {{line}}: the unit of {{goods}} held {{held}} when the line was saved and holds {{holds}} now. Enter the quantity again and save the line.' },
+      unit_gone: { message: 'Line {{line}}: {{unit | unit}} is no longer a unit of {{goods}}. Choose another unit, check the quantity and save the line.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
       credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
@@ -448,7 +449,7 @@ export const MONEY_REFUSALS = {
   ACCOUNTS_NOT_CLOSED: {
     message: 'Accounts were not closed through {{closed_through}}.',
     status: 409,
-    params: ['closed_through', 'stock_through', 'exported', 'items', 'minutes', 'count'],
+    params: ['closed_through', 'stock_through', 'exported', 'items', 'minutes', 'count', 'documents'],
     reasons: {
       no_day: { message: '{{closed_through}} is not a day in the calendar. Enter the day as year-month-day, such as 2027-01-31.' },
       today: { message: 'Accounts are closed through yesterday at the latest.' },

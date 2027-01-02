@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { CORRECTS } from './corrections.js';
 
 /** Rule 95 of docs/stages/03/design.md, as of the last save of the draft. */
 export const TO_APPROVE = { field: 'approval', operator: 'equals' as const, value: 'needed' };
@@ -8,7 +9,7 @@ const payments = (object: 'erp_customer_payment' | 'erp_supplier_payment', party
   const data = { provider: 'object' as const, object };
   const columns = [
     { field: 'payment_number', link: true }, { field: party }, { field: 'amount' }, { field: 'status' }, { field: 'kind' }, { field: 'payment_date' }, { field: 'money_account' },
-    { field: 'method' }, { field: 'reference' },
+    { field: 'method' }, { field: 'reference' }, { field: 'corrects' }, { field: 'corrected_by' },
   ];
   const waiting = [...columns, { field: 'approval' }];
   const draft = { field: 'status', operator: 'equals' as const, value: 'draft' };
@@ -18,6 +19,7 @@ const payments = (object: 'erp_customer_payment' | 'erp_supplier_payment', party
     listViews: {
       drafts: { label: 'Drafts', type: 'grid', data, columns: waiting, sort, filter: [draft] },
       to_approve: { label: 'To Approve', type: 'grid', data, columns: waiting, sort, filter: [draft, TO_APPROVE] },
+      corrections: { label: 'Corrections Not Posted', type: 'grid', data, columns, sort, filter: [draft, CORRECTS] },
     },
   });
 };

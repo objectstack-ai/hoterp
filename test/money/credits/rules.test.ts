@@ -205,6 +205,17 @@ describe('Credits to customers, refused and allowed', () => {
       await refused(other, /At most 0 can be credited/);
     });
 
+    it('goes from the latest date back, in whatever order the bills were entered (rule 58)', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      const [line] = order.lines;
+      const delivery = await office.delivered(line, 8, { date: day(-9) });
+      const billed: Record<number, string> = {};
+      for (const ago of [3, 0, 5, 1]) billed[ago] = (await office.billLines(await office.posted(await office.draftSalesBill({ bill_date: day(-ago), lines: [{ order_line: line, quantity: 2 }] }))))[0].id;
+      await office.back(delivery, 5);
+      const [credit] = await office.made(office.credit(order));
+      expect((await office.billLines(credit)).map((credited) => [credited.credited_line, Number(credited.base_quantity)])).toEqual([[billed[0], 2], [billed[1], 2], [billed[3], 1]]);
+    });
+
     it('takes from the bill it is pressed on, and names the draft that holds all of that bill', async () => {
       const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
       const [line] = order.lines;

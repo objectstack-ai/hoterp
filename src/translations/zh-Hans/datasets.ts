@@ -39,6 +39,21 @@ const OPEN_SINCE = {
 };
 
 export const datasets: TranslationData['datasets'] = {
+  erp_purchase_receipt: {
+    label: '收货单',
+    dimensions: { warehouse: warehouse('货物收进或退出的仓库。'), status: { label: '状态', description: '草稿、已过账、已冲销，或本身就是冲销单。' }, receipt_date: { label: '收货日期', description: '货物到达的日期。' } },
+    measures: { receipts: { label: '收货单数', description: '向供应商收货和退货，包括各种状态。' } },
+  },
+  erp_delivery: {
+    label: '发货单',
+    dimensions: { warehouse: warehouse('货物发出或退回的仓库。'), status: { label: '状态', description: '草稿、已过账、已冲销，或本身就是冲销单。' }, delivery_date: { label: '发货日期', description: '货物发出的日期。' } },
+    measures: { deliveries: { label: '发货单数', description: '向客户发货和客户退货，包括各种状态。' } },
+  },
+  erp_material_issue: {
+    label: '领料与退料',
+    dimensions: { warehouse: warehouse('材料领出或退回的仓库。'), status: { label: '状态', description: '草稿、已过账、已冲销，或本身就是冲销单。' }, issue_date: { label: '领料日期', description: '材料离开仓库的日期。' } },
+    measures: { material_issues: { label: '领料单数', description: '生产工单的领料和退料，包括各种状态。' } },
+  },
   erp_batch: {
     label: '批次',
     dimensions: { item: item('批次所属的物料。'), expires_on: expiresOn },

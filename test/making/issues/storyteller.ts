@@ -6,7 +6,7 @@ import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type openStockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, NO_COUNTS, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
+import { ACTS, expectSameStock, NO_COUNTS, refusedWith, type Acts, type Corrections, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { expectSameProductCosts } from '../../costs/product-cost-acts';
@@ -416,7 +416,7 @@ const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, costs, productCosts = false, outsideCosts = false, tale, meanwhile, ahead = null, shelves }: {
+  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, costs, productCosts = false, outsideCosts = false, tale, meanwhile, ahead = null, shelves, corrections }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade;
     /** Reversals of issues are asked for too that would leave a day with more back than had left. */
     backTooEarly?: boolean;
@@ -440,6 +440,8 @@ export const tellMakingStories = (
     ahead?: number | null;
     /** A story that says of every line on which shelf (test/shelves/story-acts.ts): how it is told, what is left out of it, and what is the same after every step. */
     shelves?: { tell: (options: { seed: number; today: string; length: number }) => unknown[]; skip: (step: { do: string }, stage: Stage, model: Model) => boolean; begin: () => void; same: (stage: Stage, model: Model) => Promise<void> };
+    /** *Correct* on what the story has posted (test/correct/story-acts.ts). */
+    corrections?: Corrections;
   },
 ) => describe(title, () => {
   const today = day();
@@ -555,7 +557,7 @@ export const tellMakingStories = (
     shelves?.begin();
     const steps = (shelves ? shelves.tell({ seed, today, length }) : tale?.steps({ seed, today, length }) ?? story({
       seed, today, length, kinds: { ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
-      quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false, productCosts,
+      quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false, productCosts, corrections: corrections !== undefined,
     })) as AnyStep[];
     const inspected = quality && !shelves && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
@@ -617,10 +619,11 @@ export const tellMakingStories = (
           await nameDrafts(step, shop, did, expected, model);
           await sameBackTooEarly(shop, did, expected);
           await makeMissing?.same(step, stage, did, expected, model);
-          if (did.ok && (trade || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
+          if (did.ok && (trade || corrections || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
           if (did.ok) await trade?.same(stage, model);
           if (did.ok) await quality?.same(stage, model);
           if (did.ok) await shelves?.same(stage, model);
+          if (did.ok) await corrections?.same(step as Step, stage, model, expected);
           if (did.ok && (step.do as string) === 'close accounts') costs?.closed?.(stage, model);
           if (costs && (step.do as string) === 'value') await costs.valued(stage, model);
           if (productCosts && (step.do as string) === 'value') await expectSameProductCosts(shop, model, outsideCosts);

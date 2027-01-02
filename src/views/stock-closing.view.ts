@@ -9,6 +9,7 @@ export const StockClosingViews = defineView({
       { field: 'closed_through', link: true },
       { field: 'closed_anyway' },
       { field: 'open_differences' },
+      { field: 'open_corrections' },
       { field: 'note' },
       { field: 'created_by' },
       { field: 'created_at' },

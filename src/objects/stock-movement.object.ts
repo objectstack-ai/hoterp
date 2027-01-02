@@ -1,6 +1,7 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { approvalFields, approvalGroup } from './approval-fields.js';
+import { corrections, replaces } from './corrects.js';
 import { QUALITY_LISTS } from './quality-fields.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
@@ -32,7 +33,7 @@ export const StockMovement = ObjectSchema.create({
     {
       key: 'movement',
       label: 'Movement',
-      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'line_count', 'reverses', 'goods_at', 'on_shelves', 'slip_with_shelves'],
+      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'line_count', 'reverses', 'corrects', 'corrected_by', 'goods_at', 'on_shelves', 'slip_with_shelves'],
     },
     {
       key: 'lines',
@@ -195,6 +196,8 @@ export const StockMovement = ObjectSchema.create({
       deleteBehavior: 'restrict',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
+    ...corrections('erp_stock_movement'),
+    ...replaces('movement_number', ['supplier', 'customer']),
     ...approvalFields(),
   },
   // The options of `reason` are checked when it is written, not when only the type changes.

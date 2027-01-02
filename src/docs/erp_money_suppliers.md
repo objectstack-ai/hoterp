@@ -119,7 +119,8 @@ that only credits settled says *Credited*. The table below names each payment, c
 
 ## After Posting
 
-A posted bill does not change any more. You can still press **Change Due Date**, when the supplier gives you more time. **Reverse** is for a bill that should never have been entered: it writes a second document with
+A posted bill does not change any more. You can still press **Change Due Date**, when the supplier gives you more time. **Correct** is for a bill with a mistake on it: it
+reverses the bill and opens a draft with the same content, see [Correcting a Posted Document](./erp_basics_correcting.md). **Reverse** is for a bill that should never have been entered: it writes a second document with
 the opposite amounts, and the goods are to bill again. A bill that has a credit is reversed after its credit.
 
 A receipt can be reversed also when its goods are billed. They are then listed under **Billed, Not Here**, until they come or the supplier credits them.

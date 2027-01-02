@@ -45,6 +45,8 @@ const HOME: Entry[] = [
   // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
   { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
   { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
+  // Nobody is shown it: the window of *Correct* asks for a row of it, and there is no list. The platform's check wants an entry for an object that belongs to no other one.
+  { id: 'nav_correction', type: 'object', objectName: 'erp_correction', visible: P`false` },
   { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
   { id: 'nav_about', type: 'doc', book: 'erp_user_manual', doc: 'erp_basics_about', label: 'About HotERP', icon: 'info' },
   { id: 'nav_source_code', type: 'url', url: SOURCE_CODE, target: '_blank', label: 'Source Code', icon: 'code' },

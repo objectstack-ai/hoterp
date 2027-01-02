@@ -65,3 +65,4 @@ export { ShelfViews } from './shelf.view.js';
 export { UsualShelfViews } from './usual-shelf.view.js';
 export { CheckViews, DifferenceViews } from './check.view.js';
 export { AccountsOpenViews, StockOpenViews } from './open-since.view.js';
+export { CorrectionViews } from './correction.view.js';

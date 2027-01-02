@@ -64,7 +64,7 @@ A sales order does not make a work order or a purchase order by itself. There ar
 
 ## Beside All This
 
-- **Correcting and counting.** A posted document is not changed. It is [reversed](./erp_stock_reversing.md). When the shelf and HotERP differ, you
+- **Correcting and counting.** A posted document is not changed. It is [corrected or reversed](./erp_basics_correcting.md). When the shelf and HotERP differ, you
   [count](./erp_stock_counting.md).
 - **Maintaining machines.** Everyone can [report a fault](./erp_maintenance_jobs.md). [Plans](./erp_maintenance_plans.md) make the regular jobs, and technicians do them.
 - **Finding a batch again.** From a delivery back to the materials, and from a material to every customer: [Where a Batch Went](./erp_making_batches.md).

@@ -47,7 +47,7 @@ describe("Who enters suppliers' bills sees costs", () => {
     const draft = await office.draftPurchaseBill({ lines: [{ price: 5, tax: await office.rate(10) }] });
     const [tax] = await office.rows(`${BILL}_tax`, { purchase_bill: draft.id });
     const changes = [
-      ['PATCH', `${BILL}/${draft.id}`, { note: 'As agreed' }], ['PATCH', `${BILL}/${draft.id}`, { total_on_paper: 5.5 }], ['PATCH', `${BILL}_line/${draft.lines[0]}`, { price: 6 }],
+      ['PATCH', `${BILL}/${draft.id}`, { note: 'As agreed' }], ['PATCH', `${BILL}/${draft.id}`, { note: 'By agreement', corrected_by: null }], ['PATCH', `${BILL}/${draft.id}`, { total_on_paper: 5.5 }], ['PATCH', `${BILL}_line/${draft.lines[0]}`, { price: 6 }],
       ['PATCH', `${BILL}_line/${draft.lines[0]}`, { description: 'By lorry' }], ['POST', `${BILL}_line`, freight(draft)], ['PATCH', `${BILL}_tax/${tax.id}`, { tax: 0.61 }],
     ] as const;
     const all = async () => [await office.rows(BILL), await office.rows(`${BILL}_line`), await office.rows(`${BILL}_tax`)];
@@ -118,6 +118,15 @@ describe("Who enters suppliers' bills sees costs", () => {
     expect(await onOrder(without)).toMatchObject({ ok: false, status: 404 });
     // Everything it billed is here, and that is what the button says to whoever may press it.
     expect(await onOrder(both)).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_CREDIT' });
+  });
+
+  it('Correct makes a draft for whoever may enter a bill, and reverses nothing for anybody else', async () => {
+    const bill = await bills.billed(await bills.bought({ lines: [{ item: 'DESK', quantity: 4, price: 730 }] }).then(async (order) => (await bills.came(order.lines[0], 4), order)));
+    const correct = (by: Role) => office.press(BILL, 'erp_correct_purchase_bill', bill.id, by);
+    expect(await correct(manager)).toMatchObject({ ...REFUSED, code: 'BILL_NEEDS_COSTS' });
+    expect((await office.rows(BILL)).map(({ status }) => status)).toEqual(['posted']);
+    expect(await correct('accountsManager')).toMatchObject({ ok: true });
+    expect((await office.rows(BILL)).map(({ status }) => status).sort()).toEqual(['draft', 'reversal', 'reversed']);
   });
 
   it('Post of a bill above its order names the price of the order only to whoever sees costs', async () => {

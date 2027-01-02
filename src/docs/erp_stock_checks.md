@@ -57,9 +57,10 @@ Stock and accounts are closed only when a check was done in the last 24 hours. T
 | What is kept was not compared in the last 24 hours | For stock, press **Check Now** on the list of closings. For accounts it was asked for already. Try again in some minutes |
 | It is being compared | Try again in some minutes |
 | Numbers are not what the ledger gives | Look at **Differences** first. For stock only those in stock count, for accounts all of them |
+| Corrections are not posted | Post the drafts that it names: [Correct](./erp_basics_correcting.md) took back the documents that they take the place of. Those of goods count for stock and for accounts, those of bills, credits and payments for accounts. It counts when the reversal is dated on or before the day you close through |
 | The last check failed, or does not end | Ask whoever looks after the system. **Checks** says why it failed |
 
-In the last two cases you can tick **Close Anyway**. The closing then keeps that you did, how many differences were open, and whether there was no check.
+In the last three cases you can tick **Close Anyway**. The closing then keeps that you did, how many differences were open, how many corrections were not posted, and whether there was no check.
 
 ## When a Check Fails
 

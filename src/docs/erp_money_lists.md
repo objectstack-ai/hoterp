@@ -31,6 +31,7 @@ Each tile is a number of things to look at. Press it to see them.
 | **Items with a Cost Missing** | items of which something came in without a cost |
 | **Costs Added to Goods That Are Gone** | freight and duty of goods that all went back |
 | **Credited Short by Suppliers** | lines of suppliers' bills of which all goods are credited, but not all of the money |
+| **Bills to Customers Being Corrected**, and the same for suppliers' bills and payments | drafts that [**Correct**](./erp_basics_correcting.md) left. Until they are posted, their money is missing |
 
 - **A deposit that is left over:** pay it back, or match it with another bill of this customer. See [Money Before the Bill](./erp_money_payments.md#money-before-the-bill).
 - **The three numbers about costs:** [Three Lists to Look At](./erp_money_margins.md#three-lists-to-look-at) says what to do.

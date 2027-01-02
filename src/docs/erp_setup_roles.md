@@ -12,7 +12,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Position | For whoever |
 |---|---|
 | Stock Clerk | receives, issues, moves, delivers and counts goods, says which [shelf](./erp_stock_shelves.md) an item is usually on, and holds goods that are not OK. Orders are shown without prices. Issues materials for work orders |
-| Stock Manager | also corrects stock, enters shelves, sets reorder levels, reserves materials for work orders, posts counts, reverses movements, closes periods, [checks and rebuilds what is kept](./erp_stock_checks.md), sees what goods cost, sets a [cost that is missing](./erp_money_costs.md) and reads the plan |
+| Stock Manager | also corrects stock, enters shelves, sets reorder levels, reserves materials for work orders, posts counts, [corrects and reverses](./erp_basics_correcting.md) movements, closes periods, [checks and rebuilds what is kept](./erp_stock_checks.md), sees what goods cost, sets a [cost that is missing](./erp_money_costs.md) and reads the plan |
 | Master Data Keeper | keeps items, warehouses, shelves, batches, customers, suppliers, sales prices and the HotERP Settings |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices and which orders will be late |
 | Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, prepares receipts, chooses how an item is [planned](./erp_planning_start.md), and works with the plan |
@@ -20,7 +20,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, keeps what is open, and [exports it for the accounting software](./erp_money_export.md). Adds freight and duty to [what goods cost](./erp_money_costs.md). Sees costs, the prices of orders, and exchange rates |
-| Accounts Manager | also reverses bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, holds payments to suppliers, lets orders be delivered without their deposit, approves large payments and bills, closes the accounts, [checks and rebuilds what is kept](./erp_stock_checks.md) of money, sees and sets what goods cost, reverses cost entries, and sees what was counted |
+| Accounts Manager | also [corrects and reverses](./erp_basics_correcting.md) bills and payments, takes an export back, writes off for every reason, undoes and writes off what was paid out [while large payments need an approval](./erp_money_payments.md#large-payments-wait-for-an-approval), keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, holds payments to suppliers, lets orders be delivered without their deposit, approves large payments and bills, closes the accounts, [checks and rebuilds what is kept](./erp_stock_checks.md) of money, sees and sets what goods cost, reverses cost entries, and sees what was counted |
 | Approver | [approves](./erp_setup_approvals.md) orders, purchase requests, issues and transfers, and reads all of them with their prices. Give it beside another position, or alone to an owner who only approves |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
@@ -114,6 +114,8 @@ Whoever administers the installation and holds no position sees what *Employee* 
 A set of your own that enters suppliers' bills or credits needs the capability **See and enter costs** too, or its holders the position *Sees Costs* as well. Without it, a bill, a credit or a line of one cannot be created or changed, on a form, by an import or over the API, and **Bill**, **Credit** and **Settled Outside** make nothing. Reading, posting and deleting do not ask for it: whoever reads suppliers' bills reads the prices on them. Whoever administers the installation and holds no position cannot enter or change these bills either, until they give themselves a position that holds the capability.
 
 A set that opens **Differences** shows all of them, those with what is owed too. The value of an item in the costs is shown only with **See and enter costs**.
+
+A set of your own that reverses documents should let its holders read **Proposed Corrections** too. The window of [Correct](./erp_basics_correcting.md) takes the proposed date from there.
 
 Let a set of your own that writes or confirms purchase orders read everybody's purchase requests too: messages of saving a line and of **Confirm** name the request, for example when it is ordered twice.
 

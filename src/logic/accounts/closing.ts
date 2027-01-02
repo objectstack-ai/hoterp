@@ -150,7 +150,7 @@ export const closeAccounts = async ({ closed_through, close_anyway, note }: Clos
     // Whoever closes a day that is closed already changes nothing.
     if (through === now) return { already: through };
     await refuseSkipped(ctx, through, now, organization);
-    const passed = await passedOver(ctx, organization, { of: 'accounts', anyway: Boolean(close_anyway) }, (found) => refuseAll('ACCOUNTS_NOT_CLOSED', found, { closed_through: through }));
+    const passed = await passedOver(ctx, organization, { of: 'accounts', through, anyway: Boolean(close_anyway) }, (found) => refuseAll('ACCOUNTS_NOT_CLOSED', found, { closed_through: through }));
     const before = await closingBefore(ctx, organization);
     const figures = await whileNothingIsPosted(ctx, through, organization, async () => {
       await refuseWaiting(ctx, through, organization);
@@ -181,6 +181,6 @@ export const keepStockClosed = async (ctx: Ctx & { input: { closed_through?: unk
   // Rule 403, for a person who closes further. ⛔ It asks for no check: what a hook writes goes back with its refusal, so the sentence says to press *Check Now*, which stands on this list too.
   const now = await stockClosedThrough(ctx, organization);
   const further = Boolean(ctx.user) && (!now || dayText(ctx.input.closed_through) > now);
-  Object.assign(ctx.input, further ? await passedOver(ctx, organization, { of: 'stock', anyway: Boolean(ctx.input.closed_anyway) }, (found) => refuseAll('STOCK_NOT_CLOSED', found)) : { closed_anyway: false, not_checked: false, open_differences: 0 });
+  Object.assign(ctx.input, further ? await passedOver(ctx, organization, { of: 'stock', through: dayText(ctx.input.closed_through), anyway: Boolean(ctx.input.closed_anyway) }, (found) => refuseAll('STOCK_NOT_CLOSED', found)) : { closed_anyway: false, not_checked: false, open_differences: 0, open_corrections: 0 });
   ctx.input.turn = await nextTurn(ctx, 'erp_stock_closing', organization);
 };

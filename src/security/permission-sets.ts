@@ -353,6 +353,7 @@ export const StockManagerPermissions = defineSet({
     erp_stock_count_line: { ...enter, ...remove, ...exportable },
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
     ...exported({ erp_check: read, erp_difference: read, erp_stock_open: read }),
+    erp_correction: read,
     ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality, ...costs, ...costEntries }),
     ...thePlan,
     erp_blanket_purchase_order_contract: read,
@@ -616,6 +617,7 @@ export const AccountsManagerPermissions = defineSet({
       ...costs, ...costEntries, ...closingAndExport, erp_sales_margin: read, erp_check: read, erp_difference: read,
     }),
     sys_exchange_rate: ENTERED,
+    erp_correction: read, // What *Correct* proposes. Nothing is stored there.
   },
   fields: { ...READS_NO_PLANS, ...sharedWithAccounts('accounts manager') },
   systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_check_now', 'erp_rebuild_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold', 'erp_see_supplier_hold', 'erp_see_approval_limits'],

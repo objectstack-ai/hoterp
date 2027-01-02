@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { reversedReceipt } from '../../../posting/reversed.js';
-import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, FillInMovement, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { BillBoughtGoods, BillSoldGoods, CopyMovement, CorrectMovement, FillInBatches, FillInMovement, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
 import { approvedLines, approvalFields, approvalSection, approvalViews, asked, shownOnPage } from '../approval-words.js';
@@ -13,6 +14,8 @@ export const erp_stock_movement: ObjectTranslationData = {
   pluralLabel: '出入库单',
   description: '一次入库、出库或调拨。',
   fields: {
+    ...correctionFields,
+    ...replacesField,
     ...approvalFields,
     movement_number: { label: '单号' },
     status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
@@ -41,6 +44,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     reverses: { label: '冲销的单据' },
   },
   _actions: {
+    erp_correct_stock_movement: { ...correct('movement_number', ['left_since', 'right_date', 'cost_entries', 'count_again']), refusals: refusalsOf(CorrectMovement) },
     erp_bill_bought_goods: { ...ENTER_BILLS, label: '录入供应商账单', refusals: refusalsOf(BillBoughtGoods) },
     erp_bill_sold_goods: { ...MAKE_BILLS, label: '向客户开账单', description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldGoods) },
     erp_fill_in_batches: {
@@ -90,7 +94,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     erp_reason_of_receipt: { message: '这不是入库的原因，请重新选择。' },
     erp_reason_of_issue: { message: '这不是出库的原因，请重新选择。' },
   },
-  _views: { ...approvalViews, default: { label: '全部出入库单' }, drafts: { label: '草稿' } },
+  _views: { ...approvalViews, default: { label: '全部出入库单' }, drafts: { label: '草稿' }, corrections: CORRECTIONS },
   _sections: { ...approvalSection, movement: { label: '出入库' }, lines: { label: '明细' }, party: { label: '供应商或客户' } },
   _relatedLists: { erp_stock_movement: { label: '冲销单' }, erp_stock_movement_line: { label: '明细' } },
 };

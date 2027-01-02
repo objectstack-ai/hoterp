@@ -8,6 +8,7 @@ export const BEFORE_CLOSING = {
   check_failed: { message: '最近一次核对失败了，无法确认系统保存的数字与台账是否一致。请找负责系统的人处理，或勾选“仍然关账”。' },
   check_late: { message: '核对一直没有结束。请找负责系统的人确认计划任务是否已开启，或勾选“仍然关账”。' },
   differences: { message: '有 {{count}} 个数字与台账不一致。请先查看“差异”列表，或勾选“仍然关账”。' },
+  corrections: { message: '这些更正单还没有过账：{{documents}}。被它们取代的单据已经冲销。请先过账，或勾选“仍然关账”。' },
 };
 /** The refusals of `src/posting/check-refusals.ts` in Simplified Chinese. */
 export const CHECK_REFUSALS = {
