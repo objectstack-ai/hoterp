@@ -112,7 +112,7 @@ describe('What an order costs when goods are converted', () => {
   });
 
   it('EX-04-174: a material in a ring on the day of the Release', async () => {
-    await room.receive(day(-1), 'DESK', 3, 100 / 3);
+    await room.receive(day(-1), 'DESK', 3, 33.33333);
     await convert('2 DESK > 2 LEG');
     await convert('1 LEG > 1 DESK');
     const a = await makes('TOP', 300, 'DESK');

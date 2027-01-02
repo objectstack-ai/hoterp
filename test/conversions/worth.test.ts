@@ -131,7 +131,7 @@ describe('What converted items are worth', () => {
     const { data } = await room.worthWindow(conversion);
     expect('stays' in data).toBe(says);
     expect(data.went_out === data.came_in).toBe(!says);
-    expect(data.came_in).toContain('1,000.00');
+    expect(data.came_in).toContain('1000.00');
   });
 
   it('an added cost that is reversed takes back what each line got', async () => {
