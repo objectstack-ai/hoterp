@@ -461,7 +461,7 @@ somebody switches it on. *Confirm*, *Submit* and *Post* stay the buttons they ar
 |---|---|
 | `erp_approval_rule` | kind of document, above (an amount in the company currency), approvers (one or more people), active |
 | Settings, new field | *their own documents too* (off at first): approvers may approve what they wrote or asked for themselves. One switch for all kinds |
-| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*, and whether *their own documents too* was on when it was asked; *what was approved*, by whom, when, and whether the switch was on, and whoever approved was an approver of the row that counted, when the button approved it or asked for it; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
+| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*, whether *their own documents too* was on when it was asked, and through whom each substitute was asked (rule 345); *what was approved*, by whom, when, and whether the switch was on, and whoever approved was an approver of the row that counted, when the button approved it or asked for it; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
 | `erp_purchase_request_line`, new field | that Purchasing set its item (rule 346) |
 
 *Approval* is the answer to the last request: empty, *pending*, *approved*, *rejected* or *withdrawn*. Whether an approval holds is read
@@ -534,20 +534,31 @@ The states of the four documents stay. Beside them:
      answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not
      asked; if nobody is left, the button is refused and says that the row needs another approver. When a request
      reaches one of the two all the same, handed on or as a substitute, their answer does not count, and neither does
-     any answer once one of the two has handed it on, as administrator or from a place they were given. Where *their own
-     documents too* was on when the request was asked for, somebody who was then an approver of the row that counted and
-     hands on their own place is not one of the two, also when the switch is turned off later, and whether an answer
-     counts is read as for everybody. The answer of somebody who is no *Approver* does not count either. The next press
-     says so and asks again; the document then has no approval, an older one included. This is read at every press, as
-     things are then. An approval counts only as long as whoever gave it is active, still holds *Approver* or
+     any answer once one of the two has handed it on, as administrator or from a place they were given. A place that
+     passes to the substitute of one of the two counts as handed on by them, however long ago the substitute was named:
+     everybody names their own substitute, alone and at any time. So no answer counts that is given from a place which
+     came through one of the two, by hand or as a substitute. Where *their own documents too* was on when the request
+     was asked for, somebody who was then an approver of the row that counted and hands on their own place, or whose
+     place passes to their substitute, is not one of the two, also when the switch is turned off later, and whether an
+     answer counts is read as for everybody. The answer of somebody who is no *Approver* does not count either. The next
+     press says so and asks again; the document then has no approval, an older one included. This is read at every
+     press, as things are then. An approval counts only as long as whoever gave it is active, still holds *Approver* or
      administers the organization, and has not become a writer of the document, unless they still hold *Approver*, were
      an approver of the row that counted, and *their own documents too* was on. The last two are read as they were when
      the button approved it or asked for it, and kept with the approval, so nothing changes for it when the switch is
      turned off later, or when another row counts by now because an exchange rate has moved. Who is in the row is not
      read again (rule 350), and what went on still counts (rule 347). Somebody who is inactive or no longer *Approver*
      is not asked. The platform's substitute for somebody who is away, and its handing on, stay; the page names who is
-     asked now. The manual says to name a substitute who holds *Approver*, and the answer of the button says when the
-     person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of the
+     asked now. Nobody is asked through one of the two: an approver of the row whose place would pass to one of the two,
+     or through one of them to somebody else, by the substitutes as they are at the press, is not asked, and the other
+     approvers of the row are. Where that leaves nobody of the row, the administrators of the organization are asked, as
+     where the platform finds nobody; the press is refused, and says that the row needs another approver, only where
+     none of them could decide either. The answer names who is away, whose substitute wrote the document or asks for it,
+     and who is asked. Through whom each substitute was asked is kept with the request as it was at the press: a
+     substitute who is named or taken away while the document waits moves nothing, and whoever does not want to wait
+     takes the request back and presses again. Whether somebody on that way is one of the two is read at every press, as
+     things are then. The manual says to name a substitute who holds *Approver*, and the answer of the button says when
+     the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of the
      organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote
      the document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two,
      and no answer counts when they handed it on as administrator, as said above, also while *their own documents too*
@@ -699,27 +710,32 @@ written all the same; rule 346 compares nothing of it.
 | Missing in the platform | Until then |
 |---|---|
 | Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | closed in the version of 29 December, and not used: the button looks at who decided, and at who handed it on (rule 345) |
+| The steps by which a place passes to a substitute are kept on the request only as text, without the two people as fields, and a step cannot ask somebody without their substitute | the button reads the substitutes itself at the press, names no approver whose place would pass to one of the two or through one, and keeps through whom each substitute was asked (rule 345) |
 
 What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
 total or the number of lines, and *last changed*, which every change of a line moves on the document too.
 
-To try in the skeleton PR: that a colleague who may change the document takes the request back, from the page of the document too, and whom
-the platform counts as able to change a document of each of the four kinds; how the page knows, before the press, that it would approve
-(first to try: what the platform can fill in for each
-reader when a record is read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the
-total from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that a window
-opened after another
-person's change, from a page read before it, carries the older *last changed*; how the button knows who handed a request on; a flow that
-fails to start; a server that
-stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
-the moment after a request is decided: neither takes the document for one that a server left behind; how the button knows that an agent
-pressed for a person; that somebody who reads an order without prices finds no total and none of the three kept versions in its requests, on
-the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a list of orders and to each request; that who
-created a document cannot be set by an import, the API or a change of owner; how the button knows an administrator of the organization; the
-view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone;
-that an approver reads nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is chosen in a
-row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that writes *billed* on its lines, in
-the moment after a decision; that a request shows the approver a sentence that the button wrote; what the four flows add to every save.
+To try in the skeleton PR: that a colleague who may change the document takes the request back, from the page of the
+document too, and whom the platform counts as able to change a document of each of the four kinds; how the page knows,
+before the press, that it would approve (first to try: what the platform can fill in for each reader when a record is
+read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the total
+from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that
+a window opened after another person's change, from a page read before it, carries the older *last changed*; how the
+button knows who handed a request on; that the button reads the substitutes of other people, and finds the same way as
+the platform with two substitutes at once, one outside the organization, a circle or a long chain; a press that names
+nobody of the row: that the administrators are asked, and what happens where none is left; a substitute that begins or
+ends between the press and the opening of the request; a flow that fails to start; a server that stops between the write
+of *pending* and the opening of the request; a second press before the request of the first has opened, and one in the
+moment after a request is decided: neither takes the document for one that a server left behind; how the button knows
+that an agent pressed for a person; that somebody who reads an order without prices finds no total and none of the three
+kept versions in its requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines
+add to a list of orders and to each request; that who created a document cannot be set by an import, the API or a change
+of owner; how the button knows an administrator of the organization; the view *Approved, to Go On*, which has to compare
+two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone; that an approver reads
+nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is chosen in a
+row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that writes
+*billed* on its lines, in the moment after a decision; that a request shows the approver a sentence that the button
+wrote; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked
