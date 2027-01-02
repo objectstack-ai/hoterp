@@ -57,16 +57,21 @@ const remember = async (ctx: Ctx, organization: Organization) => {
   }
 };
 
-/** After a closing, or a change of the days in Settings: both writers have the turn already. */
-export const openSinceAnew = (ctx: Ctx & { result?: { organization_id?: string } }) => remember(ctx, ctx.result?.organization_id ?? organizationOf(ctx as Parameters<typeof organizationOf>[0]));
+/** After a closing, which has the turn already, or a change of the days in Settings, which takes it here. */
+export const openSinceAnew = async (ctx: Ctx & { result?: { organization_id?: string } }) => {
+  const organization = ctx.result?.organization_id ?? organizationOf(ctx as Parameters<typeof organizationOf>[0]);
+  await takeTurn(ctx, organization);
+  await remember(ctx, organization);
+};
 
 /** Every hour, for where nothing was ever closed: a document may be posted with an earlier day than all before it. */
 export const lookHowLongOpen = async (ctx: JobContext) => {
   const all = (await rowsOf(ctx, 'sys_organization').find({ fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 })).map(({ id }) => id as string);
   for (const organization of all.length ? all : [null])
     await ctx.api.transaction(async () => {
-      await takeTurn(ctx, organization);
+      // ⛔ Settings before the turn, as when somebody changes them: the other way round the two would wait for each other.
       await fillDays(ctx, organization);
+      await takeTurn(ctx, organization);
       await remember(ctx, organization);
     });
 };

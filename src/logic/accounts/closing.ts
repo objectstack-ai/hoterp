@@ -17,7 +17,7 @@ import { takeTurn } from './taking-turns.js';
 /**
  * Closing the accounts: rules 86 to 89 of docs/stages/03/design.md. Card 14 of stage 3 owns this file.
  *
- * Whoever closes the accounts, or closes and reopens stock, first takes the settings of the company, `takeTurn`: so the second of two waits, and finds what the first has done. What is posted does not take them. A
+ * Whoever closes the accounts, or closes and reopens stock, first takes the one row of `erp_turn`, `takeTurn`: so the second of two waits, and finds what the first has done. What is posted does not take it. A
  * posting in the same instant is let through, as the design has it, and the figures are worked out once more when something came in between, and refused when it did again.
  */
 type Closing = { id: string; closed_through: string; figures: MonthInFigures };

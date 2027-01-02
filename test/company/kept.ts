@@ -47,6 +47,7 @@ const MAY_GET_ROWS: Record<string, string> = {
   erp_check: 'new: the app asks for a check of what is kept every night (rule 402)',
   erp_stock_open: 'new: since when stock is not closed (rule 411)',
   erp_accounts_open: 'new: since when accounts are not closed (rule 411)',
+  erp_turn: 'the one row that closings take their turn by comes with the version that adds it (#1019)',
 };
 
 /** Every row of every table of the app, whatever it is. So a table that nobody thought of is looked at too. */

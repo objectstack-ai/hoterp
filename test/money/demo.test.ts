@@ -117,7 +117,7 @@ describe('Money at Maple Lane Furniture', () => {
     expect(answer.message).toContain(String(why));
   });
 
-  // The README says so to whoever signs in as the accounts manager.
+  // The page Try the Demo Company (apps/site/content/readme/try.md) says so to whoever signs in as the accounts manager.
   it('has drafts that can be posted, and a bill that waits until Purchasing accepts what it costs', async () => {
     const draft = async (object: string, more: Record<string, unknown> = {}) => (await office.rows(object, { status: 'draft', ...more }))[0].id as string;
     const post = (object: string, id: string) => office.press(object, `erp_post_${object.slice(4)}`, id, 'accountsManager');
