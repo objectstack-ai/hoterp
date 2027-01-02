@@ -9,8 +9,11 @@ export interface ApprovalBooks {
     /** Of the document itself. */
     status: string;
     approval: string | null;
-    approved: { version: Version; by: string; byPressing: boolean } | null;
-    requests: { version: Version; outcome: string; by: string | null }[];
+    approved: { version: Version; by: string; byPressing: boolean;
+      /** Whether *their own documents too* was on, and whoever approved was an approver of the row that counted. Left out, it is not looked at. */
+      ownToo?: boolean;
+    } | null;
+    requests: { version: Version; outcome: string; by: string | null; /** Of the row that counted when it was asked, and the switch then. */ approvers?: string[]; ownToo?: boolean }[];
   }[];
 }
 
@@ -39,6 +42,9 @@ export function brokenApprovals({ documents }: ApprovalBooks): string[] {
     if (approved === null ? last !== undefined : !approved.byPressing && !(last?.by === approved.by && isDeepStrictEqual(last.version, approved.version))) {
       found.push(`${id}: what was approved is not what was asked for`);
     }
+    // Rule 345: as things were when the button asked, whatever the switch and the rows say by now.
+    if (approved && !approved.byPressing && approved.ownToo !== undefined && last?.approvers && last.ownToo !== undefined
+      && approved.ownToo !== (last.ownToo && last.approvers.includes(approved.by))) found.push(`${id}: whether ${approved.by} may approve their own is not as it was when it was asked`);
     return found;
   });
 }

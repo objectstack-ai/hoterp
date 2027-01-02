@@ -9,6 +9,8 @@ type PageRead = 'as opened' | 'none';
 export type ApprovalStep = { who: string; agent?: boolean } & (
   | { do: 'save colleague'; colleague: Colleague }
   | { do: 'save row'; rule: ApprovalRule }
+  /** The switch in Settings, *their own documents too*. The accounts manager does it. */
+  | { do: 'save settings'; ownToo: boolean }
   | { do: 'save order'; order: Order }
   /** `page` of an asking button: what they had read at their last *open*, or `none` in a list; left out, they have just opened it (rule 345). */
   | { do: 'open'; id: string }
@@ -21,6 +23,7 @@ export type ApprovalStep = { who: string; agent?: boolean } & (
   | { do: 'set item'; request: string; line: number; item: string }
   | { do: 'save movement'; movement: Movement }
   | { do: 'post'; id: string; page?: PageRead }
+  /** *Stop asking* also by a colleague, who is refused where they may not change the document: everybody here writes orders and movements, and a request only who wrote it (rule 344). */
   | { do: 'approve' | 'stop asking'; id: string }
   | { do: 'reject'; id: string; words: string }
   /** `of`: whose place it is, when an administrator does it who was not asked. */
@@ -40,6 +43,7 @@ export function playApproval(model: Model, step: ApprovalStep): Answer {
     switch (step.do) {
       case 'save colleague': approval.saveColleague(step.colleague); return { ok: true };
       case 'save row': return approval.saveRule(step.rule);
+      case 'save settings': return approval.saveSettings({ ownToo: step.ownToo }, ['accounts manager']);
       case 'save order': return model.saveOrder(step.order);
       case 'open': pages.set(`${who} ${step.id}`, approval.page(step.id)); return { ok: true };
       case 'confirm': return model.confirm(step.id);
@@ -100,15 +104,22 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
   };
   const KINDS = { 'purchase order': [0, 500, 2000], 'sales order': [0, 1000], 'purchase request': [0], issue: [0], transfer: [0] } as const;
 
+  const active = new Set<string>();
+  const saves = (colleague: Colleague) => {
+    if (colleague.active === false) active.delete(colleague.who);
+    else active.add(colleague.who);
+    tell({ who: 'ADA', do: 'save colleague', colleague });
+  };
   const tellColleague = (who = someone()) => {
     const isBoss = who === 'BOSS' || who === 'CHIEF';
-    tell({ who: 'ADA', do: 'save colleague', colleague: { who, approver: isBoss ? chance(0.85) : chance(0.4), active: chance(0.93), administrator: who === 'ADA' } });
+    saves({ who, approver: isBoss ? chance(0.85) : chance(0.4), active: chance(0.93), administrator: who === 'ADA' });
   };
+  const tellSwitch = () => void tell({ who: 'ADA', do: 'save settings', ownToo: chance(0.6) });
   const tellRow = () => {
     const kind = pick(Object.keys(KINDS) as (keyof typeof KINDS)[]);
     const at = between(0, KINDS[kind].length - 1);
     const approvers = PEOPLE.filter((who) => (who === 'BOSS' || who === 'CHIEF' ? chance(0.6) : chance(0.2)));
-    tell({ who: 'ADA', do: 'save row', rule: { id: `${kind} ${at}`, kind, above: KINDS[kind][at], approvers, ownToo: chance(0.25), active: chance(0.85) } });
+    tell({ who: 'ADA', do: 'save row', rule: { id: `${kind} ${at}`, kind, above: KINDS[kind][at], approvers, active: chance(0.85) } });
   };
   const priced = () => (chance(0.08) ? { price: null } : { price: `${between(1, 150)}.${between(10, 99)}` });
   const tellOrder = () => {
@@ -191,6 +202,8 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
     if (waiting.length === 0) return;
     const { id, askedOf, askedBy } = pick(waiting);
     const who = chance(0.9) ? pick(askedOf) : someone();
+    // The switch is turned between the question and the answer too.
+    if (chance(0.06)) tellSwitch();
     const roll = between(1, 100);
     if (roll <= 8) {
       const to = pick(['BOSS', 'CHIEF', someone()]);
@@ -198,10 +211,11 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
       tell({ who: to, do: 'approve', id });
     }
     else if (roll <= 15) tell({ who, do: 'hand on', id, to: someone() });
-    else if (roll <= 25) tell({ who: chance(0.8) ? askedBy! : someone(), do: 'stop asking', id });
-    else if (roll <= 40) tell({ who, do: 'reject', id, words: chance(0.9) ? 'too dear' : '' });
+    // Somebody inactive does not sign in, so only an active colleague comes to it.
+    else if (roll <= 30) tell({ who: chance(0.4) || active.size === 0 ? askedBy! : pick([...active]), do: 'stop asking', id });
+    else if (roll <= 43) tell({ who, do: 'reject', id, words: chance(0.9) ? 'too dear' : '' });
     else tell({ who, do: 'approve', id });
-    if (chance(0.08)) tell({ who: 'ADA', do: 'save colleague', colleague: { who, approver: true, active: false } });
+    if (chance(0.08)) saves({ who, approver: true, active: false });
     // Whoever asked presses once more; now and then somebody who wrote it too.
     if (chance(0.7)) {
       const again = { P: 'confirm', S: 'confirm', R: 'submit', M: 'post' }[id[0]] as 'confirm' | 'submit' | 'post';
@@ -212,7 +226,7 @@ export function approvalStory({ seed, length = 250 }: { seed: number; length?: n
 
   for (const who of PEOPLE) tellColleague(who);
   for (let i = 0; i < 6; i++) tellRow();
-  const tellers: [weight: number, teller: () => void][] = [[1, tellColleague], [2, tellRow], [8, tellOrder], [10, tellChange], [2, tellEnd], [7, tellRequest], [7, tellMovement], [16, tellAnswer], [1, tellRate]];
+  const tellers: [weight: number, teller: () => void][] = [[1, tellColleague], [2, tellRow], [2, tellSwitch], [8, tellOrder], [10, tellChange], [2, tellEnd], [7, tellRequest], [7, tellMovement], [16, tellAnswer], [1, tellRate]];
   const bag = tellers.flatMap(([weight, teller]) => Array<() => void>(weight).fill(() => teller()));
   while (steps.length < length) pick(bag)();
   return steps;
