@@ -17,6 +17,7 @@ const SAYS: Record<string, [english: string, chinese: string]> = {
   brought_back: ['Brought back', '领用退回'],
   counts: ['Found and missing in counts', '盘点差异'],
   production: ['Made, less what was used in making', '完工入库，已扣除生产用料'],
+  conversions: ['What came in from conversions, less what went out', '转换转入，已扣除转出'], // rule 371 of docs/stages/07/design.md
   added_cost: ['Freight, duty and other cost added', '追加的运费、关税等成本'],
   other: ['Other', '其他'],
   end: ['Stock at the end', '期末库存价值'],
