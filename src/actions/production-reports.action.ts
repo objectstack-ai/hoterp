@@ -34,6 +34,9 @@ export const StartOperation = defineAction({
   outcomeMessages: { started_before: 'You had already started at {{ record.name }}, so nothing has changed.' },
   refreshAfter: true,
   refusals: mayRefuse('OPERATION_NOT_REPORTED', ...ONLY_RECEIVED_REFUSALS),
+  handlerReads: {
+    supplier: 'Where a receipt reports it, the supplier is told by name, which the operation shows them too: supplier_name.',
+  },
   handler: startOperation,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

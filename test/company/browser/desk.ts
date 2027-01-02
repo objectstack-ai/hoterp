@@ -455,11 +455,6 @@ export class Desk {
       await expect(this.page).toHaveURL(/\/record\//, { timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
   }
-  /** On a phone, *Refresh* in the menu of the open record. */
-  async refresh() {
-    await this.button(this.platform('detail.moreActions')).filter({ visible: true }).first().click();
-    await this.page.getByRole('menuitem', { name: this.platform('common.refresh'), exact: true }).click();
-  }
   /** The page of a record of this kind has opened. */
   isAt(object: string) {
     return expect(this.page).toHaveURL(new RegExp(`/${object}/record/[^/?]+(\\?.*)?$`));
