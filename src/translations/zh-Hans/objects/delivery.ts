@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { FillInDelivery, FillInDeliveryBatches, PostDelivery, ReturnDelivery, ReverseDelivery } from '../../../actions/index.js';
+import { CorrectDelivery, FillInDelivery, FillInDeliveryBatches, PostDelivery, ReturnDelivery, ReverseDelivery } from '../../../actions/index.js';
+import { correct, correctionFields, CORRECTIONS, replacesField } from '../correct-words.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
 import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
@@ -10,6 +11,8 @@ export const erp_delivery: ObjectTranslationData = {
   pluralLabel: '发货单',
   description: '按客户的订单发出的货物，或客户退回的货物。',
   fields: {
+    ...correctionFields,
+    ...replacesField,
     ...goodsFields,
     ...onShelves,
     delivery_number: { label: '单号' },
@@ -20,6 +23,7 @@ export const erp_delivery: ObjectTranslationData = {
     warehouse: { label: '仓库', help: '货物发出或退回的仓库。只有服务时不需要填写。' },
   },
   _actions: {
+    erp_correct_delivery: { ...correct('delivery_number', ['count_again']), refusals: refusalsOf(CorrectDelivery) },
     erp_fill_in_delivery: { ...FILL_IN, refusals: refusalsOf(FillInDelivery) },
     erp_post_delivery: {
       label: '过账',
@@ -61,7 +65,7 @@ export const erp_delivery: ObjectTranslationData = {
     erp_print_picking_slip: { label: '打印拣货单', description: '需要从仓库取出的货物。' },
     erp_print_delivery_note: { label: '打印送货单', description: '随货同行的单据。' },
   },
-  _views: { default: { label: '全部发货单' }, drafts: { label: '草稿' } },
+  _views: { default: { label: '全部发货单' }, drafts: { label: '草稿' }, corrections: CORRECTIONS },
   _sections: { delivery: { label: '发货' }, lines: { label: '明细' }, address: { label: '地址' } },
   _relatedLists: { erp_delivery_line: { label: '明细' }, erp_delivery: { label: '冲销单' } },
 };

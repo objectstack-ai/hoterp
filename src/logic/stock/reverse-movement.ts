@@ -4,6 +4,7 @@ import { refuseHeld } from '../approvals/waiting.js';
 import { callerMay } from '../context.js';
 import { dayText } from '../days.js';
 import { billedOnMovement } from '../money/sales-bills.js';
+import type { AfterReverse } from '../correct/correcting.js';
 import { pressedBy } from '../pressed.js';
 import { endAllOf, giveBack } from '../quality/held.js';
 import { byId, inChunks } from '../records.js';
@@ -16,7 +17,9 @@ import { reversedAnswer } from './right-receipt.js';
  * holds something else by now changes nothing. The balance rows are there, because the original wrote them. Only the lock row of an item
  * with batches may be missing, when the original brought it in.
  */
-export const reverseMovement = async (input: { movement_date?: string }, ctx: ActionContext<'erp_stock_movement', unknown>) => {
+export const reverseMovement = (input: { movement_date?: string }, ctx: ActionContext<'erp_stock_movement', unknown>) => takeBackMovement(input, ctx);
+/** `after` is what *Correct* does then, in the same transaction. */
+export const takeBackMovement = async (input: { movement_date?: string }, ctx: ActionContext<'erp_stock_movement', unknown>, after?: AfterReverse) => {
   pressedBy(ctx, 'erp_reverse_movement');
   const id = ctx.recordId!;
   const taken = { source_object: 'erp_stock_movement', source_record: id };
@@ -97,6 +100,12 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
     if (original.reason === 'purchase' && original.supplier)
       for (const line of await ctx.api.object('erp_stock_movement_line').find({ where: { stock_movement: id, billed_quantity: { $gt: 0 } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 500 }))
         await ctx.api.object('erp_stock_movement_line').update({ not_here_quantity: line.billed_quantity }, { where: { id: line.id } });
-    return { id: reversal.id, movement_number: reversal.movement_number, ...(await reversedAnswer(ctx, movement_type === 'receipt' ? { ...taken, day: document_date } : null, await countAgainAnswer(ctx, overtaken))) };
+    const again_counted = await countAgainAnswer(ctx, overtaken);
+    const said = await reversedAnswer(ctx, movement_type === 'receipt' ? { ...taken, day: document_date } : null, again_counted);
+    if (after) return after({ original, lines: await linesOf(ctx, id), date, today, reversal: reversal.movement_number!, ...said });
+    return { id: reversal.id, movement_number: reversal.movement_number, ...said };
   }, { require: true });
 };
+
+const linesOf = (ctx: ActionContext<'erp_stock_movement', unknown>, id: string) =>
+  ctx.api.object('erp_stock_movement_line').find({ where: { stock_movement: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });

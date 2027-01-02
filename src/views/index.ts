@@ -63,3 +63,4 @@ export { AccountingExportViews, ExportFileViews, ExportInvoiceRowViews, ExportMa
 export { BlanketPurchaseOrderLineViews, BlanketPurchaseOrderViews, BlanketSalesOrderLineViews, BlanketSalesOrderViews } from './blanket-order.view.js';
 export { ShelfViews } from './shelf.view.js';
 export { UsualShelfViews } from './usual-shelf.view.js';
+export { CorrectionViews } from './correction.view.js';

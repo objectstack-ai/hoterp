@@ -631,6 +631,15 @@ As EX-07-185, but the import brings the new line in its first row, then 199 line
 
 Rule 324.
 
+### EX-07-189 A line that names none comes back
+
+BA agrees DESK at 90.00, and 100 are left. A draft order of NORTH has a line of 5 DESK that names BA. *From Blanket
+Order* is emptied; the price is then 120.00. The line is deleted, and the owner restores it. Then BA is chosen on it.
+
+**Answer.** The line comes back naming none, at 120.00. Once BA is chosen it is 90.00.
+
+Rules 324, 327; 25a of stage 1.
+
 ## Part 7C: approval of documents
 
 Items, units, customers and suppliers are those of stage 2's examples. Nothing is taxed unless it is said, and orders are in USD. BOSS and CHIEF
@@ -1086,6 +1095,68 @@ refused, and names
 the line and CHIEF, not the missing supplier.
 
 Rule 351.
+
+### EX-07-291 An administrator who is no approver any more
+
+*Their own documents too* is on. The row above 1,000.00 names BOSS and CHIEF. BOSS also holds *Purchasing* and administers the
+organization. BOSS writes an order for 2,000.00, BEN presses Confirm, and BOSS approves it. Then the position *Approver* is
+taken from BOSS, who stays administrator, and BEN presses Confirm. In a second case ANNA wrote the order. In a third, as the
+first, BOSS keeps the position.
+
+**Answer.** The order is not confirmed: the answer of BOSS no longer counts, and CHIEF is asked. In the second case and in the
+third it is confirmed.
+
+Rule 345.
+
+### EX-07-292 Handed on by whoever wrote it, with the switch on
+
+*Their own documents too* is on. ANNA administers the organization and writes an order for 2,000.00. BEN presses Confirm, and it
+waits for BOSS. ANNA hands the request on to CHIEF, who approves, and BEN presses Confirm. In a second case EVE, who administers
+the organization too and wrote nothing of it, hands it on.
+
+**Answer.** The answer of CHIEF does not count, and BOSS is asked again. In the second case the order is confirmed, with the name
+of CHIEF as approver.
+
+Rule 345.
+
+### EX-07-293 Handed to whoever wrote it, and on from there
+
+ANNA writes an order for 2,000.00. BEN presses Confirm, and it waits for BOSS. BOSS hands the request on to ANNA, and ANNA hands it
+on to CHIEF, who approves. BEN presses Confirm. In a second case BOSS hands it on to CHIEF directly. In a third *their own documents
+too* is on, BOSS holds *Purchasing* too and wrote the order, and hands the request on to CHIEF directly. In a
+fourth, as the third, the switch is turned off after BEN's first press and before BOSS hands the request on.
+
+**Answer.** The answer of CHIEF does not count, and BOSS is asked again. In the other three cases the order is confirmed, with the
+name of CHIEF as approver.
+
+Rule 345.
+
+### EX-07-294 The substitute of whoever wrote it
+
+BOSS is away and has named ANNA as substitute; ANNA has named CHIEF as hers. EVE administers the organization and wrote
+nothing. ANNA writes an order for 2,000.00, BEN presses Confirm, EVE approves, and BEN presses again. In a second case
+the row above 1,000.00 names BOSS and DORA, who holds *Approver*. In a third BEN wrote the order and CARA of Purchasing
+presses Confirm; CHIEF approves, and CARA presses again. In a fourth, as the third, ANNA changes the date of the order
+after CHIEF has approved and before CARA presses again. In a fifth, as the third, ANNA takes her substitute away while
+the order waits. In a sixth *their own documents too* is on, ANNA holds *Approver* too and the row above 1,000.00 names
+BOSS and ANNA; ANNA writes the order, BEN presses Confirm, the switch is turned off, CHIEF approves, and BEN presses
+again. In a seventh the row names BOSS and ANNA, who holds *Approver* too, and the switch is off; EVE too has named ANNA
+as substitute. In an eighth, as the first, ANNA administers the organization too; ANNA approves, BEN presses, EVE
+approves, and BEN presses again. In a ninth, as the first, ANNA is the only administrator.
+
+**Answer.** Nobody is asked in the place of BOSS, because it would pass through ANNA, who wrote the order: EVE alone has
+a request, CHIEF has none, and the answer says so. After EVE's approval the order is confirmed, with the name of EVE as
+approver. In the second case it asks DORA alone. In the third it asks CHIEF, and the order is confirmed with the name of
+CHIEF as approver: ANNA neither wrote it nor asked. In the fourth the answer of CHIEF no longer counts, because ANNA has
+become a writer, and EVE is asked. In the fifth CHIEF is still asked, and the order is confirmed as in the third. In the
+sixth CHIEF alone has a request, for both places, and the order is confirmed with the name of CHIEF as approver: ANNA
+was an approver of the row, and the switch was on when it was asked. In the seventh EVE is asked, in person, as in the
+first. In the eighth EVE and ANNA have a request, and the answer names EVE as who can decide. The answer of ANNA does
+not count; BEN's press says so and asks both again. After EVE's approval the order is confirmed, with the name of EVE as
+approver. In the ninth the press is refused, and nobody is asked: it says to add another approver to the row, or to have
+BOSS name another substitute.
+
+Rule 345.
 
 ## Part 7D: converting an item
 
@@ -1957,8 +2028,8 @@ Rule 385.
 DESK: 5 –, 4 on A1 and 6 on B1, received on T−5. On T−2 3 of those not on a shelf are handed out and not entered. On T−1 4 are counted on A1, and
 the count is posted. On T the paper is entered: an issue of 3 from B1, dated T−2.
 
-**Answer.** Posted: B1 3. –, A1 and B1 are all marked to be counted again, – for its stock, although the paper wrote it only as the lock. Counts
-find 2 – and 6 on B1 and put it right: MAIN has 12.
+**Answer.** Posted: B1 3. –, A1 and B1 are all marked to be counted again, – for its stock, although the paper wrote it
+only as the lock. One count finds 2 – and 6 on B1 and puts it right: MAIN has 12.
 
 Rule 388.
 
@@ -1970,6 +2041,72 @@ and then one of 5 from B1 to SHOP.
 **Answer.** The first is posted, and nobody is asked. The second waits, and the answer names who was asked.
 
 Rule 341 of part 7C, as part 7E changes it.
+
+### EX-07-202 An old sheet after the goods were put away
+
+10 DESK –. A count of MAIN is loaded and has the line DESK –. 6 are put on A1. Then 10 are counted on the line. *Work
+Out Differences*; Post; Post with *Post anyway*. In a second case the 10 are counted before the 6 are put on A1, and
+Post follows. In a third they are entered after it, and *counted at* is set to before it.
+
+**Answer.** *Work Out Differences* writes 4 and +6 on the line, names it and posts nothing. Post is refused: DESK
+without a shelf, 10 counted, 4 in the system, and 6 on A1 that this count has not counted. With the tick it is posted: –
+10, A1 6, so MAIN has 16. In the second and the third case nothing is asked and no ledger row is written: – 4, A1 6.
+
+Rules 20, 21, 393.
+
+### EX-07-203 Found on the floor, missing on the floor
+
+DESK: 4 – and 6 on A1. BOARD: 8 – and 2 on A2. GLUE: 3 of G1 on A2. A count has DESK – with 5, BOARD – with 7 and GLUE
+of G1 – with 2. Post, then Post with *Post anyway*. In a second case the count also has DESK on A1 with 6 and GLUE of G1
+on A2 with 1, and Post is pressed without the tick.
+
+**Answer.** Refused, naming DESK (5 counted, 4 in the system, 6 on A1) and GLUE of G1 (2 counted, 0 in the system, 3 on
+A2). BOARD is not named, because fewer were counted than the system held. With the tick: DESK – 5, BOARD – 7, GLUE of G1
+– 2 and A2 3, and the count keeps that it was posted anyway. In the second case nothing is asked: DESK – 5 and A1 6,
+BOARD – 7, GLUE of G1 – 2 and A2 1.
+
+Rule 393.
+
+### EX-07-204 The 0 is forgotten
+
+As EX-07-153, first case, but the line DESK – is left empty. Post. Then 0 is entered on that line, and Post.
+
+**Answer.** Refused, naming A1 (6 counted, 0 in the system) and B1 (4 counted, 0 in the system), each with the 10 that
+the system held not on a shelf. After the 0 it is posted without the tick: A1 6, B1 4, – 0.
+
+Rules 392, 393.
+
+### EX-07-205 Put on a shelf, and no transfer entered
+
+10 DESK –. They are carried to A1 and nothing is entered. A count for the shelf A gets the line DESK on A1 with 10.
+Post. A transfer of 10 to A1 is posted, and Post again. Then the line is emptied and counted again with 10, and Post.
+
+**Answer.** Refused twice, each time with 10 counted on A1, 0 in the system there and 10 not on a shelf: the second time
+too, because that is what the system held when the line was counted. After the new counting nothing is asked and no
+ledger row is written: A1 10, – 0.
+
+Rules 20, 393.
+
+### EX-07-206 A conversion from one shelf to another
+
+4 TOP on A1 and 6 TOP on B1, all received at 10.00. A conversion in MAIN has out 3 TOP from A1, and in 3 BOARD on A2. Nothing
+has a usual shelf, and the costing job runs after Post. Then it is reversed on the same day, and the job
+runs again. In a second case 1 of the BOARD on A2 is moved to B1 before Reverse.
+
+**Answer.** After Post: TOP A1 1, B1 6; BOARD A2 3. The 3 BOARD are worth 30.00. After Reverse: TOP A1 4, B1 6, worth 100.00;
+BOARD A2 0. In the second case Reverse is refused: A2 has 2 of the 3, and the message names B1 with 1.
+
+Rules 361, 363, 370, 383, 391.
+
+### EX-07-207 The shelf has too little, the warehouse enough
+
+As EX-07-206, before the conversion. A conversion has out 5 TOP from A1, and in 5 BOARD on A2. Post. Then the out line is changed to
+4 from A1, a second out line of 1 from B1 is added, and Post.
+
+**Answer.** Refused, although MAIN has 10: A1 has 4, and the message names B1 with 6. Nothing is posted, and A2 has 0 BOARD. Then it is
+posted: TOP A1 0, B1 5; BOARD A2 5.
+
+Rules 361, 383.
 
 ## Part 7F: checking what is kept, *Correct*, and a reminder to close
 
@@ -2118,8 +2255,8 @@ Rule 408.
 Stock is closed through T−45, accounts through T−46. The next day comes. Then stock is closed through T−1. Both settings of rule
 411 are emptied.
 
-**Answer.** On T the accounts manager sees the line on the *Accounts Overview*, the stock manager sees none on *Home*. On T+1 both do. After the closing the stock manager does
-not. With them empty nobody does.
+**Answer.** On T the accounts manager sees the line on the *Accounts Overview*, the stock manager sees none on the
+*Stock Overview*. On T+1 both do. After the closing the stock manager does not. With them empty nobody does.
 
 Rule 411.
 

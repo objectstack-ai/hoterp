@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { movementSaved } from '../logic/stock/movement-as-saved.js';
 import { refusals } from '../posting/refusals.js';
@@ -28,6 +29,7 @@ export const KeepMovementWithDraft = defineHook({
   label: 'A movement changes only while it is a draft',
   object: 'erp_stock_movement',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  condition: P`previous == null || record.corrected_by == previous.corrected_by`,
   refusals: refusals('JUST_POSTED', 'WAITS_FOR_APPROVAL', 'COST_NOT_ON_RECEIPT', 'HELD_LINE_STAYS'),
   runAs: 'system', // the status is read-only for a person
   handler: movementSaved,

@@ -114,3 +114,4 @@ export { erp_production_loss } from './production-loss.js';
 export { erp_item_made_from } from './item-made-from.js';
 export { erp_shelf } from './shelf.js';
 export { erp_usual_shelf } from './usual-shelf.js';
+export { erp_correction } from './correction.js';

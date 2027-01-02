@@ -745,7 +745,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     margins: (by = ADMINISTRATOR) => seen(by, 'read margins', margins),
     /** For what work done outside costs, and for the exports. */
     inside: {
-      ...valuations, days, orderCosts, journals, making, outside, costsMissing, notValued,
+      ...valuations, days, orderCosts, journals, making, outside, costsMissing, notValued, leftWithout,
       /** The cost entries in force that name a line of a document. */
       entriesOn: (document: string) => inForce().filter(({ lines }) => lines.some((one) => one.document === document)).map(({ id }) => id),
       /** Whether a run has seen the posting of a stock ledger row. */

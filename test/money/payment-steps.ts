@@ -5,6 +5,7 @@ import type { Answer } from '../kit/app';
 import type { Stage } from '../movements/storyteller';
 import type { Model } from '../oracle/model';
 import type { MoneyStep, MoneyWho } from '../oracle/money-story';
+import { saveLines } from '../orders/storyteller';
 
 export type Side = keyof typeof SIDES;
 type Named = Iterable<[name: string, { id: string }]>;
@@ -46,23 +47,29 @@ export const paying = ({ call, rows, idOf, codeOf }: Room, bills: () => Named, o
         const { payment, party, item } = SIDES[side];
         const [before, there, ordered] = [payments.get(name), await itemsHere(side), new Map(orders())];
         const by = roleOf(step.by);
-        // Saved again it is written anew.
+        const head = {
+          kind: underscored(kind), [party]: idOf(partner), payment_date: date, money_account: idOf(account), ...(currency ? { currency } : {}), amount: Number(amount),
+          ...(inAccount ? { account_amount: Number(inAccount) } : {}),
+        };
+        const valuesOf = ({ item: open, order, amount: paid, writeOff, reason }: (typeof lines)[number]) => ({
+          amount: Number(paid), ...(open ? { [item]: there.get(open)!.id } : {}), ...(order ? { order: ordered.get(order)!.id } : {}),
+          ...(writeOff ? { written_off: Number(writeOff), write_off_reason: underscored(reason!) } : {}),
+        });
+        // Saved again it is written anew, unless it corrects another one: that is on the draft alone.
+        if (before && (await rows(payment, { id: before.id }))[0].corrects) {
+          const nothing = { [item]: null, order: null, written_off: 0, write_off_reason: null };
+          return saveLines({ room: { call, rows } } as unknown as Stage, by, `${payment}_line`, payment.slice(4), before.id, head, lines.map((line) => ({ line: (line as { line?: number }).line, values: { ...nothing, ...valuesOf(line) } })));
+        }
         if (before) {
           const gone = await call(by, 'DELETE', `/data/${payment}/${before.id}`);
           if (!gone.ok) return gone;
         }
-        const saved = await call(by, 'POST', `/data/${payment}`, {
-          kind: underscored(kind), [party]: idOf(partner), payment_date: date, money_account: idOf(account), ...(currency ? { currency } : {}), amount: Number(amount),
-          ...(inAccount ? { account_amount: Number(inAccount) } : {}),
-        });
+        const saved = await call(by, 'POST', `/data/${payment}`, head);
         if (!saved.ok) return saved;
         const id = (saved.data.record ?? saved.data).id as string;
         payments.set(name, { id, side });
-        for (const { item: open, order, amount: paid, writeOff, reason } of lines) {
-          const line = await call(by, 'POST', `/data/${payment}_line`, {
-            [payment.slice(4)]: id, amount: Number(paid), ...(open ? { [item]: there.get(open)!.id } : {}), ...(order ? { order: ordered.get(order)!.id } : {}),
-            ...(writeOff ? { written_off: Number(writeOff), write_off_reason: underscored(reason!) } : {}),
-          });
+        for (const one of lines) {
+          const line = await call(by, 'POST', `/data/${payment}_line`, { [payment.slice(4)]: id, ...valuesOf(one) });
           expect(line, line.message).toMatchObject({ ok: true });
         }
         return saved;

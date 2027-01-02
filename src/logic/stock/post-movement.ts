@@ -59,7 +59,7 @@ export const postMovement = async (input: ShownLines, ctx: ActionContext<'erp_st
     refuseFuture(date, today);
 
     const lines = await checkLines(ctx, lines_, {
-      date, today, reason, issue: type === 'issue', activeItems: type === 'receipt',
+      date, today, reason, issue: type === 'issue', activeItems: type === 'receipt', corrects: movement.corrects,
     });
     const plans = await plansFor(ctx, type === 'receipt' ? reason : null, movement.supplier, lines.map(({ item }) => item));
     await checkShelvesOfLines(ctx, lines_, { warehouse: from ?? to, comesIn: !from, ...(from && to ? { to } : {}) });

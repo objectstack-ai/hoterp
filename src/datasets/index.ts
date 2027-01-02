@@ -27,3 +27,4 @@ export { CostEntryLineDataset, ItemCostDataset, PurchaseBillLineDataset } from '
 export { SalesMarginDataset } from './sales-margin.dataset.js';
 export { ValueLedgerDataset } from './value-ledger.dataset.js';
 export { BlanketPurchaseOrderDataset, BlanketSalesOrderDataset } from './blanket-orders.dataset.js';
+export { DeliveryDataset, MaterialIssueDataset, PurchaseReceiptDataset } from './goods-documents.dataset.js';

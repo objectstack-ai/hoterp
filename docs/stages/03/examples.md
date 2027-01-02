@@ -3336,3 +3336,15 @@ A customer pays in JPY. A draft payment of 3,000 JPY without lines is saved. The
 **Answer.** The payment is 3,000.00 USD, and 3,000.00 USD are open on it.
 
 Rules 63, 94.
+
+### EX-03-302 Nothing to accept
+
+An order of 10 DESK at 50.00 is confirmed, and 10 are received. A draft bill names its line with 10 at 48.00. *Accept
+Difference* is pressed and confirmed. Then the price on the bill is changed to 55.00, and it is pressed again and
+confirmed.
+
+**Answer.** The first press is refused, because nothing on the bill needs accepting: a lower price needs nobody. The
+bill keeps no acceptance. The second shows the line with the order's 50.00 and the bill's 55.00, and the bill keeps who
+accepted 5.00 more.
+
+Rule 71.

@@ -183,6 +183,11 @@ export const paymentActs: Acts = {
 /** What the bills and payments of the story that is told now are in the app, by the names it gives them. */
 export const documentsTold = (): Map<string, string> => new Map([...bills, ...payments].map(([name, { id }]) => [name, id]));
 
+/** Where the app has a bill or a payment that another card's act makes, or no longer has one. */
+export const knowMoney = (object: string, name: string, id: string) =>
+  void (/_bill$/.test(object) ? bills : payments).set(name, { id, side: object === 'erp_sales_bill' || object === 'erp_customer_payment' ? 'sales' : 'purchase' });
+export const forgetMoney = (name: string) => void (bills.delete(name) || payments.delete(name));
+
 /** Tax rates, terms and categories do not change in a story, so each company has them once. */
 const furnished = new WeakSet<Stage['room']['company']>();
 const prepare: Trade['prepare'] = async (room, places, unitOf) => {

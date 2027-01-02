@@ -88,3 +88,4 @@ export {
   BlanketSalesOrderLineComesBack, BlanketSalesOrderLineIsBack, BlanketPurchaseOrderLineComesBack, BlanketPurchaseOrderLineIsBack,
   CustomerPaymentLineBackSaysApproval, SupplierPaymentLineBackSaysApproval, PurchaseBillLineBackSaysApproval,
 } from './restored.hook.js';
+export { ShowCorrection } from './correction.hook.js';
