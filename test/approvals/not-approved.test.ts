@@ -190,6 +190,57 @@ describe('What does not count as approved', () => {
     });
   });
 
+  describe('rule 345: an approval that did not count at a press does not count later either', () => {
+    beforeAll(async () => {
+      await room.person('DORA', ['erp_purchasing']);
+      await room.stack.seed('sys_user_permission_set', [{ user_id: room.personId('DORA'), permission_set: 'organization_admin' }]);
+    });
+    const press = (id: string) => room.pressed('purchase_order', id, 'ANNA');
+    const approvalOf = async (id: string) => {
+      const { status, approval, approved_by, approved_at, approved_version } = await room.head('purchase_order', id);
+      return { status, approval, approved_by, approved_at, approved_version };
+    };
+    const NONE = { approved_by: null, approved_at: null, approved_version: null };
+
+    it.each(['after it was asked about again', 'after it went on without a question'])('%s', async (when) => {
+      await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'] }] });
+      const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
+      const quantity = (value: number) => saved(room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { quantity: value }));
+      await saved(room.call('DORA' as Role, 'PATCH', `/data/erp_purchase_order/${id}`, { note: 'soon' }));
+      expect(await press(id)).toBe('asks BOSS');
+      await room.approve('purchase_order', id, 'DORA');
+      if (when === 'after it was asked about again') {
+        expect(await press(id)).toBe('asks BOSS (again_writer: DORA)');
+        expect(await approvalOf(id)).toEqual({ status: 'draft', approval: 'pending', ...NONE });
+        await room.answered('purchase_order', id, 'ANNA', 'recall');
+      }
+      await quantity(9);
+      expect(await press(id)).toBe('went on');
+      expect(await approvalOf(id)).toEqual({ status: 'confirmed', approval: when === 'after it was asked about again' ? 'recalled' : null, ...NONE });
+      await saved(room.press('erp_purchase_order', 'erp_reopen_purchase_order', id, 'ANNA' as Role));
+      await quantity(20);
+      expect(await press(id)).toBe('asks BOSS');
+    });
+
+    it('also where an assistant presses, which approves nothing by that', async () => {
+      await room.rules({ purchase_order: [{ above: 1000, approvers: ['BOSS'] }] });
+      const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20, price: 100 }] }, 'ANNA' as Role);
+      await saved(room.call('DORA' as Role, 'PATCH', `/data/erp_purchase_order/${id}`, { note: 'soon' }));
+      expect(await press(id)).toBe('asks BOSS');
+      await room.approve('purchase_order', id, 'DORA');
+      await saved(room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { quantity: 9 }));
+      const engine = room.stack.kernel.getService<any>('objectql');
+      const { createContext } = engine;
+      engine.createContext = (context: Record<string, unknown>) => createContext.call(engine, context?.isSystem ? { ...context, performedBy: { agentId: 'assistant' } } : context);
+      try {
+        expect(await press(id)).toBe('went on');
+      } finally {
+        engine.createContext = createContext;
+      }
+      expect(await approvalOf(id)).toEqual({ status: 'confirmed', approval: null, ...NONE });
+    });
+  });
+
   it('rule 346: an approved issue asks again when the same number is in a larger unit', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 1000 }]);
     await room.rules({ issue: [{ approvers: ['BOSS'] }] });

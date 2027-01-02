@@ -146,15 +146,17 @@ const refuseUnshown = async (ctx: Ctx, press: Press, document: Row, of: Document
 
 /** The last check of an asking button, with the document as it is held. Answers what goes on it with everything else, or ends the transaction. */
 export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, of, version, covers, wentOnBefore, amount, lastCheck, shows, tell, as_read, read }: AtPress): Promise<WentOn> => {
-  const goesOn: WentOn = { went_on_version: version, to_go_on: false, changed_by: null };
+  const writers = new Set([document.created_by, ...peopleOf(document.changed_by)].filter(Boolean).map(String));
+  const approved = document.approved_version as Asked | null;
+  const not_counted = approved && document.approved_by ? await whyNotCounted(ctx, { object: of.object, id: document.id, approver: document.approved_by, asked_by: approved.asked_by, own: approved.own }, writers) : undefined;
+  // Rule 345: an approval that does not count at a press is gone, also where the document goes on without one.
+  const gone = not_counted ? { approved_version: null, approved_by: null, approved_at: null } : {};
+  const goesOn: WentOn = { went_on_version: version, to_go_on: false, changed_by: null, ...gone, ...(not_counted && document.approval === 'approved' ? { approval: null } : {}) };
   const row = await rowFor(ctx, kind, amount);
   if (!row) return goesOn;
   const before: Version | undefined = document.went_on_version ?? (await wentOnBefore?.());
   if (before && covers(before)) return goesOn;
 
-  const writers = new Set([document.created_by, ...peopleOf(document.changed_by)].filter(Boolean).map(String));
-  const approved = document.approved_version as Asked | null;
-  const not_counted = approved && document.approved_by ? await whyNotCounted(ctx, { object: of.object, id: document.id, approver: document.approved_by, asked_by: approved.asked_by, own: approved.own }, writers) : undefined;
   const covered = approved && document.approved_by && covers(approved);
   if (covered && !not_counted) return goesOn;
 
@@ -174,7 +176,7 @@ export const approvalAtPress = async (ctx: Ctx, press: Press, { kind, document, 
   const names = { document: document[of.number] };
   await lastCheck?.();
   if (!people.length) throw { code: 'NO_OTHER_APPROVER', ...(byPressing ? { reason: 'agent' } : {}), params: names };
-  press.ask = { people, version: kept, as_read, read, also: (await tell?.()) ?? {}, ...(covered && not_counted ? { not_counted: { person: document.approved_by, ...not_counted } } : {}) };
+  press.ask = { people, version: kept, as_read, read, also: { ...(await tell?.()), ...gone }, ...(covered && not_counted ? { not_counted: { person: document.approved_by, ...not_counted } } : {}) };
   throw { code: 'WAITS_FOR_APPROVAL', params: { ...names, people: '' } }; // nobody reads it: it ends the transaction
 };
 

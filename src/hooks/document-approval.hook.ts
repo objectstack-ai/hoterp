@@ -26,7 +26,7 @@ export const NoApprovalByAnAgent = defineHook({
   label: 'An assistant does not approve by pressing a button',
   object: ['erp_sales_order', 'erp_purchase_order', 'erp_purchase_request', 'erp_stock_movement'],
   events: ['beforeUpdate'],
-  condition: P`record.approved_at != previous.approved_at && record.to_go_on != true`,
+  condition: P`record.approved_at != null && record.approved_at != previous.approved_at && record.to_go_on != true`,
   refusals: refusals('APPROVED_BY_AN_AGENT'),
   handler: approvedByPressing,
   capabilities: [],
