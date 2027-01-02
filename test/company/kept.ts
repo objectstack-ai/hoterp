@@ -21,6 +21,8 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_sales_order.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
   'erp_purchase_request.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
   'erp_stock_movement.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
+  'erp_settings.remind_stock_after': 'new: after how many days the stock manager is reminded to close, which is 45 where there was none (rule 411)',
+  'erp_settings.remind_accounts_after': 'new: the same for accounts (rule 411)',
   'erp_settings.own_documents_too': 'new: whether approvers decide their own documents, which is no in every company from before (rule 345)',
   'erp_delivery_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
   'erp_material_issue_line.shelf_place': 'new: a line from before is not on a shelf (rule 382)',
@@ -42,6 +44,9 @@ const MOVES_ON: Record<string, string> = {
 /** Tables that may get rows by the update alone, each with the reason. */
 const MAY_GET_ROWS: Record<string, string> = {
   erp_value_ledger: 'the costing job corrects a value by a row of its own (rule 80)',
+  erp_check: 'new: the app asks for a check of what is kept every night (rule 402)',
+  erp_stock_open: 'new: since when stock is not closed (rule 411)',
+  erp_accounts_open: 'new: since when accounts are not closed (rule 411)',
   erp_turn: 'the one row that closings take their turn by comes with the version that adds it (#1019)',
 };
 

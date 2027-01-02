@@ -10,6 +10,7 @@ import { openStockroom } from '../movements/stockroom';
 import { MAINTENANCE_BUTTONS } from '../equipment/who-may-press';
 import { QUALITY_BUTTONS } from '../quality/who-may-press';
 import { MAKING_BUTTONS } from '../making/who-may-press';
+import { CHECK_BUTTONS } from '../checks/who-may-press';
 import { COST_BUTTONS } from '../costs/who-may-press';
 import { PRESSED } from '../money/who-may-press';
 import { PLANNING_BUTTONS } from '../planning/who-may-press';
@@ -143,8 +144,8 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement', 'erp_download_csv', 'erp_download_excel', 'erp_download_invoices', 'erp_show_line_of_bill'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality, test/money, test/costs and test/shelves', () => {
-    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...BLANKET_BUTTONS, ...SHELF_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED), ...COST_BUTTONS].includes(name));
+  it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality, test/money, test/costs, test/shelves and test/checks', () => {
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...BLANKET_BUTTONS, ...SHELF_BUTTONS, ...CHECK_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED), ...COST_BUTTONS].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
@@ -342,6 +343,8 @@ describe('Who may do what', () => {
     };
     const everyone = ['expiring_batches', 'running_low'];
     const stock = ['count_again', 'draft_counts', 'draft_movements', ...everyone];
+    // The clerk reads the differences in stock, and Accounts and its manager all: Home counts those in stock for them too. The reminder to close is the manager's.
+    const differences = ['differences_of_stock'];
     // Rule 410 of docs/stages/07/design.md: who reads a document sees how many corrections of it wait.
     const [movements, traded, issues] = [['corrected_movements'], ['corrected_deliveries', 'corrected_receipts'], ['corrected_material_issues']];
     const corrected = [...movements, ...traded, ...issues];
@@ -352,17 +355,17 @@ describe('Who may do what', () => {
     const making = [...orders, ...ofPieces, ...outside, 'scrap_by_reason'];
     // Who works with the plan, or sees it.
     const plan = ['plan_old', 'planning_failed', 'suggestions_to_make_late', 'suggestions_to_make_today'];
-    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...corrected, ...making, ...plan].sort());
+    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...corrected, ...differences, 'stock_not_closed', ...making, ...plan].sort());
     const TILES: Record<Role, string[]> = {
-      employee: everyone, clerk: [...stock, ...corrected, ...making], manager: [...stock, ...corrected, ...making, ...plan], masterData: everyone, seesCosts: everyone,
+      employee: everyone, clerk: [...stock, ...differences, ...corrected, ...making], manager: [...stock, ...differences, 'stock_not_closed', ...corrected, ...making, ...plan], masterData: everyone, seesCosts: everyone,
       sales: [...everyone, ...traded, ...making], purchasing: [...everyone, ...traded, ...making, ...plan], production: [...everyone, ...traded, ...issues, ...making, ...plan], shopFloor: [...everyone, ...issues, ...making],
       fetchesMaterials: [...everyone, ...issues, ...orders, ...ofPieces, ...outside],
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...movements, ...everyone], maintenanceManager: ['draft_movements', ...movements, ...everyone],
       // They read the movements that they bill.
-      accounts: ['draft_movements', ...movements, ...traded, ...everyone],
+      accounts: ['draft_movements', ...differences, ...movements, ...traded, ...everyone],
       // And the counts, to set a cost for what one found.
-      accountsManager: [...stock, ...movements, ...traded],
+      accountsManager: [...stock, ...differences, ...movements, ...traded],
       // They see movements and work orders, and what was lost in making.
       inspector: ['draft_movements', ...corrected, ...everyone, ...making], qualityManager: ['draft_movements', ...corrected, ...everyone, ...making],
     };

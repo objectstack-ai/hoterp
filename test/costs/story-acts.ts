@@ -26,8 +26,9 @@ let before: CostBooks | undefined;
 
 /** The steps of a random story that are about what goods cost. */
 export const costActs: Acts = {
+  // Anyway, as in test/movements/storyteller.ts.
   async 'close accounts'({ through, by }, stage) {
-    return refusedWith(await stage.room.call(ROLES[by as CostWho], 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: through } }), codes(CloseAccounts));
+    return refusedWith(await stage.room.call(ROLES[by as CostWho], 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: through, close_anyway: true } }), codes(CloseAccounts));
   },
   async 'save exchange rate'({ rate: { currency, from, buys }, by }, stage) {
     const [old] = (await stage.room.rows('sys_exchange_rate', { currency })).filter((row) => day(row.effective_date) === from);

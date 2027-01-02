@@ -51,7 +51,8 @@ describe('Money at Maple Lane Furniture', () => {
   it('shows something on every page of the menu and in every list above one, a closed month and its export among them', async () => {
     const empty = [];
     for (const { id, objectName, viewName } of pages) if (objectName && !(await listed(objectName, viewName))) empty.push(id);
-    expect(empty).toEqual([]);
+    // What the demo company keeps is right, so no difference is there to see.
+    expect(empty).toEqual(['nav_money_differences']);
     expect(pages.length).toBeGreaterThan(20);
   });
 
@@ -64,7 +65,7 @@ describe('Money at Maple Lane Furniture', () => {
       if (!Number(answer.data.rows[0]?.[values![0]] ?? 0)) zero.push(id);
     }
     // A correction of a bill or a payment that nobody posted is what these numbers warn of. The one that waits at Maple Lane is an issue of the workshop, not money.
-    expect(zero).toEqual(['corrected_sales_bills', 'corrected_purchase_bills', 'corrected_customer_payments', 'corrected_supplier_payments']);
+    expect(zero).toEqual(['differences_of_money', 'corrected_sales_bills', 'corrected_purchase_bills', 'corrected_customer_payments', 'corrected_supplier_payments']);
   });
 
   // The closing was saved with its figures, and the costs that they come from are saved beside it. The job finds nothing to do, and after it the figures are still those of the ledgers.

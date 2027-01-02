@@ -854,6 +854,7 @@ const THURSDAY_1_APRIL: Step[] = [
   },
   {
     id: 'CT-50', what: 'stock is closed, then accounts: the month in figures', async does(m) {
+      await m.nothingDiffers();
       await m.enter('closing of stock', 'stockManager', 'erp_stock_closing', { closed_through: '2027-03-31' });
       // The closing waits for the costs (rule 88), which it would not say if nobody asked too early.
       await m.costsAreWorkedOut();

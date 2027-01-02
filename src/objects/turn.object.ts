@@ -1,7 +1,7 @@
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /**
- * What the people of one company do one after another takes the one row of this first: closing the accounts and stock, the journals of an export, and saving a row of *Approvals* (`takeTurn` in `src/logic/accounts/closing.ts`).
+ * What the people of one company do one after another takes the one row of this first: closing the accounts and stock, the journals of an export, and saving a row of *Approvals* (`takeTurn` in `src/logic/accounts/taking-turns.ts`).
  * It says nothing, so nobody who reads or edits something else is told that it was changed (#1019). No permission set names it, and the API does not serve it.
  */
 export const Turn = ObjectSchema.create({

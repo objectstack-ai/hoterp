@@ -185,7 +185,7 @@ const partOf = (item: Item, { kind, other }: Entry): Part | undefined => {
   return isMoney(item) || isMoney(other) ? 'paid_amount' : 'credited_amount';
 };
 /** Whether a bill is paid, in one word. Nothing for a credit or a payment, and nothing for a bill that was reversed. What is paid in part and credited for the rest is paid. */
-const stateOf = (item: Item, left: bigint, parts: Record<Part, bigint>) => {
+export const paymentStateOf = (item: Item, left: bigint, parts: Record<Part, bigint>) => {
   if (!['bill', 'opening'].includes(item.kind) || Number(item.amount) <= 0) return null;
   if (left > 0n) return parts.paid_amount ? 'partly_paid' : 'open';
   return parts.paid_amount ? 'paid' : parts.credited_amount ? 'credited' : parts.written_off_amount ? 'written_off' : null;
@@ -217,7 +217,7 @@ const booksOf = (ctx: Ctx, object: OpenItemObject, items: Map<string, Item>, ent
   const openOn = (item: Item) => fromCoins(left.get(item)!, item.currency);
   const settledOn = (item: Item): Settled => {
     const parts = settled.get(item)!;
-    return { ...(Object.fromEntries(PARTS.map((part) => [part, fromCoins(parts[part], item.currency)])) as Record<Part, number>), payment_state: stateOf(item, left.get(item)!, parts) };
+    return { ...(Object.fromEntries(PARTS.map((part) => [part, fromCoins(parts[part], item.currency)])) as Record<Part, number>), payment_state: paymentStateOf(item, left.get(item)!, parts) };
   };
 
   /** A new open item, and its entry *posted*. ⛔ Not for an amount of zero (rule 56). */

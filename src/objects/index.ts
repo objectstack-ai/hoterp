@@ -119,4 +119,8 @@ export { BlanketPurchaseOrderLine } from './blanket-purchase-order-line.object.j
 export { BlanketPurchaseOrderContract } from './blanket-purchase-order-contract.object.js';
 export { Shelf } from './shelf.object.js';
 export { UsualShelf } from './usual-shelf.object.js';
+export { Check } from './check.object.js';
+export { Difference } from './difference.object.js';
+export { CheckNotice } from './check-notice.object.js';
+export { AccountsOpen, StockOpen } from './open-since.object.js';
 export { Correction } from './correction.object.js';

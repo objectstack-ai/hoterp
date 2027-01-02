@@ -105,6 +105,8 @@ export const CLOSING_DAYS: StepsOnScreen = {
     async does(office) {
       const stock = await office.at('stockManager', 'computer');
       await stock.open('stock', 'nav_closing');
+      // The page says which check begins, by its number.
+      await office.month.nothingDiffers(async () => (await stock.act('erp_stock_closing', 'erp_check_before_closing', {}, () => stock.pressInList('erp_stock_closing', 'erp_check_before_closing'))).match(/\S*\d{4,}/)![0]);
       await stock.create('erp_stock_closing', { closed_through: MARCH });
       // The closing waits for the costs (rule 88), which it would not say if nobody asked too early.
       await office.month.costsAreWorkedOut();

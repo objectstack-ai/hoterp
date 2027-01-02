@@ -1,5 +1,5 @@
 import type { HookContext } from '@objectstack/spec/data';
-import { takeTurn } from '../accounts/closing.js';
+import { takeTurn } from '../accounts/taking-turns.js';
 import { organizationOf } from '../exchange-rates.js';
 import { compare, rowsById } from '../records.js';
 import { approversAmong } from './people.js';

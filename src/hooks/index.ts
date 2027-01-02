@@ -88,4 +88,6 @@ export {
   BlanketSalesOrderLineComesBack, BlanketSalesOrderLineIsBack, BlanketPurchaseOrderLineComesBack, BlanketPurchaseOrderLineIsBack,
   CustomerPaymentLineBackSaysApproval, SupplierPaymentLineBackSaysApproval, PurchaseBillLineBackSaysApproval,
 } from './restored.hook.js';
+export { WriteCheckNotice } from './check-notice.hook.js';
+export { AccountsClosedAnew, OtherDaysToRemind, StockClosedAnew } from './open-since.hook.js';
 export { ShowCorrection } from './correction.hook.js';

@@ -1,3 +1,4 @@
+import { BEFORE_CLOSING } from './check-refusals.js';
 /**
  * Every refusal of stage 3, parts 3A and 3B, and of closing accounts, by rule of docs/stages/03/design.md: the one place where their sentences are written. `refusals.ts` puts them
  * together with those of the stages before, which hold here too: how often something is posted and reversed, 1 to 500 lines, nothing dated later than today. Its head says what a
@@ -448,7 +449,7 @@ export const MONEY_REFUSALS = {
   ACCOUNTS_NOT_CLOSED: {
     message: 'Accounts were not closed through {{closed_through}}.',
     status: 409,
-    params: ['closed_through', 'stock_through', 'exported', 'items', 'minutes', 'count'],
+    params: ['closed_through', 'stock_through', 'exported', 'items', 'minutes', 'count', 'documents'],
     reasons: {
       no_day: { message: '{{closed_through}} is not a day in the calendar. Enter the day as year-month-day, such as 2027-01-31.' },
       today: { message: 'Accounts are closed through yesterday at the latest.' },
@@ -459,6 +460,8 @@ export const MONEY_REFUSALS = {
       no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate, and try again ten minutes later.' },
       left_out: { message: 'The cost of these items could not be worked out: {{items}}. It is tried again every night. If they are still here tomorrow, ask an administrator to look for them in Setup under Job Runs.' },
       meanwhile: { message: 'Something with a date through {{closed_through}} was posted while the figures were worked out. Try again.' },
+      check_first: { message: 'What is kept was not compared with the ledgers in the last 24 hours. It is done now: try again in some minutes.' },
+      ...BEFORE_CLOSING,
       job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
       more: MORE,
     },

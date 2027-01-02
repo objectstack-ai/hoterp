@@ -140,6 +140,11 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_export_file: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  // The table of part 7F of docs/stages/07/design.md. Which differences each of them sees: test/checks/buttons.test.ts.
+  erp_check: { ...NOBODY, manager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_difference: { ...NOBODY, clerk: 'r', manager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_stock_open: { ...NOBODY, manager: 'r', accounts: '', accountsManager: '' },
+  erp_accounts_open: { ...NOBODY, accounts: '', accountsManager: 'r' },
 };
 /** The program writes the tax rows of a bill. Whoever deletes a bill has the right to delete them, for they go with it. The API makes and deletes none by themselves, and changes those of suppliers only. */
 const WITH_THEIR_BILL = ['erp_sales_bill_tax', 'erp_purchase_bill_tax'];
@@ -162,7 +167,7 @@ const EXPORTS: Record<Role, string[]> = {
   technician: [],
   maintenanceManager: MAINTENANCE,
   accounts: MONEY.filter((object) => TABLE[object].accounts),
-  accountsManager: MONEY,
+  accountsManager: MONEY.filter((object) => TABLE[object].accountsManager),
   inspector: [],
   qualityManager: ['erp_inspection_plan', 'erp_inspection_plan_check', 'erp_inspection', 'erp_inspection_check', 'erp_hold', 'erp_hold_decision'],
 };
@@ -461,6 +466,13 @@ describe('Who may do what, before posting is built', () => {
         return [{ margin_date: day(), sales_bill_line: await parent('erp_sales_bill_line'), customer: customers.NORTH, amount: 5, posted_at: new Date().toISOString() }, { cost: 6 }];
       case 'erp_accounts_closing':
         return [{ closed_through: day(-500) }, { note: 'No' }];
+      case 'erp_check':
+        return [{ status: 'done', why: 'night', asked_at: new Date().toISOString() }, { status: 'failed' }];
+      case 'erp_difference':
+        return [{ record_name: 'DESK, MAIN', object: 'erp_stock_balance', kind: 'on_hand', whose: 'stock', found_at: new Date().toISOString(), key: `K${n}` }, { status: 'gone' }];
+      case 'erp_stock_open':
+      case 'erp_accounts_open':
+        return [{ key: `open${n}`, open_since: day(-9) }, { open_since: day() }];
       case 'erp_accounting_export':
         return [{ through: day() }, { note: 'No' }];
       case 'erp_export_match':

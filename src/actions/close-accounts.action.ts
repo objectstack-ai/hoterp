@@ -17,6 +17,7 @@ export const CloseAccounts = defineAction({
   submitText: 'Close Accounts',
   params: [
     { name: 'closed_through', label: 'Closed Through', type: 'date', required: true, helpText: 'Earlier than today, and a day that stock is closed through.' },
+    { name: 'close_anyway', label: 'Close Anyway', type: 'boolean', helpText: 'Only when Close Accounts was refused for differences, for corrections that are not posted or for a check that was not done. It is kept that you closed all the same.' },
     { name: 'note', label: 'Note', type: 'text' },
   ],
   refreshAfter: true,

@@ -1,4 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
+import { PASSED_OVER } from './passed-over.js';
 import { WRITTEN_BY_POSTING } from './costs.js';
 
 /**
@@ -20,6 +21,7 @@ export const AccountsClosing = ObjectSchema.create({
     closed_through: { type: 'date', label: 'Closed Through', required: true, inlineHelpText: 'Nothing dated on or before this day is posted.' },
     from_day: { type: 'date', label: 'Figures From', inlineHelpText: 'The first day of the figures. Empty when they begin with the first document, and for a reopening, which has none.' },
     reopens: { type: 'boolean', label: 'Reopening', required: true, defaultValue: false, inlineHelpText: 'It opened the days after it again. It has no figures.' },
+    ...PASSED_OVER, closed_anyway: { ...PASSED_OVER.closed_anyway, readonly: true },
     // Counted for each company: the highest is in force (src/logic/newest-closing.ts).
     turn: { type: 'number', label: 'Turn', scale: 0, readonly: true, hidden: true },
     note: { type: 'text', label: 'Note', maxLength: 500 },

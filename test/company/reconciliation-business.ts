@@ -507,6 +507,9 @@ export const doBusiness = async (day: Day<Person>, tomorrow: () => Promise<Day<P
     await soon(async () => only(`select id from erp_accounting_export where id = '${id}' and status = 'made'`));
     return id as string;
   };
+  // Nothing that is kept differs from the ledgers after all of that, and stock is closed only when somebody has looked (rule 403 of docs/stages/07/design.md).
+  const { check } = well(await people.manager.call('POST', '/actions/erp_check/erp_check_now', { params: {} }), 'check now');
+  await soon(async () => only(`select id from erp_check where check_number = '${check}' and status = 'done' and found = 0`));
   await people.manager.create('erp_stock_closing', { closed_through: march(31) });
   await close(march(31));
   await seen('after closing March');
